@@ -1,0 +1,157 @@
+// ── Wat een feat of feature je oplevert ─────────────────────────────────────
+// De spiegel van `eisen.js`: dat zegt wat een feature van je vraagt, dit wat
+// hij je geeft. Zelfde opzet, één verschil in vorm: **geen OF-groepen**. Krijgen
+// is geen keuze — mag je kiezen wát je krijgt, dan is dat `keuze`, en dat veld
+// bestaat al. Dus een platte lijst.
+//
+// **Waarom de DM dit invult en geen parser het leest.** Bij de prerequisites
+// haalde een parser er 98% uit; hier loopt hetzelfde recept stuk, om drie
+// redenen die alle drie in de data zitten (gemeten over 2.088 featureregels,
+// zie `docs/voorstel-wat-een-feature-geeft.md`):
+//
+//   1. Het patroon voor "verhoog je ability score" raakt 86 regels, maar daar
+//      zitten *increase your size*, *increase your sturdiness* en *increase
+//      your powers of perception* tussen.
+//   2. De voorwaarde staat vaak niet in de zin maar in de feature. *Rage* zegt
+//      "You have Resistance to Bludgeoning, Piercing, and Slashing damage" —
+//      als zin onvoorwaardelijk, in werkelijkheid alleen terwijl je raast. Een
+//      parser zet daar een blijvende resistance op het blad.
+//   3. 196 regels dragen een dobbelsteen. Dat lees je aan tafel; het is geen
+//      waarde om te bewaren.
+//
+// Vandaar `mits`: het veld voor precies dat tweede geval, en het **meest
+// voorkomende**. Staat er een voorwaarde, dan wordt er niets op het blad gezet
+// — het komt als regel bij het kenmerk te staan.
+
+export const GEEFT_SOORTEN = [
+  { v: 'ability',     label: 'Ability score',      hint: 'bv. Strength +1' },
+  { v: 'proficiency', label: 'Proficiency',        hint: 'een skill, tool, wapen of harnas' },
+  { v: 'expertise',   label: 'Expertise',          hint: 'bv. Stealth' },
+  { v: 'taal',        label: 'Een taal',           hint: 'bv. Druidic' },
+  { v: 'snelheid',    label: 'Snelheid erbij',     hint: 'bv. 10 (voet)' },
+  { v: 'beweging',    label: 'Extra beweging',     hint: 'Climb · Swim · Fly · Burrow' },
+  { v: 'zintuig',     label: 'Een zintuig',        hint: 'bv. Darkvision 60' },
+  { v: 'resistance',  label: 'Resistance',         hint: 'bv. Fire' },
+  { v: 'hp',          label: 'HP-maximum erbij',   hint: 'bv. 1 per level' },
+  { v: 'spreuk',      label: 'Een spreuk',         hint: 'bv. Misty Step' },
+  { v: 'bron',        label: 'Een bron of teller', hint: 'bv. 2 per lange rust' },
+  { v: 'tekst',       label: 'Iets anders',        hint: 'wat niet op het blad past' },
+];
+
+// Waar een soort op het spelersblad landt. `null` betekent: hier is geen vakje
+// voor — dat geldt voor een worp, een teller en alles wat `tekst` is.
+//
+// **Eén ontbrak er**: `resistances`. Met zestig onvoorwaardelijke vermeldingen
+// is dat juist de grootste groep, en het blad had er geen plek voor.
+export const BLADVELD = {
+  ability:     (d) => d.ab,
+  proficiency: (d) => ({ skill: 'skillProfs', tool: 'toolProfs',
+                         weapon: 'weaponProfs', armor: 'armorProfs' }[d.wat] || null),
+  expertise:   () => 'skillProfs',
+  taal:        () => 'languages',
+  snelheid:    () => 'speed',
+  beweging:    () => 'extraSpeeds',
+  zintuig:     () => 'senses',
+  resistance:  () => 'resistances',
+  hp:          () => null,
+  spreuk:      () => null,
+  bron:        () => null,
+  tekst:       () => null,
+};
+
+export const AB_NAAM = { str: 'Strength', dex: 'Dexterity', con: 'Constitution',
+                         int: 'Intelligence', wis: 'Wisdom', cha: 'Charisma' };
+export const PROF_WAT = { skill: 'skill', tool: 'gereedschap', weapon: 'wapen', armor: 'harnas' };
+// Hoe een vakje op het blad heet. Bij een lijstveld is dát het label — "Fire
+// — → Fire" las als een fout; "Resistances — → Fire" zegt wat er gebeurt.
+export const VELDLABEL = {
+  resistances: 'Resistances', languages: 'Talen', senses: 'Senses',
+  toolProfs: 'Gereedschap', weaponProfs: 'Wapens', armorProfs: 'Harnas',
+  extraSpeeds: 'Beweging', speed: 'Snelheid',
+};
+
+// Heeft dit deel een voorwaarde? Dan blijft het van het blad af.
+export const isVoorwaardelijk = (d) => !!String(d?.mits || '').trim();
+
+export function deelTekst(d) {
+  const mits = isVoorwaardelijk(d) ? ` — ${String(d.mits).trim()}` : '';
+  const plus = (n) => (Number(n) >= 0 ? `+${Number(n)}` : String(n));
+  switch (d?.soort) {
+    case 'ability':     return `${AB_NAAM[d.ab] || d.ab} ${plus(d.bedrag ?? 1)}${mits}`;
+    case 'proficiency': return `proficiency met ${d.naam || PROF_WAT[d.wat] || '?'}${mits}`;
+    case 'expertise':   return `expertise in ${d.naam || '?'}${mits}`;
+    case 'taal':        return `de taal ${d.naam || '?'}${mits}`;
+    case 'snelheid':    return `${plus(d.bedrag ?? 0)} voet snelheid${mits}`;
+    case 'beweging':    return `${d.wat || 'beweging'}${d.bedrag ? ` ${d.bedrag} voet` : ''}${mits}`;
+    case 'zintuig':     return `${d.naam || 'zintuig'}${d.bereik ? ` ${d.bereik} voet` : ''}${mits}`;
+    case 'resistance':  return `resistance tegen ${d.schade || '?'}${mits}`;
+    case 'hp':          return `${plus(d.bedrag ?? 0)} HP${mits}`;
+    case 'spreuk':      return `de spreuk ${d.naam || '?'}${mits}`;
+    case 'bron':        return `${d.naam || 'een bron'}${d.bedrag ? ` (${d.bedrag})` : ''}${mits}`;
+    default:            return `${String(d?.tekst || '')}${mits}`;
+  }
+}
+export const geeftTekst = (lijst) => (lijst || []).map(deelTekst).join(' · ');
+
+// ── Wat zou dit met het blad doen? ─────────────────────────────────────────
+// **Voorrekenen, niet toepassen.** De app zegt wat er zou moeten veranderen en
+// waaróm; wat er daadwerkelijk op het blad komt beslist de DM. Zelfde regel als
+// bij een missiebeloning en een winkelprijs.
+//
+// Alles met een `mits` valt af: dat hoort bij het kenmerk, niet bij een vakje.
+const getal = (x) => { const n = parseInt(x, 10); return Number.isFinite(n) ? n : null; };
+const lijstUit = (s) => String(s || '').split(',').map(x => x.trim()).filter(Boolean);
+const heeftAl = (s, naam) => lijstUit(s).some(x => x.toLowerCase() === String(naam).toLowerCase());
+
+/**
+ * @param geeft    de lijst van de feature
+ * @param profiel  het spelersblad (`playerProfiles[id]`)
+ * @param herkomst wie dit geeft, voor de regel erbij ("Alert, level 4")
+ * @returns `{ voorstel: [{veld, label, van, naar, waarom}], bijKenmerk: [tekst] }`
+ */
+export function voorstelVoorBlad(geeft, profiel = {}, herkomst = '') {
+  const voorstel = [], bijKenmerk = [];
+  for (const d of (geeft || [])) {
+    if (isVoorwaardelijk(d)) { bijKenmerk.push(deelTekst(d)); continue; }
+    const veld = (BLADVELD[d.soort] || (() => null))(d);
+    if (!veld) { bijKenmerk.push(deelTekst(d)); continue; }
+    const waarom = herkomst ? `${deelTekst(d)} — ${herkomst}` : deelTekst(d);
+
+    if (d.soort === 'ability') {
+      const nu = getal(profiel[veld]);
+      if (nu === null) { bijKenmerk.push(deelTekst(d)); continue; }
+      voorstel.push({ veld, label: AB_NAAM[d.ab] || d.ab, van: nu, naar: nu + (getal(d.bedrag) ?? 1), waarom });
+      continue;
+    }
+    if (d.soort === 'snelheid') {
+      const nu = getal(profiel.speed);
+      if (nu === null) { bijKenmerk.push(deelTekst(d)); continue; }
+      voorstel.push({ veld, label: 'Snelheid', van: profiel.speed,
+                      naar: `${nu + (getal(d.bedrag) ?? 0)} ft`, waarom });
+      continue;
+    }
+    // De rest is een lijst in een tekstveld. Wat er al staat blijft staan —
+    // dubbel toevoegen is precies wat je bij een tweede bewerking krijgt.
+    const naam = d.soort === 'resistance' ? d.schade
+               : d.soort === 'zintuig'    ? [d.naam, d.bereik ? `${d.bereik} ft` : ''].filter(Boolean).join(' ')
+               : d.soort === 'beweging'   ? [d.wat, d.bedrag ? `${d.bedrag} ft` : ''].filter(Boolean).join(' ')
+               : d.naam;
+    if (!naam) { bijKenmerk.push(deelTekst(d)); continue; }
+    // `skillProfs` is geen tekst maar een object {skill: 'prof'|'expert'}.
+    if (veld === 'skillProfs') {
+      let bak = {};
+      try { bak = typeof profiel.skillProfs === 'string' ? JSON.parse(profiel.skillProfs || '{}') : (profiel.skillProfs || {}); }
+      catch { bak = {}; }
+      const sleutel = String(naam).toLowerCase();
+      const nu = bak[sleutel] || '';
+      const naar = d.soort === 'expertise' ? 'expert' : 'prof';
+      if (nu === naar || (nu === 'expert' && naar === 'prof')) continue;   // al minstens dit
+      voorstel.push({ veld, sleutel, label: naam, van: nu || '—', naar, waarom });
+      continue;
+    }
+    if (heeftAl(profiel[veld], naam)) continue;
+    voorstel.push({ veld, label: VELDLABEL[veld] || veld, van: profiel[veld] || '—',
+                    naar: [profiel[veld], naam].filter(Boolean).join(', '), waarom });
+  }
+  return { voorstel, bijKenmerk };
+}

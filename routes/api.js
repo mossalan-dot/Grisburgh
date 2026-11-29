@@ -10666,7 +10666,11 @@ router.patch('/player-profile/:characterId', attachRole, (req, res) => {
     'deathSaveSuccesses', 'deathSaveFailures',
     'saveProfs', 'skillProfs', 'skillAdj', 'featuresTraits',
     'armorProfs', 'weaponProfs', 'toolProfs',
-    'languages', 'senses',
+    // `resistances` is er op 29 nov 2026 bij gekomen: het blad had er geen
+    // vakje voor, terwijl het van alles wat een feature oplevert de grootste
+    // groep is. Zonder deze regel wordt het veld stil weggegooid bij het
+    // opslaan — de whitelist zwijgt over wat hij niet kent.
+    'languages', 'senses', 'resistances',
     'multiclass', 'klasseLevel', 'multiKlasse', 'multiKlasseLevel',
     'bookmarks', 'weapons',
     "swimSpeed", "flySpeed", "extraSpeeds", "spellFavorites", "factieTitel", "featFavorites", "featChoices",
@@ -13724,6 +13728,59 @@ function _eisenUitBody(body) {
     .slice(0, 12);
 }
 
+// Wat een feature oplevert. Dezelfde soorten als in beeld (`geeft.js`), en
+// dezelfde omgang: snoeien, niet weigeren. `mits` is de voorwaarde — staat die
+// gevuld, dan zet de app niets op het blad.
+const _GEEFT_SOORTEN = ['ability', 'proficiency', 'expertise', 'taal', 'snelheid',
+  'beweging', 'zintuig', 'resistance', 'hp', 'spreuk', 'bron', 'tekst'];
+const _GEEFT_PROF = ['skill', 'tool', 'weapon', 'armor'];
+function _geeftDeelUitBody(d) {
+  if (!d || typeof d !== 'object') return null;
+  const soort = String(d.soort || '');
+  if (!_GEEFT_SOORTEN.includes(soort)) return null;
+  const tekst = (x, n = 80) => String(x || '').trim().slice(0, n);
+  const getal = (x) => { const n = parseInt(x, 10); return Number.isFinite(n) ? n : null; };
+  const uit = { soort };
+  const mits = tekst(d.mits, 160);
+  if (mits) uit.mits = mits;
+  switch (soort) {
+    case 'ability': {
+      const ab = String(d.ab || '').toLowerCase();
+      if (!_EIS_AB.includes(ab)) return null;
+      uit.ab = ab; uit.bedrag = Math.max(-10, Math.min(10, getal(d.bedrag) ?? 1));
+      return uit;
+    }
+    case 'proficiency': {
+      const wat = String(d.wat || '');
+      if (!_GEEFT_PROF.includes(wat)) return null;
+      uit.wat = wat; const naam = tekst(d.naam); if (naam) uit.naam = naam;
+      return uit;
+    }
+    case 'snelheid':
+    case 'hp': { uit.bedrag = Math.max(-100, Math.min(100, getal(d.bedrag) ?? 0)); return uit; }
+    case 'beweging': {
+      const wat = tekst(d.wat, 20); if (!wat) return null;
+      uit.wat = wat; const b = getal(d.bedrag); if (b) uit.bedrag = b;
+      return uit;
+    }
+    case 'zintuig': {
+      const naam = tekst(d.naam, 40); if (!naam) return null;
+      uit.naam = naam; const b = getal(d.bereik); if (b) uit.bereik = b;
+      return uit;
+    }
+    case 'resistance': { const sch = tekst(d.schade, 40); if (!sch) return null; uit.schade = sch; return uit; }
+    case 'tekst': { const t = tekst(d.tekst, 200); if (!t) return null; uit.tekst = t; return uit; }
+    default: {
+      const naam = tekst(d.naam); if (!naam) return null;
+      uit.naam = naam;
+      const b = tekst(d.bedrag, 40); if (b) uit.bedrag = b;
+      return uit;
+    }
+  }
+}
+const _geeftUitBody = (body) =>
+  (Array.isArray(body) ? body : []).map(_geeftDeelUitBody).filter(Boolean).slice(0, 16);
+
 const _FEAT_SOORTEN = ['Origin', 'General', 'Fighting Style', 'Epic Boon', 'Dark Gift', 'Dragonmark'];
 
 // ── Een keuze op een feature ────────────────────────────────────────────────
@@ -13884,6 +13941,13 @@ router.post('/progression/feature', requireDM, (req, res) => {
     if (b.eisen !== undefined) {
       const schoon = _eisenUitBody(b.eisen);
       if (schoon.length) regel.eisen = schoon; else delete regel.eisen;
+    }
+    // **En wat hij oplevert.** Een platte lijst, geen OF-groepen: krijgen is
+    // geen keuze. Zie `public/js/geeft.js`; hier wordt hij net als de eis
+    // gesnoeid en niet geweigerd.
+    if (b.geeft !== undefined) {
+      const schoon = _geeftUitBody(b.geeft);
+      if (schoon.length) regel.geeft = schoon; else delete regel.geeft;
     }
     // Wat voor feat het is. De PHB 2024 deelt ze in vier soorten in, en die
     // indeling doet er aan tafel toe: een Origin-feat krijg je bij je

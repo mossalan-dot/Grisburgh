@@ -4296,3 +4296,23 @@ niet vanzelf.
 - [ ] **Namen kies je** (DM) — zet een regel op *Een andere feat*: het waardeveld biedt alle feats van de campagne aan (247). Ook bij species, class, subclass en background. Een eis matcht op naam, dus één typefout maakte er stil een regel van die nergens heen wijst.
 - [ ] **De "en" staat er** (DM) — tussen twee eisregels staat nu **EN**, zoals binnen een regel **of** staat. Zonder dat lazen twee regels onder elkaar even makkelijk als een keuze.
 - [ ] **Een naam past** (DM) — "Scion of the Outer Planes (Good Outer Plane)" past in het veld; dat was 128px breed.
+
+### Wat een feat oplevert (29 nov 2026)
+
+De spiegel van de prerequisites: `geeft` op een featureregel, in te vullen in
+hetzelfde formulier. Inventaris en waarom er géén parser is:
+`docs/voorstel-wat-een-feature-geeft.md`.
+
+**De DM-kant**
+
+- [ ] **Eén rij per gave** (DM) — open een feat → bewerken → *Wat levert het op?*: *Gave erbij* maakt een rij met een soort (twaalf) en een waardeveld dat zich daarnaar voegt. Ability score krijgt een ability en een bedrag, Resistance een schadesoort, Een zintuig een naam en een bereik.
+- [ ] **Het voorwaardeveld** (DM) — achter elke rij staat *alleen als…*. Vul je daar iets in ("terwijl je raast"), dan komt die gave **niet** op het spelersblad maar bij het kenmerk. Dat is hier geen randgeval: *Rage* geeft zijn resistance alleen terwijl je raast, en een parser die dat mist zet een Barbarian de hele campagne een resistance op die hij niet heeft.
+- [ ] **Van soort wisselen ruimt op** (DM) — zet een rij van *Ability score* naar *Resistance*: het bedrag verdwijnt. De voorwaarde blijft wél staan; die hoort bij de gave, niet bij de soort.
+
+**De spelerskant**
+
+- [ ] **Je ziet wat een feat oplevert vóór je kiest** (SP) — Personage → Progressie → een ASI-tegel → *Jouw keuze* → kies een feat waar de DM gaven op zette: onder de eisen staat *Dit levert hij op*, met de voorwaardelijke gaven cursief eronder.
+- [ ] **En wat het met je blad doet** (SP) — daaronder staat *Op je blad: Constitution 12 → 13 · Resistances — → Fire*. Alleen de onvoorwaardelijke; de rest krijgt de regel dat hij bij je kenmerken komt.
+- [ ] **Het gebeurt pas als je het zegt** (SP) — druk op *Bevestigen*: er komt een venster met wat er zou veranderen en waar het vandaan komt, met *Doen* en *Laat maar*. Niets gaat stilletjes.
+- [ ] **Niets dubbel** (SP) — een taal of resistance die je al hebt komt er niet nog eens bij, en expertise degradeert nooit naar proficiency.
+- [ ] **Resistances staat op je blad** (SP) — Personage → onder *Senses*. Dat vakje was er niet, terwijl het van alles wat features opleveren de grootste groep is. Het staat ook op de printbare sheet.

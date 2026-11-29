@@ -1,4 +1,4 @@
-import { api } from './api.js?v=329';
+import { api } from './api.js?v=330';
 
 const isDM  = () => window.app.isDM();
 const icon  = (...a) => window.icon(...a);

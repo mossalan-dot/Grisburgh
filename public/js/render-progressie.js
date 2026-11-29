@@ -2,9 +2,11 @@
  * render-progressie.js — Skill trees / klasse-progressie op het personagetabblad
  */
 
-import { api } from './api.js?v=329';
+import { api } from './api.js?v=330';
 import { groeiVan } from './feature-groei.js?v=1';
 import { eisenUit, eisenStand, groepTekst, kennisVan, stilAlsGehaald } from './eisen.js?v=4';
+import { geeftTekst, voorstelVoorBlad, isVoorwaardelijk,
+         deelTekst as geeftDeelTekst } from './geeft.js?v=3';
 
 // ── Hulpfuncties ───────────────────────────────────────────────────
 const esc  = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -903,6 +905,54 @@ function _eisPreviewHtml(naam, isEpic) {
   </div>`;
 }
 
+// **Wat hij oplevert**, naast wat hij vraagt. De DM vult dat in op de feat
+// (`geeft`); hier staat het in het voorbeeld zodat je het ziet vóór je kiest,
+// en staat erbij wat het met je blad zou doen.
+//
+// Een gave met een voorwaarde komt níét op het blad — dat is het meest
+// voorkomende geval (Rage geeft zijn resistance alleen terwijl je raast) en
+// zo'n gave hoort bij het kenmerk, niet in een vakje.
+function _featGeeft(naam, isEpic) {
+  const eigen = [_curFeats?.general, _curFeats?.epic]
+    .map(g => Array.isArray(g) && g.find(f => f.name === naam)).find(Boolean) || {};
+  return Array.isArray(eigen.geeft) ? eigen.geeft : [];
+}
+
+function _geeftPreviewHtml(naam, isEpic) {
+  const geeft = _featGeeft(naam, isEpic);
+  if (!geeft.length) return '';
+  const prof = window._lastPlayerProfile;
+  const { voorstel, bijKenmerk } = prof ? voorstelVoorBlad(geeft, prof, naam) : { voorstel: [], bijKenmerk: [] };
+  const regel = (tekst, cls) => `<li class="prog-geeftregel prog-geeftregel--${cls}">${esc(tekst)}</li>`;
+  return `<div class="prog-geeft">
+    <div class="prog-geeft-kop">Dit levert hij op</div>
+    <ul class="prog-geeftlijst">
+      ${geeft.filter(d => !isVoorwaardelijk(d)).map(d => regel(geeftDeelTekst(d), 'blad')).join('')}
+      ${geeft.filter(isVoorwaardelijk).map(d => regel(geeftDeelTekst(d), 'mits')).join('')}
+    </ul>
+    ${voorstel.length ? `<p class="prog-geeft-blad">${icon('user')} Op je blad: ${
+      esc(voorstel.map(v => `${v.label} ${v.van} → ${v.naar}`).join(' · '))}</p>` : ''}
+    ${bijKenmerk.length ? `<p class="prog-geeft-noot">De rest komt bij je kenmerken te staan.</p>` : ''}
+  </div>`;
+}
+
+// Het venstertje dat vraagt of het op je blad mag. Eén knop, en wat er staat
+// is precies wat er gebeurt — inclusief waar het vandaan komt.
+function _geeftVoorstelTonen(charId, voorstel) {
+  const rijen = voorstel.map(v =>
+    `<li><strong>${esc(v.label)}</strong> ${esc(String(v.van))} → ${esc(String(v.naar))}
+       <span class="dm-hint">${esc(v.waarom)}</span></li>`).join('');
+  window.app.openModal('Op je blad zetten?', '', `
+    <ul class="prog-geeft-voorstel">${rijen}</ul>
+    <div class="dm-feature-row" style="justify-content:flex-end">
+      <button class="dm-btn dm-btn-ghost" onclick="window.app.closeModal()">Laat maar</button>
+      <button class="dm-btn dm-btn-primary"
+        onclick="window.progressie.geeftToepassen('${escArg(charId)}')">${icon('check')} Doen</button>
+    </div>`);
+  _geeftWachtrij = voorstel;
+}
+let _geeftWachtrij = [];
+
 // ── Tijdlijn-weergave ──────────────────────────────────────────────
 // key     = featKey
 // unlocked = lvl <= charLevel
@@ -1444,6 +1494,7 @@ window.progressie = {
     prevEl.innerHTML = `<div class="prog-feat-preview-body">
       <strong class="prog-feat-preview-name">${esc(featName)}</strong>
       ${_eisPreviewHtml(featName, isEpicKey(key))}
+      ${_geeftPreviewHtml(featName, isEpicKey(key))}
       ${desc
         ? `<div class="prog-feat-preview-desc">${_md(desc)}</div>`
         : `<p style="font-style:italic;color:#8a7050;font-size:12px">Geen beschrijving beschikbaar — zie de Player's Handbook.</p>`}
@@ -1452,6 +1503,32 @@ window.progressie = {
   },
 
   // Feat bevestigd → opslaan + toevoegen aan personage-kenmerken (karakter-tab)
+  // Het voorstel toepassen. Per veld één patch; `skillProfs` is een object en
+  // gaat als geheel mee, de rest is een tekstveld.
+  async geeftToepassen(charId) {
+    const werk = _geeftWachtrij; _geeftWachtrij = [];
+    window.app.closeModal();
+    if (!werk.length) return;
+    const prof = window._lastPlayerProfile || {};
+    const patch = {};
+    let skills = null;
+    for (const v of werk) {
+      if (v.veld === 'skillProfs') {
+        if (!skills) {
+          try { skills = typeof prof.skillProfs === 'string' ? JSON.parse(prof.skillProfs || '{}') : { ...(prof.skillProfs || {}) }; }
+          catch { skills = {}; }
+        }
+        skills[v.sleutel] = v.naar;
+      } else patch[v.veld] = v.naar;
+    }
+    if (skills) patch.skillProfs = JSON.stringify(skills);
+    try {
+      await api.patchPlayerProfile(charId, patch);
+      window._showToast?.(`${icon('check')} Op je blad gezet`);
+      _refresh();
+    } catch (e) { window._showToast?.(e?.message || 'Dat lukte niet'); }
+  },
+
   async confirmFeat(key, safeKey, featName, clsName, lvl) {
     if (!featName || featName === '__custom__') return;
     const ctx = _lastRenderArgs?.ctx;
@@ -1471,6 +1548,20 @@ window.progressie = {
         index:  `progression-${key}`,
       });
     } catch(e) { /* stille fout — feat keuze is al opgeslagen */ }
+
+    // 3. **Wat hij op je blad zet, vraagt hij eerst.** Een feat die stilletjes
+    //    je Constitution ophoogt is precies het soort verandering waarvan je
+    //    je later afvraagt waar hij vandaan kwam. Dus: wat er zou veranderen
+    //    staat er, met de herkomst, en één klik doet het. Zelfde regel als bij
+    //    een missiebeloning en een winkelprijs — de app rekent voor, jij tekent.
+    try {
+      const geeft = _featGeeft(featName, isEpicKey(key));
+      const prof = window._lastPlayerProfile;
+      if (geeft.length && prof) {
+        const { voorstel } = voorstelVoorBlad(geeft, prof, `${featName}, level ${lvl}`);
+        if (voorstel.length) _geeftVoorstelTonen(ctx.charId, voorstel);
+      }
+    } catch { /* het kiezen zelf is al gelukt */ }
 
     _refresh();
   },
