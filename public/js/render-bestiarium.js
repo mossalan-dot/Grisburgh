@@ -27,6 +27,11 @@ let _data = { role: 'player', monsters: [] };
 let _zoek = '';
 let _type = null;
 let _filterOpen = false;   // staat de trechter open? een gekozen type houdt hem open
+// **Twee onafhankelijke assen.** Het creature type zegt wát een wezen is; de
+// oproepbaarheid zegt hoe je eraan komt. Die tweede kwam uit het Heldenboek
+// mee en is een eigen filter, niet een extra chip in dezelfde rij — anders
+// kun je niet "alle Beasts die je kunt oproepen" vragen.
+let _oproep = null;        // null = alles, 'alle' = alles wat oproepbaar is, of een soort
 
 // Kennisniveaus, cyclend: Onbekend → Naam → Deels → Volledig → Onbekend.
 const _NIV_ORDER  = ['', 'naam', 'deels', 'volledig'];
@@ -75,6 +80,8 @@ function _gefilterd(monsters) {
   const scores = new Map();
   const uit = monsters.filter(m => {
     if (_type && _hoofdType(m) !== _type) return false;
+    if (_oproep === 'alle' && !_isOproepbaar(m)) return false;
+    if (_oproep && _oproep !== 'alle' && !_oproepVan(m).some(o => o.soort === _oproep)) return false;
     if (!tokens.length) return true;
     const sc = _score(m, tokens);
     if (sc < 0) return false;
@@ -83,6 +90,27 @@ function _gefilterd(monsters) {
   });
   return tokens.length ? uit.sort((a, b) => scores.get(b.id) - scores.get(a.id)) : uit;
 }
+
+// ── Wat roept dit wezen op? ────────────────────────────────────────────────
+// Dit stond in het Heldenboek, achter een eigen deur (*Summons & Animal
+// Forms*), met het bestiarium ernaast voor de statblokken. Twee secties voor
+// één vraag — *"uiteindelijk gaat het om wezens met een stat block"* — dus de
+// indeling is hierheen verhuisd en die deur is weg. Elk wezen draagt `oproep`:
+// een lijst `{soort, geeft, boek}` van wat hem oproept, gezet door
+// `scripts/oproepbaren-naar-bestiarium.js` en door de summon-route.
+const OPROEP = [
+  { v: 'spreuk',   label: 'Spreuk' },
+  { v: 'feature',  label: 'Class feature' },
+  { v: 'feat',     label: 'Feat' },
+  { v: 'voorwerp', label: 'Voorwerp' },
+  { v: 'eigen',    label: 'Van deze wereld' },
+];
+const _oproepVan = (m) => Array.isArray(m?.oproep) ? m.oproep : [];
+const _isOproepbaar = (m) => _oproepVan(m).length > 0;
+// Wat roept hem op, in woorden: "Find Familiar", of "Find Familiar · Wild
+// Companion" als het er meer zijn. De náám van de spreuk, niet de soort —
+// daar heb je als DM wat aan.
+const _oproepTekst = (m) => _oproepVan(m).map(o => o.geeft).filter(Boolean).join(' \u00b7 ');
 
 function _renderGrid() {
   const dm = _data.role === 'dm';
@@ -138,12 +166,32 @@ function _renderGrid() {
         onclick="window.bestiarium.filterType('${escArg(t)}')">${esc(t)}</button>`).join('')}
     </div>` : '';
 
+  // **De oproep-chips staan altijd open**, anders dan de typechips achter de
+  // trechter: dit is de vraag waarvoor dit tabblad is samengevoegd, en een
+  // filter dat je eerst moet opzoeken lost de "twee secties" niet op. Ze
+  // tellen mee hoeveel er in dit gezichtsveld liggen, zodat een lege groep
+  // niet als keuze blijft staan.
+  const telOp = (soort) => monsters.filter(m => _oproepVan(m).some(o => o.soort === soort)).length;
+  const soortenHier = OPROEP.map(o => ({ ...o, n: telOp(o.v) })).filter(o => o.n);
+  const oproepbaar = monsters.filter(_isOproepbaar).length;
+  const oproepChips = !oproepbaar ? '' : `
+    <div class="best-oproepbalk">
+      <span class="best-oproepkop">${icon('sparkles')} Op te roepen</span>
+      <button class="sf-chip${_oproep ? '' : ' sf-chip--active'}"
+        onclick="window.bestiarium.filterOproep(null)">Alles</button>
+      <button class="sf-chip${_oproep === 'alle' ? ' sf-chip--active' : ''}"
+        onclick="window.bestiarium.filterOproep('alle')">Op te roepen (${oproepbaar})</button>
+      ${soortenHier.map(o => `<button class="sf-chip${_oproep === o.v ? ' sf-chip--active' : ''}"
+        onclick="window.bestiarium.filterOproep('${escArg(o.v)}')">${esc(o.label)} (${o.n})</button>`).join('')}
+    </div>`;
+
   const zichtbaar = _gefilterd(monsters);
   const cards = zichtbaar.length
     ? zichtbaar.map((m) => _card(m, monsters.indexOf(m), dm)).join('')
     : `<p class="best-empty">Geen wezens gevonden.</p>`;
   _container.innerHTML = `${head}<div class="best-wrap">
     ${chips}
+    ${oproepChips}
     <div class="cards-grid tegel-raster grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-4">${cards}</div>
   </div>`;
 }
@@ -182,6 +230,10 @@ function _bladen(m, dm) {
   if (sb.alignment) rijen.push(['Alignment', sb.alignment]);
   if (sb.cr != null && sb.cr !== '') rijen.push(['Challenge', `CR ${sb.cr}`]);
   if (dm) rijen.push(['Kennis', _NIV_LABEL[niv || '']]);
+  // **Waardoor je hem oproept hoort bij zijn gegevens**, net als zijn type en
+  // zijn CR. Dit is wat de deur in het Heldenboek als enige vertelde; zonder
+  // deze regel zou dat bij het samenvoegen verdwijnen.
+  if (_isOproepbaar(m)) rijen.push(['Op te roepen met', _oproepTekst(m)]);
   if (rijen.length) bladen.push({ soort: 'gegevens', label: 'Gegevens', html: `
     ${m._bron === 'magizoo' ? `<div class="tegel-badges"><span class="card-subtype-badge">${icon('paw-print')} Magizoöloog</span></div>` : ''}
     <dl class="tegel-gegevens">${rijen.map(([k, v]) => `<div class="tegel-gegeven"><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` });
@@ -429,5 +481,9 @@ window.bestiarium = {
     _container?.querySelector('.sf-toggle-btn')?.classList.toggle('sf-toggle-btn--active', !!_type);
     _tekenKaarten();
   },
+  // **Hertekent de hele kop**, niet alleen de kaartjes: de tellers achter de
+  // chips ("Spreuk (33)") gaan over wat er in dit gezichtsveld ligt, en die
+  // kloppen niet meer zodra je een andere groep kiest.
+  filterOproep(v) { _oproep = v || null; _renderGrid(); },
   refresh() { if (_container && window.app?.state?.activeSection === 'bestiarium') renderBestiarium(); },
 };

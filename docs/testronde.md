@@ -4210,3 +4210,18 @@ geldt: **voorrekenen, niet blokkeren** — er gaat hier niets op slot.
 - [ ] **Het Naslag-menu verspringt niet bij hover** (ALL) — ga met de muis langs de items: er schuift niets opzij, en *Feats & Epic Boons* blijft op één regel. Hover zette `padding-left` van 15 naar 19px, waardoor dat item ging afbreken en het menu eronder meeschoof.
 - [ ] **De Spreuken-tab staat niet meer tegen de rand** (ALL) — vergelijk met Voorwerpen: de filterbalk en het eerste kaartje beginnen op dezelfde afstand (24px). Spreuken stond op 2.
 - [ ] **Het icoon in de tabbalk is dat van de deur** (ALL) — sta je in *Feats & Epic Boons*, dan draagt de Naslag-knop de bliksem; in *Spells* de sterretjes; op de voorpagina het boek. Er stonden twee iconen naast elkaar die iets anders zeiden.
+
+### Wezens met een statblok staan in het bestiarium (29 nov 2026)
+
+Gevraagd door de DM: *"misschien is twee secties (heldenboek en archief) wat
+onhandig voor dieren. Uiteindelijk gaat het om wezens met een stat block. Zet
+alles maar in het bestiarium."* De 52 oproepbare wezens zijn er met
+`scripts/oproepbaren-naar-bestiarium.js` in gezet (Grisburgh: 63 → 113).
+
+- [ ] **Een familiar is gewoon een kaartje in het bestiarium** (DM) — zoek *Owl*: hij staat er, met zijn SRD-statblok, en je kunt hem bewerken zonder het bestiarium te verlaten. Datzelfde voor Cat, Raven, Bat en de andere gedaantes.
+- [ ] **Op de kaart staat waardoor je hem oproept** (ALL) — open *Owl* en blader naar **Gegevens**: onderaan staat *Op te roepen met — Find Familiar · Wild Companion*. Dat is wat de oude deur in het Heldenboek als enige vertelde.
+- [ ] **De balk Op te roepen** (ALL) — boven het raster staat een rij chips: *Alles · Op te roepen (52) · Spreuk (33) · Class feature (34)*. Klik op **Spreuk** en er blijven 33 wezens over. De tellers gaan over wat er in dít gezichtsveld ligt.
+- [ ] **Twee onafhankelijke assen** (ALL) — zet het creature-typefilter op *Beast* én de oproep-chip op *Spreuk*: je krijgt de beesten die je met een spreuk kunt oproepen. Waren het chips in dezelfde rij, dan kon die vraag niet.
+- [ ] **Een wezen zonder statblok krijgt een kaart met de reden** (DM) — *Bestial Spirit* en de andere Spirits hebben een leeg statblok en de regel dat hun cijfers van het slotniveau afhangen en in de PHB staan. Er is níéts verzonnen: geen AC, geen HP. Vul ze in zoals jij ze aan tafel gebruikt.
+- [ ] **Wat je zelf had, is niet aangeraakt** (DM) — *Dire Wolf* en *Pseudodragon* stonden er al; hun statblok, beschrijving en afbeelding zijn onveranderd, er is alleen *Op te roepen met* bij gekomen. Er staat geen tweede Dire Wolf naast.
+- [ ] **Spelers zien er niets van** (SP) — log in als speler en open het bestiarium: er is niets bijgekomen. Een speler ziet alleen wat zijn party ontdekt heeft, en deze vijftig staan op *onbekend*.

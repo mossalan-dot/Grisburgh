@@ -35946,3 +35946,31 @@ body:has(#sb-overlay.sb-open) .spreuk-detail-overlay { z-index: 9200; }
    Onderaan de stylesheet omdat de oude regel op 22639 staat en anders wint. */
 .spreuk-wrap { padding: 4px 24px 28px; }
 @media (max-width: 520px) { .spreuk-wrap { padding: 4px 12px 24px; } }
+
+/* ── Op te roepen: de tweede as in het bestiarium ─────────────────────────
+   Wat je kunt oproepen stond in het Heldenboek achter een eigen deur, met het
+   bestiarium ernaast voor de statblokken — twee secties voor één vraag. De
+   indeling is hierheen verhuisd. Anders dan de typechips staat deze rij
+   altijd open: dit is precies waarvoor de tabs zijn samengevoegd, en een
+   filter dat je eerst moet opzoeken lost dat niet op. */
+.best-oproepbalk {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 7px;
+  margin: 0 0 14px; padding: 9px 11px;
+  border: 1px solid rgba(196, 168, 122, .34);
+  border-radius: 8px;
+  background: rgba(196, 168, 122, .1);
+}
+.best-oproepkop {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-family: 'Cinzel', serif; font-size: 10px;
+  letter-spacing: .09em; text-transform: uppercase;
+  color: var(--color-ink-soft, #5a4832); margin-right: 3px;
+}
+.best-oproepkop .icon { width: 13px; height: 13px; opacity: .8; }
+/* Het merkteken op een kaartje van een wezen dat je kunt oproepen. */
+.best-oproepmerk {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-family: 'Crimson Text', serif; font-size: 11.5px;
+  color: var(--color-ink-soft, #5a4832);
+}
+.best-oproepmerk .icon { width: 11px; height: 11px; opacity: .8; }

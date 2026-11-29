@@ -16142,6 +16142,11 @@ function _bestiariumForTier(m, niveau) {
   const out = {
     id: m.id, name: m.name, imageId: m.imageId || null, _niveau: niveau,
     description: m.description || '',
+    // **Waardoor hij op te roepen is, is geen geheim.** Dat staat in het
+    // spreukenboek en op het kaartje van de feature; het zegt niets over wat
+    // dit wezen kan. Het gaat dus al mee op *naam*-niveau, zodat het
+    // bestiarium er aan beide kanten hetzelfde op kan groeperen.
+    oproep: m.oproep || [],
     statblock: { size: sb.size, type: sb.type, alignment: sb.alignment },
   };
   if (niveau === 'naam') return out;
