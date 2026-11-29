@@ -61,6 +61,51 @@ export const EIS_SOORTEN = [
   { v: 'niet',         label: 'Mag juist níét',       hint: 'bv. een andere Dragonmark-feat' },
 ];
 
+// **Sommige eisen tik je niet in: ze volgen uit wat voor feat het is.** Een
+// Origin-feat krijg je bij je background, bij het maken van je personage — hij
+// is op geen enkel later keuzemoment te kiezen, hoe hoog je ability scores ook
+// staan. Een Epic Boon kan alleen op het Epic Boon-moment. Dat is geen eis aan
+// het personage maar aan het **moment**, en de app weet welk moment het is.
+//
+// Zestien van de 247 feats in Grisburgh zijn Origin-feats, en die stonden
+// gewoon tussen de keuzes op level 4.
+const MOMENT_BIJ_CATEGORIE = { 'Origin': 'origin', 'Epic Boon': 'epic' };
+
+// **Een feat neem je één keer.** Dat is de regel in de PHB; wie het anders
+// doet zegt het in zijn eigen tekst, met het woord *Repeatable*. In Grisburgh
+// zijn dat er vier van de 247: Skilled, Ability Score Improvement, Elemental
+// Adept en Magic Initiate.
+//
+// **Let op de grens van wat we weten.** Maar 124 van die 247 hebben een
+// beschrijving; bij de rest staat het woord er niet omdat er niets staat. We
+// nemen dan de PHB-standaard aan — niet herhaalbaar — en dat is een aanname,
+// geen meting. Hij is ook ongevaarlijk: er wordt niets geblokkeerd, de DM
+// hakt de knoop door, en voor de 123 zonder tekst is dit het antwoord dat in
+// verreweg de meeste gevallen klopt.
+const HERHAALBAAR = /\brepeatable\b|\bherhaalbaar\b|take this feat (?:more than once|multiple times)/i;
+export const isHerhaalbaar = (feat) => HERHAALBAAR.test(String(feat?.desc || ''));
+export const MOMENT_LABEL = {
+  origin: 'bij het maken van je personage, via je background',
+  epic:   'op het Epic Boon-moment',
+  asi:    'bij een Ability Score Improvement',
+};
+
+// De eisen die uit de categorie volgen. Aparte functie, zodat de editor hem
+// niet als bewerkbare regel toont — er valt niets aan te kiezen.
+export function ingebouwdeEisen(feat) {
+  const uit = [];
+  const m = MOMENT_BIJ_CATEGORIE[String(feat?.categorie || '')];
+  if (m) uit.push([{ soort: 'moment', wat: m }]);
+  const naam = String(feat?.name || feat?.naam || '').trim();
+  if (naam && !isHerhaalbaar(feat)) uit.push([{ soort: 'nietnogmaals', naam }]);
+  return uit;
+}
+
+// Een regel die je alleen wilt zien als hij knelt. "Je hebt hem nog niet" bij
+// elk van de 243 feats die je niet hebt is ruis; "je hebt hem al" is nieuws.
+export const stilAlsGehaald = (groep) =>
+  (groep || []).length === 1 && groep[0]?.soort === 'nietnogmaals';
+
 // **"Geen eis" is geen eis.** Zestien van de 51 feats in het meegeleverde
 // koppelbestand droegen die woorden letterlijk — een leeg veld dat is
 // uitgeschreven. De data is opgeschoond, maar de regel blijft staan: een DM
@@ -208,13 +253,14 @@ function groepUit(stuk) {
  */
 export function eisenUit(it) {
   if (!it) return { eisen: [], level: 0, rest: '' };
+  const vast = ingebouwdeEisen(it);
   // Staat er een structuur, dan is dát de waarheid; de tekst is dan hoogstens
   // nog wat er ooit stond.
   if (Array.isArray(it.eisen) && it.eisen.length) {
     const eisen = it.eisen.map(g => (Array.isArray(g) ? g : [g])).filter(g => g.length);
     const lvl = eisen.find(g => g.length === 1 && g[0].soort === 'level');
     return {
-      eisen,
+      eisen: [...vast, ...eisen],
       level: Number(lvl?.[0]?.min) || Number(it.vereistLevel) || 0,
       rest: eisen.filter(g => g !== lvl).map(groepTekst).join(', '),
     };
@@ -238,7 +284,7 @@ export function eisenUit(it) {
     const groep = groepUit(stuk);
     if (groep.length) eisen.push(groep);
   }
-  return { eisen, level, rest: tekst };
+  return { eisen: [...vast, ...eisen], level, rest: tekst };
 }
 
 // ── Van structuur naar woorden ─────────────────────────────────────────────
@@ -255,6 +301,8 @@ export function deelTekst(e) {
     case 'classfeature': return `de feature ${e.naam}`;
     case 'wereld':       return `de wereld ${e.naam}`;
     case 'niet':         return `geen ${e.tekst}`;
+    case 'moment':       return `alleen ${MOMENT_LABEL[e.wat] || e.wat}`;
+    case 'nietnogmaals': return 'je hebt hem nog niet (deze feat is niet repeatable)';
     case 'subclass': return e.naam;
     case 'species':  return e.onder ? `${e.naam} (${e.onder})` : e.naam;
     case 'feat':     return `de feat ${e.naam}`;
@@ -344,6 +392,19 @@ export function standVan(e, profiel, kennis = {}) {
     case 'feat': {
       const gekozen = Object.values(kennis.feats || {}).map(norm);
       return gekozen.length ? gekozen.includes(norm(e.naam)) : null;
+    }
+    // **Het moment waarop je kiest.** Niet iets van het personage maar van de
+    // plek waar je staat: een Origin-feat kun je op een ASI-moment niet nemen,
+    // en dat is geen "nog niet" maar een "hier niet".
+    case 'moment': {
+      if (!kennis.moment) return null;
+      return kennis.moment === e.wat;
+    }
+    // Heb je hem al? `kennis.feats` is het keuzeveld van het blad: leeg
+    // betekent dat hij nog niets koos, niet dat we het niet weten.
+    case 'nietnogmaals': {
+      if (!kennis.feats) return null;
+      return !Object.values(kennis.feats).map(norm).includes(norm(e.naam));
     }
     default: return null;   // `tekst` — dit valt niet na te rekenen.
   }

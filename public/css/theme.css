@@ -35957,3 +35957,32 @@ body:has(#sb-overlay.sb-open) .spreuk-detail-overlay { z-index: 9200; }
   color: var(--color-ink-soft, #5a4832);
 }
 .best-oproepmerk .icon { width: 11px; height: 11px; opacity: .8; }
+
+/* ── Het bewerkformulier voor een prerequisite ───────────────────────────
+   Eén regel per eis; binnen een regel staan de alternatieven naast elkaar
+   met "of" ertussen. Regels naast elkaar zijn *en* — dat verschil moet je
+   zien zonder het te lezen, vandaar de rand om een regel en het woordje
+   ertussen. Onderaan de stylesheet: `.dm-form-row` staat veel hoger. */
+.vd-eis-blok { display: block; }
+.vd-eis-rijen { display: grid; gap: 7px; margin: 4px 0 8px; }
+.vd-eis-rij {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+  padding: 7px 9px; border-radius: 6px;
+  border: 1px solid rgba(196, 168, 122, .38);
+  background: rgba(196, 168, 122, .09);
+}
+.vd-eis-deel { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.vd-eis-soort { max-width: 170px; }
+.vd-eis-waarde { max-width: 190px; }
+.vd-eis-of {
+  font-family: 'IM Fell English', serif; font-style: italic;
+  font-size: 12.5px; color: var(--color-ink-soft, #5a4832); padding: 0 2px;
+}
+.vd-eis-of-knop { margin-left: auto; opacity: .75; }
+.vd-eis-of-knop:hover { opacity: 1; }
+.vd-eis-knoppen { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 7px; }
+.vd-eis-leeg { margin: 0; font-style: italic; }
+/* De oorspronkelijke zin staat eronder, kleiner: dat is wat er in het boek
+   stond, en daar leg je je regels naast. */
+.vd-eis-zin { width: 100%; opacity: .85; font-size: 12.5px; }
+.vd-eis-zin:focus { opacity: 1; }

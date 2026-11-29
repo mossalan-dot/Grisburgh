@@ -15,12 +15,13 @@
  */
 
 import { api } from './api.js?v=329';
-import { naslagBron } from './render-progressie.js?v=87';
+import { naslagBron } from './render-progressie.js?v=90';
 // De condities staan op één plek, en dat is dit bestand — zie de kop daar.
 import { CONDITIONS, COND_ICON, condGroep, isEigenConditie, isAangepasteConditie } from './conditions.js?v=8';
 // Eén renderer voor elk statblok in de app — zie render-statblock.js.
 import { renderStatblock } from './render-statblock.js?v=10';
-import { eisenUit, eisenStand, groepStand, groepTekst, eisenTekst, kennisVan } from './eisen.js?v=2';
+import { eisenUit, eisenStand, groepStand, groepTekst, eisenTekst, kennisVan,
+         EIS_SOORTEN, AB_NAAM, stilAlsGehaald } from './eisen.js?v=4';
 
 const esc  = s => window.app?.esc?.(s) ?? String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 // In een inline handler (`onclick="f('…')"`) decodeert de browser eerst het
@@ -403,8 +404,8 @@ async function _load() {
     }
   }
   _voegLevelsSamen(uit);
-  for (const f of (_bron.feats?.general || [])) zet({ soort: 'feat', bron: 'Feats',      level: 0, naam: f.name, desc: f.desc || '', img: f.img || '', imgFocus: f.imgFocus || '', herkomst: f.herkomst || '', bronTekst: f.bron || '', keuze: f.keuze || null, sluitAan: f.sluitAan || [], vereist: f.vereist || '', vereistLevel: f.vereistLevel || 0, geeftSpreuk: f.geeftSpreuk || [], categorie: f.categorie || '' });
-  for (const f of (_bron.feats?.epic    || [])) zet({ soort: 'boon', bron: 'Epic Boons', level: 0, naam: f.name, desc: f.desc || '', img: f.img || '', imgFocus: f.imgFocus || '', herkomst: f.herkomst || '', bronTekst: f.bron || '', keuze: f.keuze || null, sluitAan: f.sluitAan || [], vereist: f.vereist || '', vereistLevel: f.vereistLevel || 0, geeftSpreuk: f.geeftSpreuk || [], categorie: f.categorie || '' });
+  for (const f of (_bron.feats?.general || [])) zet({ soort: 'feat', bron: 'Feats',      level: 0, naam: f.name, desc: f.desc || '', img: f.img || '', imgFocus: f.imgFocus || '', herkomst: f.herkomst || '', bronTekst: f.bron || '', keuze: f.keuze || null, sluitAan: f.sluitAan || [], vereist: f.vereist || '', vereistLevel: f.vereistLevel || 0, eisen: f.eisen || [], geeftSpreuk: f.geeftSpreuk || [], categorie: f.categorie || '' });
+  for (const f of (_bron.feats?.epic    || [])) zet({ soort: 'boon', bron: 'Epic Boons', level: 0, naam: f.name, desc: f.desc || '', img: f.img || '', imgFocus: f.imgFocus || '', herkomst: f.herkomst || '', bronTekst: f.bron || '', keuze: f.keuze || null, sluitAan: f.sluitAan || [], vereist: f.vereist || '', vereistLevel: f.vereistLevel || 0, eisen: f.eisen || [], geeftSpreuk: f.geeftSpreuk || [], categorie: f.categorie || '' });
   // Een background is één ding met vijf onderdelen (Ability Scores, Feat,
   // Skill Proficiencies, Tool Proficiency, Equipment). Als losse kaartjes krijg
   // je zestien keer "Ability Scores" in de lijst; als één kaartje per background
@@ -841,6 +842,99 @@ function _keuzeBladen(it) {
 // progressie-editor, het achtergrondvenster en de bak hierboven — en de keuze
 // stond op drie plekken in dezelfde vorm. Dat is één plek te veel: een vierde
 // soort zou er dan drie keer bij moeten.
+// ── Het bewerkformulier voor een prerequisite ──────────────────────────────
+// **Eén regel per eis, en binnen een regel mag je kiezen.** Dat is precies de
+// vorm die de data vraagt: regels naast elkaar zijn *en*, opties binnen een
+// regel zijn *of*. Zie `docs/voorstel-prerequisites.md` voor de inventaris —
+// 124 eisen in Grisburgh, elf soorten, waarvan zes samengesteld.
+//
+// Het waardeveld voegt zich naar de soort. Dat is dezelfde regel die bij het
+// keuzeveld misging: een veld tonen dat nergens op slaat laat je twijfelen aan
+// de velden die wél kloppen. "Kan spreuken casten" en "mag juist níét" hebben
+// geen drempel, een ability score wel, een species een optionele ondersoort.
+//
+// En de knop **Lees de tekst uit**. Niemand gaat 124 feats overtikken; de
+// parser leest er 122 van de 124 (98%). Bewust een knop en geen migratie: de
+// zes samengestelde eisen wil je met eigen ogen zien vóór je opslaat.
+const _EIS_WAARDE = {
+  ability:      { veld: 'ab+min' },
+  level:        { veld: 'min' },
+  class:        { veld: 'naam+min', plaats: 'bv. Fighter' },
+  subclass:     { veld: 'naam',     plaats: 'bv. Battle Master' },
+  species:      { veld: 'naam+onder', plaats: 'bv. Elf' },
+  background:   { veld: 'naam',     plaats: 'bv. Knight of Solamnia' },
+  feat:         { veld: 'naam',     plaats: 'bv. Magic Initiate' },
+  classfeature: { veld: 'naam',     plaats: 'bv. Fighting Style' },
+  caster:       { veld: '' },
+  training:     { veld: 'wat',      plaats: 'Light · Medium · Heavy · Shields' },
+  wereld:       { veld: 'naam',     plaats: 'bv. Eberron' },
+  niet:         { veld: 'tekst',    plaats: 'bv. een andere Dragonmark-feat' },
+  tekst:        { veld: 'tekst',    plaats: 'wat de app niet kan narekenen' },
+};
+const _eisLijst = () => (Array.isArray(_edit.eisen) ? _edit.eisen : []);
+
+function _eisDeelHtml(d, g, i) {
+  const vorm = _EIS_WAARDE[d.soort] || _EIS_WAARDE.tekst;
+  const inp = (sleutel, waarde, plaats, extra = '') =>
+    `<input class="dm-input dm-input-sm vd-eis-waarde" data-eis="${g}" data-deel="${i}"
+       data-sleutel="${sleutel}" value="${esc(String(waarde ?? ''))}"
+       placeholder="${esc(plaats || '')}" ${extra}
+       onchange="window.vaardigheden.eisVeld(${g},${i},'${sleutel}',this.value)">`;
+  const getal = (sleutel, waarde, plaats) =>
+    inp(sleutel, waarde, plaats, 'inputmode="numeric" maxlength="2" style="max-width:62px"');
+  let velden = '';
+  if (vorm.veld === 'ab+min') {
+    velden = `<select class="dm-input dm-input-sm" style="max-width:130px"
+        onchange="window.vaardigheden.eisVeld(${g},${i},'ab',this.value)">
+        ${Object.entries(AB_NAAM).map(([k, n]) =>
+          `<option value="${k}"${d.ab === k ? ' selected' : ''}>${esc(n)}</option>`).join('')}
+      </select>${getal('min', d.min, '13')}`;
+  } else if (vorm.veld === 'naam+min') {
+    velden = inp('naam', d.naam, vorm.plaats) + getal('min', d.min, 'lvl');
+  } else if (vorm.veld === 'naam+onder') {
+    velden = inp('naam', d.naam, vorm.plaats) + inp('onder', d.onder, 'ondersoort');
+  } else if (vorm.veld) {
+    velden = inp(vorm.veld, d[vorm.veld], vorm.plaats);
+  }
+  return `<div class="vd-eis-deel">
+    <select class="dm-input dm-input-sm vd-eis-soort"
+      onchange="window.vaardigheden.eisSoort(${g},${i},this.value)">
+      ${EIS_SOORTEN.map(o => `<option value="${o.v}"${d.soort === o.v ? ' selected' : ''}>${esc(o.label)}</option>`).join('')}
+    </select>
+    ${velden}
+    <button type="button" class="dm-btn dm-btn-ghost dm-btn-sm dm-btn-icon"
+      title="Deze eis weghalen" onclick="window.vaardigheden.eisWeg(${g},${i})">${icon('trash')}</button>
+  </div>`;
+}
+
+function _eisEditorHtml(e) {
+  const lijst = _eisLijst();
+  const rijen = lijst.map((groep, g) => `
+    <div class="vd-eis-rij">
+      ${groep.map((d, i) => _eisDeelHtml(d, g, i)).join('<span class="vd-eis-of">of</span>')}
+      <button type="button" class="dm-btn dm-btn-ghost dm-btn-sm vd-eis-of-knop"
+        onclick="window.vaardigheden.eisErbij(${g})">+ of…</button>
+    </div>`).join('');
+  // De oorspronkelijke zin blijft staan zolang er regels zijn: dat is wat er
+  // in het boek stond, en daar leg je je regels naast.
+  const zin = String(e.vereist || '').trim();
+  return `
+    <div class="dm-form-row vd-eis-blok">
+      <label class="dm-form-label">Prerequisite</label>
+      <div class="vd-eis-rijen">${rijen || '<p class="dm-hint vd-eis-leeg">Geen eis.</p>'}</div>
+      <div class="vd-eis-knoppen">
+        <button type="button" class="dm-btn dm-btn-ghost dm-btn-sm"
+          onclick="window.vaardigheden.eisRijErbij()">${icon('plus')} Eis erbij</button>
+        ${zin ? `<button type="button" class="dm-btn dm-btn-ghost dm-btn-sm"
+          title="Zet de zin hieronder om in regels — je ziet het resultaat voor je opslaat"
+          onclick="window.vaardigheden.eisUitTekst()">${icon('scroll-text')} Lees de tekst uit</button>` : ''}
+      </div>
+      <input class="dm-input dm-input-sm vd-eis-zin" id="vd-vereist" value="${esc(zin)}"
+        placeholder="of schrijf het als zin, bv. Medium armor training"
+        title="De zin zoals hij in het boek staat. Regels hierboven winnen bij het narekenen.">
+    </div>`;
+}
+
 function _penAanroep(it) {
   // **Een beest van de campagne bewerk je in het bestiarium.** Daar staat de
   // echte editor — statblok, acties, traits — en een tweede formulier hier zou
@@ -1479,6 +1573,11 @@ const _AB_NAAM = { str: 'Strength', dex: 'Dexterity', con: 'Constitution',
 // niemand dit opnieuw hoeft in te tikken.
 function _koppelingVan(it) {
   const eigen = {
+    // De gestructureerde regels gaan voorop: `eisenUit` neemt ze zoals ze
+    // zijn en leest de zin alleen als ze er niet staan. Zonder deze regel
+    // bleven de regels die de DM in het formulier invulde onzichtbaar.
+    eisen: Array.isArray(it.eisen) ? it.eisen : [],
+    categorie: it.categorie || '',
     vereist: it.vereist || '',
     // Het minimumlevel staat apart van de rest van de eis. Abjuration Adept
     // vraagt een level én een school; die twee in één tekstvak betekent dat de
@@ -1487,13 +1586,18 @@ function _koppelingVan(it) {
     geeftSpreuk: it.geeftSpreuk || [],
     sluitAan: it.sluitAan || [],
   };
-  if (eigen.vereist || eigen.vereistLevel || eigen.geeftSpreuk.length || eigen.sluitAan.length) return eigen;
+  if (eigen.eisen.length || eigen.vereist || eigen.vereistLevel
+      || eigen.geeftSpreuk.length || eigen.sluitAan.length) return eigen;
   const mee = _featKoppel?.[it.naam];
   if (!mee) {
     // Elke Epic Boon vraagt level 19; dat staat niet twaalf keer in het bestand.
-    return it.soort === 'boon' ? { vereist: '', vereistLevel: 19, geeftSpreuk: [], sluitAan: [] } : eigen;
+    return it.soort === 'boon'
+      ? { eisen: [], categorie: eigen.categorie, vereist: '', vereistLevel: 19, geeftSpreuk: [], sluitAan: [] }
+      : eigen;
   }
   return {
+    eisen: Array.isArray(mee.eisen) ? mee.eisen : [],
+    categorie: eigen.categorie,
     vereist: mee.vereist || '',
     vereistLevel: Number(mee.vereistLevel) || 0,
     geeftSpreuk: mee.geeftSpreuk || [],
@@ -2988,11 +3092,15 @@ function _eisBlokHtml(it) {
   const stand = _eisStand(it);
   const regels = eisen.map((groep, i) => {
     const st = stand?.groepen?.[i]?.stand;
+    // "Je hebt hem nog niet" bij elke feat die je niet hebt is ruis; "je hebt
+    // hem al" is nieuws. Dus alleen tonen als hij knelt.
+    if (stilAlsGehaald(groep) && st !== false) return '';
     const m = _EIS_MERK[String(st)] || _EIS_MERK.null;
     return `<li class="vk-eisregel${stand ? ` vk-eisregel--${m.cls}` : ''}">
       ${stand ? `<span class="vk-eismerk" title="${esc(m.titel)}">${icon(m.ic)}</span>` : ''}
       <span>${esc(groepTekst(groep))}</span></li>`;
-  }).join('');
+  }).filter(Boolean).join('');
+  if (!regels) return '';
   // Eén zin erboven die zegt wat je ziet. Hij verandert mee met de uitslag,
   // want "je haalt dit nog niet" is iets anders dan "dit vraagt hij".
   const kop = !stand ? 'Prerequisite'
@@ -4391,11 +4499,7 @@ function _editorHtml() {
           ${_FEAT_SOORTEN.map(k => `<option value="${esc(k)}"${e.categorie === k ? ' selected' : ''}>${esc(_featSoortLabel(k))}</option>`).join('')}
         </select>
       </div>
-      <div class="dm-form-row">
-        <label class="dm-form-label">Prerequisite</label>
-        <input class="dm-input" id="vd-vereist" value="${esc(e.vereist || '')}"
-          placeholder="bv. Medium armor training, of Strength 13">
-      </div>
+      ${_eisEditorHtml(e)}
       <div class="dm-form-row">
         <label class="dm-form-label" for="vd-vereistlvl">Prerequisite Level</label>
         <input class="dm-input dm-input-sm" id="vd-vereistlvl" inputmode="numeric" maxlength="2"
@@ -4502,12 +4606,15 @@ function _editorOpen(it) {
         bronTekst: it.bronTekst || '', img: it.img || '', imgFocus: it.imgFocus || '',
         sluitAan: Array.isArray(it.sluitAan) ? [...it.sluitAan] : [], vereist: it.vereist || '',
         categorie: it.categorie || '', vereistLevel: it.vereistLevel || 0,
+        // Een diepe kopie: de regels worden in de editor bijgewerkt, en zonder
+        // kopie verander je het item in de lijst terwijl je nog niet opsloeg.
+        eisen: Array.isArray(it.eisen) ? JSON.parse(JSON.stringify(it.eisen)) : [],
         geeftSpreuk: Array.isArray(it.geeftSpreuk) ? [...it.geeftSpreuk] : [],
         // Altijd als lijst in de editor; bij het opslaan wordt één blok weer
         // een object, zodat het bestand er onveranderd uitziet.
         keuze: it.keuze ? JSON.parse(JSON.stringify(Array.isArray(it.keuze) ? it.keuze : [it.keuze])) : [] }
     : { oud: null, maaksel: 'feat', soort: 'feat', bron: 'Feats', sub: '', level: 1, naam: '', desc: '', herkomst: 'zelfbedacht', bron_: '', img: '', imgFocus: '',
-        sluitAan: [], vereist: '', geeftSpreuk: [], categorie: '', vereistLevel: 0, keuze: [] };
+        sluitAan: [], vereist: '', geeftSpreuk: [], categorie: '', vereistLevel: 0, eisen: [], keuze: [] };
   // Bij bewerken weten we welk soort het is; dat is altijd een regel binnen
   // iets, nooit een houder.
   if (it) _edit.maaksel = { class: 'f-class', subclass: 'f-subclass', species: 'f-species',
@@ -4554,6 +4661,8 @@ function _editorLees() {
   if (v('vd-sub') !== undefined) _edit.sub = v('vd-sub');
   if (v('vd-bron') !== undefined) _edit.bron = v('vd-bron');
   if (v('vd-vereist') !== undefined) _edit.vereist = v('vd-vereist');
+  // De eisregels staan niet in losse velden met een vaste id maar in een
+  // lijst die de knoppen bijhouden; hier hoeft dus niets gelezen te worden.
   if (v('vd-categorie') !== undefined) _edit.categorie = v('vd-categorie');
   if (v('vd-vereistlvl') !== undefined) _edit.vereistLevel = parseInt(v('vd-vereistlvl'), 10) || 0;
   if (v('vd-bronnaam') !== undefined) _edit.bronTekst = v('vd-bronnaam');
@@ -4695,6 +4804,70 @@ window.vaardigheden = {
   keuzeErbij() { _editorLees(); _edit.keuze = [..._keuzeLijst(), { soort: 'skill', aantal: 1, geeft: 'proficiency' }]; _editorHerteken(); },
   keuzeWeg(i)  { _editorLees(); const l = _keuzeLijst(); l.splice(i, 1); _edit.keuze = l; _editorHerteken(); },
   keuzeHerteken() { _editorLees(); _keuzeOpruimen(_keuzeLijst()); _editorHerteken(); },
+
+  // ── De prerequisite-regels ───────────────────────────────────────────────
+  // Allemaal hetzelfde patroon: lees wat er in het formulier staat, pas de
+  // lijst aan, teken opnieuw. `_editorLees()` eerst, anders is wat je net in
+  // een ander veld tikte weg zodra je hier een knop indrukt.
+  eisRijErbij() {
+    _editorLees();
+    _edit.eisen = [..._eisLijst(), [{ soort: 'ability', ab: 'str', min: 13 }]];
+    _editorHerteken();
+  },
+  eisErbij(g) {
+    _editorLees();
+    const l = _eisLijst().map(x => [...x]);
+    if (!l[g]) return;
+    l[g].push({ soort: 'feat', naam: '' });
+    _edit.eisen = l; _editorHerteken();
+  },
+  eisWeg(g, i) {
+    _editorLees();
+    const l = _eisLijst().map(x => [...x]);
+    if (!l[g]) return;
+    l[g].splice(i, 1);
+    _edit.eisen = l.filter(groep => groep.length);
+    _editorHerteken();
+  },
+  // **Van soort wisselen gooit weg wat niet meer past.** Zelfde regel als bij
+  // het keuzeveld: een `min` die op een species blijft plakken is een waarde
+  // die niemand meer kan weghalen, omdat het veld er niet meer is.
+  eisSoort(g, i, soort) {
+    _editorLees();
+    const l = _eisLijst().map(x => [...x]);
+    if (!l[g]?.[i]) return;
+    const vorm = _EIS_WAARDE[soort] || _EIS_WAARDE.tekst;
+    const houd = new Set(String(vorm.veld || '').split('+').filter(Boolean));
+    const oud = l[g][i];
+    const nieuw = { soort };
+    for (const k of houd) if (oud[k] !== undefined && oud[k] !== '') nieuw[k] = oud[k];
+    if (soort === 'ability' && !nieuw.ab) nieuw.ab = 'str';
+    if ((soort === 'ability' || soort === 'level') && !nieuw.min) nieuw.min = soort === 'level' ? 4 : 13;
+    l[g][i] = nieuw;
+    _edit.eisen = l; _editorHerteken();
+  },
+  eisVeld(g, i, sleutel, waarde) {
+    _editorLees();
+    const l = _eisLijst().map(x => [...x]);
+    if (!l[g]?.[i]) return;
+    const w = (sleutel === 'min') ? (parseInt(waarde, 10) || 0) : String(waarde || '').trim();
+    l[g][i] = { ...l[g][i], [sleutel]: w };
+    if (!w) delete l[g][i][sleutel];
+    _edit.eisen = l;
+  },
+  // De zin omzetten in regels. Een **voorstel**: je ziet het resultaat staan
+  // en kunt het bijschaven voor je opslaat. De zin zelf blijft bewaard.
+  eisUitTekst() {
+    _editorLees();
+    const { eisen } = eisenUit({ vereist: _edit.vereist || '', vereistLevel: _edit.vereistLevel || 0 });
+    if (!eisen.length) { window._showToast?.('Daar valt geen eis uit te lezen'); return; }
+    _edit.eisen = eisen;
+    const tekst = eisen.some(g => g.some(d => d.soort === 'tekst'));
+    window._showToast?.(tekst
+      ? 'Gelezen — één stuk kon niet ontleed worden en staat als tekst'
+      : `Gelezen: ${eisen.length} eis${eisen.length === 1 ? '' : 'en'}`);
+    _editorHerteken();
+  },
   variantErbij(i) {
     _editorLees();
     const l = _keuzeLijst();
@@ -5086,6 +5259,7 @@ window.vaardigheden = {
         // Leeg betekent hier echt weg (de wisknop), vandaar `null` en niet ''.
         img: _edit.img || null, imgFocus: _edit.imgFocus || '',
         sluitAan: _edit.sluitAan || [], vereist: _edit.vereist || '', geeftSpreuk: _edit.geeftSpreuk || [],
+        eisen: _eisLijst(),
         categorie: _edit.categorie || '', vereistLevel: _edit.vereistLevel || 0,
         // Eén blok gaat als object de deur uit, meer als lijst — zo blijft wat
         // er al stond letterlijk hetzelfde in het bestand.

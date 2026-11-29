@@ -4,7 +4,7 @@
 
 import { api } from './api.js?v=329';
 import { groeiVan } from './feature-groei.js?v=1';
-import { eisenUit, eisenStand, groepTekst, kennisVan } from './eisen.js?v=2';
+import { eisenUit, eisenStand, groepTekst, kennisVan, stilAlsGehaald } from './eisen.js?v=4';
 
 // ── Hulpfuncties ───────────────────────────────────────────────────
 const esc  = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -799,12 +799,17 @@ function _laadEisBronnen() {
 function _featEisen(naam, isEpic) {
   const eigen = [_curFeats?.general, _curFeats?.epic]
     .map(g => Array.isArray(g) && g.find(f => f.name === naam)).find(Boolean) || {};
+  // **Naam, soort en tekst gaan altijd mee**, ook als de eis zelf uit het
+  // meegeleverde koppelbestand komt: daar leidt `ingebouwdeEisen` het
+  // keuzemoment (Origin, Epic Boon) en "is hij repeatable" uit af, en dat
+  // staat op de feat zelf en niet in die koppeling.
+  const kern = { name: naam, categorie: eigen.categorie || (isEpic ? 'Epic Boon' : ''), desc: eigen.desc || '' };
   if (eigen.vereist || eigen.vereistLevel || (Array.isArray(eigen.eisen) && eigen.eisen.length)) {
-    return eisenUit(eigen);
+    return eisenUit({ ...kern, ...eigen });
   }
   const mee = _featKoppel?.[naam];
-  if (mee) return eisenUit(mee);
-  return eisenUit(isEpic ? { vereistLevel: 19 } : {});
+  if (mee) return eisenUit({ ...kern, ...mee });
+  return eisenUit(isEpic ? { ...kern, vereistLevel: 19 } : kern);
 }
 
 // Haalt dít personage de eis? `null` zolang we het profiel niet hebben.
@@ -813,7 +818,11 @@ function _featStand(naam, isEpic) {
   if (!prof) return null;
   const { eisen } = _featEisen(naam, isEpic);
   if (!eisen.length) return { haalt: true, groepen: [] };
-  return eisenStand(eisen, prof, kennisVan(_klasseBasis, prof.featChoices));
+  // Het **moment** erbij: een Origin-feat kun je op een ASI-moment niet
+  // nemen, hoe hoog je scores ook staan. Dat is geen "nog niet" maar een
+  // "hier niet", en zonder dit weet `standVan` het niet.
+  return eisenStand(eisen, prof,
+    { ...kennisVan(_klasseBasis, prof.featChoices), moment: isEpic ? 'epic' : 'asi' });
 }
 
 // Feat-bibliotheek uit de campagnedata (door DM bewerkbaar). Valt terug op de
@@ -870,11 +879,13 @@ function _eisPreviewHtml(naam, isEpic) {
   const stand = _featStand(naam, isEpic);
   const regels = eisen.map((groep, i) => {
     const st = stand?.groepen?.[i]?.stand;
+    if (stilAlsGehaald(groep) && st !== false) return '';
     const cls = st === true ? 'ja' : st === false ? 'nee' : 'onbekend';
     return `<li class="prog-eisregel prog-eisregel--${cls}">
       ${stand ? icon(_EIS_MERK[String(st)] || 'circle-dashed') : ''}
       <span>${esc(groepTekst(groep))}</span></li>`;
-  }).join('');
+  }).filter(Boolean).join('');
+  if (!regels) return '';
   const haalt = stand?.haalt;
   return `<div class="prog-eis prog-eis--${haalt === true ? 'ja' : haalt === false ? 'nee' : 'onbekend'}">
     <div class="prog-eis-kop">${haalt === false ? 'Dit vraagt hij nog van je' : 'Dit vraagt hij'}</div>

@@ -29,7 +29,20 @@ describe('Het Heldenboek gebruikt de eisen-module', () => {
   });
 
   it('leest het eisveld nergens buiten de module om', () => {
-    const los = [...src.matchAll(/String\(\s*(?:it|f|kop|k|e)\.vereist\b(?!Level)/g)].map(m => m[0]);
+    // Twee plekken mogen het veld wél aanraken, en allebei om een andere
+    // reden dan "de eis lezen":
+    //  • `_eisUit` — dát is de lezer.
+    //  • `_eisEditorHtml` — die **toont** de zin in een invoerveld zodat de DM
+    //    hem kan bijschaven. Dat is weergeven, niet interpreteren; zonder deze
+    //    uitzondering valt de zin niet meer te bewerken.
+    const knip = (tekst, kop) => {
+      const van = tekst.indexOf(kop);
+      assert.ok(van > 0, `${kop} staat niet meer waar het stond`);
+      const tot = tekst.indexOf('\n}', van) + 2;
+      return tekst.slice(0, van) + tekst.slice(tot);
+    };
+    const buiten = knip(knip(src, 'function _eisUit'), 'function _eisEditorHtml');
+    const los = [...buiten.matchAll(/String\(\s*(?:it|f|kop|k|e)\.vereist\b(?!Level)/g)].map(m => m[0]);
     assert.deepEqual(los, [], 'hier wordt het eisveld rechtstreeks als tekst gelezen');
   });
 

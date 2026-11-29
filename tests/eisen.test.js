@@ -171,6 +171,42 @@ describe('Wat een feat van je vraagt', () => {
     for (const s of E.EIS_SOORTEN) assert.ok(s.label, `${s.v} heeft geen label`);
   });
 
+  // ── eisen die je niet intikt ───────────────────────────────────────────
+  // Twee regels volgen uit wát voor feat het is, niet uit wat de DM invult.
+  it('laat een Origin-feat alleen op zijn eigen moment toe', () => {
+    const blad = { klasse: 'Fighter', level: 4, str: 16 };
+    const origin = { name: 'Alert', categorie: 'Origin', desc: '' };
+    const { eisen } = E.eisenUit(origin);
+    assert.equal(E.eisenStand(eisen, blad, { moment: 'asi', feats: {} }).haalt, false,
+      'een Origin-feat is op een ASI-moment niet te kiezen');
+    assert.equal(E.eisenStand(eisen, blad, { moment: 'origin', feats: {} }).haalt, true);
+    // Weten we het moment niet, dan zegt de app niets — geen kruis.
+    assert.equal(E.eisenStand(eisen, blad, { feats: {} }).haalt, null);
+  });
+
+  it('laat een feat die je al hebt niet nog eens kiezen, tenzij hij repeatable is', () => {
+    const blad = { klasse: 'Fighter', level: 4 };
+    const kennis = { moment: 'asi', feats: { 'Fighter|4|Ability Score Improvement': 'Alert' } };
+    const heeftAl = E.eisenUit({ name: 'Alert', categorie: 'General', desc: '' });
+    assert.equal(E.eisenStand(heeftAl.eisen, blad, kennis).haalt, false);
+    const nogNiet = E.eisenUit({ name: 'Lucky', categorie: 'General', desc: '' });
+    assert.equal(E.eisenStand(nogNiet.eisen, blad, kennis).haalt, true);
+    // Vier van de 247 zeggen zelf dat het mag.
+    const mag = E.eisenUit({ name: 'Alert', categorie: 'General', desc: '**Repeatable.** Nog eens.' });
+    assert.deepEqual(mag.eisen, [], 'een repeatable feat krijgt die regel niet');
+    assert.equal(E.isHerhaalbaar({ desc: 'Repeatable' }), true);
+    assert.equal(E.isHerhaalbaar({ desc: 'Gewone tekst' }), false);
+  });
+
+  // Die regel hoort alleen in beeld te komen als hij knelt: "je hebt hem nog
+  // niet" bij 243 feats is ruis.
+  it('merkt de herhaalregel als stil-als-gehaald', () => {
+    const { eisen } = E.eisenUit({ name: 'Lucky', categorie: 'General', desc: '' });
+    assert.equal(eisen.length, 1);
+    assert.equal(E.stilAlsGehaald(eisen[0]), true);
+    assert.equal(E.stilAlsGehaald([{ soort: 'ability', ab: 'str', min: 13 }]), false);
+  });
+
   // ── voorrekenen ────────────────────────────────────────────────────────
   const blad = (extra) => ({ klasse: 'Fighter', level: 4, str: 16, dex: 12, con: 14,
                              int: 10, wis: 11, cha: 8, origin: 'Human', ...extra });

@@ -13672,6 +13672,58 @@ router.put('/progression/houder', requireDM, (req, res) => {
 // Blessed Warrior voor de Paladin) staan daar als eigen code, maar dat is geen
 // zevende soort — die beperking hoort in Prerequisite.
 // D&D-termen, dus Engels.
+// **Wat een feat van je vraagt, als structuur.** Een lijst OF-groepen: alles
+// in de lijst moet gelden, binnen een groep mag je kiezen. De soorten zijn
+// gemeten op de campagne zelf (124 eisen, elf soorten) — zie
+// `public/js/eisen.js`, waar dezelfde lijst staat voor de weergave.
+//
+// Hier wordt hij **gesnoeid, niet geweigerd**: een soort die we niet kennen
+// valt weg, een te lange naam wordt afgeknipt. Een 400 op een eis zou betekenen
+// dat de DM zijn hele feat niet kan opslaan om één regel die hij nog aan het
+// typen is.
+const _EIS_SOORTEN = ['ability', 'level', 'class', 'subclass', 'species', 'background',
+  'feat', 'classfeature', 'caster', 'training', 'wereld', 'niet', 'tekst'];
+const _EIS_AB = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
+function _eisDeelUitBody(d) {
+  if (!d || typeof d !== 'object') return null;
+  const soort = String(d.soort || '');
+  if (!_EIS_SOORTEN.includes(soort)) return null;
+  const tekst = (x, n = 80) => String(x || '').trim().slice(0, n);
+  const getal = (x, max) => { const n = parseInt(x, 10); return Number.isFinite(n) && n >= 1 && n <= max ? n : null; };
+  switch (soort) {
+    case 'ability': {
+      const ab = String(d.ab || '').toLowerCase();
+      const min = getal(d.min, 30);
+      return _EIS_AB.includes(ab) && min ? { soort, ab, min } : null;
+    }
+    case 'level': { const min = getal(d.min, 20); return min ? { soort, min } : null; }
+    case 'caster': return { soort };
+    case 'training': { const wat = tekst(d.wat, 40); return wat ? { soort, wat } : null; }
+    case 'niet':
+    case 'tekst': { const t = tekst(d.tekst, 160); return t ? { soort, tekst: t } : null; }
+    case 'species': {
+      const naam = tekst(d.naam);
+      if (!naam) return null;
+      const onder = tekst(d.onder, 40);
+      return onder ? { soort, naam, onder } : { soort, naam };
+    }
+    case 'class': {
+      const naam = tekst(d.naam);
+      if (!naam) return null;
+      const min = getal(d.min, 20);
+      return min ? { soort, naam, min } : { soort, naam };
+    }
+    default: { const naam = tekst(d.naam); return naam ? { soort, naam } : null; }
+  }
+}
+function _eisenUitBody(body) {
+  if (!Array.isArray(body)) return [];
+  return body
+    .map(g => (Array.isArray(g) ? g : [g]).map(_eisDeelUitBody).filter(Boolean))
+    .filter(g => g.length)
+    .slice(0, 12);
+}
+
 const _FEAT_SOORTEN = ['Origin', 'General', 'Fighting Style', 'Epic Boon', 'Dark Gift', 'Dragonmark'];
 
 // ── Een keuze op een feature ────────────────────────────────────────────────
@@ -13824,6 +13876,15 @@ router.post('/progression/feature', requireDM, (req, res) => {
     // school, en die twee in één tekstvak betekent dat niemand er iets mee kan.
     const lvl = parseInt(b.vereistLevel, 10);
     if (lvl >= 1 && lvl <= 20) regel.vereistLevel = lvl; else delete regel.vereistLevel;
+    // **De eis als structuur.** `vereist` blijft als zin bestaan — 124 feats
+    // in Grisburgh hebben er een, en twee daarvan zijn proza dat niet valt te
+    // ontleden. Staat `eisen` er, dan wint die bij het nárekenen; de zin is
+    // dan nog wat er ooit stond. Zie `public/js/eisen.js` en
+    // `docs/voorstel-prerequisites.md`.
+    if (b.eisen !== undefined) {
+      const schoon = _eisenUitBody(b.eisen);
+      if (schoon.length) regel.eisen = schoon; else delete regel.eisen;
+    }
     // Wat voor feat het is. De PHB 2024 deelt ze in vier soorten in, en die
     // indeling doet er aan tafel toe: een Origin-feat krijg je bij je
     // background, een General pas bij een Ability Score Improvement. De app

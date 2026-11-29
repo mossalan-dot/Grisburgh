@@ -4252,3 +4252,25 @@ helemaal — het aanbod en de opslag waren het oneens.
 - [ ] **Een kaartje mag ook** (DM) — kies bij soort **Summon** een personagekaartje met een statblok: de koppeling blijft staan. `summon` ontbrak in de lijst die `entityId` meestuurt, terwijl het zoekveld kaartjes met *kant: bondgenoot* er juist bovenaan zet.
 - [ ] **De AC komt mee** (DM) — via de snelle plus-knop met een wezen uit de lijst: de token toont zijn AC. Die bleef leeg, dus moest je er het statblok voor openen.
 - [ ] **Bij een speler blijft de lijst weg** (DM) — zet de soort op **Speler**: geen wezenlijst. Een speler is een personage, geen wezen uit de bibliotheek.
+
+### Prerequisites invullen en narekenen (29 nov 2026)
+
+De eis van een feat is geen zin meer maar een lijst regels (`eisen`), in te
+vullen in het bewerkformulier en nagerekend tegen het blad van de speler.
+Inventaris en ontwerp: `docs/voorstel-prerequisites.md`.
+
+**De DM-kant**
+
+- [ ] **Eén regel per eis** (DM) — open een feat → bewerken: onder *Prerequisite* staat een rij per eis, met een soort en een waardeveld dat zich naar die soort voegt. *Eis erbij* maakt een nieuwe regel, *+ of…* hangt een alternatief aan dezelfde regel. Regels naast elkaar zijn **en**, opties binnen een regel zijn **of**.
+- [ ] **Lees de tekst uit** (DM) — bij een feat met een zin (*Greater Mark of Detection*: "Mark of Detection feat"): één klik maakt er **level 4** en **een andere feat: Mark of Detection** van. De naam blijft heel; hij wordt niet bij het woord "of" doormidden geknipt.
+- [ ] **De zin blijft staan** (DM) — onder de regels staat het oude tekstveld nog. Dat is wat er in het boek stond; de regels winnen bij het narekenen. Uitlezen is een **voorstel**, geen migratie: je ziet wat eruit komt vóór je opslaat.
+- [ ] **Geen veld dat nergens op slaat** (DM) — zet een regel op *Kan spreuken casten*: er is geen drempelveld. Wissel van *Ability score* naar *Species*: de drempel verdwijnt en komt niet als onzichtbare waarde terug.
+- [ ] **Het wordt bewaard** (DM) — vul drie regels in, sla op, open opnieuw: ze staan er nog, inclusief een ondersoort als *Elf (Wood)*.
+
+**De spelerskant, bij het keuzemoment**
+
+- [ ] **Wat kan en wat niet** (SP) — Personage → Progressie → een *Ability Score Improvement*-tegel → blad *Jouw keuze*: de lijst is gegroepeerd in **Passen bij jou** en **Vragen nog iets van je**. Alles blijft kiesbaar; *Bevestigen* staat er altijd.
+- [ ] **Per eis een antwoord** (SP) — kies een feat die je niet haalt: elke regel krijgt een vinkje, een kruisje of een grijs rondje. Dat grijze is "dat kan de app niet nagaan" — bij een wereld-eis of een uitsluiting is dat precies waar de DM de knoop doorhakt.
+- [ ] **Een Origin-feat staat niet bij wat kan** (SP) — die kun je alleen bij het maken van je personage nemen, via je background. Op een ASI-moment staat erbij: *alleen bij het maken van je personage*. Zestien feats in Grisburgh zijn Origin-feats en die stonden gewoon tussen de keuzes op level 4.
+- [ ] **Een feat die je al hebt** (SP) — die zegt *je hebt hem nog niet (deze feat is niet repeatable)* met een kruis. Bij een feat die je **niet** hebt staat die regel er niet: dat zou bij 243 feats ruis zijn. Vier feats zijn wél repeatable (Skilled, Ability Score Improvement, Elemental Adept, Magic Initiate) en krijgen de regel helemaal niet.
+- [ ] **Een feat zonder eis toont geen blok** (SP) — *Lucky* heeft geen enkele regel in beeld.
