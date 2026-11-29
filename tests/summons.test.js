@@ -268,14 +268,6 @@ describe('Wat je hebt opgeroepen', () => {
     schrijf('dm-state.json', st);
   });
 
-  it('laat het kaartje bij de metgezel zien in Naslag', async () => {
-    const r = await req(server, 'GET', '/api/bron/metgezellen', null, dm);
-    const sd = r.body.metgezellen.find(c => c.id === 'steel-defender');
-    assert.equal(sd.entityNaam, 'Stalen Verdediger');
-    assert.ok(sd.kaartStatblock?.statblock?.ac, 'het statblok gaat mee, zodat het kaartje het kan tonen');
-    assert.equal(sd.tiers.length, 2);
-  });
-
   it('zet hem bij wie er met de party meeloopt', async () => {
     const r = await req(server, 'GET', '/api/companions', null, speler);
     assert.equal(r.status, 200);

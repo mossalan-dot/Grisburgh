@@ -11,7 +11,7 @@
  * met die van het spreukenboek (_SB_SCHOOLS in app.js).
  */
 
-import { api } from './api.js?v=328';
+import { api } from './api.js?v=329';
 
 const esc  = s => window.app?.esc?.(s) ?? String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 // In een inline handler (`onclick="f('…')"`) decodeert de browser eerst het
@@ -266,7 +266,7 @@ function _card(s) {
 function _metgezelKnop(s, klasse = 'spreuk-tag') {
   if (!s._metgezel?.naam) return '';
   return `<button type="button" class="${klasse} spreuk-tag--metgezel"
-    onclick="event.stopPropagation();window.vaardigheden?.naarMetgezel?.('${escArg(s._metgezel.naam)}')"
+    onclick="event.stopPropagation();window.bestiarium?.openOpNaam?.('${escArg(s._metgezel.naam)}')"
     title="Bekijk ${esc(s._metgezel.naam)} in Naslag">${icon('paw-print')} ${esc(s._metgezel.naam)}</button>`;
 }
 

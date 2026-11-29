@@ -9,7 +9,7 @@
  * en een beschrijving-preview in de body.
  */
 
-import { api } from './api.js?v=328';
+import { api } from './api.js?v=329';
 import { renderStatblock } from './render-statblock.js?v=10';
 
 const esc  = s => window.app?.esc?.(s) ?? String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -356,6 +356,19 @@ window.bestiarium = {
   async alle() {
     if (!_data?.monsters?.length) { try { _data = await api.bestiarium(); } catch { return []; } }
     return _data.monsters || [];
+  },
+  // **Openen op naam.** Twee schermen wijzen hierheen: Wild Shape ("welke
+  // beesten kun je worden") en een spreuk die iets oproept. Die kenden de
+  // naam, niet het id — ze wezen vroeger naar de deur in het Heldenboek, en
+  // sinds de wezens hier staan wijzen ze hierheen. Schakelt zelf naar de
+  // sectie, want je komt van een ander scherm.
+  async openOpNaam(naam) {
+    const norm = (x) => String(x || '').trim().toLowerCase();
+    if (window._sectieNu !== 'bestiarium') await window.app?.switchSection?.('bestiarium');
+    if (!_data?.monsters?.length) { try { _data = await api.bestiarium(); } catch { /* laat staan */ } }
+    const i = (_data?.monsters || []).findIndex(m => norm(m.name) === norm(naam));
+    if (i < 0) { window._showToast?.(`${naam} staat niet in het bestiarium`); return; }
+    this.open(i);
   },
   // Openen op id in plaats van op positie — het globale zoeken kent geen index.
   openId(id) {

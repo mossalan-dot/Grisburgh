@@ -4225,3 +4225,18 @@ alles maar in het bestiarium."* De 52 oproepbare wezens zijn er met
 - [ ] **Een wezen zonder statblok krijgt een kaart met de reden** (DM) — *Bestial Spirit* en de andere Spirits hebben een leeg statblok en de regel dat hun cijfers van het slotniveau afhangen en in de PHB staan. Er is níéts verzonnen: geen AC, geen HP. Vul ze in zoals jij ze aan tafel gebruikt.
 - [ ] **Wat je zelf had, is niet aangeraakt** (DM) — *Dire Wolf* en *Pseudodragon* stonden er al; hun statblok, beschrijving en afbeelding zijn onveranderd, er is alleen *Op te roepen met* bij gekomen. Er staat geen tweede Dire Wolf naast.
 - [ ] **Spelers zien er niets van** (SP) — log in als speler en open het bestiarium: er is niets bijgekomen. Een speler ziet alleen wat zijn party ontdekt heeft, en deze vijftig staan op *onbekend*.
+
+### De deur Summons & Animal Forms is weg (29 nov 2026)
+
+Vervolg op de vorige ronde: *"geen losse eindjes."* Wezens met een statblok
+staan in het bestiarium, dus de deur in het Heldenboek is opgeheven — met alles
+wat eraan hing. Nagemeten vóór het weghalen: `meta.eigenMetgezellen`,
+`eigenNaam`, `vormen`, `verdwijnt` en `entityId` waren in **alle zes**
+campagnes leeg, en een eigen metgezel bereikte de spelerskiezer sowieso nooit
+(alleen de route van die deur las hem). Er is dus niets weggegooid dat werkte.
+
+- [ ] **Zes deuren, geen zeven** (ALL) — Naslag toont Classes, Species, Backgrounds, Feats & Epic Boons, Spells en Conditions. Het dropdownmenu zegt precies hetzelfde; die twee liepen eerder uit elkaar en daar is een toets voor.
+- [ ] **Elke deur werkt nog** (ALL) — loop ze alle zes langs: Classes toont 13 classes met hun subclasses, Backgrounds 16, Feats & Epic Boons zijn volle lijst, Conditions 40. Geen enkele fout in de console.
+- [ ] **Wild Shape wijst naar het bestiarium** (SP) — bij een Druid: de knop met een gedaante opent nu het bestiarium op dat beest, niet meer een deur in het Heldenboek.
+- [ ] **Een spreuk die iets oproept wijst naar het bestiarium** (ALL) — open *Find Familiar* in de spreukenbibliotheek: de knop naar het wezen opent het bestiarium.
+- [ ] **De knop *Roep op* van de speler doet het nog** (SP) — die leest zijn aanbod uit een eigen route (`GET /characters/:id/summons`) en stond los van de deur. Roep een familiar op: hij verschijnt in je blok *Opgeroepen*.

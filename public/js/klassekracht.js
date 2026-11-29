@@ -11,7 +11,7 @@
 // die een tweede actie pakt, inkt voor een Monk, stralen eldritch-licht voor
 // een Warlock. Zelfde opbouw als de brul van de Barbarian, andere kleur.
 
-import { api } from './api.js?v=328';
+import { api } from './api.js?v=329';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -118,7 +118,7 @@ function _gedaanteHtml(g, eigen) {
       ${g.skills ? `<div class="gedaante-regel"><b>Skills</b> ${esc(g.skills)}</div>` : ''}
       ${g.aanvallen?.length ? `<div class="gedaante-regel"><b>Aanvallen</b> ${esc(g.aanvallen.join(', '))}</div>` : ''}
       <button type="button" class="vd-vorm gedaante-naar"
-        onclick="window.vaardigheden?.naarBeest?.('${escArg(g.naam)}')">
+        onclick="window.bestiarium?.openOpNaam?.('${escArg(g.naam)}')">
         ${ic('book-open')} Het hele statblok</button>
     </div>`;
 }

@@ -1,4 +1,4 @@
-import { api } from './api.js?v=328';
+import { api } from './api.js?v=329';
 
 const esc  = s => window.app?.esc?.(s) ?? String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 // In een inline handler (`onclick="f('…')"`) decodeert de browser eerst het

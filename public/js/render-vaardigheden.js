@@ -14,8 +14,8 @@
  * zelf schreef, dan de SRD, en anders een verwijzing naar buiten.
  */
 
-import { api } from './api.js?v=328';
-import { naslagBron } from './render-progressie.js?v=86';
+import { api } from './api.js?v=329';
+import { naslagBron } from './render-progressie.js?v=87';
 // De condities staan op één plek, en dat is dit bestand — zie de kop daar.
 import { CONDITIONS, COND_ICON, condGroep, isEigenConditie, isAangepasteConditie } from './conditions.js?v=8';
 // Eén renderer voor elk statblok in de app — zie render-statblock.js.
@@ -63,10 +63,8 @@ const SOORTEN = {
   // Druid wordt er een, een Ranger krijgt er een als metgezel, en een Wizard
   // roept er een op. Tot nu toe stond die lijst alleen binnen de Wild
   // Shape-kiezer: je kon kiezen, maar niet eerst lezen wat je dan wordt.
-  beest:      { label: 'Beast',     icon: 'paw-print',      c1: '#143018', c2: '#3a7a2a' },
   // Een metgezel is geen beest maar hij wijst er wel naar: wat je krijgt is
   // een naam plus een rij gedaantes, en elk van die gedaantes is een wezen.
-  metgezel:   { label: 'Metgezel',  icon: 'dog',            c1: '#2a2008', c2: '#8a7030' },
   // Een maneuver, een totem, een Starry Form: een keuze binnen een subclass.
   // Hij hoort bij de feats omdat het dezelfde vraag is — wat kan ik kiezen? —
   // en de Fighting Styles zijn in de 2024-PHB zelfs letterlijk feats geworden.
@@ -177,26 +175,9 @@ const _COND_BRON = { conditie: 'Conditions', situatie: 'Situaties', klasse: 'Van
 // willekeurig onderscheid (Beasts tegenover Metgezellen) terwijl die
 // metgezellen zélf familiars zijn. Zie `docs/voorstel-familiars.md`.
 //
-// De tweede laag is nu de **bron van de oproep**. Dat is de vraag waarmee je
-// hier komt, en hij maakt van drie uitzonderingen drie gewone groepen: een
-// voorwerp dat oproept krijgt een plek, een huisdier hoeft geen vreemde eend
-// meer te zijn, en de beesten staan als één groep naast de rest in plaats van
-// de hele la te vullen.
-const OPROEP = {
-  spreuk:   { label: 'Spreuk',        icon: 'sparkles',   c1: '#200c4e', c2: '#5a2e8a' },
-  feature:  { label: 'Class feature', icon: 'sword',      c1: '#4a1000', c2: '#a03810' },
-  feat:     { label: 'Feat',          icon: 'hexagon',    c1: '#13263f', c2: '#2d5a8a' },
-  voorwerp: { label: 'Voorwerp',      icon: 'package',    c1: '#3a2a08', c2: '#8a6a20' },
-  eigen:    { label: 'Van deze wereld', icon: 'house',    c1: '#0a3020', c2: '#1a6a50' },
-  beest:    { label: 'Beest',         icon: 'paw-print',  c1: '#14300a', c2: '#3a7a2a' },
-};
-// `eigen` heet in beeld *Van deze wereld* en niet *Huisdieren*: er staan ook
-// dier-kaartjes bij die niemand geadopteerd heeft, en "huisdier" zou daar
-// overheen liegen.
-const OPROEP_VOLGORDE = ['spreuk', 'feature', 'feat', 'voorwerp', 'eigen', 'beest'];
 
 const SOORT_VOLGORDE = ['class', 'subclass', 'species', 'variant', 'feat', 'boon', 'background',
-  'conditie', 'situatie', 'klassestaat', 'beest', 'metgezel', 'keuze'];
+  'conditie', 'situatie', 'klassestaat', 'keuze'];
 
 // **Welke kaartjes niet uit de progressie komen.** Een conditie staat in
 // `conditions.js`, een beest en een metgezel in `bronnen/`, een maneuver in
@@ -204,7 +185,7 @@ const SOORT_VOLGORDE = ['class', 'subclass', 'species', 'variant', 'feat', 'boon
 // feature-editor kan er niet bij. Wat de DM er zelf aan hangt (een plaat, zijn
 // eigen woorden) gaat naar één bak: `meta.naslagkaarten['<soort>:<naam>']`.
 // Zie de route `PUT /meta/naslagkaart`.
-const _EIGEN_BAK = new Set(['conditie', 'situatie', 'klassestaat', 'beest', 'metgezel', 'keuze']);
+const _EIGEN_BAK = new Set(['conditie', 'situatie', 'klassestaat', 'keuze']);
 // **De sleutel hangt aan de naam uit de bron, niet aan die van de DM.**
 // Hernoemt hij een familiar, dan houdt `it.naam` zijn eigen naam en bewaart
 // `it.bronNaam` waar het kaartje vandaan komt. Zou de sleutel meeverhuizen,
@@ -216,10 +197,6 @@ const _bakSleutel = (it) => (it && _EIGEN_BAK.has(it.soort) ? `${it.soort}:${it.
 const _bakNaam = (it) => String(it?.bronNaam || it?.naam || '');
 
 let _all        = null;   // null = nog niet geladen
-// Naam van de feature of spreuk (kleine letters) → de metgezel die hij geeft.
-// Eén tabel, twee richtingen: het kaartje van de metgezel wijst naar de spreuk
-// en hiermee wijst de feature terug. `metgezellen.json` is de bron van beide.
-const _metgezelBij = new Map();
 let _bron       = null;   // wat naslagBron() teruggaf (srdDesc, md, …)
 let _container  = null;
 // `sub` is de subklasse waarop je bent ingezoomd; `bron` de klasse, het volk of
@@ -498,28 +475,6 @@ async function _load() {
   // een eigen deur in het Archief (*Zegeningen & Gunsten*) die het filter
   // voor je zet. Zelfde kaartjes, zelfde editor, één plek.
 
-  // ── Beasts ──
-  // Uit `GET /bron/beesten`: de SRD-beesten plus wat deze campagne zelf als
-  // Beast heeft. Hun CR wordt de tweede laag (zie `_DEUREN`), want dat is de
-  // vraag bij Wild Shape: wat mag ik op dit level worden?
-  try {
-    const r = await api.get('/bron/beesten');
-    for (const b of (r?.beesten || [])) {
-      zet({
-        // **Een beest heeft geen bron.** De bronrij is hier het classfilter
-        // ("laat zien wat een Ranger krijgt"), en een beest hoort bij geen
-        // class. Zette ik er 'Beast' neer, dan stond diezelfde chip twee keer:
-        // één keer als soort en één keer als bron, met hetzelfde getal.
-        soort: 'beest', oproep: 'beest', bron: '', pill: `CR ${b.cr || '0'}`, level: 0, naam: b.naam,
-        desc: '', img: '', imgFocus: '',
-        icoon: b.vliegt ? 'bird' : 'paw-print',
-        beest: b, crGetal: b.crGetal ?? 0, monsterId: b.monsterId || '',
-        // Zijn **statblok** komt uit de SRD of uit het bestiarium en wordt hier
-        // niet bewerkt — daar is één plek voor. Een eigen plaat en een eigen
-        // aantekening mag wel: die hangen nergens anders.
-      });
-    }
-  } catch { /* geen beesten is geen fout */ }
 
   // ── Keuzelijsten van een subclass ──
   // Maneuvers, totems, Starry Forms. Ze horen achter dezelfde deur als de
@@ -541,39 +496,6 @@ async function _load() {
     }
   } catch { /* geen keuzelijsten is geen fout */ }
 
-  // ── Metgezellen ──
-  try {
-    const r = await api.get('/bron/metgezellen');
-    _metgezelBij.clear();
-    for (const c of (r?.metgezellen || [])) {
-      // Wat hem geeft is de andere kant van dezelfde koppeling: `geeft` noemt
-      // de feature of de spreuk, dus die naam is de sleutel terug.
-      if (c.geeft) _metgezelBij.set(String(c.geeft).toLowerCase(), c);
-      zet({
-        soort: 'metgezel', oproep: OPROEP[c.soort] ? c.soort : 'spreuk',
-        // De bron is wát hem oproept, niet een class: bij een voorwerp is dat
-        // het kaartje, bij een eigen dier niets. Zo zegt de tweede filterrij
-        // iets anders dan de eerste in plaats van hem te herhalen.
-        bron: c.soort === 'voorwerp' ? 'Voorwerpen'
-            : c.soort === 'eigen'    ? 'Van deze wereld'
-            : (c.klasse || 'Spreuken'),
-        sub: c.subclass || '',
-        // Op de pil staat waar hij vandaan komt — de spreuk, de feature of het
-        // voorwerp. Dat is wat je op een tegel wil lezen; de class stond er en
-        // zei bij de helft niets.
-        pill: c.geeft || c.klasse || (c.soort === 'eigen' ? 'Eigen' : 'Spreuk'),
-        level: c.level || 0, naam: c.naam, desc: '', img: '', imgFocus: '',
-        icoon: c.soort === 'voorwerp' ? 'package'
-             : c.soort === 'eigen'    ? 'paw-print'
-             : (c.vormen?.length ? 'paw-print' : 'dog'),
-        bronTekst: c.boek || '',
-        // Een eigen dier is niet overgenomen uit een boek; die vlag stond er
-        // voor alles, en dat is precies het verschil dat deze groep maakt.
-        herkomst: c.soort === 'eigen' ? '' : 'overgenomen',
-        metgezel: c,
-      });
-    }
-  } catch { /* geen metgezellen is geen fout */ }
 
   // ── Conditions ──
   // Veertig toestanden waar een personage in kan staan. Ze stonden alleen in de
@@ -644,17 +566,6 @@ async function _load() {
     // hierboven al opgezocht. Pas daarná mag de naam veranderen — anders is
     // het kaartje zijn eigen overschrijving kwijt zodra je hem hernoemt.
     if (e.eigenNaam && e.eigenNaam !== it.naam) { it.bronNaam = it.naam; it.naam = e.eigenNaam; }
-    if (Array.isArray(e.vormen) && it.metgezel) {
-      it.metgezel = { ...it.metgezel, vormen: e.vormen.map(nm => ({ naam: nm, bekend: false })), eigenVormen: true };
-    }
-  }
-  // Welke gedaantes we kúnnen tonen hangt af van de beesten die we hebben, en
-  // die staan pas compleet in `_all` als alles geladen is. Vandaar een tweede
-  // ronde in plaats van het hierboven te raden.
-  const beestNamen = new Set(_all.filter(x => x.soort === 'beest').map(x => String(x.naam).toLowerCase()));
-  for (const it of _all) {
-    if (!it.metgezel?.eigenVormen) continue;
-    it.metgezel.vormen = it.metgezel.vormen.map(v => ({ ...v, bekend: beestNamen.has(String(v.naam).toLowerCase()) }));
   }
   _bronnen = [...new Set(_all.map(x => x.bron))].sort();
   return _all;
@@ -752,7 +663,6 @@ function _filtered() {
   // **Beasts & metgezellen staan alfabetisch.** Daar betekent een level niets
   // (een Wolf heeft er geen) en een honderdtal namen zoek je op de letter;
   // waar iets vandaan komt staat als penning op de tegel.
-  if (_deur === 'beest') return lijst.sort((a, b) => a.naam.localeCompare(b.naam));
   // **Per sectie**: eerst de class zelf, dan elke subclass onder zijn eigen
   // kop, en binnen een sectie gewoon op level. De volgorde van de subclasses
   // volgt de kolom ernaast (alfabetisch), zodat twee schermen hetzelfde zeggen.
@@ -854,24 +764,6 @@ const _COND_ICOONKEUZE = [
   'bed', 'bandage', 'biohazard', 'brick-wall', 'shell', 'circle-dashed', 'fast-forward',
 ];
 
-// **De dier-kaartjes, voor de koppeling in de metgezel-editor.** Een zoekbaar
-// invoerveld met een datalist, zoals elke entiteit-kiezer in de Meesterkamer —
-// uit een keuzelijst kun je alleen kiezen wat er al is, en dat is hier precies
-// het punt niet: de DM maakt zo'n kaartje zelf aan in het archief.
-let _dieren = [];
-async function _dierenLaden() {
-  if (_dieren.length) return _dieren;
-  try {
-    const r = await api.listEntities('personages');
-    _dieren = (r?.entities || r || []).filter(e => e?.subtype === 'dier')
-      .map(e => ({ id: e.id, name: e.name }))
-      .sort((a, b) => a.name.localeCompare(b.name, 'nl'));
-  } catch { _dieren = []; }
-  return _dieren;
-}
-const _dierNaam = (id) => _dieren.find(d => d.id === id)?.name || '';
-const _dierId   = (naam) => _dieren.find(d => d.name.toLowerCase() === String(naam || '').trim().toLowerCase())?.id || '';
-
 // Eén plek die de lijst wegschrijft: de twee knoppen (opslaan, verwijderen)
 // doen hetzelfde en mogen niet uiteenlopen.
 async function _conditiesBewaren(lijst) {
@@ -919,86 +811,6 @@ const _kaartBlad = {};        // key → welke bladzijde
 const _KAART_BLAD_ICOON = { portret: 'image', beschrijving: 'book-open',
                             eigenschappen: 'scroll-text', naslag: 'external-link' };
 
-// Welke bladzijden heeft dit kaartje? De plaat alleen als er een is — een
-// kaartje zonder beeld opent meteen op zijn tekst, want een leeg vlak is geen
-// bladzijde.
-// Wat je van een metgezel te zien krijgt. Drie dingen, en niet meer dan we
-// mogen: wie hem geeft, in welke gedaantes hij komt, en — als het wezen in de
-// SRD of in dit bestiarium staat — zijn statblok. Staat het er niet, dan de
-// wegwijzer naar buiten; precies zoals bij een feature zonder tekst.
-function _metgezelBladen(it) {
-  const c = it.metgezel;
-  // **Hier roep je hem op.** Het kaartje zegt wat hij kan; dan is dit ook de
-  // plek waar je hem neerzet, in plaats van dat je het aan tafel hardop zegt
-  // en de DM met de hand een combatant bijtikt. De knop staat er alleen als
-  // deze speler hem écht kan oproepen — dat weet `window.summons`, en die
-  // laadt lui, dus de knop vult zichzelf in zodra het antwoord binnen is.
-  const roep = `<p><button type="button" class="vd-vorm summon-roepknop" hidden
-    data-metgezel="${escA(c.id)}" onclick="event.stopPropagation();window.summons?.roepOp?.('${escA(c.id)}')">
-    ${icon('sparkles')} Roep ${esc(c.naam)} op</button></p>`;
-  const rijen = [
-    ['Van', [c.klasse, c.subclass].filter(Boolean).join(' · ') || (c.soort === 'spreuk' ? 'Een spreuk' : '')],
-    ['Krijg je bij', c.geeft],
-    ['Level', c.level ? String(c.level) : ''],
-    ['Uit', c.boek],
-  ].filter(([, v]) => String(v || '').trim());
-  const bladen = [{ soort: 'eigenschappen', label: 'Waarvan', tekst: rijen.map(([k, v]) => `${k} ${v}`).join(' '),
-    html: `<dl class="vk-training">${rijen.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>${roep}` }];
-  if (c.vormen?.length) {
-    bladen.push({ soort: 'beschrijving', label: 'Gedaantes', tekst: c.vormen.map(v => v.naam).join(' '),
-      // Een gedaante die we kennen krijgt er voor de DM een tweede knop bij:
-      // zet hem klaar in het bestiarium. Dat was twee sprongen — eerst naar de
-      // deur Beasts, daar zoeken, en dán overnemen — terwijl je hier al weet
-      // welk wezen je bedoelt.
-      html: `<div class="vd-vormen">${c.vormen.map(v => v.bekend
-        ? `<span class="vd-vormpaar"><button type="button" class="vd-vorm" onclick="event.stopPropagation();window.vaardigheden.naarBeest('${escA(v.naam)}')"
-             title="Bekijk het statblok">${icon('paw-print')} ${esc(v.naam)}</button>${isDM()
-          ? `<button type="button" class="vd-vorm vd-vorm--klein" title="Zet hem klaar in het bestiarium"
-              onclick="event.stopPropagation();window.vaardigheden.laadInBestiarium('${escA(v.naam)}')">${icon('plus')}</button>` : ''}</span>`
-        : `<span class="vd-vorm vd-vorm--onbekend" title="Dit statblok staat niet in de vrij te gebruiken bronnen">${esc(v.naam)}</span>`
-      ).join('')}</div>` });
-  }
-  // **Hangt er een kaartje aan, dan is dát zijn statblok.** Sommige
-  // metgezellen groeien mee met hun baasje — een Steel Defender op Artificer 3
-  // is een ander beest dan op 15 — en daar heeft de app al een mechaniek voor:
-  // een personagekaartje van subtype `dier` met tiers ("vanaf level N"), net
-  // als een geadopteerd huisdier. Eén statblok-editor, één tier-mechaniek.
-  if (c.kaartStatblock) {
-    const tiers = (c.tiers || []).filter(t => t.minLevel);
-    bladen.push({ soort: 'naslag', label: 'Statblock', tekst: c.entityNaam || c.naam,
-      html: `<div class="vd-statblok">${renderStatblock(c.kaartStatblock, { kop: false })}</div>
-        ${tiers.length ? `<p class="dm-hint">Hij groeit mee: ${tiers.map(t =>
-          `${esc(t.label || 'volgende')} vanaf level ${t.minLevel}`).join(' · ')}. Hierboven staat de basis;
-          bij het oproepen krijg je de trede die bij jouw level hoort.</p>` : ''}
-        ${isDM() ? `<p><button type="button" class="vd-vorm"
-          onclick="event.stopPropagation();window.vaardigheden.naarKaartje('${escA(c.entityId)}')">
-          ${icon('pencil')} Bewerk ${esc(c.entityNaam || c.naam)}</button></p>` : ''}` });
-  } else if (c.spreukIndex) {
-    // Het statblok van een opgeroepen wezen staat ín de spreuk, en die staat
-    // al in de bibliotheek. Eén plek dus, met een knop ernaartoe.
-    bladen.push({ soort: 'naslag', label: 'De spreuk',
-      html: `<p class="dm-hint">${esc(c.naam)} komt uit de spreuk <strong>${esc(c.geeft)}</strong>; daar staat ook wat hij kan.</p>
-        <p><button type="button" class="vd-vorm" onclick="event.stopPropagation();window.spreuken?.open?.('${escA(c.spreukIndex)}')">
-          ${icon('sparkles')} Bekijk ${esc(c.geeft)}</button></p>` });
-  } else if (c.statblock) {
-    bladen.push({ soort: 'naslag', label: 'Statblock', tekst: c.naam,
-      html: `<div class="vd-statblok">${renderStatblock(c.statblock, { kop: false })}</div>` });
-  } else if (!c.vormen?.length) {
-    const link = window.app?.bronLink?.(c.naam, 'companion') || '';
-    bladen.push({ soort: 'naslag', label: 'Naslag',
-      html: `<p class="dm-hint">Het statblok van ${esc(c.naam)} staat in ${esc(c.boek || 'een boek')} en valt buiten wat de app mag meebrengen.</p>
-        ${link ? `<p><a class="spreuk-tag spreuk-tag--naslag" href="${esc(link)}" target="_blank" rel="noopener"
-          onclick="event.stopPropagation()">${icon('book-open')} Lees hem elders</a></p>` : ''}` });
-  }
-  return bladen;
-}
-
-// **Een conditie die ergens anders over gaat.** Wild Shape is een toestand én
-// een lijst wezens die je kunt worden; Pact of the Chain idem. Eén tabel in
-// plaats van een `if`, zodat er een derde bij kan zonder nieuwe code.
-const _COND_NAAR_DEUR = {
-  'wild-shape': { deur: 'beest', label: 'Welke beesten je kunt worden' },
-};
 
 // Een maneuver of totem zegt zelf niet waar hij bij hoort; de kaart moet dat
 // doen, anders staat er een naam zonder huis.
@@ -1040,38 +852,10 @@ function _penAanroep(it) {
   // familiar uit een boek kun je alleen overschrijven wat er al staat; bij een
   // eigen bepaal je ook wát hem oproept en hoe hij heet — er is geen bron om
   // naast te zetten.
-  if (it.metgezel?.eigen) return `eigenMetgezel('${escA(it.metgezel.id)}')`;
   const bak = _bakSleutel(it);
   if (bak) return `naslagBewerk('${escA(it.soort)}','${escA(_bakNaam(it))}')`;
   if (it.soort === 'background') return `kaartBewerken('background','${escA(it.naam)}')`;
   return `bewerk('${escA(it.key)}')`;
-}
-
-// **Zeggen wat je hier níét bewerkt.** Achter de deur Familiars staat een
-// beest met zijn hele statblok op het kaartje, maar dit formulier biedt alleen
-// een beschrijving en een plaat — want het statblok hoort bij het bestiarium
-// en twee plekken met hetzelfde statblok lopen uit elkaar. Dat is een goede
-// regel en een slecht scherm: je klikt op bewerken, ziet twee velden, en
-// concludeert dat de app stuk is. (Zo is het ook gemeld, 26 nov 2026.)
-//
-// Dus staat het er nu, mét de weg erheen — dezelfde twee knoppen als op de
-// tegel zelf, zodat je niet hoeft te weten waar je moet zijn.
-function _statblokElders(it) {
-  if (!it?.beest || !isDM()) return '';
-  const key = it.beest?.statblock?.key || '';
-  return `<div class="dm-hint vd-statblok-elders">
-    ${icon('skull')} Het <strong>statblok</strong> van ${esc(it.naam)} bewerk je niet hier maar in het
-    bestiarium — dat is de ene plek waar hij staat, ook voor een gevecht en voor Wild Shape.
-    Hieronder gaat alleen over hoe hij er op dit kaartje uitziet.
-    ${it.monsterId
-      ? `<button type="button" class="dm-btn dm-btn-ghost dm-btn-sm"
-          onclick="window.app.closeModal();window.vaardigheden.naarBestiarium('${escA(it.monsterId)}')">
-          ${icon('skull')} Open hem in het bestiarium</button>`
-      : `${key ? `<button type="button" class="dm-btn dm-btn-ghost dm-btn-sm"
-          onclick="window.app.closeModal();window.vaardigheden.beestOvernemen('${escA(key)}')">
-          ${icon('plus')} Laad hem in het bestiarium</button>` : ''}
-         <span class="vd-se-srd">Dan staat hij klaar voor een gevecht en voor Wild Shape.</span>`}
-  </div>`;
 }
 
 function _kaartBladen(it) {
@@ -1090,39 +874,6 @@ function _kaartBladen(it) {
   // Een beest ís zijn statblok: dat is wat je wilt lezen voordat je besluit
   // dat je het wordt. Eén renderer voor alle statblokken in de app
   // (`render-statblock.js`), dus hier staat er geen tweede.
-  if (it.beest) {
-    const b = it.beest;
-    const rijen = [
-      ['CR', b.cr], ['AC', b.ac], ['HP', b.hp], ['Speed', b.speed],
-      ['Omgeving', (b.omgevingen || []).join(', ')],
-    ].filter(([, v]) => String(v || '').trim());
-    // Waar dit wezen vandaan komt, en waar je hem bewerkt. Dit tabblad zet hem
-    // naast de gedaantes van Wild Shape en de metgezellen — dat is waarvoor je
-    // hem hier opzoekt — maar zijn statblok hoort bij het bestiarium, en dat
-    // hoort er dan ook bij te staan in plaats van dat je het moet weten.
-    // **De knop is de hoofdhandeling, niet een voorwaarde.** Er stond
-    // *"wil je hem aanpassen, dan hoort hij eerst in je bestiarium te staan"* —
-    // dat leest als een hindernis terwijl het precies is wat je hier komt
-    // doen: dit wezen heb ik nodig in een gevecht of als Wild Shape-gedaante,
-    // zet hem klaar. De uitleg over wáár de editor leeft staat er nog, maar
-    // onder de knop en in één zin.
-    const naarBest = it.monsterId
-      ? `<p><button type="button" class="vd-vorm" onclick="event.stopPropagation();window.vaardigheden.naarBestiarium('${escA(it.monsterId)}')">
-          ${icon('skull')} Open in het bestiarium</button></p>`
-      : `${b.statblock?.key ? `<p><button type="button" class="vd-vorm vd-vorm--doen"
-          onclick="event.stopPropagation();window.vaardigheden.beestOvernemen('${escA(b.statblock.key)}')">
-          ${icon('plus')} Laad in het bestiarium</button></p>` : ''}
-        <p class="dm-hint">Dan staat hij klaar voor een gevecht en voor Wild Shape, en kun je zijn
-          statblok daar aanpassen — dat is de ene plek waar hij woont.</p>`;
-    return eigen([
-      { soort: 'eigenschappen', label: 'Kort', tekst: rijen.map(([k, v]) => `${k} ${v}`).join(' '),
-        html: `<dl class="vk-training">${rijen.map(([k, v]) =>
-          `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` },
-      { soort: 'beschrijving', label: 'Statblock', tekst: b.naam,
-        html: `<div class="vd-statblok">${renderStatblock(b.statblock, { kop: false })}</div>${isDM() ? naarBest : ''}` },
-    ]);
-  }
-  if (it.metgezel) return eigen(_metgezelBladen(it));
   const bladen = [];
   if (_beeldKeten(it).length) bladen.push({ soort: 'portret', label: 'Portret' });
   const tekst = _tekst(it);
@@ -1147,24 +898,6 @@ function _kaartBladen(it) {
   // leggen.
   // Een conditie die naar een andere deur wijst krijgt die knop onder zijn
   // tekst, niet als los blad: het is een doorverwijzing en geen bladzijde.
-  const heen = it.condId ? _COND_NAAR_DEUR[it.condId] : null;
-  if (heen) {
-    const blad = bladen.find(b => b.soort === 'beschrijving');
-    if (blad) blad.html += `<p><button type="button" class="vd-vorm"
-      onclick="event.stopPropagation();window.vaardigheden.deur('${heen.deur}')">
-      ${icon('paw-print')} ${esc(heen.label)}</button></p>`;
-  }
-  // **Geeft deze feature je een wezen, dan staat dat wezen hier naast.** Pact
-  // of the Chain, Wild Companion, Steel Defender: de feature zegt dát je er een
-  // krijgt, het kaartje achter Familiars zegt wát hij kan. Zonder knop moet je
-  // zelf bedenken dat die twee bij elkaar horen.
-  const geeft = !it.metgezel && !it.beest ? _metgezelBij.get(String(it.naam).toLowerCase()) : null;
-  if (geeft) {
-    const blad = bladen.find(b => b.soort === 'beschrijving');
-    if (blad) blad.html += `<p><button type="button" class="vd-vorm"
-      onclick="event.stopPropagation();window.vaardigheden.naarMetgezel('${escA(geeft.naam)}')">
-      ${icon('paw-print')} ${esc(geeft.naam)}</button></p>`;
-  }
   const regel = _featOnderTitel(it);
   if (regel && !bladen.some(b => b.soort === 'portret')) {
     const blad = bladen.find(b => b.soort === 'beschrijving');
@@ -2415,26 +2148,11 @@ const _DEUREN = [
   //
   // De tweede laag is de **CR**: dat is precies waar het om draait als je kiest
   // wat je kunt worden, en waar je op level 2, 4 en 8 een andere grens hebt.
-  // **Beasts en metgezellen horen bij elkaar.** Een metgezel ís vaak een beest,
-  // en de vraag is dezelfde: welk wezen loopt er met me mee en wat kan het.
-  // Twee deuren betekende twee keer zoeken. Alfabetisch, want een lijst van
-  // honderd namen zoek je op naam; waar iets vandaan komt staat als penning op
-  // de tegel en als chip erboven.
-  //
-  // **De deur heet *Summons & Animal Forms*.** Hij heette Familiars, en dat was
-  // te smal: een familiar is één spreuk, en hier staan summons uit spreuken,
-  // features en voorwerpen, de dieren van deze wereld én de CR-ladder voor Wild
-  // Shape. Allebei de helften van de naam zijn PHB-termen, dus Engels —
-  // dezelfde regel als waarom *Spell Slots* en *Epic Boon* hier Engels blijven.
-  // Het id blijft `beest`: daar hangen de sleutel van zijn deurbeeld en de link
-  // vanaf Wild Shape aan, en hernoemen kost een migratie zonder winst.
-  { id: 'beest',      label: 'Summons & Animal Forms', soorten: ['beest', 'metgezel'],
-    icoon: 'paw-print', kleur: '#3a7a2a' },
 ];
 const _DEUR = id => _DEUREN.find(d => d.id === id);
 // Welke deuren meteen hun lijst tonen in plaats van eerst een tegelrij — zie
 // `_bandHtml`. Eén set, zodat de band en het raster niet uit de pas lopen.
-const _ZONDER_TWEEDE_LAAG = new Set(['feats', 'background', 'conditions', 'beest']);
+const _ZONDER_TWEEDE_LAAG = new Set(['feats', 'background', 'conditions']);
 // Hoe heet het ding dat je achter deze deur toevoegt?
 // Welke soort de editor moet openen voor een nieuwe achter die deur.
 const _NIEUW_SOORT  = { class: 'class', species: 'species', background: 'background', feats: 'feat' };
@@ -2910,16 +2628,10 @@ function _filterBar() {
   });
   const inBeeld = inDeur.filter(it =>
     !_filters.bron || (it.soort === 'background' ? it.naam : it.bron) === _filters.bron);
-  // **Achter Familiars is de vraag een andere.** Daar zegt "Beasts 92 ·
-  // Metgezellen 25" niets — dat zijn allemaal familiars — en "Spreuk 15 ·
-  // Class feature 10 · Voorwerp 3" wél. Eén rij, dezelfde knoppen; alleen
-  // waarop hij groepeert verschilt. Zie `OPROEP`.
-  const opOproep = _deur === 'beest';
-  const sleutel  = opOproep ? 'oproep' : 'soort';
-  const CAT      = opOproep ? OPROEP : SOORTEN;
-  const groepen  = (opOproep ? OPROEP_VOLGORDE : SOORT_VOLGORDE)
-    .filter(k => inDeur.some(x => x[sleutel] === k));
-  const zet      = opOproep ? 'setOproep' : 'setSoort';
+  const sleutel  = 'soort';
+  const CAT      = SOORTEN;
+  const groepen  = SOORT_VOLGORDE.filter(k => inDeur.some(x => x[sleutel] === k));
+  const zet      = 'setSoort';
   const nu       = _filters[sleutel];
   // Eén groep over? Dan is de rij een mededeling, geen keuze.
   const soortRij = groepen.length < 2 ? '' : [`<button class="spreuk-school-btn${nu ? '' : ' active'}"
@@ -3146,21 +2858,8 @@ function _paint() {
   // opent — wat zoeken juist doet — toonde zijn spreuknamen als kale tekst
   // tot je er een keer langs en terug bladerde.
   grid.querySelectorAll('.tegel-tekst').forEach(el => window.spreuken?.linkInProza?.(el));
-  _roepknoppen(grid);
   const tel = document.getElementById('vaardig-telling');
   if (tel) tel.textContent = `${lijst.length} van ${(_all || []).length}`;
-}
-
-// De knop *Roep op* staat er standaard verborgen bij: of je hem mag gebruiken
-// weet alleen de server (staat die spreuk in je boek? heb je dat level?), en
-// een knop die bij de helft een foutmelding geeft is erger dan geen knop. Dus
-// vraagt hij het één keer en toont zich dan.
-function _roepknoppen(wortel) {
-  const knoppen = [...(wortel?.querySelectorAll('.summon-roepknop[hidden]') || [])];
-  if (!knoppen.length || !window.summons?.kan) return;
-  for (const k of knoppen) {
-    window.summons.kan(k.dataset.metgezel).then(mag => { if (mag) k.hidden = false; }).catch(() => {});
-  }
 }
 
 // Het uitwaaieren. De kaartjes krijgen één voor één een korte opkomst; de
@@ -5009,92 +4708,10 @@ window.vaardigheden = {
     (l[i]?.varianten || []).splice(j, 1);
     _edit.keuze = l; _editorHerteken();
   },
-  // ── Een kaartje dat niet uit de progressie komt ──────────────────────────
-  // Een conditie, een beest, een metgezel, een maneuver: die staan in
-  // `conditions.js` of in een bestand onder `bronnen/`, en dat is code die
-  // alle campagnes delen. Er was dus geen potlood, en geen manier om er een
-  // plaat aan te hangen — terwijl een conditie met een eigen plaat precies is
-  // wat de rest van de app wél overal heeft.
-  //
-  // Eén venster voor alle vier, want het is één vraag: hoe heet hij hier, hoe
-  // ziet hij eruit, en wat zeg ik erover. Waar het naartoe gaat verschilt wel:
-  // de naam, het icoon en de tekst van een **conditie** horen bij
-  // `meta.condities` (het gevechtscanvas en het spelerstabblad lezen die lijst
-  // ook), de rest in `meta.naslagkaarten`.
-  // **Een familiar die in geen enkel boek staat.** Vier velden, want meer
-  // bepaalt hem niet: hoe hij heet, wát hem oproept, uit welke hoek dat komt
-  // (dat is de groep waar hij onder valt) en zijn gedaantes. Al het andere —
-  // zijn plaat, een aantekening, zijn statblok, wanneer hij verdwijnt — gaat
-  // langs dezelfde weg als bij een familiar uit een boek, via `naslagBewerk`.
-  async eigenMetgezel(id) {
-    const c = id ? ((_all || []).find(x => x.metgezel?.id === id)?.metgezel || null) : null;
-    const SOORTEN_UIT = [['spreuk', 'Een spreuk'], ['feature', 'Een class feature'],
-      ['feat', 'Een feat'], ['voorwerp', 'Een voorwerp'], ['eigen', 'Iets van deze wereld']];
-    window.app.openModal(c ? `${c.naam} bewerken` : 'Nieuwe familiar', '', `
-      <div class="dm-form-row">
-        <label class="dm-form-label" for="emg-naam">Naam</label>
-        <input class="dm-input" id="emg-naam" maxlength="80" value="${esc(c?.naam || '')}"
-          placeholder="Veenkat, Moerasgeest\u2026">
-      </div>
-      <div class="dm-form-row">
-        <label class="dm-form-label" for="emg-soort">Wat roept hem op?</label>
-        <select class="dm-input" id="emg-soort">
-          ${SOORTEN_UIT.map(([v, l]) => `<option value="${v}"${(c?.soort || 'eigen') === v ? ' selected' : ''}>${esc(l)}</option>`).join('')}
-        </select>
-      </div>
-      <div class="dm-form-row">
-        <label class="dm-form-label" for="emg-geeft">Hoe heet dat?</label>
-        <input class="dm-input" id="emg-geeft" maxlength="80" value="${esc(c?.geeft || '')}"
-          placeholder="De naam van de spreuk, de feature of het voorwerp">
-      </div>
-      <div class="dm-form-row">
-        <label class="dm-form-label" for="emg-vormen">Gedaantes</label>
-        <input class="dm-input" id="emg-vormen" maxlength="400"
-          value="${esc((c?.vormen || []).map(v => v.naam || v).join(', '))}"
-          placeholder="Namen met komma's ertussen \u2014 leeg laten mag">
-      </div>
-      <div class="dm-form-row">
-        <label class="dm-form-label" for="emg-boek">Uit welk boek?</label>
-        <input class="dm-input" id="emg-boek" maxlength="80" value="${esc(c?.boek || '')}"
-          placeholder="Leeg laten als hij van jou is">
-      </div>
-      <div class="dm-feature-row" style="justify-content:flex-end">
-        ${id ? `<button class="dm-btn dm-btn-ghost dm-btn-danger" style="margin-right:auto"
-          onclick="window.vaardigheden.eigenMetgezelWeg('${escA(id)}')">${icon('trash')} Verwijderen</button>` : ''}
-        <button class="dm-btn dm-btn-ghost" onclick="window.app.closeModal()">Annuleren</button>
-        <button class="dm-btn dm-btn-primary"
-          onclick="window.vaardigheden.eigenMetgezelBewaar(${id ? `'${escA(id)}'` : 'null'})">${icon('save')} Opslaan</button>
-      </div>`);
-  },
-
-  async eigenMetgezelBewaar(id) {
-    const v = (x) => document.getElementById(x)?.value?.trim() || '';
-    const naam = v('emg-naam');
-    if (!naam) { alert('Een familiar heeft een naam nodig.'); return; }
-    const body = { naam, soort: document.getElementById('emg-soort')?.value || 'eigen',
-      geeft: v('emg-geeft'), boek: v('emg-boek'),
-      vormen: v('emg-vormen').split(',').map(x => x.trim()).filter(Boolean) };
-    try {
-      await (id ? api.eigenMetgezelOpslaan(id, body) : api.eigenMetgezelNieuw(body));
-      window.app.closeModal();
-      await this.herlaad();
-      window._showToast?.(`${icon('check')} ${esc(naam)} staat erin`);
-    } catch (e) { window._showToast?.(e?.message || 'Opslaan lukte niet'); }
-  },
-
-  async eigenMetgezelWeg(id) {
-    if (!confirm('Deze familiar verwijderen? Wat je eraan hing (plaat, aantekening) gaat mee.')) return;
-    try {
-      await api.eigenMetgezelWeg(id);
-      window.app.closeModal();
-      await this.herlaad();
-    } catch (e) { window._showToast?.(e?.message || 'Verwijderen lukte niet'); }
-  },
 
   async naslagBewerk(soort, naam) {
     // De dierenlijst eerst: het veld is een datalist en die moet gevuld zijn
     // vóór hij getekend wordt, anders staat er één keer een leeg lijstje.
-    if (soort === 'metgezel') await _dierenLaden();
     const isCond = soort === 'conditie' || soort === 'situatie' || soort === 'klassestaat';
     // Op de bronnaam zoeken: na een hernoeming heet het kaartje anders, maar
     // de sleutel — en dus wat de aanroeper meegeeft — blijft de bronnaam.
@@ -5142,38 +4759,6 @@ window.vaardigheden = {
             <button type="button" class="kaart-icoon-btn${(cond?.icoon || (uitBoek ? '' : 'sparkle')) === n ? ' kaart-icoon-btn--actief' : ''}"
               title="${esc(n)}" onclick="window.vaardigheden.condIcoon('${escA(n)}',this)">${icon(n)}</button>`).join('')}
         </div>
-      </div>` : ''}
-      ${soort === 'metgezel' ? `
-      <!-- **Wat de DM hier verandert, is van hem.** De bron blijft staan: laat
-           je een veld leeg, dan geldt gewoon wat er uit het boek komt. Daarom
-           staat de bronwaarde als placeholder en niet als ingevulde waarde —
-           dan zie je wát je overschrijft, en leeghalen zet het terug. -->
-      <div class="dm-form-row">
-        <label class="dm-form-label" for="summon-naam">Naam in jouw wereld</label>
-        <input class="dm-input" id="summon-naam" maxlength="80"
-          value="${esc(bak.eigenNaam || '')}" placeholder="${esc(it?.bronNaam || it?.naam || '')}">
-      </div>
-      <div class="dm-form-row">
-        <label class="dm-form-label" for="summon-vormen">Gedaantes</label>
-        <input class="dm-input" id="summon-vormen" maxlength="400"
-          value="${esc((bak.vormen || []).join(', '))}"
-          placeholder="${esc((it?.metgezel?.vormen || []).map(v => v.naam).join(', ')) || 'Geen gedaantes'}">
-      </div>
-      <div class="dm-form-row">
-        <label class="dm-form-label" for="summon-kaartje">Statblok van</label>
-        <input class="dm-input" id="summon-kaartje" list="summon-dieren" maxlength="80"
-          value="${esc(_dierNaam(bak.entityId) || '')}"
-          placeholder="Een kaartje van soort dier — leeg laten mag">
-        <datalist id="summon-dieren">${_dieren.map(d => `<option value="${esc(d.name)}">`).join('')}</datalist>
-      </div>
-      <div class="dm-form-row">
-        <label class="dm-form-label" for="summon-verdwijnt">Wanneer verdwijnt hij?</label>
-        <select class="dm-input" id="summon-verdwijnt">
-          ${[['', 'Blijft tot je hem wegstuurt'],
-             ['rust', 'Na een lange rust'],
-             ['gevecht', 'Als het gevecht eindigt']].map(([w, l]) =>
-            `<option value="${w}"${(bak.verdwijnt || '') === w ? ' selected' : ''}>${esc(l)}</option>`).join('')}
-        </select>
       </div>` : ''}
       ${_statblokElders(it)}
       <div class="dm-form-row">
@@ -5250,17 +4835,6 @@ window.vaardigheden = {
       await _naslagkaartBewaren(soort, naam, {
         tekst: v('cond-desc'),
         ...(focus ? { focus } : {}),
-        ...(document.getElementById('summon-verdwijnt') ? { verdwijnt: v('summon-verdwijnt') } : {}),
-        ...(document.getElementById('summon-kaartje') ? { entityId: _dierId(v('summon-kaartje')) } : {}),
-        // Leeg betekent: hou wat de bron zegt. Vandaar `''` en `[]` en niet
-        // "sla het veld over" — anders kun je een overschrijving nooit meer
-        // weghalen zodra je er een gezet hebt.
-        // `naam` is in die route al de **sleutel** van het kaartje; de
-        // overschrijving heet daarom `eigenNaam`. Met `naam` schreef hij onder
-        // een nieuwe sleutel en verdween de bewerking spoorloos.
-        ...(document.getElementById('summon-naam') ? { eigenNaam: v('summon-naam') } : {}),
-        ...(document.getElementById('summon-vormen')
-          ? { vormen: v('summon-vormen').split(',').map(x => x.trim()).filter(Boolean) } : {}),
       });
       return;
     }
@@ -5319,54 +4893,6 @@ window.vaardigheden = {
     await _conditiesBewaren((window.app?.state?.meta?.condities || []).filter(x => x.id !== id));
   },
 
-  // Van een gedaante naar zijn statblok: dat staat achter de deur Beasts, en
-  // daar hoort hij ook — twee plekken met hetzelfde statblok lopen uit elkaar.
-  async naarBeest(naam) {
-    await _load();
-    const it = (_all || []).find(x => x.soort === 'beest' && x.naam === naam);
-    if (!it) { window._showToast?.(`${naam} staat niet in de lijst`); return; }
-    _deur = 'beest';
-    _filters.bron = it.bron;
-    _filters.q = '';
-    _openKaart = it.key;
-    _kaartBlad[it.key] = 1;
-    _bandHerteken(); _refreshFilterBar(); _paint();
-    setTimeout(() => document.querySelector(`#vaardig-grid .tegel[data-sleutel="${CSS.escape(it.key)}"]`)
-      ?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 200);
-  },
-
-  // **Van hier naar het bestiarium, in één klik.** Dit is de richting die de
-  // DM wil: het Heldenboek is het naslagwerk, en als hij een wezen nodig heeft
-  // voor een gevecht of voor Wild Shape, zet hij het van hieruit klaar. Stond
-  // het er al, dan springt hij erheen in plaats van een tweede kopie te maken
-  // — twee plekken met hetzelfde statblok lopen uit elkaar.
-  async laadInBestiarium(naam) {
-    await _load();
-    const it = (_all || []).find(x => x.soort === 'beest' && x.naam === naam);
-    if (!it) { window._showToast?.(`${naam} staat niet in de lijst`); return; }
-    if (it.monsterId) { this.naarBestiarium(it.monsterId); return; }
-    const key = it.beest?.statblock?.key;
-    if (!key) { window._showToast?.(`Van ${naam} hebben we geen statblok om over te nemen`); return; }
-    return this.beestOvernemen(key);
-  },
-
-  // Een SRD-beest overnemen: de monster-editor opent leeg en vult zichzelf uit
-  // dezelfde SRD-lijst die de Meesterkamer gebruikt (`dmPanel.srdImport`). Hij
-  // is er niet meteen — het venster tekent zichzelf in twee stappen — dus
-  // wachten we tot het naamveld er staat in plaats van een vaste pauze te
-  // gokken.
-  async beestOvernemen(key) {
-    if (!window.dmPanel?.monsterModal || !window.dmPanel?.srdImport) {
-      window._showToast?.('Het bestiarium is hier niet beschikbaar'); return;
-    }
-    await window.dmPanel.monsterModal();
-    for (let i = 0; i < 40 && !document.getElementById('dm-mon-name'); i++) {
-      await new Promise(r => setTimeout(r, 25));
-    }
-    if (!document.getElementById('dm-mon-name')) { window._showToast?.('De editor kwam niet op'); return; }
-    window.dmPanel.srdImport(key);
-  },
-
   // De bron is veranderd (een monster bewerkt, een kaartje gekoppeld): gooi de
   // lijst weg en teken opnieuw als dit tabblad openstaat. Zonder dit stond het
   // oude statblok er nog, en dan lijkt bewerken niets op te leveren.
@@ -5390,26 +4916,6 @@ window.vaardigheden = {
   naarBestiarium(monsterId) {
     if (!window.dmPanel?.monsterModal) { window._showToast?.('Het bestiarium is hier niet beschikbaar'); return; }
     window.dmPanel.monsterModal(monsterId);
-  },
-
-  // Van een feature of een spreuk naar het wezen dat hij geeft. Zelfde
-  // beweging als `naarBeest`: de deur open, de klassefilter op de zijne, en het
-  // kaartje opengeklapt op het blad waar staat wat hij is.
-  async naarMetgezel(naam) {
-    await _load();
-    const it = (_all || []).find(x => x.soort === 'metgezel' && x.naam === naam);
-    if (!it) { window._showToast?.(`${naam} staat niet in de lijst`); return; }
-    window.app?.closeModal?.();
-    window.spreuken?.close?.();
-    if (window._sectieNu !== 'vaardigheden') window.app?.switchSection?.('vaardigheden');
-    _deur = 'beest';
-    _filters.bron = it.bron;
-    _filters.q = '';
-    _openKaart = it.key;
-    _kaartBlad[it.key] = 0;
-    _bandHerteken(); _refreshFilterBar(); _paint();
-    setTimeout(() => document.querySelector(`#vaardig-grid .tegel[data-sleutel="${CSS.escape(it.key)}"]`)
-      ?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 200);
   },
 
   // Welke deur openstaat, voor het label en het vinkje in het Naslag-menu.
@@ -5441,7 +4947,6 @@ window.vaardigheden = {
     // oproepen; dan hoort er ook iets in te kunnen dat deze wereld zelf
     // verzon. In de campagne, niet in de broncode — zelfde afspraak als bij
     // een eigen spreuk.
-    if (_deur === 'beest') return this.eigenMetgezel(null);
     _editorOpen(null);
     const maaksel = (_filters.bron && _deur === 'class') ? 'f-class'
       : (_filters.bron && _deur === 'species') ? 'f-species'
