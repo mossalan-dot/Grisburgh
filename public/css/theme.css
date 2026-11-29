@@ -35986,3 +35986,17 @@ body:has(#sb-overlay.sb-open) .spreuk-detail-overlay { z-index: 9200; }
    stond, en daar leg je je regels naast. */
 .vd-eis-zin { width: 100%; opacity: .85; font-size: 12.5px; }
 .vd-eis-zin:focus { opacity: 1; }
+
+/* De "en" tussen twee eisregels. Binnen een regel staat "of" tussen de
+   opties; tussen de regels stond niets, en dan lees je twee regels onder
+   elkaar even makkelijk als een keuze. */
+.vd-eis-en {
+  font-family: 'Cinzel', serif; font-size: 10px; letter-spacing: .12em;
+  text-transform: uppercase; color: var(--color-ink-soft, #5a4832);
+  opacity: .7; padding-left: 10px; margin: -2px 0;
+}
+/* Een naam mag de ruimte hebben: "Scion of the Outer Planes (Good Outer
+   Plane)" paste niet in 128px. */
+.vd-eis-waarde { max-width: none; flex: 1 1 200px; min-width: 150px; }
+.vd-eis-waarde[inputmode="numeric"] { flex: 0 0 62px; min-width: 0; }
+.vd-eis-deel { flex: 1 1 auto; }

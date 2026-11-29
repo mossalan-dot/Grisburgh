@@ -19,6 +19,7 @@ const { describe, it } = require('node:test');
 const assert = require('node:assert');
 const fs   = require('fs');
 const path = require('path');
+const vm   = require('vm');
 
 const W  = path.join(__dirname, '..');
 const RV = fs.readFileSync(path.join(W, 'public/js/render-vaardigheden.js'), 'utf8');
@@ -79,6 +80,48 @@ describe('Het bewerkformulier voor een prerequisite', () => {
     // `tekst` is de ontsnapping en staat alleen op de server in de lijst —
     // in de editor kun je hem kiezen, dus hij moet er allebei in.
     assert.ok(opServer.includes('tekst'), 'de tekst-ontsnapping ontbreekt op de server');
+  });
+
+  // **Eén plek om een level te zeggen.** Er stond een apart veld
+  // *Prerequisite Level* ónder de regels, terwijl Level ook een soort in de
+  // regels is. Twee plekken voor hetzelfde lopen uit elkaar; het getalveld in
+  // de data blijft, maar wordt nu uit de levelregel afgeleid.
+  it('heeft geen tweede plek voor het level', () => {
+    assert.ok(!/id="vd-vereistlvl"/.test(rv), 'het losse levelveld staat er weer');
+    assert.match(rv, /_edit\.vereistLevel = eisenUit\(\{ eisen: _eisLijst\(\) \}\)\.level/,
+      'vereistLevel wordt niet meer uit de regels afgeleid');
+  });
+
+  // Een eis matcht op naam; één typefout en de regel wijst nergens heen —
+  // zonder dat je dat ziet, want hij blijft gewoon "onbekend".
+  it('biedt namen aan in plaats van ze te laten intikken', () => {
+    assert.match(rv, /<datalist id="\$\{dl\}">/, 'het waardeveld krijgt geen datalist');
+    // **Draaien, niet lezen.** Een toets die alleen kijkt óf de functie er
+    // staat, blijft groen als je er `return []` bovenin zet — dat liet de
+    // kanarie zien. Dus knippen we hem eruit en voeren hem uit, met een
+    // nagebouwde `_all`.
+    const a = rv.indexOf('const _EIS_BRON = {');
+    assert.ok(a > 0, '_EIS_BRON staat niet meer waar het stond');
+    const blok = rv.slice(a, rv.indexOf('\n}', rv.indexOf('function _eisSuggesties', a)) + 2);
+    const zand = { _all: [
+      { soort: 'feat', naam: 'Alert' }, { soort: 'boon', naam: 'Boon of Speed' },
+      { soort: 'species', naam: 'Elf' }, { soort: 'class', naam: 'Wizard' },
+      { soort: 'subclass', naam: 'Evoker' }, { soort: 'background', naam: 'Sage' },
+      { soort: 'conditie', naam: 'Prone' },
+    ] };
+    vm.runInNewContext(blok + '\nthis.f = _eisSuggesties;', zand);
+    assert.deepEqual(zand.f('feat'), ['Alert', 'Boon of Speed'], 'feats en boons horen erbij');
+    assert.deepEqual(zand.f('species'), ['Elf']);
+    assert.deepEqual(zand.f('background'), ['Sage']);
+    // Een soort zonder namenlijst hoort niets te krijgen — geen datalist met
+    // alles erin, want dan kies je een feat als species.
+    assert.deepEqual(zand.f('wereld'), []);
+    assert.deepEqual(zand.f('ability'), []);
+  });
+
+  it('zet "en" tussen de regels, net als "of" binnen een regel', () => {
+    assert.match(rv, /vd-eis-en/, 'de en tussen twee regels ontbreekt');
+    assert.match(rv, /class="vd-eis-of"/, 'de of binnen een regel ontbreekt');
   });
 
   it('heeft een knop die de zin uitleest', () => {

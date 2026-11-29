@@ -4286,3 +4286,13 @@ Backup vooraf (`progression.bak.20261129_162959.json`) en een kopie ernaast.
 - [ ] **Twee hebben een hand nodig** (DM) — *Squat Nimbleness* ("Dwarf of a Small race") en *Druidic Warrior* hebben geen regels gekregen; daar staat de zin nog alleen. Het script noemt ze bij naam.
 - [ ] **Twee keer draaien kan geen kwaad** (DM) — wat al regels heeft blijft zoals het is; het script meldt ze als "hebben al regels".
 - [ ] **De ingebouwde eisen staan niet in het bestand** (DM) — het keuzemoment en "is hij repeatable" leidt de app elke keer vers af. Een feat die je later op *Origin* zet, krijgt dat moment dus vanzelf.
+
+### Het eisformulier, bijgeschaafd (29 nov 2026)
+
+Na een eerste blik op het echte scherm — het werkte, maar invullen ging nog
+niet vanzelf.
+
+- [ ] **Eén plek voor een level** (DM) — het losse veld *Prerequisite Level* is weg; **Level** is een soort in de regels. Twee plekken om hetzelfde te zeggen lopen uit elkaar. Het getal blijft in de data staan (de penning op de tegel leest het) en wordt uit de levelregel afgeleid.
+- [ ] **Namen kies je** (DM) — zet een regel op *Een andere feat*: het waardeveld biedt alle feats van de campagne aan (247). Ook bij species, class, subclass en background. Een eis matcht op naam, dus één typefout maakte er stil een regel van die nergens heen wijst.
+- [ ] **De "en" staat er** (DM) — tussen twee eisregels staat nu **EN**, zoals binnen een regel **of** staat. Zonder dat lazen twee regels onder elkaar even makkelijk als een keuze.
+- [ ] **Een naam past** (DM) — "Scion of the Outer Planes (Good Outer Plane)" past in het veld; dat was 128px breed.

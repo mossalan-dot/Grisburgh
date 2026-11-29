@@ -873,13 +873,32 @@ const _EIS_WAARDE = {
 };
 const _eisLijst = () => (Array.isArray(_edit.eisen) ? _edit.eisen : []);
 
+// **Namen laat je kiezen, niet intikken.** Een eis matcht op naam; één
+// typefout en de regel wijst nergens heen — en dat zie je niet, want een eis
+// die nergens heen wijst blijft gewoon "onbekend". Zelfde patroon als elke
+// andere kiezer in de app: een invoerveld met een datalist van wat de
+// campagne zelf heeft.
+const _EIS_BRON = { feat: ['feat', 'boon'], species: ['species'], class: ['class'],
+                    subclass: ['subclass'], background: ['background'] };
+function _eisSuggesties(soort) {
+  const soorten = _EIS_BRON[soort];
+  if (!soorten) return [];
+  const uit = new Set();
+  for (const it of (_all || [])) if (soorten.includes(it.soort) && it.naam) uit.add(it.naam);
+  return [...uit].sort((a, b) => a.localeCompare(b, 'nl'));
+}
+
 function _eisDeelHtml(d, g, i) {
   const vorm = _EIS_WAARDE[d.soort] || _EIS_WAARDE.tekst;
-  const inp = (sleutel, waarde, plaats, extra = '') =>
-    `<input class="dm-input dm-input-sm vd-eis-waarde" data-eis="${g}" data-deel="${i}"
+  const inp = (sleutel, waarde, plaats, extra = '') => {
+    const lijst = sleutel === 'naam' ? _eisSuggesties(d.soort) : [];
+    const dl = lijst.length ? `vd-eisdl-${g}-${i}` : '';
+    return `<input class="dm-input dm-input-sm vd-eis-waarde" data-eis="${g}" data-deel="${i}"
        data-sleutel="${sleutel}" value="${esc(String(waarde ?? ''))}"
-       placeholder="${esc(plaats || '')}" ${extra}
-       onchange="window.vaardigheden.eisVeld(${g},${i},'${sleutel}',this.value)">`;
+       placeholder="${esc(plaats || '')}" ${extra}${dl ? ` list="${dl}" autocomplete="off"` : ''}
+       onchange="window.vaardigheden.eisVeld(${g},${i},'${sleutel}',this.value)">${
+      dl ? `<datalist id="${dl}">${lijst.map(n => `<option value="${esc(n)}">`).join('')}</datalist>` : ''}`;
+  };
   const getal = (sleutel, waarde, plaats) =>
     inp(sleutel, waarde, plaats, 'inputmode="numeric" maxlength="2" style="max-width:62px"');
   let velden = '';
@@ -909,7 +928,11 @@ function _eisDeelHtml(d, g, i) {
 
 function _eisEditorHtml(e) {
   const lijst = _eisLijst();
+  // **De "en" hoort er net zo goed te staan als de "of".** Binnen een regel
+  // stond "of" tussen de opties, maar tussen de regels stond niets — en dan
+  // lees je twee regels onder elkaar even makkelijk als een keuze.
   const rijen = lijst.map((groep, g) => `
+    ${g ? '<div class="vd-eis-en">en</div>' : ''}
     <div class="vd-eis-rij">
       ${groep.map((d, i) => _eisDeelHtml(d, g, i)).join('<span class="vd-eis-of">of</span>')}
       <button type="button" class="dm-btn dm-btn-ghost dm-btn-sm vd-eis-of-knop"
@@ -4499,13 +4522,12 @@ function _editorHtml() {
           ${_FEAT_SOORTEN.map(k => `<option value="${esc(k)}"${e.categorie === k ? ' selected' : ''}>${esc(_featSoortLabel(k))}</option>`).join('')}
         </select>
       </div>
+      <!-- Het losse veld Prerequisite Level is hier weg: Level is nu een soort
+           in de regels hierboven, en twee plekken om hetzelfde te zeggen lopen
+           vroeg of laat uit elkaar. Het veld blijft wel in de data bestaan (de
+           penning op de tegel en oudere campagnes lezen het) en wordt bij het
+           opslaan uit de levelregel afgeleid. -->
       ${_eisEditorHtml(e)}
-      <div class="dm-form-row">
-        <label class="dm-form-label" for="vd-vereistlvl">Prerequisite Level</label>
-        <input class="dm-input dm-input-sm" id="vd-vereistlvl" inputmode="numeric" maxlength="2"
-          style="max-width:90px" value="${e.vereistLevel ? esc(String(e.vereistLevel)) : ''}"
-          placeholder="4">
-      </div>
       <!-- Een komma-tekstvak dus niet: een spreuk heet precies een ding, en
            een typefout levert een naam op die nergens naar wijst. Zelfde
            patroon als elke andere kiezer in de app: typen filtert, kiezen
@@ -4664,7 +4686,8 @@ function _editorLees() {
   // De eisregels staan niet in losse velden met een vaste id maar in een
   // lijst die de knoppen bijhouden; hier hoeft dus niets gelezen te worden.
   if (v('vd-categorie') !== undefined) _edit.categorie = v('vd-categorie');
-  if (v('vd-vereistlvl') !== undefined) _edit.vereistLevel = parseInt(v('vd-vereistlvl'), 10) || 0;
+  // Het level komt uit de regels; zie de toelichting bij het formulier.
+  _edit.vereistLevel = eisenUit({ eisen: _eisLijst() }).level || 0;
   if (v('vd-bronnaam') !== undefined) _edit.bronTekst = v('vd-bronnaam');
   if (v('vd-kleur') !== undefined) _edit.kleur = v('vd-kleur');
   // De kerngegevens horen bij de rest van het formulier: het venster tekent

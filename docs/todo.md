@@ -1055,3 +1055,32 @@ gemaakt is en rekent het blad er niet mee.
 Raakt: `lib/personage-concept.js` (`profielVan`, bij het gunnen),
 `render-progressie.js` (de keuze op de tijdlijn) en `lib/character-sheet.js`
 (de afdruk).
+
+---
+
+## Nakijken: de featkiezer op de tijdlijn (29 nov 2026)
+
+**Eén handeling, in de app.** Personage → Progressie → klap een *Ability Score
+Improvement* open → blad **Jouw keuze**. Staat daar een keuzelijst met feats?
+
+Waarom het open staat: ik heb hem **lokaal** werkend gezien en op productie
+niet kunnen bevestigen. In mijn headless sessie rendert het Progressie-paneel
+daar een andere weergave dan lokaal — een lijst met favorietensterren in plaats
+van tegels — en ik kreeg de ASI-tegel niet te pakken. Drie pogingen, toen
+gestopt: nog een keer te vroeg juichen is erger dan het opschrijven.
+
+Wat er intussen gerepareerd is en wat de kans groot maakt dat het nu wél werkt:
+`_isChoiceFeat` keek naar de vlag `choice`/`_kind: 'shared'`, en die draagt
+Grisburgh niet — deze campagne heeft **58 eigen ASI-regels** in haar
+classlijsten, die de tijdlijn dus niet bijprikt. Juist een campagne die haar
+classes zelf nagelopen heeft had daardoor geen featkiezer, terwijl een verse
+campagne hem wel had. Hij herkent nu ook de naam.
+
+**Staat de lijst er niet**, dan zit het in het verschil tussen die twee
+weergaven van de Progressie-tab (`_view` in `render-progressie.js`, de knop
+*prog-view-toggle*): de tegelweergave heeft het blad *Jouw keuze*, en de vraag
+is of de andere weergave dat ook heeft.
+
+**Staat de lijst er wel**, kijk dan meteen of de rest klopt: twee kopjes
+*Passen bij jou* en *Vragen nog iets van je*, een vinkje/kruisje/grijs rondje
+per eis, en *Bevestigen* die altijd blijft staan (de app weigert niets).
