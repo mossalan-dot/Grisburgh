@@ -5580,7 +5580,13 @@ async function _setupAddSubmit() {
   const payload = { name, type: _setupSelectedType, initiative: init, hp: currentHp, maxHp };
   if (acVeld !== '' && acVeld != null) payload.ac = acVeld;
 
-  if (_setupSelectedType === 'monster' && _setupSelectedPresetId) {
+  // **Een summon of medestander mag net zo goed uit de bibliotheek komen.**
+  // Het zoekveld hierboven biedt hem ook aan bij die twee (`_metStatblok`) en
+  // zet kaartjes met `kant: bondgenoot` er zelfs bovenaan — maar hier stond
+  // `=== 'monster'`, dus werd je keuze bij het opslaan weggegooid: geen
+  // `presetId` betekent geen statblok onder de statblok-knop en geen portret
+  // op de token. Je koos een Owl en kreeg een naam met 1 HP.
+  if (['monster', 'ally', 'summon'].includes(_setupSelectedType) && _setupSelectedPresetId) {
     const m = _monsters.find(x => x.id === _setupSelectedPresetId);
     if (m) {
       payload.presetId   = m.id;
@@ -5589,7 +5595,10 @@ async function _setupAddSubmit() {
     }
   }
 
-  if (['player', 'ally', 'monster'].includes(_setupSelectedType) && _setupSelectedEntityId) {
+  // En hetzelfde voor een **kaartje**: `summon` ontbrak in deze lijst, terwijl
+  // het zoekveld er wél kaartjes voor aanbiedt. Een familiar die als kaartje
+  // bestaat verloor zo zijn koppeling.
+  if (['player', 'ally', 'monster', 'summon'].includes(_setupSelectedType) && _setupSelectedEntityId) {
     payload.entityId = _setupSelectedEntityId;
   }
 
@@ -5764,11 +5773,17 @@ async function _combatPrevTurn() {
 };
 
 function _combatAddTypeChange(type) {
+  // **De bibliotheek hoort ook bij een summon en een medestander.** Hier stond
+  // `type !== 'monster'`, dus verdween de keuzelijst met wezens zodra je
+  // Summon of Medestander koos — precies het type waarvoor je hem wilt. Je
+  // moest dan naam, initiative en HP met de hand tikken en kreeg geen
+  // statblok en geen portret. Alleen bij een **speler** heeft hij geen zin:
+  // dat is een personage, geen wezen uit de bibliotheek.
+  const uitBibliotheek = type !== 'player';
   const presetRow = document.getElementById('co-add-preset-row');
-  if (presetRow) presetRow.classList.toggle('hidden', type !== 'monster');
-  // Reset preset when switching type
+  if (presetRow) presetRow.classList.toggle('hidden', !uitBibliotheek);
   const preset = document.getElementById('co-add-preset');
-  if (preset && type !== 'monster') preset.value = '';
+  if (preset && !uitBibliotheek) preset.value = '';
 };
 
 function _combatAddPresetChange(presetId) {
@@ -5794,7 +5809,11 @@ async function _combatAddSubmit() {
   try {
     await api.addCombatant({
       name, type, initiative: init, hp: maxHp, maxHp,
-      ...(preset ? { imageId: preset.imageId || null, backdropId: preset.backdropId || null, presetId: preset.id } : {}),
+      // AC hoort bij init en HP — zonder dat moet je tijdens het gevecht alsnog
+      // het statblok openen. Het statblok schrijft hem soms als "15 (natural
+      // armor)", dus we pakken het getal, net als in het opstelscherm.
+      ...(preset ? { imageId: preset.imageId || null, backdropId: preset.backdropId || null,
+                     presetId: preset.id, ac: parseInt(preset.statblock?.ac) || '' } : {})
     });
     document.getElementById('co-add-form')?.classList.add('hidden');
   } catch (e) { alert('Fout: ' + e.message); }

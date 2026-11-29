@@ -4240,3 +4240,15 @@ campagnes leeg, en een eigen metgezel bereikte de spelerskiezer sowieso nooit
 - [ ] **Wild Shape wijst naar het bestiarium** (SP) — bij een Druid: de knop met een gedaante opent nu het bestiarium op dat beest, niet meer een deur in het Heldenboek.
 - [ ] **Een spreuk die iets oproept wijst naar het bestiarium** (ALL) — open *Find Familiar* in de spreukenbibliotheek: de knop naar het wezen opent het bestiarium.
 - [ ] **De knop *Roep op* van de speler doet het nog** (SP) — die leest zijn aanbod uit een eigen route (`GET /characters/:id/summons`) en stond los van de deur. Roep een familiar op: hij verschijnt in je blok *Opgeroepen*.
+
+### Een summon uit de bibliotheek, in een gevecht (29 nov 2026)
+
+Gevraagd door de DM: *"in principe hebben we het toch al in gevechtsmodus?
+Daar kan iets een summon of metgezel zijn. Werkt het naar behoren?"* Niet
+helemaal — het aanbod en de opslag waren het oneens.
+
+- [ ] **De wezenlijst staat er ook bij Summon en Medestander** (DM) — open een gevecht, druk op de plus, en zet de soort op **Summon**: de keuzelijst met wezens blijft staan. Die verdween eerder zodra je iets anders dan Monster koos, en dan moest je naam, initiative en HP met de hand tikken.
+- [ ] **Je keuze wordt bewaard** (DM) — kies in het opstelscherm soort **Summon**, zoek *Owl*, en voeg hem toe: hij staat in de rij met zijn AC, zijn HP én een werkende statblok-knop. Het opstelscherm bood de lijst al aan bij Summon, maar gooide je keuze bij het opslaan weg — je kreeg een naam met 1 HP en verder niets.
+- [ ] **Een kaartje mag ook** (DM) — kies bij soort **Summon** een personagekaartje met een statblok: de koppeling blijft staan. `summon` ontbrak in de lijst die `entityId` meestuurt, terwijl het zoekveld kaartjes met *kant: bondgenoot* er juist bovenaan zet.
+- [ ] **De AC komt mee** (DM) — via de snelle plus-knop met een wezen uit de lijst: de token toont zijn AC. Die bleef leeg, dus moest je er het statblok voor openen.
+- [ ] **Bij een speler blijft de lijst weg** (DM) — zet de soort op **Speler**: geen wezenlijst. Een speler is een personage, geen wezen uit de bibliotheek.
