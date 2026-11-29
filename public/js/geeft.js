@@ -23,19 +23,28 @@
 // voorkomende**. Staat er een voorwaarde, dan wordt er niets op het blad gezet
 // — het komt als regel bij het kenmerk te staan.
 
+// **De namen zijn de PHB-termen.** Dit zijn D&D-begrippen, en die blijven
+// Engels — zoals overal in deze app. "Een zintuig" las als iets anders dan
+// *Sense*, en juist bij een keuzelijst wil je het woord zien dat ook in het
+// boek staat. Wat géén PHB-term is (de ontsnapping) blijft Nederlands.
+//
+// Het icoon erbij: twaalf regels met alleen tekst lezen als een lijst, en met
+// een teken ervoor zie je in één oogopslag wat een feat je geeft. Geen icoon
+// dat in deze app al iets anders betekent — `star` is favoriet, `award` is
+// Naslag, `book-open` het Logboek.
 export const GEEFT_SOORTEN = [
-  { v: 'ability',     label: 'Ability score',      hint: 'bv. Strength +1' },
-  { v: 'proficiency', label: 'Proficiency',        hint: 'een skill, tool, wapen of harnas' },
-  { v: 'expertise',   label: 'Expertise',          hint: 'bv. Stealth' },
-  { v: 'taal',        label: 'Een taal',           hint: 'bv. Druidic' },
-  { v: 'snelheid',    label: 'Snelheid erbij',     hint: 'bv. 10 (voet)' },
-  { v: 'beweging',    label: 'Extra beweging',     hint: 'Climb · Swim · Fly · Burrow' },
-  { v: 'zintuig',     label: 'Een zintuig',        hint: 'bv. Darkvision 60' },
-  { v: 'resistance',  label: 'Resistance',         hint: 'bv. Fire' },
-  { v: 'hp',          label: 'HP-maximum erbij',   hint: 'bv. 1 per level' },
-  { v: 'spreuk',      label: 'Een spreuk',         hint: 'bv. Misty Step' },
-  { v: 'bron',        label: 'Een bron of teller', hint: 'bv. 2 per lange rust' },
-  { v: 'tekst',       label: 'Iets anders',        hint: 'wat niet op het blad past' },
+  { v: 'ability',     label: 'Ability Score',      icon: 'hexagon',       hint: 'bv. Strength +1' },
+  { v: 'proficiency', label: 'Proficiency',        icon: 'check-circle',  hint: 'een skill, tool, wapen of harnas' },
+  { v: 'expertise',   label: 'Expertise',          icon: 'sparkle',       hint: 'bv. Stealth' },
+  { v: 'taal',        label: 'Language',           icon: 'message-circle', hint: 'bv. Druidic' },
+  { v: 'snelheid',    label: 'Speed',              icon: 'fast-forward',  hint: 'bv. 10 (voet)' },
+  { v: 'beweging',    label: 'Climb / Swim / Fly Speed', icon: 'footprints', hint: 'Climb · Swim · Fly · Burrow' },
+  { v: 'zintuig',     label: 'Sense',              icon: 'eye',           hint: 'bv. Darkvision 60' },
+  { v: 'resistance',  label: 'Resistance',         icon: 'shield-check',  hint: 'bv. Fire' },
+  { v: 'hp',          label: 'Hit Point Maximum',  icon: 'heart',         hint: 'bv. 1 per level' },
+  { v: 'spreuk',      label: 'Spell',              icon: 'sparkles',      hint: 'bv. Misty Step' },
+  { v: 'bron',        label: 'Resource',           icon: 'hourglass',     hint: 'bv. 2 per lange rust' },
+  { v: 'tekst',       label: 'Iets anders',        icon: 'scroll-text',   hint: 'wat niet op het blad past' },
 ];
 
 // Waar een soort op het spelersblad landt. `null` betekent: hier is geen vakje

@@ -36054,3 +36054,32 @@ body:has(#sb-overlay.sb-open) .spreuk-detail-overlay { z-index: 9200; }
   text-transform: uppercase; color: var(--color-ink-soft, #5a4832);
   opacity: .8; margin: 11px 0 4px;
 }
+
+/* ── Vereisten en opbrengst: één uitklap, twee tabjes ────────────────────
+   Wat een feat vraagt en wat hij oplevert zijn twee kanten van dezelfde
+   vraag en allebei lang. Onder elkaar vulden ze het halve formulier terwijl
+   je er bij de meeste features niets in hoeft. */
+.vd-feattabs > summary { font-weight: 600; }
+.vd-feattabs .dm-subtab-nav { margin: 0 11px; }
+.vd-feattabs .vd-eis-blok { padding: 0 11px 10px; }
+.vd-tabtelling {
+  display: inline-block; margin-left: 5px; padding: 0 5px;
+  border-radius: 8px; background: rgba(122, 96, 64, .17);
+  font-size: .85em; font-variant-numeric: tabular-nums;
+}
+/* **Een gave en een keuze zien er anders uit.** Groen is iets wat je krijgt,
+   blauw iets waarvan jij de smaak kiest; het icoon ervoor zegt wát het is.
+   Twaalf regels met alleen tekst lezen als een lijst. */
+.vd-rij-teken { display: inline-flex; flex: none; opacity: .75; }
+.vd-rij-teken .icon { width: 14px; height: 14px; }
+.vd-geeft-rij .vd-rij-teken { color: #4a7a3a; opacity: 1; }
+.vd-keuzes .vd-keuze-rij, .vd-keuzes > .vd-keuze {
+  border-color: rgba(45, 90, 138, .26); background: rgba(45, 90, 138, .07);
+}
+
+/* Binnen het tabvenster is de rij smaller dan in het volle formulier; zonder
+   deze maten viel de prullenbak naar een tweede regel. */
+.vd-feattabs .vd-geeft-mits { flex: 1 1 150px; min-width: 110px; }
+.vd-feattabs .vd-eis-waarde { flex: 1 1 130px; min-width: 100px; }
+.vd-feattabs .vd-eis-rij select.dm-input { min-width: 112px; }
+.vd-feattabs .vd-eis-rij > .dm-btn-icon { margin-left: auto; }

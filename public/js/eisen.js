@@ -47,17 +47,17 @@ export const TRAINING = ['Light', 'Medium', 'Heavy', 'Shields'];
 // *een wereld* (25×, Eberron en Ravenloft). Vandaar dat deze lijst hier staat
 // en niet in een voorstel: het is de inventaris.
 export const EIS_SOORTEN = [
-  { v: 'ability',      label: 'Ability score',        hint: 'bv. Strength 13' },
+  { v: 'ability',      label: 'Ability Score',        hint: 'bv. Strength 13' },
   { v: 'level',        label: 'Level',                hint: 'bv. 4' },
   { v: 'class',        label: 'Class',                hint: 'bv. Fighter' },
   { v: 'subclass',     label: 'Subclass',             hint: 'bv. Battle Master' },
   { v: 'species',      label: 'Species',              hint: 'bv. Elf (Wood)' },
   { v: 'background',   label: 'Background',           hint: 'bv. Knight of Solamnia' },
-  { v: 'feat',         label: 'Een andere feat',      hint: 'bv. Magic Initiate' },
-  { v: 'classfeature', label: 'Een class feature',    hint: 'bv. Fighting Style' },
-  { v: 'caster',       label: 'Kan spreuken casten',  hint: '' },
+  { v: 'feat',         label: 'Feat',                hint: 'bv. Magic Initiate' },
+  { v: 'classfeature', label: 'Class Feature',    hint: 'bv. Fighting Style' },
+  { v: 'caster',       label: 'Spellcasting',    hint: '' },
   { v: 'training',     label: 'Training',             hint: 'Light · Medium · Heavy · Shields' },
-  { v: 'wereld',       label: 'Een wereld',           hint: 'bv. Eberron' },
+  { v: 'wereld',       label: 'Setting',                  hint: 'bv. Eberron' },
   { v: 'niet',         label: 'Mag juist níét',       hint: 'bv. een andere Dragonmark-feat' },
 ];
 

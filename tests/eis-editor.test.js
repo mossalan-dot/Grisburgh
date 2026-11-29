@@ -130,7 +130,11 @@ describe('Het bewerkformulier voor een prerequisite', () => {
   // onderwerpen van. Een spreuk is een gave; een keuze is een gave waarvan je
   // de smaak kiest.
   it('zet gaven, spreuken en keuzes onder één kop', () => {
-    assert.match(rv, /Wat levert het op\?/, 'de kop ontbreekt');
+    // De kop is een tabje geworden: wat een feat vraagt en wat hij oplevert
+    // zitten in één uitklap met twee tabjes.
+    assert.match(rv, /'Wat geeft het\?'/, 'het tabje ontbreekt');
+    assert.match(rv, /'Wat is vereist\?'/, 'het andere tabje ontbreekt');
+    assert.match(rv, /class="vd-uitklap vd-feattabs"/, 'het is geen uitklap');
     assert.match(rv, /vd-geeft-sub">Spreuken/, 'de spreuken staan niet in dat blok');
     assert.match(rv, /vd-geeft-sub">Je mag kiezen/, 'de keuzes staan niet in dat blok');
     // De oude losse koppen horen weg te zijn.
@@ -164,6 +168,46 @@ describe('Het bewerkformulier voor een prerequisite', () => {
     // Een veld zonder lijst krijgt er geen: anders kies je een skill als taal.
     assert.deepEqual(zand.f({ soort: 'taal' }, 'naam'), []);
     assert.deepEqual(zand.f({ soort: 'ability' }, 'bedrag'), []);
+  });
+
+  // **Elke knop onder zijn eigen rijen.** Ze stonden samen onderaan, ná "Je
+  // mag kiezen", en lazen daardoor als twee knoppen van dát kopje — terwijl
+  // "Gave erbij" bij de rij bovenaan hoort.
+  it('zet elke plusknop onder de rijen waar hij bij hoort', () => {
+    const a = rv.indexOf('function _geeftEditorHtml');
+    assert.ok(a > 0, 'het gaveblok staat niet meer waar het stond');
+    const blok = rv.slice(a, rv.indexOf('\n}', a));
+    const volgorde = [...blok.matchAll(/geeftErbij\(\)|keuzeErbij\(\)|vd-geeft-sub">(\w[^<]*)/g)]
+      .map(m => m[1] || m[0]);
+    assert.deepEqual(volgorde, ['geeftErbij()', 'Spreuken', 'Je mag kiezen', 'keuzeErbij()'],
+      'de knoppen staan niet bij hun eigen rijen');
+  });
+
+  // Twee keer "Soort" in één formulier laat je raden welke je bedoelt: het
+  // eerste is wát je maakt, het tweede wát voor feat het is.
+  it('noemt de twee soort-velden verschillend', () => {
+    assert.match(rv, /for="vd-categorie">Soort feat</, 'het tweede soort-veld heet nog gewoon Soort');
+    assert.ok(!/dm-form-label">Prerequisite</.test(rv), 'de oude kop staat er weer');
+  });
+
+  // **De namen zijn PHB-termen.** Dit zijn D&D-begrippen en die blijven
+  // Engels, zoals overal in deze app; alleen wat géén PHB-term is blijft
+  // Nederlands.
+  it('gebruikt de Engelse termen in beide keuzelijsten', async () => {
+    const G = await import('../public/js/geeft.js');
+    const E = await import('../public/js/eisen.js');
+    for (const [lijst, naam] of [[G.GEEFT_SOORTEN, 'geeft'], [E.EIS_SOORTEN, 'eisen']]) {
+      for (const s of lijst) {
+        assert.ok(!/^Een |^Kan /.test(s.label), `${naam}: "${s.label}" leest als een omschrijving`);
+      }
+    }
+    const geeft = Object.fromEntries(G.GEEFT_SOORTEN.map(s => [s.v, s.label]));
+    assert.equal(geeft.zintuig, 'Sense');
+    assert.equal(geeft.taal, 'Language');
+    assert.equal(geeft.spreuk, 'Spell');
+    assert.equal(Object.fromEntries(E.EIS_SOORTEN.map(s => [s.v, s.label])).caster, 'Spellcasting');
+    // En elk soort draagt een icoon, zodat twaalf regels niet als lijst lezen.
+    for (const s of G.GEEFT_SOORTEN) assert.ok(s.icon, `${s.v} heeft geen icoon`);
   });
 
   it('heeft een knop die de zin uitleest', () => {

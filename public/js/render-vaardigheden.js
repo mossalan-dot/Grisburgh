@@ -15,15 +15,15 @@
  */
 
 import { api } from './api.js?v=330';
-import { naslagBron } from './render-progressie.js?v=94';
+import { naslagBron } from './render-progressie.js?v=95';
 // De condities staan op één plek, en dat is dit bestand — zie de kop daar.
 import { CONDITIONS, COND_ICON, condGroep, isEigenConditie, isAangepasteConditie } from './conditions.js?v=8';
 // Eén renderer voor elk statblok in de app — zie render-statblock.js.
 import { renderStatblock } from './render-statblock.js?v=10';
 import { GEEFT_SOORTEN, deelTekst as geeftDeelTekst, geeftTekst, voorstelVoorBlad,
-         SKILLS, SCHADESOORTEN, ZINTUIGEN, BEWEGING, HARNASSEN } from './geeft.js?v=4';
+         SKILLS, SCHADESOORTEN, ZINTUIGEN, BEWEGING, HARNASSEN } from './geeft.js?v=5';
 import { eisenUit, eisenStand, groepStand, groepTekst, eisenTekst, kennisVan,
-         EIS_SOORTEN, AB_NAAM, stilAlsGehaald } from './eisen.js?v=4';
+         EIS_SOORTEN, AB_NAAM, stilAlsGehaald } from './eisen.js?v=5';
 
 const esc  = s => window.app?.esc?.(s) ?? String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 // In een inline handler (`onclick="f('…')"`) decodeert de browser eerst het
@@ -945,7 +945,7 @@ function _eisEditorHtml(e) {
   const zin = String(e.vereist || '').trim();
   return `
     <div class="dm-form-row vd-eis-blok">
-      <label class="dm-form-label">Prerequisite</label>
+      <label class="dm-form-label">Wat is vereist?</label>
       <div class="vd-eis-rijen">${rijen || '<p class="dm-hint vd-eis-leeg">Geen eis.</p>'}</div>
       <div class="vd-eis-knoppen">
         <button type="button" class="dm-btn dm-btn-ghost dm-btn-sm"
@@ -1193,7 +1193,7 @@ function _nivPenningenHtml(it) {
   return `<span class="vaardig-card-nivs"${titel ? ` title="${esc(titel)}"` : ''}>
     ${eis ? `<span class="vaardig-card-niv vaardig-card-niv--eis">${eis}</span>` : ''}
     ${meer ? `<span class="vaardig-card-niv vaardig-card-niv--meer"
-      title="Prerequisite: ${esc(meer)}">${icon('plus')}</span>` : ''}
+      title="Vereist: ${esc(meer)}">${icon('plus')}</span>` : ''}
     ${vast.map(l => `<span class="vaardig-card-niv">${l}</span>`).join('')}
     ${groei.map(l => `<span class="vaardig-card-niv vaardig-card-niv--groei">${l}</span>`).join('')}
   </span>`;
@@ -3128,7 +3128,7 @@ function _eisBlokHtml(it) {
   if (!regels) return '';
   // Eén zin erboven die zegt wat je ziet. Hij verandert mee met de uitslag,
   // want "je haalt dit nog niet" is iets anders dan "dit vraagt hij".
-  const kop = !stand ? 'Prerequisite'
+  const kop = !stand ? 'Wat hij vraagt'
     : stand.haalt === true  ? 'Je voldoet hieraan'
     : stand.haalt === false ? 'Dit haal je nog niet'
     : 'Dit vraagt hij';
@@ -3201,7 +3201,9 @@ function _geeftRijHtml(d, i) {
     }
     return inp(f, vorm.plaats);
   }).join('');
+  const teken = GEEFT_SOORTEN.find(o => o.v === d.soort)?.icon || 'scroll-text';
   return `<div class="vd-eis-rij vd-geeft-rij">
+    <span class="vd-rij-teken" title="${esc(GEEFT_SOORTEN.find(o => o.v === d.soort)?.label || '')}">${icon(teken)}</span>
     <select class="dm-input dm-input-sm vd-eis-soort"
       onchange="window.vaardigheden.geeftSoort(${i},this.value)">
       ${GEEFT_SOORTEN.map(o => `<option value="${o.v}"${d.soort === o.v ? ' selected' : ''}>${esc(o.label)}</option>`).join('')}
@@ -3223,11 +3225,26 @@ function _geeftRijHtml(d, i) {
 function _geeftEditorHtml(e) {
   const gaven = _geeftLijst();
   const keuzes = _keuzeLijst();
+  // **Een uitklap**, zoals in de Meesterkamer. Er zijn twaalf soorten gaven,
+  // drie onderdelen en per rij vijf velden; uitgeklapt vult dat het halve
+  // formulier terwijl je er bij de meeste features niets in hoeft. Dicht
+  // staat er wát erin zit, zodat je niet hoeft te openen om dat te weten.
+  const telling = [
+    gaven.length && `${gaven.length} gave${gaven.length === 1 ? '' : 'n'}`,
+    (e.geeftSpreuk || []).length && `${(e.geeftSpreuk || []).length} spreuk${(e.geeftSpreuk || []).length === 1 ? '' : 'en'}`,
+    keuzes.length && `${keuzes.length} keuze${keuzes.length === 1 ? '' : 's'}`,
+  ].filter(Boolean).join(' · ');
   return `
-    <div class="dm-form-row vd-eis-blok">
-      <label class="dm-form-label">Wat levert het op?</label>
+      <div class="dm-form-row vd-eis-blok">
       <div class="vd-eis-rijen">${gaven.map(_geeftRijHtml).join('')
         || '<p class="dm-hint vd-eis-leeg">Nog niets ingevuld.</p>'}</div>
+      <!-- Elke knop staat onder zijn eigen rijen. Ze stonden samen onderaan,
+           na "Je mag kiezen", en lazen daardoor als twee knoppen van dát
+           kopje — terwijl "Gave erbij" bij de rij erboven hoort. -->
+      <div class="vd-eis-knoppen">
+        <button type="button" class="dm-btn dm-btn-ghost dm-btn-sm"
+          onclick="window.vaardigheden.geeftErbij()">${icon('plus')} Gave erbij</button>
+      </div>
 
       <div class="vd-geeft-sub">Spreuken</div>
       <div class="vd-spreukkiezer">
@@ -3243,14 +3260,37 @@ function _geeftEditorHtml(e) {
       <div class="vd-geeft-sub">Je mag kiezen</div>
       <div class="vd-keuzes">${keuzes.map((k, i) => _keuzeRijHtml(k, i)).join('')
         || '<p class="dm-hint vd-eis-leeg">Niets te kiezen.</p>'}</div>
-
       <div class="vd-eis-knoppen">
-        <button type="button" class="dm-btn dm-btn-ghost dm-btn-sm"
-          onclick="window.vaardigheden.geeftErbij()">${icon('plus')} Gave erbij</button>
         <button type="button" class="dm-btn dm-btn-ghost dm-btn-sm"
           onclick="window.vaardigheden.keuzeErbij()">${icon('plus')} Keuze erbij</button>
       </div>
-    </div>`;
+      </div>`;
+}
+
+// **Eén venster, twee tabjes.** Wat een feat vraagt en wat hij oplevert zijn
+// twee kanten van dezelfde vraag, en ze zijn allebei lang: twaalf soorten
+// gaven, elf soorten eisen, per rij vijf velden. Onder elkaar vulden ze het
+// halve formulier terwijl je er bij de meeste features niets in hoeft. Als
+// uitklap met twee tabjes heb je de ruimte wanneer je hem nodig hebt, en zie
+// je dicht wát erin zit.
+let _featTab = 'eis';
+function _featTabsHtml(e) {
+  const nEis = (Array.isArray(_edit.eisen) ? _edit.eisen : []).length;
+  const nGeeft = _geeftLijst().length + (e.geeftSpreuk || []).length + _keuzeLijst().length;
+  const telling = [nEis && `${nEis} eis${nEis === 1 ? '' : 'en'}`,
+                   nGeeft && `${nGeeft} gave${nGeeft === 1 ? '' : 'n'}`].filter(Boolean).join(' · ');
+  const tab = (id, label, n) => `<button type="button"
+    class="dm-subtab-btn${_featTab === id ? ' active' : ''}"
+    onclick="window.vaardigheden.featTab('${id}')">${esc(label)}${n ? ` <span class="vd-tabtelling">${n}</span>` : ''}</button>`;
+  return `
+    <details class="vd-uitklap vd-feattabs"${telling ? ' open' : ''}>
+      <summary>Vereisten en opbrengst${telling ? ` · ${esc(telling)}` : ''}</summary>
+      <div class="dm-subtab-nav">
+        ${tab('eis', 'Wat is vereist?', nEis)}
+        ${tab('geeft', 'Wat geeft het?', nGeeft)}
+      </div>
+      ${_featTab === 'geeft' ? _geeftEditorHtml(e) : _eisEditorHtml(e)}
+    </details>`;
 }
 
 function _featKoppelingHtml(it) {
@@ -4615,7 +4655,7 @@ function _editorHtml() {
            (Geen backticks in commentaar hierbinnen: template literal.) -->
       ${toonKoppeling ? `
       <div class="dm-form-row">
-        <label class="dm-form-label" for="vd-categorie">Soort</label>
+        <label class="dm-form-label" for="vd-categorie">Soort feat</label>
         <select class="dm-input" id="vd-categorie">
           <option value="">—</option>
           ${_FEAT_SOORTEN.map(k => `<option value="${esc(k)}"${e.categorie === k ? ' selected' : ''}>${esc(_featSoortLabel(k))}</option>`).join('')}
@@ -4626,8 +4666,7 @@ function _editorHtml() {
            vroeg of laat uit elkaar. Het veld blijft wel in de data bestaan (de
            penning op de tegel en oudere campagnes lezen het) en wordt bij het
            opslaan uit de levelregel afgeleid. -->
-      ${_eisEditorHtml(e)}
-      ${_geeftEditorHtml(e)}
+      ${_featTabsHtml(e)}
       <!-- Veertien vinkjes met klasse-iconen namen het halve formulier in
            beslag terwijl je ze bij de meeste feats niet aanraakt. Dichtgevouwen
            dus, met het aantal erbij zodat je ziet dat er iets aanstaat. -->
@@ -4912,6 +4951,10 @@ window.vaardigheden = {
   keuzeErbij() { _editorLees(); _edit.keuze = [..._keuzeLijst(), { soort: 'skill', aantal: 1, geeft: 'proficiency' }]; _editorHerteken(); },
   keuzeWeg(i)  { _editorLees(); const l = _keuzeLijst(); l.splice(i, 1); _edit.keuze = l; _editorHerteken(); },
   keuzeHerteken() { _editorLees(); _keuzeOpruimen(_keuzeLijst()); _editorHerteken(); },
+
+  // Het tabje onthouden over een hertekening heen: het venster tekent zich
+  // opnieuw bij elke wijziging, en zonder dit sprong je telkens terug.
+  featTab(id) { _featTab = (id === 'geeft' ? 'geeft' : 'eis'); _editorHerteken(); },
 
   // ── Wat de feature oplevert ──────────────────────────────────────────────
   geeftErbij() {

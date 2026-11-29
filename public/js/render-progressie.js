@@ -4,9 +4,9 @@
 
 import { api } from './api.js?v=330';
 import { groeiVan } from './feature-groei.js?v=1';
-import { eisenUit, eisenStand, groepTekst, kennisVan, stilAlsGehaald } from './eisen.js?v=4';
+import { eisenUit, eisenStand, groepTekst, kennisVan, stilAlsGehaald } from './eisen.js?v=5';
 import { geeftTekst, voorstelVoorBlad, isVoorwaardelijk,
-         deelTekst as geeftDeelTekst } from './geeft.js?v=4';
+         deelTekst as geeftDeelTekst } from './geeft.js?v=5';
 
 // ── Hulpfuncties ───────────────────────────────────────────────────
 const esc  = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');

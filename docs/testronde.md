@@ -4330,3 +4330,14 @@ stelde dezelfde vraag drie keer en liet je typen waar je wilde kiezen.
 ### Naslag draagt een medaille (29 nov 2026)
 
 - [ ] **Overal hetzelfde teken** (ALL) — de tabknop, het menu-item *Alles*, de zoekchip, het sectielabel en de banner tonen alle vijf de medaille. Het open boek is in deze app het teken van het **Logboek**, twee knoppen verderop; Naslag droeg hem op vier van die vijf plekken.
+
+### Vereisten en opbrengst: één venster met twee tabjes (29 nov 2026)
+
+Vijf meldingen van de DM over hetzelfde formulier, in één ronde verwerkt.
+
+- [ ] **Eén uitklap, twee tabjes** (DM) — open een feat → bewerken: *Vereisten en opbrengst · 2 eisen · 3 gaven*, met **Wat is vereist?** en **Wat geeft het?** als tabjes. Beide blokken zijn lang (twaalf soorten gaven, elf soorten eisen, vijf velden per rij) en vulden onder elkaar het halve formulier terwijl je er bij de meeste features niets in hoeft. De telling staat in de kop, dus je hoeft niet te openen om te weten wat erin zit.
+- [ ] **Het tabje blijft staan** (DM) — voeg een gave toe: je blijft op *Wat geeft het?*. Het venster tekent zich bij elke wijziging opnieuw.
+- [ ] **De termen zijn Engels** (DM) — *Ability Score · Proficiency · Expertise · Language · Speed · Sense · Resistance · Spell*. Het zijn PHB-begrippen, en die blijven Engels zoals overal in deze app. Wat géén PHB-term is (*Iets anders*, *Mag juist níét*) blijft Nederlands.
+- [ ] **Een icoon per soort** (DM) — elke gaverij draagt links een teken: een hexagoon bij een Ability Score, een oog bij een Sense, een schild bij een Resistance. Twaalf regels met alleen tekst lezen als een lijst.
+- [ ] **Gave en keuze hebben hun eigen kleur** (DM) — een gave is groen (iets wat je krijgt), een keuze blauw (iets waarvan jij de smaak kiest).
+- [ ] **Twee keer "Soort" is weg** (DM) — het tweede veld heet nu **Soort feat**; dat gaat over wát voor feat het is (Origin, General, Dark Gift, Epic Boon), het eerste over wat je maakt.
