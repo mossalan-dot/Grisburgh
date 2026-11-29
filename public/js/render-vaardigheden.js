@@ -14,14 +14,14 @@
  * zelf schreef, dan de SRD, en anders een verwijzing naar buiten.
  */
 
-import { api } from './api.js?v=330';
-import { naslagBron } from './render-progressie.js?v=95';
+import { api } from './api.js?v=331';
+import { naslagBron } from './render-progressie.js?v=97';
 // De condities staan op één plek, en dat is dit bestand — zie de kop daar.
 import { CONDITIONS, COND_ICON, condGroep, isEigenConditie, isAangepasteConditie } from './conditions.js?v=8';
 // Eén renderer voor elk statblok in de app — zie render-statblock.js.
 import { renderStatblock } from './render-statblock.js?v=10';
 import { GEEFT_SOORTEN, deelTekst as geeftDeelTekst, geeftTekst, voorstelVoorBlad,
-         SKILLS, SCHADESOORTEN, ZINTUIGEN, BEWEGING, HARNASSEN } from './geeft.js?v=5';
+         SKILLS, SCHADESOORTEN, ZINTUIGEN, BEWEGING, HARNASSEN } from './geeft.js?v=6';
 import { eisenUit, eisenStand, groepStand, groepTekst, eisenTekst, kennisVan,
          EIS_SOORTEN, AB_NAAM, stilAlsGehaald } from './eisen.js?v=5';
 
@@ -940,23 +940,36 @@ function _eisEditorHtml(e) {
       <button type="button" class="dm-btn dm-btn-ghost dm-btn-sm vd-eis-of-knop"
         onclick="window.vaardigheden.eisErbij(${g})">+ of…</button>
     </div>`).join('');
-  // De oorspronkelijke zin blijft staan zolang er regels zijn: dat is wat er
-  // in het boek stond, en daar leg je je regels naast.
   const zin = String(e.vereist || '').trim();
+  const regels_er = lijst.length > 0;
+  // **De zin blijft bewaard, maar niet in beeld zodra er regels staan.** Hij
+  // is de brontekst uit het boek, en zolang je nog geen regels hebt is hij
+  // het veld waarin je typt of plakt om hem te laten uitlezen. Daarna zegt
+  // hij hetzelfde als de regel erboven — "Setting · Ravenloft" met daaronder
+  // "Wereld: Ravenloft" — en dan is het een tweede veld dat je laat twijfelen
+  // of je er iets mee moet. Hij staat dan achter een uitklapje.
+  //
+  // Géén label boven dit blok: het tabje erboven zegt al "Wat is vereist?".
+  const zinveld = `<input class="dm-input dm-input-sm vd-eis-zin" id="vd-vereist" value="${esc(zin)}"
+    placeholder="of schrijf het als zin, bv. Medium armor training"
+    title="De zin zoals hij in het boek staat. De regels hierboven winnen bij het narekenen.">`;
   return `
     <div class="dm-form-row vd-eis-blok">
-      <label class="dm-form-label">Wat is vereist?</label>
       <div class="vd-eis-rijen">${rijen || '<p class="dm-hint vd-eis-leeg">Geen eis.</p>'}</div>
       <div class="vd-eis-knoppen">
         <button type="button" class="dm-btn dm-btn-ghost dm-btn-sm"
           onclick="window.vaardigheden.eisRijErbij()">${icon('plus')} Eis erbij</button>
-        ${zin ? `<button type="button" class="dm-btn dm-btn-ghost dm-btn-sm"
+        ${zin && !regels_er ? `<button type="button" class="dm-btn dm-btn-ghost dm-btn-sm"
           title="Zet de zin hieronder om in regels — je ziet het resultaat voor je opslaat"
           onclick="window.vaardigheden.eisUitTekst()">${icon('scroll-text')} Lees de tekst uit</button>` : ''}
       </div>
-      <input class="dm-input dm-input-sm vd-eis-zin" id="vd-vereist" value="${esc(zin)}"
-        placeholder="of schrijf het als zin, bv. Medium armor training"
-        title="De zin zoals hij in het boek staat. Regels hierboven winnen bij het narekenen.">
+      ${regels_er
+        ? `<details class="vd-zin-uitklap"><summary>Zoals het in het boek staat</summary>
+             ${zinveld}
+             ${zin ? `<button type="button" class="dm-btn dm-btn-ghost dm-btn-sm"
+               onclick="window.vaardigheden.eisUitTekst()">${icon('scroll-text')} Opnieuw uitlezen</button>` : ''}
+           </details>`
+        : zinveld}
     </div>`;
 }
 
@@ -3152,7 +3165,7 @@ const _GEEFT_WAARDE = {
   proficiency: { velden: ['wat', 'naam'],  plaats: 'bv. Athletics' },
   expertise:   { velden: ['naam'],         plaats: 'bv. Stealth' },
   taal:        { velden: ['naam'],         plaats: 'bv. Druidic' },
-  snelheid:    { velden: ['bedrag'],       plaats: '10' },
+  snelheid:    { velden: ['bedrag'],       plaats: '10' },   // in feet
   beweging:    { velden: ['wat', 'bedrag'], plaats: 'Climb' },
   zintuig:     { velden: ['naam', 'bereik'], plaats: 'Darkvision' },
   resistance:  { velden: ['schade'],       plaats: 'bv. Fire' },
@@ -3196,7 +3209,7 @@ function _geeftRijHtml(d, i) {
     if (f === 'wat' && d.soort === 'proficiency') return kies('wat', _PROF_WAT);
     if (f === 'wat' && d.soort === 'beweging') return kies('wat', BEWEGING.map(x => [x, x]));
     if (f === 'bedrag' || f === 'bereik') {
-      return inp(f, f === 'bereik' ? 'voet' : vorm.plaats || '1',
+      return inp(f, f === 'bereik' ? 'feet' : vorm.plaats || '1',
                  'inputmode="numeric" maxlength="4" style="max-width:76px"');
     }
     return inp(f, vorm.plaats);
@@ -3246,23 +3259,25 @@ function _geeftEditorHtml(e) {
           onclick="window.vaardigheden.geeftErbij()">${icon('plus')} Gave erbij</button>
       </div>
 
-      <div class="vd-geeft-sub">Spreuken</div>
-      <div class="vd-spreukkiezer">
-        <div class="vd-spreukchips" id="vd-geeft-chips">${_spreukChipsHtml(e.geeftSpreuk || [])}</div>
-        <input class="dm-input dm-input-sm" id="vd-geeft" list="vd-spreuk-dl" autocomplete="off"
-          placeholder="Zoek een spreuk\u2026"
-          onchange="window.vaardigheden.spreukErbij()"
-          onkeydown="if(event.key==='Enter'){event.preventDefault();window.vaardigheden.spreukErbij();}">
-        <datalist id="vd-spreuk-dl">${(_spreukNamen || []).map(n =>
-          `<option value="${esc(n)}"></option>`).join('')}</datalist>
-      </div>
-
       <div class="vd-geeft-sub">Je mag kiezen</div>
       <div class="vd-keuzes">${keuzes.map((k, i) => _keuzeRijHtml(k, i)).join('')
         || '<p class="dm-hint vd-eis-leeg">Niets te kiezen.</p>'}</div>
       <div class="vd-eis-knoppen">
         <button type="button" class="dm-btn dm-btn-ghost dm-btn-sm"
           onclick="window.vaardigheden.keuzeErbij()">${icon('plus')} Keuze erbij</button>
+      </div>
+
+      <!-- Onderaan, want een gave en een keuze zijn de twee hoofdvormen; een
+           spreuk is een bijzonder geval daarvan. Volgorde: gave, keuze, spell. -->
+      <div class="vd-geeft-sub">Spells &amp; Cantrips</div>
+      <div class="vd-spreukkiezer">
+        <div class="vd-spreukchips" id="vd-geeft-chips">${_spreukChipsHtml(e.geeftSpreuk || [])}</div>
+        <input class="dm-input dm-input-sm" id="vd-geeft" list="vd-spreuk-dl" autocomplete="off"
+          placeholder="Zoek een spell of cantrip\u2026"
+          onchange="window.vaardigheden.spreukErbij()"
+          onkeydown="if(event.key==='Enter'){event.preventDefault();window.vaardigheden.spreukErbij();}">
+        <datalist id="vd-spreuk-dl">${(_spreukNamen || []).map(n =>
+          `<option value="${esc(n)}"></option>`).join('')}</datalist>
       </div>
       </div>`;
 }
@@ -4356,16 +4371,34 @@ function _subklassenVan(houder) {
 //   * **Waaruit** hoeft niet overgetypt: `class` pakt de skill-lijst van de
 //     class waar de feature bij hoort, `eigen` wat je al hebt (Expertise), en
 //     een taal krijgt vanzelf de lijst uit `bronnen/talen.json`.
+// Dezelfde afspraak als bij de gaven: PHB-termen in het Engels, een icoon
+// erbij, en wat géén PHB-term is blijft Nederlands.
 const _KEUZE_SOORTEN = [
-  { v: 'skill',    label: 'Skill' },
-  { v: 'tool',     label: 'Gereedschap' },
-  { v: 'language', label: 'Taal' },
-  { v: 'spell',    label: 'Spreuk of cantrip' },
-  { v: 'feat',     label: 'Feat' },
-  { v: 'ability',  label: 'Ability score' },
-  { v: 'vrij',     label: 'Vrije keuze' },
-  { v: 'variant',  label: 'Een vorm, met eigen vervolgkeuzes' },
+  { v: 'skill',    label: 'Skill',             icon: 'check-circle' },
+  { v: 'tool',     label: 'Tool',              icon: 'hammer' },
+  { v: 'language', label: 'Language',          icon: 'message-circle' },
+  { v: 'spell',    label: 'Spell or Cantrip',  icon: 'sparkles' },
+  { v: 'feat',     label: 'Feat',              icon: 'zap' },
+  { v: 'ability',  label: 'Ability Score',     icon: 'hexagon' },
+  { v: 'vrij',     label: 'Vrije keuze',       icon: 'scroll-text' },
+  { v: 'variant',  label: 'Een vorm, met eigen vervolgkeuzes', icon: 'shapes' },
 ];
+// **Een spreukkeuze is zelden "een willekeurige spreuk".** Het boek zegt
+// *"a cantrip of your choice from the Sorcerer spell list"*, of *"a level 1
+// spell from the Divination school"*. Dat zijn drie onafhankelijke filters —
+// niveau, lijst en school — en zonder die drie kon je alleen "alles van die
+// soort" of een eigen opsomming kiezen.
+const _SPELL_NIVEAUS = [['', '— elk niveau'], ['0', 'Cantrip'],
+  ...Array.from({ length: 9 }, (_, i) => [String(i + 1), `Level ${i + 1}`])];
+const _SPELL_SCHOLEN = ['Abjuration', 'Conjuration', 'Divination', 'Enchantment',
+  'Evocation', 'Illusion', 'Necromancy', 'Transmutation'];
+// De lijsten komen uit de campagne zelf: wie cast, cast volgens zijn eigen
+// klassenlijst, en een eigen class hoort er net zo goed bij te staan.
+function _spellLijsten() {
+  const uit = Object.entries(_klasseBasis || {}).filter(([, v]) => v.castAbility).map(([k]) => k);
+  return uit.length ? uit : ['Bard', 'Cleric', 'Druid', 'Paladin', 'Ranger', 'Sorcerer', 'Warlock', 'Wizard'];
+}
+
 const _KEUZE_GEEFT = [
   { v: '',           label: '—' },
   { v: 'proficiency', label: 'Proficiency' },
@@ -4445,12 +4478,20 @@ function _keuzeRijHtml(k, i) {
       onchange="window.vaardigheden.keuzeHerteken()">
       ${opties.map(o => `<option value="${esc(o.v)}"${String(waarde || '') === o.v ? ' selected' : ''}>${esc(o.label)}</option>`).join('')}
     </select>`;
+  const teken = _KEUZE_SOORTEN.find(o => o.v === k.soort)?.icon || 'scroll-text';
   return `<div class="vd-keuze-rij">
     <div class="vd-keuze-kop">
+      <span class="vd-rij-teken" title="${esc(_KEUZE_SOORTEN.find(o => o.v === k.soort)?.label || '')}">${icon(teken)}</span>
       ${sel('soort', _KEUZE_SOORTEN, k.soort)}
       <input class="dm-input dm-input-sm vd-keuze-aantal" type="number" min="1" max="10"
         data-keuze="${i}" data-veld="aantal" value="${Number(k.aantal) || 1}" title="Hoeveel je er kiest">
       ${geeftOpties.length > 1 ? sel('geeft', geeftOpties, k.geeft) : ''}
+      ${k.soort === 'spell' ? `
+        ${sel('spellNiveau', _SPELL_NIVEAUS.map(([v, l]) => ({ v, label: l })), k.spellNiveau)}
+        ${sel('spellLijst', [{ v: '', label: '— elke lijst' },
+              ..._spellLijsten().map(n => ({ v: n, label: `${n} spell list` }))], k.spellLijst)}
+        ${sel('spellSchool', [{ v: '', label: '— elke school' },
+              ..._SPELL_SCHOLEN.map(n => ({ v: n, label: n }))], k.spellSchool)}` : ''}
       <button type="button" class="dm-btn dm-btn-ghost dm-btn-sm dm-btn-icon" title="Deze keuze weghalen"
         onclick="window.vaardigheden.keuzeWeg(${i})">${icon('x')}</button>
     </div>
@@ -4850,6 +4891,14 @@ function _editorLees() {
       }
       const geeft = v('geeft') || '';
       if (geeft) k.geeft = geeft;
+      // De drie filters van een spreukkeuze: "a cantrip of your choice from
+      // the Sorcerer spell list" is niveau plus lijst.
+      if (soort === 'spell') {
+        for (const f of ['spellNiveau', 'spellLijst', 'spellSchool']) {
+          const w = String(v(f) || '').trim();
+          if (w) k[f] = w;
+        }
+      }
       const stand = v('uitstand') || '';
       if (['eigen', 'class', 'ambacht', 'instrument', 'spel'].includes(stand)) k.uit = stand;
       else if (stand === 'lijst') {
@@ -4954,7 +5003,15 @@ window.vaardigheden = {
 
   // Het tabje onthouden over een hertekening heen: het venster tekent zich
   // opnieuw bij elke wijziging, en zonder dit sprong je telkens terug.
-  featTab(id) { _featTab = (id === 'geeft' ? 'geeft' : 'eis'); _editorHerteken(); },
+  // **Eerst lezen, dan hertekenen.** Zonder `_editorLees()` was alles wat je
+  // net intikte weg zodra je op het andere tabje drukte — het venster tekent
+  // zich opnieuw en leest dan `_edit`, niet de velden. Elke andere handler
+  // hier begint er ook mee; deze was de uitzondering, en dat kostte je tekst.
+  featTab(id) {
+    _editorLees();
+    _featTab = (id === 'geeft' ? 'geeft' : 'eis');
+    _editorHerteken();
+  },
 
   // ── Wat de feature oplevert ──────────────────────────────────────────────
   geeftErbij() {

@@ -13829,6 +13829,18 @@ function _keuzeUit(rauw) {
     const lijst = rauw.uit.map(x => String(x).trim()).filter(Boolean).slice(0, 40);
     if (lijst.length) uit = lijst;
   }
+  // **De drie filters van een spreukkeuze.** "A cantrip of your choice from
+  // the Sorcerer spell list" is niveau + lijst; de school komt er bij een
+  // handvol features bij. Alleen zinvol bij `spell`, dus daar bewaard.
+  const spell = {};
+  if (soort === 'spell') {
+    const niv = String(rauw.spellNiveau ?? '').trim();
+    if (/^(0|[1-9])$/.test(niv)) spell.spellNiveau = niv;
+    const lijst2 = String(rauw.spellLijst || '').trim().slice(0, 40);
+    if (lijst2) spell.spellLijst = lijst2;
+    const school = String(rauw.spellSchool || '').trim().slice(0, 40);
+    if (school) spell.spellSchool = school;
+  }
   const label = String(rauw.label || '').trim().slice(0, 60);
   // **Een keuze die elke dag opnieuw gemaakt wordt.** Astral Knowledge,
   // Astral Trance en Severed from Dreams geven een skill "until the end of
@@ -13851,7 +13863,7 @@ function _keuzeUit(rauw) {
       .filter(Boolean).slice(0, 6);
     if (varianten.length < 2) return null;   // één variant is geen keuze
   }
-  return { soort, aantal, ...(uit ? { uit } : {}), ...(geeft ? { geeft } : {}),
+  return { soort, aantal, ...(uit ? { uit } : {}), ...(geeft ? { geeft } : {}), ...spell,
            ...(label ? { label } : {}), ...(bijRust ? { bijRust: true } : {}),
            ...(varianten ? { varianten } : {}) };
 }

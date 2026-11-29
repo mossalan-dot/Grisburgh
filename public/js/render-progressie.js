@@ -2,11 +2,11 @@
  * render-progressie.js — Skill trees / klasse-progressie op het personagetabblad
  */
 
-import { api } from './api.js?v=330';
+import { api } from './api.js?v=331';
 import { groeiVan } from './feature-groei.js?v=1';
 import { eisenUit, eisenStand, groepTekst, kennisVan, stilAlsGehaald } from './eisen.js?v=5';
 import { geeftTekst, voorstelVoorBlad, isVoorwaardelijk,
-         deelTekst as geeftDeelTekst } from './geeft.js?v=5';
+         deelTekst as geeftDeelTekst } from './geeft.js?v=6';
 
 // ── Hulpfuncties ───────────────────────────────────────────────────
 const esc  = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');

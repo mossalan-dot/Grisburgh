@@ -18,7 +18,7 @@
  * docs/voorstel-akteregie.md.
  */
 
-import { api } from './api.js?v=330';
+import { api } from './api.js?v=331';
 
 const esc  = s => window.app?.esc?.(s) ?? String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 // In een inline handler (`onclick="f('…')"`) decodeert de browser eerst het

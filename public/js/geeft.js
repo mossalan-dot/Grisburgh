@@ -37,13 +37,18 @@ export const GEEFT_SOORTEN = [
   { v: 'proficiency', label: 'Proficiency',        icon: 'check-circle',  hint: 'een skill, tool, wapen of harnas' },
   { v: 'expertise',   label: 'Expertise',          icon: 'sparkle',       hint: 'bv. Stealth' },
   { v: 'taal',        label: 'Language',           icon: 'message-circle', hint: 'bv. Druidic' },
-  { v: 'snelheid',    label: 'Speed',              icon: 'fast-forward',  hint: 'bv. 10 (voet)' },
+  { v: 'snelheid',    label: 'Speed',              icon: 'fast-forward',  hint: 'bv. 10 (feet)' },
   { v: 'beweging',    label: 'Climb / Swim / Fly Speed', icon: 'footprints', hint: 'Climb · Swim · Fly · Burrow' },
   { v: 'zintuig',     label: 'Sense',              icon: 'eye',           hint: 'bv. Darkvision 60' },
   { v: 'resistance',  label: 'Resistance',         icon: 'shield-check',  hint: 'bv. Fire' },
   { v: 'hp',          label: 'Hit Point Maximum',  icon: 'heart',         hint: 'bv. 1 per level' },
   { v: 'spreuk',      label: 'Spell',              icon: 'sparkles',      hint: 'bv. Misty Step' },
-  { v: 'bron',        label: 'Resource',           icon: 'hourglass',     hint: 'bv. 2 per lange rust' },
+  // "Resource" las als jargon: het zegt niet wát je invult. Dit veld is
+  // "hoe vaak kun je dit, en wanneer komt het terug" — Channel Divinity 2
+  // per korte rust, Lay on Hands 5× je level. Het landt niet in een vakje
+  // op het blad (daar is geen veld voor) maar komt bij je kenmerken, waar de
+  // bolletjes staan.
+  { v: 'bron',        label: 'Uses per rust',      icon: 'hourglass',     hint: 'bv. 2 per lange rust' },
   { v: 'tekst',       label: 'Iets anders',        icon: 'scroll-text',   hint: 'wat niet op het blad past' },
 ];
 
@@ -103,9 +108,9 @@ export function deelTekst(d) {
     case 'proficiency': return `proficiency met ${d.naam || PROF_WAT[d.wat] || '?'}${mits}`;
     case 'expertise':   return `expertise in ${d.naam || '?'}${mits}`;
     case 'taal':        return `de taal ${d.naam || '?'}${mits}`;
-    case 'snelheid':    return `${plus(d.bedrag ?? 0)} voet snelheid${mits}`;
-    case 'beweging':    return `${d.wat || 'beweging'}${d.bedrag ? ` ${d.bedrag} voet` : ''}${mits}`;
-    case 'zintuig':     return `${d.naam || 'zintuig'}${d.bereik ? ` ${d.bereik} voet` : ''}${mits}`;
+    case 'snelheid':    return `${plus(d.bedrag ?? 0)} ft Speed${mits}`;
+    case 'beweging':    return `${d.wat || 'Speed'}${d.bedrag ? ` ${d.bedrag} ft` : ''}${mits}`;
+    case 'zintuig':     return `${d.naam || 'Sense'}${d.bereik ? ` ${d.bereik} ft` : ''}${mits}`;
     case 'resistance':  return `resistance tegen ${d.schade || '?'}${mits}`;
     case 'hp':          return `${plus(d.bedrag ?? 0)} HP${mits}`;
     case 'spreuk':      return `de spreuk ${d.naam || '?'}${mits}`;

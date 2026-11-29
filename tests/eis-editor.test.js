@@ -135,7 +135,7 @@ describe('Het bewerkformulier voor een prerequisite', () => {
     assert.match(rv, /'Wat geeft het\?'/, 'het tabje ontbreekt');
     assert.match(rv, /'Wat is vereist\?'/, 'het andere tabje ontbreekt');
     assert.match(rv, /class="vd-uitklap vd-feattabs"/, 'het is geen uitklap');
-    assert.match(rv, /vd-geeft-sub">Spreuken/, 'de spreuken staan niet in dat blok');
+    assert.match(rv, /vd-geeft-sub">Spells &amp; Cantrips/, 'de spells staan niet in dat blok');
     assert.match(rv, /vd-geeft-sub">Je mag kiezen/, 'de keuzes staan niet in dat blok');
     // De oude losse koppen horen weg te zijn.
     assert.ok(!/<label class="dm-form-label" for="vd-geeft">Geeft spreuk<\/label>/.test(rv),
@@ -179,8 +179,10 @@ describe('Het bewerkformulier voor een prerequisite', () => {
     const blok = rv.slice(a, rv.indexOf('\n}', a));
     const volgorde = [...blok.matchAll(/geeftErbij\(\)|keuzeErbij\(\)|vd-geeft-sub">(\w[^<]*)/g)]
       .map(m => m[1] || m[0]);
-    assert.deepEqual(volgorde, ['geeftErbij()', 'Spreuken', 'Je mag kiezen', 'keuzeErbij()'],
-      'de knoppen staan niet bij hun eigen rijen');
+    // Volgorde: gave, keuze, spell — een gave en een keuze zijn de twee
+    // hoofdvormen, een spreuk is een bijzonder geval daarvan.
+    assert.deepEqual(volgorde, ['geeftErbij()', 'Je mag kiezen', 'keuzeErbij()', 'Spells &amp; Cantrips'],
+      'de knoppen staan niet bij hun eigen rijen, of de volgorde klopt niet');
   });
 
   // Twee keer "Soort" in één formulier laat je raden welke je bedoelt: het
@@ -208,6 +210,47 @@ describe('Het bewerkformulier voor een prerequisite', () => {
     assert.equal(Object.fromEntries(E.EIS_SOORTEN.map(s => [s.v, s.label])).caster, 'Spellcasting');
     // En elk soort draagt een icoon, zodat twaalf regels niet als lijst lezen.
     for (const s of G.GEEFT_SOORTEN) assert.ok(s.icon, `${s.v} heeft geen icoon`);
+  });
+
+  // **Van tabje wisselen mag niets kwijtmaken.** Het venster tekent zich
+  // opnieuw en leest dan `_edit`, niet de velden — dus wat je net intikte was
+  // weg zodra je op het andere tabje drukte. Elke andere handler begint met
+  // `_editorLees()`; deze was de uitzondering.
+  it('leest het formulier voor het van tabje wisselt', () => {
+    const a = rv.indexOf('featTab(id) {');
+    assert.ok(a > 0, 'featTab staat niet meer waar het stond');
+    const blok = rv.slice(a, rv.indexOf('\n  },', a));
+    assert.match(blok, /_editorLees\(\)/, 'featTab leest het formulier niet voor het hertekent');
+    assert.ok(blok.indexOf('_editorLees()') < blok.indexOf('_editorHerteken()'),
+      'er wordt hertekend voordat er gelezen is');
+  });
+
+  // Een spreukkeuze is zelden "een willekeurige spreuk": het boek zegt "a
+  // cantrip of your choice from the Sorcerer spell list".
+  it('laat een spreukkeuze filteren op niveau, lijst en school', () => {
+    for (const f of ['spellNiveau', 'spellLijst', 'spellSchool']) {
+      assert.match(rv, new RegExp(`sel\\('${f}'`), `${f} staat niet in de keuzerij`);
+    }
+    // En ze moeten ook teruggelezen worden, anders zijn ze na opslaan weg.
+    const a = rv.indexOf("if (soort === 'spell') {");
+    assert.ok(a > 0, 'de filters worden niet teruggelezen uit de DOM');
+    const api = kaal(fs.readFileSync(path.join(W, 'routes/api.js'), 'utf8'));
+    // De hele regel inclusief zijn controle: een uitgeschakelde `if` laat de
+    // toekenning staan, en dan blijft een toets op alleen die toekenning groen.
+    assert.match(api, /if \(\/\^\(0\|\[1-9\]\)\$\/\.test\(niv\)\) spell\.spellNiveau = niv;/,
+      'de server bewaart het niveau niet, of niet meer gecontroleerd');
+    assert.match(api, /\.\.\.spell,/, 'de server geeft de filters niet terug');
+  });
+
+  it('geeft elke keuzesoort een PHB-term en een icoon', () => {
+    const a = rv.indexOf('const _KEUZE_SOORTEN = [');
+    const blok = rv.slice(a, rv.indexOf('];', a));
+    for (const [v, label] of [['tool', 'Tool'], ['language', 'Language'],
+                              ['spell', 'Spell or Cantrip'], ['ability', 'Ability Score']]) {
+      assert.match(blok, new RegExp(`v: '${v}',\\s+label: '${label}'`), `${v} heet nog anders`);
+    }
+    const zonder = [...blok.matchAll(/v: '(\w+)',(?![^\n]*icon:)/g)].map(m => m[1]);
+    assert.deepEqual(zonder, [], 'deze keuzesoorten hebben geen icoon: ' + zonder.join(', '));
   });
 
   it('heeft een knop die de zin uitleest', () => {

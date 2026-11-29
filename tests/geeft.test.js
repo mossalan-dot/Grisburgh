@@ -87,6 +87,14 @@ describe('Wat een feature geeft', () => {
 
   it('zegt in woorden wat er staat', () => {
     assert.equal(G.deelTekst({ soort: 'ability', ab: 'cha', bedrag: 2 }), 'Charisma +2');
+    // Afstanden in `ft`, zoals het blad ze schrijft ("30 ft", "Darkvision
+    // 60 ft"); "voet" stond er als enige Nederlands tussen.
+    assert.equal(G.deelTekst({ soort: 'zintuig', naam: 'Darkvision', bereik: 60 }), 'Darkvision 60 ft');
+    assert.equal(G.deelTekst({ soort: 'snelheid', bedrag: 10 }), '+10 ft Speed');
+    assert.ok(!G.GEEFT_SOORTEN.some(s => /voet/i.test(`${s.label} ${s.hint || ''}`)),
+      'er staat nog ergens "voet"');
+    // "Resource" zei niet wát je invult.
+    assert.equal(G.GEEFT_SOORTEN.find(s => s.v === 'bron').label, 'Uses per rust');
     assert.equal(G.deelTekst({ soort: 'resistance', schade: 'Fire', mits: 'in zonlicht' }),
                  'resistance tegen Fire — in zonlicht');
   });

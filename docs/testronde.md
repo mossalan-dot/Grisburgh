@@ -4341,3 +4341,17 @@ Vijf meldingen van de DM over hetzelfde formulier, in één ronde verwerkt.
 - [ ] **Een icoon per soort** (DM) — elke gaverij draagt links een teken: een hexagoon bij een Ability Score, een oog bij een Sense, een schild bij een Resistance. Twaalf regels met alleen tekst lezen als een lijst.
 - [ ] **Gave en keuze hebben hun eigen kleur** (DM) — een gave is groen (iets wat je krijgt), een keuze blauw (iets waarvan jij de smaak kiest).
 - [ ] **Twee keer "Soort" is weg** (DM) — het tweede veld heet nu **Soort feat**; dat gaat over wát voor feat het is (Origin, General, Dark Gift, Epic Boon), het eerste over wat je maakt.
+
+### Het feat-formulier, na de tweede blik (29 nov 2026)
+
+Zeven meldingen van de DM over hetzelfde scherm, in één ronde verwerkt.
+
+- [ ] **Je tekst blijft staan bij een tabwissel** (DM) — tik iets in *Beschrijving* en druk op het andere tabje: de tekst staat er nog. Hij verdween: het venster tekent zich opnieuw en leest dan `_edit`, niet de velden, en `featTab` las het formulier niet eerst uit. Elke andere handler doet dat wel.
+- [ ] **De eis staat er niet twee keer** (DM) — bij *Wereld: Ravenloft* zie je de regel **Setting · Ravenloft** en daaronder een uitklapje *Zoals het in het boek staat*. De zin stond er als tweede veld onder, met hetzelfde erin. Zolang er nog géén regels zijn staat het zinveld wél open — daar typ of plak je hem om hem te laten uitlezen.
+- [ ] **De kop staat er niet twee keer** (DM) — het tabje zegt *Wat is vereist?*; het label eronder is weg.
+- [ ] **Een spreukkeuze is te filteren** (DM) — zet een keuze op *Spell or Cantrip*: er verschijnen drie keuzelijsten — niveau (*Cantrip*, *Level 1* …), spell list (*Sorcerer spell list* …) en school. *"A cantrip of your choice from the Sorcerer spell list"* was tot nu niet in te stellen; je kon alleen "alles van die soort" of een eigen opsomming kiezen. Opslaan en opnieuw openen: de drie staan er nog.
+- [ ] **De keuzerijen zien eruit als de gaverijen** (DM) — een icoon per soort en een blauwe rand (een gave is groen). Ze hadden geen van beide.
+- [ ] **De keuzetermen zijn Engels** (DM) — *Skill · Tool · Language · Spell or Cantrip · Feat · Ability Score*. *Vrije keuze* en *Een vorm, met eigen vervolgkeuzes* blijven Nederlands: dat zijn geen PHB-termen.
+- [ ] **Volgorde: gave, keuze, spell** (DM) — onder *Wat geeft het?* staan de gaven bovenaan, dan *Je mag kiezen*, dan *Spells & Cantrips*.
+- [ ] **Uses per rust** (DM) — die soort heette *Resource* en dat zei niet wát je invult. Het is "hoe vaak kun je dit en wanneer komt het terug".
+- [ ] **Afstanden in ft** (DM) — bij een Sense staat er *feet* in het invoerveld en *Darkvision 60 ft* in de samenvatting; daar stond "voet", als enige Nederlands tussen de PHB-termen.
