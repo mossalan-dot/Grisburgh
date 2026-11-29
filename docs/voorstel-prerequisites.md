@@ -11,6 +11,55 @@ betrouwbaar te lezen.
 
 ---
 
+## De inventaris (gemeten 29 nov 2026)
+
+> Deze afdeling verving een eerdere die alleen `bronnen/feat-koppelingen.json`
+> telde — 51 feats in drie soorten. Dat is de meegeleverde lijst, niet wat de
+> campagne heeft. **Grisburgh heeft 247 feats, waarvan 124 met een eis, in 77
+> verschillende teksten.** En de twee grootste soorten stonden in geen enkele
+> samenvatting, ook niet in de mijne.
+
+| aantal | soort | voorbeelden uit de campagne |
+|---|---|---|
+| **42** | **een andere feat** | `Mark of Detection feat`, `Strike of the Giants (Storm Strike) feat`, `Magic Initiate feat` |
+| **25** | **een wereld** | `Wereld: Eberron` (11), `Wereld: Ravenloft` (9), Planescape, Dragonlance |
+| 18 | species, vaak met ondersoort | `Elf (Wood)`, `Gnome (Deep)`, `Half-elf, Half-orc of Human` |
+| 17 | kan spreuken casten | `Een spellcasting- of pact magic-feature` |
+| 12 | ability score | `Strength or Dexterity 13+`, `Intelligence 13` |
+| 9 | een class feature | `Fighting Style feature` |
+| 3 | background | `Giant Foundling background`, `Knight of Solamnia background` |
+| 3 | **mag juist níét** | `Can't Have Another Dragonmark Feat` |
+| 3 | training | `Medium Armor Training`, `Martial weapon proficiency` |
+| 1 | class met level | `Fighter 1 of Paladin 1` |
+| 57 | *level*, als apart getalveld (`vereistLevel`) | |
+
+Zes daarvan zijn **samengesteld**: `Wereld: Eberron, Can't Have Another
+Dragonmark Feat` is twee eisen, `Een spellcasting- of pact magic-feature of
+Rune Carver background` is één keuze uit twee.
+
+### Wat de inventaris aan het licht bracht
+
+- **"of" is ook een gewoon woord.** In het Nederlands is het de keuze, maar in
+  de Engelse namen zit het middenin: *Mark **of** Detection*, *Strike **of**
+  the Giants*, *Scion **of** the Outer Planes*. Dertig van de 124 zijn zo'n
+  naam. Blind splitsen hakt ze doormidden; nooit splitsen maakt van een echte
+  keuze één onzinnige naam. De parser probeert daarom **beide lezingen** en
+  knipt alleen als élk stuk iets betekent.
+- **Een eis kan ook iets uitsluiten.** Drie Dragonmark-feats zeggen "en geen
+  andere Dragonmark". Die soort stond in geen enkele lijst.
+- **Rommel in de data**: één eis is het kale getal `4` (een level dat in het
+  tekstveld belandde), één eindigt op een losse `)`, en de notatie wisselt —
+  `13` naast `13+`, `of` naast `or`, `Fighting Style Feature` naast
+  `Fighting Style feature`.
+
+### Hoeveel valt er automatisch te lezen?
+
+**122 van de 124 (98%).** De twee die overblijven zijn echt proza:
+`Dwarf of a Small race` en een Fighting Style Replacement met een hele zin
+tussen haakjes. Die vallen terug op `tekst` — de ontsnapping die het model
+sowieso houdt. Alle 124 staan als fixture in `tests/fixtures-eisen-grisburgh.json`,
+want een parser die alleen op bedachte invoer slaagt zegt niets.
+
 ## Wat er nu staat
 
 Eisen leven op twee velden van een feat:

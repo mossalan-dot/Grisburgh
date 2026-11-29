@@ -110,6 +110,67 @@ describe('Wat een feat van je vraagt', () => {
     }
   });
 
+  // ── de echte eisen van de campagne ─────────────────────────────────────
+  // **De bron is te mager om op te bouwen.** `feat-koppelingen.json` heeft 51
+  // feats in drie soorten; de campagne zelf heeft er 124 met een eis, in 77
+  // verschillende teksten en elf soorten — waaronder de twee grootste, die in
+  // geen enkele samenvatting voorkwamen: *een andere feat* (42×) en *een
+  // wereld* (25×). Die 124 staan als fixture in de toetsmap, want een parser
+  // die alleen op bedachte invoer slaagt zegt niets.
+  it('ontleedt de eisen die er in de campagne echt staan', () => {
+    const echt = JSON.parse(fs.readFileSync(path.join(W, 'tests/fixtures-eisen-grisburgh.json'), 'utf8'));
+    assert.ok(echt.length >= 124, `${echt.length} eisen in de fixture`);
+    const blijftTekst = echt.filter(r => E.eisenUit({ vereist: r.v }).eisen
+      .some(g => g.some(x => x.soort === 'tekst')));
+    // Twee zijn echt proza en horen tekst te blijven; meer dan vijf betekent
+    // dat er een soort bij gekomen is die de parser niet kent.
+    assert.ok(blijftTekst.length <= 5,
+      `${blijftTekst.length} eisen vallen terug op tekst: ` + blijftTekst.map(r => r.v).join(' | '));
+  });
+
+  // **De valkuil die dit twee keer stil fout liet gaan.** "of" is het woord
+  // voor een keuze, maar het zit ook middenin Engelse namen.
+  it('knipt een naam met "of" erin niet doormidden', () => {
+    for (const [tekst, naam] of [
+      ['Mark of Detection feat', 'Mark of Detection'],
+      ['Strike of the Giants (Storm Strike) feat', 'Strike of the Giants (Storm Strike)'],
+      ['Scion of the Outer Planes feat', 'Scion of the Outer Planes'],
+    ]) {
+      const { eisen } = E.eisenUit({ vereist: tekst });
+      assert.deepEqual(eisen, [[{ soort: 'feat', naam }]], tekst);
+    }
+    // En andersom: waar élk stuk iets betekent, is het wél een keuze.
+    const { eisen } = E.eisenUit({ vereist: 'Een spellcasting- of pact magic-feature of Rune Carver background' });
+    assert.equal(eisen.length, 1, 'dit is één keuze');
+    assert.deepEqual(eisen[0].map(e => e.soort), ['caster', 'background']);
+  });
+
+  it('kent de soorten die de campagne gebruikt', () => {
+    const proef = {
+      'Wereld: Eberron':        { soort: 'wereld', naam: 'Eberron' },
+      'Elf (Wood)':             { soort: 'species', naam: 'Elf', onder: 'Wood' },
+      'Fighting Style feature': { soort: 'classfeature', naam: 'Fighting Style' },
+      'Giant Foundling background': { soort: 'background', naam: 'Giant Foundling' },
+      'Martial weapon proficiency': { soort: 'training', wat: 'Martial weapons' },
+      "Can't Have Another Dragonmark Feat": { soort: 'niet', tekst: 'Another Dragonmark' },
+      'Charisma 13+':           { soort: 'ability', ab: 'cha', min: 13 },
+      '4':                      { soort: 'level', min: 4 },
+    };
+    for (const [tekst, verwacht] of Object.entries(proef)) {
+      assert.deepEqual(E.eisenUit({ vereist: tekst }).eisen[0][0], verwacht, tekst);
+    }
+  });
+
+  it('noemt elke soort uit de inventaris in de keuzelijst van de editor', () => {
+    const inLijst = E.EIS_SOORTEN.map(s => s.v);
+    for (const s of ['ability', 'level', 'class', 'subclass', 'species', 'background',
+                     'feat', 'classfeature', 'caster', 'training', 'wereld', 'niet']) {
+      assert.ok(inLijst.includes(s), `${s} ontbreekt in EIS_SOORTEN`);
+    }
+    // En elke soort heeft een label, anders staat er een lege regel.
+    for (const s of E.EIS_SOORTEN) assert.ok(s.label, `${s.v} heeft geen label`);
+  });
+
   // ── voorrekenen ────────────────────────────────────────────────────────
   const blad = (extra) => ({ klasse: 'Fighter', level: 4, str: 16, dex: 12, con: 14,
                              int: 10, wis: 11, cha: 8, origin: 'Human', ...extra });

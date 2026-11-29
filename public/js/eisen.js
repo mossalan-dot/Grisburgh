@@ -40,11 +40,36 @@ const AB_SLEUTEL = Object.fromEntries(Object.entries(AB_NAAM).map(([k, v]) => [v
 
 export const TRAINING = ['Light', 'Medium', 'Heavy', 'Shields'];
 
+// **De soorten eis, gemeten en niet bedacht.** Over de 124 feats met een eis
+// in Grisburgh staan 77 verschillende teksten, en die vallen in elf soorten.
+// De twee grootste zijn er twee die in geen enkele samenvatting voorkwamen:
+// *een andere feat* (42×, de Dragonmarks en de Strikes of the Giants) en
+// *een wereld* (25×, Eberron en Ravenloft). Vandaar dat deze lijst hier staat
+// en niet in een voorstel: het is de inventaris.
+export const EIS_SOORTEN = [
+  { v: 'ability',      label: 'Ability score',        hint: 'bv. Strength 13' },
+  { v: 'level',        label: 'Level',                hint: 'bv. 4' },
+  { v: 'class',        label: 'Class',                hint: 'bv. Fighter' },
+  { v: 'subclass',     label: 'Subclass',             hint: 'bv. Battle Master' },
+  { v: 'species',      label: 'Species',              hint: 'bv. Elf (Wood)' },
+  { v: 'background',   label: 'Background',           hint: 'bv. Knight of Solamnia' },
+  { v: 'feat',         label: 'Een andere feat',      hint: 'bv. Magic Initiate' },
+  { v: 'classfeature', label: 'Een class feature',    hint: 'bv. Fighting Style' },
+  { v: 'caster',       label: 'Kan spreuken casten',  hint: '' },
+  { v: 'training',     label: 'Training',             hint: 'Light · Medium · Heavy · Shields' },
+  { v: 'wereld',       label: 'Een wereld',           hint: 'bv. Eberron' },
+  { v: 'niet',         label: 'Mag juist níét',       hint: 'bv. een andere Dragonmark-feat' },
+];
+
 // **"Geen eis" is geen eis.** Zestien van de 51 feats in het meegeleverde
 // koppelbestand droegen die woorden letterlijk — een leeg veld dat is
 // uitgeschreven. De data is opgeschoond, maar de regel blijft staan: een DM
 // tikt het net zo goed zelf in, en dan hoort het veld leeg te zijn.
 const GEEN = /^\s*(geen(\s+eis(en)?)?|niets|n\.?v\.?t\.?|none|[-–—])\s*$/i;
+// De namen die we als species en class herkennen. Bewust een lijst en geen
+// "een hoofdletterwoord is een species": dan wordt elke eigennaam er een.
+const _SPECIES = /^(elf|dwarf|halfling|gnome|human|half-elf|half-orc|orc|dragonborn|tiefling|aasimar|goliath|tabaxi|vampire|a small race|small race)$/i;
+const _CLASSES = /^(barbarian|bard|cleric|druid|fighter|monk|paladin|ranger|rogue|sorcerer|warlock|wizard|artificer|blood hunter)$/i;
 
 // Een level is het enige dat als getal apart stond (`vereistLevel`). Hij mag
 // ook in de tekst staan; dan wint de tekst, want die schreef de DM zelf.
@@ -56,11 +81,29 @@ const leeg = (t) => !String(t || '').trim() || GEEN.test(String(t));
 // Eén deel van een eis. Herkent hij het niet, dan wordt het `tekst` — en dat
 // is geen fout maar de bedoeling.
 function deelUit(deel) {
-  const t = String(deel || '').trim();
+  let t = String(deel || '').trim();
+  if (!t) return null;
+  // Een haakje dat nergens op slaat: in de campagne staat één eis die eindigt
+  // op een losse `)`. Alleen een **ongepaarde** sluiter weghalen — anders
+  // sloop je "Elf (Wood)" en wordt een ondersoort stilletjes tekst.
+  while (t.endsWith(')') && (t.match(/\(/g) || []).length < (t.match(/\)/g) || []).length) {
+    t = t.slice(0, -1).trim();
+  }
   if (!t) return null;
 
-  // "Strength 13", "Dexterity 13"
-  const ab = t.match(/^([A-Za-z]+)\s+(\d{1,2})$/);
+  // **Mag juist níét.** "Can't Have Another Dragonmark Feat" — een eis die
+  // iets uitsluit. Drie feats in Grisburgh hebben er een, en zonder deze
+  // soort wordt dat stilzwijgend een eis die altijd onbekend blijft.
+  const nee = t.match(/^(?:can'?t have|mag geen|geen)\s+(.+?)\s*$/i);
+  if (nee) return { soort: 'niet', tekst: nee[1].replace(/\s+feats?$/i, '').trim() };
+
+  // "Wereld: Eberron"
+  const w = t.match(/^wereld\s*:\s*(.+)$/i);
+  if (w) return { soort: 'wereld', naam: w[1].trim() };
+
+  // "Strength 13", "Dexterity 13+" — met of zonder plus; de plus zegt
+  // hetzelfde als het getal zelf (het is een minimum).
+  const ab = t.match(/^([A-Za-z]+)\s+(\d{1,2})\+?$/);
   if (ab && AB_SLEUTEL[ab[1].toLowerCase()]) {
     return { soort: 'ability', ab: AB_SLEUTEL[ab[1].toLowerCase()], min: Number(ab[2]) };
   }
@@ -70,10 +113,30 @@ function deelUit(deel) {
     const woord = (tr[1] || tr[2]).toLowerCase();
     return { soort: 'training', wat: woord === 'shield' ? 'Shields' : woord[0].toUpperCase() + woord.slice(1) };
   }
-  // "Een spellcasting- of pact magic-feature"
+  // "X feat", "X (Y) feat" — met 42 stuks de grootste groep.
+  const ft = t.match(/^(.+?)\s+feats?$/i);
+  if (ft) return { soort: 'feat', naam: ft[1].trim() };
+  // "Knight of Solamnia background"
+  const bg = t.match(/^(.+?)\s+background$/i);
+  if (bg) return { soort: 'background', naam: bg[1].trim() };
+  // "Een spellcasting- of pact magic-feature", "Spellcasting Feature"
   if (/spellcasting|pact magic/i.test(t)) return { soort: 'caster' };
-  // "Level 4" — alleen als het er op zichzelf staat.
-  const lv = t.match(/^level\s*(\d{1,2})$/i);
+  // "Fighting Style feature" — een class feature bij naam.
+  const cf = t.match(/^(.+?)\s+feature$/i);
+  if (cf) return { soort: 'classfeature', naam: cf[1].trim() };
+  // "Martial weapon proficiency"
+  const wp = t.match(/^(.+?)\s+weapon proficiency$/i);
+  if (wp) return { soort: 'training', wat: `${wp[1].trim()} weapons` };
+  // Een species, met of zonder ondersoort tussen haakjes: "Elf (Wood)".
+  const sp = t.match(/^([A-Z][a-z-]+(?:\s[a-z]+)?)\s*(?:\(([^)]+)\))?$/);
+  if (sp && _SPECIES.test(sp[1])) {
+    return { soort: 'species', naam: sp[1].trim(), ...(sp[2] ? { onder: sp[2].trim() } : {}) };
+  }
+  // "Fighter 1" — een class met een minimumlevel erbij.
+  const cl = t.match(/^([A-Za-z][A-Za-z ]+?)\s+(\d{1,2})$/);
+  if (cl && _CLASSES.test(cl[1])) return { soort: 'class', naam: cl[1].trim(), min: Number(cl[2]) };
+  // "Level 4", of een kaal getal — dat laatste staat zo in de campagne.
+  const lv = t.match(/^(?:level\s*)?(\d{1,2})$/i);
   if (lv) return { soort: 'level', min: Number(lv[1]) };
 
   return { soort: 'tekst', tekst: t };
@@ -85,9 +148,33 @@ function deelUit(deel) {
 // dragen we het getal van het laatste deel terug naar de delen zonder getal.
 // Zonder dat laatste wordt "Intelligence" een `tekst`-eis en rekent de app
 // niets voor bij zes van de feats die een eis hébben.
+// **"of" is ook een gewoon woord.** In het Nederlands is het de keuze, maar
+// in de Engelse namen die hier staan zit het middenin: *Mark **of** Detection*,
+// *Strike **of** the Giants*, *Scion **of** the Outer Planes*, *Knight **of**
+// Solamnia*. Dertig van de 124 eisen in Grisburgh zijn zo'n naam, en blind
+// splitsen hakte ze doormidden.
+//
+// Daarom eerst de **hele** zin proberen: levert die een herkende eis op, dan
+// was er niets te splitsen. Pas als dat niets oplevert gaan we knippen — op
+// "of" én op het Engelse "or", want allebei staan er.
 function groepUit(stuk) {
-  const delen = String(stuk).split(/\s*\bof\b\s*|\s*,\s*(?=[^,]*\bof\b)/i)
-    .map(x => x.trim()).filter(Boolean);
+  const splits = (x) => String(x).split(/\s*\b(?:of|or)\b\s*|\s*,\s*(?=[^,]*\b(?:of|or)\b)/i)
+    .map(y => y.trim()).filter(Boolean);
+  const heel = deelUit(stuk);
+  const losse = splits(stuk).map(deelUit).filter(Boolean);
+  const herkend = (l) => l.filter(e => e.soort !== 'tekst').length;
+  // **Welke lezing wint?** Knippen levert meer op *alleen* als elk stuk iets
+  // betekent. "Mark of Detection feat" valt uiteen in "Mark" (niets) en
+  // "Detection feat" — dan was het één naam. "… of Rune Carver background"
+  // valt uiteen in twee eisen die allebei iets zeggen — dan was het een
+  // keuze. Zonder deze afweging ging het de ene of de andere kant altijd
+  // mis, en stil: er kwam een eis uit die er plausibel uitzag.
+  const knippenWint = losse.length > 1
+    && losse.every(e => e.soort !== 'tekst')
+    && herkend(losse) > (heel && heel.soort !== 'tekst' ? 1 : 0);
+  if (!knippenWint && heel && heel.soort !== 'tekst') return [heel];
+
+  const delen = splits(stuk);
   // **Dezelfde eis twee keer is één eis.** "Een spellcasting- of pact
   // magic-feature" splitst op dat "of" in twee stukken die allebei `caster`
   // opleveren; zonder ontdubbelen staat er in beeld "… of …" met twee keer
@@ -158,12 +245,18 @@ export function eisenUit(it) {
 export function deelTekst(e) {
   switch (e?.soort) {
     case 'ability':  return `${AB_NAAM[e.ab] || e.ab} ${e.min}`;
-    case 'training': return e.wat === 'Shields' ? 'Shield training' : `${e.wat} armor training`;
+    case 'training': return e.wat === 'Shields' ? 'Shield training'
+                          : /weapon/i.test(e.wat) ? `${e.wat} proficiency`
+                          : `${e.wat} armor training`;
     case 'caster':   return 'een spellcasting- of pact magic-feature';
     case 'level':    return `level ${e.min}`;
-    case 'class':    return e.naam;
+    case 'class':    return e.min ? `${e.naam} ${e.min}` : e.naam;
+    case 'background':   return `${e.naam} background`;
+    case 'classfeature': return `de feature ${e.naam}`;
+    case 'wereld':       return `de wereld ${e.naam}`;
+    case 'niet':         return `geen ${e.tekst}`;
     case 'subclass': return e.naam;
-    case 'species':  return e.naam;
+    case 'species':  return e.onder ? `${e.naam} (${e.onder})` : e.naam;
     case 'feat':     return `de feat ${e.naam}`;
     default:         return String(e?.tekst || '');
   }
