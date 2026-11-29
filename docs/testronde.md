@@ -4184,3 +4184,29 @@ kwamen twee dingen boven die de app als inhoud las. `_eisUit` in
 - [ ] **Een level naast een andere eis splitst** (DM) — vul als eis `Level 4, Strength 13` in: de penning zegt **4** en het plusje houdt *Strength 13*. Allebei dus, niet het een óf het ander.
 - [ ] **Een ability score is geen level** (DM) — vul `Strength 13` in: er komt géén penning met 13 op te staan. Het getal in een eis is niet per se een level.
 - [ ] **Een echte eis blijft woordelijk staan** (ALL) — *Medium armor training*, *Strength of Dexterity 13* en *Een spellcasting- of pact magic-feature* staan onveranderd in de tooltip en voluit in het venster.
+
+### Wat een feat van je vraagt (29 nov 2026)
+
+De prerequisite is geen zin meer maar een **lijst OF-groepen** (`public/js/eisen.js`,
+zie `docs/voorstel-prerequisites.md`), nagerekend tegen je eigen blad. Overal
+geldt: **voorrekenen, niet blokkeren** — er gaat hier niets op slot.
+
+- [ ] **Op de feat staat wat hij vraagt, met een antwoord per regel** (SP) — open *Shield Master* in het Heldenboek als speler met een lage Strength: twee regels, allebei een kruisje, kop *Dit haal je nog niet*, en eronder "Je kunt hem toch kiezen — je DM beslist". Bij *Keen Mind* met Intelligence 13+ staat er een vinkje en *Je voldoet hieraan*.
+- [ ] **Een komma betekent twee dingen, en de app weet welk** (ALL) — *Shield Master* ("Strength 13, Shield training") toont **twee** regels: allebei nodig. *Fey Touched* ("Intelligence, Wisdom of Charisma 13") toont er **één**: een keuze uit drie. Verwissel je die twee, dan klopt de helft van de feats niet meer.
+- [ ] **De DM krijgt geen vinkjes** (DM) — dezelfde feat als DM: de eis staat er wel, de kruisjes niet. De DM kijkt naar de bibliotheek, niet naar één personage.
+- [ ] **"Geen eis" staat nergens meer** (ALL) — *Alert*, *Crafter* en *Lucky* hebben helemaal geen eisblok. In een verse campagne droegen zestien feats letterlijk de woorden *Geen eis* in dat veld, en de tegel zette daar een plusje bij dat belooft dat er meer te zien is.
+- [ ] **Wat we niet kunnen nagaan krijgt geen kruis** (SP) — zet bij een feat een eis die nergens op slaat ("De gunst van Vrouwe Kwartel"): er komt een grijs rondje, geen rood kruis. Een afwijzing die vaak genoeg fout zit ga je wantrouwen.
+- [ ] **Bij welke classes hoort deze feat** (ALL) — *Heavily Armored* (vraagt Medium armor training) noemt onder *Via de eis* de classes die die training geven; *War Caster* de classes die casten. Dat werd eerder met een regex over het woord "armor" gedaan en kon alleen armor.
+
+### De featkiezer op je tijdlijn (29 nov 2026)
+
+- [ ] **Je kunt weer een feat kiezen** (SP) — Personage → Progressie, klik een *Ability Score Improvement*-tegel open en blader naar het blad **Jouw keuze**: daar staat de keuzelijst. Die was sinds de tegel-verbouwing onbereikbaar — het tegelobject droeg de keuzevlag niet meer — en er was niets te zien dat op een storing leek.
+- [ ] **De lijst is gegroepeerd, niet gefilterd** (SP) — bij een personage dat niet alles haalt staan er twee kopjes: *Passen bij jou* en *Vragen nog iets van je*. Alles blijft kiesbaar; de DM beslist.
+- [ ] **De eis staat in het voorbeeld** (SP) — kies een feat die je niet haalt: onder zijn naam staat *Dit vraagt hij nog van je* met een kruisje per regel, en **Bevestigen** staat er gewoon onder.
+- [ ] **De knop heet Wijzigen** (SP) — bij een al gekozen feat; daar stond *Change*.
+
+### Drie dingen in beeld (29 nov 2026)
+
+- [ ] **Het Naslag-menu verspringt niet bij hover** (ALL) — ga met de muis langs de items: er schuift niets opzij, en *Feats & Epic Boons* blijft op één regel. Hover zette `padding-left` van 15 naar 19px, waardoor dat item ging afbreken en het menu eronder meeschoof.
+- [ ] **De Spreuken-tab staat niet meer tegen de rand** (ALL) — vergelijk met Voorwerpen: de filterbalk en het eerste kaartje beginnen op dezelfde afstand (24px). Spreuken stond op 2.
+- [ ] **Het icoon in de tabbalk is dat van de deur** (ALL) — sta je in *Feats & Epic Boons*, dan draagt de Naslag-knop de bliksem; in *Spells* de sterretjes; op de voorpagina het boek. Er stonden twee iconen naast elkaar die iets anders zeiden.

@@ -15,11 +15,12 @@
  */
 
 import { api } from './api.js?v=328';
-import { naslagBron } from './render-progressie.js?v=84';
+import { naslagBron } from './render-progressie.js?v=86';
 // De condities staan op één plek, en dat is dit bestand — zie de kop daar.
 import { CONDITIONS, COND_ICON, condGroep, isEigenConditie, isAangepasteConditie } from './conditions.js?v=8';
 // Eén renderer voor elk statblok in de app — zie render-statblock.js.
 import { renderStatblock } from './render-statblock.js?v=10';
+import { eisenUit, eisenStand, groepStand, groepTekst, eisenTekst, kennisVan } from './eisen.js?v=2';
 
 const esc  = s => window.app?.esc?.(s) ?? String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 // In een inline handler (`onclick="f('…')"`) decodeert de browser eerst het
@@ -1293,45 +1294,36 @@ function _geeftZin(namen) {
 }
 
 // ── Wat vraagt deze feat? ──────────────────────────────────────────────────
-// **"Geen eis" is geen eis.** In `bronnen/feat-koppelingen.json` dragen
-// **16 van de 51** feats die woorden letterlijk in hun prerequisite-veld
-// (Alert, Crafter, Healer, Lucky, Magic Initiate…). Het is een leeg veld dat
-// is uitgeschreven, en de app las het als inhoud: op de tegel kwam een plusje
-// dat belooft dat er verderop meer staat, en in het venster stond
-// *Prerequisite: Geen eis*. Dat raakt **elke campagne zonder eigen feats** —
-// die valt op dat bestand terug. Grisburgh zelf is schoon (0 van de 251 op
-// productie), dus daar was het onzichtbaar; juist een verse campagne begint
-// er mee.
+// De regel staat in `eisen.js` — ontleden, in woorden zetten en narekenen —
+// want vier schermen hebben hem nodig. Hier staat alleen wat déze campagne
+// erbij weet: welke class welke training geeft en wie er cast
+// (`klasse-basis.json`), en welke feats de speler al koos.
 //
-// **En een level hoort een getal te zijn.** Elke Epic Boon vraagt level 19; de
-// code heeft daar een eigen penning voor (`vereistLevel`). Schrijft een DM het
-// als tekst ("Level 19"), dan gaat die eigen tekst vóór op de meegeleverde
-// koppeling en komt `vereistLevel` nooit aan de beurt: het level verdwijnt in
-// een tooltip. Gemeten op een datakopie waarin dat zo stond: 60 plusjes en nul
-// eispenningen, erna 34 en 12. Dus leest `_eisUit` het level uit de tekst, en
-// blijft alleen over wat er écht naast staat.
-const _GEEN_EIS = /^\s*(geen(\s+eis(en)?)?|niets|n\.?v\.?t\.?|[-–—])\s*$/i;
-const _EIS_LEVEL = /(?:^|[,;·]\s*)level\s*(\d{1,2})\s*(?=$|[,;·])/i;
+// Eén ding dat hier wél thuishoort: de **penningenhoek** toont het
+// minimumlevel apart van de rest van de eis, dus `_eisUit` geeft die twee
+// gescheiden terug. Dat was ooit de hele functie; zie
+// `docs/voorstel-prerequisites.md` voor waarom er een model onder moest.
+// De achtergrondkennis komt uit dezelfde helper als op de tijdlijn van de
+// speler: twee schermen die hetzelfde narekenen horen niet elk hun eigen
+// lijstje te bouwen.
+const _eisKennis = () => kennisVan(_klasseBasis, window._lastPlayerProfile?.featChoices);
 
 function _eisUit(it) {
-  if (it.soort !== 'feat' && it.soort !== 'boon') return { level: 0, rest: '' };
-  const kop = _koppelingVan(it) || {};
-  let tekst = String(kop.vereist || '').trim();
-  if (_GEEN_EIS.test(tekst)) tekst = '';
-  let level = Number(kop.vereistLevel) || 0;
-  const m = tekst.match(_EIS_LEVEL);
-  if (m) {
-    // De tekst wint van het getal: dat is wat de DM zelf opschreef.
-    level = Number(m[1]);
-    tekst = (tekst.slice(0, m.index) + tekst.slice(m.index + m[0].length))
-      .replace(/^\s*[,;·]\s*|\s*[,;·]\s*$/g, '').trim();
-  }
-  return { level, rest: tekst };
+  if (it.soort !== 'feat' && it.soort !== 'boon') return { level: 0, rest: '', eisen: [] };
+  return eisenUit(_koppelingVan(it) || {});
 }
 
-// De penningenhoek: gevuld waar je iets krijgt, open waar het verandert, en bij
-// een feat het level dat hij vraagt. Stond in tweevoud (dicht en open kaartje),
-// en liep dus bij elke aanpassing het risico uit elkaar te lopen.
+// De eis nagerekend tegen het blad van wie kijkt. Voor de DM rekent hij niets
+// voor: die kijkt naar de bibliotheek, niet naar één personage — en een kruis
+// bij een feat die zíjn personage niet haalt zegt daar niets.
+function _eisStand(it) {
+  const prof = isDM() ? null : window._lastPlayerProfile;
+  if (!prof) return null;
+  const { eisen } = _eisUit(it);
+  if (!eisen.length) return null;
+  return eisenStand(eisen, prof, _eisKennis());
+}
+
 function _nivPenningenHtml(it) {
   const vast  = _toontLevel(it.soort, it.level) ? (it.levels || [it.level]) : [];
   const groei = it.groei || [];
@@ -1780,82 +1772,33 @@ function _koppelingVan(it) {
   };
 }
 
-// ── Welke feats sluiten aan op deze klasse? ─────────────────────────────────
-// Drie soorten koppeling, en ze lijken alleen op elkaar:
+// ── Bij welke classes hoort deze feat? ─────────────────────────────────────
+// Twee soorten koppeling, en ze lijken alleen op elkaar: **aangewezen** (de DM
+// hing de feat aan deze class) en **via de eis** (de feat vraagt iets dat deze
+// class geeft — dat rekent zichzelf uit en is dus geen gok).
 //
-//   1. **Aangewezen** — de DM heeft de feat aan deze klasse gehangen in de
-//      bewerkmodus. Dat is de enige die klopt zonder te raden, want van 58 van
-//      de 67 feats hebben we geen tekst om het uit af te leiden.
-//   2. **Via de eis** — de feat vraagt een armor training, en we weten welke
-//      klassen die geven. Die rekent zichzelf uit: `bronnen/klasse-basis.json`
-//      kent de training per klasse, dus "vereist: Medium armor" levert vanzelf
-//      de lijst op. Geen invoer, geen gok.
-//   3. **Genoemd in de tekst** — een scan over de feats die wél een tekst
-//      hebben. Dat zijn er negen, dus deze regel is bijna altijd leeg. Hij
-//      staat er omdat hij vanzelf vult zodra de DM teksten intikt.
+// Dit stond er ooit twee keer, één keer per richting: het classkaartje had een
+// blok *Feats die hierop aansluiten*. Dat is op 6 okt 2026 van dat kaartje
+// gehaald ("er stond een wand"), maar de negentig regels bleven staan en
+// werden door niemand meer aangeroepen. Die zijn nu weg; wat overblijft is de
+// kant die je wél ziet, op de feat zelf.
 //
-// En eronder staat hoeveel feats er niet bekeken konden worden. Een lijst die
-// zwijgt over wat hij niet weet, lees je als compleet.
-const _ARMOR_WOORDEN = [
-  { re: /\blight\b/i,   training: 'Light' },
-  { re: /\bmedium\b/i,  training: 'Medium' },
-  { re: /\bheavy\b/i,   training: 'Heavy' },
-  { re: /\bshield/i,     training: 'Shields' },
-];
-function _featsVoorKlasse(klasse) {
-  const basis = _klasseBasis?.[klasse] || {};
-  const mijnArmor = String(basis.armor || '').toLowerCase();
-  const feats = (_all || []).filter(x => x.soort === 'feat' || x.soort === 'boon');
-
-  const aangewezen = [], viaEis = [], genoemd = [], viaSpreuk = [];
-  let zonderTekst = 0;
-  const re = new RegExp(`\\b${klasse.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`);
-
-  for (const f of feats) {
-    const k = _koppelingVan(f);
-    if (k.sluitAan.includes(klasse)) { aangewezen.push(f); continue; }
-    // De eis: noemt hij een armor training die deze klasse geeft?
-    const eis = _eisUit(f).rest;
-    if (eis) {
-      const nodig = _ARMOR_WOORDEN.filter(a => a.re.test(eis)).map(a => a.training);
-      if (nodig.length && nodig.every(t => mijnArmor.includes(t.toLowerCase()))) { viaEis.push(f); continue; }
-    }
-    // Geeft hij een spreuk die op de lijst van deze klasse staat?
-    const spreuken = k.geeftSpreuk;
-    if (spreuken.length) {
-      const raakt = spreuken.some(n => (_spreukKlassen?.get(String(n).toLowerCase()) || []).includes(klasse));
-      if (raakt) { viaSpreuk.push(f); continue; }
-    }
-    const tekst = _tekst(f);
-    if (!tekst) { zonderTekst++; continue; }
-    if (re.test(tekst)) genoemd.push(f);
-  }
-  return { aangewezen, viaEis, viaSpreuk, genoemd, zonderTekst, totaal: feats.length };
+// **Eén plek beslist of een class aan de eis van een feat voldoet**, en beide
+// richtingen vragen hem: het klassekaartje ("welke feats passen hierbij?") en
+// de feat zelf ("bij wie hoor ík?"). Dat waren twee stukken code met elk hun
+// eigen regex over het woord *armor*, en zodra er een soort eis bij komt loopt
+// dat uit elkaar.
+//
+// Alleen eisen die een class kán geven doen mee — training en casten. Een
+// ability score hoort bij een personage en niet bij een class: een Wizard met
+// Strength 13 bestaat, dus *Grappler* "past bij" geen enkele class.
+function _klasseVoldoet(klasse, eisen) {
+  const hard = (eisen || []).filter(g => g.length && g.every(e => e.soort === 'training' || e.soort === 'caster'));
+  if (!hard.length) return false;
+  const blad = { klasse, armorProfs: '' };
+  return hard.every(g => groepStand(g, blad, _eisKennis()) === true);
 }
 
-function _featBlokHtml(klasse) {
-  const { aangewezen, viaEis, viaSpreuk, genoemd, zonderTekst, totaal } = _featsVoorKlasse(klasse);
-  if (!aangewezen.length && !viaEis.length && !viaSpreuk.length && !genoemd.length && !zonderTekst) return '';
-  const chips = (lijst) => lijst
-    .sort((a, b) => a.naam.localeCompare(b.naam))
-    .map(f => `<button class="vk-feat" onclick="window.vaardigheden.open('${escA(f.key)}')">${esc(f.naam)}</button>`)
-    .join('');
-  const rij = (label, uitleg, lijst) => lijst.length ? `
-    <div class="vk-featrij">
-      <div class="vk-featrij-kop">${esc(label)} <span>${esc(uitleg)}</span></div>
-      <div class="vk-featchips">${chips(lijst)}</div>
-    </div>` : '';
-
-  return `
-    <div class="vk-feats">
-      <div class="vk-feats-kop">${icon('zap')} Feats die hierop aansluiten</div>
-      ${rij('Aangewezen', 'door de DM aan deze klasse gehangen', aangewezen)}
-      ${rij('Via de eis', 'vraagt training die deze klasse geeft', viaEis)}
-      ${rij('Geeft een spreuk', 'een spreuk die op jouw lijst staat', viaSpreuk)}
-      ${rij('Genoemd', 'noemt deze klasse in zijn tekst', genoemd)}
-      ${zonderTekst ? `<p class="vk-feats-noot">Van ${zonderTekst} van de ${totaal} feats staat er geen tekst in de app, dus die konden niet bekeken worden. ${isDM() ? 'Open er een en vink bij <em>Sluit aan op</em> aan waar hij bij hoort — dan staat hij hier.' : ''}</p>` : ''}
-    </div>`;
-}
 
 // Wat een caster aan spreuken heeft: hoe groot zijn lijst is, en hoe de
 // tellers meegroeien van level 1 naar 20. Dat stond in de Spreuken-tab en in
@@ -3304,14 +3247,8 @@ function _klassenVoorFeat(it) {
   const kop = _koppelingVan(it);
   const aangewezen = kop.sluitAan.filter(k => klassen.includes(k));
 
-  const { level: eisLevel, rest: eis } = _eisUit(it);
-  const nodig = eis ? _ARMOR_WOORDEN.filter(a => a.re.test(eis)).map(a => a.training) : [];
-  const viaEis = nodig.length
-    ? klassen.filter(k => {
-        const armor = String(_klasseBasis?.[k]?.armor || '').toLowerCase();
-        return nodig.every(t => armor.includes(t.toLowerCase()));
-      })
-    : [];
+  const { level: eisLevel, rest: eis, eisen } = _eisUit(it);
+  const viaEis = klassen.filter(k => _klasseVoldoet(k, eisen));
 
   const viaSpreuk = [];
   for (const n of kop.geeftSpreuk) {
@@ -3324,6 +3261,50 @@ function _klassenVoorFeat(it) {
   // die staat niet per se op het item zelf — hij kan uit de meegeleverde
   // koppelingen komen.
   return { aangewezen, viaEis, viaSpreuk, eis, eisLevel, geeftSpreuk: kop.geeftSpreuk };
+}
+
+// **De eis, nagerekend tegen je eigen blad.** Er stond één regel met de hele
+// eis achter een slotje — leesbaar, maar je moest zelf nagaan of je hem haalt.
+// Nu staat elke eis op zijn eigen regel met een antwoord:
+//
+//   ✓  je haalt hem        ✗  je haalt hem niet        ·  dat weten we niet
+//
+// Die derde is geen gemakzucht. De uitzonderingen zijn in 5e eerder regel dan
+// uitzondering — een feat uit een background, een variant, een DM die iets
+// toestaat — en een kruis dat vaak genoeg fout zit ga je wantrouwen. Vandaar
+// ook dat er **niets geblokkeerd** wordt: het slotje is weg, want er gaat hier
+// niets op slot. Dit rekent voor, zoals bij een spreukverzoek en een
+// multiclass.
+//
+// De DM krijgt geen vinkjes: die kijkt naar de bibliotheek en niet naar één
+// personage, en een kruis zegt daar niets.
+const _EIS_MERK = {
+  true:  { ic: 'check',  cls: 'ja',      titel: 'Dat haal je' },
+  false: { ic: 'x',      cls: 'nee',     titel: 'Dat haal je (nog) niet' },
+  null:  { ic: 'circle-dashed', cls: 'onbekend', titel: 'Dat kan de app niet nagaan' },
+};
+function _eisBlokHtml(it) {
+  const { eisen } = _eisUit(it);
+  if (!eisen.length) return '';
+  const stand = _eisStand(it);
+  const regels = eisen.map((groep, i) => {
+    const st = stand?.groepen?.[i]?.stand;
+    const m = _EIS_MERK[String(st)] || _EIS_MERK.null;
+    return `<li class="vk-eisregel${stand ? ` vk-eisregel--${m.cls}` : ''}">
+      ${stand ? `<span class="vk-eismerk" title="${esc(m.titel)}">${icon(m.ic)}</span>` : ''}
+      <span>${esc(groepTekst(groep))}</span></li>`;
+  }).join('');
+  // Eén zin erboven die zegt wat je ziet. Hij verandert mee met de uitslag,
+  // want "je haalt dit nog niet" is iets anders dan "dit vraagt hij".
+  const kop = !stand ? 'Prerequisite'
+    : stand.haalt === true  ? 'Je voldoet hieraan'
+    : stand.haalt === false ? 'Dit haal je nog niet'
+    : 'Dit vraagt hij';
+  return `<div class="vk-eis${stand ? ` vk-eis--${stand.haalt === true ? 'ja' : stand.haalt === false ? 'nee' : 'onbekend'}` : ''}">
+    <div class="vk-eis-kop">${esc(kop)}</div>
+    <ul class="vk-eislijst">${regels}</ul>
+    ${stand && stand.haalt === false ? '<p class="vk-eis-noot">Je kunt hem toch kiezen — je DM beslist.</p>' : ''}
+  </div>`;
 }
 
 function _featKoppelingHtml(it) {
@@ -3352,7 +3333,7 @@ function _featKoppelingHtml(it) {
     </div>`;
   return `
     <div class="vk-feats vk-feats--omgekeerd">
-      ${(k.eis || k.eisLevel) ? `<div class="vk-eis">${icon('lock')} <strong>Prerequisite</strong> ${esc([k.eisLevel ? `Level ${k.eisLevel}+` : '', k.eis].filter(Boolean).join(', '))}</div>` : ''}
+      ${_eisBlokHtml(it)}
       ${rij('Aangewezen', k.aangewezen)}
       ${rij('Via de eis', k.viaEis)}
       ${spreukRij}
@@ -5434,10 +5415,14 @@ window.vaardigheden = {
   // Welke deur openstaat, voor het label en het vinkje in het Naslag-menu.
   // Twee kleine haken in plaats van de navigatie laten gokken wat er open is.
   deurNu: () => _deur || '',
-  deurLabel() {
-    const d = _DEUR(_deur);
-    return d ? `${icon(d.icoon)} ${esc(d.label)}` : '';
-  },
+  // Kale tekst: de enige lezer zet hem met `textContent`, en die escapet
+  // zelf. Met `esc()` erin stond er letterlijk "Feats &amp; Epic Boons".
+  deurLabel() { return _DEUR(_deur)?.label || ''; },
+  // Het icoon apart, zodat de Naslag-knop in de tabbalk hetzelfde teken kan
+  // dragen als de deur waar je in staat. Stond eerder ín het label, naast het
+  // vaste `book-open` van de knop zelf — dus twee iconen die iets anders
+  // zeiden.
+  deurIcoon: () => _DEUR(_deur)?.icoon || '',
 
   beeldMis: _beeldMis,
   // Het icoon van een class of species, voor wie ze elders tekent (de

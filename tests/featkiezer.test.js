@@ -1,0 +1,69 @@
+// **De featkiezer was onbereikbaar, en niets leek stuk.**
+//
+// Op de tijdlijn van een speler staat op elk ASI-level een tegel met een blad
+// *Jouw keuze*; daar kiest hij zijn feat. Welke tegels dat blad krijgen zegt
+// `_isChoiceFeat`, en die leest de vlag `choice` of `_kind: 'shared'`.
+//
+// Bij de verbouwing naar tegels wordt uit elke progressieregel een nieuw
+// object gebouwd, en dat object kreeg `kind: f._kind` — een andere spelling —
+// en géén `choice`. Dus zei `_isChoiceFeat` nee over elke tegel, verscheen het
+// blad nergens, en kon een speler op zijn tijdlijn geen feat meer kiezen. Geen
+// foutmelding: een blad dat er niet is, ziet er precies zo uit als een feature
+// zonder keuze.
+//
+// Daarom toetst dit allebei: de regel (leest hij alle drie de spellingen?) en
+// het tegelobject (draagt het de vlag?). Een regel zonder zijn bedrading is
+// hier eerder een uitrol kwijtgeraakt.
+const { describe, it } = require('node:test');
+const assert = require('node:assert');
+const fs   = require('fs');
+const path = require('path');
+const vm   = require('vm');
+
+const SRC = path.join(__dirname, '..', 'public', 'js', 'render-progressie.js');
+const src = fs.readFileSync(SRC, 'utf8');
+const kaal = src.split('\n').filter(r => !/^\s*\/\//.test(r)).join('\n');
+
+function isChoiceFeat() {
+  const van = kaal.indexOf('function _isChoiceFeat');
+  assert.ok(van > 0, '_isChoiceFeat staat niet meer waar het stond');
+  const blok = kaal.slice(van, kaal.indexOf('\n}', van) + 2);
+  const sandbox = {};
+  vm.runInNewContext(blok + '\nthis.f = _isChoiceFeat;', sandbox);
+  return sandbox.f;
+}
+
+describe('De featkiezer op de tijdlijn', () => {
+  const isChoice = isChoiceFeat();
+
+  it('herkent een keuzeregel in alle drie de spellingen', () => {
+    assert.equal(isChoice({ choice: true }), true, 'een regel met choice');
+    assert.equal(isChoice({ _kind: 'shared' }), true, 'een bijgeprikte ASI-regel');
+    // Dit is de regressie: het tegelobject spelt het `kind`, zonder streepje.
+    assert.equal(isChoice({ kind: 'shared' }), true, 'het tegelobject');
+  });
+
+  it('zegt nee over een gewone feature', () => {
+    for (const f of [{}, { kind: 'class' }, { _kind: 'sub' }, { choice: false }, { kind: 'species' }]) {
+      assert.equal(isChoice(f), false, JSON.stringify(f));
+    }
+  });
+
+  // En de bedrading: het object dat de tegel krijgt moet de vlag dragen.
+  // Zonder deze regel valt de hele kiezer stil zonder dat een toets op de
+  // regel hierboven iets merkt.
+  it('geeft het tegelobject de vlag mee', () => {
+    assert.match(kaal, /choice:\s*_isChoiceFeat\(f\)/,
+      'het tegelobject berekent `choice` niet uit de bronregel');
+    // De bronregel draagt hem nog: als die lus `f` vervangt door het tegel-
+    // object zelf is de berekening rond en zegt hij altijd hetzelfde.
+    const van = kaal.indexOf('choice: _isChoiceFeat(f)');
+    const rond = kaal.slice(Math.max(0, van - 700), van);
+    assert.match(rond, /kind:\s*f\._kind/, 'de bronregel staat niet meer in bereik');
+  });
+
+  it('laat het blad Jouw keuze van die vlag afhangen', () => {
+    assert.match(kaal, /_isChoiceFeat\(f\)\s*\|\|\s*_slotsVan\(f\)\.length\) bladen\.push\(\{ soort: 'keuze'/,
+      'het keuzeblad hangt niet meer aan _isChoiceFeat');
+  });
+});

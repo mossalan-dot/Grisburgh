@@ -4,6 +4,7 @@
 
 import { api } from './api.js?v=328';
 import { groeiVan } from './feature-groei.js?v=1';
+import { eisenUit, eisenStand, groepTekst, kennisVan } from './eisen.js?v=2';
 
 // ── Hulpfuncties ───────────────────────────────────────────────────
 const esc  = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -250,7 +251,17 @@ function _slotsHtml(f) {
   return `<div class="prog-slots">${slots.map(_slotHtml).join('')}</div>`;
 }
 
-function _isChoiceFeat(feat) { return feat.choice === true || feat._kind === 'shared'; }
+// **Eén vlag, drie spellingen.** De progressieregel draagt `choice` of
+// `_kind: 'shared'`; het tegelobject dat eruit gebouwd wordt draagt `kind`.
+// Dat laatste is lang misgegaan: de tegel kreeg `kind: f._kind` en liet
+// `choice` vallen, dus `_isChoiceFeat` zei nee en het blad *Jouw keuze*
+// verscheen nergens meer. Gevolg: sinds de tegel-verbouwing kon een speler op
+// zijn tijdlijn **geen feat meer kiezen** — de hele featkiezer was onbereikbaar
+// zonder dat er iets stuk leek. Het tegelobject draagt nu `choice` mee
+// (hieronder berekend uit de bron), en deze functie leest alle drie.
+function _isChoiceFeat(feat) {
+  return feat.choice === true || feat._kind === 'shared' || feat.kind === 'shared';
+}
 function _totalLevel(ctx) {
   return ctx.level || ((ctx.klasseLevel || 0) + (ctx.multiKlasseLevel || 0)) || ctx.klasseLevel || 1;
 }
@@ -347,7 +358,7 @@ export async function renderProgressie(container, ctx) {
     // De keuzeslots horen bij deze ronde ophalen: ze staan op de kaartjes, dus
     // ze moeten er zijn vóór `_buildPanel` tekent. Ze mogen nooit het hele
     // paneel tegenhouden — `laadKeuzes` vangt zijn eigen fout af.
-    [prog] = await Promise.all([api.progression(), _loadSrd(), _loadBackgrounds(), _loadFeatLib(),
+    [prog] = await Promise.all([api.progression(), _loadSrd(), _loadBackgrounds(), _loadFeatLib(), _laadEisBronnen(),
       laadKeuzes(ctx.charId || null)]);
   } catch(e) {
     getEl().innerHTML = `<p style="color:#8a3020;padding:16px;
@@ -757,6 +768,54 @@ const _EPIC_FEATS = [
   'Boon of Skill','Boon of Speed','Boon of Spell Recall','Boon of the Night Spirit','Boon of Truesight',
 ];
 
+// ── Wat een feat vraagt ────────────────────────────────────────────────────
+// Dezelfde regel als in het Heldenboek (`eisen.js`), hier op de plek waar de
+// speler zijn feat **kiest**. Dat scherm zei er niets over: een keuzelijst met
+// zestig namen en geen woord over wat ze vragen — en de eis stond wél op het
+// kaartje twee tabbladen verderop.
+//
+// Twee bronnen erbij, allebei lui geladen zoals de SRD-teksten hierboven:
+// `klasse-basis.json` (welke class geeft welke training, wie cast) en
+// `feat-koppelingen.json` (de meegeleverde eisen, voor een campagne die ze
+// niet zelf heeft ingevuld).
+let _klasseBasis = null, _klasseBasisPromise = null;
+let _featKoppel = null, _featKoppelPromise = null;
+function _laadEisBronnen() {
+  if (!_klasseBasisPromise) {
+    _klasseBasisPromise = fetch('/api/bron/klasse-basis')
+      .then(r => r.json()).then(d => { _klasseBasis = d?.klassen || {}; return _klasseBasis; })
+      .catch(() => { _klasseBasis = {}; _klasseBasisPromise = null; return {}; });
+  }
+  if (!_featKoppelPromise) {
+    _featKoppelPromise = fetch('/api/bron/feat-koppelingen')
+      .then(r => r.json()).then(d => { _featKoppel = d?.feats || {}; return _featKoppel; })
+      .catch(() => { _featKoppel = {}; _featKoppelPromise = null; return {}; });
+  }
+  return Promise.all([_klasseBasisPromise, _featKoppelPromise]);
+}
+
+// De eis van één feat op naam. Wat de campagne zelf invulde wint; anders de
+// meegeleverde koppeling, en een Epic Boon vraagt sowieso level 19.
+function _featEisen(naam, isEpic) {
+  const eigen = [_curFeats?.general, _curFeats?.epic]
+    .map(g => Array.isArray(g) && g.find(f => f.name === naam)).find(Boolean) || {};
+  if (eigen.vereist || eigen.vereistLevel || (Array.isArray(eigen.eisen) && eigen.eisen.length)) {
+    return eisenUit(eigen);
+  }
+  const mee = _featKoppel?.[naam];
+  if (mee) return eisenUit(mee);
+  return eisenUit(isEpic ? { vereistLevel: 19 } : {});
+}
+
+// Haalt dít personage de eis? `null` zolang we het profiel niet hebben.
+function _featStand(naam, isEpic) {
+  const prof = window._lastPlayerProfile;
+  if (!prof) return null;
+  const { eisen } = _featEisen(naam, isEpic);
+  if (!eisen.length) return { haalt: true, groepen: [] };
+  return eisenStand(eisen, prof, kennisVan(_klasseBasis, prof.featChoices));
+}
+
 // Feat-bibliotheek uit de campagnedata (door DM bewerkbaar). Valt terug op de
 // ingebouwde lijsten + SRD-beschrijvingen wanneer er nog niets is aangepast.
 let _curFeats = null; // { general:[{name,desc}], epic:[{name,desc}] } — gezet bij render
@@ -795,6 +854,33 @@ function _seedFeatLibrary() {
     general: mk(_featLib?.general?.length ? _featLib.general : _GENERAL_FEATS),
     epic:    mk(_featLib?.epic?.length    ? _featLib.epic    : _EPIC_FEATS),
   };
+}
+
+// Een featKey is "Klasse|level|FeatureNaam"; de Epic Boon-slots heten zo.
+const isEpicKey = (key) => /\|Epic Boon$/i.test(String(key || ''));
+
+// **De eis, met een antwoord per regel** — hetzelfde blok als in het
+// Heldenboek, en met dezelfde grens: hij rekent voor en weigert niets. Een
+// kruis betekent "nog niet", niet "mag niet"; de knop *Bevestigen* blijft
+// gewoon staan.
+const _EIS_MERK = { true: 'check', false: 'x', null: 'circle-dashed' };
+function _eisPreviewHtml(naam, isEpic) {
+  const { eisen } = _featEisen(naam, isEpic);
+  if (!eisen.length) return '';
+  const stand = _featStand(naam, isEpic);
+  const regels = eisen.map((groep, i) => {
+    const st = stand?.groepen?.[i]?.stand;
+    const cls = st === true ? 'ja' : st === false ? 'nee' : 'onbekend';
+    return `<li class="prog-eisregel prog-eisregel--${cls}">
+      ${stand ? icon(_EIS_MERK[String(st)] || 'circle-dashed') : ''}
+      <span>${esc(groepTekst(groep))}</span></li>`;
+  }).join('');
+  const haalt = stand?.haalt;
+  return `<div class="prog-eis prog-eis--${haalt === true ? 'ja' : haalt === false ? 'nee' : 'onbekend'}">
+    <div class="prog-eis-kop">${haalt === false ? 'Dit vraagt hij nog van je' : 'Dit vraagt hij'}</div>
+    <ul class="prog-eislijst">${regels}</ul>
+    ${haalt === false ? '<p class="prog-eis-noot">Je kunt hem toch kiezen — je DM beslist.</p>' : ''}
+  </div>`;
 }
 
 // ── Tijdlijn-weergave ──────────────────────────────────────────────
@@ -840,7 +926,7 @@ function _choiceField(key, unlocked, choices, charId, featName, lvl, clsName, ot
       ${featDesc ? `<div class="prog-feat-confirmed-desc">${_md(featDesc)}</div>` : ''}
       <button type="button" class="prog-feat-wijzigen"
         onclick="event.stopPropagation();window.progressie.clearFeat('${escArg(key)}')"
-        title="Change choice">${icon('pencil')} Change</button>
+        title="Een andere feat kiezen">${icon('pencil')} Wijzigen</button>
     </div>`;
   }
 
@@ -849,15 +935,28 @@ function _choiceField(key, unlocked, choices, charId, featName, lvl, clsName, ot
     ? `<div class="prog-feat-context">Ook op level ${lvl}: ${otherFeats.map(n => `<em>${esc(n)}</em>`).join(', ')}</div>`
     : '';
 
+  // **Gegroepeerd, niet gefilterd.** Een feat die je niet haalt blijft
+  // gewoon te kiezen — de uitzonderingen zijn in 5e eerder regel dan
+  // uitzondering, en de DM beslist. Maar in een lijst van zestig namen wil je
+  // wél zien welke bij je passen, dus staan die bovenaan. Weten we het niet,
+  // dan staan ze bij de rest: een aparte bak "onbekend" is precisie die we
+  // niet hebben.
+  const past = [], rest = [];
+  for (const f of featOptions) (_featStand(f, isEpic)?.haalt === false ? rest : past).push(f);
+  const optie = (f) => `<option value="${esc(f)}">${esc(f)}</option>`;
+  const gesplitst = past.length && rest.length;
+  const soortLabel = isEpic ? 'Epic Boons' : 'General feats';
+
   return `<div class="prog-choice-row prog-choice-row--feat" onclick="event.stopPropagation()">
     ${contextHtml}
     <select class="prog-feat-select" id="prog-feat-sel-${safeKey}"
       ${!unlocked ? 'disabled' : ''}
       onchange="event.stopPropagation();window.progressie.previewFeat('${escArg(key)}','${safeKey}',this.value,'${escArg(clsName||'')}',${lvl||0})">
-      <option value="">— Choose a feat —</option>
-      <optgroup label="${isEpic ? 'Epic Boons' : 'General feats'}">
-        ${featOptions.map(f => `<option value="${esc(f)}">${esc(f)}</option>`).join('')}
-      </optgroup>
+      <option value="">— Kies een feat —</option>
+      ${gesplitst ? `
+        <optgroup label="Passen bij jou">${past.map(optie).join('')}</optgroup>
+        <optgroup label="Vragen nog iets van je">${rest.map(optie).join('')}</optgroup>`
+      : `<optgroup label="${esc(soortLabel)}">${featOptions.map(optie).join('')}</optgroup>`}
       <option value="__custom__">Anders (typ zelf)…</option>
     </select>
     <div class="prog-feat-preview" id="prog-feat-prev-${safeKey}"></div>
@@ -935,6 +1034,9 @@ function _classTimeline(prog, cls, subclassName, charLevel, isMulti, charId, fav
         // Acolyte of Nature.
         ruweNaam: f.name,
         desc: f.desc || _srdDesc(f.name, cls.key) || '', level: lvl, artKey, kind: f._kind,
+        // Berekend uit de bronregel, waar de vlag nog heel is — zie
+        // `_isChoiceFeat`. Zonder dit verdwijnt het keuzeblad van de tegel.
+        choice: _isChoiceFeat(f),
         cat, img: f.img, imgKind: f.imgKind, key: fKey, _fav: fav, clsName: cls.key,
       }) - 1;
 
@@ -1199,7 +1301,7 @@ export async function levelupFeatures(klasse, subclassNaam, level, opties = {}) 
 }
 
 export async function naslagBron() {
-  const [prog] = await Promise.all([api.progression(), _loadSrd(), _loadBackgrounds(), _loadFeatLib()]);
+  const [prog] = await Promise.all([api.progression(), _loadSrd(), _loadBackgrounds(), _loadFeatLib(), _laadEisBronnen()]);
   // Een **lege** lijst is geen keuze maar een restant: schrijft de DM één eigen
   // feat weg, dan staat er ineens `feats: { general: [x], epic: [] }` en zouden
   // de twaalf Epic Boons uit de seed verdwenen zijn — ook uit de keuzelijst op
@@ -1316,11 +1418,12 @@ window.progressie = {
     </div>`;
 
     // SRD laden en beschrijving zoeken
-    await _loadSrd();
+    await Promise.all([_loadSrd(), _laadEisBronnen()]);
     const desc = _featDesc(featName);
 
     prevEl.innerHTML = `<div class="prog-feat-preview-body">
       <strong class="prog-feat-preview-name">${esc(featName)}</strong>
+      ${_eisPreviewHtml(featName, isEpicKey(key))}
       ${desc
         ? `<div class="prog-feat-preview-desc">${_md(desc)}</div>`
         : `<p style="font-style:italic;color:#8a7050;font-size:12px">Geen beschrijving beschikbaar — zie de Player's Handbook.</p>`}
@@ -1530,7 +1633,7 @@ window.progressie = {
 
   // ── DM-editor ─────────────────────────────────────────────────
   async openEditor() {
-    const [raw] = await Promise.all([api.progression().catch(() => null), _loadSrd(), _loadBackgrounds(), _loadFeatLib()]);
+    const [raw] = await Promise.all([api.progression().catch(() => null), _loadSrd(), _loadBackgrounds(), _loadFeatLib(), _laadEisBronnen()]);
     if (!raw) { alert('Kon progressiedata niet laden.'); return; }
     _edit = JSON.parse(JSON.stringify(raw));
     if (!_edit.classes) _edit.classes = {};

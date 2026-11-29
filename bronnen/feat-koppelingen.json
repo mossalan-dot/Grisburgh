@@ -1,6 +1,6 @@
 {
   "_bron": "Wat een feat vraagt en wat hij geeft — korte feitelijke gegevens, geen beschrijvingen. Hiermee kan de app zelf uitrekenen bij welke klassen een feat hoort: uit een armor training volgt wie die training geeft (zie klasse-basis.json), en uit een spreuknaam volgt op wiens lijst die staat (zie spells-2024.json). Dit wordt meegeleverd zodat niet elke DM het opnieuw hoeft in te tikken; wat de DM zelf invult bij een feat wint hiervan.",
-  "_nb": "Niet alle feats staan erin. Wat niet zeker is blijft leeg — een verkeerde eis zet een feat bij een klasse die hem niet kan nemen, en dat merk je pas aan tafel. Ontbreken nu: Mounted Combatant, Skulker en Weapon Master.",
+  "_nb": "Niet alle feats staan erin. Wat niet zeker is blijft leeg, en een feat zonder eis heeft geen `vereist`-veld (niet de tekst \"Geen eis\" — dat is een leeg veld dat is uitgeschreven, en de app las het als inhoud) — een verkeerde eis zet een feat bij een klasse die hem niet kan nemen, en dat merk je pas aan tafel. Ontbreken nu: Mounted Combatant, Skulker en Weapon Master.",
   "_epic": "Elke Epic Boon vraagt level 19; dat hoeft er niet twaalf keer in te staan en wordt bij het lezen toegevoegd.",
   "feats": {
     "Moderately Armored": {
@@ -126,53 +126,21 @@
     "Ritual Caster": {
       "vereist": "Intelligence, Wisdom of Charisma 13"
     },
-    "Alert": {
-      "vereist": "Geen eis"
-    },
-    "Crafter": {
-      "vereist": "Geen eis"
-    },
-    "Healer": {
-      "vereist": "Geen eis"
-    },
-    "Lucky": {
-      "vereist": "Geen eis"
-    },
-    "Magic Initiate": {
-      "vereist": "Geen eis"
-    },
-    "Savage Attacker": {
-      "vereist": "Geen eis"
-    },
-    "Skilled": {
-      "vereist": "Geen eis"
-    },
-    "Tavern Brawler": {
-      "vereist": "Geen eis"
-    },
-    "Tough": {
-      "vereist": "Geen eis"
-    },
-    "Ability Score Improvement": {
-      "vereist": "Geen eis"
-    },
-    "Dungeon Delver": {
-      "vereist": "Geen eis"
-    },
-    "Martial Weapon Training": {
-      "vereist": "Geen eis"
-    },
-    "Poisoner": {
-      "vereist": "Geen eis"
-    },
-    "Resilient": {
-      "vereist": "Geen eis"
-    },
-    "Skill Expert": {
-      "vereist": "Geen eis"
-    },
-    "Lightly Armored": {
-      "vereist": "Geen eis"
-    }
+    "Alert": {},
+    "Crafter": {},
+    "Healer": {},
+    "Lucky": {},
+    "Magic Initiate": {},
+    "Savage Attacker": {},
+    "Skilled": {},
+    "Tavern Brawler": {},
+    "Tough": {},
+    "Ability Score Improvement": {},
+    "Dungeon Delver": {},
+    "Martial Weapon Training": {},
+    "Poisoner": {},
+    "Resilient": {},
+    "Skill Expert": {},
+    "Lightly Armored": {}
   }
 }

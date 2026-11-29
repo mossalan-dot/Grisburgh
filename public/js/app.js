@@ -1,16 +1,16 @@
 import { api, campagneUitUrl, zetCampagne } from './api.js?v=328';
-import { initCampagne, renderArchiefDeuren, renderAvontuurDeuren, renderDienstenDeuren, renderPersonages, renderLocaties, renderOrganisaties, renderVoorwerpen, renderDocumenten, openEditor, WEAPON_PROPERTIES, PARAMETERIZABLE_PROPS } from "./render-campagne.js?v=484";
+import { initCampagne, renderArchiefDeuren, renderAvontuurDeuren, renderDienstenDeuren, renderPersonages, renderLocaties, renderOrganisaties, renderVoorwerpen, renderDocumenten, openEditor, WEAPON_PROPERTIES, PARAMETERIZABLE_PROPS } from "./render-campagne.js?v=489";
 import { initArchief, renderLogboek, openLogboekEditor } from "./render-archief.js?v=159";
 import { renderKaart, queueFlyTo, verversPins, nieuweKaart } from './render-kaart.js?v=43';
 import { renderDungeon } from './render-dungeon.js?v=84';
 import { renderRelatiemap } from './render-relatiemap.js?v=46';
-import { renderProgressie, levelupFeatures } from './render-progressie.js?v=84';
+import { renderProgressie, levelupFeatures } from './render-progressie.js?v=86';
 import { acVan, AC_SOORT } from './ac-rekenen.js?v=1';
 import { renderBestiarium } from './render-bestiarium.js?v=49';
 import { renderSpreuken } from './render-spreuken.js?v=71';
 import './render-handleiding.js?v=2';
 import './render-melding.js?v=4';
-import { renderVaardigheden, zoekVaardigheden, heldenboekTekst } from './render-vaardigheden.js?v=232';
+import { renderVaardigheden, zoekVaardigheden, heldenboekTekst } from './render-vaardigheden.js?v=237';
 import { renderStatblock } from './render-statblock.js?v=10';
 import { initSocket } from "./socket-client.js?v=115";
 import { initDmPanel } from "./dm-panel.js?v=447";
@@ -1151,9 +1151,20 @@ function _naslagNavBij(section) {
   const sec   = section || window._sectieNu || '';
   const isNaslag = NASLAG_SECTIONS.includes(sec);
   if (btn) btn.classList.toggle('active', isNaslag);
+  // **Eén icoon op de knop, en dat van de deur waar je in staat.** De knop
+  // draagt zelf een vast `book-open`; het label zette daar het icoon van de
+  // deur náást. Je zag dus twee tekens die iets anders zeiden — een boek in de
+  // tabbalk terwijl je in Spells stond. Nu wisselt het vaste icoon mee en
+  // houdt het label alleen tekst.
+  const deurIc = sec === 'spreuken' ? 'sparkles'
+    : (isNaslag && window.vaardigheden?.deurIcoon?.()) || 'book-open';
+  // Via `icon()` en niet met een eigen href: het versienummer van de sprite
+  // staat op één plek, en dat is daar.
+  const svg = btn?.querySelector('svg.icon');
+  if (svg) svg.outerHTML = icon(deurIc, { cls: 'tab-mob-icon' });
   if (label) {
-    label.innerHTML = sec === 'spreuken' ? `${icon('sparkles')} Spells`
-      : (isNaslag && window.vaardigheden?.deurLabel?.()) || `${icon('book-open')} Naslag`;
+    label.textContent = sec === 'spreuken' ? 'Spells'
+      : (isNaslag && window.vaardigheden?.deurLabel?.()) || 'Naslag';
   }
   const deur = isNaslag ? (window.vaardigheden?.deurNu?.() || '') : '';
   $$('#naslag-menu .archief-menu-item').forEach(b =>
@@ -1882,7 +1893,7 @@ async function _landingNieuwTegel() {
   if (!host || !_groepsWachtwoord || document.getElementById('landing-nieuw')) return;
   let stand = null;
   try {
-    await import('./personage-maken.js?v=93');
+    await import('./personage-maken.js?v=98');
     stand = await window.personageMaken.stand();
   } catch { return; }
   if (stand?.instellingen && stand.instellingen.aan === false) return;
@@ -1904,7 +1915,7 @@ async function _landingNieuwTegel() {
 
 async function _landingNieuw() {
   try {
-    await import('./personage-maken.js?v=93');
+    await import('./personage-maken.js?v=98');
     const stand = await window.personageMaken.stand();
     // Ook als hij al bij de DM ligt: dan zie je dat, en kun je hem nog
     // terughalen om iets te veranderen.

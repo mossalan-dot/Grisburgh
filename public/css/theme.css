@@ -383,7 +383,7 @@ html {
   letter-spacing: 0.04em;
   position: relative;
   overflow: hidden;
-  transition: background 0.16s ease, color 0.16s ease, padding-left 0.16s ease;
+  transition: background 0.16s ease, color 0.16s ease;
   animation: archiefItemIn 0.24s cubic-bezier(.2,.8,.3,1) backwards;
 }
 /* Accentkleur per sectie (RGB-triple → eigen alpha's hieronder) */
@@ -417,10 +417,15 @@ html {
   transform: scaleY(0); transform-origin: center;
   transition: transform 0.2s cubic-bezier(.2,.8,.3,1);
 }
+/* **Hover verschuift niets.** Hier stond `padding-left: 19px` tegen een basis
+   van 15px: de tekst sprong vier pixels opzij én kreeg vier pixels minder
+   ruimte, waardoor een lang item ("Feats & Epic Boons") bij het aanwijzen op
+   twee regels viel en het hele menu eronder meeschoof. De accentbalk links
+   (`::after`) en de achtergrond zeggen al genoeg; `.active` schoof ook niet
+   op, dus nu zijn die twee het eens. */
 .archief-menu-item:hover {
   background: linear-gradient(90deg, rgba(var(--sect-c),0.17) 0%, rgba(var(--sect-c),0.05) 60%, transparent 100%);
   color: #2a1808;
-  padding-left: 19px;
 }
 /* De hoeken van het eerste en het laatste item volgen die van het menu. De
    overflow knipt ze al, maar zo klopt het ook als er ooit iets overheen komt
@@ -35855,3 +35860,89 @@ body:has(#sb-overlay.sb-open) .spreuk-detail-overlay { z-index: 9200; }
   60%  { opacity: .85; transform: translateY(-60px) rotate(6deg) scale(1.05); }
   100% { opacity: 0; transform: translateY(-130px) rotate(-4deg) scale(.9); }
 }
+
+/* ── De eis van een feat, nagerekend ──────────────────────────────────────
+   Stond als één regel achter een slotje: leesbaar, maar je moest zelf nagaan
+   of je hem haalt. Nu een lijst met per eis een antwoord (✓ / ✗ / ·).
+   Onderaan de stylesheet, want `.vk-eis` staat op regel 28961 en 33706 en
+   wint anders op volgorde — zelfde reden als bij de logboekbanner. */
+.vk-eis {
+  display: block; align-items: initial; gap: 0;
+  margin-bottom: 11px; padding: 8px 11px 9px;
+  border-radius: 5px;
+  border: 1px solid rgba(122, 96, 64, .22);
+  background: rgba(196, 168, 122, .1);
+}
+.vk-eis-kop {
+  font-family: 'Cinzel', serif; font-size: 10px;
+  letter-spacing: .1em; text-transform: uppercase;
+  color: var(--color-ink-soft, #5a4832); margin-bottom: 5px;
+}
+.vk-eislijst { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; }
+.vk-eisregel {
+  display: flex; align-items: baseline; gap: 6px;
+  font-family: 'Crimson Text', serif; font-size: 13.5px; line-height: 1.35;
+  color: var(--color-ink, #2a1a08);
+}
+.vk-eismerk { flex: none; align-self: center; display: inline-flex; }
+.vk-eis .vk-eismerk .icon { width: 13px; height: 13px; margin-top: 0; opacity: 1; }
+/* Drie antwoorden, drie kleuren — en de derde is bewust grijs en niet rood:
+   "dat weten we niet" is geen afwijzing. */
+.vk-eisregel--ja       .vk-eismerk { color: #4a7a3a; }
+.vk-eisregel--nee      .vk-eismerk { color: #9a3b2a; }
+.vk-eisregel--onbekend .vk-eismerk { color: #8a7a60; opacity: .75; }
+.vk-eisregel--nee      { color: #6b4a3a; }
+.vk-eis--ja  { border-color: rgba(74, 122, 58, .3);  background: rgba(74, 122, 58, .07); }
+.vk-eis--nee { border-color: rgba(154, 59, 42, .28); background: rgba(154, 59, 42, .06); }
+.vk-eis-noot {
+  margin: 6px 0 0; font-family: 'IM Fell English', serif; font-style: italic;
+  font-size: 12px; color: var(--color-ink-soft, #5a4832);
+}
+
+/* ── De eis bij het kiezen van een feat (tijdlijn van de speler) ──────────
+   Dezelfde drie antwoorden als in het Heldenboek, maar compacter: dit staat
+   in een voorbeeldvenster onder een keuzelijst, niet op een kaartje. */
+.prog-eis {
+  margin: 7px 0 9px; padding: 7px 10px 8px;
+  border-radius: 5px; border: 1px solid rgba(122, 96, 64, .22);
+  background: rgba(196, 168, 122, .1);
+}
+.prog-eis--ja  { border-color: rgba(74, 122, 58, .3);  background: rgba(74, 122, 58, .07); }
+.prog-eis--nee { border-color: rgba(154, 59, 42, .28); background: rgba(154, 59, 42, .06); }
+.prog-eis-kop {
+  font-family: 'Cinzel', serif; font-size: 9.5px;
+  letter-spacing: .1em; text-transform: uppercase;
+  color: var(--color-ink-soft, #5a4832); margin-bottom: 4px;
+}
+.prog-eislijst { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.prog-eisregel {
+  display: flex; align-items: center; gap: 5px;
+  font-family: 'Crimson Text', serif; font-size: 13px; line-height: 1.3;
+  color: var(--color-ink, #2a1a08);
+}
+.prog-eisregel .icon { width: 12px; height: 12px; flex: none; }
+.prog-eisregel--ja       .icon { color: #4a7a3a; }
+.prog-eisregel--nee      .icon { color: #9a3b2a; }
+.prog-eisregel--onbekend .icon { color: #8a7a60; opacity: .7; }
+.prog-eisregel--nee { color: #6b4a3a; }
+.prog-eis-noot {
+  margin: 5px 0 0; font-family: 'IM Fell English', serif; font-style: italic;
+  font-size: 11.5px; color: var(--color-ink-soft, #5a4832);
+}
+
+/* ── De Spreuken-tab stond tegen de rand ─────────────────────────────────
+   `.spreuk-wrap` had `padding: 0 2px 24px`, terwijl het Heldenboek zijn
+   raster 15px opzij geeft (`#section-vaardigheden .cards-grid`) en het
+   bestiarium 20px (`.best-wrap`). Met twee pixels raakte de niveauschuif de
+   linkerrand en begon het eerste kaartje van 500 spreuken op 8px — zichtbaar
+   anders dan elk ander tabblad ernaast.
+
+   Gemeten waar het eerste kaartje begint: Heldenboek 30px, voorwerpen 24,
+   bestiarium 20, spreuken 2. Ze lopen dus sowieso uiteen; de spreuken staan
+   gelijkgetrokken met de **kaartjes-tabs** (24), want dat zijn de buren waar
+   je het vaakst tussen wisselt. De andere twee harmoniseren is een eigen
+   ronde — dat raakt vier schermen en lost deze melding niet op.
+
+   Onderaan de stylesheet omdat de oude regel op 22639 staat en anders wint. */
+.spreuk-wrap { padding: 4px 24px 28px; }
+@media (max-width: 520px) { .spreuk-wrap { padding: 4px 12px 24px; } }
