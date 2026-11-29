@@ -25,9 +25,13 @@ const src = fs.readFileSync(SRC, 'utf8');
 const kaal = src.split('\n').filter(r => !/^\s*\/\//.test(r)).join('\n');
 
 function isChoiceFeat() {
-  const van = kaal.indexOf('function _isChoiceFeat');
+  // De lijst met namen staat vlak boven de functie en hoort erbij; knip je
+  // alleen de functie, dan valt hij in de `vm` over een naam die er niet is.
+  let van = kaal.indexOf('const _KEUZEFEATURES');
+  if (van < 0) van = kaal.indexOf('function _isChoiceFeat');
   assert.ok(van > 0, '_isChoiceFeat staat niet meer waar het stond');
-  const blok = kaal.slice(van, kaal.indexOf('\n}', van) + 2);
+  const fn = kaal.indexOf('function _isChoiceFeat', van);
+  const blok = kaal.slice(van, kaal.indexOf('\n}', fn) + 2);
   const sandbox = {};
   vm.runInNewContext(blok + '\nthis.f = _isChoiceFeat;', sandbox);
   return sandbox.f;
@@ -43,8 +47,19 @@ describe('De featkiezer op de tijdlijn', () => {
     assert.equal(isChoice({ kind: 'shared' }), true, 'het tegelobject');
   });
 
+  // **De campagne die haar classes zelf naliep.** Grisburgh heeft 58 eigen
+  // ASI-regels in zijn classlijsten; die worden niet bijgeprikt en dragen de
+  // vlag dus nooit. Zonder deze regel had juist die campagne geen featkiezer,
+  // terwijl een verse campagne hem wél had.
+  it('herkent een ASI-regel die de campagne zelf intikte, op naam', () => {
+    assert.equal(isChoice({ name: 'Ability Score Improvement' }), true);
+    assert.equal(isChoice({ name: 'ability score improvement' }), true, 'hoofdletters horen niet uit te maken');
+    assert.equal(isChoice({ name: 'Epic Boon' }), true);
+  });
+
   it('zegt nee over een gewone feature', () => {
-    for (const f of [{}, { kind: 'class' }, { _kind: 'sub' }, { choice: false }, { kind: 'species' }]) {
+    for (const f of [{}, { kind: 'class' }, { _kind: 'sub' }, { choice: false }, { kind: 'species' },
+                     { name: 'Extra Attack' }, { name: 'Spellcasting' }]) {
       assert.equal(isChoice(f), false, JSON.stringify(f));
     }
   });

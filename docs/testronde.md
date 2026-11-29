@@ -4274,3 +4274,15 @@ Inventaris en ontwerp: `docs/voorstel-prerequisites.md`.
 - [ ] **Een Origin-feat staat niet bij wat kan** (SP) — die kun je alleen bij het maken van je personage nemen, via je background. Op een ASI-moment staat erbij: *alleen bij het maken van je personage*. Zestien feats in Grisburgh zijn Origin-feats en die stonden gewoon tussen de keuzes op level 4.
 - [ ] **Een feat die je al hebt** (SP) — die zegt *je hebt hem nog niet (deze feat is niet repeatable)* met een kruis. Bij een feat die je **niet** hebt staat die regel er niet: dat zou bij 243 feats ruis zijn. Vier feats zijn wél repeatable (Skilled, Ability Score Improvement, Elemental Adept, Magic Initiate) en krijgen de regel helemaal niet.
 - [ ] **Een feat zonder eis toont geen blok** (SP) — *Lucky* heeft geen enkele regel in beeld.
+
+### De eisen in één ronde uit de tekst (29 nov 2026)
+
+`scripts/eisen-uit-tekst.js` zet de bestaande zinnen om in regels. Gedraaid op
+Grisburgh: **137 feats kregen regels**, 108 hadden geen eis, 2 bleven proza.
+Backup vooraf (`progression.bak.20261129_162959.json`) en een kopie ernaast.
+
+- [ ] **De zin staat er nog** (DM) — open *Greater Mark of Storm*: onder de regels staat nog altijd "Mark of Storm feat". De regels winnen bij het narekenen; de bron gooi je niet weg.
+- [ ] **De regels kloppen** (DM) — diezelfde feat heeft twee regels: **level 4** en **een andere feat: Mark of Storm**. De naam is niet bij het woord "of" doormidden geknipt.
+- [ ] **Twee hebben een hand nodig** (DM) — *Squat Nimbleness* ("Dwarf of a Small race") en *Druidic Warrior* hebben geen regels gekregen; daar staat de zin nog alleen. Het script noemt ze bij naam.
+- [ ] **Twee keer draaien kan geen kwaad** (DM) — wat al regels heeft blijft zoals het is; het script meldt ze als "hebben al regels".
+- [ ] **De ingebouwde eisen staan niet in het bestand** (DM) — het keuzemoment en "is hij repeatable" leidt de app elke keer vers af. Een feat die je later op *Origin* zet, krijgt dat moment dus vanzelf.

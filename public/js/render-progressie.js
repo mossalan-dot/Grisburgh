@@ -259,8 +259,17 @@ function _slotsHtml(f) {
 // zijn tijdlijn **geen feat meer kiezen** — de hele featkiezer was onbereikbaar
 // zonder dat er iets stuk leek. Het tegelobject draagt nu `choice` mee
 // (hieronder berekend uit de bron), en deze functie leest alle drie.
+// **En op de naam.** Een campagne die haar classes zelf heeft nagelopen tikt
+// *Ability Score Improvement* gewoon in haar eigen lijst — Grisburgh heeft er
+// 58 — en dan prikt de tijdlijn hem niet bij, dus draagt hij `_kind: 'shared'`
+// niet. Gevolg: precies die campagnes hadden helemaal geen featkiezer, terwijl
+// een verse campagne (waar hij wél bijgeprikt wordt) hem wel had. Dat is de
+// omgekeerde wereld, en het viel niet op omdat een ontbrekend blad er
+// hetzelfde uitziet als een feature zonder keuze.
+const _KEUZEFEATURES = ['ability score improvement', 'epic boon'];
 function _isChoiceFeat(feat) {
-  return feat.choice === true || feat._kind === 'shared' || feat.kind === 'shared';
+  if (feat.choice === true || feat._kind === 'shared' || feat.kind === 'shared') return true;
+  return _KEUZEFEATURES.includes(String(feat.name || '').trim().toLowerCase());
 }
 function _totalLevel(ctx) {
   return ctx.level || ((ctx.klasseLevel || 0) + (ctx.multiKlasseLevel || 0)) || ctx.klasseLevel || 1;
