@@ -124,6 +124,48 @@ describe('Het bewerkformulier voor een prerequisite', () => {
     assert.match(rv, /class="vd-eis-of"/, 'de of binnen een regel ontbreekt');
   });
 
+  // **Alles wat een feat oplevert onder één kop.** Er stonden drie blokken
+  // onder elkaar die hetzelfde beantwoordden — *Wat levert het op?*, *Geeft
+  // spreuk* en *Wat laat deze feature kiezen?* — en dat maakte er drie
+  // onderwerpen van. Een spreuk is een gave; een keuze is een gave waarvan je
+  // de smaak kiest.
+  it('zet gaven, spreuken en keuzes onder één kop', () => {
+    assert.match(rv, /Wat levert het op\?/, 'de kop ontbreekt');
+    assert.match(rv, /vd-geeft-sub">Spreuken/, 'de spreuken staan niet in dat blok');
+    assert.match(rv, /vd-geeft-sub">Je mag kiezen/, 'de keuzes staan niet in dat blok');
+    // De oude losse koppen horen weg te zijn.
+    assert.ok(!/<label class="dm-form-label" for="vd-geeft">Geeft spreuk<\/label>/.test(rv),
+      'het losse spreukveld staat er weer');
+    assert.ok(!/Wat laat deze feature kiezen\?/.test(rv), 'het losse keuzeblok staat er weer');
+    assert.ok(!/_keuzeBlokkenHtml/.test(rv), 'de oude keuzeblok-functie staat er nog');
+  });
+
+  // Een skill tik je niet in: zo ontstaat "Percepton", en een gave die naar
+  // een skill wijst die niet bestaat doet niets zonder dat je het ziet.
+  it('laat een skill, schadesoort en zintuig kiezen in plaats van intikken', async () => {
+    const G = await import('../public/js/geeft.js');
+    assert.ok(G.SKILLS.includes('Perception'), 'de skill-lijst mist Perception');
+    assert.ok(G.SCHADESOORTEN.includes('Fire'));
+    assert.ok(G.ZINTUIGEN.includes('Darkvision'));
+    // **Draaien, niet lezen.** Een toets die alleen de bron afzoekt blijft
+    // groen als je er `return []` bovenin zet — dat liet de kanarie zien.
+    const a = rv.indexOf('function _geeftSuggesties');
+    assert.ok(a > 0, '_geeftSuggesties staat niet meer waar het stond');
+    const blok = rv.slice(a, rv.indexOf('\n}', a) + 2);
+    const zand = { SKILLS: G.SKILLS, SCHADESOORTEN: G.SCHADESOORTEN, ZINTUIGEN: G.ZINTUIGEN,
+                   HARNASSEN: G.HARNASSEN, _spreukNamen: ['Fireball'] };
+    vm.runInNewContext(blok + '\nthis.f = _geeftSuggesties;', zand);
+    assert.ok(zand.f({ soort: 'proficiency', wat: 'skill' }, 'naam').includes('Perception'),
+      'een skill is niet te kiezen');
+    assert.ok(zand.f({ soort: 'expertise' }, 'naam').includes('Stealth'));
+    assert.ok(zand.f({ soort: 'resistance' }, 'schade').includes('Fire'));
+    assert.ok(zand.f({ soort: 'zintuig' }, 'naam').includes('Darkvision'));
+    assert.deepEqual(zand.f({ soort: 'spreuk' }, 'naam'), ['Fireball']);
+    // Een veld zonder lijst krijgt er geen: anders kies je een skill als taal.
+    assert.deepEqual(zand.f({ soort: 'taal' }, 'naam'), []);
+    assert.deepEqual(zand.f({ soort: 'ability' }, 'bedrag'), []);
+  });
+
   it('heeft een knop die de zin uitleest', () => {
     assert.match(rv, /eisUitTekst\(\) \{/, 'de knop bestaat niet');
     const a = rv.indexOf('eisUitTekst() {');

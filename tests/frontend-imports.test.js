@@ -628,3 +628,43 @@ describe('De deuren van het Heldenboek', () => {
     assert.ok(scheef.length === 0, 'menu en deur zeggen iets anders:\n  ' + scheef.join('\n  '));
   });
 });
+
+// **Naslag draagt overal dezelfde medaille.** Het open boek is in deze app
+// het teken van het Logboek; Naslag had hem in de tabbalk, in het menu-item
+// *Alles*, in de zoekchip en in de sectielabels, terwijl zijn eigen banner al
+// een medaille droeg. Vijf plekken die hetzelfde moeten zeggen lopen uit
+// elkaar zodra er een bijkomt — vandaar deze toets.
+describe('Het icoon van Naslag', () => {
+  const fs = require('fs');
+  const path = require('path');
+  const wortel = path.join(__dirname, '..');
+  const html = fs.readFileSync(path.join(wortel, 'public', 'index.html'), 'utf8');
+  const app  = fs.readFileSync(path.join(wortel, 'public', 'js', 'app.js'), 'utf8');
+  const rv   = fs.readFileSync(path.join(wortel, 'public', 'js', 'render-vaardigheden.js'), 'utf8');
+
+  it('is een medaille op elk van de vijf plekken', () => {
+    // **Zoek op twee kenmerken.** Er zijn vier menu-items "Alles" (archief,
+    // naslag, avontuur, diensten); op alleen die klasse zoeken vindt die van
+    // het Archief, met zijn eigen map-icoon. Dat liet deze toets eerst een
+    // fout melden die er niet was.
+    const regel = (...zoek) => html.split('\n').find(r => zoek.every(z => r.includes(z)));
+    for (const [wat, ...zoek] of [['de tabknop', 'naslag-nav-label'],
+                                  ['het menu-item Alles', 'archief-menu-item--alles', 'data-section="vaardigheden"'],
+                                  ['de zoekchip', 'data-gs-type="heldenboek"']]) {
+      const r = regel(...zoek);
+      assert.ok(r, `${wat} staat niet meer waar het stond`);
+      assert.match(r, /#icon-award/, `${wat} draagt geen medaille`);
+      assert.ok(!/#icon-book-open/.test(r), `${wat} draagt nog een boek`);
+    }
+    assert.match(app, /vaardigheden: `\$\{icon\('award'\)\} Naslag`/, 'het sectielabel');
+    assert.match(app, /icon\('award'\)\} Naslag<\/div>/, 'de groepskop in het zoeken');
+    assert.match(rv, /section-banner-icon-wrap">\$\{icon\('award'\)\}/, 'de banner');
+  });
+
+  it('valt op de voorpagina terug op de medaille, niet op een boek', () => {
+    const a = app.indexOf('const deurIc = ');
+    assert.ok(a > 0, 'de terugval staat niet meer waar het stond');
+    const regel = app.slice(a, app.indexOf(';', a));
+    assert.match(regel, /\|\| 'award'/, 'de terugval is geen medaille');
+  });
+});

@@ -15,13 +15,13 @@
  */
 
 import { api } from './api.js?v=330';
-import { naslagBron } from './render-progressie.js?v=93';
+import { naslagBron } from './render-progressie.js?v=94';
 // De condities staan op één plek, en dat is dit bestand — zie de kop daar.
 import { CONDITIONS, COND_ICON, condGroep, isEigenConditie, isAangepasteConditie } from './conditions.js?v=8';
 // Eén renderer voor elk statblok in de app — zie render-statblock.js.
 import { renderStatblock } from './render-statblock.js?v=10';
-import { GEEFT_SOORTEN, deelTekst as geeftDeelTekst, geeftTekst,
-         voorstelVoorBlad } from './geeft.js?v=3';
+import { GEEFT_SOORTEN, deelTekst as geeftDeelTekst, geeftTekst, voorstelVoorBlad,
+         SKILLS, SCHADESOORTEN, ZINTUIGEN, BEWEGING, HARNASSEN } from './geeft.js?v=4';
 import { eisenUit, eisenStand, groepStand, groepTekst, eisenTekst, kennisVan,
          EIS_SOORTEN, AB_NAAM, stilAlsGehaald } from './eisen.js?v=4';
 
@@ -3162,16 +3162,31 @@ const _GEEFT_WAARDE = {
   tekst:       { velden: ['tekst'],        plaats: 'wat niet op het blad past' },
 };
 const _PROF_WAT = [['skill', 'Skill'], ['tool', 'Gereedschap'], ['weapon', 'Wapen'], ['armor', 'Harnas']];
-const _BEWEGING = ['Climb', 'Swim', 'Fly', 'Burrow'];
+// Wat er in het zoeklijstje van een waardeveld hoort. Een skill tik je niet
+// in — zo ontstaat "Percepton" en doet de gave niets zonder dat je het ziet.
+function _geeftSuggesties(d, sleutel) {
+  if (d.soort === 'expertise' && sleutel === 'naam') return SKILLS;
+  if (d.soort === 'proficiency' && sleutel === 'naam') {
+    return d.wat === 'skill' ? SKILLS : d.wat === 'armor' ? HARNASSEN : [];
+  }
+  if (d.soort === 'resistance' && sleutel === 'schade') return SCHADESOORTEN;
+  if (d.soort === 'zintuig' && sleutel === 'naam') return ZINTUIGEN;
+  if (d.soort === 'spreuk' && sleutel === 'naam') return _spreukNamen || [];
+  return [];
+}
 const _geeftLijst = () => (Array.isArray(_edit.geeft) ? _edit.geeft : []);
 
 function _geeftRijHtml(d, i) {
   const vorm = _GEEFT_WAARDE[d.soort] || _GEEFT_WAARDE.tekst;
   const zet = (sleutel, val) =>
     `onchange="window.vaardigheden.geeftVeld(${i},'${sleutel}',this.value)"`;
-  const inp = (sleutel, plaats, extra = '') =>
-    `<input class="dm-input dm-input-sm vd-eis-waarde" value="${esc(String(d[sleutel] ?? ''))}"
-       placeholder="${esc(plaats || '')}" ${extra} ${zet(sleutel)}>`;
+  const inp = (sleutel, plaats, extra = '') => {
+    const lijst = _geeftSuggesties(d, sleutel);
+    const dl = lijst.length ? `vd-gdl-${i}-${sleutel}` : '';
+    return `<input class="dm-input dm-input-sm vd-eis-waarde" value="${esc(String(d[sleutel] ?? ''))}"
+       placeholder="${esc(plaats || '')}" ${extra}${dl ? ` list="${dl}" autocomplete="off"` : ''} ${zet(sleutel)}>${
+      dl ? `<datalist id="${dl}">${lijst.map(n => `<option value="${esc(n)}">`).join('')}</datalist>` : ''}`;
+  };
   const kies = (sleutel, opties) =>
     `<select class="dm-input dm-input-sm" style="max-width:140px" ${zet(sleutel)}>
       ${opties.map(([v, l]) => `<option value="${v}"${d[sleutel] === v ? ' selected' : ''}>${esc(l)}</option>`).join('')}
@@ -3179,7 +3194,7 @@ function _geeftRijHtml(d, i) {
   const velden = vorm.velden.map(f => {
     if (f === 'ab') return kies('ab', Object.entries(AB_NAAM));
     if (f === 'wat' && d.soort === 'proficiency') return kies('wat', _PROF_WAT);
-    if (f === 'wat' && d.soort === 'beweging') return kies('wat', _BEWEGING.map(x => [x, x]));
+    if (f === 'wat' && d.soort === 'beweging') return kies('wat', BEWEGING.map(x => [x, x]));
     if (f === 'bedrag' || f === 'bereik') {
       return inp(f, f === 'bereik' ? 'voet' : vorm.plaats || '1',
                  'inputmode="numeric" maxlength="4" style="max-width:76px"');
@@ -3200,16 +3215,40 @@ function _geeftRijHtml(d, i) {
   </div>`;
 }
 
-function _geeftEditorHtml() {
-  const lijst = _geeftLijst();
+// **Alles wat een feat oplevert staat onder één kop.** Er stonden drie
+// blokken onder elkaar die alle drie hetzelfde beantwoordden: *Wat levert het
+// op?*, *Geeft spreuk* en *Wat laat deze feature kiezen?*. Een spreuk is een
+// gave, en een keuze is een gave waarvan jij de smaak kiest — ze horen bij
+// elkaar, en drie koppen maakten er drie onderwerpen van.
+function _geeftEditorHtml(e) {
+  const gaven = _geeftLijst();
+  const keuzes = _keuzeLijst();
   return `
     <div class="dm-form-row vd-eis-blok">
       <label class="dm-form-label">Wat levert het op?</label>
-      <div class="vd-eis-rijen">${lijst.map(_geeftRijHtml).join('')
+      <div class="vd-eis-rijen">${gaven.map(_geeftRijHtml).join('')
         || '<p class="dm-hint vd-eis-leeg">Nog niets ingevuld.</p>'}</div>
+
+      <div class="vd-geeft-sub">Spreuken</div>
+      <div class="vd-spreukkiezer">
+        <div class="vd-spreukchips" id="vd-geeft-chips">${_spreukChipsHtml(e.geeftSpreuk || [])}</div>
+        <input class="dm-input dm-input-sm" id="vd-geeft" list="vd-spreuk-dl" autocomplete="off"
+          placeholder="Zoek een spreuk\u2026"
+          onchange="window.vaardigheden.spreukErbij()"
+          onkeydown="if(event.key==='Enter'){event.preventDefault();window.vaardigheden.spreukErbij();}">
+        <datalist id="vd-spreuk-dl">${(_spreukNamen || []).map(n =>
+          `<option value="${esc(n)}"></option>`).join('')}</datalist>
+      </div>
+
+      <div class="vd-geeft-sub">Je mag kiezen</div>
+      <div class="vd-keuzes">${keuzes.map((k, i) => _keuzeRijHtml(k, i)).join('')
+        || '<p class="dm-hint vd-eis-leeg">Niets te kiezen.</p>'}</div>
+
       <div class="vd-eis-knoppen">
         <button type="button" class="dm-btn dm-btn-ghost dm-btn-sm"
           onclick="window.vaardigheden.geeftErbij()">${icon('plus')} Gave erbij</button>
+        <button type="button" class="dm-btn dm-btn-ghost dm-btn-sm"
+          onclick="window.vaardigheden.keuzeErbij()">${icon('plus')} Keuze erbij</button>
       </div>
     </div>`;
 }
@@ -4420,22 +4459,6 @@ function _variantUit(tekst) {
            ...(_KEUZE_GEEFT.some(o => o.v && o.v === geeft) ? { geeft } : {}) };
 }
 
-function _keuzeBlokkenHtml() {
-  const lijst = _keuzeLijst();
-  return `
-    <div class="dm-form-row">
-      <!-- Geen hulpknop naast dit label: het venster heeft er al een bovenaan,
-           en twee boekjes op één scherm betekent dat je moet raden welke van de
-           twee het antwoord heeft. De uitleg staat in hulp_heldenboek_editor. -->
-      <label class="dm-form-label">Wat laat deze feature kiezen?</label>
-      <div class="vd-keuzes">
-        ${lijst.map((k, i) => _keuzeRijHtml(k, i)).join('')}
-        <button type="button" class="dm-btn dm-btn-ghost dm-btn-sm" onclick="window.vaardigheden.keuzeErbij()">
-          ${icon('plus')} Keuze erbij</button>
-      </div>
-    </div>`;
-}
-
 let _edit = null;    // { oud, soort, bron, sub, level, naam, desc, herkomst, img, keuze }
 
 // Wat kun je hier maken? Twee heel verschillende dingen, en die zaten door
@@ -4576,7 +4599,6 @@ function _editorHtml() {
         <textarea class="dm-input" id="vd-desc" rows="${houder ? 6 : 9}" onkeydown="window._fmtKey(event)"
           placeholder="${houder ? 'Wat is dit? Dit staat bovenaan het kaartje, vóór de features.' : 'Wat doet het? Een lege regel begint een nieuwe alinea.'}">${esc(e.desc || '')}</textarea>
       </div>
-      ${houder ? '' : _keuzeBlokkenHtml()}
       <!-- Dezelfde kerngegevens als in het bewerkvenster. Ze stonden daar
            alleen, dus een nieuwe class of een nieuw species moest je eerst
            aanmaken en daarna nog eens openen om te zeggen wat hij is —
@@ -4605,24 +4627,7 @@ function _editorHtml() {
            penning op de tegel en oudere campagnes lezen het) en wordt bij het
            opslaan uit de levelregel afgeleid. -->
       ${_eisEditorHtml(e)}
-      ${_geeftEditorHtml()}
-      <!-- Een komma-tekstvak dus niet: een spreuk heet precies een ding, en
-           een typefout levert een naam op die nergens naar wijst. Zelfde
-           patroon als elke andere kiezer in de app: typen filtert, kiezen
-           voegt toe, en wat erin staat is een chip die je weer weg kunt halen.
-           (Geen backticks in commentaar hierbinnen: template literal.) -->
-      <div class="dm-form-row">
-        <label class="dm-form-label" for="vd-geeft">Geeft spreuk</label>
-        <div class="vd-spreukkiezer">
-          <div class="vd-spreukchips" id="vd-geeft-chips">${_spreukChipsHtml(e.geeftSpreuk || [])}</div>
-          <input class="dm-input" id="vd-geeft" list="vd-spreuk-dl" autocomplete="off"
-            placeholder="Zoek een spreuk\u2026"
-            onchange="window.vaardigheden.spreukErbij()"
-            onkeydown="if(event.key==='Enter'){event.preventDefault();window.vaardigheden.spreukErbij();}">
-          <datalist id="vd-spreuk-dl">${(_spreukNamen || []).map(n =>
-            `<option value="${esc(n)}"></option>`).join('')}</datalist>
-        </div>
-      </div>
+      ${_geeftEditorHtml(e)}
       <!-- Veertien vinkjes met klasse-iconen namen het halve formulier in
            beslag terwijl je ze bij de meeste feats niet aanraakt. Dichtgevouwen
            dus, met het aantal erbij zodat je ziet dat er iets aanstaat. -->

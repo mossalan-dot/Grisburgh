@@ -4316,3 +4316,17 @@ hetzelfde formulier. Inventaris en waarom er géén parser is:
 - [ ] **Het gebeurt pas als je het zegt** (SP) — druk op *Bevestigen*: er komt een venster met wat er zou veranderen en waar het vandaan komt, met *Doen* en *Laat maar*. Niets gaat stilletjes.
 - [ ] **Niets dubbel** (SP) — een taal of resistance die je al hebt komt er niet nog eens bij, en expertise degradeert nooit naar proficiency.
 - [ ] **Resistances staat op je blad** (SP) — Personage → onder *Senses*. Dat vakje was er niet, terwijl het van alles wat features opleveren de grootste groep is. Het staat ook op de printbare sheet.
+
+### Het gaveblok, na de eerste blik (29 nov 2026)
+
+Vier meldingen van de DM op één scherm, allemaal over hetzelfde: het formulier
+stelde dezelfde vraag drie keer en liet je typen waar je wilde kiezen.
+
+- [ ] **Eén kop voor alles wat een feat oplevert** (DM) — onder *Wat levert het op?* staan nu ook **Spreuken** en **Je mag kiezen** als kopjes. Dat waren drie losse blokken (*Wat levert het op?*, *Geeft spreuk*, *Wat laat deze feature kiezen?*) die alle drie hetzelfde beantwoordden. Een spreuk is een gave; een keuze is een gave waarvan jij de smaak kiest.
+- [ ] **De keuzelijsten zijn leesbaar** (DM) — zet een rij op *Proficiency*: de twee dropdowns zijn 120–130 px breed. Ze waren tot **"P"** en **"S"** samengeknepen omdat flex de tekstvelden alle ruimte gaf.
+- [ ] **Een skill kies je** (DM) — bij *Proficiency → Skill* of bij *Expertise* biedt het naamveld de achttien skills aan. Zo ook de schadesoorten bij *Resistance*, de zintuigen bij *Een zintuig* en de spreuken bij *Een spreuk*. Je tikte "Perception" met de hand, en één typefout maakte er stil een gave van die nergens naar wijst.
+- [ ] **De voorwaarde heeft ruimte** (DM) — het veld *alleen als…* staat op zijn eigen regel in plaats van samengeperst naast de rest.
+
+### Naslag draagt een medaille (29 nov 2026)
+
+- [ ] **Overal hetzelfde teken** (ALL) — de tabknop, het menu-item *Alles*, de zoekchip, het sectielabel en de banner tonen alle vijf de medaille. Het open boek is in deze app het teken van het **Logboek**, twee knoppen verderop; Naslag droeg hem op vier van die vijf plekken.

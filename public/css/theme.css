@@ -36040,3 +36040,17 @@ body:has(#sb-overlay.sb-open) .spreuk-detail-overlay { z-index: 9200; }
   font-family: 'Crimson Text', serif; font-size: 14px;
   display: flex; flex-wrap: wrap; align-items: baseline; gap: 7px;
 }
+
+/* **Een keuzelijst mag niet samengeknepen worden.** In de gaverij stonden
+   twee dropdowns naast elkaar die tot "P" en "S" waren platgedrukt: flex gaf
+   de tekstvelden alle ruimte en kneep de selects dicht. Een select die je
+   niet kunt lezen is geen keuze. */
+.vd-eis-rij select.dm-input { flex: 0 0 auto; min-width: 130px; }
+.vd-geeft-rij select.dm-input { min-width: 120px; }
+/* Kopjes binnen het blok "Wat levert het op?": spreuken en keuzes horen daar
+   ook bij — het waren drie losse blokken die alle drie hetzelfde vroegen. */
+.vd-geeft-sub {
+  font-family: 'Cinzel', serif; font-size: 10px; letter-spacing: .1em;
+  text-transform: uppercase; color: var(--color-ink-soft, #5a4832);
+  opacity: .8; margin: 11px 0 4px;
+}

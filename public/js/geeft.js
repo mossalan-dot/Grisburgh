@@ -59,6 +59,19 @@ export const BLADVELD = {
   tekst:       () => null,
 };
 
+// **Wat je kunt kiezen, kies je — je tikt het niet.** "Perception" intikken
+// is precies waar een typefout ontstaat, en een gave die naar een skill wijst
+// die niet bestaat doet niets zonder dat je dat ziet. Dit zijn PHB-lijsten en
+// geen campagnedata, dus ze horen bij de catalogus.
+export const SKILLS = ['Acrobatics', 'Animal Handling', 'Arcana', 'Athletics', 'Deception',
+  'History', 'Insight', 'Intimidation', 'Investigation', 'Medicine', 'Nature', 'Perception',
+  'Performance', 'Persuasion', 'Religion', 'Sleight of Hand', 'Stealth', 'Survival'];
+export const SCHADESOORTEN = ['Acid', 'Bludgeoning', 'Cold', 'Fire', 'Force', 'Lightning',
+  'Necrotic', 'Piercing', 'Poison', 'Psychic', 'Radiant', 'Slashing', 'Thunder'];
+export const ZINTUIGEN = ['Darkvision', 'Blindsight', 'Tremorsense', 'Truesight'];
+export const BEWEGING = ['Climb', 'Swim', 'Fly', 'Burrow'];
+export const HARNASSEN = ['Light', 'Medium', 'Heavy', 'Shields'];
+
 export const AB_NAAM = { str: 'Strength', dex: 'Dexterity', con: 'Constitution',
                          int: 'Intelligence', wis: 'Wisdom', cha: 'Charisma' };
 export const PROF_WAT = { skill: 'skill', tool: 'gereedschap', weapon: 'wapen', armor: 'harnas' };
