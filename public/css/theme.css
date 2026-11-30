@@ -36082,7 +36082,13 @@ body:has(#sb-overlay.sb-open) .spreuk-detail-overlay { z-index: 9200; }
 .vd-feattabs .vd-geeft-mits { flex: 1 1 150px; min-width: 110px; }
 .vd-feattabs .vd-eis-waarde { flex: 1 1 130px; min-width: 100px; }
 .vd-feattabs .vd-eis-rij select.dm-input { min-width: 112px; }
+/* De knoppen rechts in een rij blijven bij elkaar. `margin-left: auto` stond
+   op élke icoonknop, en dan verdeelt flex de vrije ruimte tussen beide: het
+   plusje bleef halverwege hangen in plaats van naast de prullenbak te staan.
+   Alleen de eerste duwt; wat erachter komt schuift aan, met de gap van de rij
+   ertussen. */
 .vd-feattabs .vd-eis-rij > .dm-btn-icon { margin-left: auto; }
+.vd-feattabs .vd-eis-rij > .dm-btn-icon + .dm-btn-icon { margin-left: 0; }
 
 /* De brontekst van een eis staat er alleen zolang er nog geen regels zijn:
    daar typ of plak je hem. Zodra de regels er staan is hij weg — hij zei
