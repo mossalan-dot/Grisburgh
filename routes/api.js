@@ -3692,6 +3692,10 @@ function _voorwerpVerkoopbaar(vw, koopCfg) {
   if (!vw) return { ok: false, reden: 'Onbekend voorwerp' };
   // Gebonden categorieën: tempel-zegeningen (Blessing), factie-gunsten (Boon) en class-features.
   if (['Blessing', 'Boon', 'Feature'].includes(d.itemType)) return { ok: false, reden: 'Gebonden' };
+  // Een opgeroepen voorwerp verdampt; daar begint geen winkelier aan. Dit staat
+  // hier en **niet** bij `_voorwerpGebonden`: ruilen mag wél, want Goodberry
+  // en Magic Stone zeggen in hun eigen tekst dat een ander ze mag gebruiken.
+  if (String(d.uitSpreuk || '').trim()) return { ok: false, reden: 'Opgeroepen' };
   if (d.nietVerkoopbaar === 'true' || d.nietVerkoopbaar === true) return { ok: false, reden: 'Niet verkoopbaar' };
   const waarde = parsePrijs(d.prijs);
   if (!waarde || toCl(waarde) <= 0) return { ok: false, reden: 'Geen waarde' };
@@ -17209,6 +17213,11 @@ function _leesLoot() {
 // ("een common item") dat elke keer iets anders oplevert.
 function _kiesWillekeurigVoorwerp(rariteit) {
   const alle = (storage.readJSON('entities.json').voorwerpen || [])
+    // Een opgeroepen voorwerp ligt nergens: een Flame Blade in een schatkist is
+    // precies de onzin waarom de knop *willekeurig, van deze zeldzaamheid* al
+    // door tafels vervangen is. Deze regel blijft bestaan voor loot die er al
+    // ligt, dus de zeef hoort hier.
+    .filter(v => !String(v.data?.uitSpreuk || '').trim())
     .filter(v => !rariteit || String(v.data?.rariteit || '').trim().toLowerCase() === String(rariteit).trim().toLowerCase());
   if (!alle.length) return null;
   return alle[Math.floor(Math.random() * alle.length)];

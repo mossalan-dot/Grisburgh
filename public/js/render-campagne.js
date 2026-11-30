@@ -734,6 +734,18 @@ const SCHEMA = {
       // verdwijnen — en het doet niets zodra het voorwerp charges heeft.
       { key: 'verbruikt', label: 'Verdwijnt bij gebruik', type: 'checkbox', showWerking: 'healing' },
       { key: 'spellIndexes', label: 'Gekoppelde spreuken', type: 'spell-picker', showWerking: 'spell' },
+      // **Welke spreuk dit voorwerp oproept.** Eén richting: het kaartje zegt
+      // het, de spreukpagina leidt het af — zelfde afspraak als bij
+      // `betrokkenen`. Bewaard als de **index** van de spreuk en niet als zijn
+      // naam, net als `spellIndexes` hierboven, zodat een klik hem kan openen.
+      { key: 'uitSpreuk', label: 'Opgeroepen door', type: 'spreuk-een' },
+      // De AC en HP van het **ding zelf** — niet wat een harnas jóu geeft, dat
+      // is `armorBaseAC`. Bigby's Hand heeft AC 20 en HP gelijk aan je maximum,
+      // Unseen Servant AC 10 en 1 HP; zonder deze twee velden is zo'n kaartje
+      // een lege huls, en dat is precies wat de zeef wilde voorkomen. Ook
+      // bruikbaar voor een deur of een kist die de party inslaat.
+      { key: 'eigenAC', label: 'AC van het voorwerp', type: 'text', hint: 'bv. 20' },
+      { key: 'eigenHP', label: 'HP van het voorwerp', type: 'text', hint: 'bv. 30, of "gelijk aan jouw HP-maximum"' },
       { key: 'godNaam', label: 'God', type: 'text', showFor: ['Blessing'] },
       { key: 'goddelijkType', label: 'Soort', type: 'select', showFor: ['Blessing'], options: [
         { value: 'zegen', label: 'Zegening' },
@@ -6970,6 +6982,16 @@ window._openDetail = async (tab, id, isBack = false, openTabKey = null) => {
     if (_prijs) _kost.push(`<span class="ik-prijs">${icon('coins')} ${esc(_prijs)}</span>`);
     if (_nietTeKoop) _kost.push(`<span class="ik-noot">winkels kopen dit niet in</span>`);
     if (_nietTeRuilen) _kost.push(`<span class="ik-noot">blijft bij wie het heeft</span>`);
+    // **Waar dit ding vandaan komt.** Eén richting: het kaartje wijst naar de
+    // spreuk, de spreukpagina leidt de andere kant af. De chip opent de spreuk,
+    // net als de chips bij `spellIndexes` een paar regels hieronder.
+    const _uitSpr = String(e.data?.uitSpreuk || '').trim();
+    if (_uitSpr) {
+      _vraagt.push(`<span class="ik-chip ik-chip--opgeroepen">${icon('sparkles')} Opgeroepen door
+        <button type="button" class="ik-spreukknop" data-spell="${esc(_uitSpr)}"
+          onclick="window.spreuken.open('${escArg(_uitSpr)}')"
+          title="Open de spreuk">${esc(String(_uitSpr).replace(/-/g, ' '))}</button></span>`);
+    }
     if (_vraagt.length || _kost.length) {
       _naDesc = `<div class="item-navraag">
         ${_vraagt.length ? `<div class="item-kenmerken-rij">${_vraagt.join('')}</div>` : ''}
@@ -6989,6 +7011,14 @@ window._openDetail = async (tab, id, isBack = false, openTabKey = null) => {
     // eis (wie zich eraan mag afstemmen) staat al op de pil zelf.
     if (_att) _tags.push(`<span class="detail-weapon-tag detail-weapon-tag--attune"
       data-wptip="${escJS(window.glossary?.tip?.('Requires Attunement') || 'Requires Attunement: the item only works once you bond with it over a Short Rest.')}">${icon('lock')} Requires Attunement${_attEis ? ` · ${esc(_attEis)}` : ''}</span>`);
+    // De AC en HP van het **ding zelf**. Niet te verwarren met de AC die een
+    // harnas jóu geeft (`_detailAcResult` hieronder): dit is wat je moet
+    // doorslaan om het stuk te maken. Bigby's Hand heeft AC 20, Unseen Servant
+    // AC 10 en 1 HP.
+    const _eigenAC = String(e.data?.eigenAC || '').trim();
+    const _eigenHP = String(e.data?.eigenHP || '').trim();
+    if (_eigenAC) _tags.push(`<span class="detail-weapon-tag detail-weapon-tag--eigen">${icon('shield')} AC ${esc(_eigenAC)}</span>`);
+    if (_eigenHP) _tags.push(`<span class="detail-weapon-tag detail-weapon-tag--eigen">${icon('heart')} HP ${esc(_eigenHP)}</span>`);
     if (_detailAcResult && _extraImgs.length > 0) {
       // Zonder hero-beeld is er geen plek voor de AC-overlay; dan hoort hij hier.
       _tags.push(`<span class="detail-armor-tag detail-armor-tag--ac" data-wptip="${escJS(_detailAcResult.tooltip)}">${esc(_detailAcResult.pill)}</span>`);
@@ -7108,7 +7138,8 @@ window._openDetail = async (tab, id, isBack = false, openTabKey = null) => {
     // Betrokkenen heeft zijn eigen rij chips hieronder; als pil kwam zijn ruwe
     // JSON in beeld.
     if (field.type === 'betrokkenen') continue;
-    if (tab === 'voorwerpen' && ['werking', 'healing', 'spellIndexes', 'prijs', 'attunementEis', 'maxCharges', 'rechargeOn', 'rechargeRoll', 'playerMaxAdjustable', 'itemType', 'rariteit', 'damage', 'weaponProperties', 'armorType', 'armorBaseAC', 'armorDexCap', 'stealthDisadvantage', 'strengthRequirement', 'spellPick', 'spellCastingTime', 'spellRange', 'spellComponents', 'spellDuration', 'godNaam', 'goddelijkType', 'effect', 'permanenteZegen', 'eedTekst'].includes(field.key)) continue;
+    if (tab === 'voorwerpen' && ['werking', 'healing', 'spellIndexes', 'prijs', 'attunementEis', 'maxCharges', 'rechargeOn', 'rechargeRoll', 'playerMaxAdjustable', 'itemType', 'rariteit', 'damage', 'weaponProperties', 'armorType', 'armorBaseAC', 'armorDexCap', 'stealthDisadvantage', 'strengthRequirement', 'spellPick', 'spellCastingTime', 'spellRange', 'spellComponents', 'spellDuration', 'godNaam', 'goddelijkType', 'effect', 'permanenteZegen', 'eedTekst',
+      'uitSpreuk', 'eigenAC', 'eigenHP'].includes(field.key)) continue;
     const val = e.data?.[field.key];
     if (!val) continue;
     if (field.key === 'desc') {
@@ -7756,6 +7787,14 @@ window._openDetail = async (tab, id, isBack = false, openTabKey = null) => {
   _updateBackButton();
   _vulSpellChips();   // van index naar nette naam, zodra de bibliotheek er is
   window.spreuken?.linkInDom?.(document.getElementById('m-body'));  // spreuknamen in een statblok
+  // **Een index is geen naam.** Drie plekken tekenden een spreukchip met het
+  // id erin, met de streepjes vervangen door spaties — en dat leest als
+  // "bigby s hand", want de apostrof is in de index een streepje geworden. De
+  // bibliotheek laadt lui, dus dit gaat in twee stappen: de chip draagt
+  // `data-spell` met de index, en zodra de lijst binnen is zet deze helper de
+  // echte naam erin. Eén helper voor alle drie, anders repareer je het één keer
+  // en vergeet je de andere twee.
+  window._spreuknamenBijwerken?.(document.getElementById('m-body'));
   if (toonBezit) window._bezitLaden(e.id);
   if (tab === 'documenten' && e._visibility !== 'vague') _docBestandLaden(e.id);
 
@@ -8639,6 +8678,49 @@ window._updateWeaponTagParam = (fieldKey, baseProp, paramVal) => {
     sel[idx] = paramVal.trim() ? `${baseProp} (${paramVal.trim()})` : baseProp;
     input.value = JSON.stringify(sel);
   }
+};
+
+// Van index naar naam, voor elke spreukchip in een venster. Zie de aanroep in
+// het detailvenster voor het waarom; `spreuken.info()` is de bestaande ingang
+// die naam en niveau ophaalt zonder de hele bibliotheek door te geven.
+window._spreuknamenBijwerken = async (root) => {
+  const els = [...(root || document).querySelectorAll('[data-spell]')];
+  if (!els.length) return;
+  let namen = [];
+  try { namen = await window.spreuken?.info?.(els.map(e => e.dataset.spell)) || []; } catch { return; }
+  const perIndex = new Map(namen.map(s => [String(s.index), s.name]));
+  for (const el of els) {
+    const naam = perIndex.get(String(el.dataset.spell));
+    if (naam) el.textContent = naam;
+  }
+};
+
+// **Naam in, index uit.** Het veld *Opgeroepen door* bewaart de index van de
+// spreuk (zoals `spellIndexes`), maar je typt natuurlijk een naam. Zelfde
+// patroon als de entiteit-kiezers in de Meesterkamer: de handler lost naam →
+// index op en flitst kort rood als er geen treffer is, zodat een typefout niet
+// stil een leeg veld oplevert.
+window._uitSpreukZet = (inp) => {
+  const veld = document.getElementById('uitspreuk-veld');
+  if (!veld) return;
+  const naam = String(inp.value || '').trim();
+  if (!naam) { veld.value = ''; return; }
+  const lijst = _scrollSpellList || [];
+  const hit = lijst.find(s => String(s.name || '').toLowerCase() === naam.toLowerCase());
+  if (!hit) {
+    inp.classList.add('dm-input--err');
+    setTimeout(() => inp.classList.remove('dm-input--err'), 1200);
+    return;
+  }
+  veld.value = String(hit.index);
+  inp.value = hit.name;
+};
+
+window._uitSpreukWeg = () => {
+  const veld = document.getElementById('uitspreuk-veld');
+  const zoek = document.getElementById('uitspreuk-zoek');
+  if (veld) veld.value = '';
+  if (zoek) zoek.value = '';
 };
 
 // Eén luisteraar op het venster in plaats van een handler per veld: welke
@@ -9920,6 +10002,23 @@ window._openEditor = async (tab, editId) => {
                 onclick="window._toggleWeaponTag('${escArg(field.key)}','${escArg(prop)}',this)">${esc(prop)}</button>`;
             }).join('')}
           </div>
+        </div>
+      `;
+    } else if (field.type === 'spreuk-een') {
+      const _lijst = _scrollSpellList || [];
+      const _nu = String(e?.data?.uitSpreuk || '').trim();
+      const _naam = _lijst.find(s => String(s.index) === _nu)?.name || '';
+      body += `
+        <div>
+          <label class="text-xs font-cinzel text-ink-dim font-bold tracking-wide">${esc(field.label)}</label>
+          <input type="hidden" name="data_uitSpreuk" id="uitspreuk-veld" value="${esc(_nu)}">
+          <div class="flex items-center gap-2 mt-1">
+            <input list="uitspreuk-dl" id="uitspreuk-zoek" class="cs-input flex-1" autocomplete="off"
+              placeholder="Zoek een spreuk\u2026" value="${esc(_naam)}"
+              onchange="window._uitSpreukZet(this)">
+            <button type="button" class="dm-btn dm-btn-ghost dm-btn-sm" onclick="window._uitSpreukWeg()">${icon('x')}</button>
+          </div>
+          <datalist id="uitspreuk-dl">${_lijst.map(s => `<option value="${esc(s.name)}"></option>`).join('')}</datalist>
         </div>
       `;
     } else if (field.type === 'spell-picker') {

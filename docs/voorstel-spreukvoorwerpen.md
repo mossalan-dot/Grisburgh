@@ -356,8 +356,26 @@ wil lezen.
    is nu de ene plek die weet hoe `_duur` eruitziet, en de route voor eigen
    spreuken gebruikt hem ook. Getoetst met een écht verzoek, niet met een regex:
    een helper toetsen zegt niets over wie hem aanroept.
-3. **De vijftien kaartjes met `uitSpreuk`**, gebonden tegen verkoop, ruil en
-   buit, en per party op zichtbaarheid zoals elk ander kaartje.
+3. ~~**De kaartjes met `uitSpreuk`**~~ — **gebouwd, 30 nov.** Dertien kaartjes
+   in het archieftabblad Voorwerpen (`scripts/spreukvoorwerpen-naar-kaartjes.js`,
+   proefronde eerst, kopie ernaast). Drie velden kwamen erbij op een
+   voorwerpkaartje: **`uitSpreuk`** (de index van de spreuk, met een zoekbare
+   kiezer die naam → index oplost), en **`eigenAC` / `eigenHP`** — de AC en HP
+   van het *ding zelf*, want `armorBaseAC` is wat een harnas jóu geeft. Zonder
+   die twee was het kaartje van Bigby's Hand een lege huls.
+   **Drie gevolgen, en één onderscheid dat onderweg boven kwam.** Een opgeroepen
+   voorwerp is niet te verkopen (de server weigert het met reden *Opgeroepen*)
+   en `_kiesWillekeurigVoorwerp` laat het uit elke schatkist. **Ruilen staat
+   los**: Goodberry zegt "A creature can take a Bonus Action to eat one berry"
+   en Magic Stone "if someone else attacks with the pebble", dus die twee mag
+   je uitdelen; de andere elf niet. En de **saffier van Instant Summons** is
+   geen opgeroepen ding maar een gekochte component (1.000 gp) — die krijgt
+   `ontstaat: 'component'`, een prijs, en de koppeling via het bestaande
+   `spellIndexes`, dus hij blijft gewoon te verkopen.
+   Bewaakt door `tests/spreukvoorwerp-kaartjes.test.js` (13), elf kanaries.
+   **Bijvangst:** drie plekken tekenden een spreukchip met de index erin
+   ("bigby s hand", want de apostrof wordt een streepje). Eén helper
+   (`_spreuknamenBijwerken`) haalt nu voor alle drie de echte naam op.
 4. **Automatisch krijgen bij het casten**, plus een knop voor de twee cantrips.
 5. **`itemVervalt` en de rondeteller**, met `_oproepOpruimen` voor beide soorten
    en de drie opruimplekken bijgewerkt.

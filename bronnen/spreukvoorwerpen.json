@@ -12,7 +12,8 @@
       "itemType": "Wondrous Item",
       "ac": 20,
       "hp": "gelijk aan jouw HP-maximum",
-      "kort": "De PHB noemt hem letterlijk een object. Valt hij op 0, dan eindigt de spreuk."
+      "kort": "De PHB noemt hem letterlijk een object. Valt hij op 0, dan eindigt de spreuk.",
+      "ontstaat": "opgeroepen"
     },
     {
       "id": "unseen-servant",
@@ -23,7 +24,8 @@
       "itemType": "Wondrous Item",
       "ac": 10,
       "hp": 1,
-      "kort": "Strength 2 en hij kan niet aanvallen; op 0 HP eindigt de spreuk."
+      "kort": "Strength 2 en hij kan niet aanvallen; op 0 HP eindigt de spreuk.",
+      "ontstaat": "opgeroepen"
     },
     {
       "id": "goodberry",
@@ -36,7 +38,8 @@
       "gebruik": "stapelbaar",
       "verbruikt": true,
       "healing": "1",
-      "kort": "Eén bes eten is een Bonus Action en voedt je een dag."
+      "kort": "Tien bessen. Eén eten is een Bonus Action, geneest 1 HP en voedt je een dag.",
+      "ontstaat": "opgeroepen"
     },
     {
       "id": "magic-stone",
@@ -49,8 +52,11 @@
       "gebruik": "stapelbaar",
       "verbruikt": true,
       "damage": "1d6 + jouw spellcasting modifier bludgeoning",
-      "props": ["Thrown"],
-      "kort": "Bereik 60 ft. Gooit iemand anders hem, dan geldt jouw modifier."
+      "props": [
+        "Thrown"
+      ],
+      "kort": "Eén tot drie kiezels, bereik 60 ft. Gooit iemand anders hem, dan geldt jouw modifier.",
+      "ontstaat": "opgeroepen"
     },
     {
       "id": "minute-meteors",
@@ -63,7 +69,8 @@
       "gebruik": "stapelbaar",
       "verbruikt": true,
       "damage": "2d6 fire",
-      "kort": "Eén of twee per Bonus Action, tot 120 ft."
+      "kort": "Zes meteoren: één of twee per Bonus Action, tot 120 ft.",
+      "ontstaat": "opgeroepen"
     },
     {
       "id": "soul-cage",
@@ -73,7 +80,8 @@
       "groep": "boedel",
       "itemType": "Wondrous Item",
       "uses": 6,
-      "kort": "Na de zesde keer komt de ziel vrij en eindigt de spreuk."
+      "kort": "Na de zesde keer komt de ziel vrij en eindigt de spreuk.",
+      "ontstaat": "opgeroepen"
     },
     {
       "id": "floating-disk",
@@ -83,7 +91,8 @@
       "groep": "boedel",
       "itemType": "Wondrous Item",
       "draagt": "500 pond",
-      "kort": "Legt iemand er meer op, dan valt alles op de grond."
+      "kort": "Draagt 500 pond. Legt iemand er meer op, dan valt alles op de grond.",
+      "ontstaat": "opgeroepen"
     },
     {
       "id": "instant-summons-saffier",
@@ -94,9 +103,9 @@
       "itemType": "Wondrous Item",
       "uses": 1,
       "waarde": "1.000+ gp",
-      "kort": "Welk voorwerp erin staat weet de tekst niet — dat is wat dit kaartje bijhoudt."
+      "kort": "Je koopt hem; de spreuk schrijft er onzichtbaar de naam van één voorwerp in. Welk voorwerp dat is, weet alleen dit kaartje.",
+      "ontstaat": "component"
     },
-
     {
       "id": "shadow-blade",
       "naam": "Shadow Blade",
@@ -105,8 +114,13 @@
       "groep": "wapen",
       "itemType": "Weapon",
       "damage": "2d8 psychic",
-      "props": ["Finesse", "Light", "Thrown"],
-      "kort": "Bereik 20/60. In schemer of duister val je met advantage aan."
+      "props": [
+        "Finesse",
+        "Light",
+        "Thrown"
+      ],
+      "kort": "Bereik 20/60. In schemer of duister val je met advantage aan.",
+      "ontstaat": "opgeroepen"
     },
     {
       "id": "flame-blade",
@@ -116,7 +130,8 @@
       "groep": "wapen",
       "itemType": "Weapon",
       "damage": "3d6 + jouw spellcasting modifier fire",
-      "kort": "Formaat van een scimitar; licht in 10 ft. Laat je hem los, dan roep je hem met een Bonus Action terug."
+      "kort": "Formaat van een scimitar; licht in 10 ft. Laat je hem los, dan roep je hem met een Bonus Action terug.",
+      "ontstaat": "opgeroepen"
     },
     {
       "id": "spiritual-weapon",
@@ -126,7 +141,8 @@
       "groep": "wapen",
       "itemType": "Weapon",
       "damage": "1d8 + jouw spellcasting modifier force",
-      "kort": "Zweeft; verplaatsen en aanvallen kost een Bonus Action."
+      "kort": "Zweeft; verplaatsen en aanvallen kost een Bonus Action.",
+      "ontstaat": "opgeroepen"
     },
     {
       "id": "mordenkainens-sword",
@@ -136,7 +152,8 @@
       "groep": "wapen",
       "itemType": "Weapon",
       "damage": "4d12 + jouw spellcasting modifier force",
-      "kort": "Zweeft; verplaatsen tot 30 ft en opnieuw aanvallen kost een Bonus Action."
+      "kort": "Zweeft; verplaatsen tot 30 ft en opnieuw aanvallen kost een Bonus Action.",
+      "ontstaat": "opgeroepen"
     },
     {
       "id": "blade-of-disaster",
@@ -146,7 +163,9 @@
       "groep": "wapen",
       "itemType": "Weapon",
       "damage": "4d12 force",
-      "kort": "Twee aanvallen bij het casten, en een critical hit vanaf 18 op de d20."
+      "kort": "Twee aanvallen bij het casten, en een critical hit vanaf 18 op de d20.",
+      "ontstaat": "opgeroepen"
     }
-  ]
+  ],
+  "ontstaat_uitleg": "opgeroepen = de spreuk maakt het ding en het verdwijnt weer; die zijn niet te verkopen en liggen nooit in een schatkist. component = je koopt het en de spreuk doet er iets mee (de saffier van Instant Summons), dus dat blijft een gewoon voorwerp met een prijs."
 }

@@ -4394,3 +4394,14 @@ benefits, waaronder een voorwaardelijke en een zonder vakje op het blad.
 - [ ] **Wat het kost staat er niet dubbel** (SP/DM) — het bedrag en of de spreuk het verbruikt staan al in de Components-regel erboven ("a gem-encrusted bowl worth 1,000+ GP, which the spell consumes"). Komt dat ooit óók in dit blok te staan, dan lopen de twee uiteen.
 - [ ] **Een eigen spreuk krijgt dezelfde duur** (DM) — maak een eigen spreuk met duur *1 round*; hij hoort net zo'n afgeleide duur te krijgen als een spreuk uit de bron. Dit ging mis: eigen spreuken komen uit `spells.json` en gingen langs de verrijking heen, dus *Virtue* was de enige van de 524 zonder duur.
 - [ ] **De duur rekent in rondes** (DM) — 1 minuut is tien rondes, 10 minuten honderd, een uur zeshonderd. Staat er een factor zes à acht naast, dan wordt er in turns geteld, en een turn is de beurt van één deelnemer.
+
+### De dertien als kaartjes in het archief (30 nov 2026)
+
+- [ ] **Ze staan in Voorwerpen** (DM) — Shadow Blade, Bigby's Hand, Goodberry en de rest staan in het archieftabblad waar alle andere voorwerpen staan. Eén deur, zoals de oproepbare wezens in het bestiarium.
+- [ ] **Waar het vandaan komt is een knop** (DM/SP) — op het kaartje staat *Opgeroepen door **Bigby's Hand***, en die naam opent de spreuk. Let op dat er de **naam** staat en niet de index ("bigby s hand"): de bibliotheek laadt lui, dus de chip wordt een tel later bijgewerkt.
+- [ ] **De AC en HP van het ding zelf** (DM/SP) — Bigby's Hand toont *AC 20* en *HP gelijk aan jouw HP-maximum*, Unseen Servant *AC 10* en *HP 1*. Dat is iets anders dan de AC die een harnas jóu geeft; die staat in *Base AC*.
+- [ ] **Winkels kopen dit niet in** (DM) — bij alle twaalf opgeroepen kaartjes staat die noot, en de server weigert het ook als je er langs de UI om heen gaat (reden *Opgeroepen*).
+- [ ] **Maar uitdelen mag bij twee** (SP) — Goodberry en Magic Stone missen de noot *blijft bij wie het heeft*, want hun eigen tekst zegt dat een ánder ze mag gebruiken ("A creature can take a Bonus Action to eat one berry", "if someone else attacks with the pebble"). De andere elf houd je zelf.
+- [ ] **Het ligt nooit in een schatkist** (DM) — een loot-regel *willekeurig, van deze zeldzaamheid* mag nooit een opgeroepen voorwerp trekken. Een Flame Blade in een kist is precies waarom die knop al door tafels vervangen is.
+- [ ] **De saffier is een uitzondering** (DM) — *Beschreven saffier* is geen opgeroepen ding maar een gekochte component: hij heeft een **prijs** (1000 fl), één charge, een koppeling naar Instant Summons via *Gekoppelde spreuken*, en géén verkoopverbod.
+- [ ] **De prijs leest als duizend** (DM) — niet als één. `parsePrijs` leest punt én komma als decimaalteken, dus "1.000 fl" zou één florinde zijn.
