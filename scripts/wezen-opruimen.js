@@ -55,6 +55,7 @@ for (const t of Object.keys(ent)) for (const x of (ent[t] || [])) if (x?.id) all
 // staat hieronder apart.
 const GROEPSBAKKEN = [
   'visibility', 'secretReveals', 'flavourReveals', 'itemOwners', 'itemCharges',
+  'itemVervalt',
   'itemMaxCharges', 'tierStand', 'deceased', 'gevangenen', 'huurlingen',
 ];
 

@@ -4405,3 +4405,22 @@ benefits, waaronder een voorwaardelijke en een zonder vakje op het blad.
 - [ ] **Het ligt nooit in een schatkist** (DM) — een loot-regel *willekeurig, van deze zeldzaamheid* mag nooit een opgeroepen voorwerp trekken. Een Flame Blade in een kist is precies waarom die knop al door tafels vervangen is.
 - [ ] **De saffier is een uitzondering** (DM) — *Beschreven saffier* is geen opgeroepen ding maar een gekochte component: hij heeft een **prijs** (1000 fl), één charge, een koppeling naar Instant Summons via *Gekoppelde spreuken*, en géén verkoopverbod.
 - [ ] **De prijs leest als duizend** (DM) — niet als één. `parsePrijs` leest punt én komma als decimaalteken, dus "1.000 fl" zou één florinde zijn.
+
+### Casten geeft het voorwerp (30 nov 2026)
+
+- [ ] **Het staat op de bladzijde** (SP) — open een spreuk die iets geeft in je spreukenboek: onder de componenten staat *Shadow Blade · 1 min (10 rondes), en zolang je Concentration houdt · komt in je boedel zodra je een slot afvinkt*.
+- [ ] **Een cantrip heeft een knop** (SP) — Magic Stone gaat nooit langs een slot, dus daar staat *Roep op*. Bij een spreuk mét slot staat die knop er níét: dat zou een tweede weg naar hetzelfde zijn.
+- [ ] **Een slot afvinken geeft het ding** (SP) — vink een slot af terwijl de bladzijde van Shadow Blade openstaat; er komt een melding en het kaartje staat in je Boedel. **Loslaten geeft niets** — dat is geen tweede keer casten.
+- [ ] **De juiste spreuk** (SP) — de app weet alleen aan de open bladzijde wélke spreuk je cast; een bolletje hoort bij een *level*, niet bij een spreuk. Vink dus af terwijl de goede bladzijde openstaat.
+- [ ] **Een stapel komt als stapel** (SP) — Magic Stone geeft **×3**, Goodberry **×10**. Niet één.
+- [ ] **Charges beginnen vol** (SP) — Soul Cage komt met 6 van 6, niet met nul.
+- [ ] **Het kaartje wordt zichtbaar voor je party** (DM) — dat moet, anders ligt het in je boedel zonder dat je het ziet (die filtert op wat de party mag zien). Een party die het nooit cast, ziet het kaartje nooit.
+- [ ] **Twee keer oproepen onthult niets nieuws** (DM) — de tweede keer meldt de server geen onthulling meer, want er ging niets open.
+- [ ] **Staat er nog geen kaartje** (SP) — dan gebeurt er niets en krijgt de speler geen foutmelding: dat is werk voor de DM (`scripts/spreukvoorwerpen-naar-kaartjes.js`).
+- [ ] **De einddatum wordt meteen geschreven** (DM) — in `groups[gid].itemVervalt[charId][itemId]`, met de rondes, Concentration, de ronde waarin je castte en de ruststand. Een voorwerp zonder einddatum is afval dat niemand meer kan opruimen.
+
+### De school van een spreuk in een spelersboek (30 nov 2026)
+
+- [ ] **Een boek met zo'n spreuk tekent** (SP) — de bibliotheek levert de school als object (`{name: 'Illusion'}`) en zo kwam hij in het boek. `_sbSchoolLabel` deed daar `charAt(0)` op, gooide, en dan tekent het **hele** spreukenboek niet meer: je ziet een leeg boek zonder foutmelding. Gemeten op productie: negen regels, waarvan **zeven van Rafaël** — zijn complete boek.
+- [ ] **Er komen geen nieuwe bij** (SP) — vraag een spreuk aan uit de bibliotheek; in `dm-state.json` hoort `school` een string te zijn.
+- [ ] **Wat er al lag is recht** (DM) — `node scripts/spreukschool-rechttrekken.js <campagne>` laat zien van wie de regels zijn, `--schrijf` doet het met een kopie ernaast.

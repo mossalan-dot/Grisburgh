@@ -2002,6 +2002,7 @@ router.delete('/entities/:type/:id', requireDM, (req, res) => {
       itemOwners:     g.itemOwners?.[id],
       itemCharges:    g.itemCharges?.[id],
       itemMaxCharges: g.itemMaxCharges?.[id],
+      itemVervalt:    g.itemVervalt?.[id],
       flavourReveal:  g.flavourReveals?.[id],
       tierStand:      g.tierStand?.[id],
     };
@@ -2069,8 +2070,18 @@ router.delete('/entities/:type/:id', requireDM, (req, res) => {
     // stand van de roddels en de gekozen tier. Gemeten op 25 nov 2026 stonden
     // er in Grisburgh tien bezitsregels naar voorwerpen die niet meer bestaan.
     for (const bak of ['deceased', 'gevangenen', 'huurlingen', 'itemOwners',
-                       'itemCharges', 'itemMaxCharges', 'flavourReveals', 'tierStand']) {
+                       'itemCharges', 'itemMaxCharges', 'itemVervalt', 'flavourReveals', 'tierStand']) {
       if (g[bak]) delete g[bak][id];
+    }
+    // **Drie van die bakken staan per personage genést** (`[charId][itemId]`),
+    // dus bij een verwijderd **voorwerp** valt de regel hierboven ernaast: die
+    // zoekt `g.itemCharges[<voorwerp-id>]` en dat bestaat niet. Dan blijft er
+    // een lading of een einddatum liggen voor een kaartje dat niet meer
+    // bestaat — precies de wees die deze route hoort op te ruimen.
+    for (const bak of ['itemCharges', 'itemMaxCharges', 'itemVervalt']) {
+      for (const perChar of Object.values(g[bak] || {})) {
+        if (perChar && typeof perChar === 'object') delete perChar[id];
+      }
     }
   }
   delete dmState.dmNotes[id];
@@ -2116,6 +2127,7 @@ router.post('/entities/restore/:id', requireDM, (req, res) => {
     // op dat in niemands boedel staat.
     for (const [veld, bak] of [['huurling', 'huurlingen'], ['itemOwners', 'itemOwners'],
                                ['itemCharges', 'itemCharges'], ['itemMaxCharges', 'itemMaxCharges'],
+                               ['itemVervalt', 'itemVervalt'],
                                ['flavourReveal', 'flavourReveals'], ['tierStand', 'tierStand']]) {
       if (s[veld] === undefined) continue;
       if (!dmState.groups[gid][bak]) dmState.groups[gid][bak] = {};
@@ -10916,10 +10928,128 @@ router.get('/player-spells/:characterId', attachRole, (req, res) => {
   // `_materiaal` is afgeleid (wat de M-component kost en of hij opgaat) plus
   // de stand van de speler — zie lib/materiaal.js. Niet opgeslagen: de tekst
   // van de spreuk is de bron.
+  // `_voorwerp` en `_duur` komen uit dezelfde bron als in de bibliotheek
+  // (lib/bronnen.js). Ze moeten hier óók mee, want het spreukenboek is de plek
+  // waar je cast: het bolletje dat je afvinkt hoort bij de bladzijde die
+  // openstaat, en alleen daar weet de app wélke spreuk het was.
   res.json(((dmState.playerSpells || {})[characterId] || []).map(sp => {
-    const m = MAT.voorClient(sp);
-    return m ? { ...sp, _materiaal: m } : sp;
+    const m  = MAT.voorClient(sp);
+    const vw = bronnen.voorwerpVoor(sp.name);
+    const uit = { ...sp, _duur: bronnen.duurVoor(sp) };
+    if (m)  uit._materiaal = m;
+    if (vw) uit._voorwerp   = vw;
+    return uit;
   }));
+});
+
+// ── Een spreuk die je een voorwerp geeft ───────────────────────────────────
+// **Het casten geeft het ding, en de duur gaat mee.** Dertien spreuken laten
+// iets achter met een AC, HP of een aantal uses; welke dat zijn staat in
+// `bronnen/spreukvoorwerpen.json` en welk kaartje erbij hoort leidt de server
+// af uit `data.uitSpreuk` — één richting, zoals bij `betrokkenen`.
+//
+// **Twee ingangen, één helper.** Het spreukenboek vuurt hem af zodra je een
+// slot afvinkt terwijl die bladzijde openstaat (dat ís casten, en alleen daar
+// weet de app wélke spreuk het was), en een **cantrip** heeft een eigen knop —
+// Magic Stone gaat nooit langs een slot.
+//
+// De vervalregel wordt hier meteen geschreven en niet later: een voorwerp
+// zonder einddatum in de boedel is afval dat niemand meer kan opruimen. Wat er
+// dan ópgeruimd wordt is een aparte vraag, en die stelt de app aan tafel.
+function _oproepKaartje(entities, spellIndex) {
+  return (entities.voorwerpen || [])
+    .find(v => String(v.data?.uitSpreuk || '').trim() === String(spellIndex).trim()) || null;
+}
+
+function _oproepGeven(dmState, g, entities, characterId, spell, kaart, vw) {
+  const naam = (entities.personages || []).find(e => e.id === characterId)?.name || '';
+  const gebruik = _gebruikVan(kaart.data || {});
+  const aantal = Math.max(1, parseInt(vw?.aantal, 10) || 1);
+  _eigendomErbij(g, kaart.id, characterId, naam, gebruik, aantal);
+
+  // Charges beginnen vol: zes keer een ziel uitbuiten, niet nul.
+  const max = parseInt(kaart.data?.maxCharges, 10) || 0;
+  if (max > 0) {
+    if (!g.itemCharges) g.itemCharges = {};
+    if (!g.itemCharges[characterId]) g.itemCharges[characterId] = {};
+    g.itemCharges[characterId][kaart.id] = max;
+  }
+
+  // **De vervalregel.** Zusje van itemCharges/itemMaxCharges, dus hij hoort
+  // ook mee in alles wat die twee opruimt (zie `_partyResten` en de
+  // verwijderroute) — anders ligt er over een maand een einddatum voor een
+  // kaartje dat niet meer bestaat.
+  // **Het kaartje moet zichtbaar worden, anders geef je iets onzichtbaars.**
+  // De boedel toont alleen kaartjes die de party mág zien (`myItems` filtert op
+  // `allVoorwerpen`), dus een verborgen kaartje in je bezit bestaat voor jou
+  // niet. Gemeten op productie: de dertien kwamen zonder zichtbaarheidsregel
+  // binnen, en het voorwerp belandde wél in `itemOwners` maar nergens op het
+  // scherm. Zichtbaar maken op het moment van oproepen is ook precies genoeg:
+  // een party die dit nooit cast, ziet het kaartje nooit — zelfde gedachte als
+  // bij een gevangene, die van verborgen naar vaag gaat zodra de party hem
+  // vasthoudt.
+  if (!g.visibility) g.visibility = {};
+  const wasVerborgen = g.visibility[kaart.id] !== 'visible';
+  if (wasVerborgen) g.visibility[kaart.id] = 'visible';
+
+  const d = bronnen.duurVoor(spell);
+  if (!g.itemVervalt) g.itemVervalt = {};
+  if (!g.itemVervalt[characterId]) g.itemVervalt[characterId] = {};
+  g.itemVervalt[characterId][kaart.id] = {
+    uitSpreuk: spell.index,
+    rondes: d.rondes,
+    concentratie: !!d.concentratie,
+    tot: d.tot,
+    maat: d.maat,
+    // Waar we vandaan tellen. In een gevecht is dat de ronde; daarbuiten heeft
+    // de app geen klok en is de rust de enige markering die hij kent.
+    startRonde: (storage.readJSON('combat.json')?.active ? (storage.readJSON('combat.json').round || 1) : null),
+    rustStand: (g.rustTellers?.long || 0),
+    sinds: new Date().toISOString(),
+  };
+  return { itemId: kaart.id, naam: kaart.name, aantal, maat: d.maat, zichtbaarGemaakt: wasVerborgen };
+}
+
+router.post('/characters/:characterId/oproepen', attachRole, (req, res) => {
+  const { characterId } = req.params;
+  if (req.role !== 'dm' && req.session.characterId !== characterId)
+    return res.status(403).json({ error: 'Geen toegang' });
+  const spellIndex = String(req.body?.spellIndex || '').trim();
+  if (!spellIndex) return res.status(400).json({ error: 'spellIndex vereist' });
+
+  const dmState = readDmState();
+  const spell = ((dmState.playerSpells || {})[characterId] || []).find(s => s.index === spellIndex);
+  if (!spell) return res.status(404).json({ error: 'Die spreuk staat niet in je boek' });
+
+  const vw = bronnen.voorwerpVoor(spell.name);
+  if (!vw || vw.ontstaat !== 'opgeroepen') {
+    return res.status(409).json({ error: 'Deze spreuk roept geen voorwerp op' });
+  }
+  const entities = storage.readJSON('entities.json');
+  const kaart = _oproepKaartje(entities, spellIndex);
+  // Geen kaartje? Dan is er niets te geven — en dat is geen fout van de speler.
+  // De DM maakt ze aan met scripts/spreukvoorwerpen-naar-kaartjes.js.
+  if (!kaart) return res.status(409).json({ error: 'Voor deze spreuk staat nog geen kaartje in het archief', geenKaartje: true });
+
+  const gid = _playerGroupId(dmState, characterId);
+  if (!gid) return res.status(409).json({ error: 'Dit personage hoort bij geen party' });
+  const g = getGroup(dmState, gid);
+
+  const uit = _oproepGeven(dmState, g, entities, characterId, spell, kaart, vw);
+  storage.writeJSON('dm-state.json', dmState);
+  // Hetzelfde event én dezelfde payload-vórm als bij het geven en terugnemen:
+  // `_setOwnership` krijgt de hele map, niet één regel. Een eigen vorm sturen
+  // onder een bestaande naam is erger dan een eigen naam.
+  const io = req.app.get('io');
+  io?.to(_campagneRoom(req)).emit('items:ownership-updated', {
+    owners: g.itemOwners || {}, requests: g.itemRequests || [], tradeAllowed: g.tradeAllowed !== false,
+  });
+  io?.to(_campagneRoom(req)).emit('player:items-updated', { characterId });
+  // Werd het kaartje net zichtbaar, dan hoort het archief dat ook te weten.
+  if (uit.zichtbaarGemaakt) {
+    io?.to(_campagneRoom(req)).emit('entity:updated', { type: 'voorwerpen', id: kaart.id });
+  }
+  res.json({ ok: true, ...uit });
 });
 
 // Wie kent deze spreuk? Dezelfde vraag als "wie heeft dit voorwerp" bij een
@@ -11081,7 +11211,12 @@ function _spreukInBoek(dmState, characterId, body) {
   if (!dmState.playerSpells) dmState.playerSpells = {};
   if (!dmState.playerSpells[characterId]) dmState.playerSpells[characterId] = [];
   if (dmState.playerSpells[characterId].find(s => s.index === index)) return true;
-  const entry = { index, name, level: level || 0, school: school || '' };
+  // De bibliotheek levert de school als object (`{name: 'Illusion'}`); hier
+  // hoort een string te staan, want zo lezen het blad, de afdruk en het
+  // spreukenboek hem. Dat laatste liep er zelfs op stuk.
+  const schoolNaam = (school && typeof school === 'object')
+    ? String(school.name || school.naam || '') : String(school || '');
+  const entry = { index, name, level: level || 0, school: schoolNaam };
   if (source)       entry.source        = source;
   if (desc)         entry.desc          = desc;
   if (damage)       entry.damage        = damage;

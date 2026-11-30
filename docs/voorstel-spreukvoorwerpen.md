@@ -376,7 +376,32 @@ wil lezen.
    **Bijvangst:** drie plekken tekenden een spreukchip met de index erin
    ("bigby s hand", want de apostrof wordt een streepje). Eén helper
    (`_spreuknamenBijwerken`) haalt nu voor alle drie de echte naam op.
-4. **Automatisch krijgen bij het casten**, plus een knop voor de twee cantrips.
+4. ~~**Automatisch krijgen bij het casten**~~ — **gebouwd, 30 nov.** De haak is
+   de **open bladzijde** in het spreukenboek: een bolletje hoort bij een
+   *level*, niet bij een spreuk, dus alleen daar weet de app wélke spreuk je
+   cast (zo doet `_sbMateriaalBijCast` het ook). Afvinken geeft het voorwerp,
+   loslaten niet. Een cantrip gaat nooit langs een slot en heeft dus een eigen
+   knop — dat is er nog maar één (Magic Stone), want Produce Flame viel af.
+   Beide gaan door één route (`POST /characters/:id/oproepen`).
+   De **vervalregel wordt bij het geven geschreven**, niet later: een voorwerp
+   zonder einddatum in de boedel is afval dat niemand meer kan opruimen.
+   `groups[gid].itemVervalt[charId][itemId]` is het zusje van `itemCharges`, en
+   hij is meegenomen in de prullenbak, de undo, de verwijderroute en
+   `scripts/wezen-opruimen.js`.
+   **Twee dingen kwamen pas door op productie te meten:**
+   - Het voorwerp belandde netjes in `itemOwners` maar **verscheen niet in de
+     boedel**: die toont alleen kaartjes die de party mág zien. Het kaartje
+     wordt nu zichtbaar op het moment dat iemand het oproept — precies genoeg,
+     en een party die het nooit cast ziet het nooit.
+   - En een **bestaande fout** die hier niets met opzet mee te maken had: de
+     bibliotheek levert `school` als object en zo kwam hij in een spelersboek;
+     `_sbSchoolLabel` deed daar `charAt(0)` op en gooide, waardoor het **hele**
+     spreukenboek niet meer tekende. Negen regels op productie, waarvan zeven
+     van Rafaël: zijn complete boek, en niemand had het gemeld — je ziet alleen
+     een leeg boek. Lezer, schrijver en de bestaande regels zijn recht
+     (`scripts/spreukschool-rechttrekken.js`).
+   Bewaakt door `tests/oproepen.test.js` (13) en `tests/spreukschool.test.js`
+   (9), in totaal drieëntwintig kanaries.
 5. **`itemVervalt` en de rondeteller**, met `_oproepOpruimen` voor beide soorten
    en de drie opruimplekken bijgewerkt.
 6. **De vraag op de drie momenten**, en de korte rust die er nu geen heeft.

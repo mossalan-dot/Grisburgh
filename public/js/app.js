@@ -4867,14 +4867,28 @@ window.glossary = {
 };
 
 function _sbSchoolKey(school) {
-  if (!school) return null;
-  const s = typeof school === 'object' ? (school.name || '') : school;
+  const s = _sbSchoolNaam(school);
+  if (!s) return null;
   return s.toLowerCase().replace(/[\s-]/g, '');
 }
 
-function _sbSchoolLabel(school) {
+// **De school komt in twee vormen binnen.** In de bibliotheek is hij een object
+// (`{name: 'Illusion'}`, zo staat hij in spells-2024.json), en een spreuk die
+// een speler daar aanvraagt wordt zo in zijn boek opgeslagen. Dit label deed
+// `school.charAt(0)` en liep daarop stuk — met als gevolg dat het hele
+// spreukenboek niet meer tekende. Gemeten op productie 30 nov 2026: negen
+// regels met een object, waarvan **zeven van Rafaël** — zijn complete boek.
+// De schrijfkant zet hem nu om, dit is het vangnet voor wat er al ligt.
+function _sbSchoolNaam(school) {
   if (!school) return '';
-  return school.charAt(0).toUpperCase() + school.slice(1).toLowerCase();
+  if (typeof school === 'string') return school;
+  return String(school.name || school.naam || '');
+}
+
+function _sbSchoolLabel(school) {
+  const s = _sbSchoolNaam(school);
+  if (!s) return '';
+  return s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
 }
 
 function _sbRibbonMiniSvg() {
@@ -6164,8 +6178,45 @@ window._sbToggleSlot = async function(lvl, i) {
   const newUsed = i < slot.used ? i : i + 1;
   // Een bolletje afvinken ís casten, dus daar gaat het materiaal op. Loslaten
   // geeft niets terug: een slot komt ook vrij door een rust.
-  if (newUsed > slot.used && !(await _sbMateriaalBijCast(lvl, i))) return;
-  return _sbSlotZet(lvl, i);
+  const cast = newUsed > slot.used;
+  if (cast && !(await _sbMateriaalBijCast(lvl, i))) return;
+  const uit = await _sbSlotZet(lvl, i);
+  // **En het voorwerp dat de spreuk achterlaat.** Welke spreuk je cast weet de
+  // app alleen hier: aan de bladzijde die openstaat. Alleen bij afvinken, niet
+  // bij loslaten — dat laatste is geen tweede keer casten.
+  if (cast) await _sbOproepBijCast();
+  return uit;
+};
+
+// Het voorwerp in de boedel, met zijn einddatum erbij. De server beslist of er
+// iets te geven is; deze kant vraagt het alleen en zegt wat eruit kwam.
+async function _sbOproepBijCast() {
+  const spell = _sbState.spells[_sbState.idx];
+  if (!spell?._voorwerp?.naam || spell._voorwerp.ontstaat !== 'opgeroepen') return;
+  if (!_sbState.charId) return;
+  try {
+    const r = await api.post(`/characters/${_sbState.charId}/oproepen`, { spellIndex: spell.index });
+    if (r?.ok) {
+      window._showToast?.(`${window.icon('package')} <strong>${r.naam}</strong>${
+        r.aantal > 1 ? ` ×${r.aantal}` : ''} in je boedel${r.maat ? ` — ${r.maat}` : ''}`);
+    }
+  } catch (e) {
+    // Staat er nog geen kaartje, dan is dat de DM zijn werk en niet jouw fout.
+    if (e?.geenKaartje) return;
+  }
+}
+
+// De knop voor een cantrip, die nooit langs een slot gaat.
+window._sbOproepen = async function(index, btn) {
+  if (!_sbState.charId) return;
+  if (btn) btn.disabled = true;
+  try {
+    const r = await api.post(`/characters/${_sbState.charId}/oproepen`, { spellIndex: index });
+    window._showToast?.(`${window.icon('package')} <strong>${r.naam}</strong>${
+      r.aantal > 1 ? ` ×${r.aantal}` : ''} in je boedel${r.maat ? ` — ${r.maat}` : ''}`);
+  } catch (e) {
+    window._showToast?.(e?.message || 'Dat lukte niet');
+  } finally { if (btn) btn.disabled = false; }
 };
 
 async function _sbSlotZet(lvl, i) {
@@ -6584,6 +6635,18 @@ function _sbRender() {
           ${statsBlok}
         </div>` : ''}
         ${spell._materiaal ? '<div class="sb-materiaal" id="sb-materiaal-zone"></div>' : ''}
+        ${spell._voorwerp?.naam ? `<div class="sb-oproep">
+          <span class="sb-oproep-kop">${icon('package')} ${esc(spell._voorwerp.naam)}</span>
+          ${spell._duur?.maat ? `<span class="sb-oproep-duur">${esc(spell._duur.maat)}</span>` : ''}
+          <!-- **Een cantrip gaat nooit langs een slot**, dus daar is afvinken
+               geen casten en moet de knop er zelf staan. Bij een spreuk met een
+               slot gebeurt het vanzelf zodra je het bolletje afvinkt terwijl
+               deze bladzijde openstaat — dan is een tweede knop een tweede weg
+               naar hetzelfde. -->
+          ${Number(spell.level) === 0 ? `<button type="button" class="sb-oproep-knop"
+            onclick="window._sbOproepen('${escArg(spell.index)}', this)">${icon('sparkles')} Roep op</button>`
+            : '<span class="sb-oproep-hint">komt in je boedel zodra je een slot afvinkt</span>'}
+        </div>` : ''}
         ${hasHigher ? `<label class="sb-higher-toggle">
           <input type="checkbox" id="sb-higher-check" onchange="window._sbToggleHigher(this.checked)">
           <span>Op een hoger Spell Slot level</span>

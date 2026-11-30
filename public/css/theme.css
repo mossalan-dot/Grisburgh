@@ -36205,3 +36205,35 @@ body:has(#sb-overlay.sb-open) .spreuk-detail-overlay { z-index: 9200; }
    die je krijgt (Finesse, Light) maar een maat van het ding. */
 .detail-weapon-tag--eigen { border-color: rgba(90,120,150,0.55); color: #3a5a78; }
 .detail-weapon-tag--eigen svg { width: 12px; height: 12px; }
+
+/* ── Wat een spreuk je geeft, op de bladzijde in het spreukenboek ──────────
+   Eén regel onder de componenten: wát je krijgt, hoe lang, en bij een cantrip
+   de knop (die gaat nooit langs een slot). Onderaan de stylesheet, want
+   `.sb-materiaal` staat hoger en wint anders op volgorde. */
+.sb-oproep {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
+  margin-top: 8px; padding: 6px 10px;
+  border: 1px solid rgba(196,168,100,0.45); border-radius: 4px;
+  background: rgba(196,168,100,0.1);
+}
+.sb-oproep-kop {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-family: 'Cinzel', 'Palatino', serif; font-size: 0.8rem; font-weight: 700;
+  color: var(--color-ink, #2a1a08);
+}
+.sb-oproep-kop svg { width: 13px; height: 13px; }
+.sb-oproep-duur { font-size: 0.78rem; color: #7a6040; }
+.sb-oproep-hint {
+  margin-left: auto; font-family: 'IM Fell English', serif; font-style: italic;
+  font-size: 0.76rem; color: #7a6040;
+}
+.sb-oproep-knop {
+  margin-left: auto; display: inline-flex; align-items: center; gap: 5px;
+  padding: 3px 10px; border: 1px solid var(--color-gold-dim, #c4a87a);
+  border-radius: 3px; background: rgba(196,168,100,0.2);
+  font-family: 'Cinzel', 'Palatino', serif; font-size: 0.76rem; font-weight: 600;
+  color: #5a4010; cursor: pointer;
+}
+.sb-oproep-knop:hover { background: rgba(196,168,100,0.35); }
+.sb-oproep-knop:disabled { opacity: .5; cursor: default; }
+.sb-oproep-knop svg { width: 12px; height: 12px; }
