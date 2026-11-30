@@ -165,3 +165,106 @@ describe('Waar de grens vandaan komt', () => {
       'de oude tekst die zichzelf moest uitleggen staat er nog');
   });
 });
+
+// ── De twee vormen die in de eerste tien kaartjes nergens pasten ───────────
+// Geteld over de hele progressie (1962 teksten): **200 regels houden iets bij**
+// en **24 feats** vragen met welke ability je een gekregen spreuk cast. Dat
+// waren de twee dingen die bij het nalopen van de eerste tien feats geen veld
+// hadden.
+describe('Een teller zegt hoeveel én wanneer hij terugkomt', () => {
+  let G;
+  before(async () => { G = await import('../public/js/geeft.js'); });
+
+  it('laat het aantal een formule zijn', () => {
+    // 21 feats zeggen "a number of times equal to your Proficiency Bonus". Een
+    // vast getal zou fout zijn: dat groeit met je level.
+    assert.equal(G.deelTekst({ soort: 'bron', naam: 'Cunning Diversion', bedrag: 'PB', terug: 'lang' }),
+                 'Cunning Diversion (PB, terug bij een lange rust)');
+  });
+
+  it('kent de vier momenten die in de teksten voorkomen', () => {
+    const zin = (terug) => G.deelTekst({ soort: 'bron', naam: 'X', bedrag: '1', terug });
+    assert.match(zin('lang'), /lange rust/);
+    assert.match(zin('kort'), /korte of lange rust/);
+    assert.match(zin('turn'), /elke turn/);
+    assert.match(zin('dag'), /per dag/);
+    assert.equal(zin(''), 'X (1)', 'een teller zonder moment krijgt er toch een');
+  });
+
+  it('houdt de kop neutraal, want niet elke teller hangt aan een rust', () => {
+    assert.equal(G.GEEFT_SOORTEN.find(s => s.v === 'bron').label, 'Uses');
+  });
+
+  it('laat het bedrag van een teller als enige vrij', () => {
+    const s = fs.readFileSync(path.join(W, 'public/js/render-vaardigheden.js'), 'utf8');
+    assert.match(s, /bron:\s+\{ velden: \['naam', 'bedrag', 'terug'\][^}]*vrijBedrag: true/,
+      'de teller heeft geen vrij bedrag en geen moment');
+    assert.match(s, /if \(f === 'bedrag' && vorm\.vrijBedrag\)/,
+      'de cijferzeef wordt nergens losgelaten — dan kan "PB" er niet in');
+    // En nergens anders: een snelheid of een bereik hoort een getal te zijn.
+    assert.ok(!/snelheid:.*vrijBedrag|zintuig:.*vrijBedrag/.test(s),
+      'de cijferzeef is ook bij andere soorten losgelaten');
+  });
+});
+
+describe('Met welke ability je de spreuk cast', () => {
+  it('is een eigen soort keuze, niet geleend van Ability Score', () => {
+    const s = fs.readFileSync(path.join(W, 'public/js/render-vaardigheden.js'), 'utf8');
+    assert.match(s, /\{ v: 'castability', label: 'Casting ability'/,
+      'de soort bestaat niet');
+    assert.match(s, /castability: \{ geeft: \[\],\s+uit: \['', 'lijst'\] \}/,
+      'er valt een bonus bij te kiezen — dit gaat niet over een score omhoog');
+  });
+
+  it('komt door de server heen', () => {
+    const api = fs.readFileSync(path.join(W, 'routes/api.js'), 'utf8');
+    const m = api.match(/const _KEUZE_SOORTEN = \[([\s\S]*?)\];/);
+    assert.ok(m, 'de whitelist staat er niet');
+    assert.match(m[1], /'castability'/,
+      'de server gooit de keuze stil weg — dan is hij na één keer opslaan verdwenen');
+  });
+
+  it('laat een teller ook door de server', () => {
+    const api = fs.readFileSync(path.join(W, 'routes/api.js'), 'utf8');
+    assert.match(api, /const _GEEFT_TERUG = \['lang', 'kort', 'turn', 'dag'\];/);
+    assert.match(api, /if \(_GEEFT_TERUG\.includes\(terug\) && terug\) uit\.terug = terug;/,
+      'het moment wordt niet bewaard, of zonder whitelist doorgelaten');
+  });
+});
+
+// ── Twee dingen die bij het nalopen van de kaartjes bovenkwamen ───────────
+describe('Het formulier hertekent zonder iets kwijt te raken', () => {
+  const s = () => fs.readFileSync(path.join(W, 'public/js/render-vaardigheden.js'), 'utf8');
+
+  // Het paneel klapte dicht zodra je op een tabje drukte — maar alleen bij een
+  // feat waar nog níéts in stond: `open` werd afgeleid uit de telling, en die
+  // is dan leeg. Bij een gevulde feat hield de telling hem open, dus het leek
+  // willekeurig.
+  it('onthoudt of de uitklap openstond, in plaats van het te raden', () => {
+    assert.match(s(), /let _featTabsOpen = null;/, 'de stand wordt nergens bewaard');
+    assert.match(s(), /_featTabsOpen === null \? !!telling : _featTabsOpen/,
+      'de uitklap leidt zijn stand nog af uit de telling');
+    assert.match(s(), /ontoggle="window\.vaardigheden\.featTabsToggle\(this\.open\)"/,
+      'open- en dichtklappen wordt niet onthouden');
+    assert.match(s(), /featTabsToggle\(open\) \{ _featTabsOpen = !!open; \}/);
+  });
+
+  it('houdt het paneel open als je een tabje indrukt', () => {
+    const m = s().match(/featTab\(id\) \{[\s\S]*?\n  \},/);
+    assert.ok(m, 'featTab staat er niet meer');
+    assert.match(m[0], /_featTabsOpen = true;/,
+      'een tabje indrukken laat het paneel dichtklappen');
+  });
+
+  // Je koos bij Proficiency *Wapen* en kreeg Medicine en Animal Handling
+  // aangeboden: de datalist bleef van de vorige stand.
+  it('hertekent zodra de soort proficiency verandert', () => {
+    const m = s().match(/geeftVeld\(i, sleutel, waarde\) \{[\s\S]*?\n  \},/);
+    assert.ok(m, 'geeftVeld staat er niet meer');
+    assert.match(m[0], /if \(sleutel === 'wat'\) _editorHerteken\(\);/,
+      'het zoeklijstje blijft van de vorige soort hangen');
+    // En alléén daar: hertekenen bij elke toetsaanslag kost je de focus.
+    assert.ok(!/_editorHerteken\(\);\s*\n\s*\},\s*$/m.test(m[0].replace(/if \(sleutel === 'wat'\)[^\n]*\n/, '')),
+      'er wordt bij elk veld hertekend');
+  });
+});

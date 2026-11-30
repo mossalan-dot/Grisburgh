@@ -15,13 +15,13 @@
  */
 
 import { api } from './api.js?v=331';
-import { naslagBron } from './render-progressie.js?v=101';
+import { naslagBron } from './render-progressie.js?v=102';
 // De condities staan op één plek, en dat is dit bestand — zie de kop daar.
 import { CONDITIONS, COND_ICON, condGroep, isEigenConditie, isAangepasteConditie } from './conditions.js?v=8';
 // Eén renderer voor elk statblok in de app — zie render-statblock.js.
 import { renderStatblock } from './render-statblock.js?v=10';
-import { GEEFT_SOORTEN, deelTekst as geeftDeelTekst, geeftTekst, voorstelVoorBlad,
-         SKILLS, SCHADESOORTEN, ZINTUIGEN, BEWEGING, HARNASSEN, landtOpBlad, isVoorwaardelijk } from './geeft.js?v=8';
+import { GEEFT_SOORTEN, TERUG_OPTIES, deelTekst as geeftDeelTekst, geeftTekst, voorstelVoorBlad,
+         SKILLS, SCHADESOORTEN, ZINTUIGEN, BEWEGING, HARNASSEN, landtOpBlad, isVoorwaardelijk } from './geeft.js?v=9';
 import { eisenUit, eisenStand, groepStand, groepTekst, eisenTekst, kennisVan,
          EIS_SOORTEN, AB_NAAM, stilAlsGehaald } from './eisen.js?v=5';
 
@@ -890,7 +890,7 @@ function _eisSuggesties(soort) {
   return [...uit].sort((a, b) => a.localeCompare(b, 'nl'));
 }
 
-function _eisDeelHtml(d, g, i) {
+function _eisDeelHtml(d, g, i, laatste) {
   const vorm = _EIS_WAARDE[d.soort] || _EIS_WAARDE.tekst;
   const inp = (sleutel, waarde, plaats, extra = '') => {
     const lijst = sleutel === 'naam' ? _eisSuggesties(d.soort) : [];
@@ -917,12 +917,18 @@ function _eisDeelHtml(d, g, i) {
   } else if (vorm.veld) {
     velden = inp(vorm.veld, d[vorm.veld], vorm.plaats);
   }
+  // **De prullenbak staat als laatste.** Weggooien is de onomkeerbare knop, dus
+  // die hoort aan het eind — net als in een benefitrij. De *+ of…* hoort bij de
+  // hele groep maar wordt bij het **laatste** deel getekend: zo staat hij naast
+  // de plek waar je hem indrukt, en schuift hij niet tussen twee delen in.
   return `<div class="vd-eis-deel">
     <select class="dm-input dm-input-sm vd-eis-soort"
       onchange="window.vaardigheden.eisSoort(${g},${i},this.value)">
       ${EIS_SOORTEN.map(o => `<option value="${o.v}"${d.soort === o.v ? ' selected' : ''}>${esc(o.label)}</option>`).join('')}
     </select>
     ${velden}
+    ${laatste ? `<button type="button" class="dm-btn dm-btn-ghost dm-btn-sm vd-eis-of-knop"
+      onclick="window.vaardigheden.eisErbij(${g})">+ of…</button>` : ''}
     <button type="button" class="dm-btn dm-btn-ghost dm-btn-sm dm-btn-icon"
       title="Deze eis weghalen" onclick="window.vaardigheden.eisWeg(${g},${i})">${icon('trash')}</button>
   </div>`;
@@ -936,9 +942,8 @@ function _eisEditorHtml(e) {
   const rijen = lijst.map((groep, g) => `
     ${g ? '<div class="vd-eis-en">en</div>' : ''}
     <div class="vd-eis-rij">
-      ${groep.map((d, i) => _eisDeelHtml(d, g, i)).join('<span class="vd-eis-of">of</span>')}
-      <button type="button" class="dm-btn dm-btn-ghost dm-btn-sm vd-eis-of-knop"
-        onclick="window.vaardigheden.eisErbij(${g})">+ of…</button>
+      ${groep.map((d, i) => _eisDeelHtml(d, g, i, i === groep.length - 1))
+             .join('<span class="vd-eis-of">of</span>')}
     </div>`).join('');
   const zin = String(e.vereist || '').trim();
   const regels_er = lijst.length > 0;
@@ -3176,7 +3181,12 @@ const _GEEFT_WAARDE = {
   resistance:  { velden: ['schade'],       plaats: 'bv. Fire' },
   hp:          { velden: ['bedrag'],       plaats: '1' },
   spreuk:      { velden: ['naam'],         plaats: 'bv. Misty Step' },
-  bron:        { velden: ['naam', 'bedrag'], plaats: 'bv. 2 per lange rust' },
+  // **Het aantal is hier geen getal.** 21 feats zeggen "a number of times equal
+  // to your Proficiency Bonus", en dat is geen 2 of 3 — het groeit met je
+  // level. Vandaar `vrijBedrag`: dit veld blijft gewoon tekst, zodat er "PB"
+  // in kan. En `terug` zegt wannéér hij weer vol is; dat stond nergens,
+  // terwijl het bij 200 regels in de progressie de helft van de regel is.
+  bron:        { velden: ['naam', 'bedrag', 'terug'], plaats: 'waarvoor?', vrijBedrag: true },
   tekst:       { velden: ['tekst'],        plaats: 'wat niet op het blad past' },
 };
 const _PROF_WAT = [['skill', 'Skill'], ['tool', 'Gereedschap'], ['weapon', 'Wapen'], ['armor', 'Harnas']];
@@ -3216,7 +3226,13 @@ function _geeftRijHtml(d, i) {
     if (f === 'ab') return kies('ab', Object.entries(AB_NAAM));
     if (f === 'wat' && d.soort === 'proficiency') return kies('wat', _PROF_WAT);
     if (f === 'wat' && d.soort === 'beweging') return kies('wat', BEWEGING.map(x => [x, x]));
+    if (f === 'terug') return kies('terug', TERUG_OPTIES.map(o => [o.v, o.label]));
     if (f === 'bedrag' || f === 'bereik') {
+      // Een bedrag is bijna altijd een getal, maar niet altijd: "PB" is bij een
+      // teller het gewone antwoord. Alleen daar laten we de cijferzeef los.
+      if (f === 'bedrag' && vorm.vrijBedrag) {
+        return inp(f, 'bv. 2 of PB', 'maxlength="12" style="max-width:96px"');
+      }
       return inp(f, f === 'bereik' ? 'feet' : vorm.plaats || '1',
                  'inputmode="numeric" maxlength="4" style="max-width:76px"');
     }
@@ -3331,6 +3347,14 @@ function _geeftEditorHtml(e) {
 // uitklap met twee tabjes heb je de ruimte wanneer je hem nodig hebt, en zie
 // je dicht wát erin zit.
 let _featTab = 'eis';
+// **Of de uitklap openstaat, is een stand en geen afleiding.** Hij was
+// `open` zodra er al iets ingevuld was — maar bij een lege feat is die telling
+// leeg, dus klapte het paneel dicht zodra je op een tabje drukte: het
+// formulier hertekent, en dan stond er geen `open` meer. Je zag het alleen bij
+// een feat waar nog niets in stond, want bij de rest hield de telling hem open.
+// `null` betekent "nog niet aangeraakt": dan beslist de telling, zoals eerst.
+let _featTabsOpen = null;
+
 function _featTabsHtml(e) {
   const nEis = (Array.isArray(_edit.eisen) ? _edit.eisen : []).length;
   const nGeeft = _geeftLijst().length + (e.geeftSpreuk || []).length + _keuzeLijst().length;
@@ -3340,7 +3364,8 @@ function _featTabsHtml(e) {
     class="dm-subtab-btn${_featTab === id ? ' active' : ''}"
     onclick="window.vaardigheden.featTab('${id}')">${esc(label)}${n ? ` <span class="vd-tabtelling">${n}</span>` : ''}</button>`;
   return `
-    <details class="vd-uitklap vd-feattabs"${telling ? ' open' : ''}>
+    <details class="vd-uitklap vd-feattabs"${(_featTabsOpen === null ? !!telling : _featTabsOpen) ? ' open' : ''}
+      ontoggle="window.vaardigheden.featTabsToggle(this.open)">
       <!-- "Opbrengst" was een eigen woord; de boeken zeggen het zelf. 104
            van de 124 feats met tekst in deze campagne schrijven letterlijk
            "You gain the following benefits". Bewust niet "abilities": dat is
@@ -4512,6 +4537,13 @@ const _KEUZE_SOORTEN = [
   { v: 'spell',    label: 'Spell or Cantrip',  icon: 'sparkles' },
   { v: 'feat',     label: 'Feat',              icon: 'zap' },
   { v: 'ability',  label: 'Ability Score',     icon: 'hexagon' },
+  // **Waarmee je de spreuk cast.** 24 feats zeggen "Intelligence, Wisdom, or
+  // Charisma is your spellcasting ability for this spell (choose when you
+  // select this feat)". Dat bepaalt je save DC en je attack bonus, dus het is
+  // mechaniek — en het paste nergens. Het kón met de soort *Ability Score*,
+  // maar die betekent "een score omhoog": twee verschillende dingen onder één
+  // naam lopen vroeg of laat uit elkaar.
+  { v: 'castability', label: 'Casting ability',  icon: 'wand-sparkles' },
   { v: 'vrij',     label: 'Vrije keuze',       icon: 'scroll-text' },
   { v: 'variant',  label: 'Een vorm, met eigen vervolgkeuzes', icon: 'shapes' },
 ];
@@ -4567,6 +4599,7 @@ const _KEUZE_PASSEND = {
   // altijd ergens mee omhoog, dus "niets" is geen antwoord — het las als een
   // vakje waarvan je je afvraagt wat je mist. Vandaar `moet`.
   ability:  { geeft: ['+1', '+2'], moet: true,     uit: ['', 'lijst'] },
+  castability: { geeft: [],                        uit: ['', 'lijst'] },
   vrij:     { geeft: [],                           uit: [] },
   variant:  { geeft: [],                           uit: [] },
 };
@@ -5143,6 +5176,9 @@ window.vaardigheden = {
   keuzeErbij() { _editorLees(); _edit.keuze = [..._keuzeLijst(), { soort: 'skill', aantal: 1, geeft: 'proficiency' }]; _editorHerteken(); },
   keuzeWeg(i)  { _editorLees(); const l = _keuzeLijst(); l.splice(i, 1); _edit.keuze = l; _editorHerteken(); },
   keuzeHerteken() { _editorLees(); _keuzeOpruimen(_keuzeLijst()); _editorHerteken(); },
+  // Puur een beeldstand: of het paneel open- of dichtgeklapt staat. Hij wordt
+  // niet opgeslagen — bij het volgende kaartje beslist de telling weer.
+  featTabsToggle(open) { _featTabsOpen = !!open; },
 
   // Het tabje onthouden over een hertekening heen: het venster tekent zich
   // opnieuw bij elke wijziging, en zonder dit sprong je telkens terug.
@@ -5153,6 +5189,9 @@ window.vaardigheden = {
   featTab(id) {
     _editorLees();
     _featTab = (id === 'geeft' ? 'geeft' : 'eis');
+    // Je kunt een tabje alleen indrukken terwijl het paneel openstaat, dus na
+    // het hertekenen hoort het open te blijven.
+    _featTabsOpen = true;
     _editorHerteken();
   },
 
@@ -5197,6 +5236,13 @@ window.vaardigheden = {
     l[i] = { ...l[i], [sleutel]: w };
     if (w === '' || w === undefined) delete l[i][sleutel];
     _edit.geeft = l;
+    // **Wat je kiest bepaalt wat het zoeklijstje aanbiedt.** `wat` zet een
+    // Proficiency op skill, gereedschap, wapen of harnas, en daar hoort een
+    // andere lijst bij. Zonder hertekenen bleef de datalist van de vórige
+    // stand hangen: je koos *Wapen* en kreeg Medicine en Animal Handling
+    // aangeboden. Alleen bij `wat`, want dat is een keuzelijst — bij een
+    // tekstveld zou hertekenen je de focus kosten midden in het typen.
+    if (sleutel === 'wat') _editorHerteken();
   },
 
   // ── De prerequisite-regels ───────────────────────────────────────────────

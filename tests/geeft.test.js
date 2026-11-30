@@ -93,8 +93,19 @@ describe('Wat een feature geeft', () => {
     assert.equal(G.deelTekst({ soort: 'snelheid', bedrag: 10 }), '+10 ft Speed');
     assert.ok(!G.GEEFT_SOORTEN.some(s => /voet/i.test(`${s.label} ${s.hint || ''}`)),
       'er staat nog ergens "voet"');
-    // "Resource" zei niet wát je invult.
-    assert.equal(G.GEEFT_SOORTEN.find(s => s.v === 'bron').label, 'Uses per rust');
+    // "Resource" zei niet wát je invult, en "Uses per rust" zei het te stellig:
+    // van de 52 feats met een teller komen er vijf elke **turn** terug en één
+    // helemaal niet. Wannéér hij vol is staat nu in een eigen veld, dus de kop
+    // hoeft er geen aanname meer over te doen.
+    assert.equal(G.GEEFT_SOORTEN.find(s => s.v === 'bron').label, 'Uses');
+    assert.deepEqual(G.TERUG_OPTIES.map(o => o.v), ['', 'lang', 'kort', 'turn', 'dag'],
+      'de momenten waarop een teller terugkomt zijn veranderd');
+    // De tekst noemt het moment erbij, anders staat er "(PB)" zonder dat je
+    // weet wanneer je ze terugkrijgt.
+    assert.equal(G.deelTekst({ soort: 'bron', naam: 'Cunning Diversion', bedrag: 'PB', terug: 'lang' }),
+                 'Cunning Diversion (PB, terug bij een lange rust)');
+    assert.equal(G.deelTekst({ soort: 'bron', naam: 'Iets', bedrag: '2' }), 'Iets (2)',
+      'zonder moment hoort er niets bij verzonnen te worden');
     assert.equal(G.deelTekst({ soort: 'resistance', schade: 'Fire', mits: 'in zonlicht' }),
                  'resistance tegen Fire — in zonlicht');
   });

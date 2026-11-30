@@ -14040,6 +14040,9 @@ function _eisenUitBody(body) {
 const _GEEFT_SOORTEN = ['ability', 'proficiency', 'expertise', 'taal', 'snelheid',
   'beweging', 'zintuig', 'resistance', 'hp', 'spreuk', 'bron', 'tekst'];
 const _GEEFT_PROF = ['skill', 'tool', 'weapon', 'armor'];
+// Wanneer een teller weer vol is. Dezelfde vier als in geeft.js; leeg betekent
+// "niet genoemd", en dat komt echt voor (Boon of Combat Prowess).
+const _GEEFT_TERUG = ['lang', 'kort', 'turn', 'dag'];
 function _geeftDeelUitBody(d) {
   if (!d || typeof d !== 'object') return null;
   const soort = String(d.soort || '');
@@ -14076,6 +14079,18 @@ function _geeftDeelUitBody(d) {
     }
     case 'resistance': { const sch = tekst(d.schade, 40); if (!sch) return null; uit.schade = sch; return uit; }
     case 'tekst': { const t = tekst(d.tekst, 200); if (!t) return null; uit.tekst = t; return uit; }
+    // Een teller: hoeveel, en wanneer hij weer vol is. `bedrag` blijft bewust
+    // tekst — 21 feats zeggen "equal to your Proficiency Bonus", en dat is geen
+    // getal. `terug` is een whitelist, want een vrije waarde daar zou straks
+    // als onbekende sleutel in de weergave belanden.
+    case 'bron': {
+      const naam = tekst(d.naam); if (!naam) return null;
+      uit.naam = naam;
+      const b = tekst(d.bedrag, 40); if (b) uit.bedrag = b;
+      const terug = String(d.terug || '');
+      if (_GEEFT_TERUG.includes(terug) && terug) uit.terug = terug;
+      return uit;
+    }
     default: {
       const naam = tekst(d.naam); if (!naam) return null;
       uit.naam = naam;
@@ -14116,7 +14131,11 @@ const _FEAT_SOORTEN = ['Origin', 'General', 'Fighting Style', 'Epic Boon', 'Dark
 // Kobold Legacy tussen Craftiness (een skill), Defiance en Draconic Sorcery.
 // Zonder die laag zou de app die skills onvoorwaardelijk uitdelen — en dan
 // krijgt iedere Kobold er een die hij niet hoort te hebben.
-const _KEUZE_SOORTEN = ['skill', 'tool', 'language', 'ability', 'feat', 'spell', 'vrij', 'variant'];
+// `castability` is met welke ability je een gekregen spreuk cast — 24 feats
+// vragen dat, en het bepaalt je save DC. Bewust een eigen soort en niet
+// `ability`: die betekent "een score omhoog".
+const _KEUZE_SOORTEN = ['skill', 'tool', 'language', 'ability', 'castability',
+                        'feat', 'spell', 'vrij', 'variant'];
 // De achttien skills, voor een keuze die niet zelf zegt waaruit.
 const _ALLE_SKILLS = ['Acrobatics', 'Animal Handling', 'Arcana', 'Athletics', 'Deception',
   'History', 'Insight', 'Intimidation', 'Investigation', 'Medicine', 'Nature', 'Perception',

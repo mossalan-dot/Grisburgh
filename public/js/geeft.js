@@ -32,6 +32,22 @@
 // een teken ervoor zie je in één oogopslag wat een feat je geeft. Geen icoon
 // dat in deze app al iets anders betekent — `star` is favoriet, `award` is
 // Naslag, `book-open` het Logboek.
+// **Wanneer een teller weer vol is.** Geteld over de hele progressie: 200
+// regels houden iets bij, en ze doen dat in een handvol vormen — bij de feats
+// alleen al 21× "gelijk aan je Proficiency Bonus, terug bij een lange rust",
+// 15× één per lange rust, 8× één per korte of lange rust en 5× één per turn.
+// Vier waarden dekken dat, en "niet genoemd" blijft bestaan: sommige tellers
+// komen helemaal niet terug (Boon of Combat Prowess).
+export const TERUG_OPTIES = [
+  { v: '',      label: 'Niet genoemd' },
+  { v: 'lang',  label: 'Lange rust' },
+  { v: 'kort',  label: 'Korte of lange rust' },
+  { v: 'turn',  label: 'Elke turn' },
+  { v: 'dag',   label: 'Per dag' },
+];
+const TERUG_KORT = { lang: 'terug bij een lange rust', kort: 'terug bij een korte of lange rust',
+                     turn: 'elke turn weer', dag: 'per dag' };
+
 export const GEEFT_SOORTEN = [
   { v: 'ability',     label: 'Ability Score',      icon: 'hexagon',       hint: 'bv. Strength +1' },
   { v: 'proficiency', label: 'Proficiency',        icon: 'check-circle',  hint: 'een skill, tool, wapen of harnas' },
@@ -48,7 +64,7 @@ export const GEEFT_SOORTEN = [
   // per korte rust, Lay on Hands 5× je level. Het landt niet in een vakje
   // op het blad (daar is geen veld voor) maar komt bij je kenmerken, waar de
   // bolletjes staan.
-  { v: 'bron',        label: 'Uses per rust',      icon: 'hourglass',     hint: 'bv. 2 per lange rust' },
+  { v: 'bron',        label: 'Uses',               icon: 'hourglass',     hint: 'bv. 2, of PB' },
   { v: 'tekst',       label: 'Iets anders',        icon: 'scroll-text',   hint: 'wat niet op het blad past' },
 ];
 
@@ -122,7 +138,8 @@ export function deelTekst(d) {
     case 'resistance':  return `resistance tegen ${d.schade || '?'}${mits}`;
     case 'hp':          return `${plus(d.bedrag ?? 0)} HP${mits}`;
     case 'spreuk':      return `de spreuk ${d.naam || '?'}${mits}`;
-    case 'bron':        return `${d.naam || 'een bron'}${d.bedrag ? ` (${d.bedrag})` : ''}${mits}`;
+    case 'bron':        return `${d.naam || 'een bron'}${d.bedrag ? ` (${d.bedrag}${
+                              TERUG_KORT[d.terug] ? `, ${TERUG_KORT[d.terug]}` : ''})` : ''}${mits}`;
     default:            return `${String(d?.tekst || '')}${mits}`;
   }
 }
