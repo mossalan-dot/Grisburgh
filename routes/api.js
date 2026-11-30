@@ -14294,6 +14294,18 @@ router.post('/progression/feature', requireDM, (req, res) => {
     // soort die wij erbij verzinnen.
     if (_FEAT_SOORTEN.includes(b.categorie)) regel.categorie = b.categorie;
     else delete regel.categorie;
+    // **Twee afleidingen die de DM mag overrulen.** Of een feat herhaalbaar is
+    // leidt de app af uit de tekst ("Repeatable"), en tot hoever een ability
+    // score mag stijgen uit de soort feat (20, bij een Epic Boon 30). Allebei
+    // kloppen ze bijna altijd — en juist daarom hoort er een veld bij: een
+    // afleiding die je niet kunt bijstellen is onbruikbaar zodra hij ernaast
+    // zit. Niets meesturen betekent "volg de afleiding", dus dan gaat het veld
+    // eraf en komt een latere verbetering vanzelf mee.
+    if (typeof b.herhaalbaar === 'boolean') regel.herhaalbaar = b.herhaalbaar;
+    else delete regel.herhaalbaar;
+    const _abMax = parseInt(b.abMax, 10);
+    if (Number.isFinite(_abMax) && _abMax > 0) regel.abMax = Math.min(99, _abMax);
+    else delete regel.abMax;
     const geeft = (Array.isArray(b.geeftSpreuk) ? b.geeftSpreuk : [])
       .map(x => String(x).trim().slice(0, 60)).filter(Boolean).slice(0, 12);
     if (geeft.length) regel.geeftSpreuk = geeft; else delete regel.geeftSpreuk;

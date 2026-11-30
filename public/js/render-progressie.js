@@ -4,7 +4,7 @@
 
 import { api } from './api.js?v=331';
 import { groeiVan } from './feature-groei.js?v=1';
-import { eisenUit, eisenStand, groepTekst, kennisVan, stilAlsGehaald } from './eisen.js?v=5';
+import { eisenUit, eisenStand, groepTekst, kennisVan, stilAlsGehaald } from './eisen.js?v=6';
 import { geeftTekst, voorstelVoorBlad, deelTekst as geeftDeelTekst, landtOpBlad, isVoorwaardelijk } from './geeft.js?v=9';
 
 // ── Hulpfuncties ───────────────────────────────────────────────────
@@ -911,9 +911,13 @@ function _eisPreviewHtml(naam, isEpic) {
 // Een gave met een voorwaarde komt níét op het blad — dat is het meest
 // voorkomende geval (Rage geeft zijn resistance alleen terwijl je raast) en
 // zo'n gave hoort bij het kenmerk, niet in een vakje.
-function _featGeeft(naam, isEpic) {
-  const eigen = [_curFeats?.general, _curFeats?.epic]
+function _featRegel(naam) {
+  return [_curFeats?.general, _curFeats?.epic]
     .map(g => Array.isArray(g) && g.find(f => f.name === naam)).find(Boolean) || {};
+}
+
+function _featGeeft(naam, isEpic) {
+  const eigen = _featRegel(naam);
   return Array.isArray(eigen.geeft) ? eigen.geeft : [];
 }
 
@@ -921,14 +925,19 @@ function _featGeeft(naam, isEpic) {
 // het staat in de tekst van elke ASI ("can't increase an ability score above
 // 20") en van elke Epic Boon ("to a maximum of 30"). De app weet dus welk getal
 // geldt zodra hij weet wat voor feat het is.
-const _abMax = (isEpic) => (isEpic ? 30 : 20);
+// Wat het kaartje zelf zegt wint; anders volgt de grens uit de soort feat
+// (20, en 30 bij een Epic Boon — zo staat het in hun eigen tekst).
+const _abMax = (isEpic, feat) => {
+  const eigen = parseInt(feat?.abMax, 10);
+  return Number.isFinite(eigen) && eigen > 0 ? eigen : (isEpic ? 30 : 20);
+};
 
 function _geeftPreviewHtml(naam, isEpic) {
   const geeft = _featGeeft(naam, isEpic);
   if (!geeft.length) return '';
   const prof = window._lastPlayerProfile;
   const { voorstel, bijKenmerk } = prof
-    ? voorstelVoorBlad(geeft, prof, naam, { abMax: _abMax(isEpic) })
+    ? voorstelVoorBlad(geeft, prof, naam, { abMax: _abMax(isEpic, _featRegel(naam)) })
     : { voorstel: [], bijKenmerk: [] };
   // **Niet alles zonder voorwaarde landt in een vakje.** Een teller, een
   // spreuk en een eigen tekst hebben op het blad geen plek; die stonden als
@@ -1573,7 +1582,7 @@ window.progressie = {
       const prof = window._lastPlayerProfile;
       if (geeft.length && prof) {
         const { voorstel } = voorstelVoorBlad(geeft, prof, `${featName}, level ${lvl}`,
-                                              { abMax: _abMax(isEpicKey(key)) });
+                                              { abMax: _abMax(isEpicKey(key), _featRegel(featName)) });
         if (voorstel.length) _geeftVoorstelTonen(ctx.charId, voorstel);
       }
     } catch { /* het kiezen zelf is al gelukt */ }

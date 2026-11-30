@@ -145,16 +145,42 @@ describe('Een ability score gaat niet boven de 20', () => {
 
 // ── De bedrading ───────────────────────────────────────────────────────────
 describe('Waar de grens vandaan komt', () => {
-  it('leidt hem af uit de soort feat, zonder invulveld', () => {
+  // Eerst had dit géén veld: de grens staat in de tekst van elke ASI en elke
+  // Epic Boon, dus een vakje met bij 247 feats hetzelfde getal leek er een te
+  // veel. Omgekeerd op verzoek, en terecht — een afleiding die je niet kunt
+  // bijstellen is onbruikbaar zodra hij ernaast zit. Huisregel: voorrekenen
+  // met een voorgevuld veld dat je mag overtypen.
+  it('leidt hem af uit de soort feat, maar laat hem overtypen', () => {
     const rp = fs.readFileSync(path.join(W, 'public/js/render-progressie.js'), 'utf8');
-    assert.match(rp, /const _abMax = \(isEpic\) => \(isEpic \? 30 : 20\);/,
-      'de grens staat niet als afleiding in de progressie');
+    assert.match(rp, /const eigen = parseInt\(feat\?\.abMax, 10\);/,
+      'wat het kaartje zelf zegt telt niet mee');
+    assert.match(rp, /Number\.isFinite\(eigen\) && eigen > 0 \? eigen : \(isEpic \? 30 : 20\)/,
+      'de afleiding is weg, of het kaartje wint niet');
     assert.equal((rp.match(/abMax: _abMax\(/g) || []).length, 2,
       'niet elke plek die een voorstel maakt geeft de grens mee');
+    assert.match(rp, /_abMax\(isEpic, _featRegel\(naam\)\)/,
+      'het voorstel zoekt het kaartje niet op');
     assert.match(RV(), /abMax: it\.soort === 'boon' \? 30 : 20/,
       'het Heldenboek geeft de grens niet mee');
-    assert.ok(!/data-veld="abmax"|placeholder="Maximum/i.test(RV()),
-      'er is toch een invulveld voor de grens gekomen');
+    assert.match(RV(), /id="vd-abmax"/, 'er is geen veld om de grens bij te stellen');
+  });
+
+  it('bewaart de grens alleen als hij afwijkt', () => {
+    const api = fs.readFileSync(path.join(W, 'routes/api.js'), 'utf8');
+    assert.match(api, /const _abMax = parseInt\(b\.abMax, 10\);/);
+    assert.match(api, /else delete regel\.abMax;/,
+      'een leeg veld laat de oude grens staan — dan kun je nooit terug naar de afleiding');
+  });
+
+  // "Repeatable" werd al uit de tekst gelezen, maar stond nergens in beeld.
+  it('toont of een feat herhaalbaar is, en laat het overrulen', () => {
+    assert.match(RV(), /id="vd-herhaalbaar"/, 'er is geen veld voor herhaalbaar');
+    assert.match(RV(), /Volgt de tekst — \$\{\s*herhaalbaarUitTekst\(e\) \? 'wel' : 'niet'/,
+      'het veld laat niet zien wat de tekst er zelf over zegt');
+    const api = fs.readFileSync(path.join(W, 'routes/api.js'), 'utf8');
+    assert.match(api, /if \(typeof b\.herhaalbaar === 'boolean'\) regel\.herhaalbaar = b\.herhaalbaar;/);
+    assert.match(api, /else delete regel\.herhaalbaar;/,
+      'zonder keuze blijft de oude waarde staan — dan volgt hij de tekst niet meer');
   });
 
   it('toont het labelveld alleen waar er iets te onderscheiden valt', () => {
@@ -266,5 +292,28 @@ describe('Het formulier hertekent zonder iets kwijt te raken', () => {
     // En alléén daar: hertekenen bij elke toetsaanslag kost je de focus.
     assert.ok(!/_editorHerteken\(\);\s*\n\s*\},\s*$/m.test(m[0].replace(/if \(sleutel === 'wat'\)[^\n]*\n/, '')),
       'er wordt bij elk veld hertekend');
+  });
+});
+
+describe('Herhaalbaar: afgeleid, tenzij', () => {
+  let E;
+  before(async () => { E = await import('../public/js/eisen.js'); });
+
+  it('leest het uit de tekst', () => {
+    assert.equal(E.isHerhaalbaar({ desc: '_Repeatable._ You can take this feat more than once.' }), true);
+    assert.equal(E.isHerhaalbaar({ desc: 'Gewoon een feat.' }), false);
+  });
+
+  it('laat de keuze van de DM winnen, in beide richtingen', () => {
+    const tekst = '_Repeatable._ You can take this feat more than once.';
+    assert.equal(E.isHerhaalbaar({ desc: tekst, herhaalbaar: false }), false,
+      'de tekst zegt repeatable en de DM zei van niet — dan wint de DM');
+    assert.equal(E.isHerhaalbaar({ desc: 'Gewoon een feat.', herhaalbaar: true }), true);
+  });
+
+  it('houdt de tekst apart opvraagbaar, voor wat het formulier toont', () => {
+    const f = { desc: '_Repeatable._ You can take this feat more than once.', herhaalbaar: false };
+    assert.equal(E.herhaalbaarUitTekst(f), true, 'het formulier kan niet laten zien wat de tekst zegt');
+    assert.equal(E.isHerhaalbaar(f), false);
   });
 });

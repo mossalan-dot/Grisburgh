@@ -83,7 +83,17 @@ const MOMENT_BIJ_CATEGORIE = { 'Origin': 'origin', 'Epic Boon': 'epic' };
 // hakt de knoop door, en voor de 123 zonder tekst is dit het antwoord dat in
 // verreweg de meeste gevallen klopt.
 const HERHAALBAAR = /\brepeatable\b|\bherhaalbaar\b|take this feat (?:more than once|multiple times)/i;
-export const isHerhaalbaar = (feat) => HERHAALBAAR.test(String(feat?.desc || ''));
+// **Afgeleid, tenzij de DM het anders zegt.** De tekst is de bron (104 van de
+// feats met tekst zeggen het letterlijk), maar niet elke bron zegt het netjes
+// — en een afleiding die je niet kunt overrulen is een afleiding waar je niets
+// aan hebt als hij ernaast zit. `herhaalbaar` wint dus als hij gezet is.
+export const isHerhaalbaar = (feat) =>
+  (typeof feat?.herhaalbaar === 'boolean') ? feat.herhaalbaar
+    : HERHAALBAAR.test(String(feat?.desc || ''));
+
+// Wat de tekst er zelf over zegt, los van de keuze van de DM — zodat het
+// formulier kan laten zien waar de standaard vandaan komt.
+export const herhaalbaarUitTekst = (feat) => HERHAALBAAR.test(String(feat?.desc || ''));
 export const MOMENT_LABEL = {
   origin: 'bij het maken van je personage, via je background',
   epic:   'op het Epic Boon-moment',
