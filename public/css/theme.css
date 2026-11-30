@@ -36237,3 +36237,23 @@ body:has(#sb-overlay.sb-open) .spreuk-detail-overlay { z-index: 9200; }
 .sb-oproep-knop:hover { background: rgba(196,168,100,0.35); }
 .sb-oproep-knop:disabled { opacity: .5; cursor: default; }
 .sb-oproep-knop svg { width: 12px; height: 12px; }
+
+/* ── Wat verdwijnt er? ─────────────────────────────────────────────────────
+   Eén regel per ding, met de reden erachter. Wat de app zeker weet staat
+   voorgevinkt en krijgt een stevige reden; wat hij niet kan weten staat
+   cursief, want dat is een vraag. Onderaan de stylesheet, want `.dm-hint` en
+   de knoppen staan hoger en winnen anders op volgorde. */
+.dm-verval-lijst { display: flex; flex-direction: column; gap: 2px; margin: 10px 0; }
+.dm-verval-rij {
+  display: grid; grid-template-columns: auto 1fr auto; gap: 4px 10px;
+  align-items: baseline; padding: 6px 8px; border-radius: 3px;
+  background: rgba(196,168,100,0.07); cursor: pointer;
+}
+.dm-verval-rij:hover { background: rgba(196,168,100,0.16); }
+.dm-verval-naam { font-weight: 700; color: var(--color-ink, #2a1a08); }
+.dm-verval-speler { font-size: 0.8rem; color: #7a6040; text-align: right; }
+.dm-verval-reden {
+  grid-column: 2 / -1; font-family: 'IM Fell English', 'Crimson Text', serif;
+  font-style: italic; font-size: 0.84rem; color: #7a6040;
+}
+.dm-verval-reden.is-zeker { font-style: normal; color: #5a4010; }

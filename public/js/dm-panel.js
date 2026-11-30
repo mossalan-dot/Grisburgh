@@ -5713,10 +5713,13 @@ async function _combatCondAdd(id, input) {
 async function _combatEnd() {
   if (!confirm('Gevecht beëindigen? Het gevechtslog wordt bij de actieve akte opgeslagen.')) return;
   try {
-    await api.endCombat();
+    const r = await api.endCombat();
     _combat = { active: false, round: 1, currentTurn: 0, combatants: [] };
     _renderGevecht();
     _renderCombatOverlay(_combat);
+    // Na de afloop, niet ervoor: eerst mag het tafelscherm zijn aftiteling
+    // spelen, dan komt de administratie.
+    window._vervalVraag(r?.vervalt, 'gevecht');
   } catch (e) { alert('Fout: ' + e.message); }
 };
 
@@ -10552,6 +10555,61 @@ window._dmRustKiesLoc = function(l) {
   window._dmRustLocatie = l;
   document.querySelectorAll('.dm-rust-loc-btn').forEach(b => b.classList.toggle('is-actief', b.dataset.loc === l));
 };
+// ── Wat verdwijnt er? ──────────────────────────────────────────────────────
+// **De app rekent voor, jij tekent af.** Drie momenten leveren dezelfde lijst
+// (einde gevecht, korte rust, lange rust) en ze stellen allemaal dezelfde
+// vraag, dus is er één venster. Per regel staat de reden erbij, en wat de app
+// **zeker** weet staat voorgevinkt: de rondes zijn om, of de duur is korter dan
+// de rust. Wat hij niet kan weten staat uit — Goodberry houdt 24 uur en hoeveel
+// tijd er omging weet alleen de tafel.
+//
+// Eerder ruimde de app dit stil op. Dat is precies wat hier niet meer gebeurt:
+// er verdwijnt pas iets als je op de knop drukt.
+const _VERVAL_KOP = {
+  'gevecht':   'Het gevecht is uit',
+  'rust-kort': 'Na de korte rust',
+  'rust-lang': 'Na de lange rust',
+};
+
+window._vervalVraag = function(lijst, wanneer) {
+  const regels = (lijst || []).filter(r => r && r.id);
+  if (!regels.length) return;           // niets te vragen, dus geen venster
+  const rij = (r, i) => `
+    <label class="dm-verval-rij">
+      <input type="checkbox" data-verval="${i}"${r.zeker ? ' checked' : ''}>
+      <span class="dm-verval-naam">${esc(r.naam)}</span>
+      <span class="dm-verval-speler">${esc(r.speler || '')}</span>
+      <span class="dm-verval-reden${r.zeker ? ' is-zeker' : ''}">${esc(r.reden || '')}</span>
+    </label>`;
+  window.app.openModal(_VERVAL_KOP[wanneer] || 'Wat verdwijnt er?', '', `
+    <div class="dm-feature-section" style="margin:0">
+      <p class="dm-hint">Aangevinkt verdwijnt. Wat de app zeker weet staat voor;
+        de rest is een vraag — buiten een gevecht heeft hij geen klok.</p>
+      <div class="dm-verval-lijst">${regels.map(rij).join('')}</div>
+      <div class="dm-feature-row" style="justify-content:flex-end">
+        <button class="dm-btn dm-btn-ghost" onclick="window.app.closeModal()">Laat alles staan</button>
+        <button class="dm-btn dm-btn-primary" onclick="window._vervalDoorvoeren()">Doen</button>
+      </div>
+    </div>`);
+  window._vervalRegels = regels;
+};
+
+window._vervalDoorvoeren = async function() {
+  const regels = window._vervalRegels || [];
+  const gekozen = [...document.querySelectorAll('#m-body [data-verval]')]
+    .filter(el => el.checked)
+    .map(el => regels[Number(el.dataset.verval)])
+    .filter(Boolean);
+  window.app.closeModal();
+  window._vervalRegels = null;
+  if (!gekozen.length) return;
+  try {
+    const r = await api.post('/oproep/verval', { regels: gekozen });
+    const n = (r.weg || []).length;
+    if (n) window._showToast?.(`${window.icon('hourglass')} ${n} ${n === 1 ? 'ding' : 'dingen'} verdwenen`);
+  } catch (e) { alert('Fout: ' + (e.message || '?')); }
+};
+
 window._dmRust = async function(type, locatie) {
   const statusEl = document.getElementById('dm-rust-status');
   locatie = locatie || window._dmRustLocatie || 'veld';
@@ -10560,6 +10618,7 @@ window._dmRust = async function(type, locatie) {
     if (type === 'short') {
       const r = await api.partyShortRest({ locatie });
       if (statusEl) statusEl.textContent = `✓ Short Rest uitgevoerd voor ${r.spelers} speler(s)`;
+      window._vervalVraag(r.vervalt, 'rust-kort');
     } else {
       const r = await api.partyLongRest({ locatie });
       let msg = `✓ Long Rest (${r.resetCount} charges herladen`;
@@ -10567,6 +10626,7 @@ window._dmRust = async function(type, locatie) {
       if (r.roddelsOnthuld) msg += `, ${r.roddelsOnthuld} roddels onthuld`;
       msg += ')';
       if (statusEl) statusEl.textContent = msg;
+      window._vervalVraag(r.vervalt, 'rust-lang');
     }
     if (statusEl) setTimeout(() => { if (statusEl) statusEl.textContent = ''; }, 8000);
   } catch(err) {

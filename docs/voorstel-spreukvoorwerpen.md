@@ -402,9 +402,22 @@ wil lezen.
      (`scripts/spreukschool-rechttrekken.js`).
    Bewaakt door `tests/oproepen.test.js` (13) en `tests/spreukschool.test.js`
    (9), in totaal drieëntwintig kanaries.
-5. **`itemVervalt` en de rondeteller**, met `_oproepOpruimen` voor beide soorten
-   en de drie opruimplekken bijgewerkt.
-6. **De vraag op de drie momenten**, en de korte rust die er nu geen heeft.
+5. ~~**De rondeteller**~~ en 6. ~~**de vraag op de drie momenten**~~ —
+   **gebouwd, 30 nov**, en samen, want een vervaldatum zonder vraag is precies
+   de stille opruiming die we niet wilden.
+   De teller hangt aan `PUT /combat` naast `_aftellenTik`: bij een nieuwe ronde
+   één omlaag, nooit onder nul, en buiten een gevecht niet — daar is geen klok.
+   `_oproepVervallen(dmState, wanneer)` is **één lijst voor beide soorten** en
+   **wist niets**: hij zegt wat er aan toe is, met de reden, en of de app het
+   **zeker** weet. `_oproepWeghalen` voert door wat is aangetikt, inclusief het
+   bezit, de charges en bij een stapel de hele stapel.
+   Het venster (`window._vervalVraag`) is één venster voor de drie momenten,
+   met voorgevinkt wat zeker is. De **korte rust** had eerder helemaal geen
+   opruimmoment; nu wel.
+   `_summonsOpruimen` is daarmee weg: hij ruimde stil op, had geen aanroepers
+   meer, en een duplicaat van deze lijst zou uiteen gaan lopen.
+   Bewaakt door `tests/oproep-verval.test.js` (16, met echte verzoeken) en
+   `tests/verval-vraag.test.js` (8), samen vijfentwintig kanaries.
 
 Stap 1 en 2 zijn klein, raken niets en leveren meteen iets op. Stap 5 en 6 zijn
 het echte werk en horen bij elkaar: een vervaldatum zonder vraag is de stille

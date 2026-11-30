@@ -4424,3 +4424,14 @@ benefits, waaronder een voorwaardelijke en een zonder vakje op het blad.
 - [ ] **Een boek met zo'n spreuk tekent** (SP) — de bibliotheek levert de school als object (`{name: 'Illusion'}`) en zo kwam hij in het boek. `_sbSchoolLabel` deed daar `charAt(0)` op, gooide, en dan tekent het **hele** spreukenboek niet meer: je ziet een leeg boek zonder foutmelding. Gemeten op productie: negen regels, waarvan **zeven van Rafaël** — zijn complete boek.
 - [ ] **Er komen geen nieuwe bij** (SP) — vraag een spreuk aan uit de bibliotheek; in `dm-state.json` hoort `school` een string te zijn.
 - [ ] **Wat er al lag is recht** (DM) — `node scripts/spreukschool-rechttrekken.js <campagne>` laat zien van wie de regels zijn, `--schrijf` doet het met een kopie ernaast.
+
+### Wat verdwijnt er? De vraag op drie momenten (30 nov 2026)
+
+- [ ] **De rondes tellen mee in een gevecht** (DM) — zet een ronde omhoog met een opgeroepen voorwerp in de boedel; de teller gaat één omlaag. Eén ronde is **zes seconden**, dus een Shadow Blade van "1 minuut" krijgt tien tikken. Hij gaat **nooit onder nul**, tikt niet bij dezelfde ronde, en buiten een gevecht tikt hij niet — daar is geen klok.
+- [ ] **Einde gevecht vraagt het** (DM) — beëindig een gevecht: er komt een venster *Het gevecht is uit* met één regel per ding, de speler erbij en de reden erachter. **Er verdwijnt niets voordat je op Doen drukt.** Dit ruimde eerder stil op.
+- [ ] **Voorgevinkt is wat de app zeker weet** (DM) — "de rondes zijn om" staat voor; "hield je je Concentration?" en "nog 4 rondes" staan uit. Bij een rust: alles korter dan de rust staat voor, 24 uur niet ("hoeveel tijd er omging weet ik niet").
+- [ ] **Alleen het aangevinkte verdwijnt** (DM) — vink er één van twee aan; de ander staat er daarna nog. Het bezit, de charges en de einddatum gaan samen weg, en bij een stapel de **hele** stapel.
+- [ ] **De korte rust vraagt het nu ook** (DM) — die had eerder geen opruimmoment. Een uur is lang genoeg om een Flame Blade van tien minuten te laten verdwijnen.
+- [ ] **De speler leest het in het rustoverzicht** (SP) — bij een lange rust staat er een regel per ding, zodat hij het niet ontdekt doordat zijn boedel leeg is.
+- [ ] **Geen venster als er niets te vragen is** (DM) — een gevecht waarin niemand iets opriep geeft geen venster. Een lijst waarin alles voor de hand ligt is erger dan geen lijst.
+- [ ] **De summons gaan door dezelfde vraag** (DM) — een opgeroepen wezen en een opgeroepen voorwerp stellen dezelfde vraag, dus staan ze in één lijst. Een summon zonder ingevulde duur op zijn naslagkaart komt bij een rust als **vraag** langs, niet als zekerheid.

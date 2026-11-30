@@ -2039,6 +2039,35 @@ dm-panel.js : akte-schrijven.js?v=48  api.js?v=328  combat-canvas.js?v=45
 > Bewaakt door `tests/spreukduur.test.js` (11) en
 > `tests/spreukvoorwerpen.test.js` (18).
 
+> **Wat verdwijnt er? De app rekent voor, de DM tekent af** (30 nov 2026).
+> Een opgeroepen voorwerp en een summon stellen dezelfde vraag — *hoe lang
+> blijf je?* — dus lopen ze door **één** functie: `_oproepVervallen(dmState,
+> wanneer)` met `wanneer` uit `_OPROEP_MOMENT` (`gevecht`, `rust-kort`,
+> `rust-lang`). Die **wist niets**: hij geeft per regel de reden en of de app
+> het **zeker** weet. `_oproepWeghalen` voert door wat is aangetikt — met het
+> bezit, de charges, en bij een stapel de hele stapel.
+> **Dit verving `_summonsOpruimen`, dat stil opruimde.** Dat veld (`verdwijnt`
+> op een naslagkaart) is in Grisburgh nul keer van de 25 ingevuld, dus er
+> gebeurde niets; zodra het wél ingevuld was verdween er iets zonder dat iemand
+> het zag. De oude functie is eraf: een duplicaat van deze lijst gaat uiteen
+> lopen.
+> **De teller.** `_oproepTik` hangt aan `PUT /combat` naast `_aftellenTik`: bij
+> een **nieuwe ronde** één omlaag (een ronde is zes seconden, dus "1 minuut" =
+> tien tikken), nooit onder nul, en buiten een gevecht niet — daar heeft de app
+> geen klok, alleen de wetenschap dat een korte rust een uur is en een lange
+> acht. Daarom is "zeker" buiten een gevecht alleen *zeker weg*: Goodberry houdt
+> 24 uur, en hoeveel tijd er omging weet de tafel.
+> **De vraag** staat in `window._vervalVraag` (dm-panel.js): één venster voor de
+> drie momenten, voorgevinkt wat zeker is, en geen venster als er niets op de
+> lijst staat. Elk van de drie momenten geeft zijn lijst mee in zijn eigen
+> antwoord (`DELETE /combat`, `/party/long-rest`, `/party/short-rest` — die
+> laatste had eerder helemaal geen opruimmoment); erna nog eens opvragen gaat
+> met `GET /oproep/verval?wanneer=…` en doorvoeren met `POST /oproep/verval`.
+> De stand per voorwerp staat in `groups[gid].itemVervalt[charId][itemId]`,
+> zusje van `itemCharges` — en hij gaat dus mee in de prullenbak, de undo, de
+> verwijderroute en `scripts/wezen-opruimen.js`.
+> Bewaakt door `tests/oproep-verval.test.js` en `tests/verval-vraag.test.js`.
+
 > **Een titel krijgt geen lexicon-uitleg** — nu drie keer dezelfde fout op een
 > andere plek: *Fire Bolt* kreeg een stippellijn onder "Fire" (ook een
 > schadesoort), "SAVE DC" onder "SAVE", en de feat *Ember of the Fire Giant*

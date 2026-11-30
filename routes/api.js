@@ -19,6 +19,7 @@ const crypto = require('crypto');
 const { DISPLAY_FX, fxVoor, fxBericht } = require('../lib/display-fx');
 const OMG = require('../lib/omgeving');
 const MAT = require('../lib/materiaal');
+const SPREUKDUUR = require('../lib/spreukduur');
 const spotify = require('../lib/spotify');
 const config  = require('../config');
 
@@ -5899,21 +5900,137 @@ function _summonVerdwijnt(meta, s) {
   return _VERDWIJNT.includes(rij?.verdwijnt) ? (rij.verdwijnt || '') : '';
 }
 
-// Wie er bij dit moment weg moet. Eén plek, twee aanroepers: de lange rust en
-// het einde van een gevecht.
-function _summonsOpruimen(dmState, wanneer, { alleen = null } = {}) {
+// ── Wat er aan het eind van iets verdwijnt ─────────────────────────────────
+// **Eén lijst, twee soorten.** Een opgeroepen voorwerp en een summon stellen
+// dezelfde vraag — *hoe lang blijf je?* — dus horen ze door één functie
+// langsgelopen te worden. De summons hangen aan het handmatige veld `verdwijnt`
+// op hun naslagkaart; de voorwerpen aan `itemVervalt`, dat bij het casten
+// geschreven is met de duur uit de spreuktekst.
+//
+// **Deze functie wist niets.** Hij zegt alleen wat er volgens de app aan toe
+// is, met de reden erbij, en of hij het **zeker** weet. Dat laatste is het
+// verschil tussen "de tien rondes zijn om" en "Goodberry houdt 24 uur, en
+// hoeveel tijd er omging weet ik niet". Wissen gebeurt pas als iemand aan tafel
+// het aftikt — stil opruimen is precies wat hier eerder gebeurde en wat we niet
+// willen.
+const _OPROEP_MOMENT = ['gevecht', 'rust-kort', 'rust-lang'];
+
+function _oproepVervallen(dmState, wanneer, { alleen = null } = {}) {
   const meta = storage.readJSON('meta.json');
-  const weg = [];
+  const entities = storage.readJSON('entities.json');
+  const naamVan = (id) => (entities.personages || []).find(e => e.id === id)?.name || '';
+  const uit = [];
+
+  // ── De summons ──
   for (const [charId, lijst] of Object.entries(dmState.playerSummons || {})) {
     if (alleen && !alleen.includes(charId)) continue;
-    const blijft = (lijst || []).filter(s => {
-      if (_summonVerdwijnt(meta, s) !== wanneer) return true;
-      weg.push({ charId, naam: s.naam, id: s.id });
-      return false;
-    });
-    if (blijft.length !== (lijst || []).length) dmState.playerSummons[charId] = blijft;
+    for (const s of (lijst || [])) {
+      const v = _summonVerdwijnt(meta, s);
+      const past = (wanneer === 'gevecht' && v === 'gevecht')
+        || (wanneer === 'rust-lang' && v === 'rust');
+      if (past) {
+        uit.push({ soort: 'summon', charId, speler: naamVan(charId), id: s.id, naam: s.naam,
+                   zeker: true, reden: v === 'gevecht' ? 'blijft tot het gevecht uit is' : 'blijft tot je lange rust' });
+      } else if (!v) {
+        // Geen duur ingevuld op zijn naslagkaart: dan weet de app het niet, en
+        // bij een rust is dat juist de vraag die de DM moet beantwoorden.
+        if (wanneer !== 'gevecht') {
+          uit.push({ soort: 'summon', charId, speler: naamVan(charId), id: s.id, naam: s.naam,
+                     zeker: false, reden: 'geen duur ingevuld op zijn kaartje' });
+        }
+      }
+    }
   }
-  return weg;
+
+  // ── De opgeroepen voorwerpen ──
+  for (const g of Object.values(dmState.groups || {})) {
+    for (const [charId, perItem] of Object.entries(g.itemVervalt || {})) {
+      if (alleen && !alleen.includes(charId)) continue;
+      for (const [itemId, v] of Object.entries(perItem || {})) {
+        const kaart = (entities.voorwerpen || []).find(x => x.id === itemId);
+        const regel = { soort: 'voorwerp', charId, speler: naamVan(charId), id: itemId,
+                        naam: kaart?.name || itemId, zeker: false, reden: '' };
+        if (wanneer === 'gevecht') {
+          // De rondeteller heeft meegelopen; staat hij op nul of lager, dan is
+          // het zeker. Concentration is in een gevecht de échte klok, maar of
+          // die eraf ging weet alleen de tafel.
+          if (v.rondes !== null && v.rondes !== undefined && v.rondes <= 0) {
+            uit.push({ ...regel, zeker: true, reden: 'de rondes zijn om' });
+          } else if (v.concentratie) {
+            uit.push({ ...regel, reden: 'hield je je Concentration?' });
+          } else if (v.rondes !== null && v.rondes !== undefined) {
+            uit.push({ ...regel, reden: `nog ${v.rondes} ronde${v.rondes === 1 ? '' : 's'}` });
+          }
+          continue;
+        }
+        // Buiten een gevecht heeft de app geen klok, alleen de wetenschap dat
+        // een korte rust een uur is en een lange acht.
+        const grens = wanneer === 'rust-kort' ? SPREUKDUUR.KORTE_RUST : SPREUKDUUR.LANGE_RUST;
+        // Bij een rust doet de Concentration-bijzin niet mee — een rust
+        // eindigt je Concentration toch — en "1 min (10 rondes), en zolang je
+        // Concentration houdt is korter dan de rust" is geen zin. Alleen de maat.
+        const maat = String(v.maat || '').split(', en zolang')[0] || 'de duur';
+        if (v.rondes !== null && v.rondes !== undefined && v.rondes <= grens) {
+          uit.push({ ...regel, zeker: true, reden: `${maat} is korter dan de rust` });
+        } else if (v.tot === 'altijd' || v.tot === 'opheffing') {
+          continue;   // blijvend, of tot iemand hem opheft: geen rustvraag
+        } else {
+          uit.push({ ...regel, reden: v.maat ? `${maat} — hoeveel tijd er omging weet ik niet` : 'geen duur bekend' });
+        }
+      }
+    }
+  }
+  return uit;
+}
+
+// Wat er is aangetikt, echt weghalen. Eén plek, zodat de drie momenten niet
+// elk hun eigen versie van deze vijf regels houden.
+function _oproepWeghalen(dmState, regels) {
+  const gedaan = [];
+  for (const r of (regels || [])) {
+    if (r.soort === 'summon') {
+      const lijst = (dmState.playerSummons || {})[r.charId] || [];
+      const over = lijst.filter(s => s.id !== r.id);
+      if (over.length !== lijst.length) { dmState.playerSummons[r.charId] = over; gedaan.push(r); }
+      continue;
+    }
+    for (const g of Object.values(dmState.groups || {})) {
+      const perItem = g.itemVervalt?.[r.charId];
+      if (!perItem || !(r.id in perItem)) continue;
+      delete perItem[r.id];
+      // Het bezit gaat mee: het ding is er niet meer. Bij een stapel verdwijnt
+      // de hele stapel — wat je opriep verdwijnt in één keer, niet per stuk.
+      if (g.itemOwners) {
+        const o = g.itemOwners[r.id];
+        if (Array.isArray(o)) {
+          g.itemOwners[r.id] = o.filter(x => x.characterId !== r.charId);
+          if (!g.itemOwners[r.id].length) delete g.itemOwners[r.id];
+        } else if (o && o.characterId === r.charId) {
+          delete g.itemOwners[r.id];
+        }
+      }
+      if (g.itemCharges?.[r.charId]) delete g.itemCharges[r.charId][r.id];
+      gedaan.push(r);
+    }
+  }
+  return gedaan;
+}
+
+// **De rondeteller.** Zelfde vorm als `_aftellenTik` voor een omgevingseffect:
+// hij gaat af bij een nieuwe ronde en telt één omlaag. Een ronde is zes
+// seconden, dus een Shadow Blade van "1 minuut" krijgt tien tikken.
+function _oproepTik(dmState, combat, vorige) {
+  if (!combat?.active) return 0;
+  if (!((combat.round || 1) > (vorige?.round || 1))) return 0;
+  let geraakt = 0;
+  for (const g of Object.values(dmState.groups || {})) {
+    for (const perItem of Object.values(g.itemVervalt || {})) {
+      for (const v of Object.values(perItem || {})) {
+        if (v && typeof v.rondes === 'number' && v.rondes > 0) { v.rondes -= 1; geraakt++; }
+      }
+    }
+  }
+  return geraakt;
 }
 
 function _summonLijst(dmState, charId) {
@@ -6934,7 +7051,11 @@ router.post('/party/long-rest', requireDM, (req, res) => {
   // Wat het kaartje zegt: een summon die een nacht niet overleeft gaat hier
   // weg. Staat er niets op het kaartje, dan blijft hij staan — zo verandert
   // er niets aan wat er al rondliep.
-  const _summonsWeg = _summonsOpruimen(dmState, 'rust', { alleen: spelers.map(e => e.id) });
+  // **Niet meer stil wissen.** Dit haalde de summons weg die "tot je lange rust"
+  // blijven. Nu komt dezelfde lijst — plus de opgeroepen voorwerpen — als vraag
+  // terug in het antwoord, met per regel de reden en of de app het zeker weet.
+  // De DM tikt af; dán verdwijnt het. Zie `_oproepVervallen`.
+  const _oproepLijst = _oproepVervallen(dmState, 'rust-lang', { alleen: spelers.map(e => e.id) });
   // Staat er een afspraak, dan schuift de beginstand van elke lopende schuld
   // mee met de nacht: er komt dus geen rente bij. Dit gebeurt híér en niet bij
   // het uitrekenen, want dan zou de rente met terugwerkende kracht alsnog
@@ -6968,17 +7089,14 @@ router.post('/party/long-rest', requireDM, (req, res) => {
   // Huurlingen krijgen hun dagloon — of niet, en dan telt het.
   const _loon = _huurlingenLoon(dmState, activeGroepId, entities.personages);
   for (const r of _loon.regels) gebeurtenissen.push({ naam: r.naam, tekst: r.tekst });
-  // Wie zijn opgeroepen wezen kwijtraakt hoort dat te lezen in het
-  // rustoverzicht, niet te ontdekken doordat zijn blok leeg is.
-  for (const w of _summonsWeg) {
-    const naam = (entities.personages || []).find(e => e.id === w.charId)?.name || '';
-    gebeurtenissen.push({ naam, tekst: `${w.naam} is verdwenen.` });
+  // Wie iets kwijt dreigt te raken leest dat in het rustoverzicht. Het staat
+  // er als vráág: wat de app zeker weet staat voorgevinkt, de rest niet.
+  for (const r of _oproepLijst) {
+    gebeurtenissen.push({ naam: r.speler,
+      tekst: r.zeker ? `${r.naam} is verdwenen — ${r.reden}.` : `${r.naam}: ${r.reden}` });
   }
 
   storage.writeJSON('dm-state.json', dmState);
-  for (const cid of new Set(_summonsWeg.map(x => x.charId))) {
-    io?.to(campaignId).emit('summons:updated', { characterId: cid });
-  }
 
   // Cinematic naar alle spelers in de campagne
   if (io) io.to(campaignId).emit('party:rest', {
@@ -7001,7 +7119,7 @@ router.post('/party/long-rest', requireDM, (req, res) => {
   if (_bt) _naarDM(req, 'bastion:turn', _bt);
   for (const cid of _loon.betalers) io?.to(_campagneRoom(req)).emit('player:currency-updated', { characterId: cid, currency: _effectiveCurrency(dmState, cid) });
   if (_loon.regels.length) _naarParty(req, (entities.personages || []).filter(e => e.subtype === 'speler' && e.data?.groep === activeGroepId).map(e => e.id), 'huurlingen:loon', { groep: activeGroepId, regels: _loon.regels });
-  res.json({ ok: true, spelers: spelers.length, resetCount, rollLog, kosten, roddelsOnthuld: roddels.length, gebeurtenissen, huurlingen: _loon.regels });
+  res.json({ ok: true, spelers: spelers.length, resetCount, rollLog, kosten, roddelsOnthuld: roddels.length, gebeurtenissen, huurlingen: _loon.regels, vervalt: _oproepLijst });
 });
 
 // ── Party korte rust (DM-only) ──
@@ -7080,7 +7198,12 @@ router.post('/party/short-rest', requireDM, (req, res) => {
     perPlayer,
   });
 
-  res.json({ ok: true, spelers: spelers.length });
+  // De korte rust had hier nog geen moment: `_summonsOpruimen` werd alleen bij
+  // de lange rust en het einde van een gevecht aangeroepen. Een uur is lang
+  // genoeg om een Flame Blade van tien minuten te laten verdwijnen, dus hoort
+  // de vraag ook hier gesteld te worden.
+  res.json({ ok: true, spelers: spelers.length,
+             vervalt: _oproepVervallen(dmState, 'rust-kort', { alleen: spelers.map(e => e.id) }) });
 });
 
 // ── Hit Die besteden (speler of DM) ──
@@ -10940,6 +11063,46 @@ router.get('/player-spells/:characterId', attachRole, (req, res) => {
     if (vw) uit._voorwerp   = vw;
     return uit;
   }));
+});
+
+// ── Wat verdwijnt er? De vraag, en het antwoord ────────────────────────────
+// De drie momenten (einde gevecht, korte rust, lange rust) geven hun lijst mee
+// in hun eigen antwoord. Deze twee routes zijn voor erna: nog eens opvragen, en
+// doorvoeren wat er aangetikt is.
+//
+// **De app rekent voor, de DM tekent af.** Elke regel draagt `zeker`: staat die
+// aan, dan weet de app het (de rondes zijn om, de duur is korter dan de rust)
+// en staat het vinkje voor. Staat hij uit, dan is het een vraag — Goodberry
+// houdt 24 uur, en hoeveel tijd er omging weet alleen de tafel.
+router.get('/oproep/verval', requireDM, (req, res) => {
+  const wanneer = String(req.query.wanneer || 'gevecht');
+  if (!_OPROEP_MOMENT.includes(wanneer)) return res.status(400).json({ error: 'Onbekend moment' });
+  res.json({ wanneer, vervalt: _oproepVervallen(readDmState(), wanneer) });
+});
+
+router.post('/oproep/verval', requireDM, (req, res) => {
+  const regels = Array.isArray(req.body?.regels) ? req.body.regels : null;
+  if (!regels) return res.status(400).json({ error: 'regels vereist' });
+  const dmState = readDmState();
+  const gedaan = _oproepWeghalen(dmState, regels);
+  if (!gedaan.length) return res.json({ ok: true, weg: [] });
+  storage.writeJSON('dm-state.json', dmState);
+
+  const io = req.app.get('io');
+  const kamer = _campagneRoom(req);
+  for (const cid of new Set(gedaan.filter(r => r.soort === 'summon').map(r => r.charId))) {
+    io?.to(kamer).emit('summons:updated', { characterId: cid });
+  }
+  if (gedaan.some(r => r.soort === 'voorwerp')) {
+    const g = getGroup(dmState);
+    io?.to(kamer).emit('items:ownership-updated', {
+      owners: g.itemOwners || {}, requests: g.itemRequests || [], tradeAllowed: g.tradeAllowed !== false,
+    });
+    for (const cid of new Set(gedaan.filter(r => r.soort === 'voorwerp').map(r => r.charId))) {
+      io?.to(kamer).emit('player:items-updated', { characterId: cid });
+    }
+  }
+  res.json({ ok: true, weg: gedaan.map(r => ({ soort: r.soort, naam: r.naam, charId: r.charId })) });
 });
 
 // ── Een spreuk die je een voorwerp geeft ───────────────────────────────────
@@ -16636,12 +16799,13 @@ router.delete('/combat', requireDM, (req, res) => {
   // En wat het kaartje zegt: een summon die bij het einde van het gevecht
   // verdwijnt, verdwijnt hier. De rest loopt gewoon door — dat is nou juist
   // waarom een summon niet in `combat.json` staat.
-  const _summonsWeg = _summonsOpruimen(_rageDm, 'gevecht');
-  if (_rageWeg.length || _krachtWeg.length || _summonsWeg.length) {
+  // **Niet meer stil opruimen.** Dit haalde de summons weg die "tot het gevecht
+  // uit is" blijven, zonder dat iemand het zag. Nu gaat dezelfde lijst — plus
+  // de opgeroepen voorwerpen — als vraag naar de DM, met per regel de reden en
+  // of de app het zeker weet. Hij tikt af; dán verdwijnt het.
+  const _oproepLijst = _oproepVervallen(_rageDm, 'gevecht');
+  if (_rageWeg.length || _krachtWeg.length) {
     storage.writeJSON('dm-state.json', _rageDm);
-    for (const cid of new Set(_summonsWeg.map(x => x.charId))) {
-      req.app.get('io')?.to(_campagneRoom(req)).emit('summons:updated', { characterId: cid });
-    }
     for (const cid of _rageWeg) _rageMeld(req, _rageDm, cid, false, { stil: true });
     if (_krachtWeg.length) req.app.get('io')?.to(_displayRoom(req)).emit('klasse:display', { opruimen: _krachtWeg });
     for (const cid of _krachtWeg) req.app.get('io')?.to(_campagneRoom(req)).emit('klasse:updated', { characterId: cid, stil: true });
@@ -16649,7 +16813,7 @@ router.delete('/combat', requireDM, (req, res) => {
   const combat = { active: false, round: 1, currentTurn: 0, combatants: [] };
   storage.writeJSON('combat.json', combat);
   _zendCombat(req, combat);
-  res.json({ ok: true });
+  res.json({ ok: true, vervalt: _oproepLijst });
 });
 
 router.put('/combat', requireDM, (req, res) => {
@@ -16669,6 +16833,12 @@ router.put('/combat', requireDM, (req, res) => {
   }
   _lairCheck(updated, combat);
   const _tik = _aftellenTik(updated, combat);
+  // En de duur van wat er opgeroepen is telt mee omlaag. Eén ronde is zes
+  // seconden, dus een Shadow Blade van "1 minuut" krijgt tien tikken. Er wordt
+  // hier **niets** weggehaald: op nul staat hij in de lijst die bij het einde
+  // van het gevecht gevraagd wordt.
+  const _oproepDm = readDmState();
+  if (_oproepTik(_oproepDm, updated, combat)) storage.writeJSON('dm-state.json', _oproepDm);
   storage.writeJSON('combat.json', updated);
   if (_tik) _aftellenMeld(req, updated, _tik);
   _zendCombat(req, updated);

@@ -13,7 +13,7 @@ import './render-melding.js?v=4';
 import { renderVaardigheden, zoekVaardigheden, heldenboekTekst } from './render-vaardigheden.js?v=267';
 import { renderStatblock } from './render-statblock.js?v=10';
 import { initSocket } from "./socket-client.js?v=118";
-import { initDmPanel } from "./dm-panel.js?v=451";
+import { initDmPanel } from "./dm-panel.js?v=452";
 import { COND_INFO, COND_LABEL, COND_MET_PLAATJE, COND_ICON } from './conditions.js?v=8';
 import './media-picker.js?v=26';
 // Sfeer bij het vergroten van een kaart; hangt zichzelf op aan window.
