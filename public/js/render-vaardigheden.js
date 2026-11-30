@@ -15,13 +15,13 @@
  */
 
 import { api } from './api.js?v=331';
-import { naslagBron } from './render-progressie.js?v=97';
+import { naslagBron } from './render-progressie.js?v=100';
 // De condities staan op één plek, en dat is dit bestand — zie de kop daar.
 import { CONDITIONS, COND_ICON, condGroep, isEigenConditie, isAangepasteConditie } from './conditions.js?v=8';
 // Eén renderer voor elk statblok in de app — zie render-statblock.js.
 import { renderStatblock } from './render-statblock.js?v=10';
 import { GEEFT_SOORTEN, deelTekst as geeftDeelTekst, geeftTekst, voorstelVoorBlad,
-         SKILLS, SCHADESOORTEN, ZINTUIGEN, BEWEGING, HARNASSEN } from './geeft.js?v=6';
+         SKILLS, SCHADESOORTEN, ZINTUIGEN, BEWEGING, HARNASSEN, landtOpBlad, isVoorwaardelijk } from './geeft.js?v=7';
 import { eisenUit, eisenStand, groepStand, groepTekst, eisenTekst, kennisVan,
          EIS_SOORTEN, AB_NAAM, stilAlsGehaald } from './eisen.js?v=5';
 
@@ -3297,7 +3297,7 @@ function _geeftEditorHtml(e) {
   const telling = [
     gaven.length && `${gaven.length} benefit${gaven.length === 1 ? '' : 's'}`,
     (e.geeftSpreuk || []).length && `${(e.geeftSpreuk || []).length} spreuk${(e.geeftSpreuk || []).length === 1 ? '' : 'en'}`,
-    keuzes.length && `${keuzes.length} keuze${keuzes.length === 1 ? '' : 's'}`,
+    keuzes.length && `${keuzes.length} option${keuzes.length === 1 ? '' : 's'}`,
   ].filter(Boolean).join(' · ');
   return `
       <div class="dm-form-row vd-eis-blok">
@@ -3319,7 +3319,7 @@ function _geeftEditorHtml(e) {
         <button type="button" class="dm-btn dm-btn-ghost dm-btn-sm"
           onclick="window.vaardigheden.geeftErbij()">${icon('plus')} Benefit</button>
         <button type="button" class="dm-btn dm-btn-ghost dm-btn-sm"
-          onclick="window.vaardigheden.keuzeErbij()">${icon('plus')} Keuze</button>
+          onclick="window.vaardigheden.keuzeErbij()">${icon('plus')} Option</button>
         <button type="button" class="dm-btn dm-btn-ghost dm-btn-sm"
           onclick="window.vaardigheden.spreukRijErbij()">${icon('plus')} Spell</button>
         ${_spreukenInTekst(e.desc).length ? `<button type="button" class="dm-btn dm-btn-ghost dm-btn-sm"
@@ -3359,6 +3359,34 @@ function _featTabsHtml(e) {
     </details>`;
 }
 
+// **Wat hij oplevert, op het kaartje zelf.** Dat stond alleen in het
+// voorbeeld bij het kiezen op de tijdlijn — terwijl het Heldenboek juist de
+// plek is waar je feats naast elkaar legt vóór je kiest. De eis stond er wel,
+// de opbrengst niet.
+//
+// Benefits die in een vakje op het blad landen staan voorop; wat daar geen
+// plek voor heeft (een teller, een spreuk, een eigen tekst) en alles met een
+// voorwaarde staat eronder — het verschil is of het ergens in je blad komt te
+// staan of alleen bij je kenmerken.
+function _geeftBlokHtml(it) {
+  const geeft = Array.isArray(it?.geeft) ? it.geeft : [];
+  if (!geeft.length) return '';
+  const prof = isDM() ? null : window._lastPlayerProfile;
+  const { voorstel, bijKenmerk } = prof
+    ? voorstelVoorBlad(geeft, prof, it.naam)
+    : { voorstel: [], bijKenmerk: [] };
+  const regel = (d) => {
+    const cls = isVoorwaardelijk(d) ? 'mits' : landtOpBlad(d) ? 'blad' : 'kenmerk';
+    return `<li class="vk-geeftregel vk-geeftregel--${cls}">${esc(geeftDeelTekst(d))}</li>`;
+  };
+  return `<div class="vk-eis vk-geeft">
+    <div class="vk-eis-kop">Dit levert hij op</div>
+    <ul class="vk-eislijst">${geeft.map(regel).join('')}</ul>
+    ${voorstel.length ? `<p class="vk-eis-noot">${icon('user')} Op je blad: ${
+      esc(voorstel.map(v => `${v.label} ${v.van} → ${v.naar}`).join(' · '))}</p>` : ''}
+  </div>`;
+}
+
 function _featKoppelingHtml(it) {
   const k = _klassenVoorFeat(it);
   if (!k) return '';
@@ -3386,6 +3414,7 @@ function _featKoppelingHtml(it) {
   return `
     <div class="vk-feats vk-feats--omgekeerd">
       ${_eisBlokHtml(it)}
+      ${_geeftBlokHtml(it)}
       ${rij('Via de eis', k.viaEis)}
       ${spreukRij}
     </div>`;
@@ -4542,7 +4571,7 @@ function _keuzeRijHtml(k, i) {
               ..._spellLijsten().map(n => ({ v: n, label: `${n} spell list` }))], k.spellLijst)}
         ${sel('spellSchool', [{ v: '', label: '— elke school' },
               ..._SPELL_SCHOLEN.map(n => ({ v: n, label: n }))], k.spellSchool)}` : ''}
-      <button type="button" class="dm-btn dm-btn-ghost dm-btn-sm dm-btn-icon" title="Deze keuze weghalen"
+      <button type="button" class="dm-btn dm-btn-ghost dm-btn-sm dm-btn-icon" title="Deze option weghalen"
         onclick="window.vaardigheden.keuzeWeg(${i})">${icon('x')}</button>
     </div>
     ${k.soort === 'variant' ? `

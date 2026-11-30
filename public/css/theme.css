@@ -36117,3 +36117,16 @@ body:has(#sb-overlay.sb-open) .spreuk-detail-overlay { z-index: 9200; }
   text-transform: uppercase; color: var(--color-ink-soft,#5a4832); flex: none;
 }
 .vd-zin-inhoud { display: grid; gap: 6px; margin-top: 5px; }
+
+/* Wat een feat oplevert, op het kaartje in het Heldenboek. Groen omdat het
+   iets gééft, tegenover het eisblok erboven. Een regel die in een vakje op je
+   blad landt staat vol; wat alleen bij je kenmerken komt staat gedempt — dat
+   verschil is wat je wilt zien voordat je kiest. */
+.vk-geeft { border-color: rgba(74,122,58,.3); background: rgba(74,122,58,.07); }
+.vk-geeftregel {
+  display: flex; gap: 6px; padding-left: 12px; position: relative;
+  font-family: 'Crimson Text', serif; font-size: 13.5px; line-height: 1.35;
+  color: var(--color-ink, #2a1a08);
+}
+.vk-geeftregel::before { content: '·'; position: absolute; left: 3px; opacity: .6; }
+.vk-geeftregel--kenmerk, .prog-geeftregel--kenmerk { color: #6b5a3a; opacity: .88; }

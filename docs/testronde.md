@@ -4364,3 +4364,15 @@ Zeven meldingen van de DM over hetzelfde scherm, in één ronde verwerkt.
 - [ ] **De voorwaarde zit achter een plusje** (DM) — naast de prullenbak; klikken opent het veld op een tweede regel. Als vol veld nam het de halve rij in beslag terwijl het bij de meeste benefits leeg blijft. Staat er iets in, dan klapt het vanzelf open.
 - [ ] **Benefits, geen opbrengst** (DM) — de kop heet *Prerequisites & Benefits*. 104 van de 124 feats met tekst schrijven letterlijk "You gain the following benefits"; *abilities* kan niet, want dat is in D&D de ability score en die staat er al als soort.
 - [ ] **Sluit aan op is weg** (DM) — veertien vinkjes met klasse-iconen. Wat ze zeiden was een verkapte eis: een feat "hoort bij de Fighter" omdat hij iets vraagt wat een Fighter heeft. Dat staat nu als eis, en *Via de eis* op het kaartje leidt het daaruit af.
+
+### Stresstest: een verzonnen feat door de hele keten (30 nov 2026)
+
+Gedaan op een **wegwerpkopie van de productiedata** met Test McTestface
+(Wizard 12, Groep 3): één feat *Proef van Claude* met twee eisen en negen
+benefits, waaronder een voorwaardelijke en een zonder vakje op het blad.
+
+- [ ] **Het kaartje toont beide** (SP) — *Wat hij vraagt* met twee kruisjes (Strength 13 bij Strength 8; Elf bij een Human) én *Dit levert hij op* met negen regels. Dat tweede blok stond er niet: de eis wel, de opbrengst niet, terwijl het Heldenboek juist de plek is waar je feats naast elkaar legt.
+- [ ] **Drie soorten regel, drie standen** (SP) — vol = het landt in een vakje op je blad, gedempt = het komt bij je kenmerken (een teller, een spreuk), cursief = er zit een voorwaarde aan. **Let op:** dat hangt aan de *soort*, niet aan wat je al hebt — anders las "expertise in Stealth" als "komt bij je kenmerken" zodra je die expertise net gekregen had.
+- [ ] **Bij het kiezen** (SP) — de feat staat in *Vragen nog iets van je*, met dezelfde twee kruisjes en de negen benefits, en eronder *Op je blad: Constitution 12 → 13 · …*.
+- [ ] **Bevestigen vraagt eerst** (SP) — een venster met zes veranderingen, elk met zijn herkomst ("Proef van Claude, level 8"), en *Doen* / *Laat maar*.
+- [ ] **En het blad klopt erna** (SP) — Constitution 13, Snelheid 40 ft, Senses *Darkvision 60 ft*, Resistances *Fire*, Druidic erbij, Stealth op expert. **Perception kwam er niet bij**: die had hij al, en dat hoort zo.

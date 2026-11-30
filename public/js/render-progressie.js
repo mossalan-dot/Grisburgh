@@ -5,8 +5,7 @@
 import { api } from './api.js?v=331';
 import { groeiVan } from './feature-groei.js?v=1';
 import { eisenUit, eisenStand, groepTekst, kennisVan, stilAlsGehaald } from './eisen.js?v=5';
-import { geeftTekst, voorstelVoorBlad, isVoorwaardelijk,
-         deelTekst as geeftDeelTekst } from './geeft.js?v=6';
+import { geeftTekst, voorstelVoorBlad, deelTekst as geeftDeelTekst, landtOpBlad, isVoorwaardelijk } from './geeft.js?v=7';
 
 // ── Hulpfuncties ───────────────────────────────────────────────────
 const esc  = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -923,12 +922,19 @@ function _geeftPreviewHtml(naam, isEpic) {
   if (!geeft.length) return '';
   const prof = window._lastPlayerProfile;
   const { voorstel, bijKenmerk } = prof ? voorstelVoorBlad(geeft, prof, naam) : { voorstel: [], bijKenmerk: [] };
-  const regel = (tekst, cls) => `<li class="prog-geeftregel prog-geeftregel--${cls}">${esc(tekst)}</li>`;
+  // **Niet alles zonder voorwaarde landt in een vakje.** Een teller, een
+  // spreuk en een eigen tekst hebben op het blad geen plek; die stonden als
+  // "gaat op je blad" in beeld terwijl ze bij je kenmerken komen. Wat er écht
+  // in een vakje komt weet `voorstelVoorBlad`, dus daar vragen we het.
+  const regel = (d) => {
+    const cls = isVoorwaardelijk(d) ? 'mits' : landtOpBlad(d) ? 'blad' : 'kenmerk';
+    return `<li class="prog-geeftregel prog-geeftregel--${cls}">${esc(geeftDeelTekst(d))}</li>`;
+  };
   return `<div class="prog-geeft">
     <div class="prog-geeft-kop">Dit levert hij op</div>
     <ul class="prog-geeftlijst">
-      ${geeft.filter(d => !isVoorwaardelijk(d)).map(d => regel(geeftDeelTekst(d), 'blad')).join('')}
-      ${geeft.filter(isVoorwaardelijk).map(d => regel(geeftDeelTekst(d), 'mits')).join('')}
+      ${geeft.filter(d => !isVoorwaardelijk(d)).map(regel).join('')}
+      ${geeft.filter(isVoorwaardelijk).map(regel).join('')}
     </ul>
     ${voorstel.length ? `<p class="prog-geeft-blad">${icon('user')} Op je blad: ${
       esc(voorstel.map(v => `${v.label} ${v.van} → ${v.naar}`).join(' · '))}</p>` : ''}

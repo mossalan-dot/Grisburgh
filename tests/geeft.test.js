@@ -99,6 +99,30 @@ describe('Wat een feature geeft', () => {
                  'resistance tegen Fire — in zonlicht');
   });
 
+  // **Waar een benefit landt, hangt niet af van wat je al hebt.** Dat ging
+  // mis in beeld: "expertise in Stealth" las als "komt bij je kenmerken" op
+  // het moment dat je die expertise net gekregen had — want dan staat hij
+  // niet meer in het voorstel. `landtOpBlad` kijkt naar de soort, niet naar
+  // de stand.
+  it('zegt per soort of hij in een vakje op het blad landt', () => {
+    for (const d of [{ soort: 'ability', ab: 'str' }, { soort: 'expertise', naam: 'Stealth' },
+                     { soort: 'taal', naam: 'Druidic' }, { soort: 'resistance', schade: 'Fire' },
+                     { soort: 'zintuig', naam: 'Darkvision' }, { soort: 'snelheid', bedrag: 10 }]) {
+      assert.equal(G.landtOpBlad(d), true, `${d.soort} hoort op het blad te landen`);
+    }
+    for (const d of [{ soort: 'bron', naam: '2 per rust' }, { soort: 'spreuk', naam: 'Misty Step' },
+                     { soort: 'tekst', tekst: 'iets' }, { soort: 'hp', bedrag: 1 }]) {
+      assert.equal(G.landtOpBlad(d), false, `${d.soort} heeft geen vakje`);
+    }
+    // Een voorwaarde haalt hem er altijd af, ook bij een soort die wél een
+    // vakje heeft.
+    assert.equal(G.landtOpBlad({ soort: 'resistance', schade: 'Fire', mits: 'terwijl je raast' }), false);
+    // En het antwoord verandert niet als je het al hebt.
+    const heeftAl = { ...blad(), skillProfs: '{"stealth":"expert"}' };
+    assert.deepEqual(G.voorstelVoorBlad([{ soort: 'expertise', naam: 'Stealth' }], heeftAl).voorstel, []);
+    assert.equal(G.landtOpBlad({ soort: 'expertise', naam: 'Stealth' }), true);
+  });
+
   it('geeft elke soort een plek of een duidelijke niet-plek', () => {
     for (const s of G.GEEFT_SOORTEN) {
       assert.ok(Object.hasOwn(G.BLADVELD, s.v), `${s.v} weet niet waar hij landt`);

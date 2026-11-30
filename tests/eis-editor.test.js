@@ -187,6 +187,10 @@ describe('Het bewerkformulier voor een prerequisite', () => {
     const rijen = [...blok.matchAll(/gaven\.map|keuzes\.map|geeftSpreuk \|\| \[\]\)\.map/g)].map(m => m[0]);
     assert.deepEqual(rijen, ['gaven.map', 'keuzes.map', 'geeftSpreuk || []).map'],
       'de rijen staan niet in de volgorde benefit, keuze, spell');
+    // De drie woorden horen bij elkaar te passen: Benefit · Option · Spell.
+    for (const woord of ['Benefit', 'Option', 'Spell']) {
+      assert.match(blok, new RegExp(`\\} ${woord}</button>`), `de knop ${woord} ontbreekt`);
+    }
     const knoppen = [...blok.matchAll(/(geeftErbij|keuzeErbij|spreukRijErbij)\(\)/g)].map(m => m[1]);
     assert.deepEqual(knoppen, ['geeftErbij', 'keuzeErbij', 'spreukRijErbij'],
       'de drie knoppen staan niet in dezelfde volgorde als de rijen');

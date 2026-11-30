@@ -100,6 +100,14 @@ export const VELDLABEL = {
 // Heeft dit deel een voorwaarde? Dan blijft het van het blad af.
 export const isVoorwaardelijk = (d) => !!String(d?.mits || '').trim();
 
+// **Landt dit soort benefit in een vakje op het blad?** Let op het verschil
+// met "staat het in het voorstel": dát is nee zodra je het al hebt. Dit zegt
+// alleen waar zo'n benefit thuishoort, en dat verandert niet met je stand —
+// anders leest "expertise in Stealth" als "komt bij je kenmerken" op het
+// moment dat je die expertise net gekregen hebt.
+export const landtOpBlad = (d) =>
+  !isVoorwaardelijk(d) && !!(BLADVELD[d?.soort] || (() => null))(d || {});
+
 export function deelTekst(d) {
   const mits = isVoorwaardelijk(d) ? ` — ${String(d.mits).trim()}` : '';
   const plus = (n) => (Number(n) >= 0 ? `+${Number(n)}` : String(n));
