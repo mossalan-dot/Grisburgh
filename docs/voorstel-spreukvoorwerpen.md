@@ -340,8 +340,22 @@ wil lezen.
    hier geen zwakke toets maar **twee regels code die niets deden** — een
    normalisatie van "up to1" waar de getalregex toch al langs liep, en een
    uitstap op "tot opheffing" die onbereikbaar was. Beide eruit.
-2. **Het blok op de spreuk** (kost + geeft + hoe lang). Raakt geen data en is
-   meteen bruikbaar voor Sharari's Spiritual Weapon.
+2. ~~**Het blok op de spreuk**~~ — **gebouwd, 30 nov.** *Wat je krijgt* onder de
+   eigenschappen, met de velden die er zijn en de duur eronder;
+   `bronnen/spreukvoorwerpen.json` (13 regels, met de hand) is de enige bron van
+   de koppeling en `lib/bronnen.js` hangt hem aan de spreuk als `_voorwerp`,
+   net zoals `_metgezel` al ging. **Wat het kost staat er bewust níét in**: dat
+   staat al in de Components-regel erboven, mét bedrag en of de spreuk het
+   verbruikt. De **duur gaat bij élke spreuk mee** (523 van de 524 hadden hem
+   nodig van niemand, maar hij kost niets en de metgezellen hebben hem straks
+   net zo hard nodig). Bewaakt door `tests/spreukvoorwerpen.test.js` (18),
+   zestien kanaries nagelopen.
+   **Eén gat zat erin en is dicht:** een eigen spreuk komt uit `spells.json` en
+   gaat niet langs `bronVoor`, dus Grisburghs eigen *Virtue* ("1 round") was op
+   productie de enige van de 524 zonder duur — en Sharari kent hem. `duurVoor()`
+   is nu de ene plek die weet hoe `_duur` eruitziet, en de route voor eigen
+   spreuken gebruikt hem ook. Getoetst met een écht verzoek, niet met een regex:
+   een helper toetsen zegt niets over wie hem aanroept.
 3. **De vijftien kaartjes met `uitSpreuk`**, gebonden tegen verkoop, ruil en
    buit, en per party op zichtbaarheid zoals elk ander kaartje.
 4. **Automatisch krijgen bij het casten**, plus een knop voor de twee cantrips.

@@ -270,6 +270,57 @@ function _metgezelKnop(s, klasse = 'spreuk-tag') {
     title="Bekijk ${esc(s._metgezel.naam)} in Naslag">${icon('paw-print')} ${esc(s._metgezel.naam)}</button>`;
 }
 
+// **Een spreuk die je een voorwerp geeft.** Dertien spreuken laten iets achter
+// dat een AC, HP of een telbaar aantal uses heeft, en dat zijn precies de
+// getallen die je midden in een gevecht niet in de lopende tekst wil opzoeken.
+// De zeef en de velden staan in `bronnen/spreukvoorwerpen.json`; de server hangt
+// ze aan de spreuk (`_voorwerp`, zie `lib/bronnen.js`), net als bij een metgezel.
+//
+// **Wat het kost staat hier niet.** Dat staat al in de Components-regel erboven,
+// compleet met het bedrag en of de spreuk het verbruikt ("a gem-encrusted bowl
+// worth 1,000+ GP, which the spell consumes"). Twee plekken die hetzelfde
+// zeggen lopen uiteen, dus dit blok gaat alleen over wat je krijgt.
+const _VW_VELD = [
+  ['ac',      'AC'],
+  ['hp',      'HP'],
+  ['damage',  'Schade'],
+  ['healing', 'Geneest'],
+  ['props',   'Eigenschappen'],
+  ['aantal',  'Hoeveel'],
+  ['uses',    'Te gebruiken'],
+  ['draagt',  'Draagt'],
+  ['waarde',  'Waarde'],
+];
+
+function _vwWaarde(sleutel, v) {
+  if (sleutel === 'props')  return (Array.isArray(v) ? v : [v]).join(' \u00b7 ');
+  if (sleutel === 'aantal') return `${v}${v === 1 ? ' stuk' : ' stuks'}`;
+  if (sleutel === 'uses')   return `${v}\u00d7`;
+  return String(v);
+}
+
+function _voorwerpBlokHtml(s) {
+  const v = s._voorwerp;
+  if (!v?.naam) return '';
+  const rijen = _VW_VELD
+    .filter(([k]) => v[k] !== undefined && v[k] !== null && v[k] !== '' && !(Array.isArray(v[k]) && !v[k].length))
+    .map(([k, label]) => [label, _vwWaarde(k, v[k])]);
+  // Hoe lang het er blijft komt uit het duurveld van de spreuk zelf, afgeleid
+  // door lib/spreukduur.js. Staat er niets bruikbaars (Creation hangt van het
+  // materiaal af), dan komt de regel er niet — liever geen regel dan een lege.
+  const maat = s._duur?.maat || '';
+  if (maat) rijen.push(['Hoe lang', maat]);
+  if (!rijen.length) return '';
+  return `
+    <div class="spreuk-voorwerp">
+      <div class="spreuk-voorwerp-kop">${icon('package')} Wat je krijgt<span class="spreuk-voorwerp-naam">${esc(v.naam)}</span></div>
+      <dl class="spreuk-voorwerp-rijen">
+        ${rijen.map(([l, w]) => `<dt>${esc(l)}</dt><dd>${esc(w)}</dd>`).join('')}
+      </dl>
+      ${v.kort ? `<p class="spreuk-voorwerp-kort">${esc(v.kort)}</p>` : ''}
+    </div>`;
+}
+
 // ── Tegels ──────────────────────────────────────────────────────────────────
 // Dezelfde drie standen als de archief-tabbladen (zie TEGEL_TYPES in
 // render-campagne.js): dicht (plaat + naam), open (2×2 met bladen die je
@@ -679,6 +730,7 @@ function _detailHtml(s) {
       ${s._metgezel?.naam ? `<div class="spreuk-detail-metgezel">
         <span class="spreuk-detail-prop-lbl">Wat je oproept</span>
         ${_metgezelKnop(s, 'spreuk-detail-imgbtn')}</div>` : ''}
+      ${_voorwerpBlokHtml(s)}
       ${desc   ? `<div class="spreuk-detail-desc">${fmt(desc)}</div>` : ''}
       ${higher ? `<div class="spreuk-detail-higher"><span class="spreuk-detail-higher-lbl">At Higher Levels.</span> ${fmt(higher)}</div>` : ''}
       ${_bronRegel(s)}

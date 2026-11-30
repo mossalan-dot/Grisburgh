@@ -1,0 +1,152 @@
+{
+  "bron": "Met de hand samengesteld uit bronnen/spells-2024.json (PHB 2024). Alleen namen en getallen — geen spreuktekst.",
+  "opgehaald": "2026-11-30",
+  "zeef": "Een spreuk komt hier alleen in als het ding dat hij geeft een AC, HP of een telbaar aantal uses heeft, of iets draagt dat niet in de beschrijving staat — anders geeft een kaartje geen informatie die je niet al hebt. Wapens staan er bewust bij: daar maakt het kaartje het ding bruikbaar (rolbare schadepil, eigenschappen als chips op je blad) in plaats van alleen leesbaar.",
+  "voorwerpen": [
+    {
+      "id": "bigbys-hand",
+      "naam": "Bigby's Hand",
+      "geeft": "Bigby’s Hand",
+      "soort": "spreuk",
+      "groep": "boedel",
+      "itemType": "Wondrous Item",
+      "ac": 20,
+      "hp": "gelijk aan jouw HP-maximum",
+      "kort": "De PHB noemt hem letterlijk een object. Valt hij op 0, dan eindigt de spreuk."
+    },
+    {
+      "id": "unseen-servant",
+      "naam": "Unseen Servant",
+      "geeft": "Unseen Servant",
+      "soort": "spreuk",
+      "groep": "boedel",
+      "itemType": "Wondrous Item",
+      "ac": 10,
+      "hp": 1,
+      "kort": "Strength 2 en hij kan niet aanvallen; op 0 HP eindigt de spreuk."
+    },
+    {
+      "id": "goodberry",
+      "naam": "Goodberry",
+      "geeft": "Goodberry",
+      "soort": "spreuk",
+      "groep": "boedel",
+      "itemType": "Potion",
+      "aantal": 10,
+      "gebruik": "stapelbaar",
+      "verbruikt": true,
+      "healing": "1",
+      "kort": "Eén bes eten is een Bonus Action en voedt je een dag."
+    },
+    {
+      "id": "magic-stone",
+      "naam": "Magic Stone",
+      "geeft": "Magic Stone",
+      "soort": "spreuk",
+      "groep": "boedel",
+      "itemType": "Weapon",
+      "aantal": 3,
+      "gebruik": "stapelbaar",
+      "verbruikt": true,
+      "damage": "1d6 + jouw spellcasting modifier bludgeoning",
+      "props": ["Thrown"],
+      "kort": "Bereik 60 ft. Gooit iemand anders hem, dan geldt jouw modifier."
+    },
+    {
+      "id": "minute-meteors",
+      "naam": "Minute Meteors",
+      "geeft": "Melf's Minute Meteors",
+      "soort": "spreuk",
+      "groep": "boedel",
+      "itemType": "Wondrous Item",
+      "aantal": 6,
+      "gebruik": "stapelbaar",
+      "verbruikt": true,
+      "damage": "2d6 fire",
+      "kort": "Eén of twee per Bonus Action, tot 120 ft."
+    },
+    {
+      "id": "soul-cage",
+      "naam": "Soul Cage",
+      "geeft": "Soul Cage",
+      "soort": "spreuk",
+      "groep": "boedel",
+      "itemType": "Wondrous Item",
+      "uses": 6,
+      "kort": "Na de zesde keer komt de ziel vrij en eindigt de spreuk."
+    },
+    {
+      "id": "floating-disk",
+      "naam": "Floating Disk",
+      "geeft": "Tenser’s Floating Disk",
+      "soort": "spreuk",
+      "groep": "boedel",
+      "itemType": "Wondrous Item",
+      "draagt": "500 pond",
+      "kort": "Legt iemand er meer op, dan valt alles op de grond."
+    },
+    {
+      "id": "instant-summons-saffier",
+      "naam": "Beschreven saffier",
+      "geeft": "Drawmij’s Instant Summons",
+      "soort": "spreuk",
+      "groep": "boedel",
+      "itemType": "Wondrous Item",
+      "uses": 1,
+      "waarde": "1.000+ gp",
+      "kort": "Welk voorwerp erin staat weet de tekst niet — dat is wat dit kaartje bijhoudt."
+    },
+
+    {
+      "id": "shadow-blade",
+      "naam": "Shadow Blade",
+      "geeft": "Shadow Blade",
+      "soort": "spreuk",
+      "groep": "wapen",
+      "itemType": "Weapon",
+      "damage": "2d8 psychic",
+      "props": ["Finesse", "Light", "Thrown"],
+      "kort": "Bereik 20/60. In schemer of duister val je met advantage aan."
+    },
+    {
+      "id": "flame-blade",
+      "naam": "Flame Blade",
+      "geeft": "Flame Blade",
+      "soort": "spreuk",
+      "groep": "wapen",
+      "itemType": "Weapon",
+      "damage": "3d6 + jouw spellcasting modifier fire",
+      "kort": "Formaat van een scimitar; licht in 10 ft. Laat je hem los, dan roep je hem met een Bonus Action terug."
+    },
+    {
+      "id": "spiritual-weapon",
+      "naam": "Spiritual Weapon",
+      "geeft": "Spiritual Weapon",
+      "soort": "spreuk",
+      "groep": "wapen",
+      "itemType": "Weapon",
+      "damage": "1d8 + jouw spellcasting modifier force",
+      "kort": "Zweeft; verplaatsen en aanvallen kost een Bonus Action."
+    },
+    {
+      "id": "mordenkainens-sword",
+      "naam": "Mordenkainen's Sword",
+      "geeft": "Mordenkainen’s Sword",
+      "soort": "spreuk",
+      "groep": "wapen",
+      "itemType": "Weapon",
+      "damage": "4d12 + jouw spellcasting modifier force",
+      "kort": "Zweeft; verplaatsen tot 30 ft en opnieuw aanvallen kost een Bonus Action."
+    },
+    {
+      "id": "blade-of-disaster",
+      "naam": "Blade of Disaster",
+      "geeft": "Blade of Disaster",
+      "soort": "spreuk",
+      "groep": "wapen",
+      "itemType": "Weapon",
+      "damage": "4d12 force",
+      "kort": "Twee aanvallen bij het casten, en een critical hit vanaf 18 op de d20."
+    }
+  ]
+}

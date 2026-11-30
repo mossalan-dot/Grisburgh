@@ -4384,3 +4384,13 @@ benefits, waaronder een voorwaardelijke en een zonder vakje op het blad.
 - [ ] **Het kruisje staat op het tabblad** (SP) — haal je de eis niet, dan is *Vereisten* roodbruin met een kruisje, zodat je het venster niet sluit zonder het te weten. Haal je hem wél, dan staat er niets. **Als DM hoort er nooit een kruisje te staan**: die kijkt naar de bibliotheek, niet naar één blad.
 - [ ] **Een feat die alleen iets geeft** (DM) — vul bij een Origin feat (Alert, Crafter) een benefit in; hij hoort in *Abilities* te staan. Dit was lang stil kapot: het blok hing aan de vraag welke class aan de eis voldoet, en een feat zonder eis heeft daar geen antwoord op.
 - [ ] **Geeft een spreuk hoort bij Abilities** (SP/DM) — en *Via de eis* bij *Vereisten*, want dat is uit de eis afgeleid.
+
+### Wat een spreuk je aan voorwerp geeft (30 nov 2026)
+
+- [ ] **Open Shadow Blade in de bibliotheek** (SP/DM) — onder de eigenschappen staat *Wat je krijgt · Shadow Blade* met **Schade 2d8 psychic**, **Eigenschappen Finesse · Light · Thrown** en **Hoe lang: 1 min (10 rondes), en zolang je Concentration houdt**.
+- [ ] **Bigby's Hand toont AC en HP** (SP/DM) — *AC 20* en *HP gelijk aan jouw HP-maximum*. De PHB noemt hem letterlijk een object; dit is het geval waarvoor het blok bestaat.
+- [ ] **Een aantal leest als een aantal** (SP/DM) — Goodberry *Hoeveel 10 stuks* en *Geneest 1*; Soul Cage *Te gebruiken 6×*; Floating Disk *Draagt 500 pond*.
+- [ ] **Een spreuk die niets geeft heeft geen blok** (SP/DM) — bij Fireball staat er niets. Dertien van de 524 hebben er een; dat is de hele lijst.
+- [ ] **Wat het kost staat er niet dubbel** (SP/DM) — het bedrag en of de spreuk het verbruikt staan al in de Components-regel erboven ("a gem-encrusted bowl worth 1,000+ GP, which the spell consumes"). Komt dat ooit óók in dit blok te staan, dan lopen de twee uiteen.
+- [ ] **Een eigen spreuk krijgt dezelfde duur** (DM) — maak een eigen spreuk met duur *1 round*; hij hoort net zo'n afgeleide duur te krijgen als een spreuk uit de bron. Dit ging mis: eigen spreuken komen uit `spells.json` en gingen langs de verrijking heen, dus *Virtue* was de enige van de 524 zonder duur.
+- [ ] **De duur rekent in rondes** (DM) — 1 minuut is tien rondes, 10 minuten honderd, een uur zeshonderd. Staat er een factor zes à acht naast, dan wordt er in turns geteld, en een turn is de beurt van één deelnemer.

@@ -2004,6 +2004,41 @@ dm-panel.js : akte-schrijven.js?v=48  api.js?v=328  combat-canvas.js?v=45
 > speler op productie: 92 van de 247 dragen het kruisje.
 > Bewaakt door `tests/feat-venster-tabs.test.js` (12, twaalf kanaries nagelopen).
 
+> **Wat een spreuk je aan voorwerp geeft** (30 nov 2026). Dertien spreuken
+> laten iets achter met een **AC, HP of een telbaar aantal uses** — en dat is
+> de zeef: zonder zo'n getal vertelt een kaartje je niets wat je niet al in de
+> spreuktekst leest. `bronnen/spreukvoorwerpen.json` is de enige bron van die
+> koppeling (met de hand samengesteld, zoals `metgezellen.json`) en
+> `lib/bronnen.js` hangt hem aan de spreuk als `_voorwerp`, op dezelfde plek
+> waar `_metgezel` al werd aangehaakt. In het spreukdetail staat *Wat je krijgt*
+> met de velden die er zijn en de duur eronder.
+> **Wat het kost staat er bewust niet in**: dat staat al in de Components-regel
+> erboven, mét bedrag en of de spreuk het verbruikt. Twee plekken die hetzelfde
+> zeggen lopen uiteen.
+> **De duur komt uit `lib/spreukduur.js`**, dat het veld `duration` leest: 36
+> schrijfwijzen over 544 spreuken, en gerekend in **rondes** van zes seconden.
+> Niet in turns — een turn is de beurt van één deelnemer, dus turns tellen maakt
+> elke duur een factor zes tot acht te kort; `combat.round` is de juiste teller
+> en `_aftellenTik()` het bestaande voorbeeld. Twee dingen doet hij met opzet
+> niet: "Instantaneous" krijgt een **eigen uitkomst** in plaats van nul rondes
+> (Find Familiar staat daarop en die familiar blijft — anders ruimt de app na
+> één ronde iedereens familiar op), en `overleeftRust()` zegt alleen *zeker
+> weg*, nooit *zeker nog er*: buiten een gevecht heeft de app geen klok, alleen
+> de wetenschap dat een korte rust een uur is en een lange acht.
+> **De duur gaat bij élke spreuk mee** — hij is afgeleid uit een veld dat er al
+> staat, en de metgezellen hebben hem net zo hard nodig: hun `verdwijnt` op de
+> naslagkaart is in Grisburgh **nul keer van de 25** ingevuld terwijl de
+> opruiming er aan beide momenten op wacht.
+> **Valkuil die eruit kwam:** een **eigen** spreuk komt uit `spells.json` en
+> gaat niet langs `bronVoor`, dus die kreeg geen `_duur` — Grisburghs *Virtue*
+> ("1 round") was op productie de enige van de 524 zonder, en een speler kent
+> hem. `bronnen.duurVoor()` is nu de ene plek die de vorm kent, en `GET
+> /spreuken/eigen` gebruikt hem ook. Les, voor de derde keer: **toets een regel
+> én zijn bedrading** — een helper die klopt zegt niets over wie hem aanroept.
+> Plan en de hele inventarisatie: `docs/voorstel-spreukvoorwerpen.md`.
+> Bewaakt door `tests/spreukduur.test.js` (11) en
+> `tests/spreukvoorwerpen.test.js` (18).
+
 > **Een titel krijgt geen lexicon-uitleg** — nu drie keer dezelfde fout op een
 > andere plek: *Fire Bolt* kreeg een stippellijn onder "Fire" (ook een
 > schadesoort), "SAVE DC" onder "SAVE", en de feat *Ember of the Fire Giant*

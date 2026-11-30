@@ -13242,7 +13242,11 @@ router.get('/spreuken/eigen', attachRole, (req, res) => {
   if (!(req.session?.role === 'dm' || req.session?.characterId)) {
     return res.status(401).json({ error: 'Niet ingelogd' });
   }
-  res.json({ results: _eigenSpreukLijst(), scholen: _SPREUK_SCHOLEN, klassen: _spreukKlassen() });
+  // Ook een eigen spreuk krijgt zijn duur afgeleid. Hij komt niet uit de bron
+  // en ging dus langs de verrijking heen; het veld staat er wél (de editor
+  // vraagt erom), dus er valt niets te raden.
+  const eigen = _eigenSpreukLijst().map(s => ({ ...s, _duur: bronnen.duurVoor(s) }));
+  res.json({ results: eigen, scholen: _SPREUK_SCHOLEN, klassen: _spreukKlassen() });
 });
 
 router.post('/spreuken/eigen', requireDM, (req, res) => {
