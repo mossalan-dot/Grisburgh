@@ -144,7 +144,20 @@ const heeftAl = (s, naam) => lijstUit(s).some(x => x.toLowerCase() === String(na
  * @param herkomst wie dit geeft, voor de regel erbij ("Alert, level 4")
  * @returns `{ voorstel: [{veld, label, van, naar, waarom}], bijKenmerk: [tekst] }`
  */
-export function voorstelVoorBlad(geeft, profiel = {}, herkomst = '') {
+// **Een ability score gaat niet boven de 20.** Dat staat in de tekst van elke
+// ASI ("This feat can't increase an ability score above 20") en het is geen
+// smaak van deze campagne maar de regel — dus hoeft de DM het nergens in te
+// vullen. De uitzondering is net zo'n regel: een **Epic Boon** gaat tot 30
+// ("increase... to a maximum of 30"), en dat weet de app aan de categorie van
+// de feat. Vandaar `abMax` als meegegeven grens en niet als veld in het
+// formulier: een invulvakje dat bij 247 van de 247 feats hetzelfde getal
+// bevat, is een invulvakje te veel.
+//
+// En hij **blokkeert niet**: de regel komt gewoon in het voorstel, met de
+// grens erin verwerkt en een noot die zegt waarom er minder bijkomt dan je
+// zou denken. Zit je al op het maximum, dan valt hij bij je kenmerken — daar
+// is niets aan je blad te veranderen.
+export function voorstelVoorBlad(geeft, profiel = {}, herkomst = '', { abMax = 20 } = {}) {
   const voorstel = [], bijKenmerk = [];
   for (const d of (geeft || [])) {
     if (isVoorwaardelijk(d)) { bijKenmerk.push(deelTekst(d)); continue; }
@@ -155,7 +168,11 @@ export function voorstelVoorBlad(geeft, profiel = {}, herkomst = '') {
     if (d.soort === 'ability') {
       const nu = getal(profiel[veld]);
       if (nu === null) { bijKenmerk.push(deelTekst(d)); continue; }
-      voorstel.push({ veld, label: AB_NAAM[d.ab] || d.ab, van: nu, naar: nu + (getal(d.bedrag) ?? 1), waarom });
+      const wens = nu + (getal(d.bedrag) ?? 1);
+      const naar = Math.min(wens, abMax);
+      if (naar <= nu) { bijKenmerk.push(`${deelTekst(d)} — je zit al op ${abMax}`); continue; }
+      voorstel.push({ veld, label: AB_NAAM[d.ab] || d.ab, van: nu, naar, waarom,
+                      ...(wens > abMax ? { noot: `niet hoger dan ${abMax}` } : {}) });
       continue;
     }
     if (d.soort === 'snelheid') {

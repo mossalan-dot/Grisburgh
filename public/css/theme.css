@@ -36084,20 +36084,13 @@ body:has(#sb-overlay.sb-open) .spreuk-detail-overlay { z-index: 9200; }
 .vd-feattabs .vd-eis-rij select.dm-input { min-width: 112px; }
 .vd-feattabs .vd-eis-rij > .dm-btn-icon { margin-left: auto; }
 
-/* De brontekst van een eis: zichtbaar zolang er nog geen regels zijn (daar
-   typ of plak je hem), daarna achter een uitklapje. Met regels erboven zegt
-   hij hetzelfde — "Setting · Ravenloft" en eronder "Wereld: Ravenloft" — en
-   dan is het een tweede veld dat je laat twijfelen of je er iets mee moet. */
-.vd-zin-uitklap { margin-top: 2px; }
-.vd-zin-uitklap > summary {
-  cursor: pointer; list-style: none;
-  font-family: 'IM Fell English', serif; font-style: italic;
-  font-size: 12px; color: var(--color-ink-soft, #5a4832); opacity: .8;
-}
-.vd-zin-uitklap > summary::-webkit-details-marker { display: none; }
-.vd-zin-uitklap > summary::before { content: '\25B8'; display: inline-block; margin-right: 6px; transition: transform .15s; }
-.vd-zin-uitklap[open] > summary::before { transform: rotate(90deg); }
-.vd-zin-uitklap .vd-eis-zin { margin-top: 5px; }
+/* De brontekst van een eis staat er alleen zolang er nog geen regels zijn:
+   daar typ of plak je hem. Zodra de regels er staan is hij weg — hij zei
+   hetzelfde als de regel erboven ("Setting · Ravenloft" en eronder "Wereld:
+   Ravenloft"), en ook achter een uitklapje blijft dat een rij die om aandacht
+   vraagt. De opmaak van dat uitklapje is daarmee weg — bewust niet bij naam
+   genoemd hier, want een klassenaam in een commentaar telt bij een scan op
+   dode opmaak als "wordt gebruikt". */
 
 /* De keuzerij krijgt hetzelfde teken als een gaverij; blauw, want een keuze
    is iets waarvan jij de smaak kiest. */
@@ -36116,8 +36109,6 @@ body:has(#sb-overlay.sb-open) .spreuk-detail-overlay { z-index: 9200; }
   font-family: 'Cinzel', serif; font-size: 10px; letter-spacing: .07em;
   text-transform: uppercase; color: var(--color-ink-soft,#5a4832); flex: none;
 }
-.vd-zin-inhoud { display: grid; gap: 6px; margin-top: 5px; }
-
 /* Wat een feat oplevert, op het kaartje in het Heldenboek. Groen omdat het
    iets gééft, tegenover het eisblok erboven. Een regel die in een vakje op je
    blad landt staat vol; wat alleen bij je kenmerken komt staat gedempt — dat

@@ -5,7 +5,7 @@
 import { api } from './api.js?v=331';
 import { groeiVan } from './feature-groei.js?v=1';
 import { eisenUit, eisenStand, groepTekst, kennisVan, stilAlsGehaald } from './eisen.js?v=5';
-import { geeftTekst, voorstelVoorBlad, deelTekst as geeftDeelTekst, landtOpBlad, isVoorwaardelijk } from './geeft.js?v=7';
+import { geeftTekst, voorstelVoorBlad, deelTekst as geeftDeelTekst, landtOpBlad, isVoorwaardelijk } from './geeft.js?v=8';
 
 // ── Hulpfuncties ───────────────────────────────────────────────────
 const esc  = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -917,11 +917,19 @@ function _featGeeft(naam, isEpic) {
   return Array.isArray(eigen.geeft) ? eigen.geeft : [];
 }
 
+// Tot hoever een ability score mag stijgen. Geen instelling en geen invulveld:
+// het staat in de tekst van elke ASI ("can't increase an ability score above
+// 20") en van elke Epic Boon ("to a maximum of 30"). De app weet dus welk getal
+// geldt zodra hij weet wat voor feat het is.
+const _abMax = (isEpic) => (isEpic ? 30 : 20);
+
 function _geeftPreviewHtml(naam, isEpic) {
   const geeft = _featGeeft(naam, isEpic);
   if (!geeft.length) return '';
   const prof = window._lastPlayerProfile;
-  const { voorstel, bijKenmerk } = prof ? voorstelVoorBlad(geeft, prof, naam) : { voorstel: [], bijKenmerk: [] };
+  const { voorstel, bijKenmerk } = prof
+    ? voorstelVoorBlad(geeft, prof, naam, { abMax: _abMax(isEpic) })
+    : { voorstel: [], bijKenmerk: [] };
   // **Niet alles zonder voorwaarde landt in een vakje.** Een teller, een
   // spreuk en een eigen tekst hebben op het blad geen plek; die stonden als
   // "gaat op je blad" in beeld terwijl ze bij je kenmerken komen. Wat er écht
@@ -1564,7 +1572,8 @@ window.progressie = {
       const geeft = _featGeeft(featName, isEpicKey(key));
       const prof = window._lastPlayerProfile;
       if (geeft.length && prof) {
-        const { voorstel } = voorstelVoorBlad(geeft, prof, `${featName}, level ${lvl}`);
+        const { voorstel } = voorstelVoorBlad(geeft, prof, `${featName}, level ${lvl}`,
+                                              { abMax: _abMax(isEpicKey(key)) });
         if (voorstel.length) _geeftVoorstelTonen(ctx.charId, voorstel);
       }
     } catch { /* het kiezen zelf is al gelukt */ }

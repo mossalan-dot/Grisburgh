@@ -15,13 +15,13 @@
  */
 
 import { api } from './api.js?v=331';
-import { naslagBron } from './render-progressie.js?v=100';
+import { naslagBron } from './render-progressie.js?v=101';
 // De condities staan op één plek, en dat is dit bestand — zie de kop daar.
 import { CONDITIONS, COND_ICON, condGroep, isEigenConditie, isAangepasteConditie } from './conditions.js?v=8';
 // Eén renderer voor elk statblok in de app — zie render-statblock.js.
 import { renderStatblock } from './render-statblock.js?v=10';
 import { GEEFT_SOORTEN, deelTekst as geeftDeelTekst, geeftTekst, voorstelVoorBlad,
-         SKILLS, SCHADESOORTEN, ZINTUIGEN, BEWEGING, HARNASSEN, landtOpBlad, isVoorwaardelijk } from './geeft.js?v=7';
+         SKILLS, SCHADESOORTEN, ZINTUIGEN, BEWEGING, HARNASSEN, landtOpBlad, isVoorwaardelijk } from './geeft.js?v=8';
 import { eisenUit, eisenStand, groepStand, groepTekst, eisenTekst, kennisVan,
          EIS_SOORTEN, AB_NAAM, stilAlsGehaald } from './eisen.js?v=5';
 
@@ -942,12 +942,19 @@ function _eisEditorHtml(e) {
     </div>`).join('');
   const zin = String(e.vereist || '').trim();
   const regels_er = lijst.length > 0;
-  // **De zin blijft bewaard, maar niet in beeld zodra er regels staan.** Hij
-  // is de brontekst uit het boek, en zolang je nog geen regels hebt is hij
-  // het veld waarin je typt of plakt om hem te laten uitlezen. Daarna zegt
-  // hij hetzelfde als de regel erboven — "Setting · Ravenloft" met daaronder
-  // "Wereld: Ravenloft" — en dan is het een tweede veld dat je laat twijfelen
-  // of je er iets mee moet. Hij staat dan achter een uitklapje.
+  // **De zin blijft bewaard, maar verdwijnt uit beeld zodra er regels staan.**
+  // Hij is de brontekst uit het boek, en zolang er nog geen regels zijn is hij
+  // het veld waarin je typt of plakt om hem te laten uitlezen. Zodra de regels
+  // er staan zegt hij hetzelfde als de regel erboven — "Setting · Ravenloft"
+  // met daaronder "Wereld: Ravenloft" — en dan is het een tweede veld waarvan
+  // je je afvraagt of je er nog iets mee moet. Hij stond eerst achter een
+  // uitklapje; dat was de halve maatregel, want ook dicht blijft het een rij
+  // die vraagt om aandacht. Nu staat hij er niet meer, en de knop *Opnieuw
+  // uitlezen* ook niet: uitlezen doe je één keer, en daarna zijn de regels de
+  // waarheid.
+  //
+  // De waarde zelf gaat niet verloren: `_editorLees` leest dit veld met
+  // `!== undefined`, dus wat er niet staat wordt ook niet overschreven.
   //
   // Géén label boven dit blok: het tabje erboven zegt al "Wat is vereist?".
   const zinveld = `<input class="dm-input dm-input-sm vd-eis-zin" id="vd-vereist" value="${esc(zin)}"
@@ -963,19 +970,7 @@ function _eisEditorHtml(e) {
           title="Zet de zin hieronder om in regels — je ziet het resultaat voor je opslaat"
           onclick="window.vaardigheden.eisUitTekst()">${icon('scroll-text')} Lees de tekst uit</button>` : ''}
       </div>
-      ${regels_er
-        ? `<details class="vd-zin-uitklap"><summary>Zoals het in het boek staat</summary>
-             <!-- Eén wikkel om de inhoud: een kaal invoerveld als direct kind
-                  van een details wordt niet betrouwbaar verborgen — het bleef
-                  gewoon staan, en dan zag je de zin alsnog dubbel. De andere
-                  uitklappen in dit bestand hebben om dezelfde reden een div. -->
-             <div class="vd-zin-inhoud">
-               ${zinveld}
-               ${zin ? `<button type="button" class="dm-btn dm-btn-ghost dm-btn-sm"
-                 onclick="window.vaardigheden.eisUitTekst()">${icon('scroll-text')} Opnieuw uitlezen</button>` : ''}
-             </div>
-           </details>`
-        : zinveld}
+      ${regels_er ? '' : zinveld}
     </div>`;
 }
 
@@ -3373,7 +3368,9 @@ function _geeftBlokHtml(it) {
   if (!geeft.length) return '';
   const prof = isDM() ? null : window._lastPlayerProfile;
   const { voorstel, bijKenmerk } = prof
-    ? voorstelVoorBlad(geeft, prof, it.naam)
+    // Een Epic Boon mag tot 30, de rest tot 20 — dat staat in hun eigen tekst,
+    // dus het is geen veld maar een afleiding uit de soort.
+    ? voorstelVoorBlad(geeft, prof, it.naam, { abMax: it.soort === 'boon' ? 30 : 20 })
     : { voorstel: [], bijKenmerk: [] };
   const regel = (d) => {
     const cls = isVoorwaardelijk(d) ? 'mits' : landtOpBlad(d) ? 'blad' : 'kenmerk';
@@ -4566,7 +4563,10 @@ const _KEUZE_PASSEND = {
   spell:    { geeft: [],                           uit: ['', 'lijst'] },
   feat:     { geeft: [],                           uit: ['', 'lijst'] },
   // Hier zijn `+1` en `+2` juist het hele punt, en proficiency bestaat niet.
-  ability:  { geeft: ['+1', '+2'],                 uit: ['', 'lijst'] },
+  // **En "—" hoort er niet bij**: een ability score die je mag kiezen gaat
+  // altijd ergens mee omhoog, dus "niets" is geen antwoord — het las als een
+  // vakje waarvan je je afvraagt wat je mist. Vandaar `moet`.
+  ability:  { geeft: ['+1', '+2'], moet: true,     uit: ['', 'lijst'] },
   vrij:     { geeft: [],                           uit: [] },
   variant:  { geeft: [],                           uit: [] },
 };
@@ -4593,10 +4593,11 @@ function _keuzeOpruimen(lijst) {
   }
   return lijst;
 }
-// Alleen de opties die bij deze soort horen, met het kale "—" vooraan zolang
-// er iets te kiezen valt.
-const _keuzeOpties = (alle, toegestaan) =>
-  alle.filter(o => o.v === '' || toegestaan.includes(o.v));
+// Alleen de opties die bij deze soort horen. Het kale "—" staat vooraan zolang
+// "niets" een geldig antwoord is; bij een soort met `moet` is dat niet zo en
+// valt hij weg.
+const _keuzeOpties = (alle, toegestaan, moet = false) =>
+  alle.filter(o => (o.v === '' ? !moet : toegestaan.includes(o.v)));
 
 // De blokken zoals ze nú in het formulier staan. `_edit.keuze` is altijd een
 // lijst zolang je bewerkt; bij het opslaan wordt één blok weer een object,
@@ -4607,7 +4608,7 @@ const _keuzeLijst = () => Array.isArray(_edit?.keuze) ? _edit.keuze : (_edit?.ke
 function _keuzeRijHtml(k, i) {
   const stand = _keuzeUitStand(k);
   const past  = _keuzePassend(k.soort);
-  const geeftOpties = _keuzeOpties(_KEUZE_GEEFT, past.geeft);
+  const geeftOpties = _keuzeOpties(_KEUZE_GEEFT, past.geeft, past.moet);
   const uitOpties   = _keuzeOpties(_KEUZE_UIT, past.uit);
   const sel = (id, opties, waarde) => `<select class="dm-input dm-input-sm" data-keuze="${i}" data-veld="${id}"
       onchange="window.vaardigheden.keuzeHerteken()">
@@ -4653,8 +4654,15 @@ function _keuzeRijHtml(k, i) {
             value="${esc(Array.isArray(k.uit) ? k.uit.join(', ') : '')}"
             placeholder="Namen, gescheiden door komma's">` : ''}
       </div>`}
-    <input class="dm-input dm-input-sm" data-keuze="${i}" data-veld="label" maxlength="60"
-      value="${esc(k.label || '')}" placeholder="Label — alleen nodig als deze feature meer dan één keuze heeft">
+    <!-- **Het label staat er alleen als er iets te onderscheiden valt.** Zijn
+         eigen tekst zei het al: "alleen nodig als deze feature meer dan één
+         keuze heeft". Bij één keuze is er niets om uit elkaar te houden en
+         staat alles al in de beschrijving — dan is het een leeg vakje dat
+         vraagt of je iets vergeet. Een waarde die er staat blijft wél in beeld,
+         anders kun je hem niet meer weghalen. -->
+    ${(_keuzeLijst().length > 1 || k.label) ? `
+      <input class="dm-input dm-input-sm" data-keuze="${i}" data-veld="label" maxlength="60"
+        value="${esc(k.label || '')}" placeholder="Label — om deze keuze van de andere te onderscheiden">` : ''}
   </div>`;
 }
 

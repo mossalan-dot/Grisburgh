@@ -4435,3 +4435,12 @@ benefits, waaronder een voorwaardelijke en een zonder vakje op het blad.
 - [ ] **De speler leest het in het rustoverzicht** (SP) — bij een lange rust staat er een regel per ding, zodat hij het niet ontdekt doordat zijn boedel leeg is.
 - [ ] **Geen venster als er niets te vragen is** (DM) — een gevecht waarin niemand iets opriep geeft geen venster. Een lijst waarin alles voor de hand ligt is erger dan geen lijst.
 - [ ] **De summons gaan door dezelfde vraag** (DM) — een opgeroepen wezen en een opgeroepen voorwerp stellen dezelfde vraag, dus staan ze in één lijst. Een summon zonder ingevulde duur op zijn naslagkaart komt bij een rust als **vraag** langs, niet als zekerheid.
+
+### De eis-editor, en ASI (30 nov 2026)
+
+- [ ] **De brontekst is weg zodra er regels staan** (DM) — open een feat met een eis: geen *Zoals het in het boek staat*, geen veld met "Wereld: Ravenloft", geen *Opnieuw uitlezen*. Bij een feat **zonder** regels staat het veld er wél — daar typ of plak je de zin om hem te laten uitlezen. De bewaarde zin raakt niet kwijt: de lezer slaat een veld over dat er niet staat.
+- [ ] **Ability Score Improvement in twee vormen** (DM) — kies bij *Wat geeft het?* een **Option** van de soort *Een vorm, met eigen vervolgkeuzes*, en zet er twee in: `1 ability +2` en `2 ability +1`. Die notatie gaat heen en terug; bewerken verandert hem niet stil.
+- [ ] **Een ability score gaat niet boven de 20** (SP) — met Strength 19 stelt een ASI *19 → 20* voor met de noot *niet hoger dan 20*, niet 21. Zit je al op 20, dan staat hij bij je kenmerken met *je zit al op 20*.
+- [ ] **Een Epic Boon gaat tot 30** (SP) — zelfde feature, andere soort: daar is 20 geen grens. Geen invulveld; de app leidt het af uit de soort feat.
+- [ ] **Geen "—" waar niets geen antwoord is** (DM) — bij *Ability Score* biedt de bonusdropdown alleen **+1** en **+2**. Bij een skill staat het streepje er wél: die mag je ook kiezen zonder dat er iets bij komt.
+- [ ] **Het labelveld alleen als er iets te onderscheiden valt** (DM) — bij één Option staat het er niet; vanaf twee wel. Een label dat er al staat blijft staan, anders kun je het niet meer weghalen.
