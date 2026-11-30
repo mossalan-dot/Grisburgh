@@ -36130,3 +36130,20 @@ body:has(#sb-overlay.sb-open) .spreuk-detail-overlay { z-index: 9200; }
 }
 .vk-geeftregel::before { content: '·'; position: absolute; left: 3px; opacity: .6; }
 .vk-geeftregel--kenmerk, .prog-geeftregel--kenmerk { color: #6b5a3a; opacity: .88; }
+
+/* ── Tabbladen in het venster achter een feat ──────────────────────────────
+   Wat hij vraagt en wat hij oplevert staan nu naast de beschrijving in plaats
+   van eronder. De balk zelf is dezelfde als in het houder-venster; alleen de
+   marge hangt af van waar hij staat, en die stond alleen voor `.vd-subvenster`
+   genoteerd. Onderaan de stylesheet, want `.detail-tab-nav` staat op regel
+   16809 en wint anders op volgorde. */
+.prog-detail-body .detail-tab-nav { margin: 14px 0 12px; }
+/* Een paneel dat net is opengeklapt mag niet aanvoelen als een sprong: de
+   twee lijsten staan al bovenaan, dus alleen de inhoud komt binnen. */
+.prog-detail-body > [id^="dtab-"] > .vk-feats { margin-top: 0; }
+/* Een tabblad dat iets te melden heeft: het kruisje uit het eisblok, in
+   dezelfde kleur, zodat het hetzelfde betekent als op de regel eronder. */
+.detail-tab--let { color: #8c2f2f; }
+.detail-tab--let.detail-tab--active { color: #8c2f2f; }
+.detail-tab-merk { display: inline-flex; vertical-align: -2px; margin-left: 4px; }
+.detail-tab-merk svg { width: 12px; height: 12px; }

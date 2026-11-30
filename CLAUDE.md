@@ -1980,6 +1980,30 @@ dm-panel.js : akte-schrijven.js?v=48  api.js?v=328  combat-canvas.js?v=45
 > `render-vaardigheden.js` zet er nu een regel boven mét de weg erheen,
 > dezelfde twee knoppen als op de tegel. Bewaakt door `tests/eigen-beest.test.js`.
 
+> **Het venster achter een feat heeft tabbladen** (30 nov 2026). Wat hij
+> vraagt en wat hij oplevert stonden onder de beschrijving, en dat venster werd
+> te lang: gemeten op productie stond het eisblok op **744 px** — onder de vouw
+> van elke telefoon — en met negen benefits erbij gaat het over de 1200. Nu
+> drie panelen met **dezelfde woorden als de editor**: *Beschrijving ·
+> Vereisten · Abilities*. Een paneel zonder inhoud krijgt geen tabblad, zelfde
+> regel als bij de bladen van een tegel; gemeten over alle 247 feats: 45 houden
+> één lap tekst zonder tabbalk, 169 krijgen twee tabbladen, 33 drie.
+> De lus die een tabblad omzet staat nu één keer (`_tabsBinden`), en het
+> houder-venster gebruikt hem ook.
+> **Twee dingen die daarbij hoorden.** Het eis- en benefitblok hingen achter een
+> vroege uitstap op `_klassenVoorFeat`, en die gaat over iets anders: *welke
+> class voldoet hieraan*. Is dat antwoord leeg, dan viel het hele blok weg —
+> dus een feat wiens eis geen enkele class haalt (species Elf) én elke feat die
+> niets vraagt maar wel iets geeft. Dat laatste is **101 van de 247** (elke
+> Origin feat, Alert, Crafter) en het bleef onzichtbaar omdat er op dit moment
+> precies één feat benefits draagt. En het kruisje moest op het tabblad
+> (`.detail-tab--let`): het eisblok stond eerst altíjd in beeld, en achter een
+> klik kan een speler het venster sluiten zonder te weten dát hij de feat niet
+> haalt. Alleen als hij knelt — "je voldoet hieraan" is geen nieuws — en nooit
+> bij de DM, die naar de bibliotheek kijkt en niet naar één blad. Nagemeten als
+> speler op productie: 92 van de 247 dragen het kruisje.
+> Bewaakt door `tests/feat-venster-tabs.test.js` (12, twaalf kanaries nagelopen).
+
 > **Een titel krijgt geen lexicon-uitleg** — nu drie keer dezelfde fout op een
 > andere plek: *Fire Bolt* kreeg een stippellijn onder "Fire" (ook een
 > schadesoort), "SAVE DC" onder "SAVE", en de feat *Ember of the Fire Giant*

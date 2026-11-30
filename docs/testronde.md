@@ -4376,3 +4376,11 @@ benefits, waaronder een voorwaardelijke en een zonder vakje op het blad.
 - [ ] **Bij het kiezen** (SP) — de feat staat in *Vragen nog iets van je*, met dezelfde twee kruisjes en de negen benefits, en eronder *Op je blad: Constitution 12 → 13 · …*.
 - [ ] **Bevestigen vraagt eerst** (SP) — een venster met zes veranderingen, elk met zijn herkomst ("Proef van Claude, level 8"), en *Doen* / *Laat maar*.
 - [ ] **En het blad klopt erna** (SP) — Constitution 13, Snelheid 40 ft, Senses *Darkvision 60 ft*, Resistances *Fire*, Druidic erbij, Stealth op expert. **Perception kwam er niet bij**: die had hij al, en dat hoort zo.
+
+### Het venster achter een feat: drie tabbladen (30 nov 2026)
+
+- [ ] **Open een feat met een eis** (SP/DM) — boven de tekst staan *Beschrijving · Vereisten · Abilities*, met Beschrijving open. Klik je op *Vereisten*, dan wisselt het paneel en staat elke eis op zijn eigen regel met ✓ of ✗.
+- [ ] **Een feat die niets vraagt en niets oplevert krijgt géén tabbalk** (SP/DM) — dan is er één paneel, en een tabblad dat niets zegt hoort er niet te staan. Dat geldt voor 45 van de 247.
+- [ ] **Het kruisje staat op het tabblad** (SP) — haal je de eis niet, dan is *Vereisten* roodbruin met een kruisje, zodat je het venster niet sluit zonder het te weten. Haal je hem wél, dan staat er niets. **Als DM hoort er nooit een kruisje te staan**: die kijkt naar de bibliotheek, niet naar één blad.
+- [ ] **Een feat die alleen iets geeft** (DM) — vul bij een Origin feat (Alert, Crafter) een benefit in; hij hoort in *Abilities* te staan. Dit was lang stil kapot: het blok hing aan de vraag welke class aan de eis voldoet, en een feat zonder eis heeft daar geen antwoord op.
+- [ ] **Geeft een spreuk hoort bij Abilities** (SP/DM) — en *Via de eis* bij *Vereisten*, want dat is uit de eis afgeleid.

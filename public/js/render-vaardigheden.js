@@ -3387,37 +3387,70 @@ function _geeftBlokHtml(it) {
   </div>`;
 }
 
-function _featKoppelingHtml(it) {
-  const k = _klassenVoorFeat(it);
-  if (!k) return '';
-  const chips = (lijst) => lijst.sort().map(n =>
+// **De twee blokken hangen aan hun eigen data, niet aan de klassen.**
+// Ze stonden achter een vroege uitstap op `_klassenVoorFeat`, en die gaat over
+// iets anders: *welke class voldoet hieraan*. Is dat antwoord leeg, dan viel
+// het eis- én het benefitblok weg. Dat is geen randgeval — **101 van de 247
+// feats in Grisburgh vragen niets** (elke Origin feat, Alert, Crafter), en dat
+// zijn juist de feats waar straks benefits in komen. Het bleef onzichtbaar
+// omdat er op dit moment precies één feat benefits draagt.
+function _featChipsHtml(lijst) {
+  return lijst.sort().map(n =>
     `<button class="vk-feat" onclick="window.vaardigheden.naarKlasse('${escArg(n)}')">${icon(_klasseIcoon(n))} ${esc(n)}</button>`).join('');
-  // De uitleg achter elke kop ("hier aan gehangen", "staat op hun lijst") is
-  // eraf: een kop die zichzelf moet uitleggen is de verkeerde kop, en drie
-  // regels onderschrift onder een feat lezen als een handleiding.
-  const rij = (label, lijst) => lijst.length ? `
+}
+
+// De uitleg achter elke kop ("hier aan gehangen", "staat op hun lijst") is
+// eraf: een kop die zichzelf moet uitleggen is de verkeerde kop, en drie
+// regels onderschrift onder een feat lezen als een handleiding.
+function _featRij(label, lijst) {
+  return lijst.length ? `
     <div class="vk-featrij">
       <div class="vk-featrij-kop">${esc(label)}</div>
-      <div class="vk-featchips">${chips(lijst)}</div>
+      <div class="vk-featchips">${_featChipsHtml(lijst)}</div>
     </div>` : '';
-  // **De spreuk is hier het antwoord, niet de klassen.** Hij stond als
-  // voetnoot onder een rij classes die groter was afgedrukt — terwijl je bij
-  // "geeft een spreuk" wilt weten wélke. De naam staat nu bovenaan en de
-  // classes eronder als bijregel; `sb-spellijst` maakt er een knop naar het
-  // spreukenboek van zodra de bibliotheek geladen is.
-  const spreukRij = !k.geeftSpreuk.length ? '' : `
+}
+
+// **De spreuk is hier het antwoord, niet de klassen.** Hij stond als
+// voetnoot onder een rij classes die groter was afgedrukt — terwijl je bij
+// "geeft een spreuk" wilt weten wélke. De naam staat nu bovenaan en de
+// classes eronder als bijregel; de klasse sb-spellijst maakt er een knop naar
+// het spreukenboek van zodra de bibliotheek geladen is.
+function _featSpreukRij(it) {
+  const k = _klassenVoorFeat(it);
+  if (!k || !k.geeftSpreuk.length) return '';
+  return `
     <div class="vk-featrij">
       <div class="vk-featrij-kop">Geeft een spreuk</div>
       <div class="vk-spreuknaam sb-spellijst">${k.geeftSpreuk.map(esc).join(', ')}</div>
       ${k.viaSpreuk.length ? `<div class="vk-featbijregel">Op de lijst van ${k.viaSpreuk.sort().map(esc).join(' \u00b7 ')}</div>` : ''}
     </div>`;
-  return `
-    <div class="vk-feats vk-feats--omgekeerd">
-      ${_eisBlokHtml(it)}
-      ${_geeftBlokHtml(it)}
-      ${rij('Via de eis', k.viaEis)}
-      ${spreukRij}
-    </div>`;
+}
+
+// **Eén manier waarop een tabblad in een venster werkt.** Dit stond als losse
+// lus in het houder-venster; nu heeft het feat-venster hem ook, en twee
+// kopieën van dezelfde vier regels lopen vroeg of laat uiteen.
+function _tabsBinden(vak, sleutels) {
+  if (!vak) return;
+  vak.querySelectorAll('.detail-tab').forEach(btn => btn.addEventListener('click', () => {
+    vak.querySelectorAll('.detail-tab').forEach(b => b.classList.toggle('detail-tab--active', b === btn));
+    for (const k of sleutels) vak.querySelector(`#dtab-${k}`)?.classList.toggle('hidden', k !== btn.dataset.dtab);
+  }));
+}
+
+// Wat de feat **vraagt** en wat hij **geeft**, elk als eigen paneel voor het
+// venster. Dezelfde tweedeling als in de editor en met dezelfde woorden —
+// vereisten en abilities — zodat invullen en nalezen hetzelfde heten. Een
+// leeg paneel geeft een lege string terug en krijgt dus geen tabblad: zelfde
+// regel als bij de bladen van een tegel.
+function _vereistenHtml(it) {
+  const k = _klassenVoorFeat(it);
+  const binnen = _eisBlokHtml(it) + (k ? _featRij('Via de eis', k.viaEis) : '');
+  return binnen.trim() ? `<div class="vk-feats vk-feats--omgekeerd">${binnen}</div>` : '';
+}
+
+function _abilitiesHtml(it) {
+  const binnen = _geeftBlokHtml(it) + _featSpreukRij(it);
+  return binnen.trim() ? `<div class="vk-feats vk-feats--omgekeerd">${binnen}</div>` : '';
 }
 
 // **Geen meldingen bij het bijwerken van een kaartje.** Dit tabblad gaf een
@@ -3660,12 +3693,7 @@ function _kaartVenster(soort, naam, bron = '') {
     vak.querySelectorAll('.prog-detail-desc').forEach(el => window.spreuken?.linkInProza?.(el));
     // Wisselen van tabblad — zelfde patroon als het kaartvenster in het
     // archief, zodat er één manier is waarop een tabblad in een venster werkt.
-    vak.querySelectorAll('.detail-tab').forEach(btn => btn.addEventListener('click', () => {
-      vak.querySelectorAll('.detail-tab').forEach(b => b.classList.toggle('detail-tab--active', b === btn));
-      for (const k of ['verhaal', 'eigenschappen']) {
-        vak.querySelector(`#dtab-${k}`)?.classList.toggle('hidden', k !== btn.dataset.dtab);
-      }
-    }));
+    _tabsBinden(vak, ['verhaal', 'eigenschappen']);
   }
 }
 
@@ -4312,6 +4340,33 @@ function _open(key, vanWaar = null) {
           ${icon('pencil')} Bewerken</button>
       </div>` : '';
 
+  // **Drie vragen, drie tabbladen — en alleen die iets te zeggen hebben.**
+  // Onder elkaar werd dit venster te lang: gemeten op productie staat het
+  // eisblok van een feat met plaat en beschrijving op 744 px, dus onder de
+  // vouw van elke telefoon, en met negen benefits erbij komt het boven de
+  // 1200. Een paneel zonder inhoud krijgt geen tabblad, dus bij de 101 feats
+  // die niets vragen en niets opleveren verandert er niets: die houden één lap
+  // tekst zonder tabbalk.
+  // **Het kruisje hoort op het tabblad.** Achter een klik kan een speler dit
+  // venster sluiten zonder te weten dát hij de feat niet haalt — en dat stond
+  // er eerst gewoon. Alleen als hij knelt: "je voldoet hieraan" is geen
+  // nieuws, en bij de DM rekent de app niets voor.
+  const eisStand = _eisStand(it);
+  const eisMerk = eisStand && eisStand.haalt === false
+    ? `<span class="detail-tab-merk" title="Dit haal je nog niet">${icon('x')}</span>` : '';
+  const panelen = [
+    ['verhaal',   'Beschrijving', body],
+    ['vereisten', 'Vereisten',    _vereistenHtml(it), eisMerk],
+    ['abilities', 'Abilities',    _abilitiesHtml(it)],
+  ].filter(([, , html]) => String(html || '').trim());
+  const metTabs = panelen.length > 1;
+  const tabsHtml = !metTabs ? panelen.map(([, , html]) => html).join('') : `
+        <div class="detail-tab-nav">
+          ${panelen.map(([id, label, , merk], i) => `<button class="detail-tab${i ? '' : ' detail-tab--active'}${merk ? ' detail-tab--let' : ''}"
+            data-dtab="${id}">${esc(label)}${merk || ''}</button>`).join('')}
+        </div>
+        ${panelen.map(([id, , html], i) => `<div id="dtab-${id}"${i ? ' class="hidden"' : ''}>${html}</div>`).join('')}`;
+
   window.app.openModal(it.naam, '', `
     <div class="prog-detail">
       <div class="prog-detail-body">
@@ -4324,10 +4379,11 @@ function _open(key, vanWaar = null) {
         </div>
         ${beeldBlok}
         ${dmBeeld}
-        ${body}
-        ${_featKoppelingHtml(it)}
+        ${tabsHtml}
       </div>
     </div>`);
+  if (metTabs) _tabsBinden(document.querySelector('#modal-overlay .prog-detail-body'),
+                           panelen.map(([id]) => id));
   // De gedeelde focuskiezer schrijft naar déze vaardigheid tot een ander blok
   // hem claimt (zelfde afspraak als in het spreukdetail).
   window._fpOnChange = isDM() && it.img ? (v => _zetBeeldFocus(it, v)) : null;
@@ -4352,7 +4408,7 @@ function _open(key, vanWaar = null) {
   window.spreuken?.linkInDom?.(el);
   // En de spreuknamen die in de lópende tekst staan — alleen die van twee
   // woorden of meer, zie `linkInProza`.
-  window.spreuken?.linkInProza?.(el?.querySelector('.prog-detail-desc'));
+  el?.querySelectorAll('.prog-detail-desc').forEach(d => window.spreuken?.linkInProza?.(d));
 }
 
 // ── Afbeelding vanuit het detailvenster ───────────────────────────
