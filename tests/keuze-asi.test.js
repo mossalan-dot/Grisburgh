@@ -36,7 +36,8 @@ describe('De vormen van een keuze', () => {
     vm.runInNewContext(blok
       + '\nthis.uit = _variantUit; this.kort = _variantKort;'
       + '\nthis.passend = _keuzePassend; this.opties = _keuzeOpties;'
-      + '\nthis.GEEFT = _KEUZE_GEEFT; this.opruimen = _keuzeOpruimen;', zand);
+      + '\nthis.GEEFT = _KEUZE_GEEFT; this.opruimen = _keuzeOpruimen;'
+      + '\nthis.stand = _keuzeUitStand; this.UIT = _KEUZE_UIT;', zand);
     return zand;
   })();
 
@@ -70,6 +71,24 @@ describe('De vormen van een keuze', () => {
     const opties = helpers.opties(helpers.GEEFT, past.geeft, past.moet).map(o => o.v);
     assert.deepEqual(opties, ['', 'proficiency', 'expertise'],
       'een skill mag je ook gewoon kiezen zonder dat er iets bij komt');
+  });
+
+  // **Waar bewerk je die eigen lijst?** Nergens, want het invoerveld verscheen
+  // pas als er al namen in stonden — en typen kon alleen in dat veld. Je koos
+  // *Een eigen lijst*, het formulier hertekende, en de keuzelijst sprong terug
+  // naar *Alles van die soort*.
+  it('onthoudt "een eigen lijst" ook als hij nog leeg is', () => {
+    assert.equal(helpers.stand({ soort: 'skill', uit: [] }), 'lijst',
+      'een lege lijst telt niet als lijst — dan verschijnt het invoerveld nooit');
+    assert.equal(helpers.stand({ soort: 'skill', uit: ['Stealth', 'Arcana'] }), 'lijst');
+    assert.equal(helpers.stand({ soort: 'skill' }), '', 'zonder uit is het alles van die soort');
+    assert.equal(helpers.stand({ soort: 'skill', uit: 'class' }), 'class');
+  });
+
+  it('houdt de lege lijst door de opruiming heen', () => {
+    const lijst = [{ soort: 'skill', uit: [] }];
+    helpers.opruimen(lijst);
+    assert.ok(Array.isArray(lijst[0].uit), 'de opruiming gooit de lege lijst weg');
   });
 
   it('laat de opruiming een waarde staan die nog past', () => {

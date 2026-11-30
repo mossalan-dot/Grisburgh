@@ -4576,7 +4576,14 @@ const _keuzePassend = (soort) => _KEUZE_PASSEND[soort] || { geeft: [], uit: ['',
 // moeten het over hetzelfde eens zijn.
 function _keuzeUitStand(k) {
   if (typeof k.uit === 'string' && k.uit) return k.uit;
-  return Array.isArray(k.uit) && k.uit.length ? 'lijst' : '';
+  // **Een lége lijst is ook een lijst.** Dit eiste eerst `.length`, en daarmee
+  // zat er een klem in het formulier: het invoerveld verscheen pas als er al
+  // namen in stonden, en namen kon je alleen in dat veld typen. Je koos *Een
+  // eigen lijst*, het formulier hertekende, en de keuzelijst sprong terug naar
+  // *Alles van die soort* — zonder dat er ergens een veld was om hem te
+  // bewerken. Bij het opslaan verdwijnt een lege lijst alsnog (de server laat
+  // hem vallen), en dat is goed: geen namen betekent alles van die soort.
+  return Array.isArray(k.uit) ? 'lijst' : '';
 }
 // **Een waarde die niet meer past, gaat weg.** Zet je een skill-keuze om naar
 // een spreuk, dan verdwijnt de keuzelijst *Proficiency* — en zonder deze
@@ -5036,8 +5043,10 @@ function _editorLees() {
       const stand = v('uitstand') || '';
       if (['eigen', 'class', 'ambacht', 'instrument', 'spel'].includes(stand)) k.uit = stand;
       else if (stand === 'lijst') {
-        const namen = String(v('uit') || '').split(',').map(x => x.trim()).filter(Boolean);
-        if (namen.length) k.uit = namen;
+        // Ook een lege lijst bewaren, anders is de keuze *Een eigen lijst* bij
+        // de eerstvolgende hertekening weer weg en kun je er nooit iets in
+        // typen. Wat er bij het opslaan mee gebeurt beslist de server.
+        k.uit = String(v('uit') || '').split(',').map(x => x.trim()).filter(Boolean);
       }
       return k;
     });
