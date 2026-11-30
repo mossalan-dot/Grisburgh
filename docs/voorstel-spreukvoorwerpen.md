@@ -1,210 +1,264 @@
 # Voorstel: een spreuk die een voorwerp geeft
 
-*Opgesteld 30 nov 2026, op verzoek. Nog niets gebouwd — dit is de
-inventarisatie en de afweging. De summons-kant (`bronnen/metgezellen.json` +
-`scripts/oproepbaren-naar-bestiarium.js`) is het sjabloon waar dit naast gaat
-liggen.*
+*Opgesteld 30 nov 2026. **Herzien dezelfde dag** na drie beslissingen van de DM:
+de kaartjes staan gewoon in het archief, spelers kunnen ze niet claimen, en het
+krijgen gaat automatisch bij het casten. Daar kwam één eis bij die de vorm
+bepaalt: **hoe lang blijft het ding er?** — en de vraag aan tafel stellen bij
+het einde van een gevecht en bij een rust. Nog niets gebouwd.*
 
-## Wat er geteld is
+## Wat er veranderde ten opzichte van de eerste versie
 
-| | |
-|---|---|
-| spreuken in `bronnen/spells-2024.json` | **544** |
-| kandidaten op "create / conjure / appears in your hand" | **107** |
-| wat daarvan werkelijk een *ding* is | **30** |
-| daarvan in een boek van een speler | **1** (Spiritual Weapon, Sharari Duskwalker) |
-| spreuken in alle zeven spelersboeken samen | 81 |
-| voorwerp-kaartjes in Grisburgh | 285, waarvan **0** met een spreukverwijzing |
-| voorkomend in `srd-items.json` (333) of `srd-magic-items.json` (757) | **0 van de 30** |
+Ik stelde voor de kaartjes **niet** aan te maken maar aan te bieden, omdat
+vijftien regels in het archief rommel zijn voor dingen die niemand kan
+oproepen. Dat is omgekeerd, en terecht:
 
-Die 107 zijn voor het grootste deel een wolk, een aura, een illusie, een
-sensor of een schadevorm. Fog Cloud "creëert" iets, maar je houdt het niet
-vast. De zeef die overblijft is: **kun je het pakken, dragen, hanteren,
-opeten of achterlaten?**
+- **Twee deuren is omslachtig, en dat is hier al een keer beslist.** Bij de
+  oproepbare wezens stond het eerst in twee secties (Heldenboek én archief) en
+  het oordeel was *"geen gezeur met twee secties — zet alles maar in het
+  bestiarium"*. Dezelfde vraag, dus hetzelfde antwoord: één plek, en dat is het
+  archieftabblad Voorwerpen.
+- **De rommel-zorg is al opgelost en wel per party.** Een voorwerp-kaartje
+  heeft `g.visibility[id]` — verborgen, vaag of zichtbaar, per groep. Een
+  Shadow Blade die niemand kan oproepen staat dus op verborgen en bestaat voor
+  die party niet; de DM ziet hem altijd. Daar hoefde niets voor bedacht te
+  worden.
+- **Claimen was de echte zorg, niet de zichtbaarheid.** Dat blijft staan: een
+  opgeroepen voorwerp hoort niet in een winkel, niet in een buit-tabel en niet
+  in de lootverdeler.
 
-Dat laatste cijfer is het belangrijkste: deze dingen staan in geen enkele
-voorwerpbron. De presets zijn spullen die je *vindt of koopt*; een
-opgeroepen voorwerp bestaat alleen in de spreuktekst. Er valt hier dus niets
-te importeren — het is handwerk, net als `bronnen/metgezellen.json`, dat ook
-met de hand is samengesteld.
+Wat blijft: `data.uitSpreuk` op het voorwerp (één plek, de spreukkant
+afgeleid), en de bronlijst met de hand samengesteld, want geen van deze dingen
+staat in een voorwerpbron.
 
-## De inventarisatie — vier groepen
+## De inventarisatie (ongewijzigd, met één correctie)
 
-Ingedeeld naar **wat de app ermee zou moeten doen**, niet naar school of
-niveau. Dat is dezelfde vraag als bij de metgezellen: een summon kreeg een
-plek in het bestiarium omdat hij een statblok heeft. Hier verschilt het per
-groep, en dat is precies waarom één antwoord niet werkt.
+Van de 544 spreuken komen er 107 door een zeef op *create / conjure / appears
+in your hand*; wat daarvan een ding is dat je kunt pakken, dragen, hanteren,
+opeten of achterlaten zijn er **30**. Vier groepen:
 
-### 1. Een ding dat in de boedel kan liggen (8)
+**1. Een ding voor de boedel (8).** Goodberry (tien bessen, 1 HP elk, 24 u),
+Magic Stone (1–3 kiezels, 1d6+mod, bereik 60 ft), Create Food and Water,
+Heroes' Feast (24 u Resistance Poison, Immunity Frightened, +2d10 max HP),
+Creation, Fabricate (**blijvend**), Tasha's Bubbling Cauldron,
+Drawmij's Instant Summons (een saffier van 1.000+ gp).
 
-Hier past het voorwerp-kaartje **precies** op wat de app al kan.
+**2. Een wapen dat je hanteert (7).** Shadow Blade 2d8 Psychic
+(Finesse/Light/Thrown 20/60), Flame Blade 3d6 Fire, Spiritual Weapon 1d8 Force
+(**de enige die nu gespeeld wordt**), Produce Flame 1d8 Fire, Melf's Minute
+Meteors 2d6 ×6, Mordenkainen's Sword 4d12 Force, Blade of Disaster 4d12 Force
+(crit op 18+).
 
-| Spreuk | Wat je krijgt | Welke velden |
-|---|---|---|
-| **Goodberry** (1, 24 u) | tien bessen, elk 1 HP en een dag voedsel | `healing: 1`, `gebruik: stapelbaar` (10), `verbruikt` |
-| **Magic Stone** (0, 1 min) | één tot drie kiezels, 1d6 + mod bludgeoning, bereik 60 ft | `damage`, `props: Thrown`, stapelbaar (3) |
-| **Create Food and Water** (3) | 45 pond voedsel, 30 gallon water; bederft na 24 u | voedsel, geen mechaniek |
-| **Heroes' Feast** (6) | een maal voor twaalf; 24 u Resistance Poison, Immunity Frightened, +2d10 max HP | `buffLabel`/`buffDesc`, `tempHp`-achtig |
-| **Creation** (5, duur per materiaal) | één voorwerp tot 5 ft, plantaardig of mineraal | de DM maakt het kaartje voor wát er gemaakt is |
-| **Fabricate** (4, blijvend) | een voorwerp uit grondstof — **permanent** | idem, en dit is gewoon loot |
-| **Tasha's Bubbling Cauldron** (6, 10 min) | een ketel die Common/Uncommon potions uitgeeft | **wijst naar bestaande potion-kaartjes** |
-| **Drawmij's Instant Summons** (6) | een beschreven saffier van 1.000+ gp | een kaartje dat de DM hóórt bij te houden |
+**3. Een bouwwerk (6) — geen voorwerp.** Tiny Hut, Magnificent Mansion, Rope
+Trick, Wall of Stone, Tenser's Floating Disk (draagt 500 pond), Mighty Fortress
+— die laatste is blijvend en staat op de kaart, dus een **locatie**-kaartje.
 
-De Cauldron is de leerzame: die hoeft **geen eigen kaartje**. Hij geeft
-potions, en die zijn al kaartjes — zes van de veertien Potions in
-`srd-magic-items.json` zijn Common of Uncommon. Eén nieuw kaartje zou hier
-dus juist fout zijn.
-
-### 2. Een wapen dat je hanteert (7)
-
-Allemaal een schaderegel plus eigenschappen — en de app heeft daar een
-wapenkaartje voor, met de chip-picker voor properties en een schadepil die je
-kunt rollen.
-
-| Spreuk | Schade | Eigenschappen |
-|---|---|---|
-| **Shadow Blade** (2) | 2d8 Psychic | Finesse, Light, Thrown (20/60); advantage in schemer |
-| **Flame Blade** (2, 10 min) | 3d6 Fire + mod | scimitar-formaat, licht in 10 ft |
-| **Spiritual Weapon** (2) | 1d8 Force + mod | zweeft, Bonus Action — **de enige die nú gespeeld wordt** |
-| **Produce Flame** (0, 10 min) | 1d8 Fire | licht in 20 ft, te gooien tot 60 ft |
-| **Melf's Minute Meteors** (3) | 2d6 per meteoor | zes stuks, één of twee per Bonus Action |
-| **Mordenkainen's Sword** (7) | 4d12 Force + mod | zweeft, Bonus Action |
-| **Blade of Disaster** (9) | 4d12 Force | crit op 18+, twee aanvallen |
-
-### 3. Een bouwwerk of vervoermiddel (8) — géén voorwerp
-
-Leomund's Tiny Hut, Mordenkainen's Magnificent Mansion, Mighty Fortress,
-Rope Trick, Wall of Stone, Phantom Steed, Mordenkainen's Faithful Hound,
-Tenser's Floating Disk.
-
-Een kaartje zou hier **liegen**: je draagt het niet, het heeft geen schade,
-geen charges en geen gewicht. Twee horen ergens anders thuis:
-
-- **Mighty Fortress** is blijvend en heeft een plek op de kaart — dat is een
-  **locatie-kaartje**, niet een voorwerp.
-- **Faithful Hound** en **Phantom Steed** zijn metgezellen; die horen bij de
-  bestaande summons-machinerie, niet hier.
-- **Tenser's Floating Disk** is het enige grensgeval dat iets meetbaars heeft:
-  hij draagt 500 pond. Dat is een lastdier, geen voorwerp.
-
-### 4. Een merkteken op een voorwerp dat al bestaat (7) — géén nieuw kaartje
-
+**4. Een merkteken op iets dat al bestaat (7) — geen nieuw kaartje.**
 Shillelagh, Continual Flame, Glyph of Warding, Arcane Lock, Magic Mouth,
 Illusory Script, Snare.
 
-Deze maken niets; ze doen iets **met** een knuppel, een deur, een touw dat er
-al ligt. Shillelagh verandert de schadedobbel van je eigen Club — dat hoort
-als aantekening op dát kaartje, of nergens. Een tweede kaartje "Shillelagh"
-naast je Quarterstaff zou betekenen dat je twee wapens hebt.
+**Correctie:** *Phantom Steed* en *Mordenkainen's Faithful Hound* stonden bij
+de bouwwerken, maar de tekst zegt "a Large, quasi-real, **horselike
+creature**" en "a phantom **watchdog**" — met AC en HP. Dat zijn metgezellen en
+ze horen in `bronnen/metgezellen.json`, dus in het bestiarium, net als de
+andere vijftien. Phantom Steed laat bovendien zien dat één spreuk beide kan
+geven: hij levert het ros **en** zadel, bit en teugels, en die verdwijnen in
+rook als ze meer dan 3 meter van het dier komen.
 
-**Van de dertig verdienen er dus vijftien een kaartje** (8 + 7), één een
-locatie-kaartje, twee horen bij de summons, en twaalf horen nergens.
+**Vijftien verdienen een voorwerp-kaartje** (8 + 7), één een locatie-kaartje,
+twee gaan naar de summons, en twaalf horen nergens.
 
-## Hoe we het zouden doen
+## Hoe lang blijft het er? — gemeten
 
-### Eén veld, één richting, de andere kant afgeleid
+### De duur staat in de bron en is machinaal te lezen
 
-De app heeft hier een huisregel voor, en die geldt hier net zo goed: *één
-plek, twee kanten*. Zoals `data.betrokkenen` op één kaartje staat en
-`_hoortBij` de andere kant afleidt, en zoals `data.metgezel` op een
-**voorwerp** staat dat een metgezel oproept.
+Over 544 spreuken staan er **36 verschillende** `duration`-waarden, met alleen
+schrijfwijze-ruis ("8 Hours", "Concentration up to 10 minutes",
+"Concentration, up to1 minute", "Until Dispelled"). Dat is met één kleine
+parser te doen, in dezelfde geest als `lib/materiaal.js`, dat nu al uit de
+tekst haalt wát een spreuk aan materiaal kost en of het verbruikt wordt.
 
-Dus: **`data.uitSpreuk` op het voorwerp-kaartje** — welke spreuk dit ding
-oproept. Niet een veld op de spreuk, om twee redenen. De spreuken komen uit
-gedeelde broncode die élke campagne krijgt, en wélk kaartje bij een spreuk
-hoort is een keuze van déze DM. En een tweede lijst die hetzelfde moet zeggen
-loopt vroeg of laat uiteen — dat is bij de documenten en de monster-aktes al
-een keer gebeurd.
+**Rekeneenheid: de ronde, niet de turn.** Een *ronde* is de zes seconden waarin
+iedereen één keer aan zet is geweest; een *turn* is de beurt van één
+deelnemer. Er zitten dus zoveel turns in een ronde als er deelnemers zijn —
+zou de app turns tellen, dan is elke duur een factor zes tot acht te kort. De
+app heeft de juiste teller al: `combat.round`, en `_aftellenTik()` is het
+bestaande voorbeeld van iets dat per nieuwe ronde één omlaag gaat (het
+aftellen van een omgevingseffect).
 
-Op de spreukpagina komt die kant er dan **afgeleid** bij, met een index die op
-mtime cachet, net als `_betrokkenIndex`.
+    1 ronde = 6 s · 1 minuut = 10 rondes · 10 minuten = 100 · 1 uur = 600
 
-### Niet vijftien kaartjes aanmaken, maar aanbieden
+### Negen van de vijftien leven en sterven binnen één gevecht
 
-Dit is de kern van de afweging, en het cijfer dat hem beslist is **1 van de
-30**. Vijftien kaartjes in de voorwerpenbak zetten betekent vijftien regels
-in het archieftabblad, in het zoeken, in de Markt-zoekopdracht en in elke
-"wie heeft dit"-weergave — voor dingen die niemand in deze campagne kan
-oproepen. De campagne heeft al 285 voorwerp-kaartjes.
+| duur | hoeveel | wie |
+|---|---|---|
+| ≤ 10 minuten (≤ 100 rondes) | **9** | Magic Stone, Cauldron, Shadow Blade, Flame Blade, Spiritual Weapon, Produce Flame, Minute Meteors, Mordenkainen's Sword, Blade of Disaster |
+| langer of onbepaald | **6** | Goodberry (24 u), Create Food and Water (24 u), Heroes' Feast (24 u), Creation (per materiaal), Fabricate (blijvend), Instant Summons (tot opheffing) |
 
-De weg die het Heldenboek bij de Familiars al insloeg past hier precies:
-**de bron biedt aan, de DM laadt in.** Daar werd *Laad in het bestiarium* de
-hoofdhandeling, met een **+** naast elke gedaante die we kennen. Hier dus:
+Dat is de belangrijkste uitkomst: **de rondeteller in het gevecht doet het
+meeste werk**, en de rustmomenten doen de rest. Vijf van die negen hangen
+bovendien aan **Concentration** (Shadow Blade, Spiritual Weapon, Minute
+Meteors, Mordenkainen's Sword, Blade of Disaster) — en dat is in een gevecht de
+échte klok: gaat de concentratie eraf, dan is het ding weg, ook in ronde twee.
+De app heeft daar al een conditie voor.
 
-1. `bronnen/spreukvoorwerpen.json`, met de hand samengesteld in exact de vorm
-   van `metgezellen.json` (`naam`, `geeft` = de spreuknaam, `soort`, plus de
-   velden die ons kaartje al kent: `damage`, `healing`, `props`, `gebruik`,
-   `aantal`, `duur`). Vijftien regels.
-2. Op de spreuk zelf een blok **Dit geeft je een voorwerp** met de getallen —
-   zichtbaar voor speler én DM, want dit is juist wat je aan tafel opzoekt.
-   Dat alleen al is winst, ook bij één gespeelde spreuk.
-3. Voor de DM een **+ Maak het kaartje**, die het voorwerp aanmaakt met de
-   velden voorgevuld en `uitSpreuk` gezet. Staat het er al, dan springt hij
-   erheen in plaats van een tweede kopie te maken — zelfde regel als bij
-   `laadInBestiarium`.
+### Buiten een gevecht is er geen klok — dus twee eerlijke grenzen
 
-Met de stand van vandaag levert stap 3 dus **één** kaartje op, en dat is de
-bedoeling.
+De app weet niet hoeveel tijd er aan tafel verstrijkt. Wat hij wél weet is dat
+een **korte rust een uur** is en een **lange rust acht uur**. Daaruit volgt
+een regel die niets hoeft te raden:
 
-### Een opgeroepen voorwerp is gebonden
+- duur ≤ 1 uur → een **korte** rust maakt er zeker een einde aan;
+- duur ≤ 8 uur → een **lange** rust zeker;
+- langer dan dat, of "Special", of blijvend → **de app weet het niet** en zegt
+  dat ook. Goodberry houdt 24 uur en overleeft dus één lange rust; of er
+  drie nachten voorbij zijn weet alleen de tafel.
 
-Zodra er een kaartje is, moet het buiten drie bakken blijven: het is niet te
-verkopen, niet te ruilen en het hoort niet in een buit-tabel. Die klasse
-bestaat al — `['Blessing', 'Boon', 'Feature']` geeft *Gebonden* in
-`_magVerkopen`, en er zijn vinkjes `nietVerkoopbaar`/`nietRuilbaar`. Een
-Flame Blade in een schatkist is precies het soort onzin waarom de knop
-*willekeurig, van deze zeldzaamheid* al vervangen is door tafels.
+### De valkuil: de duur van de spreuk is niet de duur van het ding
 
-### De duur is het moeilijke stuk, en dat is fase 3
+Dit is het punt waarop een naïeve koppeling fout gaat, en het is te meten:
+**Find Familiar heeft duur "Instantaneous"**, maar de familiar blijft tot je
+hem wegstuurt of hij op 0 HP valt. Hetzelfde bij Find Greater Steed en Animate
+Dead. En Create Food and Water is "Instantaneous" terwijl het voedsel na 24 uur
+bederft — dat staat in de lópende tekst, niet in het duurveld.
 
-Een opgeroepen voorwerp heeft een **einde**, en de boedel kent geen tijd. Dit
-is exact het probleem dat de summons al een keer hebben opgelost, en het
-antwoord staat daar opgeschreven: *stilletjes wissen zou bij de helft fout
-zijn.* Een Familiar blijft tot je hem wegstuurt, een Bestial Spirit een uur.
-Hier is het net zo verdeeld: Goodberry 24 uur, Shadow Blade één minuut
-concentratie, Fabricate **voor altijd**.
+Dus: **de afleiding is een voorstel, nooit de waarheid.** Zelfde huisregel als
+overal in deze app — voorrekenen, niet vaststellen. Het veld dat de DM mag
+overschrijven bestaat al.
 
-Dus dezelfde regel: de app wist niets, maar zégt het wel — een regel die een
-rust heeft meegemaakt krijgt `oud`, en wegsturen is één klik. Dat is de
-grootste brok van dit voorstel en de enige met echt risico, en hij betaalt
-zich pas uit als spelers deze spreuken daadwerkelijk hebben. Dus laatst.
+### En dat veld is nu leeg — dat is het argument om het af te leiden
+
+Een metgezel heeft al een duurveld: `meta.naslagkaarten['metgezel:<naam>']
+.verdwijnt`, met twee waarden (`rust`, `gevecht`), en het is al aan **beide**
+momenten gedrukt — `_summonsOpruimen(dmState, 'rust')` in de lange rust en
+`_summonsOpruimen(dmState, 'gevecht')` bij `DELETE /combat`, één functie, twee
+aanroepers. Gemeten op productie:
+
+| | |
+|---|---|
+| naslagkaarten voor een metgezel | **1** van de 25 |
+| daarvan met een ingevulde `verdwijnt` | **0** |
+| metgezellen die uit een spreuk met een leesbare duur komen | **15** van de 25 |
+| de andere tien | een class feature, die helemaal geen duurveld heeft |
+
+De machinerie staat er dus, hij is aangesloten, en hij heeft **geen data** —
+want niemand vult vijfentwintig kaartjes met de hand in. Twaalf van die vijftien
+zijn "Concentration, up to 1 hour", en dat is iets anders dan "tot je lange
+rust": met de huidige twee waarden valt het niet eens goed op te schrijven.
+
+## Het ontwerp
+
+### Eén lijst, twee soorten
+
+Een voorwerp en een summon stellen dezelfde vraag — *hoe lang blijf je?* — dus
+ze horen door één functie opgeruimd te worden. `_summonsOpruimen` wordt
+`_oproepOpruimen(dmState, wanneer)` en kijkt naar beide: de summons in
+`dmState.playerSummons` en de opgeroepen voorwerpen. Eén lijst, één vraag, twee
+soorten regels.
+
+### Waar de stand van een opgeroepen voorwerp staat
+
+Het bezit zelf blijft waar bezit hoort: `groups[gid].itemOwners`. Daarnaast één
+zusje van de maps die daar al naast liggen (`itemCharges`, `itemMaxCharges`):
+
+    groups[gid].itemVervalt[charId][itemId] = {
+      uitSpreuk: 'Shadow Blade',
+      rondes: 10,            // null buiten een gevecht
+      concentratie: true,
+      tot: 'gevecht',        // of rust | korte-rust | opheffing | altijd | dm
+      startRonde: 3,         // combat.round bij het casten
+      rustStand: 41,         // g.rustTellers.long bij het casten
+    }
+
+**Let op de opruimplicht.** "Een kaartje verwijderen laat niets achter" —
+`itemOwners`, `itemCharges`, `itemMaxCharges`, `flavourReveals` en `tierStand`
+gaan al mee bij het verwijderen van een kaartje en bij het opruimen van een
+party, en `scripts/wezen-opruimen.js` kent diezelfde lijst. `itemVervalt` moet
+op alle drie die plekken erbij, anders ligt er over een maand een vervaldatum
+voor een voorwerp dat niet meer bestaat.
+
+### Het krijgen gaat automatisch bij het casten — met één gat
+
+De app weet wanneer er gecast wordt: **een slot afvinken ís casten**, en dat
+loopt al langs de server (`POST /player-spells/:c/:idx/materiaal`, de route die
+nu het materiaal afboekt). Daar hangt het geven van het voorwerp dus aan: het
+kaartje komt in de boedel met zijn vervalregel erbij.
+
+Het gat: **twee van de vijftien zijn cantrips** (Magic Stone, Produce Flame) en
+die gaan nooit langs een slot. Die hebben een eigen knop nodig op de spreuk —
+niet erg, want dat blok komt er toch (zie hieronder), en een cantrip casten is
+sowieso iets wat de app nu nergens registreert.
+
+### De vraag aan tafel, op drie momenten
+
+Twee momenten hebben al een haak; de korte rust niet.
+
+| moment | haak | nu |
+|---|---|---|
+| einde gevecht | `DELETE /combat` → `_afloopVan` → `gevecht:afloop` naar het tafelscherm | ruimt **stil** op |
+| lange rust | `POST /party/long-rest` | ruimt **stil** op, en zet `oud` op de rest |
+| korte rust | `POST /party/short-rest` | doet er niets aan |
+
+De afloop van een gevecht geeft al een samenvatting (rondes, minuten, wie viel,
+wie opstond) en daarna de buit. Daar past dit precies tussen, en het wordt een
+**vraag met een voorgevuld antwoord** — zoals de DM bij een omgevingseffect per
+doel aantikt wat er gebeurde, en zoals de lootverdeling eerst bijgesteld en
+dan onthuld wordt:
+
+- wat de app **zeker** weet (de rondes zijn om, de concentratie is eraf, duur
+  korter dan de rust) staat **voorgevinkt op "verdwijnt"**, met de reden
+  erachter: *"Shadow Blade — 10 rondes om"*;
+- wat hij **niet** kan weten staat **niet** voorgevinkt, ook met de reden:
+  *"Goodberry — 24 uur, en hoeveel tijd er omging weet ik niet"*;
+- één knop eronder. De DM tekent af.
+
+Wie wat ziet volgt de bestaande verdeling: de **speler** ziet in zijn eigen
+scherm alleen zijn eigen regels (hij heeft het opgeroepen, dus hij mag het ook
+zelf wegsturen — net als bij een summon); de **DM** ziet de hele party in zijn
+paneel; het **tafelscherm** krijgt het als regel in de afloop, zonder knoppen.
+
+Een lijst waarin alles voor de hand ligt is erger dan geen lijst, dus de vraag
+komt alleen als er iets op staat — en bij een gevecht waarin niemand iets
+opriep komt er niets.
+
+### Op de spreuk zelf
+
+Eén blok met de twee helften naast elkaar, want ze stellen dezelfde vraag:
+**wat kost deze spreuk aan spullen** (dat weet de app al — Heroes' Feast 1.000
+fl verbruikt, Continual Flame 50 fl verbruikt, Instant Summons 1.000 fl,
+Mordenkainen's Sword 250 fl) en **wat geeft hij** (2d8 Psychic,
+Finesse/Light/Thrown, tien bessen van 1 HP, en hoe lang). Die getallen staan nu
+alleen in de lopende tekst, en dat is precies wat je midden in een gevecht niet
+wil lezen.
 
 ## Wat we niet moeten doen
 
-- **De vijftien kaartjes vooruit aanmaken.** Zie boven: 1 van de 30 wordt
-  gespeeld, en 285 kaartjes zijn er al.
-- **Een veld op de spreuk zetten.** Gedeelde broncode, en de koppeling is een
-  oordeel van deze DM.
-- **Er mechaniek achter zetten.** Geen HP automatisch optellen bij het eten
-  van een bes, geen concentratie die het wapen laat verdampen. Huisregel:
-  voorrekenen, niet blokkeren — en hier geldt hij dubbel, want de helft van
-  deze dingen eindigt op een moment dat alleen de tafel kent.
-- **De groepen 3 en 4 erin trekken** omdat ze in dezelfde zeef kwamen. Een
-  dome is geen voorwerp en een Shillelagh is je eigen knuppel.
-
-## Wat dit nu al oplevert
-
-De spreukkant is **gratis winst** en hangt niet aan één van de kaartjes: de
-getallen (2d8 Psychic, Finesse/Light/Thrown, tien bessen van 1 HP) staan nu
-alleen in de lopende tekst van de spreuk, en dat is precies wat je midden in
-een gevecht niet wil lezen. Een blok met die getallen bovenaan is te bouwen
-zonder dat er één kaartje bij komt.
-
-En er zit een spiegel in die al wél bestaat: **vier van deze spreuken kosten
-juist een voorwerp**, en dat deel is gebouwd. `lib/materiaal.js` leest het
-uit de tekst — nagemeten: Heroes' Feast 1.000 fl verbruikt, Continual Flame
-50 fl verbruikt, Instant Summons 1.000 fl (niet verbruikt), Mordenkainen's
-Sword 250 fl (niet verbruikt). De vraag "wat kost deze spreuk aan spullen"
-heeft dus een antwoord; "wat geeft hij aan spullen" nog niet. Die twee horen
-in hetzelfde blok op de spreukpagina te staan.
+- **Turns tellen.** Zie boven: dat is per ronde een factor zes tot acht mis.
+- **De afgeleide duur als waarheid behandelen.** Find Familiar is
+  "Instantaneous" en blijft maanden.
+- **Stil opruimen** — ook niet als de app het zeker weet. Dat is wat er nu
+  gebeurt, en het is precies waar de vraag voor bedoeld is.
+- **De mechaniek uitvoeren.** Geen HP optellen bij het eten van een bes, geen
+  aanvalsworp voor een Flame Blade. De app zegt het getal, de tafel rolt.
+- **De groepen 3 en 4 erin trekken.** Een dome is geen voorwerp, en Shillelagh
+  is de knuppel die je al hebt.
+- **Een duur op het voorwerp-kaartje zetten.** Die hoort bij de spreuk die het
+  oproept, niet bij het ding — hetzelfde kaartje kan via Creation een week
+  bestaan en via Fabricate voor altijd.
 
 ## Volgorde
 
-1. **Het blok op de spreuk** (bron + weergave, geen kaartjes) — raakt niets,
-   en is meteen bruikbaar voor Sharari's Spiritual Weapon.
-2. **`data.uitSpreuk` + de afgeleide kant + de + voor de DM** — één kaartje in
-   deze campagne, en gebonden tegen verkoop, ruil en buit.
-3. **De duur in de boedel**, met de `oud`-regel van de summons.
+1. **De duur leesbaar maken** (`lib/spreukduur.js`): 36 schrijfwijzen → rondes,
+   concentratie, en tot wanneer. Los te toetsen tegen alle 544 spreuken, en
+   meteen bruikbaar voor de vijftien metgezellen wier `verdwijnt` nu leeg is.
+2. **Het blok op de spreuk** (kost + geeft + hoe lang). Raakt geen data en is
+   meteen bruikbaar voor Sharari's Spiritual Weapon.
+3. **De vijftien kaartjes met `uitSpreuk`**, gebonden tegen verkoop, ruil en
+   buit, en per party op zichtbaarheid zoals elk ander kaartje.
+4. **Automatisch krijgen bij het casten**, plus een knop voor de twee cantrips.
+5. **`itemVervalt` en de rondeteller**, met `_oproepOpruimen` voor beide soorten
+   en de drie opruimplekken bijgewerkt.
+6. **De vraag op de drie momenten**, en de korte rust die er nu geen heeft.
 
-Stap 1 en 2 zijn klein. Stap 3 is dat niet, en kan wachten tot iemand
-Goodberry of Shadow Blade echt in zijn boek heeft.
+Stap 1 en 2 zijn klein, raken niets en leveren meteen iets op. Stap 5 en 6 zijn
+het echte werk en horen bij elkaar: een vervaldatum zonder vraag is de stille
+opruiming die we juist niet willen.
