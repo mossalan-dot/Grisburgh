@@ -36103,3 +36103,17 @@ body:has(#sb-overlay.sb-open) .spreuk-detail-overlay { z-index: 9200; }
    is iets waarvan jij de smaak kiest. */
 .vd-keuze-rij .vd-rij-teken { color: #2d5a8a; opacity: 1; }
 .vd-keuze-kop { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+
+/* De voorwaarde opent op een tweede regel onder de rij; dat geeft het
+   naamveld de ruimte die het nodig heeft. */
+.vd-geeft-rij.heeft-mits { flex-wrap: wrap; }
+.vd-geeft-mits { flex: 1 1 100%; min-width: 0; margin-top: 2px; }
+.vd-geeft-rij .dm-btn-icon.is-aan { color: #4a7a3a; border-color: rgba(74,122,58,.45); }
+/* Een spell is een derde soort regel in dezelfde lijst. */
+.vd-spell-rij { border-color: rgba(90,58,140,.26); background: rgba(90,58,140,.06); }
+.vd-spell-rij .vd-rij-teken { color: #5a3a8c; opacity: 1; }
+.vd-spell-label {
+  font-family: 'Cinzel', serif; font-size: 10px; letter-spacing: .07em;
+  text-transform: uppercase; color: var(--color-ink-soft,#5a4832); flex: none;
+}
+.vd-zin-inhoud { display: grid; gap: 6px; margin-top: 5px; }

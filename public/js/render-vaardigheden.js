@@ -965,9 +965,15 @@ function _eisEditorHtml(e) {
       </div>
       ${regels_er
         ? `<details class="vd-zin-uitklap"><summary>Zoals het in het boek staat</summary>
-             ${zinveld}
-             ${zin ? `<button type="button" class="dm-btn dm-btn-ghost dm-btn-sm"
-               onclick="window.vaardigheden.eisUitTekst()">${icon('scroll-text')} Opnieuw uitlezen</button>` : ''}
+             <!-- Eén wikkel om de inhoud: een kaal invoerveld als direct kind
+                  van een details wordt niet betrouwbaar verborgen — het bleef
+                  gewoon staan, en dan zag je de zin alsnog dubbel. De andere
+                  uitklappen in dit bestand hebben om dezelfde reden een div. -->
+             <div class="vd-zin-inhoud">
+               ${zinveld}
+               ${zin ? `<button type="button" class="dm-btn dm-btn-ghost dm-btn-sm"
+                 onclick="window.vaardigheden.eisUitTekst()">${icon('scroll-text')} Opnieuw uitlezen</button>` : ''}
+             </div>
            </details>`
         : zinveld}
     </div>`;
@@ -1648,9 +1654,14 @@ function _koppelingVan(it) {
 }
 
 // ── Bij welke classes hoort deze feat? ─────────────────────────────────────
-// Twee soorten koppeling, en ze lijken alleen op elkaar: **aangewezen** (de DM
-// hing de feat aan deze class) en **via de eis** (de feat vraagt iets dat deze
-// class geeft — dat rekent zichzelf uit en is dus geen gok).
+// Afgeleid uit de eis: de feat vraagt iets dat deze class geeft. Dat rekent
+// zichzelf uit en is dus geen gok.
+//
+// Er stond een tweede weg naast — **aangewezen**, waarbij de DM de feat met
+// een vinkje aan een class hing. Die is op 30 nov 2026 vervallen: wat zo'n
+// vinkje zei was een verkapte eis (een feat "hoort bij de Fighter" omdat hij
+// iets vraagt wat een Fighter heeft), en die hoort op één plek te staan.
+// `sluitAan` blijft in de data staan; er is alleen geen lezer meer.
 //
 // Dit stond er ooit twee keer, één keer per richting: het classkaartje had een
 // blok *Feats die hierop aansluiten*. Dat is op 6 okt 2026 van dat kaartje
@@ -3086,7 +3097,6 @@ function _klassenVoorFeat(it) {
   if (it.soort !== 'feat' && it.soort !== 'boon') return null;
   const klassen = Object.keys(_bron?.prog?.classes || {});
   const kop = _koppelingVan(it);
-  const aangewezen = kop.sluitAan.filter(k => klassen.includes(k));
 
   const { level: eisLevel, rest: eis, eisen } = _eisUit(it);
   const viaEis = klassen.filter(k => _klasseVoldoet(k, eisen));
@@ -3097,11 +3107,11 @@ function _klassenVoorFeat(it) {
       if (klassen.includes(k) && !viaSpreuk.includes(k)) viaSpreuk.push(k);
     }
   }
-  if (!aangewezen.length && !viaEis.length && !viaSpreuk.length && !eis && !eisLevel) return null;
+  if (!viaEis.length && !viaSpreuk.length && !eis && !eisLevel) return null;
   // `geeftSpreuk` gaat mee: de weergave noemt eronder wélke spreuk het is, en
   // die staat niet per se op het item zelf — hij kan uit de meegeleverde
   // koppelingen komen.
-  return { aangewezen, viaEis, viaSpreuk, eis, eisLevel, geeftSpreuk: kop.geeftSpreuk };
+  return { viaEis, viaSpreuk, eis, eisLevel, geeftSpreuk: kop.geeftSpreuk };
 }
 
 // **De eis, nagerekend tegen je eigen blad.** Er stond één regel met de hele
@@ -3188,6 +3198,9 @@ function _geeftSuggesties(d, sleutel) {
   return [];
 }
 const _geeftLijst = () => (Array.isArray(_edit.geeft) ? _edit.geeft : []);
+// Welke voorwaardevelden openstaan — alleen een beeldstand; wat je intikt
+// staat in de benefit zelf.
+let _mitsOpen = new Set();
 
 function _geeftRijHtml(d, i) {
   const vorm = _GEEFT_WAARDE[d.soort] || _GEEFT_WAARDE.tekst;
@@ -3215,18 +3228,26 @@ function _geeftRijHtml(d, i) {
     return inp(f, vorm.plaats);
   }).join('');
   const teken = GEEFT_SOORTEN.find(o => o.v === d.soort)?.icon || 'scroll-text';
-  return `<div class="vd-eis-rij vd-geeft-rij">
+  // **De voorwaarde staat achter een plusje.** Bij de meeste benefits blijft
+  // hij leeg, en als vol veld nam hij de halve rij in beslag — precies de
+  // ruimte die de naam nodig heeft. Staat er iets, dan klapt hij vanzelf open.
+  const mitsAan = !!String(d.mits || '').trim() || _mitsOpen.has(i);
+  return `<div class="vd-eis-rij vd-geeft-rij${mitsAan ? ' heeft-mits' : ''}">
     <span class="vd-rij-teken" title="${esc(GEEFT_SOORTEN.find(o => o.v === d.soort)?.label || '')}">${icon(teken)}</span>
     <select class="dm-input dm-input-sm vd-eis-soort"
       onchange="window.vaardigheden.geeftSoort(${i},this.value)">
       ${GEEFT_SOORTEN.map(o => `<option value="${o.v}"${d.soort === o.v ? ' selected' : ''}>${esc(o.label)}</option>`).join('')}
     </select>
     ${velden}
-    <input class="dm-input dm-input-sm vd-geeft-mits" value="${esc(String(d.mits || ''))}"
-      placeholder="alleen als… (leeg = altijd)" title="Staat hier iets, dan komt het niet op het spelersblad"
-      ${zet('mits')}>
+    <button type="button" class="dm-btn dm-btn-ghost dm-btn-sm dm-btn-icon${mitsAan ? ' is-aan' : ''}"
+      title="Een voorwaarde erbij — dan komt deze benefit niet op het spelersblad"
+      onclick="window.vaardigheden.mitsToggle(${i})">${icon('plus')}</button>
     <button type="button" class="dm-btn dm-btn-ghost dm-btn-sm dm-btn-icon"
-      title="Deze gave weghalen" onclick="window.vaardigheden.geeftWeg(${i})">${icon('trash')}</button>
+      title="Deze benefit weghalen" onclick="window.vaardigheden.geeftWeg(${i})">${icon('trash')}</button>
+    ${mitsAan ? `<input class="dm-input dm-input-sm vd-geeft-mits" value="${esc(String(d.mits || ''))}"
+      placeholder="alleen als… (bv. terwijl je raast)"
+      title="Staat hier iets, dan komt het bij je kenmerken en niet in een vakje"
+      ${zet('mits')}>` : ''}
   </div>`;
 }
 
@@ -3235,6 +3256,37 @@ function _geeftRijHtml(d, i) {
 // op?*, *Geeft spreuk* en *Wat laat deze feature kiezen?*. Een spreuk is een
 // gave, en een keuze is een gave waarvan jij de smaak kiest — ze horen bij
 // elkaar, en drie koppen maakten er drie onderwerpen van.
+// Een spell als regel in dezelfde lijst, met hetzelfde teken en een eigen
+// kleur. Hij was een rij chips onder een zoekveld — een derde vorm voor
+// hetzelfde soort gegeven.
+function _spreukRijHtml(naam, i) {
+  return `<div class="vd-eis-rij vd-spell-rij">
+    <span class="vd-rij-teken" title="Spell">${icon('sparkles')}</span>
+    <span class="vd-spell-label">Spell</span>
+    <input class="dm-input dm-input-sm vd-eis-waarde" list="vd-spreuk-dl" autocomplete="off"
+      value="${esc(naam)}" placeholder="Zoek een spell of cantrip\u2026"
+      onchange="window.vaardigheden.spreukRijZet(${i}, this.value)">
+    <button type="button" class="dm-btn dm-btn-ghost dm-btn-sm dm-btn-icon"
+      title="Deze spell weghalen" onclick="window.vaardigheden.spreukEraf(${i})">${icon('trash')}</button>
+  </div>`;
+}
+
+// **De beschrijving noemt de spells al.** 145 featureteksten in Grisburgh
+// dragen een `[[naam]]`, samen 651 verwijzingen — daar zijn ze ooit met
+// `scripts/spreuken-koppelen.js` in gezet. Niet alles tussen die haken is een
+// spell ("Boon of Irresistible Offense" staat er ook zo), dus we houden alleen
+// over wat de spreukenbibliotheek kent.
+function _spreukenInTekst(desc) {
+  const namen = new Set((_spreukNamen || []).map(n => n.toLowerCase()));
+  const uit = [];
+  for (const m of String(desc || '').matchAll(/\[\[([^\]|]+)(?:\|[^\]]*)?\]\]/g)) {
+    const naam = m[1].trim();
+    const echt = (_spreukNamen || []).find(n => n.toLowerCase() === naam.toLowerCase());
+    if (echt && !uit.includes(echt)) uit.push(echt);
+  }
+  return uit;
+}
+
 function _geeftEditorHtml(e) {
   const gaven = _geeftLijst();
   const keuzes = _keuzeLijst();
@@ -3243,41 +3295,36 @@ function _geeftEditorHtml(e) {
   // formulier terwijl je er bij de meeste features niets in hoeft. Dicht
   // staat er wát erin zit, zodat je niet hoeft te openen om dat te weten.
   const telling = [
-    gaven.length && `${gaven.length} gave${gaven.length === 1 ? '' : 'n'}`,
+    gaven.length && `${gaven.length} benefit${gaven.length === 1 ? '' : 's'}`,
     (e.geeftSpreuk || []).length && `${(e.geeftSpreuk || []).length} spreuk${(e.geeftSpreuk || []).length === 1 ? '' : 'en'}`,
     keuzes.length && `${keuzes.length} keuze${keuzes.length === 1 ? '' : 's'}`,
   ].filter(Boolean).join(' · ');
   return `
       <div class="dm-form-row vd-eis-blok">
-      <div class="vd-eis-rijen">${gaven.map(_geeftRijHtml).join('')
-        || '<p class="dm-hint vd-eis-leeg">Nog niets ingevuld.</p>'}</div>
-      <!-- Elke knop staat onder zijn eigen rijen. Ze stonden samen onderaan,
-           na "Je mag kiezen", en lazen daardoor als twee knoppen van dát
-           kopje — terwijl "Gave erbij" bij de rij erboven hoort. -->
+      <!-- **Eén lijst, drie knoppen.** Een gave, een keuze en een spell
+           stonden als drie secties onder elkaar, elk met een eigen kopje en
+           een eigen knop — terwijl het alle drie een regel is die zegt wat
+           deze feat oplevert. Nu staan ze in dezelfde lijst, elk met hun
+           eigen kleur en teken, en kies je onderaan wat je erbij zet. -->
+      <div class="vd-eis-rijen vd-gavenlijst">
+        ${gaven.map(_geeftRijHtml).join('')}
+        ${keuzes.map((k, i) => _keuzeRijHtml(k, i)).join('')}
+        ${(e.geeftSpreuk || []).map(_spreukRijHtml).join('')}
+        ${!gaven.length && !keuzes.length && !(e.geeftSpreuk || []).length
+          ? '<p class="dm-hint vd-eis-leeg">Nog niets ingevuld.</p>' : ''}
+      </div>
+      <datalist id="vd-spreuk-dl">${(_spreukNamen || []).map(n =>
+        `<option value="${esc(n)}"></option>`).join('')}</datalist>
       <div class="vd-eis-knoppen">
         <button type="button" class="dm-btn dm-btn-ghost dm-btn-sm"
-          onclick="window.vaardigheden.geeftErbij()">${icon('plus')} Gave erbij</button>
-      </div>
-
-      <div class="vd-geeft-sub">Je mag kiezen</div>
-      <div class="vd-keuzes">${keuzes.map((k, i) => _keuzeRijHtml(k, i)).join('')
-        || '<p class="dm-hint vd-eis-leeg">Niets te kiezen.</p>'}</div>
-      <div class="vd-eis-knoppen">
+          onclick="window.vaardigheden.geeftErbij()">${icon('plus')} Benefit</button>
         <button type="button" class="dm-btn dm-btn-ghost dm-btn-sm"
-          onclick="window.vaardigheden.keuzeErbij()">${icon('plus')} Keuze erbij</button>
-      </div>
-
-      <!-- Onderaan, want een gave en een keuze zijn de twee hoofdvormen; een
-           spreuk is een bijzonder geval daarvan. Volgorde: gave, keuze, spell. -->
-      <div class="vd-geeft-sub">Spells &amp; Cantrips</div>
-      <div class="vd-spreukkiezer">
-        <div class="vd-spreukchips" id="vd-geeft-chips">${_spreukChipsHtml(e.geeftSpreuk || [])}</div>
-        <input class="dm-input dm-input-sm" id="vd-geeft" list="vd-spreuk-dl" autocomplete="off"
-          placeholder="Zoek een spell of cantrip\u2026"
-          onchange="window.vaardigheden.spreukErbij()"
-          onkeydown="if(event.key==='Enter'){event.preventDefault();window.vaardigheden.spreukErbij();}">
-        <datalist id="vd-spreuk-dl">${(_spreukNamen || []).map(n =>
-          `<option value="${esc(n)}"></option>`).join('')}</datalist>
+          onclick="window.vaardigheden.keuzeErbij()">${icon('plus')} Keuze</button>
+        <button type="button" class="dm-btn dm-btn-ghost dm-btn-sm"
+          onclick="window.vaardigheden.spreukRijErbij()">${icon('plus')} Spell</button>
+        ${_spreukenInTekst(e.desc).length ? `<button type="button" class="dm-btn dm-btn-ghost dm-btn-sm"
+          title="De beschrijving noemt spells tussen dubbele haken; die zet ik erbij"
+          onclick="window.vaardigheden.spreukenUitTekst()">${icon('scroll-text')} Spells uit de tekst</button>` : ''}
       </div>
       </div>`;
 }
@@ -3293,13 +3340,17 @@ function _featTabsHtml(e) {
   const nEis = (Array.isArray(_edit.eisen) ? _edit.eisen : []).length;
   const nGeeft = _geeftLijst().length + (e.geeftSpreuk || []).length + _keuzeLijst().length;
   const telling = [nEis && `${nEis} eis${nEis === 1 ? '' : 'en'}`,
-                   nGeeft && `${nGeeft} gave${nGeeft === 1 ? '' : 'n'}`].filter(Boolean).join(' · ');
+                   nGeeft && `${nGeeft} benefit${nGeeft === 1 ? '' : 's'}`].filter(Boolean).join(' · ');
   const tab = (id, label, n) => `<button type="button"
     class="dm-subtab-btn${_featTab === id ? ' active' : ''}"
     onclick="window.vaardigheden.featTab('${id}')">${esc(label)}${n ? ` <span class="vd-tabtelling">${n}</span>` : ''}</button>`;
   return `
     <details class="vd-uitklap vd-feattabs"${telling ? ' open' : ''}>
-      <summary>Vereisten en opbrengst${telling ? ` · ${esc(telling)}` : ''}</summary>
+      <!-- "Opbrengst" was een eigen woord; de boeken zeggen het zelf. 104
+           van de 124 feats met tekst in deze campagne schrijven letterlijk
+           "You gain the following benefits". Bewust niet "abilities": dat is
+           in D&D de ability score, en die staat hier al als soort. -->
+      <summary>Prerequisites &amp; Benefits${telling ? ` · ${esc(telling)}` : ''}</summary>
       <div class="dm-subtab-nav">
         ${tab('eis', 'Wat is vereist?', nEis)}
         ${tab('geeft', 'Wat geeft het?', nGeeft)}
@@ -3335,7 +3386,6 @@ function _featKoppelingHtml(it) {
   return `
     <div class="vk-feats vk-feats--omgekeerd">
       ${_eisBlokHtml(it)}
-      ${rij('Aangewezen', k.aangewezen)}
       ${rij('Via de eis', k.viaEis)}
       ${spreukRij}
     </div>`;
@@ -4574,6 +4624,8 @@ const _NAAM_HINT = {
 function _editorHtml() {
   const e = _edit;
   const maaksel = _MAAKSEL(e.maaksel);
+  // Alleen een feat of Epic Boon heeft een soort, eisen en benefits.
+  const toonKoppeling = e.soort === 'feat' || e.soort === 'boon';
   const houder  = maaksel.houder;
   const bronnen = _bronnenVanSoort(e.soort);
   const toonBron   = houder ? (maaksel.soort === 'subclass' || maaksel.soort === 'variant') : bronnen.length > 0;
@@ -4584,9 +4636,7 @@ function _editorHtml() {
   // sluit hij op aan" een eigen vraag — en het antwoord is er niet, want van 58
   // van de 67 feats hebben we geen tekst om het uit af te leiden. Dus vraagt de
   // app het: één keer invullen, en het geldt voor de hele campagne.
-  const toonKoppeling = e.soort === 'feat' || e.soort === 'boon';
   const klassen = Object.keys(_bron?.prog?.classes || {});
-  const aan = new Set(e.sluitAan || []);
   const subs = toonSub ? _subklassenVan(e.bron) : [];
   return `
     <div class="dm-feature-section" style="margin:0">
@@ -4708,19 +4758,12 @@ function _editorHtml() {
            penning op de tegel en oudere campagnes lezen het) en wordt bij het
            opslaan uit de levelregel afgeleid. -->
       ${_featTabsHtml(e)}
-      <!-- Veertien vinkjes met klasse-iconen namen het halve formulier in
-           beslag terwijl je ze bij de meeste feats niet aanraakt. Dichtgevouwen
-           dus, met het aantal erbij zodat je ziet dat er iets aanstaat. -->
-      <details class="vd-uitklap"${aan.size ? ' open' : ''}>
-        <summary>Sluit aan op${aan.size ? ` · ${aan.size}` : ''}</summary>
-        <div class="vd-klassen">
-          ${klassen.map(k => `
-            <label class="vd-klasse${aan.has(k) ? ' is-aan' : ''}">
-              <input type="checkbox" class="vd-klasse-vink" value="${esc(k)}"${aan.has(k) ? ' checked' : ''}>
-              ${icon(_klasseIcoon(k))} ${esc(k)}
-            </label>`).join('')}
-        </div>
-      </details>` : ''}
+      <!-- "Sluit aan op" is hier weg. Veertien vinkjes met klasse-iconen,
+           en wat ze zeiden was een verkapte eis: een feat die "bij de
+           Fighter hoort" hoort daar omdat hij iets vraagt wat een Fighter
+           heeft. Dat staat nu als eis, waar het thuishoort, en wordt
+           vandaar afgeleid — "Via de eis" op het kaartje. -->
+      ` : ''}
       ${houder && (maaksel.soort === 'subclass' || maaksel.soort === 'variant') ? `
       <!-- Dezelfde vraag als in het bewerkvenster, en om dezelfde reden: vink
            je er twee aan om ze te vergelijken, dan lopen hun features door
@@ -4865,8 +4908,6 @@ function _editorLees() {
   // `geeftSpreuk` wordt niet uit een tekstvak gelezen: de chips erboven zijn
   // de stand, en `spreukErbij`/`spreukEraf` houden `_edit` bij. Het veld
   // `vd-geeft` is alleen de zoekingang en hoort hier dus niet thuis.
-  const vinkjes = document.querySelectorAll('.vd-klasse-vink');
-  if (vinkjes.length) _edit.sluitAan = [...vinkjes].filter(c => c.checked).map(c => c.value);
   // De keuzeblokken: alles uit de DOM, niet uit losse handlers. Zo kan er niets
   // verdwijnen omdat een `change` net niet gevuurd had.
   const rijen = document.querySelectorAll('#m-body .vd-keuze-rij');
@@ -5039,6 +5080,11 @@ window.vaardigheden = {
     if (soort === 'proficiency' && !nieuw.wat) nieuw.wat = 'skill';
     if (soort === 'beweging' && !nieuw.wat) nieuw.wat = 'Climb';
     l[i] = nieuw; _edit.geeft = l; _editorHerteken();
+  },
+  mitsToggle(i) {
+    _editorLees();
+    if (_mitsOpen.has(i)) _mitsOpen.delete(i); else _mitsOpen.add(i);
+    _editorHerteken();
   },
   geeftVeld(i, sleutel, waarde) {
     _editorLees();
@@ -5504,8 +5550,10 @@ window.vaardigheden = {
         // bewerking ook het focuspunt kwijt van een plaatje dat er al stond.
         // Leeg betekent hier echt weg (de wisknop), vandaar `null` en niet ''.
         img: _edit.img || null, imgFocus: _edit.imgFocus || '',
-        sluitAan: _edit.sluitAan || [], vereist: _edit.vereist || '', geeftSpreuk: _edit.geeftSpreuk || [],
+        sluitAan: _edit.sluitAan || [], vereist: _edit.vereist || '',
+        geeftSpreuk: (_edit.geeftSpreuk || []).filter(Boolean),
         eisen: _eisLijst(), geeft: _geeftLijst(),
+        // Een lege spreukregel is een rij waar je nog niets in getypt hebt.
         categorie: _edit.categorie || '', vereistLevel: _edit.vereistLevel || 0,
         // Eén blok gaat als object de deur uit, meer als lijst — zo blijft wat
         // er al stond letterlijk hetzelfde in het bestand.
@@ -5660,24 +5708,45 @@ window.vaardigheden = {
   // erin — een campagne mag eigen spreuken hebben — maar hij wordt wel
   // rechtgetrokken naar onze schrijfwijze, zodat de koppeling naar het
   // spreukenboek werkt.
-  spreukErbij() {
-    const veld = document.getElementById('vd-geeft');
-    const naam = String(veld?.value || '').trim();
-    if (!naam || !_edit) return;
+  // ── Spells als regel in dezelfde lijst ───────────────────────────────────
+  // Ze waren chips onder een eigen zoekveld; nu een rij zoals een gave en een
+  // keuze. Een lege rij is het beginpunt: je drukt op *Spell* en typt erin.
+  spreukRijErbij() {
+    _editorLees();
+    _edit.geeftSpreuk = [...(_edit.geeftSpreuk || []), ''];
+    _editorHerteken();
+  },
+  // De naam uit de lijst halen zoals hij daar geschreven staat: typ je
+  // "misty step", dan hoort er *Misty Step* te staan — de rest van de app
+  // matcht op naam.
+  spreukRijZet(i, waarde) {
+    _editorLees();
+    const naam = String(waarde || '').trim();
     const juist = (_spreukNamen || []).find(n => n.toLowerCase() === naam.toLowerCase()) || naam;
-    _edit.geeftSpreuk = _edit.geeftSpreuk || [];
-    if (!_edit.geeftSpreuk.some(n => n.toLowerCase() === juist.toLowerCase())) {
-      _edit.geeftSpreuk.push(juist);
-    }
-    veld.value = '';
-    const chips = document.getElementById('vd-geeft-chips');
-    if (chips) chips.innerHTML = _spreukChipsHtml(_edit.geeftSpreuk);
+    const l = [...(_edit.geeftSpreuk || [])];
+    l[i] = juist;
+    _edit.geeftSpreuk = l;
+    _editorHerteken();
   },
   spreukEraf(i) {
-    if (!_edit?.geeftSpreuk) return;
-    _edit.geeftSpreuk.splice(i, 1);
-    const chips = document.getElementById('vd-geeft-chips');
-    if (chips) chips.innerHTML = _spreukChipsHtml(_edit.geeftSpreuk);
+    _editorLees();
+    const l = [...(_edit.geeftSpreuk || [])];
+    l.splice(i, 1);
+    _edit.geeftSpreuk = l;
+    _editorHerteken();
+  },
+  // De beschrijving noemt de spells al tussen dubbele haken; alleen wat de
+  // bibliotheek kent komt erbij, en nooit dubbel.
+  spreukenUitTekst() {
+    _editorLees();
+    const gevonden = _spreukenInTekst(_edit.desc);
+    if (!gevonden.length) { window._showToast?.('Geen spells in de tekst gevonden'); return; }
+    const was = (_edit.geeftSpreuk || []).filter(Boolean);
+    const erbij = gevonden.filter(n => !was.some(x => x.toLowerCase() === n.toLowerCase()));
+    if (!erbij.length) { window._showToast?.('Die staan er al'); return; }
+    _edit.geeftSpreuk = [...was, ...erbij];
+    window._showToast?.(`${erbij.length} spell${erbij.length === 1 ? '' : 's'} erbij`);
+    _editorHerteken();
   },
   blader(knop, richting) {
     const kaart = knop.closest('.vk-kaart');

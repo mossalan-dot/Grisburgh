@@ -4355,3 +4355,12 @@ Zeven meldingen van de DM over hetzelfde scherm, in één ronde verwerkt.
 - [ ] **Volgorde: gave, keuze, spell** (DM) — onder *Wat geeft het?* staan de gaven bovenaan, dan *Je mag kiezen*, dan *Spells & Cantrips*.
 - [ ] **Uses per rust** (DM) — die soort heette *Resource* en dat zei niet wát je invult. Het is "hoe vaak kun je dit en wanneer komt het terug".
 - [ ] **Afstanden in ft** (DM) — bij een Sense staat er *feet* in het invoerveld en *Darkvision 60 ft* in de samenvatting; daar stond "voet", als enige Nederlands tussen de PHB-termen.
+
+### Prerequisites & Benefits (30 nov 2026)
+
+- [ ] **De zin staat dicht** (DM) — bij een feat met regels is *Zoals het in het boek staat* een uitklapje; dicht zie je hem niet. Hij is wél bewaard, en zolang er nog géén regels zijn staat het veld open — daar plak je de zin om hem te laten uitlezen.
+- [ ] **Eén lijst, drie knoppen** (DM) — benefit, keuze en spell staan in dezelfde lijst, elk met hun eigen kleur en teken (groen, blauw, paars). Onderaan staan de knoppen **Benefit · Keuze · Spell**; dat waren drie aparte secties met elk een eigen kopje.
+- [ ] **Spells uit de tekst** (DM) — bij een feat waarvan de beschrijving spells tussen dubbele haken noemt staat er een knop die ze erbij zet. 145 featureteksten dragen zo'n verwijzing (651 stuks); alleen wat de spreukenbibliotheek kent komt erbij, want *Boon of Irresistible Offense* staat er ook zo.
+- [ ] **De voorwaarde zit achter een plusje** (DM) — naast de prullenbak; klikken opent het veld op een tweede regel. Als vol veld nam het de halve rij in beslag terwijl het bij de meeste benefits leeg blijft. Staat er iets in, dan klapt het vanzelf open.
+- [ ] **Benefits, geen opbrengst** (DM) — de kop heet *Prerequisites & Benefits*. 104 van de 124 feats met tekst schrijven letterlijk "You gain the following benefits"; *abilities* kan niet, want dat is in D&D de ability score en die staat er al als soort.
+- [ ] **Sluit aan op is weg** (DM) — veertien vinkjes met klasse-iconen. Wat ze zeiden was een verkapte eis: een feat "hoort bij de Fighter" omdat hij iets vraagt wat een Fighter heeft. Dat staat nu als eis, en *Via de eis* op het kaartje leidt het daaruit af.

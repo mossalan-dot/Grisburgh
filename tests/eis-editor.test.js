@@ -135,8 +135,12 @@ describe('Het bewerkformulier voor een prerequisite', () => {
     assert.match(rv, /'Wat geeft het\?'/, 'het tabje ontbreekt');
     assert.match(rv, /'Wat is vereist\?'/, 'het andere tabje ontbreekt');
     assert.match(rv, /class="vd-uitklap vd-feattabs"/, 'het is geen uitklap');
-    assert.match(rv, /vd-geeft-sub">Spells &amp; Cantrips/, 'de spells staan niet in dat blok');
-    assert.match(rv, /vd-geeft-sub">Je mag kiezen/, 'de keuzes staan niet in dat blok');
+    // De drie kopjes zijn drie knoppen geworden: een benefit, een keuze en
+    // een spell zijn alle drie een regel die zegt wat deze feat oplevert, en
+    // ze staan nu in dezelfde lijst.
+    assert.match(rv, /vd-gavenlijst/, 'er is geen gezamenlijke lijst');
+    assert.match(rv, /_spreukRijHtml/, 'een spell is geen regel in die lijst');
+    assert.ok(!/vd-geeft-sub">Je mag kiezen/.test(rv), 'de losse kopjes staan er weer');
     // De oude losse koppen horen weg te zijn.
     assert.ok(!/<label class="dm-form-label" for="vd-geeft">Geeft spreuk<\/label>/.test(rv),
       'het losse spreukveld staat er weer');
@@ -177,12 +181,15 @@ describe('Het bewerkformulier voor een prerequisite', () => {
     const a = rv.indexOf('function _geeftEditorHtml');
     assert.ok(a > 0, 'het gaveblok staat niet meer waar het stond');
     const blok = rv.slice(a, rv.indexOf('\n}', a));
-    const volgorde = [...blok.matchAll(/geeftErbij\(\)|keuzeErbij\(\)|vd-geeft-sub">(\w[^<]*)/g)]
-      .map(m => m[1] || m[0]);
-    // Volgorde: gave, keuze, spell — een gave en een keuze zijn de twee
-    // hoofdvormen, een spreuk is een bijzonder geval daarvan.
-    assert.deepEqual(volgorde, ['geeftErbij()', 'Je mag kiezen', 'keuzeErbij()', 'Spells &amp; Cantrips'],
-      'de knoppen staan niet bij hun eigen rijen, of de volgorde klopt niet');
+    // Volgorde van de rijen: benefit, keuze, spell — de twee hoofdvormen
+    // eerst, en een spell is een bijzonder geval daarvan. En de knoppen staan
+    // in diezelfde volgorde onder de lijst.
+    const rijen = [...blok.matchAll(/gaven\.map|keuzes\.map|geeftSpreuk \|\| \[\]\)\.map/g)].map(m => m[0]);
+    assert.deepEqual(rijen, ['gaven.map', 'keuzes.map', 'geeftSpreuk || []).map'],
+      'de rijen staan niet in de volgorde benefit, keuze, spell');
+    const knoppen = [...blok.matchAll(/(geeftErbij|keuzeErbij|spreukRijErbij)\(\)/g)].map(m => m[1]);
+    assert.deepEqual(knoppen, ['geeftErbij', 'keuzeErbij', 'spreukRijErbij'],
+      'de drie knoppen staan niet in dezelfde volgorde als de rijen');
   });
 
   // Twee keer "Soort" in één formulier laat je raden welke je bedoelt: het
