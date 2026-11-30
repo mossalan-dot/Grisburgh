@@ -30,7 +30,89 @@ Wat blijft: `data.uitSpreuk` op het voorwerp (één plek, de spreukkant
 afgeleid), en de bronlijst met de hand samengesteld, want geen van deze dingen
 staat in een voorwerpbron.
 
-## De inventarisatie (ongewijzigd, met één correctie)
+## De zeef is scherper geworden: AC, HP of een aantal uses
+
+*Toegevoegd na de tweede ronde.* De vraag is niet "maakt deze spreuk een
+ding", maar **geeft een kaartje hier informatie die je anders niet bij de hand
+hebt**. Produce Flame en Create Food and Water vallen daarmee af: die zijn niet
+spannend genoeg om te casten en er valt niets aan bij te houden. Wat blijft is
+wat een **AC**, **HP** of een **telbaar aantal uses** heeft — of iets doet dat
+niet in de beschrijving staat.
+
+Die zeef is te meten, en hij geeft een kortere en betere lijst dan de mijne.
+Hieronder staat per geval de bewijsregel uit de spreuktekst, zodat de lijst
+na te kijken is.
+
+### Haalt de zeef (8)
+
+| | wat de app bijhoudt | uit de tekst |
+|---|---|---|
+| **Bigby's Hand** (5) | **AC 20** en **HP = jouw maximum** | *"The hand is an object that has AC 20 and Hit Points equal to your Hit Point maximum."* |
+| **Unseen Servant** (1) | **AC 10, 1 HP**, Strength 2 | *"It has AC 10, 1 Hit Point, and a Strength of 2, and it can't attack."* |
+| **Goodberry** (1) | **10 uses**, elk 1 HP | *"Ten berries appear in your hand… A creature can take a Bonus Action to eat one berry."* |
+| **Melf's Minute Meteors** (3) | **6 uses**, 1–2 per Bonus Action | *"You create six tiny meteors in your space."* |
+| **Magic Stone** (0) | **3 uses**, 1d6+mod | *"You touch one to three pebbles and imbue them with magic."* |
+| **Soul Cage** (6) | **6 uses** | *"You can use a trapped soul up to six times."* |
+| **Tenser's Floating Disk** (1) | draagt **500 pond** | *"The disk remains for the duration and can hold up to 500 pounds."* |
+| **Drawmij's Instant Summons** (6) | 1 use, 1.000 gp, **en wélk voorwerp erin staat** | *"invisibly inscribes the object's name on the sapphire"* |
+
+Die laatste is het zuiverste geval van "iets dat niet in de beschrijving
+staat": welk voorwerp jij op jouw saffier hebt gezet weet de tekst niet — dat
+is campagnekennis, en precies waar een kaartje voor is.
+
+**Twee van deze acht had ik in de eerste ronde fout ingedeeld.** Bigby's Hand
+stond bij de schadevormen, terwijl de PHB hem letterlijk **"an object"** noemt,
+mét AC en HP — het sterkste geval van de hele lijst. En Unseen Servant stond er
+helemaal niet in, omdat hij geen "object" zegt. Jouw zeef haalt ze er wel uit;
+die van mij niet.
+
+### Grensgeval: de wapens (5)
+
+Shadow Blade, Flame Blade, Spiritual Weapon, Mordenkainen's Sword, Blade of
+Disaster. **Geen AC, geen HP, geen uses** — alleen een schaderegel, en die
+staat in de beschrijving. Strikt genomen vallen ze dus af.
+
+Het tegenargument, en dit is een keuze van de DM en niet van mij: een
+wapenkaartje maakt het ding *bruikbaar* in plaats van leesbaar. De schadepil
+rolt, de eigenschappen (Finesse, Light, Thrown 20/60) komen als chips op je
+blad, en Spiritual Weapon is de enige van de hele inventarisatie die nú
+gespeeld wordt. Dat is gemak, geen informatie — dus het hangt ervan af of dit
+tabblad daarvoor bedoeld is.
+
+### Hoort elders (6)
+
+| | waar | waarom |
+|---|---|---|
+| Animate Objects, Tiny Servant | **bestiarium** | ze maken van een voorwerp een Construct met het **Animated Object**-statblok |
+| Phantom Steed, Faithful Hound | **metgezellen** | *"horselike creature"* en *"phantom watchdog"*, met AC en HP |
+| Mighty Fortress | **locatie** | blijvend, en hij staat op de kaart |
+| Wall of Stone · Ice · Water, Bones of the Earth, Transmute Rock, Prismatic Wall | **terrein in het gevecht** | AC 5–15 en 15–30 HP per paneel: dat zijn dingen op het canvas, geen boedel |
+
+### Valt af (6)
+
+Produce Flame en Create Food and Water (jouw oordeel: niets bij te houden),
+Heroes' Feast (het maal zelf heeft niets; de 24 uur Resistance Poison en +2d10
+max HP zijn een **buff op het personage**, niet een voorwerp), Fabricate en
+Creation (de DM bepaalt wat er gemaakt wordt — dat is gewoon een kaartje zoals
+elk ander), en Tasha's Bubbling Cauldron (geeft **potions**, en die zijn al
+kaartjes — zes van de veertien in de bron zijn Common of Uncommon).
+
+### Bijvangst: 23 magische voorwerpen die nergens te bereiken zijn
+
+In `spells-2024.json` staan **23 regels die geen spreuk zijn** maar een
+magisch voorwerp: level 0, geen class, geen casting time, en een beschrijving
+die begint met `#Wondrous item, #Rare (requires attunement)`. Feather Token,
+Everbright Lantern, Keycharm, Armblade, Living Armor, Docent. Ze hebben
+`school: {name: ""}`, en `_load()` in render-spreuken.js zeeft daarop — dus de
+bibliotheek toont ze **terecht niet**; daar is niets stuk.
+
+Maar ze staan ook in **geen van de twee voorwerpbronnen** (0 van 333 mundane,
+0 van 757 magische), dus ze zijn nergens in de app te bereiken: 23 complete
+magische voorwerpen met rariteit, attunement en tekst, onzichtbaar. Dat is een
+eigen klusje — ze horen bij de **presets** van de voorwerp-editor, niet bij dit
+voorstel — maar het is gratis: naam, type en rariteit staan er al in.
+
+## De inventarisatie (eerste ronde, met één correctie)
 
 Van de 544 spreuken komen er 107 door een zeef op *create / conjure / appears
 in your hand*; wat daarvan een ding is dat je kunt pakken, dragen, hanteren,
@@ -247,9 +329,17 @@ wil lezen.
 
 ## Volgorde
 
-1. **De duur leesbaar maken** (`lib/spreukduur.js`): 36 schrijfwijzen → rondes,
-   concentratie, en tot wanneer. Los te toetsen tegen alle 544 spreuken, en
-   meteen bruikbaar voor de vijftien metgezellen wier `verdwijnt` nu leeg is.
+1. ~~**De duur leesbaar maken** (`lib/spreukduur.js`)~~ — **gebouwd, 30 nov.**
+   36 schrijfwijzen → rondes, Concentration en tot wanneer; 521 van de 544
+   spreuken geven een uitkomst, en de 23 die dat niet doen zijn precies de
+   magische voorwerpen zonder duurveld. De enige echte onbekende is "Special"
+   (Creation), en dat is eerlijk: die duur hangt van het materiaal af.
+   `overleeftRust()` zegt alleen *zeker weg*, nooit *zeker nog er*.
+   Bewaakt door `tests/spreukduur.test.js` (11 toetsen op de échte bron, acht
+   kanaries nagelopen). Twee kanaries gingen eerst níét af, en dat betekende
+   hier geen zwakke toets maar **twee regels code die niets deden** — een
+   normalisatie van "up to1" waar de getalregex toch al langs liep, en een
+   uitstap op "tot opheffing" die onbereikbaar was. Beide eruit.
 2. **Het blok op de spreuk** (kost + geeft + hoe lang). Raakt geen data en is
    meteen bruikbaar voor Sharari's Spiritual Weapon.
 3. **De vijftien kaartjes met `uitSpreuk`**, gebonden tegen verkoop, ruil en
