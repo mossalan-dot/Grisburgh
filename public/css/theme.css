@@ -36275,3 +36275,17 @@ body:has(#sb-overlay.sb-open) .spreuk-detail-overlay { z-index: 9200; }
 .vaardig-actie-pil--bonus   { border-color: rgba(74, 122, 58, .5);  color: #3f6a32; }
 .vaardig-actie-pil--reactie { border-color: rgba(140, 47, 47, .45); color: #8c2f2f; }
 .vaardig-actie-pil--actie   { border-color: rgba(45, 90, 138, .45); color: #2d5a8a; }
+
+/* Het kopje boven de bolletjes in het voorstelvenster: dit is een ander soort
+   verandering dan een vakje op je blad, dus het staat apart. **Eigen naam**:
+   `.prog-geeft-kop` bestond al (regel ~36019) voor het kopje in het
+   keuzevoorbeeld, en een gelijknamige regel onderaan de stylesheet wint op
+   volgorde — dan had ik dat kopje stil van opmaak veranderd. */
+.prog-teller-kop {
+  display: flex; align-items: center; gap: 6px;
+  margin: 12px 0 4px;
+  font-family: 'Cinzel', 'Palatino', serif; font-size: 0.74rem;
+  font-weight: 600; letter-spacing: .04em; text-transform: uppercase;
+  color: #7a5e2a;
+}
+.prog-teller-kop svg { width: 13px; height: 13px; }

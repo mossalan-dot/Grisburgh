@@ -71,13 +71,19 @@ describe('Wat een feature geeft', () => {
   });
 
   it('weet waar niets voor is, en zegt dat', () => {
-    const { voorstel, bijKenmerk } = G.voorstelVoorBlad([
-      { soort: 'bron', naam: '2 per lange rust' },
+    const { voorstel, bijKenmerk, tellers } = G.voorstelVoorBlad([
+      { soort: 'bron', naam: 'Uses', bedrag: '2', terug: 'lang' },
       { soort: 'spreuk', naam: 'Misty Step' },
       { soort: 'tekst', tekst: 'je kunt door muren kijken' },
     ], blad());
     assert.deepEqual(voorstel, [], 'hier is geen vakje voor');
-    assert.equal(bijKenmerk.length, 3);
+    // Een teller hoorde hier eerst ook bij de kenmerken — er was nergens een
+    // plek voor. Sinds 1 dec wordt hij een rij **bolletjes** die je kunt
+    // afvinken, dus heeft hij een eigen uitgang. Een spreuk en een eigen tekst
+    // blijven kenmerken: die veranderen niets aan je blad.
+    assert.equal(bijKenmerk.length, 2, 'de teller staat nog bij de kenmerken');
+    assert.equal(tellers.length, 1, 'de teller wordt geen rij bolletjes');
+    assert.equal(tellers[0].max, 2);
   });
 
   it('noemt de herkomst bij elke verandering', () => {

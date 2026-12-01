@@ -4465,3 +4465,11 @@ benefits, waaronder een voorwaardelijke en een zonder vakje op het blad.
 - [ ] **De tekst leest als een zin** (DM/SP) — "Cunning Diversion (je Proficiency Bonus keer, terug bij een lange rust)" en "Iets (2×, terug bij een korte of lange rust)". Een getal krijgt een maalteken, een formule het woord *keer*.
 - [ ] **Nooit nul bolletjes** (SP) — een ability modifier van −2 geeft er één, niet nul. De PHB zegt dat overal expliciet.
 - [ ] **Een rust vult de bolletjes bij** (SP) — zet een tracker op *terug bij een korte rust* en vink hem af: na een korte rust is hij weer leeg. Een lange rust vult ook de korte bij; een tracker **zonder** moment blijft staan, want die regel kennen we niet. In het rustoverzicht staat per speler welke er weer vol zijn. **Dit gebeurde eerder helemaal niet**: de bolletjes bestonden, maar geen enkele rust raakte ze aan.
+
+### Van een feat naar bolletjes op je blad (1 dec 2026)
+
+- [ ] **Het voorbeeld toont het uitgerekende aantal** (SP) — kies een feat met een teller (Arcane Infiltrator heeft er een): onder *Dit levert hij op* staat **Bolletjes: Cunning Diversion 4×** — het getal voor **jouw** level, niet de formule. Op level 9 en 12 is dat 4, vanaf 13 een 5.
+- [ ] **Het bevestigingsvenster vraagt het apart** (SP) — na het kiezen staat er onder de bladwijzigingen een kopje *Bolletjes om af te vinken* met per rij het aantal en wanneer ze terugkomen. Eén knop doet allebei.
+- [ ] **Ze staan daarna op je tabblad** (SP) — als rij bolletjes die je kunt afvinken, met de feat als herkomst. En een lange rust zet ze weer leeg.
+- [ ] **Een feat die álléén bolletjes geeft toont ook een venster** (SP) — anders zou er niets gebeuren bij het kiezen.
+- [ ] **Een voorwaardelijke teller wordt géén rij** (DM) — zet er een *alleen als* bij (bv. "terwijl je raast"): dan hoort hij bij je kenmerken, niet bij de bolletjes. Een rij die maar soms geldt is een rij die liegt.

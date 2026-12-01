@@ -160,3 +160,65 @@ describe('Een rust vult de bolletjes bij', () => {
       'de speler leest niet dat zijn bolletjes terug zijn');
   });
 });
+
+// ── Van een feat naar bolletjes op je blad ────────────────────────────────
+// De rij bolletjes bestond al maar stond los: je maakte hem met de hand aan,
+// en niets wist waar hij vandaan kwam. Een teller op een feat zegt precies wat
+// zo'n rij nodig heeft — hoeveel, en wanneer ze terugkomen — dus wordt hij
+// voorgesteld op hetzelfde moment als een verandering op je blad.
+describe('Een feat stelt zijn bolletjes voor', () => {
+  let G;
+  before(async () => { G = await import('../public/js/geeft.js'); });
+
+  it('rekent het aantal uit tegen dít blad', () => {
+    const { tellers } = G.voorstelVoorBlad(
+      [{ soort: 'bron', naam: 'Cunning Diversion', formule: 'pb', terug: 'lang' }],
+      { level: 9 }, 'Arcane Infiltrator');
+    assert.equal(tellers.length, 1);
+    assert.equal(tellers[0].max, 4, 'er staat een formule in plaats van een getal');
+    assert.equal(tellers[0].naam, 'Cunning Diversion');
+    assert.equal(tellers[0].terug, 'lang');
+    assert.equal(tellers[0].bron, 'Arcane Infiltrator', 'de herkomst gaat niet mee');
+  });
+
+  it('houdt een teller uit de blad-voorstellen én uit de kenmerken', () => {
+    const r = G.voorstelVoorBlad(
+      [{ soort: 'ability', ab: 'cha', bedrag: 1 },
+       { soort: 'bron', naam: 'Iets', bedrag: '2', terug: 'kort' }],
+      { level: 5, cha: 14 }, 'X');
+    assert.equal(r.voorstel.length, 1, 'de teller is in de bladwijzigingen beland');
+    assert.deepEqual(r.bijKenmerk, [], 'de teller staat óók nog bij de kenmerken');
+    assert.equal(r.tellers.length, 1);
+  });
+
+  it('laat een voorwaardelijke teller bij de kenmerken staan', () => {
+    // Met een `mits` is het geen rij bolletjes maar een regel die soms geldt.
+    const r = G.voorstelVoorBlad(
+      [{ soort: 'bron', naam: 'Alleen in Rage', bedrag: '2', terug: 'lang', mits: 'terwijl je raast' }],
+      { level: 5 }, 'X');
+    assert.deepEqual(r.tellers, [], 'een voorwaardelijke teller wordt toch een rij bolletjes');
+    assert.equal(r.bijKenmerk.length, 1);
+  });
+
+  it('wordt in het venster als bolletjes getoond en bij het toepassen aangemaakt', () => {
+    const rp = fs.readFileSync(path.join(__dirname, '..', 'public/js/render-progressie.js'), 'utf8');
+    assert.match(rp, /Bolletjes om af te vinken/, 'het venster noemt de bolletjes niet');
+    // Eigen klassenaam: `.prog-geeft-kop` bestond al voor het kopje in het
+    // keuzevoorbeeld, en een gelijknamige regel onderaan de stylesheet wint op
+    // volgorde — dan verandert dát kopje stil van opmaak mee.
+    assert.match(rp, /class="prog-teller-kop"/, 'het kopje kaapt een bestaande klasse');
+    const css = fs.readFileSync(path.join(__dirname, '..', 'public/css/theme.css'), 'utf8');
+    assert.equal((css.match(/^\.prog-geeft-kop \{/gm) || []).length, 1,
+      'er staan twee regels voor dezelfde klasse — de laatste wint stil');
+    // En bij het kíezen staat het uitgerekende aantal er al, niet de formule.
+    assert.match(rp, /Bolletjes: \$\{\s*esc\(tellers\.map/,
+      'het voorbeeld bij het kiezen toont de bolletjes niet');
+    assert.match(rp, /bolletje' : 'bolletjes'/, 'het aantal staat er niet enkelvoud\/meervoud bij');
+    assert.match(rp, /api\.post\(`\/player-trackers\/\$\{charId\}`/,
+      'bij het toepassen wordt er geen rij bolletjes aangemaakt');
+    assert.match(rp, /if \(voorstel\.length \|\| tellers\.length\) _geeftVoorstelTonen/,
+      'een feat die alléén bolletjes geeft laat geen venster zien');
+    assert.match(rp, /if \(!werk\.length\) \{ if \(tellers\.length\) _refresh\(\); return; \}/,
+      'zonder bladwijziging worden de bolletjes niet weggeschreven');
+  });
+});

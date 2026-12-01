@@ -256,9 +256,21 @@ const heeftAl = (s, naam) => lijstUit(s).some(x => x.toLowerCase() === String(na
 // zou denken. Zit je al op het maximum, dan valt hij bij je kenmerken — daar
 // is niets aan je blad te veranderen.
 export function voorstelVoorBlad(geeft, profiel = {}, herkomst = '', { abMax = 20 } = {}) {
-  const voorstel = [], bijKenmerk = [];
+  const voorstel = [], bijKenmerk = [], tellers = [];
   for (const d of (geeft || [])) {
     if (isVoorwaardelijk(d)) { bijKenmerk.push(deelTekst(d)); continue; }
+    // **Een teller wordt een rij bolletjes op je blad.** Die machinerie bestond
+    // al (`playerTrackers`) maar stond los: je maakte hem met de hand aan en
+    // niets wist waar hij vandaan kwam. Een feat die zegt hoeveel uses hij
+    // geeft en wanneer ze terugkomen, zegt daarmee precies wat zo'n rij nodig
+    // heeft — dus stellen we hem voor, net als een verandering op je blad.
+    // Het aantal wordt hier uitgerekend tegen dít blad: "je Proficiency Bonus"
+    // is op level 9 een 4.
+    if (d.soort === 'bron') {
+      tellers.push({ naam: d.naam || 'Uses', max: usesUit(d, profiel), terug: d.terug || '',
+                     bron: herkomst, waarom: deelTekst(d) });
+      continue;
+    }
     const veld = (BLADVELD[d.soort] || (() => null))(d);
     if (!veld) { bijKenmerk.push(deelTekst(d)); continue; }
     const waarom = herkomst ? `${deelTekst(d)} — ${herkomst}` : deelTekst(d);
@@ -303,5 +315,5 @@ export function voorstelVoorBlad(geeft, profiel = {}, herkomst = '', { abMax = 2
     voorstel.push({ veld, label: VELDLABEL[veld] || veld, van: profiel[veld] || '—',
                     naar: [profiel[veld], naam].filter(Boolean).join(', '), waarom });
   }
-  return { voorstel, bijKenmerk };
+  return { voorstel, bijKenmerk, tellers };
 }

@@ -5,7 +5,7 @@
 import { api } from './api.js?v=331';
 import { groeiVan } from './feature-groei.js?v=1';
 import { eisenUit, eisenStand, groepTekst, kennisVan, stilAlsGehaald } from './eisen.js?v=6';
-import { geeftTekst, voorstelVoorBlad, deelTekst as geeftDeelTekst, landtOpBlad, isVoorwaardelijk } from './geeft.js?v=11';
+import { geeftTekst, voorstelVoorBlad, deelTekst as geeftDeelTekst, landtOpBlad, isVoorwaardelijk } from './geeft.js?v=12';
 
 // ── Hulpfuncties ───────────────────────────────────────────────────
 const esc  = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -936,9 +936,9 @@ function _geeftPreviewHtml(naam, isEpic) {
   const geeft = _featGeeft(naam, isEpic);
   if (!geeft.length) return '';
   const prof = window._lastPlayerProfile;
-  const { voorstel, bijKenmerk } = prof
+  const { voorstel, bijKenmerk, tellers } = prof
     ? voorstelVoorBlad(geeft, prof, naam, { abMax: _abMax(isEpic, _featRegel(naam)) })
-    : { voorstel: [], bijKenmerk: [] };
+    : { voorstel: [], bijKenmerk: [], tellers: [] };
   // **Niet alles zonder voorwaarde landt in een vakje.** Een teller, een
   // spreuk en een eigen tekst hebben op het blad geen plek; die stonden als
   // "gaat op je blad" in beeld terwijl ze bij je kenmerken komen. Wat er écht
@@ -955,26 +955,42 @@ function _geeftPreviewHtml(naam, isEpic) {
     </ul>
     ${voorstel.length ? `<p class="prog-geeft-blad">${icon('user')} Op je blad: ${
       esc(voorstel.map(v => `${v.label} ${v.van} → ${v.naar}`).join(' · '))}</p>` : ''}
+    ${tellers.length ? `<p class="prog-geeft-blad">${icon('hourglass')} Bolletjes: ${
+      esc(tellers.map(t => `${t.naam} ${t.max}×`).join(' · '))}</p>` : ''}
     ${bijKenmerk.length ? `<p class="prog-geeft-noot">De rest komt bij je kenmerken te staan.</p>` : ''}
   </div>`;
 }
 
 // Het venstertje dat vraagt of het op je blad mag. Eén knop, en wat er staat
 // is precies wat er gebeurt — inclusief waar het vandaan komt.
-function _geeftVoorstelTonen(charId, voorstel) {
+const _TERUG_ZIN = { lang: 'terug bij een lange rust', kort: 'terug bij een korte of lange rust',
+                     turn: 'elke turn weer', dag: 'per dag' };
+
+function _geeftVoorstelTonen(charId, voorstel, tellers = []) {
   const rijen = voorstel.map(v =>
     `<li><strong>${esc(v.label)}</strong> ${esc(String(v.van))} → ${esc(String(v.naar))}
-       <span class="dm-hint">${esc(v.waarom)}</span></li>`).join('');
+       <span class="dm-hint">${esc(v.waarom)}${v.noot ? ` — ${esc(v.noot)}` : ''}</span></li>`).join('');
+  // **En de bolletjes.** Een teller op een feat zegt precies wat een rij
+  // bolletjes nodig heeft: hoeveel, en wanneer ze terugkomen. Dat aantal is
+  // hier al uitgerekend tegen dít blad, dus er staat een getal en geen formule
+  // — "4 bolletjes" is wat je wilt lezen, niet "je Proficiency Bonus".
+  const tellerRijen = tellers.map(t =>
+    `<li><strong>${esc(t.naam)}</strong> — ${t.max} ${t.max === 1 ? 'bolletje' : 'bolletjes'}
+       <span class="dm-hint">${esc(_TERUG_ZIN[t.terug] || 'komt niet vanzelf terug')}</span></li>`).join('');
   window.app.openModal('Op je blad zetten?', '', `
-    <ul class="prog-geeft-voorstel">${rijen}</ul>
+    ${rijen ? `<ul class="prog-geeft-voorstel">${rijen}</ul>` : ''}
+    ${tellerRijen ? `<div class="prog-teller-kop">${icon('hourglass')} Bolletjes om af te vinken</div>
+      <ul class="prog-geeft-voorstel">${tellerRijen}</ul>` : ''}
     <div class="dm-feature-row" style="justify-content:flex-end">
       <button class="dm-btn dm-btn-ghost" onclick="window.app.closeModal()">Laat maar</button>
       <button class="dm-btn dm-btn-primary"
         onclick="window.progressie.geeftToepassen('${escArg(charId)}')">${icon('check')} Doen</button>
     </div>`);
   _geeftWachtrij = voorstel;
+  _tellerWachtrij = tellers;
 }
 let _geeftWachtrij = [];
+let _tellerWachtrij = [];
 
 // ── Tijdlijn-weergave ──────────────────────────────────────────────
 // key     = featKey
@@ -1530,8 +1546,21 @@ window.progressie = {
   // gaat als geheel mee, de rest is een tekstveld.
   async geeftToepassen(charId) {
     const werk = _geeftWachtrij; _geeftWachtrij = [];
+    const tellers = _tellerWachtrij; _tellerWachtrij = [];
     window.app.closeModal();
-    if (!werk.length) return;
+    // De bolletjes eerst: die hangen niet aan het profiel, dus ze mogen ook
+    // staan als er verder niets op het blad verandert.
+    for (const t of tellers) {
+      try {
+        await api.post(`/player-trackers/${charId}`,
+                       { name: t.naam, max: t.max, terug: t.terug, bron: t.bron });
+      } catch { /* één mislukte teller mag de rest niet tegenhouden */ }
+    }
+    if (tellers.length) {
+      window._showToast?.(`${icon('hourglass')} ${tellers.length} ${
+        tellers.length === 1 ? 'rij bolletjes' : 'rijen bolletjes'} erbij`);
+    }
+    if (!werk.length) { if (tellers.length) _refresh(); return; }
     const prof = window._lastPlayerProfile || {};
     const patch = {};
     let skills = null;
@@ -1581,9 +1610,9 @@ window.progressie = {
       const geeft = _featGeeft(featName, isEpicKey(key));
       const prof = window._lastPlayerProfile;
       if (geeft.length && prof) {
-        const { voorstel } = voorstelVoorBlad(geeft, prof, `${featName}, level ${lvl}`,
+        const { voorstel, tellers } = voorstelVoorBlad(geeft, prof, `${featName}, level ${lvl}`,
                                               { abMax: _abMax(isEpicKey(key), _featRegel(featName)) });
-        if (voorstel.length) _geeftVoorstelTonen(ctx.charId, voorstel);
+        if (voorstel.length || tellers.length) _geeftVoorstelTonen(ctx.charId, voorstel, tellers);
       }
     } catch { /* het kiezen zelf is al gelukt */ }
 
