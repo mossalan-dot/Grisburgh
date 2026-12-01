@@ -36331,3 +36331,41 @@ body:has(#sb-overlay.sb-open) .spreuk-detail-overlay { z-index: 9200; }
   white-space: nowrap;
 }
 .vd-keuze-max input { max-width: 64px; }
+
+/* ── Een vorm is een Option geworden ────────────────────────────────────────
+   Hij was een rij met twee tekstvelden (een naam en een afkorting als
+   "2 skill"); nu draagt hij dezelfde regel als een gewone Option, en dan is
+   hij een blok. `.vd-keuze-variant` staat hierboven als `display:flex` op één
+   regel met `.vd-keuze-kop` — daarom hier opnieuw, onderaan, want bij gelijke
+   specificiteit wint de laatste. */
+.vd-keuze-variant {
+  display: block;
+  padding: 7px 9px 9px;
+  border: 1px solid rgba(196, 168, 122, 0.55);
+  border-radius: 7px;
+  background: rgba(255, 252, 244, 0.5);
+}
+.vd-variant-kop {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.vd-variant-kop > input { flex: 1 1 auto; min-width: 0; }
+/* Het nummer van de vorm: welke van de twee dit is, zonder dat de DM er een
+   naam voor hoeft te verzinnen. */
+.vd-variant-nr {
+  flex: 0 0 auto;
+  width: 19px;
+  height: 19px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #e8d7b4;
+  color: #5a4420;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+/* De geneste regel staat al in een omlijnd blok, dus zonder eigen rand. */
+.vd-keuze-variant .vd-keuze-rij { padding: 0; border: 0; background: none; }

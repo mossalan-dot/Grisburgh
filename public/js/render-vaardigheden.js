@@ -15,14 +15,14 @@
  */
 
 import { api } from './api.js?v=331';
-import { naslagBron } from './render-progressie.js?v=110';
+import { naslagBron } from './render-progressie.js?v=111';
 // De condities staan op één plek, en dat is dit bestand — zie de kop daar.
 import { CONDITIONS, COND_ICON, condGroep, isEigenConditie, isAangepasteConditie } from './conditions.js?v=8';
 // Eén renderer voor elk statblok in de app — zie render-statblock.js.
 import { renderStatblock } from './render-statblock.js?v=10';
 import { GEEFT_SOORTEN, TERUG_OPTIES, ACTIE_SOORTEN, actiesUitTekst, USES_FORMULES, usesTekst, deelTekst as geeftDeelTekst, geeftTekst, voorstelVoorBlad,
          SKILLS, SCHADESOORTEN, ZINTUIGEN, BEWEGING, BEWEGING_FORMULES, HARNASSEN,
-         landtOpBlad, isVoorwaardelijk } from './geeft.js?v=15';
+         landtOpBlad, isVoorwaardelijk } from './geeft.js?v=16';
 import { eisenUit, eisenStand, groepStand, groepTekst, eisenTekst, kennisVan,
          EIS_SOORTEN, AB_NAAM, stilAlsGehaald, isHerhaalbaar } from './eisen.js?v=7';
 
@@ -4833,7 +4833,7 @@ const _keuzeLijst = () => Array.isArray(_edit?.keuze) ? _edit.keuze : (_edit?.ke
 
 // Een eigen lijst als chips. Kennen we de namen niet (Vrije keuze), dan blijft
 // het een tekstveld — een keuzelijst zonder opties is erger dan geen.
-function _uitKiezerHtml(k, i) {
+function _uitKiezerHtml(k, i, vj = 'null') {
   const gekozen = _uitLijst(k);
   const kan = _keuzeKandidaten(k);
   if (!kan) {
@@ -4843,21 +4843,127 @@ function _uitKiezerHtml(k, i) {
   const vrij = kan.filter(n => !gekozen.includes(n));
   return `<span class="vd-uitlijst">
     ${gekozen.map(n => `<button type="button" class="vd-lijst-chip" title="Deze eraf"
-      onclick="window.vaardigheden.uitEraf(${i},'${escArg(n)}')">${esc(n)} ${icon('x')}</button>`).join('')}
+      onclick="window.vaardigheden.uitEraf(${i},'${escArg(n)}',${vj})">${esc(n)} ${icon('x')}</button>`).join('')}
     ${vrij.length ? `<select class="dm-input dm-input-sm" style="max-width:190px"
-      onchange="window.vaardigheden.uitErbij(${i}, this.value)">
+      onchange="window.vaardigheden.uitErbij(${i}, this.value, ${vj})">
       <option value="">${gekozen.length ? '+ nog een' : 'Waaruit mag je kiezen?'}</option>
       ${vrij.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('')}
     </select>` : ''}
   </span>`;
 }
 
-function _keuzeRijHtml(k, i) {
+// **Eén rij uit het formulier lezen.** Dit stond inline in `_editorLees`, en
+// kon dat ook zolang een vorm twee tekstvelden was. Nu een vorm dezelfde regel
+// draagt, moet hetzelfde lezen twee keer gebeuren — dus één functie, met `j`
+// voor de vorm waar hij in zit. `was` is wat er vóór de hertekening stond: de
+// chips (spell lists, een eigen lijst) leven in de stand en niet in een veld.
+// **Chips zijn de stand, niet een veld.** Deze zet er een bij of haalt er een
+// af — op rij `i`, of op de keuze binnen vorm `j` daarvan. Eén schrijver voor
+// de spell lists en de eigen lijst: het is twee keer dezelfde handeling, en
+// twee kopieën lopen uiteen (zoals de drie woordenlijstjes deden).
+function _chipZet(i, j, veld, maak) {
+  _editorLees();
+  const l = _keuzeLijst().slice();
+  if (!l[i]) return;
+  const huidig = (rij) => (veld === 'uit' ? _uitLijst(rij) : _spellLijstUit(rij));
+  const zet = (rij) => {
+    const nieuw = maak(huidig(rij));
+    const uit = { ...rij };
+    if (nieuw.length) uit[veld] = nieuw; else delete uit[veld];
+    return uit;
+  };
+  if (j === null || j === undefined) l[i] = zet(l[i]);
+  else {
+    const vormen = (l[i].varianten || []).slice();
+    const v = vormen[Number(j)];
+    if (!v) return;
+    vormen[Number(j)] = { ...v, keuze: [zet((v.keuze || [])[0] || {})] };
+    l[i] = { ...l[i], varianten: vormen };
+  }
+  _edit.keuze = l;
+  _editorHerteken();
+}
+
+function _keuzeUitDom(rij, i, was = {}, j = null) {
+  const zoek = (veld) => (j === null
+    ? rij.querySelector(`[data-keuze="${i}"][data-veld="${veld}"]:not([data-variant])`)
+    : rij.querySelector(`[data-keuze="${i}"][data-variant="${j}"][data-veld="${veld}"]`));
+  const v = (veld) => zoek(veld)?.value;
+  const soort = v('soort') ?? (j === null ? 'skill' : '');
+  const k = { soort, aantal: Math.max(1, Math.min(10, parseInt(v('aantal')) || 1)) };
+  const label = String(v('label') || '').trim();
+  if (label) k.label = label;
+
+  if (soort === 'variant') {
+    k.varianten = [...rij.querySelectorAll('[data-variant][data-veld="naam"]')].map(inp => {
+      const vj = inp.dataset.variant;
+      const naam = String(inp.value || '').trim();
+      const oud = (was.varianten || [])[Number(vj)] || {};
+      const sub = _keuzeUitDom(rij, i, (oud.keuze || [])[0] || {}, vj);
+      // **Een vorm zonder naam telt mee** zolang hij iets laat kiezen: de naam
+      // is optioneel geworden (de app beschrijft hem anders zelf), en eerst
+      // viel zo'n vorm stilzwijgend weg bij het opslaan.
+      if (!naam && !sub.soort) return null;
+      return { ...(naam ? { naam } : {}), ...(sub.soort ? { keuze: [sub] } : {}) };
+    }).filter(Boolean);
+    // Een nieuwe vormrij begint leeg; dan houden we vast wat er stond.
+    if (!k.varianten.length) k.varianten = was.varianten || [];
+    return k;
+  }
+
+  const geeft = v('geeft') || '';
+  if (geeft) k.geeft = geeft;
+  // De filters van een spreukkeuze: "a cantrip of your choice from the
+  // Sorcerer spell list" is niveau plus lijst.
+  if (soort === 'spell') {
+    for (const f of ['spellNiveau', 'spellSchool', 'cast']) {
+      const w = String(v(f) || '').trim();
+      if (w) k[f] = w;
+    }
+    // De lijsten staan niet in een veld maar in de stand: ze zijn chips, en de
+    // keuzelijst ernaast is alleen de ingang. Uit het formulier lezen zou ze
+    // dus juist wissen.
+    const lijsten = _spellLijstUit(was);
+    if (lijsten.length) k.spellLijst = lijsten;
+  }
+  // Welk sóórt gereedschap: "one type of Artisan's Tools of your choice".
+  if (soort === 'tool') {
+    const g = String(v('toolGroep') || '').trim();
+    if (g) k.toolGroep = g;
+  }
+  // Tot hoe hoog deze keuze de score mag brengen — zelfde veld als op een
+  // benefit, want het staat in dezelfde zin.
+  if (soort === 'ability') {
+    const m = parseInt(v('abMax'));
+    if (m > 0) k.abMax = m;
+  }
+  const stand = v('uitstand') || '';
+  if (['eigen', 'class', 'ambacht', 'instrument', 'spel'].includes(stand)) k.uit = stand;
+  else if (stand === 'lijst') {
+    // Ook een lege lijst bewaren, anders is de keuze *Een eigen lijst* bij de
+    // eerstvolgende hertekening weer weg en kun je er nooit iets in kiezen.
+    // Kennen we de namen van die soort, dan zijn het **chips** en staat de
+    // stand in `_edit`; een tekstveld (Vrije keuze) wordt wél gelezen.
+    const veld = v('uit');
+    k.uit = veld === undefined
+      ? _uitLijst(was)
+      : String(veld).split(',').map(x => x.trim()).filter(Boolean);
+  }
+  return k;
+}
+
+function _keuzeRijHtml(k, i, sub = null) {
   const stand = _keuzeUitStand(k);
   const past  = _keuzePassend(k.soort);
   const geeftOpties = _keuzeOpties(_KEUZE_GEEFT, past.geeft, past.moet);
   const uitOpties   = _keuzeOpties(_KEUZE_UIT, past.uit);
-  const sel = (id, opties, waarde) => `<select class="dm-input dm-input-sm" data-keuze="${i}" data-veld="${id}"
+  // Een vorm is **dezelfde rij, een niveau dieper**: `j` is dan zijn plek in de
+  // lijst vormen. Vandaar één extra attribuut in plaats van een tweede
+  // renderer — twee formulieren die hetzelfde moeten vragen lopen uiteen, en
+  // dat is precies hoe die vorm aan zijn twee vrije tekstvelden kwam.
+  const dv = sub ? ` data-variant="${sub.j}"` : '';
+  const vj = sub ? String(sub.j) : 'null';
+  const sel = (id, opties, waarde) => `<select class="dm-input dm-input-sm" data-keuze="${i}"${dv} data-veld="${id}"
       onchange="window.vaardigheden.keuzeHerteken()">
       ${opties.map(o => `<option value="${esc(o.v)}"${String(waarde || '') === o.v ? ' selected' : ''}>${esc(o.label)}</option>`).join('')}
     </select>`;
@@ -4865,12 +4971,15 @@ function _keuzeRijHtml(k, i) {
   return `<div class="vd-keuze-rij">
     <div class="vd-keuze-kop">
       <span class="vd-rij-teken" title="${esc(_KEUZE_SOORTEN.find(o => o.v === k.soort)?.label || '')}">${icon(teken)}</span>
-      ${sel('soort', _KEUZE_SOORTEN, k.soort)}
+      ${sel('soort', sub
+        ? [{ v: '', label: '— laat niets kiezen' },
+           ..._KEUZE_SOORTEN.filter(o => o.v !== 'variant')]
+        : _KEUZE_SOORTEN, k.soort)}
       <input class="dm-input dm-input-sm vd-keuze-aantal" type="number" min="1" max="10"
-        data-keuze="${i}" data-veld="aantal" value="${Number(k.aantal) || 1}" title="Hoeveel je er kiest">
+        data-keuze="${i}"${dv} data-veld="aantal" value="${Number(k.aantal) || 1}" title="Hoeveel je er kiest">
       ${geeftOpties.length > 1 ? sel('geeft', geeftOpties, k.geeft) : ''}
       ${k.soort === 'ability' ? `<label class="vd-keuze-max" title="Tot hoe hoog deze keuze de score mag brengen. Leeg = de gewone grens van dit personage (20, of 30 bij een Epic Boon).">
-        max <input class="dm-input dm-input-sm" type="number" min="1" max="30" data-keuze="${i}"
+        max <input class="dm-input dm-input-sm" type="number" min="1" max="30" data-keuze="${i}"${dv}
           data-veld="abMax" value="${esc(String(k.abMax ?? ''))}" placeholder="20"></label>` : ''}
       ${k.soort === 'spell' ? `
         ${sel('spellNiveau', _SPELL_NIVEAUS.map(([v, l]) => ({ v, label: l })), k.spellNiveau)}
@@ -4881,10 +4990,10 @@ function _keuzeRijHtml(k, i) {
           const vrij = _spellLijsten().filter(n => !gekozen.includes(n));
           return `<span class="vd-spellijsten">
             ${gekozen.map(n => `<button type="button" class="vd-lijst-chip"
-              title="Deze lijst eraf" onclick="window.vaardigheden.spellLijstEraf(${i},'${escArg(n)}')"
+              title="Deze lijst eraf" onclick="window.vaardigheden.spellLijstEraf(${i},'${escArg(n)}',${vj})"
               >${esc(n)} ${icon('x')}</button>`).join('')}
             ${vrij.length ? `<select class="dm-input dm-input-sm" style="max-width:150px"
-              onchange="window.vaardigheden.spellLijstErbij(${i}, this.value)">
+              onchange="window.vaardigheden.spellLijstErbij(${i}, this.value, ${vj})">
               <option value="">${gekozen.length ? '+ nog een lijst' : '— elke lijst'}</option>
               ${vrij.map(n => `<option value="${esc(n)}">${esc(n)} spell list</option>`).join('')}
             </select>` : ''}
@@ -4893,20 +5002,28 @@ function _keuzeRijHtml(k, i) {
         ${sel('spellSchool', [{ v: '', label: '— elke school' },
               ..._SPELL_SCHOLEN.map(n => ({ v: n, label: n }))], k.spellSchool)}
         ${sel('cast', _CAST_OPTIES, k.cast)}` : ''}
-      <button type="button" class="dm-btn dm-btn-ghost dm-btn-sm dm-btn-icon" title="Deze option weghalen"
-        onclick="window.vaardigheden.keuzeWeg(${i})">${icon('x')}</button>
+      ${sub ? '' : `<button type="button" class="dm-btn dm-btn-ghost dm-btn-sm dm-btn-icon" title="Deze option weghalen"
+        onclick="window.vaardigheden.keuzeWeg(${i})">${icon('x')}</button>`}
     </div>
     ${k.soort === 'variant' ? `
       <div class="vd-keuze-varianten">
+        <!-- **Een vorm is zelf een Option.** Hij had twee vrije tekstvelden: een
+             naam, en een afkorting als "2 skill" die je uit je hoofd moest
+             kennen. ASI is precies het geval waar dat op stukloopt — *"increase
+             one ability score by 2, or two ability scores by 1"* zijn twee
+             vormen die allebei een volwaardige keuze zijn, mét hun eigen
+             maximum. Elke vorm krijgt daarom dezelfde regel als hierboven. -->
         ${(k.varianten || []).map((v, j) => `
           <div class="vd-keuze-variant">
-            <input class="dm-input dm-input-sm" data-keuze="${i}" data-variant="${j}" data-veld="naam"
-              value="${esc(v.naam || '')}" placeholder="Naam van de vorm — bijv. Skill Versatility">
-            <input class="dm-input dm-input-sm" data-keuze="${i}" data-variant="${j}" data-veld="geeft"
-              value="${esc(_variantKort(v))}" placeholder="Wat die vorm laat kiezen — bijv. 2 skill"
-              title="Leeg = die vorm geeft niets om te kiezen. Anders: aantal en soort, bijv. 2 skill of 1 language.">
-            <button type="button" class="dm-btn dm-btn-ghost dm-btn-sm dm-btn-icon" title="Deze vorm weghalen"
-              onclick="window.vaardigheden.variantWeg(${i},${j})">${icon('x')}</button>
+            <div class="vd-variant-kop">
+              <span class="vd-variant-nr">${j + 1}</span>
+              <input class="dm-input dm-input-sm" data-keuze="${i}" data-variant="${j}" data-veld="naam"
+                value="${esc(v.naam || '')}" placeholder="${esc(_variantNaamHint(v))}"
+                title="Hoe deze vorm heet. Leeg = de app beschrijft hem zelf.">
+              <button type="button" class="dm-btn dm-btn-ghost dm-btn-sm dm-btn-icon" title="Deze vorm weghalen"
+                onclick="window.vaardigheden.variantWeg(${i},${j})">${icon('x')}</button>
+            </div>
+            ${_keuzeRijHtml((v.keuze || [])[0] || { soort: '' }, i, { j })}
           </div>`).join('')}
         <button type="button" class="dm-btn dm-btn-ghost dm-btn-sm" onclick="window.vaardigheden.variantErbij(${i})">
           ${icon('plus')} Vorm erbij</button>
@@ -4916,7 +5033,7 @@ function _keuzeRijHtml(k, i) {
         ${uitOpties.length > 1 ? sel('uitstand', uitOpties, stand) : ''}
         ${k.soort === 'tool' ? sel('toolGroep', [{ v: '', label: 'Elk gereedschap' },
               ..._toolGroepen().map(n => ({ v: n, label: n }))], k.toolGroep) : ''}
-        ${stand === 'lijst' ? _uitKiezerHtml(k, i) : ''}
+        ${stand === 'lijst' ? _uitKiezerHtml(k, i, vj) : ''}
       </div>`}
     <!-- **Het label staat er alleen als er iets te onderscheiden valt.** Zijn
          eigen tekst zei het al: "alleen nodig als deze feature meer dan één
@@ -4924,28 +5041,23 @@ function _keuzeRijHtml(k, i) {
          staat alles al in de beschrijving — dan is het een leeg vakje dat
          vraagt of je iets vergeet. Een waarde die er staat blijft wél in beeld,
          anders kun je hem niet meer weghalen. -->
-    ${(_keuzeLijst().length > 1 || k.label) ? `
+    ${(!sub && (_keuzeLijst().length > 1 || k.label)) ? `
       <input class="dm-input dm-input-sm" data-keuze="${i}" data-veld="label" maxlength="60"
         value="${esc(k.label || '')}" placeholder="Label — om deze keuze van de andere te onderscheiden">` : ''}
   </div>`;
 }
 
-// "2 skill" of "1 language" — hoe een vorm zijn vervolgkeuze draagt. Eén
-// invoerveld in plaats van een tweede formulier binnen het formulier: een vorm
-// heeft er in de praktijk nul of één, en nooit een hele reeks.
-function _variantKort(v) {
+// Hoe een vorm heet als de DM er geen naam bij zet. Afgeleid uit wat hij laat
+// kiezen, dus "1 Ability Score +2" — wat bij ASI precies de twee vormen zijn.
+// Als placeholder, niet als waarde: hij hoort niet stilletjes opgeslagen te
+// worden, want dan verandert hij niet meer mee als je de keuze bijstelt.
+function _variantNaamHint(v) {
   const k = (v.keuze || [])[0];
-  return k ? `${k.aantal || 1} ${k.soort}${k.geeft ? ` ${k.geeft}` : ''}` : '';
+  if (!k?.soort) return 'Naam van de vorm — bijv. Skill Versatility';
+  const n = Number(k.aantal) || 1;
+  return `${n} ${keuzeWoord(k.soort, n)}${k.geeft ? ` ${k.geeft}` : ''}`;
 }
-function _variantUit(tekst) {
-  const m = String(tekst || '').trim().match(/^(\d+)?\s*([a-z]+)(?:\s+([a-z+0-9]+))?$/i);
-  if (!m) return null;
-  const soort = String(m[2]).toLowerCase();
-  if (!_KEUZE_SOORTEN.some(o => o.v === soort) || soort === 'variant') return null;
-  const geeft = String(m[3] || '').toLowerCase();
-  return { soort, aantal: Math.max(1, parseInt(m[1]) || 1),
-           ...(_KEUZE_GEEFT.some(o => o.v && o.v === geeft) ? { geeft } : {}) };
-}
+
 
 let _edit = null;    // { oud, soort, bron, sub, level, naam, desc, herkomst, img, keuze }
 
@@ -5286,66 +5398,7 @@ function _editorLees() {
   const rijen = document.querySelectorAll('#m-body .vd-keuze-rij');
   if (rijen.length) {
     const was = _keuzeLijst();
-    _edit.keuze = [...rijen].map((rij, i) => {
-      const v = (veld) => rij.querySelector(`[data-keuze="${i}"][data-veld="${veld}"]:not([data-variant])`)?.value;
-      const soort = v('soort') || 'skill';
-      const k = { soort, aantal: Math.max(1, Math.min(10, parseInt(v('aantal')) || 1)) };
-      const label = String(v('label') || '').trim();
-      if (label) k.label = label;
-      if (soort === 'variant') {
-        k.varianten = [...rij.querySelectorAll('[data-variant][data-veld="naam"]')].map(inp => {
-          const j = inp.dataset.variant;
-          const naam = String(inp.value || '').trim();
-          const sub = _variantUit(rij.querySelector(`[data-variant="${j}"][data-veld="geeft"]`)?.value);
-          return naam ? { naam, ...(sub ? { keuze: [sub] } : {}) } : null;
-        }).filter(Boolean);
-        // Een nieuwe variantrij begint leeg; dan houden we vast wat er stond.
-        if (!k.varianten.length) k.varianten = was[i]?.varianten || [];
-        return k;
-      }
-      const geeft = v('geeft') || '';
-      if (geeft) k.geeft = geeft;
-      // De drie filters van een spreukkeuze: "a cantrip of your choice from
-      // the Sorcerer spell list" is niveau plus lijst.
-      if (soort === 'spell') {
-        for (const f of ['spellNiveau', 'spellSchool', 'cast']) {
-          const w = String(v(f) || '').trim();
-          if (w) k[f] = w;
-        }
-        // De lijsten staan niet in een veld maar in de stand: ze zijn chips,
-        // en de keuzelijst ernaast is alleen de ingang. Uit het formulier
-        // lezen zou ze dus juist wissen.
-        const lijsten = _spellLijstUit(was[i] || {});
-        if (lijsten.length) k.spellLijst = lijsten;
-      }
-      // Welk sóórt gereedschap: "one type of Artisan's Tools of your choice".
-      if (soort === 'tool') {
-        const g = String(v('toolGroep') || '').trim();
-        if (g) k.toolGroep = g;
-      }
-      // Tot hoe hoog deze keuze de score mag brengen — zelfde veld als op een
-      // benefit, want het staat in dezelfde zin.
-      if (soort === 'ability') {
-        const m = parseInt(v('abMax'));
-        if (m > 0) k.abMax = m;
-      }
-      const stand = v('uitstand') || '';
-      if (['eigen', 'class', 'ambacht', 'instrument', 'spel'].includes(stand)) k.uit = stand;
-      else if (stand === 'lijst') {
-        // Ook een lege lijst bewaren, anders is de keuze *Een eigen lijst* bij
-        // de eerstvolgende hertekening weer weg en kun je er nooit iets in
-        // kiezen. Wat er bij het opslaan mee gebeurt beslist de server.
-        //
-        // Kennen we de namen van die soort, dan zijn het **chips** en staat de
-        // stand in `_edit` — uit het formulier lezen zou ze juist wissen. Een
-        // tekstveld (Vrije keuze) wordt wél gelezen.
-        const veld = v('uit');
-        k.uit = veld === undefined
-          ? _uitLijst(was[i] || {})
-          : String(veld).split(',').map(x => x.trim()).filter(Boolean);
-      }
-      return k;
-    });
+    _edit.keuze = [...rijen].map((rij, i) => _keuzeUitDom(rij, i, was[i] || {}));
   } else if (document.getElementById('vd-naam') && !_MAAKSEL(_edit.maaksel).houder) {
     _edit.keuze = [];
   }
@@ -5440,44 +5493,10 @@ window.vaardigheden = {
   keuzeWeg(i)  { _editorLees(); const l = _keuzeLijst(); l.splice(i, 1); _edit.keuze = l; _editorHerteken(); },
   // Een spell list erbij of eraf. De lijst zelf is de stand; de keuzelijst is
   // alleen de ingang — zelfde patroon als de chips bij een wapeneigenschap.
-  uitErbij(i, naam) {
-    if (!naam) return;
-    _editorLees();
-    const l = _keuzeLijst().slice();
-    if (!l[i]) return;
-    const nu = _uitLijst(l[i]);
-    if (!nu.includes(naam)) l[i] = { ...l[i], uit: [...nu, naam] };
-    _edit.keuze = l;
-    _editorHerteken();
-  },
-  uitEraf(i, naam) {
-    _editorLees();
-    const l = _keuzeLijst().slice();
-    if (!l[i]) return;
-    l[i] = { ...l[i], uit: _uitLijst(l[i]).filter(x => x !== naam) };
-    _edit.keuze = l;
-    _editorHerteken();
-  },
-  spellLijstErbij(i, naam) {
-    if (!naam) return;
-    _editorLees();
-    const l = _keuzeLijst().slice();
-    if (!l[i]) return;
-    const nu = _spellLijstUit(l[i]);
-    if (!nu.includes(naam)) l[i] = { ...l[i], spellLijst: [...nu, naam] };
-    _edit.keuze = l;
-    _editorHerteken();
-  },
-  spellLijstEraf(i, naam) {
-    _editorLees();
-    const l = _keuzeLijst().slice();
-    if (!l[i]) return;
-    const over = _spellLijstUit(l[i]).filter(x => x !== naam);
-    if (over.length) l[i] = { ...l[i], spellLijst: over };
-    else { l[i] = { ...l[i] }; delete l[i].spellLijst; }
-    _edit.keuze = l;
-    _editorHerteken();
-  },
+  uitErbij(i, naam, j = null) { if (naam) _chipZet(i, j, 'uit', (nu) => (nu.includes(naam) ? nu : [...nu, naam])); },
+  uitEraf(i, naam, j = null)  { _chipZet(i, j, 'uit', (nu) => nu.filter(x => x !== naam)); },
+  spellLijstErbij(i, naam, j = null) { if (naam) _chipZet(i, j, 'spellLijst', (nu) => (nu.includes(naam) ? nu : [...nu, naam])); },
+  spellLijstEraf(i, naam, j = null)  { _chipZet(i, j, 'spellLijst', (nu) => nu.filter(x => x !== naam)); },
   keuzeHerteken() { _editorLees(); _keuzeOpruimen(_keuzeLijst()); _editorHerteken(); },
   // Puur een beeldstand: of het paneel open- of dichtgeklapt staat. Hij wordt
   // niet opgeslagen — bij het volgende kaartje beslist de telling weer.

@@ -214,6 +214,32 @@ export const HARNASSEN = ['Light', 'Medium', 'Heavy', 'Shields'];
 export const AB_NAAM = { str: 'Strength', dex: 'Dexterity', con: 'Constitution',
                          int: 'Intelligence', wis: 'Wisdom', cha: 'Charisma' };
 export const PROF_WAT = { skill: 'Skill', tool: 'Tool', weapon: 'Weapon', armor: 'Armor' };
+
+// **Hoe een openstaande keuze heet, in één lijst.** Dit stond drie keer:
+// `_SLOT_WOORD` in app.js (de herinnering na een level-up), `_SOORT_WOORD` in
+// render-progressie.js (de kop boven een keuzeslot) en een naamloos lijstje in
+// personage-maken.js. Ze waren al uit elkaar gelopen — de een kende `vrij`,
+// de ander `feat` en `ability` — en ze stonden alle drie in het Nederlands,
+// tegen de afspraak in dat een PHB-term Engels blijft.
+//
+// Het meervoud staat erbij in plaats van een `+ 's'` achter het woord: dat gaf
+// "variants" waar "vormen" hoort, en het is precies het soort fout dat je pas
+// ziet als een feature er twee tegelijk geeft. Wat géén PHB-term is (een vorm,
+// een vrije keuze) blijft gewoon Nederlands.
+export const KEUZE_WOORD = {
+  skill:    ['Skill',        'Skills'],
+  tool:     ['Tool',         'Tools'],
+  language: ['Language',     'Languages'],
+  spell:    ['Spell',        'Spells'],
+  feat:     ['Feat',         'Feats'],
+  ability:  ['Ability Score','Ability Scores'],
+  variant:  ['vorm',         'vormen'],
+  vrij:     ['keuze',        'keuzes'],
+};
+// Eén of meer. Een onbekende soort heet gewoon "keuze" — nooit de kale sleutel,
+// want dan leest een speler `castability` op zijn blad.
+export const keuzeWoord = (soort, aantal = 1) =>
+  (KEUZE_WOORD[soort] || KEUZE_WOORD.vrij)[Number(aantal) > 1 ? 1 : 0];
 // Hoe een vakje op het blad heet. Bij een lijstveld is dát het label — "Fire
 // — → Fire" las als een fout; "Resistances — → Fire" zegt wat er gebeurt.
 export const VELDLABEL = {

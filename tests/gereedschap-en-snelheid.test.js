@@ -63,8 +63,8 @@ describe('Een eigen lijst is een keuzelijst, geen tekstveld', () => {
     assert.match(s(), /function _keuzeKandidaten\(k\)/);
     assert.match(s(), /case 'ability': return Object\.values\(AB_NAAM\)/);
     assert.match(s(), /case 'skill':\s+return SKILLS/);
-    assert.match(s(), /uitErbij\(i, naam\)/, 'er valt niets bij te kiezen');
-    assert.match(s(), /uitEraf\(i, naam\)/, 'een chip valt er niet af te halen');
+    assert.match(s(), /uitErbij\(i, naam, j = null\)/, 'er valt niets bij te kiezen');
+    assert.match(s(), /uitEraf\(i, naam, j = null\)/, 'een chip valt er niet af te halen');
   });
 
   it('valt terug op een tekstveld waar we de namen niet kennen', () => {
@@ -78,7 +78,7 @@ describe('Een eigen lijst is een keuzelijst, geen tekstveld', () => {
     // De chips zijn de stand; `v('uit')` bestaat dan niet, en ze blindelings
     // uit het formulier lezen zou ze juist wissen — dezelfde val als bij de
     // spell lists.
-    assert.match(s(), /k\.uit = veld === undefined\s*\?\s*_uitLijst\(was\[i\] \|\| \{\}\)/);
+    assert.match(s(), /k\.uit = veld === undefined\s*\?\s*_uitLijst\(was\)/);
   });
 });
 

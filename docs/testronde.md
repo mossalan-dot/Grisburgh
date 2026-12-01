@@ -482,6 +482,11 @@ een speler ziet, **TAB** = het tafelscherm (`?display=1`), **ALL** = alle drie.
 - [ ] Feat-editor → *Een eigen lijst* bij Skill, Ability Score, Language of Feat: je kiest uit een lijst en krijgt chips — geen tekstveld met komma's. Alleen bij *Vrije keuze* is het nog tekst.
 - [ ] Feat-editor → **Wat geeft het?** → *Climb / Swim / Fly Speed*: kies *Gelijk aan je Speed*; het cijfervakje verdwijnt. Op het blad van een personage met Speed 30 stelt hij "Climb 30 ft" voor. (Athlete.)
 - [ ] Feat-editor → **Proficiency** → het tweede keuzelijstje zegt *Tool*, *Weapon* en *Armor* — niet Gereedschap/Wapen/Harnas. Bij *Tool* biedt het naamveld alle 42 namen aan, inclusief Cook's Utensils.
+- [ ] Feat-editor → *+ Option* → **Een vorm, met eigen vervolgkeuzes**: elke vorm krijgt dezelfde Option-regel als hierboven (soort, aantal, wat het geeft, waaruit) — geen afkorting als "2 skill" meer. Binnen een vorm staat *Een vorm* níét in de soortenlijst, en *— laat niets kiezen* wel.
+- [ ] Open **Ability Score Improvement**: twee vormen, allebei Ability Score — 1× +2 en 2× +1. Zet bij allebei max 20, sla op en heropen: het staat er nog.
+- [ ] Laat de naam van een vorm leeg: de placeholder beschrijft hem zelf ("1 Ability Score +2"), en de vorm verdwijnt niet bij het opslaan.
+- [ ] Feat-editor → **Uses**: zet het aantal op *Proficiency Bonus*, sla op, sluit het venster en heropen — er staat PB, geen vast aantal. Idem met *Een ability modifier* + Wisdom.
+- [ ] Na een level-up zegt de herinnering "Je mag nog een **Tool** kiezen" (of 2 Tools), niet "gereedschap". Idem boven een keuzeslot in Progressie en in de personagemaker.
 
 ### Akte schrijven
 - [ ] **Regieblok Omgeving** (DM/TAB) — Invoegen → *Omgeving* (Alt+F) en kies *Stijgend water*: er komt `> [!omgeving] water` te staan; zet er `· Het kanaal loopt onder` achter en speel de akte: *Op tafel* in de lade toont die tekst met *DC 13 Strength Saving Throw*, het water komt van onder in beeld, en bovenin verschijnt het afhandelpaneel — ook zonder lopend gevecht; daar gaat schade van het blad van de spelers af

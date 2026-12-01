@@ -14070,6 +14070,7 @@ function _eisenUitBody(body) {
 // Wat een feature oplevert. Dezelfde soorten als in beeld (`geeft.js`), en
 // dezelfde omgang: snoeien, niet weigeren. `mits` is de voorwaarde — staat die
 // gevuld, dan zet de app niets op het blad.
+const _GEEFT_USES_FORMULE = ['pb', 'level', 'halflevel', 'mod'];
 const _BEWEGING_FORMULES = ['speed', 'speed2'];
 const _GEEFT_SOORTEN = ['ability', 'proficiency', 'expertise', 'taal', 'snelheid',
   'beweging', 'zintuig', 'resistance', 'hp', 'spreuk', 'bron', 'tekst'];
@@ -14131,7 +14132,21 @@ function _geeftDeelUitBody(d) {
     case 'bron': {
       const naam = tekst(d.naam); if (!naam) return null;
       uit.naam = naam;
-      const b = tekst(d.bedrag, 40); if (b) uit.bedrag = b;
+      // **De formule werd stil weggegooid.** Dit vakje bouwt de benefit vanaf
+      // nul op, en `formule` stond niet in het rijtje: je koos *Proficiency
+      // Bonus*, sloeg op, en bij het heropenen stond er weer *Een vast
+      // aantal* met een 1 — zo gemeld. Het is juist de gewone vorm: van de
+      // 1970 teksten noemen er 77 de PB, 85 een ability modifier en 25 je
+      // level, tegenover 54 met een vast getal.
+      const f = String(d.formule || '');
+      if (_GEEFT_USES_FORMULE.includes(f) && f) {
+        uit.formule = f;
+        // Bij *een ability modifier* hoort welke. Zonder dat veld is de
+        // formule een halve: de app weet dan niet waar ze moet kijken.
+        if (f === 'mod') { const ab = String(d.ab || '').toLowerCase(); if (_EIS_AB.includes(ab)) uit.ab = ab; }
+      } else {
+        const b = tekst(d.bedrag, 40); if (b) uit.bedrag = b;
+      }
       const terug = String(d.terug || '');
       if (_GEEFT_TERUG.includes(terug) && terug) uit.terug = terug;
       return uit;
@@ -14242,11 +14257,16 @@ function _keuzeUit(rauw) {
     varianten = (Array.isArray(rauw.varianten) ? rauw.varianten : [])
       .map(v => {
         const naam = String(v?.naam || '').trim().slice(0, 60);
-        if (!naam) return null;
         const sub = (Array.isArray(v.keuze) ? v.keuze : [v.keuze])
           .map(x => _keuzeUit({ ...(x || {}), soort: x?.soort === 'variant' ? '' : x?.soort }))
           .filter(Boolean).slice(0, 3);
-        return { naam, ...(sub.length ? { keuze: sub } : {}) };
+        // **Een vorm zonder naam telt mee zolang hij iets laat kiezen.** De
+        // naam was verplicht toen een vorm alleen een naam en een afkorting
+        // had; nu hij een volwaardige keuze draagt beschrijft de app hem zelf
+        // ("1 Ability Score +2"), en een vorm die je niet benoemde viel hier
+        // stilzwijgend weg.
+        if (!naam && !sub.length) return null;
+        return { ...(naam ? { naam } : {}), ...(sub.length ? { keuze: sub } : {}) };
       })
       .filter(Boolean).slice(0, 6);
     if (varianten.length < 2) return null;   // één variant is geen keuze

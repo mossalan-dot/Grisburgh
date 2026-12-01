@@ -5,7 +5,7 @@
 import { api } from './api.js?v=331';
 import { groeiVan } from './feature-groei.js?v=1';
 import { eisenUit, eisenStand, groepTekst, kennisVan, stilAlsGehaald } from './eisen.js?v=7';
-import { geeftTekst, voorstelVoorBlad, deelTekst as geeftDeelTekst, landtOpBlad, isVoorwaardelijk } from './geeft.js?v=15';
+import { geeftTekst, voorstelVoorBlad, deelTekst as geeftDeelTekst, landtOpBlad, isVoorwaardelijk, keuzeWoord } from './geeft.js?v=16';
 
 // ── Hulpfuncties ───────────────────────────────────────────────────
 const esc  = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -220,14 +220,12 @@ function _slotsVan(f) {
   return _keuzeSlots.filter(sl => sl.naam === naam && Number(sl.level) === lv);
 }
 
-const _SOORT_WOORD = { skill: 'skill', language: 'taal', tool: 'gereedschap', spell: 'spreuk', variant: 'variant', vrij: 'keuze' };
-
 function _slotHtml(sl, i) {
   const gekozen = sl.gekozen || [];
   const over = Math.max(0, (sl.keuze?.aantal || 1) - gekozen.length);
-  const woord = _SOORT_WOORD[sl.keuze?.soort] || 'keuze';
+  const n = Number(sl.keuze?.aantal) || 1;
   const kop = sl.keuze?.label
-    || `Kies ${sl.keuze?.aantal > 1 ? `${sl.keuze.aantal} ${woord}s` : `een ${woord}`}`;
+    || `Kies ${n > 1 ? `${n} ${keuzeWoord(sl.keuze?.soort, n)}` : `een ${keuzeWoord(sl.keuze?.soort)}`}`;
   return `
     <div class="prog-slot${over ? ' prog-slot--open' : ''}" data-slot="${esc(sl.sleutel)}">
       <div class="prog-slot-kop">

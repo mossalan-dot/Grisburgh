@@ -4,10 +4,14 @@
 // ability scores of your choice by 1. This feat can't increase an ability score
 // above 20."* Dat is een keuze met **twee vormen** en een **grens**.
 //
-// De twee vormen kan het formulier al: een keuze van de soort `variant` met per
-// vorm een korte notatie ("1 ability +2", "2 ability +1"). Die notatie wordt
-// hier heen en terug getoetst, want hij is met de hand te typen en een stille
-// leesfout zou de tweede vorm laten verdwijnen.
+// De twee vormen kan het formulier al: een keuze van de soort `variant`. Die
+// vorm droeg eerst een **korte notatie** die je met de hand intikte ("1 ability
+// +2"), en op 2 dec 2026 is dat vervangen: elke vorm draagt nu dezelfde
+// Option-regel als een gewone keuze. Zo gemeld ook — *"als ik dat heb
+// aangevinkt wil ik eigenlijk de standaard lijst van options krijgen"* — en
+// het is dezelfde afspraak als overal: vindbaar, niet vrij in te vullen.
+// Een afkorting die je uit je hoofd moet kennen is het tegendeel daarvan, en
+// bij ASI valt er bovendien een maximum op te geven dat er niet in paste.
 //
 // De grens was er niet. Hij staat nu niet als invulveld in het formulier maar
 // als afleiding: 20, en 30 bij een Epic Boon. Dat is wat er in hun eigen tekst
@@ -29,33 +33,63 @@ describe('De vormen van een keuze', () => {
     const van = s.indexOf('const _KEUZE_GEEFT = [');
     const tot = s.indexOf('let _edit = null;');
     assert.ok(van > 0 && tot > van, 'het keuzeblok staat niet meer waar het stond');
-    // De renderfuncties eruit: die vragen om een DOM. De notatie en de
-    // passend-tabel staan los en zijn wat hier telt.
+    // De renderfuncties eruit: die vragen om een DOM. De passend-tabel staat
+    // los en is wat hier telt.
     const blok = s.slice(van, tot).replace(/function _keuzeRijHtml[\s\S]*?\n}\n/m, '');
     const zand = { _KEUZE_SOORTEN: [{ v: 'ability' }, { v: 'skill' }, { v: 'variant' }, { v: 'language' }] };
     vm.runInNewContext(blok
-      + '\nthis.uit = _variantUit; this.kort = _variantKort;'
       + '\nthis.passend = _keuzePassend; this.opties = _keuzeOpties;'
       + '\nthis.GEEFT = _KEUZE_GEEFT; this.opruimen = _keuzeOpruimen;'
       + '\nthis.stand = _keuzeUitStand; this.UIT = _KEUZE_UIT;', zand);
     return zand;
   })();
 
-  it('leest de twee vormen van een ASI', () => {
-    assert.deepEqual(helpers.uit('1 ability +2'), { soort: 'ability', aantal: 1, geeft: '+2' });
-    assert.deepEqual(helpers.uit('2 ability +1'), { soort: 'ability', aantal: 2, geeft: '+1' });
+  // **De korte notatie is weg.** `_variantUit` las "1 ability +2" en
+  // `_variantKort` schreef het terug; die twee zijn vervangen door een echte
+  // Option-regel per vorm, dus de drie toetsen die hun heen-en-weer bewaakten
+  // zijn hier vervangen in plaats van aangepast — ze bewaakten een vorm die we
+  // niet meer willen.
+  it('heeft geen handgetikte afkorting meer', () => {
+    const s = RV();
+    assert.ok(!/_variantUit|_variantKort/.test(s),
+      'de afkorting staat er nog — dan zijn er twee manieren om een vorm te vullen');
+    assert.ok(!/Wat die vorm laat kiezen/.test(s), 'het oude tekstveld staat er nog');
   });
 
-  it('schrijft ze net zo terug, zodat bewerken ze niet stil verandert', () => {
-    for (const t of ['1 ability +2', '2 ability +1', '2 skill', '1 language']) {
-      assert.equal(helpers.kort({ keuze: [helpers.uit(t)] }), t, `${t} komt anders terug`);
-    }
+  it('geeft elke vorm dezelfde Option-regel', () => {
+    const s = RV();
+    assert.match(s, /\$\{_keuzeRijHtml\(\(v\.keuze \|\| \[\]\)\[0\] \|\| \{ soort: '' \}, i, \{ j \}\)\}/,
+      'een vorm tekent geen volwaardige keuze');
+    assert.match(s, /function _keuzeRijHtml\(k, i, sub = null\)/,
+      'de rij kan niet genest worden');
+    // Eén niveau diep: een vorm binnen een vorm is geen formulier meer maar
+    // een doolhof, en in de boeken komt het niet voor.
+    assert.match(s, /_KEUZE_SOORTEN\.filter\(o => o\.v !== 'variant'\)/,
+      'binnen een vorm kun je weer een vorm kiezen');
+    // En een vorm die niets laat kiezen bestaat (Half-Elf heeft er zo een).
+    assert.match(s, /label: '— laat niets kiezen'/);
   });
 
-  it('weigert wat geen soort is, in plaats van er iets van te maken', () => {
-    for (const t of ['', 'onzin', '2 onzin', '1 variant']) {
-      assert.equal(helpers.uit(t), null, `${t} levert toch een vorm op`);
-    }
+  it('leest een vorm met dezelfde lezer als een gewone rij', () => {
+    const s = RV();
+    assert.match(s, /function _keuzeUitDom\(rij, i, was = \{\}, j = null\)/,
+      'er is geen gedeelde lezer — twee lezers lopen uiteen');
+    assert.match(s, /const sub = _keuzeUitDom\(rij, i, \(oud\.keuze \|\| \[\]\)\[0\] \|\| \{\}, vj\);/,
+      'een vorm wordt niet met die lezer gelezen');
+  });
+
+  it('beschrijft een naamloze vorm zelf, en gooit hem niet weg', () => {
+    const s = RV();
+    assert.match(s, /function _variantNaamHint\(v\)/, 'er is geen beschrijving');
+    // Als placeholder, niet als waarde: anders staat hij vast zodra je de
+    // keuze erna bijstelt.
+    assert.match(s, /placeholder="\$\{esc\(_variantNaamHint\(v\)\)\}"/,
+      'de beschrijving wordt als waarde opgeslagen');
+    assert.match(s, /if \(!naam && !sub\.soort\) return null;/,
+      'een vorm zonder naam valt weg, ook als hij wél iets laat kiezen');
+    const api = fs.readFileSync(path.join(W, 'routes/api.js'), 'utf8');
+    assert.match(api, /if \(!naam && !sub\.length\) return null;/,
+      'de server gooit een naamloze vorm weg');
   });
 
   // ── De dropdown die "—" aanbood ──────────────────────────────────────────
@@ -190,7 +224,9 @@ describe('Waar de grens vandaan komt', () => {
 
   it('toont het labelveld alleen waar er iets te onderscheiden valt', () => {
     const s = RV();
-    assert.match(s, /\$\{\(_keuzeLijst\(\)\.length > 1 \|\| k\.label\) \? `/,
+    // `!sub &&` erbij sinds een vorm zelf een rij is: binnen een vorm is de
+    // naam van die vorm het label, en een tweede labelveld zou verwarren.
+    assert.match(s, /\$\{\(!sub && \(_keuzeLijst\(\)\.length > 1 \|\| k\.label\)\) \? `/,
       'het labelveld staat er altijd, ook bij één keuze');
     assert.ok(!/alleen nodig als deze feature meer dan één keuze heeft/.test(s),
       'de oude tekst die zichzelf moest uitleggen staat er nog');
@@ -284,12 +320,14 @@ describe('Met welke ability je de spreuk cast', () => {
     const s = fs.readFileSync(path.join(W, 'public/js/render-vaardigheden.js'), 'utf8');
     // Arcane Undertaker: "one Cleric or Wizard cantrip". Eén select kon dat niet.
     assert.match(s, /function _spellLijstUit\(k\) \{/, 'de lezer staat er niet');
-    assert.match(s, /spellLijstErbij\(i, naam\)/, 'er valt geen lijst bij te zetten');
-    assert.match(s, /spellLijstEraf\(i, naam\)/, 'er valt geen lijst af te halen');
+    assert.match(s, /spellLijstErbij\(i, naam, j = null\)/, 'er valt geen lijst bij te zetten');
+    assert.match(s, /spellLijstEraf\(i, naam, j = null\)/, 'er valt geen lijst af te halen');
     // En het veld mag niet uit het formulier gelezen worden: de chips zijn de
     // stand, dus dat zou ze juist wissen.
     assert.match(s, /for \(const f of \['spellNiveau', 'spellSchool', 'cast'\]\)/,
       'spellLijst wordt uit het formulier gelezen en daarmee gewist');
+    assert.match(s, /const lijsten = _spellLijstUit\(was\);/,
+      'de chips komen niet uit de stand van vóór de hertekening');
     const api = fs.readFileSync(path.join(W, 'routes/api.js'), 'utf8');
     assert.match(api, /Array\.isArray\(rauw\.spellLijst\) \? rauw\.spellLijst : \[rauw\.spellLijst\]/,
       'de server houdt er één van — en leest een oude string niet meer');

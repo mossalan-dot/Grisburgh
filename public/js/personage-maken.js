@@ -18,6 +18,7 @@
 // Eén klikhandler op de hele overlay (`data-actie`), zodat een naam met een
 // apostrof ("Thieves' Tools") nergens in een onclick-string hoeft te passen.
 import { api, huidigeCampagne } from './api.js?v=331';
+import { keuzeWoord } from './geeft.js?v=16';
 
 const esc = s => window.app?.esc?.(s) ?? String(s ?? '')
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -298,7 +299,7 @@ const STAPPEN = [
       const lijst = P.bronnen.backgrounds || [];
       const zicht = _gefilterd('background', lijst, b => `${b.naam} ${b.skills.join(' ')} ${b.feat} ${b.feature}`, P.c.background);
       return `
-        <p class="ps-lead">Je background geeft skills, gereedschap, een feat en een verhoging op je abilities.</p>
+        <p class="ps-lead">Je background geeft skills, Tools, een feat en een verhoging op je abilities.</p>
         ${_zoekVeld('background', lijst.length)}
         ${_rasterHtml('background', zicht.map(b => _kaart({
           naam: b.naam, beeld: b.beeld, icoon: 'scroll-text', aan: b.naam === P.c.background, actie: 'background',
@@ -570,7 +571,7 @@ function _bgBonusHtml() {
     return `<div class="ps-bonus">
       <div class="ps-subkop">Verhoging van ${esc(bg.naam)}</div>
       <p class="ps-hint">Deze background komt van vóór de Player's Handbook 2024 en noemt geen
-        ability scores: hij geeft zijn skills, zijn gereedschap en zijn eigen feature, en verder niets.
+        ability scores: hij geeft zijn skills, zijn Tools en zijn eigen feature, en verder niets.
         Er valt hier dus niets te verdelen.</p>
     </div>`;
   }
@@ -802,8 +803,6 @@ function _featKeuzesHtml() {
       ${slots.map(sl => {
         const gekozen = (P.c.keuzes || {})[sl.sleutel] || [];
         const over = Math.max(0, sl.keuze.aantal - gekozen.length);
-        const wat = { skill: 'skill', tool: 'gereedschap', language: 'taal', ability: 'ability',
-                      feat: 'feat', spell: 'spreuk', vrij: 'optie', variant: 'vorm' }[sl.keuze.soort] || 'optie';
         const extra = sl.keuze.geeft === 'expertise' ? ' — je krijgt er Expertise op'
           : /^\+[12]$/.test(sl.keuze.geeft || '') ? ` — ${sl.keuze.geeft} erbij`
           : '';
@@ -824,7 +823,7 @@ function _featKeuzesHtml() {
                 data-actie="featKeuze" data-sleutel="${esc(sl.sleutel)}" data-naam="${esc(o)}">
                 ${ico('check')} ${esc(o)}</button>`).join('')}</div>`
             : `<p class="ps-hint">Deze keuze heeft geen lijst; schrijf hem zelf op je blad.</p>`}
-          <p class="ps-teller">${over ? `Nog <strong>${over}</strong> ${esc(wat)}${over === 1 ? '' : 's'} te kiezen.` : 'Gekozen.'}</p>
+          <p class="ps-teller">${over ? `Nog <strong>${over}</strong> ${esc(keuzeWoord(sl.keuze.soort, over))} te kiezen.` : 'Gekozen.'}</p>
         </div>`;
       }).join('')}
     </div>`;
@@ -1497,7 +1496,7 @@ const ACTIES = {
   // Het Heldenboek laadt lui; de eerste keer duurt dat even.
   async uitleg({ naam }) {
     try {
-      const mod = window.vaardigheden || (await import('./render-vaardigheden.js?v=284'), window.vaardigheden);
+      const mod = window.vaardigheden || (await import('./render-vaardigheden.js?v=287'), window.vaardigheden);
       if (!mod?.openOpNaam) return toast('Het Heldenboek is hier niet beschikbaar.');
       const gelukt = await mod.openOpNaam(naam);
       if (!gelukt) toast(`${naam} staat niet in het Heldenboek.`);
