@@ -93,6 +93,37 @@ export const BLADVELD = {
 // is precies waar een typefout ontstaat, en een gave die naar een skill wijst
 // die niet bestaat doet niets zonder dat je dat ziet. Dit zijn PHB-lijsten en
 // geen campagnedata, dus ze horen bij de catalogus.
+// ── Wat het je kost ────────────────────────────────────────────────────────
+// **Afgeleid uit de tekst, niet ingevuld.** Geteld over 1970 featureteksten:
+// 183 zeggen "as a Bonus Action" of "take a Bonus Action", 66 iets met een
+// Reaction en 83 iets met een action. Dat met de hand laten invullen is 332
+// keer typen voor iets wat er al letterlijk staat — en het zou bij de
+// class- en subclassfeatures (die samen de grote helft zijn) nooit gebeuren.
+//
+// Het is een **lezing van de tekst** en geen bewering: vandaar een pil op het
+// kaartje met een tooltip die zegt waar hij vandaan komt, en geen veld dat
+// doet alsof het vastligt. Zelfde soort afleiding als `isHerhaalbaar`.
+export const ACTIE_SOORTEN = [
+  { v: 'reactie', label: 'Reaction',     icon: 'zap' },
+  { v: 'bonus',   label: 'Bonus Action', icon: 'fast-forward' },
+  { v: 'actie',   label: 'Action',       icon: 'hand' },
+];
+
+// "take the Attack action" is een **voorwaarde**, geen gift: 41 teksten zeggen
+// "when you take the Attack action, you can…". Die zin mag de pil dus niet
+// zetten, anders krijgt elke martial feature er een.
+const _ACTIE_UIT = [
+  ['reactie', /\b(as|take) a Reaction\b/i],
+  ['bonus',   /\b(as|take) a Bonus Action\b/i],
+  ['actie',   /\b(as|take) (a|the) Magic action\b|\bas an action\b/i],
+];
+
+export function actiesUitTekst(desc) {
+  const t = String(desc || '').replace(/\s+/g, ' ');
+  if (!t) return [];
+  return _ACTIE_UIT.filter(([, re]) => re.test(t)).map(([v]) => v);
+}
+
 export const SKILLS = ['Acrobatics', 'Animal Handling', 'Arcana', 'Athletics', 'Deception',
   'History', 'Insight', 'Intimidation', 'Investigation', 'Medicine', 'Nature', 'Perception',
   'Performance', 'Persuasion', 'Religion', 'Sleight of Hand', 'Stealth', 'Survival'];

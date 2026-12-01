@@ -36254,3 +36254,24 @@ body:has(#sb-overlay.sb-open) .spreuk-detail-overlay { z-index: 9200; }
   font-style: italic; font-size: 0.84rem; color: #7a6040;
 }
 .dm-verval-reden.is-zeker { font-style: normal; color: #5a4010; }
+
+/* ── Wat een feature je kost ───────────────────────────────────────────────
+   Een pil op het kaartje met Action, Bonus Action of Reaction — de vraag die
+   je midden in een gevecht stelt. Afgeleid uit de tekst, dus bewust ingetogen:
+   geen accentkleur die met de levelpenningen concurreert, wel per soort een
+   eigen tint zodat je ze uit elkaar houdt zonder te lezen. Onderaan de
+   stylesheet, want `.vaardig-card-nivs` staat hoger en wint anders. */
+.vaardig-card-acties { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.vaardig-actie-pil {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 1px 7px 1px 5px; border-radius: 9px;
+  border: 1px solid rgba(122, 96, 64, .4);
+  background: rgba(246, 238, 220, .85);
+  font-family: 'Cinzel', 'Palatino', serif;
+  font-size: 9.5px; letter-spacing: .04em; text-transform: uppercase;
+  color: #6b5330; white-space: nowrap;
+}
+.vaardig-actie-pil svg { width: 10px; height: 10px; }
+.vaardig-actie-pil--bonus   { border-color: rgba(74, 122, 58, .5);  color: #3f6a32; }
+.vaardig-actie-pil--reactie { border-color: rgba(140, 47, 47, .45); color: #8c2f2f; }
+.vaardig-actie-pil--actie   { border-color: rgba(45, 90, 138, .45); color: #2d5a8a; }

@@ -103,20 +103,58 @@ describe('Het bewerkformulier voor een prerequisite', () => {
     const a = rv.indexOf('const _EIS_BRON = {');
     assert.ok(a > 0, '_EIS_BRON staat niet meer waar het stond');
     const blok = rv.slice(a, rv.indexOf('\n}', rv.indexOf('function _eisSuggesties', a)) + 2);
-    const zand = { _all: [
-      { soort: 'feat', naam: 'Alert' }, { soort: 'boon', naam: 'Boon of Speed' },
-      { soort: 'species', naam: 'Elf' }, { soort: 'class', naam: 'Wizard' },
-      { soort: 'subclass', naam: 'Evoker' }, { soort: 'background', naam: 'Sage' },
-      { soort: 'conditie', naam: 'Prone' },
-    ] };
+    const zand = {
+      _all: [
+        { soort: 'feat', naam: 'Alert' }, { soort: 'boon', naam: 'Boon of Speed' },
+        { soort: 'species', naam: 'Elf' }, { soort: 'class', naam: 'Wizard' },
+        { soort: 'subclass', naam: 'Evoker' }, { soort: 'background', naam: 'Sage' },
+        { soort: 'conditie', naam: 'Prone' },
+      ],
+      HARNASSEN: ['Light', 'Medium', 'Heavy', 'Shields'],
+      // De progressie waar de featurenamen uit komen, en de koppeling waar de
+      // al gebruikte settings uit komen.
+      _bron: { prog: { classes: {
+        Fighter: { levels: { 1: [{ name: 'Fighting Style' }, { name: 'Second Wind' }] },
+                   subclasses: { Champion: { levels: { 3: [{ name: 'Improved Critical' }] } } } },
+      } } },
+      _koppelingVan: (it) => it,
+    };
     vm.runInNewContext(blok + '\nthis.f = _eisSuggesties;', zand);
     assert.deepEqual(zand.f('feat'), ['Alert', 'Boon of Speed'], 'feats en boons horen erbij');
     assert.deepEqual(zand.f('species'), ['Elf']);
     assert.deepEqual(zand.f('background'), ['Sage']);
-    // Een soort zonder namenlijst hoort niets te krijgen — geen datalist met
-    // alles erin, want dan kies je een feat als species.
-    assert.deepEqual(zand.f('wereld'), []);
-    assert.deepEqual(zand.f('ability'), []);
+    assert.deepEqual(zand.f('ability'), [], 'een ability tik je niet in, die heeft een eigen keuzelijst');
+
+    // **Vrij typen is de laatste uitweg.** Deze drie werden ingetikt terwijl de
+    // lijst er al was — en een naam met één letter verschil wordt stil niet
+    // nagerekend.
+    assert.deepEqual(zand.f('classfeature'), ['Fighting Style', 'Improved Critical', 'Second Wind'],
+      'de featurenamen komen niet uit de progressie, inclusief die van subclasses');
+    assert.deepEqual(zand.f('training'), ['Light', 'Medium', 'Heavy', 'Shields']);
+    assert.deepEqual(zand.f('niet'), ['Alert', 'Boon of Speed'],
+      '"mag juist níét" wijst bijna altijd naar een feat, dus die lijst hoort hij te lenen');
+
+    // Settings komen uit wat de campagne zelf al gebruikt: een vaste lijst zou
+    // hier liegen, want welke werelden meespelen verschilt per campagne.
+    zand._all.push({ soort: 'feat', naam: 'X', eisen: [[{ soort: 'wereld', naam: 'Eberron' }]] },
+                   { soort: 'feat', naam: 'Y', eisen: [[{ soort: 'wereld', naam: 'Ravenloft' }]] });
+    assert.deepEqual(zand.f('wereld'), ['Eberron', 'Ravenloft']);
+  });
+
+  // Training zet zijn waarde in `wat` en *Mag juist níét* in `tekst`; er werd
+  // alleen op `naam` gekeken, dus die twee kregen hun lijst niet terwijl hij
+  // er wél was.
+  it('hangt de lijst aan het waardeveld, hoe het ook heet', () => {
+    assert.match(rv, /\['naam', 'wat', 'tekst'\]\.includes\(sleutel\) \? _eisSuggesties\(d\.soort\)/,
+      'alleen het veld "naam" krijgt een lijst — training en "mag juist níét" dus niet');
+    assert.ok(!/const lijst = sleutel === 'naam'/.test(rv), 'de oude beperking staat er nog');
+    // En een getalveld krijgt er geen: een level kies je niet uit een lijst.
+    assert.ok(!/\['naam', 'wat', 'tekst', 'min'\]/.test(rv), 'een getalveld krijgt een keuzelijst');
+  });
+
+  it('geeft elk veld in een rij zijn eigen lijst', () => {
+    assert.match(rv, /vd-eisdl-\$\{g\}-\$\{i\}-\$\{sleutel\}/,
+      'twee velden in dezelfde rij delen één datalist — dan biedt het ene het lijstje van het andere aan');
   });
 
   it('zet "en" tussen de regels, net als "of" binnen een regel', () => {
@@ -161,7 +199,10 @@ describe('Het bewerkformulier voor een prerequisite', () => {
     assert.ok(a > 0, '_geeftSuggesties staat niet meer waar het stond');
     const blok = rv.slice(a, rv.indexOf('\n}', a) + 2);
     const zand = { SKILLS: G.SKILLS, SCHADESOORTEN: G.SCHADESOORTEN, ZINTUIGEN: G.ZINTUIGEN,
-                   HARNASSEN: G.HARNASSEN, _spreukNamen: ['Fireball'] };
+                   HARNASSEN: G.HARNASSEN, _spreukNamen: ['Fireball'],
+                   _talen: ['Common', 'Druidic', 'Elvish'],
+                   _WAPEN_KEUZE: ['Simple Weapons', 'Martial Weapons'],
+                   _GEREEDSCHAP_KEUZE: ["Thieves' Tools"] };
     vm.runInNewContext(blok + '\nthis.f = _geeftSuggesties;', zand);
     assert.ok(zand.f({ soort: 'proficiency', wat: 'skill' }, 'naam').includes('Perception'),
       'een skill is niet te kiezen');
@@ -169,8 +210,24 @@ describe('Het bewerkformulier voor een prerequisite', () => {
     assert.ok(zand.f({ soort: 'resistance' }, 'schade').includes('Fire'));
     assert.ok(zand.f({ soort: 'zintuig' }, 'naam').includes('Darkvision'));
     assert.deepEqual(zand.f({ soort: 'spreuk' }, 'naam'), ['Fireball']);
-    // Een veld zonder lijst krijgt er geen: anders kies je een skill als taal.
-    assert.deepEqual(zand.f({ soort: 'taal' }, 'naam'), []);
+    // **Ook deze drie werden vrij getypt.** Een taal spel je mis ("Druidic"),
+    // en wat een feat aan wapens geeft is bijna altijd een categorie.
+    assert.deepEqual(zand.f({ soort: 'taal' }, 'naam'), ['Common', 'Druidic', 'Elvish']);
+    assert.deepEqual(zand.f({ soort: 'proficiency', wat: 'weapon' }, 'naam'),
+                     ['Simple Weapons', 'Martial Weapons'],
+                     'het wapenveld krijgt geen lijst');
+    // En de échte lijst, niet de stub hierboven: de categorieën horen vóóraan,
+    // want dat is wat een feat bijna altijd geeft. Met de stub bleef die
+    // volgorde ongetoetst — dat liet de kanarie zien.
+    const wapen = rv.match(/const _WAPEN_KEUZE = \[([\s\S]*?)\];/);
+    assert.ok(wapen, '_WAPEN_KEUZE staat er niet');
+    const eerste = [...wapen[1].matchAll(/'([^']+)'/g)].map(m => m[1]).slice(0, 2);
+    assert.deepEqual(eerste, ['Simple Weapons', 'Martial Weapons'],
+      'een los wapen staat vóór de categorieën — dan scrol je langs het antwoord');
+    assert.deepEqual(zand.f({ soort: 'proficiency', wat: 'tool' }, 'naam'), ["Thieves' Tools"]);
+    // En een veld dat echt geen lijst heeft krijgt er geen: een teller is een
+    // naam die je zelf verzint.
+    assert.deepEqual(zand.f({ soort: 'bron' }, 'naam'), []);
     assert.deepEqual(zand.f({ soort: 'ability' }, 'bedrag'), []);
   });
 

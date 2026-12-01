@@ -15,13 +15,13 @@
  */
 
 import { api } from './api.js?v=331';
-import { naslagBron } from './render-progressie.js?v=103';
+import { naslagBron } from './render-progressie.js?v=104';
 // De condities staan op één plek, en dat is dit bestand — zie de kop daar.
 import { CONDITIONS, COND_ICON, condGroep, isEigenConditie, isAangepasteConditie } from './conditions.js?v=8';
 // Eén renderer voor elk statblok in de app — zie render-statblock.js.
 import { renderStatblock } from './render-statblock.js?v=10';
-import { GEEFT_SOORTEN, TERUG_OPTIES, deelTekst as geeftDeelTekst, geeftTekst, voorstelVoorBlad,
-         SKILLS, SCHADESOORTEN, ZINTUIGEN, BEWEGING, HARNASSEN, landtOpBlad, isVoorwaardelijk } from './geeft.js?v=9';
+import { GEEFT_SOORTEN, TERUG_OPTIES, ACTIE_SOORTEN, actiesUitTekst, deelTekst as geeftDeelTekst, geeftTekst, voorstelVoorBlad,
+         SKILLS, SCHADESOORTEN, ZINTUIGEN, BEWEGING, HARNASSEN, landtOpBlad, isVoorwaardelijk } from './geeft.js?v=10';
 import { eisenUit, eisenStand, groepStand, groepTekst, eisenTekst, kennisVan,
          EIS_SOORTEN, AB_NAAM, stilAlsGehaald, herhaalbaarUitTekst } from './eisen.js?v=6';
 
@@ -882,7 +882,42 @@ const _eisLijst = () => (Array.isArray(_edit.eisen) ? _edit.eisen : []);
 // campagne zelf heeft.
 const _EIS_BRON = { feat: ['feat', 'boon'], species: ['species'], class: ['class'],
                     subclass: ['subclass'], background: ['background'] };
+// Elke featurenaam die de campagne kent — voor de eis *Class Feature*, die
+// tot nu toe vrij getypt werd ("bv. Fighting Style"). Uit de progressie zelf,
+// dus wat je aanbiedt bestaat ook echt.
+function _featureNamen() {
+  const uit = new Set();
+  for (const d of Object.values(_bron?.prog?.classes || {})) {
+    for (const fs of Object.values(d.levels || {})) for (const f of (fs || [])) if (f?.name) uit.add(f.name);
+    for (const sd of Object.values(d.subclasses || {})) {
+      for (const fs of Object.values(sd.levels || {})) for (const f of (fs || [])) if (f?.name) uit.add(f.name);
+    }
+  }
+  return [...uit];
+}
+
+// Welke settings er in deze campagne al als eis staan. Een vaste lijst zou
+// hier liegen — welke werelden meespelen is per campagne anders — maar wat er
+// al gebruikt is, is precies wat je de volgende keer weer wilt kiezen.
+// Zelfde gedachte als de gebieden van de Markt, die ook uit de eigen data
+// komen zolang de DM ze niet zelf heeft gezet.
+function _settingNamen() {
+  const uit = new Set();
+  for (const it of (_all || [])) {
+    for (const groep of (_koppelingVan(it)?.eisen || [])) {
+      for (const deel of (groep || [])) if (deel?.soort === 'wereld' && deel.naam) uit.add(deel.naam);
+    }
+  }
+  return [...uit];
+}
+
 function _eisSuggesties(soort) {
+  if (soort === 'classfeature') return _featureNamen().sort((a, b) => a.localeCompare(b, 'nl'));
+  if (soort === 'training')     return [...HARNASSEN];
+  if (soort === 'wereld')       return _settingNamen().sort((a, b) => a.localeCompare(b, 'nl'));
+  // *Mag juist níét* wijst bijna altijd naar een andere feat ("can't have
+  // another Dragonmark feat"), dus die leent die lijst.
+  if (soort === 'niet')         return _eisSuggesties('feat');
   const soorten = _EIS_BRON[soort];
   if (!soorten) return [];
   const uit = new Set();
@@ -893,8 +928,12 @@ function _eisSuggesties(soort) {
 function _eisDeelHtml(d, g, i, laatste) {
   const vorm = _EIS_WAARDE[d.soort] || _EIS_WAARDE.tekst;
   const inp = (sleutel, waarde, plaats, extra = '') => {
-    const lijst = sleutel === 'naam' ? _eisSuggesties(d.soort) : [];
-    const dl = lijst.length ? `vd-eisdl-${g}-${i}` : '';
+    // **Niet elk waardeveld heet `naam`.** Training zet zijn waarde in `wat`
+    // en *Mag juist níét* in `tekst` — en omdat hier alleen op `naam` werd
+    // gekeken kregen juist die twee hun lijst niet, terwijl hij er wél was.
+    // Een getalveld (`min`) krijgt er nooit een.
+    const lijst = ['naam', 'wat', 'tekst'].includes(sleutel) ? _eisSuggesties(d.soort) : [];
+    const dl = lijst.length ? `vd-eisdl-${g}-${i}-${sleutel}` : '';
     return `<input class="dm-input dm-input-sm vd-eis-waarde" data-eis="${g}" data-deel="${i}"
        data-sleutel="${sleutel}" value="${esc(String(waarde ?? ''))}"
        placeholder="${esc(plaats || '')}" ${extra}${dl ? ` list="${dl}" autocomplete="off"` : ''}
@@ -1047,6 +1086,21 @@ function _kaartBladen(it) {
 // De namen van alle spreuken die de bibliotheek kent, voor de kiezer bij
 // "Geeft spreuk". Lui geladen: de lijst is 500+ regels en je hebt hem alleen
 // nodig als je een feat openslaat om te bewerken.
+// **Vrij typen is de laatste uitweg, geen eerste.** Een naam die je intikt
+// kan één letter missen — en dan rekent de app de eis stilletjes niet na, of
+// landt de gave nergens. Overal waar de app de lijst al heeft, hoort hij hem
+// aan te bieden. Deze drie worden lui opgehaald, net als de spreuknamen.
+let _talen = null;
+async function _talenLaden() {
+  if (_talen) return _talen;
+  try {
+    const d = await fetch('/api/bron/talen').then(r => r.json());
+    const l = Array.isArray(d) ? d : (d.talen || Object.values(d).find(Array.isArray) || []);
+    _talen = l.map(x => String(x?.naam || x?.name || x)).filter(Boolean).sort();
+  } catch { _talen = []; }
+  return _talen;
+}
+
 let _spreukNamen = null;
 async function _spreukNamenLaden() {
   if (_spreukNamen) return _spreukNamen;
@@ -1195,6 +1249,26 @@ function _eisStand(it) {
   return eisenStand(eisen, prof, _eisKennis());
 }
 
+// **Wat het je kost, als pil op het kaartje.** Dat is de vraag die je midden
+// in een gevecht stelt — *kan ik dit met mijn Bonus Action?* — en het antwoord
+// staat al in de tekst. Afgeleid dus, niet ingevuld: 332 van de 1970
+// featureteksten zeggen het letterlijk, en bij de class- en subclassfeatures
+// zou niemand het ooit met de hand invullen.
+//
+// Een feature kan er meer dan één hebben (Rage: Bonus Action; sommige
+// subclassfeatures een Magic action én een Bonus Action), dus het is een rij.
+// De tooltip zegt waar hij vandaan komt: het is een lezing van de tekst, geen
+// vastgelegd gegeven.
+function _actiePillenHtml(it) {
+  const soorten = actiesUitTekst(_tekst(it));
+  if (!soorten.length) return '';
+  return `<span class="vaardig-card-acties">${soorten.map(v => {
+    const o = ACTIE_SOORTEN.find(x => x.v === v);
+    return `<span class="vaardig-actie-pil vaardig-actie-pil--${v}"
+      title="Dit staat zo in de tekst van deze feature">${icon(o.icon)} ${esc(o.label)}</span>`;
+  }).join('')}</span>`;
+}
+
 function _nivPenningenHtml(it) {
   const vast  = _toontLevel(it.soort, it.level) ? (it.levels || [it.level]) : [];
   const groei = it.groei || [];
@@ -1306,6 +1380,7 @@ function _card(it) {
              wél. Daar lees je wat het is, en dan is de bron het laatste wat je
              wilt weten voordat je het gebruikt. -->
         ${_nivPenningenHtml(it)}
+        ${_actiePillenHtml(it)}
         ${(() => {
           const boek = _boekVan(it);
           const kort = _boekKort(boek);
@@ -1367,6 +1442,7 @@ function _card(it) {
            twee naast elkaar hangen die allebei iets anders zeggen.
            (Geen backticks in commentaar hierbinnen.) -->
       ${it.pill ? '' : _nivPenningenHtml(it)}
+      ${it.pill ? '' : _actiePillenHtml(it)}
       ${link ? `<a class="vaardig-tegel-naslag" href="${esc(link)}" target="_blank" rel="noopener"
         onclick="event.stopPropagation()" title="De beschrijving staat hier niet — zoek hem elders op">${icon('book-open')}</a>` : ''}
       <!-- Alleen de naam, zoals op een archieftegel. De class en het level
@@ -3190,13 +3266,27 @@ const _GEEFT_WAARDE = {
   tekst:       { velden: ['tekst'],        plaats: 'wat niet op het blad past' },
 };
 const _PROF_WAT = [['skill', 'Skill'], ['tool', 'Gereedschap'], ['weapon', 'Wapen'], ['armor', 'Harnas']];
+// De PHB geeft proficiency bijna altijd per **categorie**; de losse namen
+// staan erachter voor het enkele geval dat het om één ding gaat.
+const _WAPEN_KEUZE = ['Simple Weapons', 'Martial Weapons',
+  'Battleaxe', 'Greatsword', 'Longbow', 'Longsword', 'Rapier', 'Shortsword', 'Warhammer'];
+const _GEREEDSCHAP_KEUZE = ['Artisan\'s Tools', 'Gaming Set', 'Musical Instrument',
+  'Thieves\' Tools', 'Alchemist\'s Supplies', 'Herbalism Kit', 'Navigator\'s Tools',
+  'Poisoner\'s Kit', 'Tinker\'s Tools'];
 // Wat er in het zoeklijstje van een waardeveld hoort. Een skill tik je niet
 // in — zo ontstaat "Percepton" en doet de gave niets zonder dat je het ziet.
 function _geeftSuggesties(d, sleutel) {
   if (d.soort === 'expertise' && sleutel === 'naam') return SKILLS;
   if (d.soort === 'proficiency' && sleutel === 'naam') {
+    // Wapens en gereedschap werden vrij getypt. Wat een feat geeft is bijna
+    // altijd een **categorie** ("Martial Weapons"), niet één wapen — vandaar
+    // die twee vooraan, met de losse namen erachter voor het geval het er wél
+    // één is.
+    if (d.wat === 'weapon') return _WAPEN_KEUZE;
+    if (d.wat === 'tool')   return _GEREEDSCHAP_KEUZE;
     return d.wat === 'skill' ? SKILLS : d.wat === 'armor' ? HARNASSEN : [];
   }
+  if (d.soort === 'taal' && sleutel === 'naam') return _talen || [];
   if (d.soort === 'resistance' && sleutel === 'schade') return SCHADESOORTEN;
   if (d.soort === 'zintuig' && sleutel === 'naam') return ZINTUIGEN;
   if (d.soort === 'spreuk' && sleutel === 'naam') return _spreukNamen || [];
@@ -5619,6 +5709,10 @@ window.vaardigheden = {
         }
       });
     }
+    // De talen komen uit een bron die we nog niet hadden opgehaald. Eén keer
+    // laden en dan hertekenen — zodat het veld *Language* net zo goed een
+    // keuzelijst is als de rest, en je "Druidic" niet hoeft te spellen.
+    _talenLaden().then(l => { if (l.length && _edit) _editorHerteken(); });
   },
   // Kiezen gaat via dezelfde mediabibliotheek als in de bewerkmodal; het
   // detailvenster tekent zichzelf daarna opnieuw, zodat het beeld er staat.
