@@ -48,7 +48,7 @@ describe('Hoeveel keer', () => {
     assert.equal(G.usesTekst({ formule: 'pb' }), 'je Proficiency Bonus keer');
     assert.equal(G.usesTekst({ formule: 'mod', ab: 'cha' }), 'je Charisma modifier keer');
     assert.match(G.deelTekst({ soort: 'bron', naam: 'Cunning Diversion', formule: 'pb', terug: 'lang' }),
-                 /^Cunning Diversion \(je Proficiency Bonus keer, terug bij een lange rust\)$/);
+                 /^Cunning Diversion \(je Proficiency Bonus keer, terug na een Long Rest\)$/);
   });
 
   it('kent de vijf vormen en niet meer', () => {
@@ -220,5 +220,33 @@ describe('Een feat stelt zijn bolletjes voor', () => {
       'een feat die alléén bolletjes geeft laat geen venster zien');
     assert.match(rp, /if \(!werk\.length\) \{ if \(tellers\.length\) _refresh\(\); return; \}/,
       'zonder bladwijziging worden de bolletjes niet weggeschreven');
+  });
+});
+
+// **D&D-termen blijven Engels.** De momenten stonden vertaald ("lange rust"),
+// tegen de huisafspraak in — en een speler die op zijn blad "Long Rest" leest
+// en in dit menu "lange rust" ziet, kan het niet opzoeken.
+describe('De momenten in PHB-termen', () => {
+  let G;
+  before(async () => { G = await import('../public/js/geeft.js'); });
+
+  it('noemt de rusten zoals het boek ze noemt', () => {
+    const label = (v) => G.TERUG_OPTIES.find(o => o.v === v).label;
+    assert.equal(label('lang'), 'Long Rest');
+    assert.equal(label('kort'), 'Short or Long Rest');
+  });
+
+  it('vertaalt ze nergens alsnog in de zin', () => {
+    for (const v of ['lang', 'kort']) {
+      const zin = G.deelTekst({ soort: 'bron', naam: 'X', bedrag: '1', terug: v });
+      assert.ok(!/lange rust|korte rust/i.test(zin), `${v} wordt in de zin alsnog vertaald: ${zin}`);
+      assert.match(zin, /Rest/);
+    }
+  });
+
+  it('laat Nederlands staan waar het geen term uit het boek is', () => {
+    const label = (v) => G.TERUG_OPTIES.find(o => o.v === v).label;
+    assert.equal(label(''), 'Niet genoemd');
+    assert.equal(label('dag'), 'Per dag');
   });
 });

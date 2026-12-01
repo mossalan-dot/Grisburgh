@@ -4,8 +4,8 @@
 
 import { api } from './api.js?v=331';
 import { groeiVan } from './feature-groei.js?v=1';
-import { eisenUit, eisenStand, groepTekst, kennisVan, stilAlsGehaald } from './eisen.js?v=6';
-import { geeftTekst, voorstelVoorBlad, deelTekst as geeftDeelTekst, landtOpBlad, isVoorwaardelijk } from './geeft.js?v=12';
+import { eisenUit, eisenStand, groepTekst, kennisVan, stilAlsGehaald } from './eisen.js?v=7';
+import { geeftTekst, voorstelVoorBlad, deelTekst as geeftDeelTekst, landtOpBlad, isVoorwaardelijk } from './geeft.js?v=13';
 
 // ── Hulpfuncties ───────────────────────────────────────────────────
 const esc  = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -927,17 +927,18 @@ function _featGeeft(naam, isEpic) {
 // geldt zodra hij weet wat voor feat het is.
 // Wat het kaartje zelf zegt wint; anders volgt de grens uit de soort feat
 // (20, en 30 bij een Epic Boon — zo staat het in hun eigen tekst).
-const _abMax = (isEpic, feat) => {
-  const eigen = parseInt(feat?.abMax, 10);
-  return Number.isFinite(eigen) && eigen > 0 ? eigen : (isEpic ? 30 : 20);
-};
+// De standaardgrens, als de regel zelf er geen noemt: 20, en 30 bij een Epic
+// Boon. Dat staat in hun eigen tekst, dus het is geen instelling. Wat ervan
+// afwijkt staat op de regel (`geeft[].max`), niet op de feat — een feat kan
+// er meer dan één hebben.
+const _abMax = (isEpic) => (isEpic ? 30 : 20);
 
 function _geeftPreviewHtml(naam, isEpic) {
   const geeft = _featGeeft(naam, isEpic);
   if (!geeft.length) return '';
   const prof = window._lastPlayerProfile;
   const { voorstel, bijKenmerk, tellers } = prof
-    ? voorstelVoorBlad(geeft, prof, naam, { abMax: _abMax(isEpic, _featRegel(naam)) })
+    ? voorstelVoorBlad(geeft, prof, naam, { abMax: _abMax(isEpic) })
     : { voorstel: [], bijKenmerk: [], tellers: [] };
   // **Niet alles zonder voorwaarde landt in een vakje.** Een teller, een
   // spreuk en een eigen tekst hebben op het blad geen plek; die stonden als
@@ -963,7 +964,9 @@ function _geeftPreviewHtml(naam, isEpic) {
 
 // Het venstertje dat vraagt of het op je blad mag. Eén knop, en wat er staat
 // is precies wat er gebeurt — inclusief waar het vandaan komt.
-const _TERUG_ZIN = { lang: 'terug bij een lange rust', kort: 'terug bij een korte of lange rust',
+// Dezelfde PHB-termen als in geeft.js: Long Rest en Short Rest worden niet
+// vertaald, de rest wel.
+const _TERUG_ZIN = { lang: 'terug na een Long Rest', kort: 'terug na een Short or Long Rest',
                      turn: 'elke turn weer', dag: 'per dag' };
 
 function _geeftVoorstelTonen(charId, voorstel, tellers = []) {
@@ -1611,7 +1614,7 @@ window.progressie = {
       const prof = window._lastPlayerProfile;
       if (geeft.length && prof) {
         const { voorstel, tellers } = voorstelVoorBlad(geeft, prof, `${featName}, level ${lvl}`,
-                                              { abMax: _abMax(isEpicKey(key), _featRegel(featName)) });
+                                              { abMax: _abMax(isEpicKey(key)) });
         if (voorstel.length || tellers.length) _geeftVoorstelTonen(ctx.charId, voorstel, tellers);
       }
     } catch { /* het kiezen zelf is al gelukt */ }

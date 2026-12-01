@@ -38,14 +38,19 @@
 // 15× één per lange rust, 8× één per korte of lange rust en 5× één per turn.
 // Vier waarden dekken dat, en "niet genoemd" blijft bestaan: sommige tellers
 // komen helemaal niet terug (Boon of Combat Prowess).
+// **Long Rest en Short Rest zijn PHB-termen en blijven Engels.** Ze stonden
+// hier vertaald ("lange rust"), tegen de afspraak in dat D&D-terminologie niet
+// vertaald wordt — en een speler die op zijn blad "Long Rest" leest en in dit
+// menu "lange rust" ziet, kan het niet opzoeken. *Niet genoemd* en *Per dag*
+// blijven Nederlands: dat zijn geen termen uit het boek.
 export const TERUG_OPTIES = [
   { v: '',      label: 'Niet genoemd' },
-  { v: 'lang',  label: 'Lange rust' },
-  { v: 'kort',  label: 'Korte of lange rust' },
+  { v: 'lang',  label: 'Long Rest' },
+  { v: 'kort',  label: 'Short or Long Rest' },
   { v: 'turn',  label: 'Elke turn' },
   { v: 'dag',   label: 'Per dag' },
 ];
-const TERUG_KORT = { lang: 'terug bij een lange rust', kort: 'terug bij een korte of lange rust',
+const TERUG_KORT = { lang: 'terug na een Long Rest', kort: 'terug na een Short or Long Rest',
                      turn: 'elke turn weer', dag: 'per dag' };
 
 export const GEEFT_SOORTEN = [
@@ -278,11 +283,15 @@ export function voorstelVoorBlad(geeft, profiel = {}, herkomst = '', { abMax = 2
     if (d.soort === 'ability') {
       const nu = getal(profiel[veld]);
       if (nu === null) { bijKenmerk.push(deelTekst(d)); continue; }
+      // De grens staat op de regel zelf als hij afwijkt; anders geldt wat de
+      // soort feat zegt (20, en 30 bij een Epic Boon).
+      const eigen = getal(d.max);
+      const grens = (eigen !== null && eigen > 0) ? eigen : abMax;
       const wens = nu + (getal(d.bedrag) ?? 1);
-      const naar = Math.min(wens, abMax);
-      if (naar <= nu) { bijKenmerk.push(`${deelTekst(d)} — je zit al op ${abMax}`); continue; }
+      const naar = Math.min(wens, grens);
+      if (naar <= nu) { bijKenmerk.push(`${deelTekst(d)} — je zit al op ${grens}`); continue; }
       voorstel.push({ veld, label: AB_NAAM[d.ab] || d.ab, van: nu, naar, waarom,
-                      ...(wens > abMax ? { noot: `niet hoger dan ${abMax}` } : {}) });
+                      ...(wens > grens ? { noot: `niet hoger dan ${grens}` } : {}) });
       continue;
     }
     if (d.soort === 'snelheid') {

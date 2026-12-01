@@ -14090,6 +14090,11 @@ function _geeftDeelUitBody(d) {
       const ab = String(d.ab || '').toLowerCase();
       if (!_EIS_AB.includes(ab)) return null;
       uit.ab = ab; uit.bedrag = Math.max(-10, Math.min(10, getal(d.bedrag) ?? 1));
+      // Tot hoever deze score mag stijgen. Alleen bewaren als hij afwijkt:
+      // leeg betekent "wat de soort feat zegt", en zo komt een latere
+      // verbetering aan die afleiding vanzelf mee.
+      const max = getal(d.max);
+      if (max !== null && max > 0) uit.max = Math.min(99, max);
       return uit;
     }
     case 'proficiency': {
@@ -14336,9 +14341,10 @@ router.post('/progression/feature', requireDM, (req, res) => {
     // eraf en komt een latere verbetering vanzelf mee.
     if (typeof b.herhaalbaar === 'boolean') regel.herhaalbaar = b.herhaalbaar;
     else delete regel.herhaalbaar;
-    const _abMax = parseInt(b.abMax, 10);
-    if (Number.isFinite(_abMax) && _abMax > 0) regel.abMax = Math.min(99, _abMax);
-    else delete regel.abMax;
+    // De grens van een ability score stond hier als veld op de feat. Hij hoort
+    // bij de **regel** die de score verhoogt — dat staat ook zo in de zin zelf
+    // ("increase … to a maximum of 20") — dus hij zit nu in `geeft[].max`.
+    delete regel.abMax;
     const geeft = (Array.isArray(b.geeftSpreuk) ? b.geeftSpreuk : [])
       .map(x => String(x).trim().slice(0, 60)).filter(Boolean).slice(0, 12);
     if (geeft.length) regel.geeftSpreuk = geeft; else delete regel.geeftSpreuk;

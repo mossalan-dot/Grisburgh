@@ -112,7 +112,7 @@ describe('Wat een feature geeft', () => {
     // intikken werkte, maar een keuzelijst voorkomt dat er een getal staat dat
     // bij het volgende level niet meer klopt.
     assert.equal(G.deelTekst({ soort: 'bron', naam: 'Cunning Diversion', formule: 'pb', terug: 'lang' }),
-                 'Cunning Diversion (je Proficiency Bonus keer, terug bij een lange rust)');
+                 'Cunning Diversion (je Proficiency Bonus keer, terug na een Long Rest)');
     assert.equal(G.deelTekst({ soort: 'bron', naam: 'Iets', bedrag: '2' }), 'Iets (2×)',
       'zonder moment hoort er niets bij verzonnen te worden');
     assert.equal(G.deelTekst({ soort: 'resistance', schade: 'Fire', mits: 'in zonlicht' }),

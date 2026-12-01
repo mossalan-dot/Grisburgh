@@ -150,37 +150,42 @@ describe('Waar de grens vandaan komt', () => {
   // veel. Omgekeerd op verzoek, en terecht — een afleiding die je niet kunt
   // bijstellen is onbruikbaar zodra hij ernaast zit. Huisregel: voorrekenen
   // met een voorgevuld veld dat je mag overtypen.
-  it('leidt hem af uit de soort feat, maar laat hem overtypen', () => {
+  // **De grens hoort bij de regel, niet bij de feat.** Hij stond eerst als veld
+  // op de feat; maar het staat in de zin zelf ("increase … to a maximum of
+  // 20") en een feat kan meer dan één ability-regel hebben. De standaard blijft
+  // een afleiding uit de soort: 20, en 30 bij een Epic Boon.
+  it('zet de grens op de regel die de score verhoogt', () => {
+    assert.match(RV(), /ability:\s+\{ velden: \['ab', 'bedrag', 'max'\] \}/,
+      'de ability-regel heeft geen grensveld');
+    assert.ok(!/id="vd-abmax"/.test(RV()), 'het oude veld op de feat staat er nog');
+    const api = fs.readFileSync(path.join(W, 'routes/api.js'), 'utf8');
+    assert.match(api, /if \(max !== null && max > 0\) uit\.max = Math\.min\(99, max\);/,
+      'de server bewaart de grens van een regel niet');
+    assert.match(api, /delete regel\.abMax;/,
+      'de oude grens op de feat wordt niet opgeruimd');
+  });
+
+  it('houdt de soort feat als standaard', () => {
     const rp = fs.readFileSync(path.join(W, 'public/js/render-progressie.js'), 'utf8');
-    assert.match(rp, /const eigen = parseInt\(feat\?\.abMax, 10\);/,
-      'wat het kaartje zelf zegt telt niet mee');
-    assert.match(rp, /Number\.isFinite\(eigen\) && eigen > 0 \? eigen : \(isEpic \? 30 : 20\)/,
-      'de afleiding is weg, of het kaartje wint niet');
+    assert.match(rp, /const _abMax = \(isEpic\) => \(isEpic \? 30 : 20\);/,
+      'de afleiding uit de soort feat is weg');
     assert.equal((rp.match(/abMax: _abMax\(/g) || []).length, 2,
-      'niet elke plek die een voorstel maakt geeft de grens mee');
-    assert.match(rp, /_abMax\(isEpic, _featRegel\(naam\)\)/,
-      'het voorstel zoekt het kaartje niet op');
+      'niet elke plek die een voorstel maakt geeft de standaard mee');
     assert.match(RV(), /abMax: it\.soort === 'boon' \? 30 : 20/,
-      'het Heldenboek geeft de grens niet mee');
-    assert.match(RV(), /id="vd-abmax"/, 'er is geen veld om de grens bij te stellen');
+      'het Heldenboek geeft de standaard niet mee');
   });
 
-  it('bewaart de grens alleen als hij afwijkt', () => {
-    const api = fs.readFileSync(path.join(W, 'routes/api.js'), 'utf8');
-    assert.match(api, /const _abMax = parseInt\(b\.abMax, 10\);/);
-    assert.match(api, /else delete regel\.abMax;/,
-      'een leeg veld laat de oude grens staan — dan kun je nooit terug naar de afleiding');
-  });
-
-  // "Repeatable" werd al uit de tekst gelezen, maar stond nergens in beeld.
-  it('toont of een feat herhaalbaar is, en laat het overrulen', () => {
+  // Twee standen, want "wat de tekst zegt" is geen antwoord op de vraag of
+  // deze feat herhaalbaar is — hoogstens hoe de app het raadt.
+  it('vraagt herhaalbaar als ja of nee, zonder derde stand', () => {
     assert.match(RV(), /id="vd-herhaalbaar"/, 'er is geen veld voor herhaalbaar');
-    assert.match(RV(), /Volgt de tekst — \$\{\s*herhaalbaarUitTekst\(e\) \? 'wel' : 'niet'/,
-      'het veld laat niet zien wat de tekst er zelf over zegt');
-    const api = fs.readFileSync(path.join(W, 'routes/api.js'), 'utf8');
-    assert.match(api, /if \(typeof b\.herhaalbaar === 'boolean'\) regel\.herhaalbaar = b\.herhaalbaar;/);
-    assert.match(api, /else delete regel\.herhaalbaar;/,
-      'zonder keuze blijft de oude waarde staan — dan volgt hij de tekst niet meer');
+    assert.ok(!/Volgt de tekst/.test(RV()), 'de derde stand staat er nog');
+    const opties = [...RV().matchAll(/<option value="(ja|nee)"/g)].map(m => m[1]);
+    assert.deepEqual(opties, ['nee', 'ja'], 'de twee standen kloppen niet');
+    assert.match(RV(), /_edit\.herhaalbaar = v\('vd-herhaalbaar'\) === 'ja';/,
+      'de keuze wordt niet als expliciete waarde bewaard');
+    // De afleiding uit de tekst blijft bestaan: hij vult de stand voor.
+    assert.match(RV(), /isHerhaalbaar\(e\)/, 'de stand wordt niet voorgevuld uit de tekst');
   });
 
   it('toont het labelveld alleen waar er iets te onderscheiden valt', () => {
@@ -205,14 +210,16 @@ describe('Een teller zegt hoeveel én wanneer hij terugkomt', () => {
     // 21 feats zeggen "a number of times equal to your Proficiency Bonus". Een
     // vast getal zou fout zijn: dat groeit met je level.
     assert.equal(G.deelTekst({ soort: 'bron', naam: 'Cunning Diversion', formule: 'pb', terug: 'lang' }),
-                 'Cunning Diversion (je Proficiency Bonus keer, terug bij een lange rust)');
+                 'Cunning Diversion (je Proficiency Bonus keer, terug na een Long Rest)');
   });
 
   it('kent de vier momenten die in de teksten voorkomen', () => {
     const zin = (terug) => G.deelTekst({ soort: 'bron', naam: 'X', bedrag: '1', terug });
     // Het aantal staat er nu altijd bij, ook zonder moment.
-    assert.match(zin('lang'), /lange rust/);
-    assert.match(zin('kort'), /korte of lange rust/);
+    // Long Rest en Short Rest zijn PHB-termen en blijven Engels.
+    assert.match(zin('lang'), /Long Rest/);
+    assert.match(zin('kort'), /Short or Long Rest/);
+    assert.ok(!/lange rust/i.test(zin('lang')), 'de PHB-term is vertaald');
     assert.match(zin('turn'), /elke turn/);
     assert.match(zin('dag'), /per dag/);
     assert.equal(zin(''), 'X (1×)', 'een teller zonder moment krijgt er toch een');
@@ -331,5 +338,48 @@ describe('Herhaalbaar: afgeleid, tenzij', () => {
     const f = { desc: '_Repeatable._ You can take this feat more than once.', herhaalbaar: false };
     assert.equal(E.herhaalbaarUitTekst(f), true, 'het formulier kan niet laten zien wat de tekst zegt');
     assert.equal(E.isHerhaalbaar(f), false);
+  });
+});
+
+describe('De grens per regel', () => {
+  let G;
+  before(async () => { G = await import('../public/js/geeft.js'); });
+
+  it('laat de regel winnen van de standaard', () => {
+    const { voorstel } = G.voorstelVoorBlad(
+      [{ soort: 'ability', ab: 'str', bedrag: 2, max: 30 }], { str: 19 }, 'Boon', { abMax: 20 });
+    assert.deepEqual([voorstel[0].van, voorstel[0].naar], [19, 21],
+      'de regel zegt 30, maar hij kapt alsnog op de standaard af');
+    assert.ok(!voorstel[0].noot, 'er staat een noot terwijl er niets knelt');
+  });
+
+  it('valt terug op de standaard als de regel niets zegt', () => {
+    const { voorstel } = G.voorstelVoorBlad(
+      [{ soort: 'ability', ab: 'str', bedrag: 2 }], { str: 19 }, 'ASI', { abMax: 20 });
+    assert.deepEqual([voorstel[0].van, voorstel[0].naar], [19, 20]);
+    assert.match(voorstel[0].noot, /niet hoger dan 20/);
+  });
+
+  it('noemt de grens van de regel ook in de noot', () => {
+    // Een regel mag ook een lágere grens hebben dan de standaard; dan hoort de
+    // noot dát getal te noemen en niet de 20.
+    const { voorstel } = G.voorstelVoorBlad(
+      [{ soort: 'ability', ab: 'str', bedrag: 2, max: 18 }], { str: 17 }, 'X', { abMax: 20 });
+    assert.equal(voorstel[0].naar, 18, 'de lagere grens van de regel telt niet');
+    assert.match(voorstel[0].noot, /niet hoger dan 18/,
+      'de noot noemt de standaard in plaats van de grens van deze regel');
+  });
+
+  it('noemt de grens van de regel in de melding', () => {
+    const { bijKenmerk } = G.voorstelVoorBlad(
+      [{ soort: 'ability', ab: 'str', bedrag: 1, max: 22 }], { str: 22 }, 'X', { abMax: 20 });
+    assert.match(bijKenmerk.join(' '), /al op 22/,
+      'de melding noemt de standaard in plaats van de grens van deze regel');
+  });
+
+  it('negeert een onzinnige grens op de regel', () => {
+    const { voorstel } = G.voorstelVoorBlad(
+      [{ soort: 'ability', ab: 'str', bedrag: 2, max: 0 }], { str: 19 }, 'X', { abMax: 20 });
+    assert.equal(voorstel[0].naar, 20, 'een grens van nul wordt serieus genomen');
   });
 });

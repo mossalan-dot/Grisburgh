@@ -15,15 +15,15 @@
  */
 
 import { api } from './api.js?v=331';
-import { naslagBron } from './render-progressie.js?v=107';
+import { naslagBron } from './render-progressie.js?v=108';
 // De condities staan op één plek, en dat is dit bestand — zie de kop daar.
 import { CONDITIONS, COND_ICON, condGroep, isEigenConditie, isAangepasteConditie } from './conditions.js?v=8';
 // Eén renderer voor elk statblok in de app — zie render-statblock.js.
 import { renderStatblock } from './render-statblock.js?v=10';
 import { GEEFT_SOORTEN, TERUG_OPTIES, ACTIE_SOORTEN, actiesUitTekst, USES_FORMULES, usesTekst, deelTekst as geeftDeelTekst, geeftTekst, voorstelVoorBlad,
-         SKILLS, SCHADESOORTEN, ZINTUIGEN, BEWEGING, HARNASSEN, landtOpBlad, isVoorwaardelijk } from './geeft.js?v=12';
+         SKILLS, SCHADESOORTEN, ZINTUIGEN, BEWEGING, HARNASSEN, landtOpBlad, isVoorwaardelijk } from './geeft.js?v=13';
 import { eisenUit, eisenStand, groepStand, groepTekst, eisenTekst, kennisVan,
-         EIS_SOORTEN, AB_NAAM, stilAlsGehaald, herhaalbaarUitTekst } from './eisen.js?v=6';
+         EIS_SOORTEN, AB_NAAM, stilAlsGehaald, isHerhaalbaar } from './eisen.js?v=7';
 
 const esc  = s => window.app?.esc?.(s) ?? String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 // In een inline handler (`onclick="f('…')"`) decodeert de browser eerst het
@@ -3247,7 +3247,11 @@ function _eisBlokHtml(it) {
 // alleen terwijl je raast — en zolang daar iets staat komt er niets op het
 // spelersblad.
 const _GEEFT_WAARDE = {
-  ability:     { velden: ['ab', 'bedrag'] },
+  // **De grens hoort bij de regel die de score verhoogt**, niet bij de feat:
+  // het staat in de zin zelf ("increase … to a maximum of 20"), en een feat
+  // kan er meer dan één hebben. Leeg = wat de soort feat zegt (20, bij een
+  // Epic Boon 30), dus je vult hem alleen in als hij afwijkt.
+  ability:     { velden: ['ab', 'bedrag', 'max'] },
   proficiency: { velden: ['wat', 'naam'],  plaats: 'bv. Athletics' },
   expertise:   { velden: ['naam'],         plaats: 'bv. Stealth' },
   taal:        { velden: ['naam'],         plaats: 'bv. Druidic' },
@@ -3334,6 +3338,10 @@ function _geeftRijHtml(d, i) {
     }
     if (f === 'bedrag' && d.soort === 'bron') {
       return d.formule ? '' : inp(f, 'bv. 2', 'inputmode="numeric" maxlength="2" style="max-width:62px"');
+    }
+    if (f === 'max') {
+      return inp(f, 'max 20', 'inputmode="numeric" maxlength="2" style="max-width:72px"'
+                 + ' title="Tot hoever deze score mag stijgen. Leeg = 20, en 30 bij een Epic Boon."');
     }
     if (f === 'bedrag' || f === 'bereik') {
       return inp(f, f === 'bereik' ? 'feet' : vorm.plaats || '1',
@@ -4988,25 +4996,18 @@ function _editorHtml() {
           ${_FEAT_SOORTEN.map(k => `<option value="${esc(k)}"${e.categorie === k ? ' selected' : ''}>${esc(_featSoortLabel(k))}</option>`).join('')}
         </select>
       </div>
-      <!-- **Twee afleidingen die je mag overrulen.** Allebei stonden ze er wél
-           (de app leidde ze af) maar nergens in beeld, en dan kun je ze niet
-           bijstellen als de bron slordig is. Huisregel: voorrekenen met een
-           voorgevuld veld dat je mag overtypen.
+      <!-- **Ja of nee, meer standen zijn er niet.** Hier stond ook een derde,
+           een derde die de tekst volgde — maar wát de tekst zegt is geen antwoord op de
+           vraag of deze feat herhaalbaar is; het is hoogstens de manier waarop
+           de app het raadt als niemand het invulde. Die afleiding blijft (ze
+           vult de stand voor), maar in het formulier kies je gewoon.
            (Geen backticks in commentaar hierbinnen: template literal.) -->
       <div class="dm-form-row">
         <label class="dm-form-label" for="vd-herhaalbaar">Herhaalbaar</label>
         <select class="dm-input" id="vd-herhaalbaar">
-          <option value=""${e.herhaalbaar === undefined ? ' selected' : ''}>Volgt de tekst — ${
-            herhaalbaarUitTekst(e) ? 'wel' : 'niet'} herhaalbaar</option>
-          <option value="ja"${e.herhaalbaar === true ? ' selected' : ''}>Wel</option>
-          <option value="nee"${e.herhaalbaar === false ? ' selected' : ''}>Niet</option>
+          <option value="nee"${isHerhaalbaar(e) ? '' : ' selected'}>Nee</option>
+          <option value="ja"${isHerhaalbaar(e) ? ' selected' : ''}>Ja</option>
         </select>
-      </div>
-      <div class="dm-form-row">
-        <label class="dm-form-label" for="vd-abmax">Ability score tot hoogstens</label>
-        <input class="dm-input" id="vd-abmax" inputmode="numeric" maxlength="2"
-          value="${esc(e.abMax ?? '')}" placeholder="${e.soort === 'boon' || e.categorie === 'Epic Boon' ? '30' : '20'}"
-          title="Leeg = wat de soort feat zegt: 20, en 30 bij een Epic Boon.">
       </div>
       <!-- Het losse veld Prerequisite Level is hier weg: Level is nu een soort
            in de regels hierboven, en twee plekken om hetzelfde te zeggen lopen
@@ -5150,18 +5151,9 @@ function _editorLees() {
   // De eisregels staan niet in losse velden met een vaste id maar in een
   // lijst die de knoppen bijhouden; hier hoeft dus niets gelezen te worden.
   if (v('vd-categorie') !== undefined) _edit.categorie = v('vd-categorie');
-  // Leeg betekent "volg de tekst"; dan hoort het veld er niet te staan, zodat
-  // een latere verbetering aan die afleiding vanzelf meekomt.
-  if (v('vd-herhaalbaar') !== undefined) {
-    const h = v('vd-herhaalbaar');
-    if (h === 'ja') _edit.herhaalbaar = true;
-    else if (h === 'nee') _edit.herhaalbaar = false;
-    else delete _edit.herhaalbaar;
-  }
-  if (v('vd-abmax') !== undefined) {
-    const n = parseInt(v('vd-abmax'), 10);
-    if (Number.isFinite(n) && n > 0) _edit.abMax = Math.min(99, n); else delete _edit.abMax;
-  }
+  // Twee standen, dus altijd een expliciete waarde. De afleiding uit de tekst
+  // vulde hem voor; wat je hier laat staan is vanaf nu je eigen keuze.
+  if (v('vd-herhaalbaar') !== undefined) _edit.herhaalbaar = v('vd-herhaalbaar') === 'ja';
   // Het level komt uit de regels; zie de toelichting bij het formulier.
   _edit.vereistLevel = eisenUit({ eisen: _eisLijst() }).level || 0;
   if (v('vd-bronnaam') !== undefined) _edit.bronTekst = v('vd-bronnaam');
