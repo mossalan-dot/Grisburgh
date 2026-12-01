@@ -14070,6 +14070,7 @@ function _eisenUitBody(body) {
 // Wat een feature oplevert. Dezelfde soorten als in beeld (`geeft.js`), en
 // dezelfde omgang: snoeien, niet weigeren. `mits` is de voorwaarde — staat die
 // gevuld, dan zet de app niets op het blad.
+const _BEWEGING_FORMULES = ['speed', 'speed2'];
 const _GEEFT_SOORTEN = ['ability', 'proficiency', 'expertise', 'taal', 'snelheid',
   'beweging', 'zintuig', 'resistance', 'hp', 'spreuk', 'bron', 'tekst'];
 const _GEEFT_PROF = ['skill', 'tool', 'weapon', 'armor'];
@@ -14107,7 +14108,13 @@ function _geeftDeelUitBody(d) {
     case 'hp': { uit.bedrag = Math.max(-100, Math.min(100, getal(d.bedrag) ?? 0)); return uit; }
     case 'beweging': {
       const wat = tekst(d.wat, 20); if (!wat) return null;
-      uit.wat = wat; const b = getal(d.bedrag); if (b) uit.bedrag = b;
+      uit.wat = wat;
+      // 15 van de 32 teksten zeggen "equal to your Speed" en 3 "twice your
+      // Speed" — vaker dan welk vast aantal ook. Een formule dus, naast het
+      // getal; ze sluiten elkaar uit.
+      const f = String(d.formule || '');
+      if (_BEWEGING_FORMULES.includes(f) && f) { uit.formule = f; return uit; }
+      const b = getal(d.bedrag); if (b) uit.bedrag = b;
       return uit;
     }
     case 'zintuig': {
@@ -14169,11 +14176,13 @@ const _FEAT_SOORTEN = ['Origin', 'General', 'Fighting Style', 'Epic Boon', 'Dark
 // Kobold Legacy tussen Craftiness (een skill), Defiance en Draconic Sorcery.
 // Zonder die laag zou de app die skills onvoorwaardelijk uitdelen — en dan
 // krijgt iedere Kobold er een die hij niet hoort te hebben.
-// `castability` is met welke ability je een gekregen spreuk cast — 24 feats
-// vragen dat, en het bepaalt je save DC. Bewust een eigen soort en niet
-// `ability`: die betekent "een score omhoog".
-const _KEUZE_SOORTEN = ['skill', 'tool', 'language', 'ability', 'castability',
+const _KEUZE_SOORTEN = ['skill', 'tool', 'language', 'ability',
                         'feat', 'spell', 'vrij', 'variant'];
+// Met welke ability je een gekregen spreuk cast. Stond eerst als eigen
+// keuzesoort, maar dan staat de vraag los van de spreuk waar hij over gaat;
+// nu een veld óp de spreukregel. `keuze` is "Int, Wis of Cha — je kiest",
+// wat 39 van de 69 teksten letterlijk zeggen.
+const _CAST_WAARDEN = ['keuze', 'str', 'dex', 'con', 'int', 'wis', 'cha'];
 // De achttien skills, voor een keuze die niet zelf zegt waaruit.
 const _ALLE_SKILLS = ['Acrobatics', 'Animal Handling', 'Arcana', 'Athletics', 'Deception',
   'History', 'Insight', 'Intimidation', 'Investigation', 'Medicine', 'Nature', 'Perception',
@@ -14199,11 +14208,27 @@ function _keuzeUit(rauw) {
   if (soort === 'spell') {
     const niv = String(rauw.spellNiveau ?? '').trim();
     if (/^(0|[1-9])$/.test(niv)) spell.spellNiveau = niv;
-    const lijst2 = String(rauw.spellLijst || '').trim().slice(0, 40);
-    if (lijst2) spell.spellLijst = lijst2;
+    // **Eén of meer spell lists.** "one Cleric or Wizard cantrip" kon niet: dit
+    // veld hield één waarde. Een rij dus — en een oude string blijft gelezen
+    // worden, zodat wat er al staat niet omgezet hoeft te worden.
+    const lijsten = (Array.isArray(rauw.spellLijst) ? rauw.spellLijst : [rauw.spellLijst])
+      .map(x => String(x || '').trim().slice(0, 40)).filter(Boolean).slice(0, 10);
+    if (lijsten.length) spell.spellLijst = lijsten;
+    const cast = String(rauw.cast || '').trim();
+    if (_CAST_WAARDEN.includes(cast)) spell.cast = cast;
     const school = String(rauw.spellSchool || '').trim().slice(0, 40);
     if (school) spell.spellSchool = school;
   }
+  // **Waaruit precies.** Een feat zegt "one type of Artisan's Tools of your
+  // choice": de soort is Tool, maar niet élk gereedschap telt mee. De groepen
+  // komen uit bronnen/gereedschap.json, dus hier alleen een maat op de naam —
+  // een campagne mag een eigen groep hebben.
+  const toolGroep = soort === 'tool' ? String(rauw.toolGroep || '').trim().slice(0, 40) : '';
+  // **Het maximum hoort bij de regel die de score verhoogt.** Een option die
+  // een ability omhoog doet kan zijn eigen grens hebben ("to a maximum of 20"),
+  // net als een benefit; leeg = wat de soort feat zegt.
+  const abMax = soort === 'ability'
+    ? Math.max(1, Math.min(30, parseInt(rauw.abMax) || 0)) : 0;
   const label = String(rauw.label || '').trim().slice(0, 60);
   // **Een keuze die elke dag opnieuw gemaakt wordt.** Astral Knowledge,
   // Astral Trance en Severed from Dreams geven een skill "until the end of
@@ -14227,6 +14252,7 @@ function _keuzeUit(rauw) {
     if (varianten.length < 2) return null;   // één variant is geen keuze
   }
   return { soort, aantal, ...(uit ? { uit } : {}), ...(geeft ? { geeft } : {}), ...spell,
+           ...(toolGroep ? { toolGroep } : {}), ...(abMax ? { abMax } : {}),
            ...(label ? { label } : {}), ...(bijRust ? { bijRust: true } : {}),
            ...(varianten ? { varianten } : {}) };
 }

@@ -36289,3 +36289,45 @@ body:has(#sb-overlay.sb-open) .spreuk-detail-overlay { z-index: 9200; }
   color: #7a5e2a;
 }
 .prog-teller-kop svg { width: 13px; height: 13px; }
+
+/* ── Chips in de vaardigheden-editor ────────────────────────────────────────
+   Een eigen lijst was een tekstveld met komma's; dat is nu een keuzelijst die
+   chips aanmaakt (de spell lists van een Option net zo, want "one Cleric or
+   Wizard cantrip" past niet in één waarde). Onderaan de stylesheet omdat
+   `.vd-keuze-uit` hierboven al staat en bij gelijke specificiteit de laatste
+   regel wint. */
+.vd-spellijsten,
+.vd-uitlijst {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+.vd-lijst-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border: 1px solid #c4a87a;
+  border-radius: 11px;
+  background: #f6edda;
+  color: #3a2410;
+  font-size: 0.82rem;
+  line-height: 1.2;
+  cursor: pointer;
+}
+.vd-lijst-chip:hover { background: #ecdcbd; border-color: #a8884f; }
+.vd-lijst-chip svg { width: 11px; height: 11px; opacity: 0.6; }
+.vd-lijst-chip:hover svg { opacity: 1; }
+/* Tot hoe hoog een Ability Score-option mag reiken. Het label staat ervóór,
+   want "max" alleen in een vakje van drie cijfers leest als een placeholder. */
+.vd-keuze-max {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #7a6040;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+.vd-keuze-max input { max-width: 64px; }

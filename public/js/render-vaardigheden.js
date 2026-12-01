@@ -15,13 +15,14 @@
  */
 
 import { api } from './api.js?v=331';
-import { naslagBron } from './render-progressie.js?v=108';
+import { naslagBron } from './render-progressie.js?v=110';
 // De condities staan op één plek, en dat is dit bestand — zie de kop daar.
 import { CONDITIONS, COND_ICON, condGroep, isEigenConditie, isAangepasteConditie } from './conditions.js?v=8';
 // Eén renderer voor elk statblok in de app — zie render-statblock.js.
 import { renderStatblock } from './render-statblock.js?v=10';
 import { GEEFT_SOORTEN, TERUG_OPTIES, ACTIE_SOORTEN, actiesUitTekst, USES_FORMULES, usesTekst, deelTekst as geeftDeelTekst, geeftTekst, voorstelVoorBlad,
-         SKILLS, SCHADESOORTEN, ZINTUIGEN, BEWEGING, HARNASSEN, landtOpBlad, isVoorwaardelijk } from './geeft.js?v=13';
+         SKILLS, SCHADESOORTEN, ZINTUIGEN, BEWEGING, BEWEGING_FORMULES, HARNASSEN,
+         landtOpBlad, isVoorwaardelijk } from './geeft.js?v=15';
 import { eisenUit, eisenStand, groepStand, groepTekst, eisenTekst, kennisVan,
          EIS_SOORTEN, AB_NAAM, stilAlsGehaald, isHerhaalbaar } from './eisen.js?v=7';
 
@@ -1099,6 +1100,29 @@ async function _talenLaden() {
     _talen = l.map(x => String(x?.naam || x?.name || x)).filter(Boolean).sort();
   } catch { _talen = []; }
   return _talen;
+}
+
+// **Gereedschap komt in soorten.** Een feat zegt bijna nooit "je krijgt
+// Smith's Tools" maar *"one type of Artisan's Tools of your choice"* — gemeten
+// over de 1970 vaardigheidsteksten: 43 noemen Artisan's Tools, 37 een Gaming
+// Set, 23 een Musical Instrument. De editor kende alleen die groepsnamen, dus
+// je kon niet zeggen waaruit er gekozen wordt. `bronnen/gereedschap.json` (uit
+// de SRD, zie scripts/srd-2024/gereedschap.js) heeft de leden erbij: 17
+// ambachten, 4 spellen, 10 instrumenten en 8 losse kits.
+let _gereedschap = null;
+async function _gereedschapLaden() {
+  if (_gereedschap) return _gereedschap;
+  try { _gereedschap = await fetch('/api/bron/gereedschap').then(r => r.json()); }
+  catch { _gereedschap = { groepen: [], los: [] }; }
+  return _gereedschap;
+}
+const _toolGroepen = () => (_gereedschap?.groepen || []).map(g => g.naam);
+// Alles wat je als gereedschap kunt aanwijzen: eerst de groepen (dát is wat een
+// feat meestal geeft), dan de leden, dan de losse kits.
+function _toolNamen(groep = '') {
+  const g = _gereedschap?.groepen || [];
+  if (groep) return (g.find(x => x.naam === groep)?.leden || []).slice();
+  return [...g.map(x => x.naam), ...g.flatMap(x => x.leden), ...(_gereedschap?.los || [])];
 }
 
 let _spreukNamen = null;
@@ -3256,7 +3280,7 @@ const _GEEFT_WAARDE = {
   expertise:   { velden: ['naam'],         plaats: 'bv. Stealth' },
   taal:        { velden: ['naam'],         plaats: 'bv. Druidic' },
   snelheid:    { velden: ['bedrag'],       plaats: '10' },   // in feet
-  beweging:    { velden: ['wat', 'bedrag'], plaats: 'Climb' },
+  beweging:    { velden: ['wat', 'formule', 'bedrag'], plaats: 'Climb' },
   zintuig:     { velden: ['naam', 'bereik'], plaats: 'Darkvision' },
   resistance:  { velden: ['schade'],       plaats: 'bv. Fire' },
   hp:          { velden: ['bedrag'],       plaats: '1' },
@@ -3275,14 +3299,22 @@ const _GEEFT_WAARDE = {
 };
 // Welke velden de rij van vorm veranderen en dus een hertekening vragen.
 const _HERTEKEN_BIJ = ['wat', 'formule'];
-const _PROF_WAT = [['skill', 'Skill'], ['tool', 'Gereedschap'], ['weapon', 'Wapen'], ['armor', 'Harnas']];
+// PHB-termen, dus Engels — het stond hier als Gereedschap/Wapen/Harnas.
+const _PROF_WAT = [['skill', 'Skill'], ['tool', 'Tool'], ['weapon', 'Weapon'], ['armor', 'Armor']];
 // De PHB geeft proficiency bijna altijd per **categorie**; de losse namen
 // staan erachter voor het enkele geval dat het om één ding gaat.
 const _WAPEN_KEUZE = ['Simple Weapons', 'Martial Weapons',
   'Battleaxe', 'Greatsword', 'Longbow', 'Longsword', 'Rapier', 'Shortsword', 'Warhammer'];
-const _GEREEDSCHAP_KEUZE = ['Artisan\'s Tools', 'Gaming Set', 'Musical Instrument',
-  'Thieves\' Tools', 'Alchemist\'s Supplies', 'Herbalism Kit', 'Navigator\'s Tools',
-  'Poisoner\'s Kit', 'Tinker\'s Tools'];
+// **Deze lijst was met de hand getikt en dus onvolledig** — negen namen, en
+// Cook's Utensils stond er niet bij; zo gemeld ook. Hij komt nu uit
+// `bronnen/gereedschap.json`: eerst de drie groepen (dát is wat een feat
+// meestal geeft), dan de 31 leden, dan de losse kits. Zolang die bron nog
+// laadt staan de groepsnamen er alvast, want die zijn er altijd.
+const _GEREEDSCHAP_KEUZE_TERUGVAL = ["Artisan's Tools", 'Gaming Set', 'Musical Instrument'];
+const _gereedschapKeuze = () => {
+  const l = _toolNamen();
+  return l.length ? l : _GEREEDSCHAP_KEUZE_TERUGVAL;
+};
 // Wat er in het zoeklijstje van een waardeveld hoort. Een skill tik je niet
 // in — zo ontstaat "Percepton" en doet de gave niets zonder dat je het ziet.
 function _geeftSuggesties(d, sleutel) {
@@ -3293,7 +3325,7 @@ function _geeftSuggesties(d, sleutel) {
     // die twee vooraan, met de losse namen erachter voor het geval het er wél
     // één is.
     if (d.wat === 'weapon') return _WAPEN_KEUZE;
-    if (d.wat === 'tool')   return _GEREEDSCHAP_KEUZE;
+    if (d.wat === 'tool')   return _gereedschapKeuze();
     return d.wat === 'skill' ? SKILLS : d.wat === 'armor' ? HARNASSEN : [];
   }
   if (d.soort === 'taal' && sleutel === 'naam') return _talen || [];
@@ -3302,6 +3334,24 @@ function _geeftSuggesties(d, sleutel) {
   if (d.soort === 'spreuk' && sleutel === 'naam') return _spreukNamen || [];
   return [];
 }
+// **Een eigen lijst was een tekstveld met komma's.** Dat is precies wat de
+// afspraak verbiedt — "alles bij het instellen zo veel mogelijk al vindbaar en
+// niet vrij in te vullen" — en het ging ook mis: "Strength, Dexterity" is één
+// typefout van niets. Per soort weten we wát er te kiezen valt, dus dat wordt
+// een keuzelijst die chips aanmaakt. Alleen waar we de namen níét kennen
+// (Vrije keuze) blijft het een tekstveld.
+function _keuzeKandidaten(k) {
+  switch (k.soort) {
+    case 'ability': return Object.values(AB_NAAM);
+    case 'skill':   return SKILLS;
+    case 'tool':    return _toolNamen(k.toolGroep || '');
+    case 'language':return _talen || [];
+    case 'feat':    return _eisSuggesties('feat');
+    default:        return null;
+  }
+}
+const _uitLijst = (k) => (Array.isArray(k.uit) ? k.uit.filter(Boolean) : []);
+
 const _geeftLijst = () => (Array.isArray(_edit.geeft) ? _edit.geeft : []);
 // Welke voorwaardevelden openstaan — alleen een beeldstand; wat je intikt
 // staat in de benefit zelf.
@@ -3332,9 +3382,17 @@ function _geeftRijHtml(d, i) {
     // 54 wél gewoon een aantal. Een keuzelijst dekt die vijf vormen, en pas bij
     // *een vast aantal* komt er een cijfervakje bij. Een getal intikken dat bij
     // het volgende level niet meer klopt is erger dan geen getal.
+    if (f === 'formule' && d.soort === 'beweging') {
+      return kies('formule', BEWEGING_FORMULES.map(o => [o.v, o.label]));
+    }
     if (f === 'formule') {
       return kies('formule', USES_FORMULES.map(o => [o.v, o.label]))
         + (d.formule === 'mod' ? kies('ab', Object.entries(AB_NAAM)) : '');
+    }
+    // Alleen bij *een aantal feet* hoort een cijfervakje: een getal naast
+    // "gelijk aan je Speed" zou niet weten wat het betekent.
+    if (f === 'bedrag' && d.soort === 'beweging') {
+      return d.formule ? '' : inp(f, 'bv. 30', 'inputmode="numeric" maxlength="4" style="max-width:76px"');
     }
     if (f === 'bedrag' && d.soort === 'bron') {
       return d.formule ? '' : inp(f, 'bv. 2', 'inputmode="numeric" maxlength="2" style="max-width:62px"');
@@ -4641,6 +4699,21 @@ function _subklassenVan(houder) {
 //     een taal krijgt vanzelf de lijst uit `bronnen/talen.json`.
 // Dezelfde afspraak als bij de gaven: PHB-termen in het Engels, een icoon
 // erbij, en wat géén PHB-term is blijft Nederlands.
+// **Waarmee cast je hem.** 69 regels in de progressie schrijven een
+// spellcasting ability voor: 39 zeggen "Intelligence, Wisdom, or Charisma …
+// (choose when you select this feat)" en de rest noemt er één (9× Wisdom, 8×
+// Intelligence, 6× Charisma, 1× Constitution). Dat bepaalt je save DC, dus het
+// is mechaniek.
+//
+// Dit stond eerst als een losse soort Option — maar dan staat de vraag los van
+// de spreuk waar hij over gaat, en dat leest als twee ongerelateerde regels.
+// Hij hoort op de spreukregel zelf.
+const _CAST_OPTIES = [
+  { v: '',      label: '— je eigen casting ability' },
+  { v: 'keuze', label: 'Je kiest: Int, Wis of Cha' },
+  ...Object.entries(AB_NAAM).map(([v, label]) => ({ v, label })),
+];
+
 const _KEUZE_SOORTEN = [
   { v: 'skill',    label: 'Skill',             icon: 'check-circle' },
   { v: 'tool',     label: 'Tool',              icon: 'hammer' },
@@ -4648,13 +4721,6 @@ const _KEUZE_SOORTEN = [
   { v: 'spell',    label: 'Spell or Cantrip',  icon: 'sparkles' },
   { v: 'feat',     label: 'Feat',              icon: 'zap' },
   { v: 'ability',  label: 'Ability Score',     icon: 'hexagon' },
-  // **Waarmee je de spreuk cast.** 24 feats zeggen "Intelligence, Wisdom, or
-  // Charisma is your spellcasting ability for this spell (choose when you
-  // select this feat)". Dat bepaalt je save DC en je attack bonus, dus het is
-  // mechaniek — en het paste nergens. Het kón met de soort *Ability Score*,
-  // maar die betekent "een score omhoog": twee verschillende dingen onder één
-  // naam lopen vroeg of laat uit elkaar.
-  { v: 'castability', label: 'Casting ability',  icon: 'wand-sparkles' },
   { v: 'vrij',     label: 'Vrije keuze',       icon: 'scroll-text' },
   { v: 'variant',  label: 'Een vorm, met eigen vervolgkeuzes', icon: 'shapes' },
 ];
@@ -4669,6 +4735,16 @@ const _SPELL_SCHOLEN = ['Abjuration', 'Conjuration', 'Divination', 'Enchantment'
   'Evocation', 'Illusion', 'Necromancy', 'Transmutation'];
 // De lijsten komen uit de campagne zelf: wie cast, cast volgens zijn eigen
 // klassenlijst, en een eigen class hoort er net zo goed bij te staan.
+// **Eén lijst was te weinig.** Arcane Undertaker laat je "one Cleric or Wizard
+// cantrip" kiezen, en dat kon niet: het veld hield één waarde. Hij leest nu
+// allebei de vormen — een string van vroeger, of een rij — en schrijft altijd
+// een rij terug.
+function _spellLijstUit(k) {
+  const w = k?.spellLijst;
+  if (Array.isArray(w)) return w.filter(Boolean);
+  return String(w || '').split(',').map(x => x.trim()).filter(Boolean);
+}
+
 function _spellLijsten() {
   const uit = Object.entries(_klasseBasis || {}).filter(([, v]) => v.castAbility).map(([k]) => k);
   return uit.length ? uit : ['Bard', 'Cleric', 'Druid', 'Paladin', 'Ranger', 'Sorcerer', 'Warlock', 'Wizard'];
@@ -4710,7 +4786,6 @@ const _KEUZE_PASSEND = {
   // altijd ergens mee omhoog, dus "niets" is geen antwoord — het las als een
   // vakje waarvan je je afvraagt wat je mist. Vandaar `moet`.
   ability:  { geeft: ['+1', '+2'], moet: true,     uit: ['', 'lijst'] },
-  castability: { geeft: [],                        uit: ['', 'lijst'] },
   vrij:     { geeft: [],                           uit: [] },
   variant:  { geeft: [],                           uit: [] },
 };
@@ -4756,6 +4831,27 @@ const _keuzeOpties = (alle, toegestaan, moet = false) =>
 const _keuzeLijst = () => Array.isArray(_edit?.keuze) ? _edit.keuze : (_edit?.keuze ? [_edit.keuze] : []);
 
 
+// Een eigen lijst als chips. Kennen we de namen niet (Vrije keuze), dan blijft
+// het een tekstveld — een keuzelijst zonder opties is erger dan geen.
+function _uitKiezerHtml(k, i) {
+  const gekozen = _uitLijst(k);
+  const kan = _keuzeKandidaten(k);
+  if (!kan) {
+    return `<input class="dm-input dm-input-sm" data-keuze="${i}" data-veld="uit"
+      value="${esc(gekozen.join(', '))}" placeholder="Namen, gescheiden door komma's">`;
+  }
+  const vrij = kan.filter(n => !gekozen.includes(n));
+  return `<span class="vd-uitlijst">
+    ${gekozen.map(n => `<button type="button" class="vd-lijst-chip" title="Deze eraf"
+      onclick="window.vaardigheden.uitEraf(${i},'${escArg(n)}')">${esc(n)} ${icon('x')}</button>`).join('')}
+    ${vrij.length ? `<select class="dm-input dm-input-sm" style="max-width:190px"
+      onchange="window.vaardigheden.uitErbij(${i}, this.value)">
+      <option value="">${gekozen.length ? '+ nog een' : 'Waaruit mag je kiezen?'}</option>
+      ${vrij.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('')}
+    </select>` : ''}
+  </span>`;
+}
+
 function _keuzeRijHtml(k, i) {
   const stand = _keuzeUitStand(k);
   const past  = _keuzePassend(k.soort);
@@ -4773,12 +4869,30 @@ function _keuzeRijHtml(k, i) {
       <input class="dm-input dm-input-sm vd-keuze-aantal" type="number" min="1" max="10"
         data-keuze="${i}" data-veld="aantal" value="${Number(k.aantal) || 1}" title="Hoeveel je er kiest">
       ${geeftOpties.length > 1 ? sel('geeft', geeftOpties, k.geeft) : ''}
+      ${k.soort === 'ability' ? `<label class="vd-keuze-max" title="Tot hoe hoog deze keuze de score mag brengen. Leeg = de gewone grens van dit personage (20, of 30 bij een Epic Boon).">
+        max <input class="dm-input dm-input-sm" type="number" min="1" max="30" data-keuze="${i}"
+          data-veld="abMax" value="${esc(String(k.abMax ?? ''))}" placeholder="20"></label>` : ''}
       ${k.soort === 'spell' ? `
         ${sel('spellNiveau', _SPELL_NIVEAUS.map(([v, l]) => ({ v, label: l })), k.spellNiveau)}
-        ${sel('spellLijst', [{ v: '', label: '— elke lijst' },
-              ..._spellLijsten().map(n => ({ v: n, label: `${n} spell list` }))], k.spellLijst)}
+        ${(() => {
+          // Gekozen lijsten als chips met een kruisje, en een keuzelijst om er
+          // een bij te zetten — zodat "Cleric of Wizard" gewoon twee chips is.
+          const gekozen = _spellLijstUit(k);
+          const vrij = _spellLijsten().filter(n => !gekozen.includes(n));
+          return `<span class="vd-spellijsten">
+            ${gekozen.map(n => `<button type="button" class="vd-lijst-chip"
+              title="Deze lijst eraf" onclick="window.vaardigheden.spellLijstEraf(${i},'${escArg(n)}')"
+              >${esc(n)} ${icon('x')}</button>`).join('')}
+            ${vrij.length ? `<select class="dm-input dm-input-sm" style="max-width:150px"
+              onchange="window.vaardigheden.spellLijstErbij(${i}, this.value)">
+              <option value="">${gekozen.length ? '+ nog een lijst' : '— elke lijst'}</option>
+              ${vrij.map(n => `<option value="${esc(n)}">${esc(n)} spell list</option>`).join('')}
+            </select>` : ''}
+          </span>`;
+        })()}
         ${sel('spellSchool', [{ v: '', label: '— elke school' },
-              ..._SPELL_SCHOLEN.map(n => ({ v: n, label: n }))], k.spellSchool)}` : ''}
+              ..._SPELL_SCHOLEN.map(n => ({ v: n, label: n }))], k.spellSchool)}
+        ${sel('cast', _CAST_OPTIES, k.cast)}` : ''}
       <button type="button" class="dm-btn dm-btn-ghost dm-btn-sm dm-btn-icon" title="Deze option weghalen"
         onclick="window.vaardigheden.keuzeWeg(${i})">${icon('x')}</button>
     </div>
@@ -4800,10 +4914,9 @@ function _keuzeRijHtml(k, i) {
     : `
       <div class="vd-keuze-uit">
         ${uitOpties.length > 1 ? sel('uitstand', uitOpties, stand) : ''}
-        ${stand === 'lijst' ? `
-          <input class="dm-input dm-input-sm" data-keuze="${i}" data-veld="uit"
-            value="${esc(Array.isArray(k.uit) ? k.uit.join(', ') : '')}"
-            placeholder="Namen, gescheiden door komma's">` : ''}
+        ${k.soort === 'tool' ? sel('toolGroep', [{ v: '', label: 'Elk gereedschap' },
+              ..._toolGroepen().map(n => ({ v: n, label: n }))], k.toolGroep) : ''}
+        ${stand === 'lijst' ? _uitKiezerHtml(k, i) : ''}
       </div>`}
     <!-- **Het label staat er alleen als er iets te onderscheiden valt.** Zijn
          eigen tekst zei het al: "alleen nodig als deze feature meer dan één
@@ -5195,18 +5308,41 @@ function _editorLees() {
       // De drie filters van een spreukkeuze: "a cantrip of your choice from
       // the Sorcerer spell list" is niveau plus lijst.
       if (soort === 'spell') {
-        for (const f of ['spellNiveau', 'spellLijst', 'spellSchool']) {
+        for (const f of ['spellNiveau', 'spellSchool', 'cast']) {
           const w = String(v(f) || '').trim();
           if (w) k[f] = w;
         }
+        // De lijsten staan niet in een veld maar in de stand: ze zijn chips,
+        // en de keuzelijst ernaast is alleen de ingang. Uit het formulier
+        // lezen zou ze dus juist wissen.
+        const lijsten = _spellLijstUit(was[i] || {});
+        if (lijsten.length) k.spellLijst = lijsten;
+      }
+      // Welk sóórt gereedschap: "one type of Artisan's Tools of your choice".
+      if (soort === 'tool') {
+        const g = String(v('toolGroep') || '').trim();
+        if (g) k.toolGroep = g;
+      }
+      // Tot hoe hoog deze keuze de score mag brengen — zelfde veld als op een
+      // benefit, want het staat in dezelfde zin.
+      if (soort === 'ability') {
+        const m = parseInt(v('abMax'));
+        if (m > 0) k.abMax = m;
       }
       const stand = v('uitstand') || '';
       if (['eigen', 'class', 'ambacht', 'instrument', 'spel'].includes(stand)) k.uit = stand;
       else if (stand === 'lijst') {
         // Ook een lege lijst bewaren, anders is de keuze *Een eigen lijst* bij
         // de eerstvolgende hertekening weer weg en kun je er nooit iets in
-        // typen. Wat er bij het opslaan mee gebeurt beslist de server.
-        k.uit = String(v('uit') || '').split(',').map(x => x.trim()).filter(Boolean);
+        // kiezen. Wat er bij het opslaan mee gebeurt beslist de server.
+        //
+        // Kennen we de namen van die soort, dan zijn het **chips** en staat de
+        // stand in `_edit` — uit het formulier lezen zou ze juist wissen. Een
+        // tekstveld (Vrije keuze) wordt wél gelezen.
+        const veld = v('uit');
+        k.uit = veld === undefined
+          ? _uitLijst(was[i] || {})
+          : String(veld).split(',').map(x => x.trim()).filter(Boolean);
       }
       return k;
     });
@@ -5302,6 +5438,46 @@ window.vaardigheden = {
   // tekent opnieuw: zo gaat er niets verloren wat je net intikte.
   keuzeErbij() { _editorLees(); _edit.keuze = [..._keuzeLijst(), { soort: 'skill', aantal: 1, geeft: 'proficiency' }]; _editorHerteken(); },
   keuzeWeg(i)  { _editorLees(); const l = _keuzeLijst(); l.splice(i, 1); _edit.keuze = l; _editorHerteken(); },
+  // Een spell list erbij of eraf. De lijst zelf is de stand; de keuzelijst is
+  // alleen de ingang — zelfde patroon als de chips bij een wapeneigenschap.
+  uitErbij(i, naam) {
+    if (!naam) return;
+    _editorLees();
+    const l = _keuzeLijst().slice();
+    if (!l[i]) return;
+    const nu = _uitLijst(l[i]);
+    if (!nu.includes(naam)) l[i] = { ...l[i], uit: [...nu, naam] };
+    _edit.keuze = l;
+    _editorHerteken();
+  },
+  uitEraf(i, naam) {
+    _editorLees();
+    const l = _keuzeLijst().slice();
+    if (!l[i]) return;
+    l[i] = { ...l[i], uit: _uitLijst(l[i]).filter(x => x !== naam) };
+    _edit.keuze = l;
+    _editorHerteken();
+  },
+  spellLijstErbij(i, naam) {
+    if (!naam) return;
+    _editorLees();
+    const l = _keuzeLijst().slice();
+    if (!l[i]) return;
+    const nu = _spellLijstUit(l[i]);
+    if (!nu.includes(naam)) l[i] = { ...l[i], spellLijst: [...nu, naam] };
+    _edit.keuze = l;
+    _editorHerteken();
+  },
+  spellLijstEraf(i, naam) {
+    _editorLees();
+    const l = _keuzeLijst().slice();
+    if (!l[i]) return;
+    const over = _spellLijstUit(l[i]).filter(x => x !== naam);
+    if (over.length) l[i] = { ...l[i], spellLijst: over };
+    else { l[i] = { ...l[i] }; delete l[i].spellLijst; }
+    _edit.keuze = l;
+    _editorHerteken();
+  },
   keuzeHerteken() { _editorLees(); _keuzeOpruimen(_keuzeLijst()); _editorHerteken(); },
   // Puur een beeldstand: of het paneel open- of dichtgeklapt staat. Hij wordt
   // niet opgeslagen — bij het volgende kaartje beslist de telling weer.
@@ -5719,6 +5895,8 @@ window.vaardigheden = {
     // laden en dan hertekenen — zodat het veld *Language* net zo goed een
     // keuzelijst is als de rest, en je "Druidic" niet hoeft te spellen.
     _talenLaden().then(l => { if (l.length && _edit) _editorHerteken(); });
+    // Het gereedschap net zo: de keuzelijst bij een Tool-option leeft ervan.
+    _gereedschapLaden().then(g => { if (g?.groepen?.length && _edit) _editorHerteken(); });
   },
   // Kiezen gaat via dezelfde mediabibliotheek als in de bewerkmodal; het
   // detailvenster tekent zichzelf daarna opnieuw, zodat het beeld er staat.

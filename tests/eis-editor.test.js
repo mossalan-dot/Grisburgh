@@ -202,7 +202,9 @@ describe('Het bewerkformulier voor een prerequisite', () => {
                    HARNASSEN: G.HARNASSEN, _spreukNamen: ['Fireball'],
                    _talen: ['Common', 'Druidic', 'Elvish'],
                    _WAPEN_KEUZE: ['Simple Weapons', 'Martial Weapons'],
-                   _GEREEDSCHAP_KEUZE: ["Thieves' Tools"] };
+                   // Het gereedschap komt sinds 2 dec 2026 uit een bron en niet
+                   // meer uit een handlijst; hieronder staat de echte.
+                   _gereedschapKeuze: () => ["Thieves' Tools"] };
     vm.runInNewContext(blok + '\nthis.f = _geeftSuggesties;', zand);
     assert.ok(zand.f({ soort: 'proficiency', wat: 'skill' }, 'naam').includes('Perception'),
       'een skill is niet te kiezen');
@@ -219,6 +221,17 @@ describe('Het bewerkformulier voor een prerequisite', () => {
     // En de échte lijst, niet de stub hierboven: de categorieën horen vóóraan,
     // want dat is wat een feat bijna altijd geeft. Met de stub bleef die
     // volgorde ongetoetst — dat liet de kanarie zien.
+    // **Hetzelfde geldt voor het gereedschap, en daar ging het mis**: die
+    // lijst was met de hand getikt, negen namen lang, en Cook's Utensils
+    // ontbrak. Hij komt nu uit `bronnen/gereedschap.json` — groepen eerst,
+    // want dat is wat een feat meestal geeft.
+    const g = JSON.parse(fs.readFileSync(path.join(W, 'bronnen/gereedschap.json'), 'utf8'));
+    const alle = [...g.groepen.map(x => x.naam), ...g.groepen.flatMap(x => x.leden), ...g.los];
+    assert.deepEqual(alle.slice(0, 3), ["Artisan's Tools", 'Gaming Set', 'Musical Instrument'],
+      'de groepen staan niet vooraan');
+    assert.ok(alle.includes("Cook's Utensils"), "Cook's Utensils ontbreekt nog steeds");
+    assert.ok(alle.length > 40, `maar ${alle.length} namen — de bron laadt niet`);
+
     const wapen = rv.match(/const _WAPEN_KEUZE = \[([\s\S]*?)\];/);
     assert.ok(wapen, '_WAPEN_KEUZE staat er niet');
     const eerste = [...wapen[1].matchAll(/'([^']+)'/g)].map(m => m[1]).slice(0, 2);
@@ -296,9 +309,15 @@ describe('Het bewerkformulier voor een prerequisite', () => {
   // Een spreukkeuze is zelden "een willekeurige spreuk": het boek zegt "a
   // cantrip of your choice from the Sorcerer spell list".
   it('laat een spreukkeuze filteren op niveau, lijst en school', () => {
-    for (const f of ['spellNiveau', 'spellLijst', 'spellSchool']) {
+    for (const f of ['spellNiveau', 'spellSchool']) {
       assert.match(rv, new RegExp(`sel\\('${f}'`), `${f} staat niet in de keuzerij`);
     }
+    // **De lijst is op 2 dec 2026 van een keuzelijst naar chips gegaan**, en
+    // daarom staat hij niet meer in de lus hierboven. Arcane Undertaker laat je
+    // "one Cleric or Wizard cantrip" kiezen, en één `sel()` houdt één waarde —
+    // dus die bewering is niet aangepast maar vervangen door wat we nu willen.
+    assert.match(rv, /window\.vaardigheden\.spellLijstErbij\(/,
+      'er valt geen tweede spell list bij te zetten');
     // En ze moeten ook teruggelezen worden, anders zijn ze na opslaan weg.
     const a = rv.indexOf("if (soort === 'spell') {");
     assert.ok(a > 0, 'de filters worden niet teruggelezen uit de DOM');

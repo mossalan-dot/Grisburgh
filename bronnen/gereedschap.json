@@ -1,0 +1,62 @@
+{
+  "bron": "SRD 5.2 (CC BY 4.0), afgeleid uit bronnen/srd-items.json",
+  "opgehaald": "2026-12-01",
+  "groepen": [
+    {
+      "naam": "Artisan's Tools",
+      "leden": [
+        "Alchemist's Supplies",
+        "Brewer's Supplies",
+        "Calligrapher's Supplies",
+        "Carpenter's Tools",
+        "Cartographer's Tools",
+        "Cobbler's Tools",
+        "Cook's Utensils",
+        "Glassblower's Tools",
+        "Jeweler's Tools",
+        "Leatherworker's Tools",
+        "Mason's Tools",
+        "Painter's Supplies",
+        "Potter's Tools",
+        "Smith's Tools",
+        "Tinker's Tools",
+        "Weaver's Tools",
+        "Woodcarver's Tools"
+      ]
+    },
+    {
+      "naam": "Gaming Set",
+      "leden": [
+        "Dice",
+        "Dragonchess",
+        "Playing Cards",
+        "Three-Dragon Ante"
+      ]
+    },
+    {
+      "naam": "Musical Instrument",
+      "leden": [
+        "Bagpipes",
+        "Drum",
+        "Dulcimer",
+        "Flute",
+        "Horn",
+        "Lute",
+        "Lyre",
+        "Pan Flute",
+        "Shawm",
+        "Viol"
+      ]
+    }
+  ],
+  "los": [
+    "Climber's Kit",
+    "Disguise Kit",
+    "Forgery Kit",
+    "Healer's Kit",
+    "Herbalism Kit",
+    "Navigator's Tools",
+    "Poisoner's Kit",
+    "Thieves' Tools"
+  ]
+}

@@ -249,21 +249,50 @@ describe('Een teller zegt hoeveel én wanneer hij terugkomt', () => {
   });
 });
 
+// **Deze toets is op 2 dec 2026 herschreven, en het hoort erbij waarom.**
+// De casting ability stond eerst als een eigen soort Option (`castability`).
+// Dat werkte, maar het las verkeerd: in de keuzelijst kwam hij als een losse
+// regel te staan, zonder enig verband met de spreuk waar hij over gaat — en de
+// melding was dan ook *"er staat nu wel een losse optie Casting Ability bij
+// Options"*. Hij is een **veld op de spreukregel** geworden. De oude
+// beweringen zijn dus niet zomaar aangepast: ze toetsten iets wat we niet meer
+// willen.
 describe('Met welke ability je de spreuk cast', () => {
-  it('is een eigen soort keuze, niet geleend van Ability Score', () => {
+  it('staat op de spreukregel zelf en niet als losse soort', () => {
     const s = fs.readFileSync(path.join(W, 'public/js/render-vaardigheden.js'), 'utf8');
-    assert.match(s, /\{ v: 'castability', label: 'Casting ability'/,
-      'de soort bestaat niet');
-    assert.match(s, /castability: \{ geeft: \[\],\s+uit: \['', 'lijst'\] \}/,
-      'er valt een bonus bij te kiezen — dit gaat niet over een score omhoog');
+    assert.ok(!/castability/.test(s),
+      'de losse soort staat er nog — dan stelt de editor de vraag twee keer');
+    assert.match(s, /\$\{sel\('cast', _CAST_OPTIES, k\.cast\)\}/,
+      'de spreukregel vraagt er niet naar');
+    // De keuze die 39 van de 69 regels letterlijk maken, plus de zes vaste.
+    const m = s.match(/const _CAST_OPTIES = \[([\s\S]*?)\];/);
+    assert.ok(m, 'de lijst staat er niet');
+    assert.match(m[1], /v: 'keuze'/, 'Int/Wis/Cha-naar-keuze ontbreekt');
+    assert.match(m[1], /Object\.entries\(AB_NAAM\)/,
+      'de zes abilities worden niet uit de bestaande lijst gehaald');
   });
 
   it('komt door de server heen', () => {
     const api = fs.readFileSync(path.join(W, 'routes/api.js'), 'utf8');
-    const m = api.match(/const _KEUZE_SOORTEN = \[([\s\S]*?)\];/);
-    assert.ok(m, 'de whitelist staat er niet');
-    assert.match(m[1], /'castability'/,
-      'de server gooit de keuze stil weg — dan is hij na één keer opslaan verdwenen');
+    assert.match(api, /const _CAST_WAARDEN = \['keuze', 'str', 'dex', 'con', 'int', 'wis', 'cha'\];/,
+      'de whitelist staat er niet');
+    assert.match(api, /if \(_CAST_WAARDEN\.includes\(cast\)\) spell\.cast = cast;/,
+      'de server gooit het veld stil weg — dan is het na één keer opslaan verdwenen');
+  });
+
+  it('laat één spreuk uit meerdere lijsten komen', () => {
+    const s = fs.readFileSync(path.join(W, 'public/js/render-vaardigheden.js'), 'utf8');
+    // Arcane Undertaker: "one Cleric or Wizard cantrip". Eén select kon dat niet.
+    assert.match(s, /function _spellLijstUit\(k\) \{/, 'de lezer staat er niet');
+    assert.match(s, /spellLijstErbij\(i, naam\)/, 'er valt geen lijst bij te zetten');
+    assert.match(s, /spellLijstEraf\(i, naam\)/, 'er valt geen lijst af te halen');
+    // En het veld mag niet uit het formulier gelezen worden: de chips zijn de
+    // stand, dus dat zou ze juist wissen.
+    assert.match(s, /for \(const f of \['spellNiveau', 'spellSchool', 'cast'\]\)/,
+      'spellLijst wordt uit het formulier gelezen en daarmee gewist');
+    const api = fs.readFileSync(path.join(W, 'routes/api.js'), 'utf8');
+    assert.match(api, /Array\.isArray\(rauw\.spellLijst\) \? rauw\.spellLijst : \[rauw\.spellLijst\]/,
+      'de server houdt er één van — en leest een oude string niet meer');
   });
 
   it('laat een teller ook door de server', () => {

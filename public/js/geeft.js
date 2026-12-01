@@ -186,16 +186,39 @@ export const SCHADESOORTEN = ['Acid', 'Bludgeoning', 'Cold', 'Fire', 'Force', 'L
   'Necrotic', 'Piercing', 'Poison', 'Psychic', 'Radiant', 'Slashing', 'Thunder'];
 export const ZINTUIGEN = ['Darkvision', 'Blindsight', 'Tremorsense', 'Truesight'];
 export const BEWEGING = ['Climb', 'Swim', 'Fly', 'Burrow'];
+// **Een extra snelheid is meestal geen getal.** Geteld over de progressie van
+// Grisburgh: van de 32 vermeldingen van een Climb/Swim/Fly Speed zeggen er 15
+// "equal to your Speed" en 3 "equal to twice your Speed" — vaker dan welk vast
+// aantal ook. Een 30 die je intikt klopt niet meer zodra iets de snelheid
+// verzet, en dat zie je nergens aan; vandaar dezelfde vorm als bij Uses.
+export const BEWEGING_FORMULES = [
+  { v: '',       label: 'Een aantal feet' },
+  { v: 'speed',  label: 'Gelijk aan je Speed' },
+  { v: 'speed2', label: 'Twee keer je Speed' },
+];
+// Hoeveel feet het wordt. Zonder bekende snelheid geen getal — dan hoort het
+// bij je kenmerken en niet in een vakje.
+export function bewegingUit(d, profiel = {}) {
+  const sp = parseInt(String(profiel.speed ?? '').replace(/[^0-9-]/g, ''), 10);
+  if (d.formule === 'speed')  return Number.isFinite(sp) ? sp : null;
+  if (d.formule === 'speed2') return Number.isFinite(sp) ? sp * 2 : null;
+  const n = parseInt(String(d.bedrag ?? '').replace(/[^0-9-]/g, ''), 10);
+  return Number.isFinite(n) ? n : null;
+}
+export const bewegingTekst = (d) =>
+  d.formule === 'speed'  ? 'gelijk aan je Speed'
+: d.formule === 'speed2' ? 'twee keer je Speed'
+: (d.bedrag ? `${d.bedrag} ft` : '');
 export const HARNASSEN = ['Light', 'Medium', 'Heavy', 'Shields'];
 
 export const AB_NAAM = { str: 'Strength', dex: 'Dexterity', con: 'Constitution',
                          int: 'Intelligence', wis: 'Wisdom', cha: 'Charisma' };
-export const PROF_WAT = { skill: 'skill', tool: 'gereedschap', weapon: 'wapen', armor: 'harnas' };
+export const PROF_WAT = { skill: 'Skill', tool: 'Tool', weapon: 'Weapon', armor: 'Armor' };
 // Hoe een vakje op het blad heet. Bij een lijstveld is dát het label — "Fire
 // — → Fire" las als een fout; "Resistances — → Fire" zegt wat er gebeurt.
 export const VELDLABEL = {
   resistances: 'Resistances', languages: 'Talen', senses: 'Senses',
-  toolProfs: 'Gereedschap', weaponProfs: 'Wapens', armorProfs: 'Harnas',
+  toolProfs: 'Tools', weaponProfs: 'Weapons', armorProfs: 'Armor',
   extraSpeeds: 'Beweging', speed: 'Snelheid',
 };
 
@@ -219,7 +242,7 @@ export function deelTekst(d) {
     case 'expertise':   return `expertise in ${d.naam || '?'}${mits}`;
     case 'taal':        return `de taal ${d.naam || '?'}${mits}`;
     case 'snelheid':    return `${plus(d.bedrag ?? 0)} ft Speed${mits}`;
-    case 'beweging':    return `${d.wat || 'Speed'}${d.bedrag ? ` ${d.bedrag} ft` : ''}${mits}`;
+    case 'beweging':    return `${d.wat || 'Speed'}${bewegingTekst(d) ? ` ${bewegingTekst(d)}` : ''}${mits}`;
     case 'zintuig':     return `${d.naam || 'Sense'}${d.bereik ? ` ${d.bereik} ft` : ''}${mits}`;
     case 'resistance':  return `resistance tegen ${d.schade || '?'}${mits}`;
     case 'hp':          return `${plus(d.bedrag ?? 0)} HP${mits}`;
@@ -305,7 +328,13 @@ export function voorstelVoorBlad(geeft, profiel = {}, herkomst = '', { abMax = 2
     // dubbel toevoegen is precies wat je bij een tweede bewerking krijgt.
     const naam = d.soort === 'resistance' ? d.schade
                : d.soort === 'zintuig'    ? [d.naam, d.bereik ? `${d.bereik} ft` : ''].filter(Boolean).join(' ')
-               : d.soort === 'beweging'   ? [d.wat, d.bedrag ? `${d.bedrag} ft` : ''].filter(Boolean).join(' ')
+               // Op het blad hoort een getal te staan, geen formule: "Climb 30 ft".
+               // Kennen we de snelheid niet, dan komt hij bij de kenmerken terecht
+               // (hieronder, want `naam` blijft dan leeg).
+               : d.soort === 'beweging'   ? (() => {
+                   const ft = bewegingUit(d, profiel);
+                   return ft === null ? '' : `${d.wat || 'Speed'} ${ft} ft`;
+                 })()
                : d.naam;
     if (!naam) { bijKenmerk.push(deelTekst(d)); continue; }
     // `skillProfs` is geen tekst maar een object {skill: 'prof'|'expert'}.
