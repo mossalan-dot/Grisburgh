@@ -93,6 +93,56 @@ export const BLADVELD = {
 // is precies waar een typefout ontstaat, en een gave die naar een skill wijst
 // die niet bestaat doet niets zonder dat je dat ziet. Dit zijn PHB-lijsten en
 // geen campagnedata, dus ze horen bij de catalogus.
+// ── Hoeveel keer? ──────────────────────────────────────────────────────────
+// **Een teller is zelden een kaal getal.** Geteld over 1970 featureteksten:
+// 85× "equal to your <Ability> modifier", 77× "equal to your Proficiency
+// Bonus", 25× je level, 12× de helft daarvan — tegenover 54× een vast aantal.
+// Vrij laten intikken zou dus bij de meeste features een getal opleveren dat
+// bij het volgende level niet meer klopt.
+export const USES_FORMULES = [
+  { v: '',          label: 'Een vast aantal' },
+  { v: 'pb',        label: 'Proficiency Bonus' },
+  { v: 'level',     label: 'Je level' },
+  { v: 'halflevel', label: 'De helft van je level, naar beneden' },
+  { v: 'mod',       label: 'Een ability modifier' },
+];
+
+const _mod = (score) => Math.floor((Number(score) || 10) - 10) >= 0
+  ? Math.floor(((Number(score) || 10) - 10) / 2)
+  : Math.ceil(((Number(score) || 10) - 10) / 2);
+
+// De proficiency bonus volgt het level: +2 vanaf 1, +3 vanaf 5, enzovoort.
+export const pbVanLevel = (lvl) => 2 + Math.floor((Math.max(1, Number(lvl) || 1) - 1) / 4);
+
+// **Minstens één.** De PHB zegt het overal expliciet ("a minimum of once"),
+// en een teller van nul bolletjes is sowieso geen teller.
+export function usesUit(d, profiel = {}) {
+  const lvl = Number(profiel.level) || 1;
+  const vast = parseInt(d?.bedrag, 10);
+  switch (d?.formule) {
+    case 'pb':        return pbVanLevel(lvl);
+    case 'level':     return Math.max(1, lvl);
+    case 'halflevel': return Math.max(1, Math.floor(lvl / 2));
+    case 'mod':       return Math.max(1, _mod(profiel[d.ab] ?? profiel[AB_NAAM[d.ab]]));
+    default:          return Number.isFinite(vast) && vast > 0 ? vast : 1;
+  }
+}
+
+// Hoe je het opschrijft zolang je niet weet wiens blad het is. Een getal krijgt
+// een maalteken ("2×"), een formule het woord "keer" — "proficiency bonus×"
+// leest nergens naar.
+export function usesTekst(d) {
+  if (!d?.formule) {
+    const n = parseInt(d?.bedrag, 10);
+    return `${Number.isFinite(n) && n > 0 ? n : 1}×`;
+  }
+  if (d.formule === 'mod')       return `je ${AB_NAAM[d.ab] || 'ability'} modifier keer`;
+  if (d.formule === 'pb')        return 'je Proficiency Bonus keer';
+  if (d.formule === 'level')     return 'je level keer';
+  if (d.formule === 'halflevel') return 'de helft van je level keer';
+  return '';
+}
+
 // ── Wat het je kost ────────────────────────────────────────────────────────
 // **Afgeleid uit de tekst, niet ingevuld.** Geteld over 1970 featureteksten:
 // 183 zeggen "as a Bonus Action" of "take a Bonus Action", 66 iets met een
@@ -169,8 +219,8 @@ export function deelTekst(d) {
     case 'resistance':  return `resistance tegen ${d.schade || '?'}${mits}`;
     case 'hp':          return `${plus(d.bedrag ?? 0)} HP${mits}`;
     case 'spreuk':      return `de spreuk ${d.naam || '?'}${mits}`;
-    case 'bron':        return `${d.naam || 'een bron'}${d.bedrag ? ` (${d.bedrag}${
-                              TERUG_KORT[d.terug] ? `, ${TERUG_KORT[d.terug]}` : ''})` : ''}${mits}`;
+    case 'bron':        return `${d.naam || 'een bron'} (${usesTekst(d)}${
+                              TERUG_KORT[d.terug] ? `, ${TERUG_KORT[d.terug]}` : ''})${mits}`;
     default:            return `${String(d?.tekst || '')}${mits}`;
   }
 }

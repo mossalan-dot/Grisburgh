@@ -102,9 +102,12 @@ describe('Wat een feature geeft', () => {
       'de momenten waarop een teller terugkomt zijn veranderd');
     // De tekst noemt het moment erbij, anders staat er "(PB)" zonder dat je
     // weet wanneer je ze terugkrijgt.
-    assert.equal(G.deelTekst({ soort: 'bron', naam: 'Cunning Diversion', bedrag: 'PB', terug: 'lang' }),
-                 'Cunning Diversion (PB, terug bij een lange rust)');
-    assert.equal(G.deelTekst({ soort: 'bron', naam: 'Iets', bedrag: '2' }), 'Iets (2)',
+    // Het aantal is sinds 1 dec een formule in plaats van vrije tekst: "PB"
+    // intikken werkte, maar een keuzelijst voorkomt dat er een getal staat dat
+    // bij het volgende level niet meer klopt.
+    assert.equal(G.deelTekst({ soort: 'bron', naam: 'Cunning Diversion', formule: 'pb', terug: 'lang' }),
+                 'Cunning Diversion (je Proficiency Bonus keer, terug bij een lange rust)');
+    assert.equal(G.deelTekst({ soort: 'bron', naam: 'Iets', bedrag: '2' }), 'Iets (2×)',
       'zonder moment hoort er niets bij verzonnen te worden');
     assert.equal(G.deelTekst({ soort: 'resistance', schade: 'Fire', mits: 'in zonlicht' }),
                  'resistance tegen Fire — in zonlicht');

@@ -15,13 +15,13 @@
  */
 
 import { api } from './api.js?v=331';
-import { naslagBron } from './render-progressie.js?v=104';
+import { naslagBron } from './render-progressie.js?v=105';
 // De condities staan op één plek, en dat is dit bestand — zie de kop daar.
 import { CONDITIONS, COND_ICON, condGroep, isEigenConditie, isAangepasteConditie } from './conditions.js?v=8';
 // Eén renderer voor elk statblok in de app — zie render-statblock.js.
 import { renderStatblock } from './render-statblock.js?v=10';
-import { GEEFT_SOORTEN, TERUG_OPTIES, ACTIE_SOORTEN, actiesUitTekst, deelTekst as geeftDeelTekst, geeftTekst, voorstelVoorBlad,
-         SKILLS, SCHADESOORTEN, ZINTUIGEN, BEWEGING, HARNASSEN, landtOpBlad, isVoorwaardelijk } from './geeft.js?v=10';
+import { GEEFT_SOORTEN, TERUG_OPTIES, ACTIE_SOORTEN, actiesUitTekst, USES_FORMULES, usesTekst, deelTekst as geeftDeelTekst, geeftTekst, voorstelVoorBlad,
+         SKILLS, SCHADESOORTEN, ZINTUIGEN, BEWEGING, HARNASSEN, landtOpBlad, isVoorwaardelijk } from './geeft.js?v=11';
 import { eisenUit, eisenStand, groepStand, groepTekst, eisenTekst, kennisVan,
          EIS_SOORTEN, AB_NAAM, stilAlsGehaald, herhaalbaarUitTekst } from './eisen.js?v=6';
 
@@ -3257,14 +3257,20 @@ const _GEEFT_WAARDE = {
   resistance:  { velden: ['schade'],       plaats: 'bv. Fire' },
   hp:          { velden: ['bedrag'],       plaats: '1' },
   spreuk:      { velden: ['naam'],         plaats: 'bv. Misty Step' },
-  // **Het aantal is hier geen getal.** 21 feats zeggen "a number of times equal
-  // to your Proficiency Bonus", en dat is geen 2 of 3 — het groeit met je
-  // level. Vandaar `vrijBedrag`: dit veld blijft gewoon tekst, zodat er "PB"
-  // in kan. En `terug` zegt wannéér hij weer vol is; dat stond nergens,
-  // terwijl het bij 200 regels in de progressie de helft van de regel is.
-  bron:        { velden: ['naam', 'bedrag', 'terug'], plaats: 'waarvoor?', vrijBedrag: true },
+  // **Het aantal is meestal geen getal.** Geteld over 1970 featureteksten: 85
+  // zeggen "equal to your <Ability> modifier", 77 "your Proficiency Bonus", 25
+  // je level — tegenover 54 met een vast aantal. Vandaar een keuzelijst met die
+  // vijf vormen in plaats van een invulvakje: een 4 die je op level 9 intikt
+  // klopt op level 13 niet meer, en dat zie je nergens aan.
+  // (Dit was eerst een vrij tekstveld waar "PB" in kon; een keuzelijst is
+  // hetzelfde idee, maar zonder spelfouten en met de uitkomst narekenbaar.)
+  // `terug` zegt wannéér hij weer vol is; dat stond nergens, terwijl het bij
+  // 200 regels in de progressie de helft van de regel is.
+  bron:        { velden: ['naam', 'formule', 'bedrag', 'terug'], plaats: 'waarvoor?' },
   tekst:       { velden: ['tekst'],        plaats: 'wat niet op het blad past' },
 };
+// Welke velden de rij van vorm veranderen en dus een hertekening vragen.
+const _HERTEKEN_BIJ = ['wat', 'formule'];
 const _PROF_WAT = [['skill', 'Skill'], ['tool', 'Gereedschap'], ['weapon', 'Wapen'], ['armor', 'Harnas']];
 // De PHB geeft proficiency bijna altijd per **categorie**; de losse namen
 // staan erachter voor het enkele geval dat het om één ding gaat.
@@ -3316,13 +3322,20 @@ function _geeftRijHtml(d, i) {
     if (f === 'ab') return kies('ab', Object.entries(AB_NAAM));
     if (f === 'wat' && d.soort === 'proficiency') return kies('wat', _PROF_WAT);
     if (f === 'wat' && d.soort === 'beweging') return kies('wat', BEWEGING.map(x => [x, x]));
-    if (f === 'terug') return kies('terug', TERUG_OPTIES.map(o => [o.v, o.label]));
+    if (f === 'terug')   return kies('terug', TERUG_OPTIES.map(o => [o.v, o.label]));
+    // **Hoeveel keer is zelden een kaal getal.** 85 teksten zeggen "equal to
+    // your <Ability> modifier", 77 "your Proficiency Bonus", 25 je level — maar
+    // 54 wél gewoon een aantal. Een keuzelijst dekt die vijf vormen, en pas bij
+    // *een vast aantal* komt er een cijfervakje bij. Een getal intikken dat bij
+    // het volgende level niet meer klopt is erger dan geen getal.
+    if (f === 'formule') {
+      return kies('formule', USES_FORMULES.map(o => [o.v, o.label]))
+        + (d.formule === 'mod' ? kies('ab', Object.entries(AB_NAAM)) : '');
+    }
+    if (f === 'bedrag' && d.soort === 'bron') {
+      return d.formule ? '' : inp(f, 'bv. 2', 'inputmode="numeric" maxlength="2" style="max-width:62px"');
+    }
     if (f === 'bedrag' || f === 'bereik') {
-      // Een bedrag is bijna altijd een getal, maar niet altijd: "PB" is bij een
-      // teller het gewone antwoord. Alleen daar laten we de cijferzeef los.
-      if (f === 'bedrag' && vorm.vrijBedrag) {
-        return inp(f, 'bv. 2 of PB', 'maxlength="12" style="max-width:96px"');
-      }
       return inp(f, f === 'bereik' ? 'feet' : vorm.plaats || '1',
                  'inputmode="numeric" maxlength="4" style="max-width:76px"');
     }
@@ -5358,13 +5371,14 @@ window.vaardigheden = {
     l[i] = { ...l[i], [sleutel]: w };
     if (w === '' || w === undefined) delete l[i][sleutel];
     _edit.geeft = l;
-    // **Wat je kiest bepaalt wat het zoeklijstje aanbiedt.** `wat` zet een
-    // Proficiency op skill, gereedschap, wapen of harnas, en daar hoort een
-    // andere lijst bij. Zonder hertekenen bleef de datalist van de vórige
-    // stand hangen: je koos *Wapen* en kreeg Medicine en Animal Handling
-    // aangeboden. Alleen bij `wat`, want dat is een keuzelijst — bij een
-    // tekstveld zou hertekenen je de focus kosten midden in het typen.
-    if (sleutel === 'wat') _editorHerteken();
+    // **Sommige keuzes veranderen de vórm van de rij, niet alleen een waarde.**
+    // `wat` bepaalt welk zoeklijstje erbij hoort (kies je *Wapen*, dan hoor je
+    // geen skills aangeboden te krijgen) en `formule` bepaalt of er nog een
+    // cijfervakje bij staat en of er naar een ability gevraagd wordt. Zonder
+    // hertekenen blijft de rij van de vórige stand staan.
+    // Alleen deze twee, want het zijn keuzelijsten — bij een tekstveld zou
+    // hertekenen je de focus kosten midden in het typen.
+    if (_HERTEKEN_BIJ.includes(sleutel)) _editorHerteken();
   },
 
   // ── De prerequisite-regels ───────────────────────────────────────────────

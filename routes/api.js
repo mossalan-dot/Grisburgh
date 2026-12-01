@@ -7045,6 +7045,8 @@ router.post('/party/long-rest', requireDM, (req, res) => {
   // Winkels met een wisselend assortiment verversen na een rust; een lange rust
   // telt ook als korte, want er is een nacht voorbij.
   _bumpRustTellers(g, ['long', 'short']);
+  // En de bolletjes die zeggen dat ze bij een rust terugkomen.
+  const _trackersTerug = _trackersBijvullen(dmState, spelers.map(e => e.id), 'lang');
   // Rage: alles terug en uit. Wie nog raasde krijgt straks zijn einde gemeld.
   const _rageGedoofd = _rageRust(dmState, spelers, 'long');
   const _krachtUit = _kkRust(dmState, spelers, 'long');
@@ -7091,6 +7093,10 @@ router.post('/party/long-rest', requireDM, (req, res) => {
   for (const r of _loon.regels) gebeurtenissen.push({ naam: r.naam, tekst: r.tekst });
   // Wie iets kwijt dreigt te raken leest dat in het rustoverzicht. Het staat
   // er als vráág: wat de app zeker weet staat voorgevinkt, de rest niet.
+  for (const t of _trackersTerug) {
+    gebeurtenissen.push({ naam: (entities.personages || []).find(e => e.id === t.characterId)?.name || '',
+      tekst: `${t.naam} is weer vol.` });
+  }
   for (const r of _oproepLijst) {
     gebeurtenissen.push({ naam: r.speler,
       tekst: r.zeker ? `${r.naam} is verdwenen — ${r.reden}.` : `${r.naam}: ${r.reden}` });
@@ -7185,6 +7191,7 @@ router.post('/party/short-rest', requireDM, (req, res) => {
 
   // Winkels die op "na een korte rust" staan, verversen nu hun schappen.
   _bumpRustTellers(g, ['short']);
+  const _trackersTerug = _trackersBijvullen(dmState, spelers.map(e => e.id), 'kort');
   _rageRust(dmState, spelers, 'short');
   _kkRust(dmState, spelers, 'short');
 
@@ -7202,7 +7209,7 @@ router.post('/party/short-rest', requireDM, (req, res) => {
   // de lange rust en het einde van een gevecht aangeroepen. Een uur is lang
   // genoeg om een Flame Blade van tien minuten te laten verdwijnen, dus hoort
   // de vraag ook hier gesteld te worden.
-  res.json({ ok: true, spelers: spelers.length,
+  res.json({ ok: true, spelers: spelers.length, trackers: _trackersTerug,
              vervalt: _oproepVervallen(dmState, 'rust-kort', { alleen: spelers.map(e => e.id) }) });
 });
 
@@ -11006,6 +11013,14 @@ router.post('/player-trackers/:characterId', attachRole, (req, res) => {
     id: 'tr_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4),
     name: String(name).slice(0, 200), max: maxVal, current: 0,
   };
+  // **Wanneer komt hij terug?** Dat stond er niet, en dus vulde geen enkele
+  // rust deze bolletjes bij: je moest ze met de hand weer uitvinken, en dat
+  // vergeet je. Dezelfde vier momenten als bij een teller op een feature.
+  if (_GEEFT_TERUG.includes(String(req.body?.terug || ''))) tracker.terug = String(req.body.terug);
+  // Waar hij vandaan komt, als hij bij een feature hoort. Puur om te tonen;
+  // de stand blijft van de speler.
+  const _bron = String(req.body?.bron || '').trim().slice(0, 80);
+  if (_bron) tracker.bron = _bron;
   dmState.playerTrackers[characterId].push(tracker);
   storage.writeJSON('dm-state.json', dmState);
   res.json(tracker);
@@ -11548,6 +11563,24 @@ router.delete('/player-spells/:characterId/:spellIndex', attachRole, (req, res) 
   storage.writeJSON('dm-state.json', dmState);
   res.json({ ok: true });
 });
+
+// **Een rust vult de bolletjes bij.** Ze bestonden al, maar niets zette ze
+// ooit terug: na elk gevecht moest je ze met de hand uitvinken. Welke er
+// teruggaan zegt de tracker zelf (`terug`); staat er niets, dan blijft hij
+// staan — stil leegmaken van iets waarvan we de regel niet kennen is precies
+// wat we bij de opgeroepen voorwerpen ook niet doen.
+function _trackersBijvullen(dmState, spelerIds, soort) {
+  const terug = soort === 'lang' ? ['lang', 'kort', 'dag'] : ['kort'];
+  const gevuld = [];
+  for (const id of spelerIds) {
+    for (const t of ((dmState.playerTrackers || {})[id] || [])) {
+      if (!terug.includes(t.terug) || !t.current) continue;
+      gevuld.push({ characterId: id, naam: t.name, was: t.current });
+      t.current = 0;
+    }
+  }
+  return gevuld;
+}
 
 // ── Speler vastgezette kenmerken ──
 

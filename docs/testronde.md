@@ -4458,3 +4458,10 @@ benefits, waaronder een voorwaardelijke en een zonder vakje op het blad.
 - [ ] **Elk waardeveld biedt zijn lijst aan** (DM) — in een eis: *Class Feature* geeft de featurenamen uit de progressie, *Training* geeft Light · Medium · Heavy · Shields, *Setting* geeft de werelden die deze campagne al gebruikt, en *Mag juist níét* leent de featlijst. In een benefit: *Language* geeft de 23 talen, *Proficiency → Wapen* geeft **Simple Weapons** en **Martial Weapons** vooraan (dat is wat een feat meestal geeft), *Gereedschap* zijn eigen lijst.
 - [ ] **Twee velden in één rij delen geen lijst** (DM) — elk veld heeft een eigen datalist; anders biedt het ene het lijstje van het andere aan.
 - [ ] **Een getalveld krijgt geen lijst** (DM) — bij *Level* hoor je gewoon een getal te typen.
+
+### Uses en bolletjes (1 dec 2026)
+
+- [ ] **Hoeveel keer kies je, je tikt het niet in** (DM) — een teller-benefit heeft een keuzelijst met vijf vormen: een vast aantal, Proficiency Bonus, je level, de helft daarvan, of een ability modifier. Bij *een vast aantal* staat er een cijfervakje; bij een formule verdwijnt dat, en bij *een ability modifier* komt er een keuzelijst bij wélke.
+- [ ] **De tekst leest als een zin** (DM/SP) — "Cunning Diversion (je Proficiency Bonus keer, terug bij een lange rust)" en "Iets (2×, terug bij een korte of lange rust)". Een getal krijgt een maalteken, een formule het woord *keer*.
+- [ ] **Nooit nul bolletjes** (SP) — een ability modifier van −2 geeft er één, niet nul. De PHB zegt dat overal expliciet.
+- [ ] **Een rust vult de bolletjes bij** (SP) — zet een tracker op *terug bij een korte rust* en vink hem af: na een korte rust is hij weer leeg. Een lange rust vult ook de korte bij; een tracker **zonder** moment blijft staan, want die regel kennen we niet. In het rustoverzicht staat per speler welke er weer vol zijn. **Dit gebeurde eerder helemaal niet**: de bolletjes bestonden, maar geen enkele rust raakte ze aan.

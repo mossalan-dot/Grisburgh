@@ -204,32 +204,41 @@ describe('Een teller zegt hoeveel én wanneer hij terugkomt', () => {
   it('laat het aantal een formule zijn', () => {
     // 21 feats zeggen "a number of times equal to your Proficiency Bonus". Een
     // vast getal zou fout zijn: dat groeit met je level.
-    assert.equal(G.deelTekst({ soort: 'bron', naam: 'Cunning Diversion', bedrag: 'PB', terug: 'lang' }),
-                 'Cunning Diversion (PB, terug bij een lange rust)');
+    assert.equal(G.deelTekst({ soort: 'bron', naam: 'Cunning Diversion', formule: 'pb', terug: 'lang' }),
+                 'Cunning Diversion (je Proficiency Bonus keer, terug bij een lange rust)');
   });
 
   it('kent de vier momenten die in de teksten voorkomen', () => {
     const zin = (terug) => G.deelTekst({ soort: 'bron', naam: 'X', bedrag: '1', terug });
+    // Het aantal staat er nu altijd bij, ook zonder moment.
     assert.match(zin('lang'), /lange rust/);
     assert.match(zin('kort'), /korte of lange rust/);
     assert.match(zin('turn'), /elke turn/);
     assert.match(zin('dag'), /per dag/);
-    assert.equal(zin(''), 'X (1)', 'een teller zonder moment krijgt er toch een');
+    assert.equal(zin(''), 'X (1×)', 'een teller zonder moment krijgt er toch een');
   });
 
   it('houdt de kop neutraal, want niet elke teller hangt aan een rust', () => {
     assert.equal(G.GEEFT_SOORTEN.find(s => s.v === 'bron').label, 'Uses');
   });
 
-  it('laat het bedrag van een teller als enige vrij', () => {
+  // Eerst was dit een vrij tekstveld waar je "PB" in kon tikken. Een
+  // keuzelijst is beter: 85 teksten zeggen "your <Ability> modifier" en 77
+  // "your Proficiency Bonus", en vrij typen levert net zo makkelijk een getal
+  // op dat bij het volgende level niet meer klopt.
+  it('laat het aantal kiezen in plaats van intikken', () => {
     const s = fs.readFileSync(path.join(W, 'public/js/render-vaardigheden.js'), 'utf8');
-    assert.match(s, /bron:\s+\{ velden: \['naam', 'bedrag', 'terug'\][^}]*vrijBedrag: true/,
-      'de teller heeft geen vrij bedrag en geen moment');
-    assert.match(s, /if \(f === 'bedrag' && vorm\.vrijBedrag\)/,
-      'de cijferzeef wordt nergens losgelaten — dan kan "PB" er niet in');
-    // En nergens anders: een snelheid of een bereik hoort een getal te zijn.
-    assert.ok(!/snelheid:.*vrijBedrag|zintuig:.*vrijBedrag/.test(s),
-      'de cijferzeef is ook bij andere soorten losgelaten');
+    assert.match(s, /bron:\s+\{ velden: \['naam', 'formule', 'bedrag', 'terug'\]/,
+      'de teller heeft geen formuleveld');
+    assert.ok(!/vrijBedrag/.test(s), 'het vrije tekstveld staat er nog');
+    assert.match(s, /if \(f === 'formule'\)/, 'de formule krijgt geen keuzelijst');
+    // Het cijfervakje verschijnt alleen bij *een vast aantal*: een getal naast
+    // "je Proficiency Bonus" zou niet weten wat het betekent.
+    assert.match(s, /return d\.formule \? '' : inp\(f, 'bv\. 2'/,
+      'het cijfervakje staat er ook bij een formule');
+    // En bij *een ability modifier* vraagt hij wélke.
+    assert.match(s, /d\.formule === 'mod' \? kies\('ab', Object\.entries\(AB_NAAM\)\)/,
+      'bij een modifier wordt niet gevraagd welke ability');
   });
 });
 
@@ -287,11 +296,18 @@ describe('Het formulier hertekent zonder iets kwijt te raken', () => {
   it('hertekent zodra de soort proficiency verandert', () => {
     const m = s().match(/geeftVeld\(i, sleutel, waarde\) \{[\s\S]*?\n  \},/);
     assert.ok(m, 'geeftVeld staat er niet meer');
-    assert.match(m[0], /if \(sleutel === 'wat'\) _editorHerteken\(\);/,
+    assert.match(m[0], /if \(_HERTEKEN_BIJ\.includes\(sleutel\)\) _editorHerteken\(\);/,
       'het zoeklijstje blijft van de vorige soort hangen');
-    // En alléén daar: hertekenen bij elke toetsaanslag kost je de focus.
-    assert.ok(!/_editorHerteken\(\);\s*\n\s*\},\s*$/m.test(m[0].replace(/if \(sleutel === 'wat'\)[^\n]*\n/, '')),
-      'er wordt bij elk veld hertekend');
+    // Twee velden veranderen de vórm van de rij: `wat` (welk zoeklijstje) en
+    // `formule` (of er een cijfervakje en een ability bij komen).
+    assert.match(s(), /const _HERTEKEN_BIJ = \['wat', 'formule'\];/,
+      'de formule hertekent niet — dan blijft het cijfervakje staan');
+    // En alléén daar: hertekenen bij elke toetsaanslag kost je de focus midden
+    // in het typen. Eén aanroep in deze handler, en hij hangt aan de lijst.
+    assert.equal((m[0].match(/_editorHerteken\(\)/g) || []).length, 1,
+      'er wordt op meer dan één plek hertekend in deze handler');
+    assert.ok(!/^\s*_editorHerteken\(\);/m.test(m[0]),
+      'er wordt onvoorwaardelijk hertekend — dan verlies je de focus bij elk veld');
   });
 });
 
