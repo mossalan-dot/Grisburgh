@@ -475,6 +475,13 @@ een speler ziet, **TAB** = het tafelscherm (`?display=1`), **ALL** = alle drie.
 - [ ] Iconen: een moeras toont een plantje (geen vis), een eiland een palm, een werkplaats een aambeeld, een ziekenhuis een hartslag — op het kaartje én als kaartspeld
 - [ ] Een factie-titel en de leiding van een factie dragen een kroon (niet de favorieten-ster); een boon een lintje, of het sprite-icoon dat de DM invulde
 - [ ] Spelerstab Boedel draagt een rugzak, de Loot-tab in de Meesterkamer een kluis
+- [ ] Feat-editor → **Wat geeft het?** → *+ Spell*: de spreukregel heeft een veld *Casting ability* met de zes abilities plus *Je kiest: Int, Wis of Cha*; kies er een, sla op, heropen — hij staat er nog.
+- [ ] Feat-editor → *+ Option* → **Spell or Cantrip**: zet twee spell lists neer (Cleric én Wizard); beide staan als chip, het kruisje haalt er één af, en na opslaan staan ze er allebei nog. (Arcane Undertaker.)
+- [ ] Feat-editor → *+ Option* → **Tool**: de keuzelijst *Elk gereedschap* laat Artisan's Tools, Gaming Set en Musical Instrument kiezen. Kies Artisan's Tools en zet de stand op *Een eigen lijst*: de lijst eronder biedt alleen de 17 ambachten aan.
+- [ ] Feat-editor → *+ Option* → **Ability Score**: er staat een vakje *max*; leeg betekent 20 (30 bij een Epic Boon).
+- [ ] Feat-editor → *Een eigen lijst* bij Skill, Ability Score, Language of Feat: je kiest uit een lijst en krijgt chips — geen tekstveld met komma's. Alleen bij *Vrije keuze* is het nog tekst.
+- [ ] Feat-editor → **Wat geeft het?** → *Climb / Swim / Fly Speed*: kies *Gelijk aan je Speed*; het cijfervakje verdwijnt. Op het blad van een personage met Speed 30 stelt hij "Climb 30 ft" voor. (Athlete.)
+- [ ] Feat-editor → **Proficiency** → het tweede keuzelijstje zegt *Tool*, *Weapon* en *Armor* — niet Gereedschap/Wapen/Harnas. Bij *Tool* biedt het naamveld alle 42 namen aan, inclusief Cook's Utensils.
 
 ### Akte schrijven
 - [ ] **Regieblok Omgeving** (DM/TAB) — Invoegen → *Omgeving* (Alt+F) en kies *Stijgend water*: er komt `> [!omgeving] water` te staan; zet er `· Het kanaal loopt onder` achter en speel de akte: *Op tafel* in de lade toont die tekst met *DC 13 Strength Saving Throw*, het water komt van onder in beeld, en bovenin verschijnt het afhandelpaneel — ook zonder lopend gevecht; daar gaat schade van het blad van de spelers af
