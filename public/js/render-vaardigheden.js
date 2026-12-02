@@ -15,15 +15,15 @@
  */
 
 import { api } from './api.js?v=331';
-import { naslagBron } from './render-progressie.js?v=116';
+import { naslagBron } from './render-progressie.js?v=117';
 // De condities staan op één plek, en dat is dit bestand — zie de kop daar.
 import { CONDITIONS, COND_ICON, condGroep, isEigenConditie, isAangepasteConditie } from './conditions.js?v=8';
 // Eén renderer voor elk statblok in de app — zie render-statblock.js.
 import { renderStatblock } from './render-statblock.js?v=10';
 import { GEEFT_SOORTEN, TERUG_OPTIES, ACTIE_SOORTEN, USES_FORMULES, usesTekst, deelTekst as geeftDeelTekst, geeftTekst, voorstelVoorBlad,
          SKILLS, SCHADESOORTEN, ZINTUIGEN, BEWEGING, BEWEGING_FORMULES, HARNASSEN, keuzeWoord,
-         SPREUK_VOORWAARDEN, voorwaardenTekst, ACTIE_WAT_ICOON, actieWatLijst, actiesVan, actieTitel,
-         landtOpBlad, isVoorwaardelijk } from './geeft.js?v=21';
+         SPREUK_VOORWAARDEN, voorwaardenTekst, watIcoon, actieWatLijst, actiesVan, actieTitel,
+         landtOpBlad, isVoorwaardelijk } from './geeft.js?v=22';
 import { eisenUit, eisenStand, groepStand, groepTekst, eisenTekst, kennisVan,
          EIS_SOORTEN, AB_NAAM, stilAlsGehaald, isHerhaalbaar } from './eisen.js?v=7';
 
@@ -1334,7 +1334,7 @@ function _actieVelden(e) {
               <button type="button" class="vd-lijst-chip${(a.wat || []).includes(w) ? ' is-aan' : ''}"
                 title="${o.v === 'check' ? 'Welke ability je gooit' : 'Welke action dit is'}"
                 onclick="window.vaardigheden.actieWat('${escArg(o.v)}','${escArg(w)}')"
-                >${ACTIE_WAT_ICOON[w] ? icon(ACTIE_WAT_ICOON[w]) : ''} ${esc(w)}</button>`).join('')}</span>`;
+                >${watIcoon(w) ? icon(watIcoon(w)) : ''} ${esc(w)}</button>`).join('')}</span>`;
           })()}`;
         }).join('')}
         <!-- Staat er geen knop, dan volgt het kaartje de beschrijving. Daar
@@ -1363,7 +1363,7 @@ function _actiePillenHtml(it) {
     const o = ACTIE_SOORTEN.find(x => x.v === a.kost);
     const waar = Array.isArray(it.acties) ? '' : ' — gelezen uit de tekst van deze feature';
     const soorten = (a.wat || []).map(w => `<span class="vaardig-actie-pil vaardig-actie-pil--wat"
-      title="${esc(o.label + ': ' + w)}">${ACTIE_WAT_ICOON[w] ? icon(ACTIE_WAT_ICOON[w]) : ''}<span class="vaardig-actie-naam">${esc(w)}</span></span>`).join('');
+      title="${esc(o.label + ': ' + w)}">${watIcoon(w) ? icon(watIcoon(w)) : ''}<span class="vaardig-actie-naam">${esc(w)}</span></span>`).join('');
     return `<span class="vaardig-actie-groep">
       <span class="vaardig-actie-pil vaardig-actie-pil--${a.kost}"
         title="${esc(o.label + waar)}">${icon(o.icon)}<span class="vaardig-actie-naam">${esc(o.label)}</span></span>${soorten}
@@ -5155,8 +5155,13 @@ function _keuzeRijHtml(k, i, sub = null) {
          keuze heeft". Bij één keuze is er niets om uit elkaar te houden en
          staat alles al in de beschrijving — dan is het een leeg vakje dat
          vraagt of je iets vergeet. Een waarde die er staat blijft wél in beeld,
-         anders kun je hem niet meer weghalen. -->
-    ${(!sub && (_keuzeLijst().length > 1 || k.label)) ? `
+         anders kun je hem niet meer weghalen.
+
+         Op één na: bij een **vrije keuze** staat er verder niets. Geen soort,
+         geen lijst, geen opbrengst — dan is het label het enige dat zegt wát
+         de speler kiest, en zonder dat is de regel een leeg vakje met een
+         aantal ervoor. -->
+    ${(!sub && (_keuzeLijst().length > 1 || k.label || k.soort === 'vrij')) ? `
       <input class="dm-input dm-input-sm" data-keuze="${i}" data-veld="label" maxlength="60"
         value="${esc(k.label || '')}" placeholder="Label — om deze keuze van de andere te onderscheiden">` : ''}
   </div>`;

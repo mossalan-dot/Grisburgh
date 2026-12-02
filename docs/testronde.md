@@ -499,6 +499,8 @@ een speler ziet, **TAB** = het tafelscherm (`?display=1`), **ALL** = alle drie.
 - [ ] Feat-editor → **Soort Action**: vier vinkjes (Action, Bonus Action, Reaction, Ability Check) in die volgorde. Vink *Ability Check* aan → je kiest uit de zes abilities, niet uit de twaalf actions. Bij *Reaction* staat er geen rij soorten.
 - [ ] Vul *Wat geeft het?* in, ga daarna naar **Wat is vereist?** en wijzig daar iets. Terug op *Wat geeft het?* staan je Options er nog (dit wiste ze eerder stilzwijgend).
 - [ ] Maak een *Een vorm, met eigen vervolgkeuzes* met twee vormen: de teller boven de tabbalk telt één benefit, niet drie, en er verschijnen geen Skill-rijen uit het niets.
+- [ ] Feat-editor → **Soort Action** → *Ability Check*: je kiest uit de zes abilities **én** de achttien skills (Medicine, History…). Een skill draagt het teken van zijn ability; er hangt nergens een leeg rondje.
+- [ ] Feat-editor → *+ Option* → **Vrije keuze**: het labelveld staat er, ook als dit de enige option is — daar staat verder niets wat zegt wát je kiest.
 
 ### Akte schrijven
 - [ ] **Regieblok Omgeving** (DM/TAB) — Invoegen → *Omgeving* (Alt+F) en kies *Stijgend water*: er komt `> [!omgeving] water` te staan; zet er `· Het kanaal loopt onder` achter en speel de akte: *Op tafel* in de lade toont die tekst met *DC 13 Strength Saving Throw*, het water komt van onder in beeld, en bovenin verschijnt het afhandelpaneel — ook zonder lopend gevecht; daar gaat schade van het blad van de spelers af

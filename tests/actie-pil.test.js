@@ -219,10 +219,65 @@ describe('De pil op het kaartje', () => {
     }
   });
 
+  // **De zes abilities hadden er geen**, en op de tegel staat de naam niet —
+  // dus bij een Ability Check hing er een leeg rondje naast de dobbelsteen.
+  it('geeft ook elke ability een teken', async () => {
+    const G = await import('../public/js/geeft.js');
+    assert.deepEqual(Object.keys(G.AB_ICOON),
+      ['Strength', 'Dexterity', 'Constitution', 'Intelligence', 'Wisdom', 'Charisma']);
+    // Eén ingang voor allebei de lijsten; anders raadpleegt de pil er een en
+    // de editor de andere.
+    assert.equal(G.watIcoon('Dodge'), 'shield-half');
+    assert.equal(G.watIcoon('Wisdom'), 'eye');
+    assert.equal(G.watIcoon('Onzin'), '');
+    // Elke ability die de editor aanbiedt moet er een hebben, anders is het
+    // rondje leeg.
+    for (const ab of G.actieWatLijst('check')) {
+      assert.ok(G.watIcoon(ab), `${ab} heeft geen teken`);
+    }
+  });
+
+  // Een skill *is* een check met een ability ("Wisdom (Medicine)"), dus hij
+  // leent dat teken. Achttien eigen tekens zouden achttien keer hetzelfde
+  // zeggen — en een skill zonder teken is weer een leeg rondje.
+  it('geeft een skill het teken van zijn ability', async () => {
+    const G = await import('../public/js/geeft.js');
+    assert.equal(G.watIcoon('Medicine'), G.watIcoon('Wisdom'));
+    assert.equal(G.watIcoon('Athletics'), G.watIcoon('Strength'));
+    assert.equal(Object.keys(G.SKILL_AB).length, 18);
+    for (const sk of G.SKILLS) {
+      assert.ok(G.SKILL_AB[sk], `${sk} hoort bij geen enkele ability`);
+      assert.ok(G.watIcoon(sk), `${sk} heeft geen teken`);
+    }
+  });
+
+  it('komt met skill en al door de server heen', () => {
+    const api = fs.readFileSync(path.join(W, 'routes/api.js'), 'utf8');
+    assert.match(api, /const _actieWatAb = \(\) => \['Strength'[\s\S]{0,160}\.\.\._ALLE_SKILLS\]/,
+      'de server laat een skill niet door bij een Ability Check');
+    // **Een functie en geen const**: `_ALLE_SKILLS` staat verderop in het
+    // bestand, dus een spread op moduleniveau liet de server niet meer
+    // opstarten ("Cannot access before initialization").
+    assert.ok(!/const _ACTIE_WAT_AB = \[[\s\S]{0,160}\.\.\._ALLE_SKILLS/.test(api),
+      'de lijst wordt bij het inlezen al uitgerold');
+  });
+
+  it('laat een ability niet het teken van een kost of een action lenen', async () => {
+    const G = await import('../public/js/geeft.js');
+    // Ze staan op dezelfde regel naast elkaar, dus daar mag niets dubbel zijn.
+    const bezet = new Set([...G.ACTIE_SOORTEN.map(o => o.icon), ...Object.values(G.ACTIE_WAT_ICOON)]);
+    for (const [ab, ic] of Object.entries(G.AB_ICOON)) {
+      assert.ok(!bezet.has(ic), `${ab} leent het teken ${ic}`);
+    }
+    // En onderling ook niet.
+    assert.equal(new Set(Object.values(G.AB_ICOON)).size, 6, 'twee abilities delen een teken');
+  });
+
   it('gebruikt alleen tekens die de sprite heeft', async () => {
     const G = await import('../public/js/geeft.js');
     const sprite = fs.readFileSync(path.join(W, 'public/img/icons.svg'), 'utf8');
-    const alle = [...Object.values(G.ACTIE_WAT_ICOON), ...G.ACTIE_SOORTEN.map(o => o.icon)];
+    const alle = [...Object.values(G.ACTIE_WAT_ICOON), ...Object.values(G.AB_ICOON),
+                  ...G.ACTIE_SOORTEN.map(o => o.icon)];
     for (const ic of alle) {
       assert.ok(sprite.includes(`id="icon-${ic}"`), `${ic} bestaat niet in de sprite`);
     }
@@ -246,8 +301,16 @@ describe('De pil op het kaartje', () => {
 
   it('vraagt per kost de juiste lijst', async () => {
     const G = await import('../public/js/geeft.js');
-    assert.deepEqual(G.actieWatLijst('check'),
+    // **Een check is vaker een skill dan een kale ability**: geteld over de
+    // progressie schrijven 75 teksten "Wisdom (Insight) check" en 21 een kale
+    // "Strength check". De zes staan vooraan, de achttien erachter.
+    const check = G.actieWatLijst('check');
+    assert.deepEqual(check.slice(0, 6),
       ['Strength', 'Dexterity', 'Constitution', 'Intelligence', 'Wisdom', 'Charisma']);
+    assert.equal(check.length, 24, 'de skills ontbreken, of staan er dubbel in');
+    for (const sk of ['Medicine', 'History', 'Insight', 'Sleight of Hand']) {
+      assert.ok(check.includes(sk), `${sk} valt niet te kiezen`);
+    }
     assert.equal(G.actieWatLijst('actie').length, 12);
     assert.equal(G.actieWatLijst('bonus').length, 12);
     // Een Reaction is geen van de twaalf actions; een lijst daar zou onzin

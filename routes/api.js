@@ -14078,13 +14078,19 @@ const _ACTIE_KOST = ['actie', 'bonus', 'reactie', 'check'];
 // ís Dash, Disengage of Hide, dus welke het is staat los van wat hij kost.
 const _ACTIE_WAT = ['Attack', 'Dash', 'Disengage', 'Dodge', 'Help', 'Hide',
                     'Influence', 'Magic', 'Ready', 'Search', 'Study', 'Utilize'];
-const _ACTIE_WAT_AB = ['Strength', 'Dexterity', 'Constitution',
-                       'Intelligence', 'Wisdom', 'Charisma'];
+// Een check is vaker een skill dan een kale ability: 75 teksten schrijven
+// "Wisdom (Insight) check", 21 een kale "Strength check". Allebei dus.
+//
+// **Een functie en geen const**, want `_ALLE_SKILLS` staat verderop in dit
+// bestand: een spread hier zou bij het inlezen van de module al lopen, en dan
+// start de server niet meer op ("Cannot access before initialization").
+const _actieWatAb = () => ['Strength', 'Dexterity', 'Constitution',
+                           'Intelligence', 'Wisdom', 'Charisma', ..._ALLE_SKILLS];
 // Wát je mag aanwijzen hangt af van wat het kost: bij een Ability Check een
 // ability, bij een Action welke action. Zonder dit onderscheid kon er
 // "Strength" onder een Bonus Action belanden.
 const _actieWatVoor = (kost) =>
-  (kost === 'check' ? _ACTIE_WAT_AB
+  (kost === 'check' ? _actieWatAb()
  : (kost === 'actie' || kost === 'bonus') ? _ACTIE_WAT
  : []);
 const _SPREUK_VOORWAARDEN = ['geenslot', 'atwill', 'ritual', 'onvoorbereid',

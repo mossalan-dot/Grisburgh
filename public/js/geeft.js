@@ -220,11 +220,38 @@ export const ACTIE_WAT_ICOON = {
   Utilize:   'package',
 };
 export const ACTIE_WAT = Object.keys(ACTIE_WAT_ICOON);
+
+// **En de zes abilities, want die staan in dezelfde pil.** Bij een Ability
+// Check is de soort een ability, en zonder teken bleef dat een leeg rondje op
+// de tegel — daar staat de naam immers niet.
+//
+// Gekozen op wat niet al iets anders zegt op diezelfde regel: geen van deze
+// zes is een kost (`hand`, `fast-forward`, `zap`, `dices`) en geen van de
+// twaalf actions. Dat de app `eye` elders als Warlock-teken gebruikt en
+// `brain` als Concentration mag: die staan op een klassekaartje en op een
+// token, niet naast een ability.
+export const AB_ICOON = {
+  Strength:     'biceps-flexed',
+  Dexterity:    'rabbit',
+  Constitution: 'heart-pulse',
+  Intelligence: 'brain',
+  Wisdom:       'eye',
+  Charisma:     'megaphone',
+};
+// Het teken bij wát een actie precies is — een action of een ability. Eén
+// ingang, zodat de pil en de chips in de editor niet elk hun eigen lijstje
+// gaan raadplegen.
+// Een skill leent het teken van zijn ability: Medicine *is* een Wisdom-check,
+// dus achttien eigen tekens erbij zou achttien keer hetzelfde zeggen.
+export const watIcoon = (w) => ACTIE_WAT_ICOON[w] || AB_ICOON[w] || AB_ICOON[SKILL_AB[w]] || '';
 // Wát je kunt aanwijzen hangt af van wat het kost: bij een Action is dat welke
 // action, bij een Ability Check welke ability. Eén lijst die de twee uit
 // elkaar houdt, zodat de editor en de server dezelfde vraag stellen.
+// **Een check is vaker een skill dan een kale ability.** Geteld over de
+// progressie: 75 teksten schrijven "Wisdom (Insight) check" en 21 een kale
+// "Strength check". Allebei dus — eerst de zes, dan de achttien.
 export const actieWatLijst = (kost) =>
-  (kost === 'check' ? Object.values(AB_NAAM)
+  (kost === 'check' ? [...Object.values(AB_NAAM), ...SKILLS]
  : (kost === 'actie' || kost === 'bonus') ? ACTIE_WAT
  : []);   // een Reaction is geen van de twaalf actions
 
@@ -282,9 +309,18 @@ const _VW_LABEL = Object.fromEntries(SPREUK_VOORWAARDEN.map(o => [o.v, o.label])
 export const voorwaardenTekst = (lijst) =>
   (Array.isArray(lijst) ? lijst : []).map(v => _VW_LABEL[v]).filter(Boolean);
 
-export const SKILLS = ['Acrobatics', 'Animal Handling', 'Arcana', 'Athletics', 'Deception',
-  'History', 'Insight', 'Intimidation', 'Investigation', 'Medicine', 'Nature', 'Perception',
-  'Performance', 'Persuasion', 'Religion', 'Sleight of Hand', 'Stealth', 'Survival'];
+// Onder welke ability elke skill valt. Een check heet in de PHB "Wisdom
+// (Medicine)", dus een skill is altijd een check mét een ability — daarom
+// staat dit hier bij elkaar en niet als tweede lijst.
+export const SKILL_AB = {
+  Acrobatics: 'Dexterity', 'Animal Handling': 'Wisdom', Arcana: 'Intelligence',
+  Athletics: 'Strength', Deception: 'Charisma', History: 'Intelligence',
+  Insight: 'Wisdom', Intimidation: 'Charisma', Investigation: 'Intelligence',
+  Medicine: 'Wisdom', Nature: 'Intelligence', Perception: 'Wisdom',
+  Performance: 'Charisma', Persuasion: 'Charisma', Religion: 'Intelligence',
+  'Sleight of Hand': 'Dexterity', Stealth: 'Dexterity', Survival: 'Wisdom',
+};
+export const SKILLS = Object.keys(SKILL_AB).sort((a, b) => a.localeCompare(b));
 export const SCHADESOORTEN = ['Acid', 'Bludgeoning', 'Cold', 'Fire', 'Force', 'Lightning',
   'Necrotic', 'Piercing', 'Poison', 'Psychic', 'Radiant', 'Slashing', 'Thunder'];
 export const ZINTUIGEN = ['Darkvision', 'Blindsight', 'Tremorsense', 'Truesight'];

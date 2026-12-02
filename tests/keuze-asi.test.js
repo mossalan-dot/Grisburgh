@@ -264,8 +264,15 @@ describe('Waar de grens vandaan komt', () => {
     const s = RV();
     // `!sub &&` erbij sinds een vorm zelf een rij is: binnen een vorm is de
     // naam van die vorm het label, en een tweede labelveld zou verwarren.
-    assert.match(s, /\$\{\(!sub && \(_keuzeLijst\(\)\.length > 1 \|\| k\.label\)\) \? `/,
-      'het labelveld staat er altijd, ook bij één keuze');
+    //
+    // En **bij een vrije keuze staat hij altijd**: daar is verder niets —
+    // geen soort, geen lijst, geen opbrengst — dus zonder label is de regel
+    // een leeg vakje met een aantal ervoor. Zo gemeld op 2 dec 2026.
+    assert.match(s, /\$\{\(!sub && \(_keuzeLijst\(\)\.length > 1 \|\| k\.label \|\| k\.soort === 'vrij'\)\) \? `/,
+      'het labelveld staat er altijd, ook bij één keuze — of juist niet bij een vrije keuze');
+    // Een vrije keuze heeft geen enkel ander veld; dát is de reden.
+    assert.match(s, /vrij:\s+\{ geeft: \[\],\s+uit: \[\] \}/,
+      'een vrije keuze heeft nu wél andere velden — dan vervalt die uitzondering');
     assert.ok(!/alleen nodig als deze feature meer dan één keuze heeft/.test(s),
       'de oude tekst die zichzelf moest uitleggen staat er nog');
   });
