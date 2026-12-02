@@ -319,9 +319,15 @@ describe('Het bewerkformulier voor een prerequisite', () => {
   // Een spreukkeuze is zelden "een willekeurige spreuk": het boek zegt "a
   // cantrip of your choice from the Sorcerer spell list".
   it('laat een spreukkeuze filteren op niveau, lijst en school', () => {
-    for (const f of ['spellNiveau', 'spellSchool']) {
+    for (const f of ['spellNiveau']) {
       assert.match(rv, new RegExp(`sel\\('${f}'`), `${f} staat niet in de keuzerij`);
     }
+    // **De school ging op 3 dec 2026 dezelfde kant op als de lijst**: Fey-
+    // Touched zegt "one level 1 spell from the Divination or Enchantment
+    // school of magic", en één `sel()` houdt één waarde. Dus chips, en die
+    // bewering is vervangen in plaats van aangepast.
+    assert.match(rv, /window\.vaardigheden\.spellSchoolErbij\(/,
+      'er valt geen tweede school bij te zetten');
     // **De lijst is op 2 dec 2026 van een keuzelijst naar chips gegaan**, en
     // daarom staat hij niet meer in de lus hierboven. Arcane Undertaker laat je
     // "one Cleric or Wizard cantrip" kiezen, en één `sel()` houdt één waarde —

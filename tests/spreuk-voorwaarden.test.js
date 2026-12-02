@@ -73,6 +73,66 @@ describe('Een spreuk als benefit draagt meer dan zijn naam', () => {
   });
 });
 
+// **"Op het dashboard staat dat een feat een spell geeft, maar dat werkt
+// alleen voor zaken die +spell krijgen, niet +benefit→spell."**
+//
+// Er zijn twee knoppen die hetzelfde opleveren: *+ Spell* schrijft in
+// `geeftSpreuk`, en *+ Benefit* van de soort *Spell* in `geeft[]`. Die tweede
+// kwam erbij toen een spreuk ook een casting ability en voorwaarden kreeg —
+// en `_spreukenVan`, de ene plek die de vraag "welke spreuken geeft dit?"
+// beantwoordt, kende hem niet. Dus zei het kaartje niets, en viel de feat ook
+// buiten de koppeling naar de classes op wiens lijst die spreuk staat.
+describe('Een spreuk telt mee, langs welke knop hij ook binnenkwam', () => {
+  const rv = () => fs.readFileSync(path.join(W, 'public/js/render-vaardigheden.js'), 'utf8');
+
+  it('leest beide wegen in één helper', () => {
+    const s = rv();
+    assert.match(s, /const _spreukenUitGeeft = \(it\) =>/, 'de benefitroute wordt niet gelezen');
+    assert.match(s, /d\?\.soort === 'spreuk' && String\(d\.naam \|\| ''\)\.trim\(\)/,
+      'een spreukregel zonder naam telt mee, of de filter staat er niet');
+    assert.match(s, /const eigen = \[\.\.\.new Set\(\[\.\.\.\(it\.geeftSpreuk \|\| \[\]\), \.\.\._spreukenUitGeeft\(it\)\]\)\];/,
+      '_spreukenVan voegt de twee niet samen — of ontdubbelt niet');
+  });
+
+  it('telt die spreuk ook mee bij welke class de feat past', () => {
+    assert.match(rv(), /const spreuken = \[\.\.\.new Set\(\[\.\.\.kop\.geeftSpreuk, \.\.\._spreukenUitGeeft\(it\)\]\)\];/,
+      'de koppeling naar classes kijkt alleen naar geeftSpreuk');
+  });
+
+  it('zegt in de zin ook waarmee je hem cast en wat ervoor geldt', async () => {
+    const G = await import('../public/js/geeft.js');
+    assert.equal(G.deelTekst({ soort: 'spreuk', naam: 'Misty Step' }), 'de spreuk Misty Step');
+    assert.equal(G.deelTekst({ soort: 'spreuk', naam: 'Misty Step', cast: 'con' }),
+      'de spreuk Misty Step — cast met Constitution');
+    assert.equal(G.deelTekst({ soort: 'spreuk', naam: 'Guidance', cast: 'keuze', voorwaarden: ['ritual'] }),
+      'de spreuk Guidance — je kiest: Int, Wis of Cha, Mag als Ritual');
+    // Onzin levert geen half zinnetje op.
+    assert.equal(G.deelTekst({ soort: 'spreuk', naam: 'X', cast: 'onzin' }), 'de spreuk X');
+  });
+});
+
+describe('Een spreukkeuze mag uit meer dan één school komen', () => {
+  const rv = () => fs.readFileSync(path.join(W, 'public/js/render-vaardigheden.js'), 'utf8');
+
+  it('toont de scholen als chips', () => {
+    // Fey-Touched: "one level 1 spell from the Divination or Enchantment
+    // school of magic" — zes features noemen er twee.
+    const s = rv();
+    assert.match(s, /const _spellSchoolUit = \(k\) => _lijstUit\(k\?\.spellSchool\);/);
+    assert.match(s, /spellSchoolErbij\(i, naam, j = null\)/, 'er valt geen school bij te zetten');
+    assert.match(s, /spellSchoolEraf\(i, naam, j = null\)/, 'een school valt er niet af te halen');
+    assert.ok(!/sel\('spellSchool'/.test(s), 'het is nog één keuzelijst met één waarde');
+  });
+
+  it('komt als rij door de server, ontdubbeld', () => {
+    const api = lees('routes/api.js');
+    assert.match(api, /Array\.isArray\(rauw\.spellSchool\) \? rauw\.spellSchool : \[rauw\.spellSchool\]/,
+      'de server houdt er één van, of leest een oude enkele waarde niet meer');
+    assert.match(api, /spell\.spellSchool = \[\.\.\.new Set\(scholen\)\];/,
+      'een dubbele school blijft dubbel staan');
+  });
+});
+
 describe('De actiepil ligt niet meer onder de plaat', () => {
   it('staat op de tegel in een hoek, boven het beeld', () => {
     const css = lees('public/css/theme.css');

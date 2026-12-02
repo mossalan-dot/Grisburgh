@@ -15,7 +15,7 @@
  */
 
 import { api } from './api.js?v=331';
-import { naslagBron } from './render-progressie.js?v=117';
+import { naslagBron } from './render-progressie.js?v=118';
 // De condities staan op één plek, en dat is dit bestand — zie de kop daar.
 import { CONDITIONS, COND_ICON, condGroep, isEigenConditie, isAangepasteConditie } from './conditions.js?v=8';
 // Eén renderer voor elk statblok in de app — zie render-statblock.js.
@@ -23,7 +23,7 @@ import { renderStatblock } from './render-statblock.js?v=10';
 import { GEEFT_SOORTEN, TERUG_OPTIES, ACTIE_SOORTEN, USES_FORMULES, usesTekst, deelTekst as geeftDeelTekst, geeftTekst, voorstelVoorBlad,
          SKILLS, SCHADESOORTEN, ZINTUIGEN, BEWEGING, BEWEGING_FORMULES, HARNASSEN, keuzeWoord,
          SPREUK_VOORWAARDEN, voorwaardenTekst, watIcoon, actieWatLijst, actiesVan, actieTitel,
-         landtOpBlad, isVoorwaardelijk } from './geeft.js?v=22';
+         landtOpBlad, isVoorwaardelijk } from './geeft.js?v=23';
 import { eisenUit, eisenStand, groepStand, groepTekst, eisenTekst, kennisVan,
          EIS_SOORTEN, AB_NAAM, stilAlsGehaald, isHerhaalbaar } from './eisen.js?v=7';
 
@@ -1173,9 +1173,20 @@ function _spreukChipsHtml(lijst) {
 // (`_SPREUKKOLOM`): de kolomkop zegt het, niet de inhoud. Buiten een
 // spreukenkolom is "Shield" een schild en "Light" gewoon licht.
 //
-// Een eigen `geeftSpreuk` wint: dat is wat de DM zelf vastlegde.
+// **Twee wegen naar hetzelfde, en er werd er één gelezen.** Een spreuk komt
+// van de knop *+ Spell* (`geeftSpreuk`) óf van een benefit van de soort
+// *Spell* (`geeft[].soort === 'spreuk'`) — die tweede kwam erbij toen een
+// spreuk ook een casting ability en voorwaarden kreeg. Op het kaartje stond
+// alleen de eerste, dus een feat die je langs *+ Benefit* een spreuk gaf,
+// zei dat nergens. Zo gemeld.
+const _spreukenUitGeeft = (it) => (Array.isArray(it?.geeft) ? it.geeft : [])
+  .filter(d => d?.soort === 'spreuk' && String(d.naam || '').trim())
+  .map(d => String(d.naam).trim());
+
+// Wat de DM zelf vastlegde wint — langs welke van de twee knoppen dan ook.
 function _spreukenVan(it) {
-  if ((it.geeftSpreuk || []).length) return it.geeftSpreuk;
+  const eigen = [...new Set([...(it.geeftSpreuk || []), ..._spreukenUitGeeft(it)])];
+  if (eigen.length) return eigen;
   if (it._spreuken) return it._spreuken;
   const uit = [];
   try {
@@ -3279,8 +3290,11 @@ function _klassenVoorFeat(it) {
   const { level: eisLevel, rest: eis, eisen } = _eisUit(it);
   const viaEis = klassen.filter(k => _klasseVoldoet(k, eisen));
 
+  // Ook de spreuken die als benefit staan: bij wélke class een feat past
+  // hangt aan de spreuk, niet aan de knop waarmee hij is ingevoerd.
+  const spreuken = [...new Set([...kop.geeftSpreuk, ..._spreukenUitGeeft(it)])];
   const viaSpreuk = [];
-  for (const n of kop.geeftSpreuk) {
+  for (const n of spreuken) {
     for (const k of (_spreukKlassen?.get(String(n).toLowerCase()) || [])) {
       if (klassen.includes(k) && !viaSpreuk.includes(k)) viaSpreuk.push(k);
     }
@@ -3289,7 +3303,7 @@ function _klassenVoorFeat(it) {
   // `geeftSpreuk` gaat mee: de weergave noemt eronder wélke spreuk het is, en
   // die staat niet per se op het item zelf — hij kan uit de meegeleverde
   // koppelingen komen.
-  return { viaEis, viaSpreuk, eis, eisLevel, geeftSpreuk: kop.geeftSpreuk };
+  return { viaEis, viaSpreuk, eis, eisLevel, geeftSpreuk: spreuken };
 }
 
 // **De eis, nagerekend tegen je eigen blad.** Er stond één regel met de hele
@@ -4841,6 +4855,14 @@ const _SPELL_SCHOLEN = ['Abjuration', 'Conjuration', 'Divination', 'Enchantment'
 // cantrip" kiezen, en dat kon niet: het veld hield één waarde. Hij leest nu
 // allebei de vormen — een string van vroeger, of een rij — en schrijft altijd
 // een rij terug.
+// **Ook een school kan er meer dan één zijn.** Fey-Touched zegt "choose one
+// level 1 spell from the Divination or Enchantment school of magic", en zo
+// zijn er zes. Dezelfde vorm als de spell lists hiernaast: een rij, met een
+// oude enkele waarde die gewoon meegelezen wordt.
+const _lijstUit = (w) => (Array.isArray(w) ? w.filter(Boolean)
+  : String(w || '').split(',').map(x => x.trim()).filter(Boolean));
+const _spellSchoolUit = (k) => _lijstUit(k?.spellSchool);
+
 function _spellLijstUit(k) {
   const w = k?.spellLijst;
   if (Array.isArray(w)) return w.filter(Boolean);
@@ -4974,7 +4996,9 @@ function _chipZet(i, j, veld, maak) {
   _editorLees();
   const l = _keuzeLijst().slice();
   if (!l[i]) return;
-  const huidig = (rij) => (veld === 'uit' ? _uitLijst(rij) : _spellLijstUit(rij));
+  // `uit` kan ook een stand zijn ('eigen', 'class') in plaats van een rij —
+  // dan is er niets om chips uit te maken en begint hij leeg.
+  const huidig = (rij) => (veld === 'uit' ? _uitLijst(rij) : _lijstUit(rij[veld]));
   const zet = (rij) => {
     const nieuw = maak(huidig(rij));
     const uit = { ...rij };
@@ -5025,10 +5049,14 @@ function _keuzeUitDom(rij, i, was = {}, j = null) {
   // De filters van een spreukkeuze: "a cantrip of your choice from the
   // Sorcerer spell list" is niveau plus lijst.
   if (soort === 'spell') {
-    for (const f of ['spellNiveau', 'spellSchool', 'cast']) {
+    for (const f of ['spellNiveau', 'cast']) {
       const w = String(v(f) || '').trim();
       if (w) k[f] = w;
     }
+    // Net als de lijsten zijn de scholen chips: ze staan in de stand, niet in
+    // een veld, dus uit het formulier lezen zou ze juist wissen.
+    const scholen = _spellSchoolUit(was);
+    if (scholen.length) k.spellSchool = scholen;
     // De lijsten staan niet in een veld maar in de stand: ze zijn chips, en de
     // keuzelijst ernaast is alleen de ingang. Uit het formulier lezen zou ze
     // dus juist wissen.
@@ -5114,8 +5142,20 @@ function _keuzeRijHtml(k, i, sub = null) {
             </select>` : ''}
           </span>`;
         })()}
-        ${sel('spellSchool', [{ v: '', label: '— elke school' },
-              ..._SPELL_SCHOLEN.map(n => ({ v: n, label: n }))], k.spellSchool)}
+        ${(() => {
+          const gekozen = _spellSchoolUit(k);
+          const vrij = _SPELL_SCHOLEN.filter(n => !gekozen.includes(n));
+          return `<span class="vd-spellijsten">
+            ${gekozen.map(n => `<button type="button" class="vd-lijst-chip"
+              title="Deze school eraf" onclick="window.vaardigheden.spellSchoolEraf(${i},'${escArg(n)}',${vj})"
+              >${esc(n)} ${icon('x')}</button>`).join('')}
+            ${vrij.length ? `<select class="dm-input dm-input-sm" style="max-width:150px"
+              onchange="window.vaardigheden.spellSchoolErbij(${i}, this.value, ${vj})">
+              <option value="">${gekozen.length ? '+ nog een school' : '— elke school'}</option>
+              ${vrij.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('')}
+            </select>` : ''}
+          </span>`;
+        })()}
         ${sel('cast', _CAST_OPTIES, k.cast)}` : ''}
       ${sub ? '' : `<button type="button" class="dm-btn dm-btn-ghost dm-btn-sm dm-btn-icon" title="Deze option weghalen"
         onclick="window.vaardigheden.keuzeWeg(${i})">${icon('x')}</button>`}
@@ -5624,6 +5664,8 @@ window.vaardigheden = {
   // alleen de ingang — zelfde patroon als de chips bij een wapeneigenschap.
   uitErbij(i, naam, j = null) { if (naam) _chipZet(i, j, 'uit', (nu) => (nu.includes(naam) ? nu : [...nu, naam])); },
   uitEraf(i, naam, j = null)  { _chipZet(i, j, 'uit', (nu) => nu.filter(x => x !== naam)); },
+  spellSchoolErbij(i, naam, j = null) { if (naam) _chipZet(i, j, 'spellSchool', (nu) => (nu.includes(naam) ? nu : [...nu, naam])); },
+  spellSchoolEraf(i, naam, j = null)  { _chipZet(i, j, 'spellSchool', (nu) => nu.filter(x => x !== naam)); },
   spellLijstErbij(i, naam, j = null) { if (naam) _chipZet(i, j, 'spellLijst', (nu) => (nu.includes(naam) ? nu : [...nu, naam])); },
   spellLijstEraf(i, naam, j = null)  { _chipZet(i, j, 'spellLijst', (nu) => nu.filter(x => x !== naam)); },
   keuzeHerteken() { _editorLees(); _keuzeOpruimen(_keuzeLijst()); _editorHerteken(); },

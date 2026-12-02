@@ -305,6 +305,17 @@ export const SPREUK_VOORWAARDEN = [
   { v: 'geenv',     label: 'Zonder Verbal component' },
   { v: 'eigenlijst', label: 'Telt als een spreuk van jouw class' },
 ];
+// Waarmee je een gekregen spreuk cast. 39 van de 69 teksten die dit
+// voorschrijven laten de keuze tussen Intelligence, Wisdom en Charisma; de
+// rest noemt er één. Leeg = je eigen casting ability, en dan valt er niets te
+// melden.
+export const CAST_LABEL = {
+  keuze: 'je kiest: Int, Wis of Cha',
+  str: 'cast met Strength', dex: 'cast met Dexterity', con: 'cast met Constitution',
+  int: 'cast met Intelligence', wis: 'cast met Wisdom', cha: 'cast met Charisma',
+};
+export const castTekst = (v) => CAST_LABEL[v] || '';
+
 const _VW_LABEL = Object.fromEntries(SPREUK_VOORWAARDEN.map(o => [o.v, o.label]));
 export const voorwaardenTekst = (lijst) =>
   (Array.isArray(lijst) ? lijst : []).map(v => _VW_LABEL[v]).filter(Boolean);
@@ -412,7 +423,14 @@ export function deelTekst(d) {
     case 'zintuig':     return `${d.naam || 'Sense'}${d.bereik ? ` ${d.bereik} ft` : ''}${mits}`;
     case 'resistance':  return `resistance tegen ${d.schade || '?'}${mits}`;
     case 'hp':          return `${plus(d.bedrag ?? 0)} HP${mits}`;
-    case 'spreuk':      return `de spreuk ${d.naam || '?'}${mits}`;
+    // **Wat de DM erbij zette hoort in de zin.** Een spreuk-benefit draagt
+    // sinds kort ook waarmee je hem cast en wat ervoor geldt (één keer per
+    // Long Rest zonder slot, zonder Material component); zonder dit stond er
+    // alleen "de spreuk Misty Step" en was de rest onzichtbaar voor de speler.
+    case 'spreuk': {
+      const bij = [castTekst(d.cast), ...voorwaardenTekst(d.voorwaarden)].filter(Boolean);
+      return `de spreuk ${d.naam || '?'}${bij.length ? ` — ${bij.join(', ')}` : ''}${mits}`;
+    }
     case 'bron':        return `${d.naam || 'een bron'} (${usesTekst(d)}${
                               TERUG_KORT[d.terug] ? `, ${TERUG_KORT[d.terug]}` : ''})${mits}`;
     default:            return `${String(d?.tekst || '')}${mits}`;

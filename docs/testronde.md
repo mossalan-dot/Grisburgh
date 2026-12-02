@@ -501,6 +501,9 @@ een speler ziet, **TAB** = het tafelscherm (`?display=1`), **ALL** = alle drie.
 - [ ] Maak een *Een vorm, met eigen vervolgkeuzes* met twee vormen: de teller boven de tabbalk telt één benefit, niet drie, en er verschijnen geen Skill-rijen uit het niets.
 - [ ] Feat-editor → **Soort Action** → *Ability Check*: je kiest uit de zes abilities **én** de achttien skills (Medicine, History…). Een skill draagt het teken van zijn ability; er hangt nergens een leeg rondje.
 - [ ] Feat-editor → *+ Option* → **Vrije keuze**: het labelveld staat er, ook als dit de enige option is — daar staat verder niets wat zegt wát je kiest.
+- [ ] Geef een feat een spreuk via **+ Benefit → Spell** (niet via *+ Spell*): op het kaartje staat "geeft <spreuk>", en bij de classes op wiens lijst die spreuk staat verschijnt de feat ook.
+- [ ] Zet op die spreuk-benefit een Casting ability en twee voorwaarden: de zin eronder noemt ze ("de spreuk Misty Step — cast met Constitution, Mag als Ritual").
+- [ ] Feat-editor → *+ Option* → **Spell or Cantrip**: zet twee **scholen** neer (Divination én Enchantment). Beide staan als chip, het kruisje haalt er één af, en na opslaan staan ze er allebei nog. (Fey-Touched.)
 
 ### Akte schrijven
 - [ ] **Regieblok Omgeving** (DM/TAB) — Invoegen → *Omgeving* (Alt+F) en kies *Stijgend water*: er komt `> [!omgeving] water` te staan; zet er `· Het kanaal loopt onder` achter en speel de akte: *Op tafel* in de lade toont die tekst met *DC 13 Strength Saving Throw*, het water komt van onder in beeld, en bovenin verschijnt het afhandelpaneel — ook zonder lopend gevecht; daar gaat schade van het blad van de spelers af

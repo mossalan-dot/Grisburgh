@@ -14271,8 +14271,12 @@ function _keuzeUit(rauw) {
     if (lijsten.length) spell.spellLijst = lijsten;
     const cast = String(rauw.cast || '').trim();
     if (_CAST_WAARDEN.includes(cast)) spell.cast = cast;
-    const school = String(rauw.spellSchool || '').trim().slice(0, 40);
-    if (school) spell.spellSchool = school;
+    // **Ook meer dan één school.** Fey-Touched: "one level 1 spell from the
+    // Divination or Enchantment school of magic". Een rij dus, en een oude
+    // enkele waarde blijft gelezen worden — zelfde vorm als de spell lists.
+    const scholen = (Array.isArray(rauw.spellSchool) ? rauw.spellSchool : [rauw.spellSchool])
+      .map(x => String(x || '').trim().slice(0, 40)).filter(Boolean).slice(0, 8);
+    if (scholen.length) spell.spellSchool = [...new Set(scholen)];
   }
   // **Waaruit precies.** Een feat zegt "one type of Artisan's Tools of your
   // choice": de soort is Tool, maar niet élk gereedschap telt mee. De groepen

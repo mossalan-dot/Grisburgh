@@ -369,8 +369,12 @@ describe('Met welke ability je de spreuk cast', () => {
     assert.match(s, /spellLijstEraf\(i, naam, j = null\)/, 'er valt geen lijst af te halen');
     // En het veld mag niet uit het formulier gelezen worden: de chips zijn de
     // stand, dus dat zou ze juist wissen.
-    assert.match(s, /for \(const f of \['spellNiveau', 'spellSchool', 'cast'\]\)/,
-      'spellLijst wordt uit het formulier gelezen en daarmee gewist');
+    // Alleen de velden die écht een veld zijn. De lijsten én de scholen zijn
+    // chips en leven in de stand; uit het formulier lezen zou ze juist wissen.
+    assert.match(s, /for \(const f of \['spellNiveau', 'cast'\]\)/,
+      'spellLijst of spellSchool wordt uit het formulier gelezen en daarmee gewist');
+    assert.match(s, /const scholen = _spellSchoolUit\(was\);/,
+      'de scholen komen niet uit de stand van vóór de hertekening');
     assert.match(s, /const lijsten = _spellLijstUit\(was\);/,
       'de chips komen niet uit de stand van vóór de hertekening');
     const api = fs.readFileSync(path.join(W, 'routes/api.js'), 'utf8');
