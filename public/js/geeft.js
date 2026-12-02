@@ -158,19 +158,36 @@ export function usesTekst(d) {
 // Het is een **lezing van de tekst** en geen bewering: vandaar een pil op het
 // kaartje met een tooltip die zegt waar hij vandaan komt, en geen veld dat
 // doet alsof het vastligt. Zelfde soort afleiding als `isHerhaalbaar`.
+// **De volgorde van de PHB**: Action, Bonus Action, Reaction — van wat een
+// hele beurt kost naar wat je buiten je beurt doet. Die stond omgekeerd, en
+// omdat dit de enige lijst is bepaalt hij meteen de vinkjes in de editor én de
+// volgorde van de pillen op een kaartje.
 export const ACTIE_SOORTEN = [
-  { v: 'reactie', label: 'Reaction',     icon: 'zap' },
-  { v: 'bonus',   label: 'Bonus Action', icon: 'fast-forward' },
   { v: 'actie',   label: 'Action',       icon: 'hand' },
+  { v: 'bonus',   label: 'Bonus Action', icon: 'fast-forward' },
+  { v: 'reactie', label: 'Reaction',     icon: 'zap' },
+  // **Een Ability Check is geen kost zoals de drie hierboven**, en toch hoort
+  // hij in dezelfde adem: "wat moet ik doen om dit te gebruiken?" — Grappler
+  // en Shield Master vragen een Strength (Athletics) check. Hij wordt wél
+  // anders behandeld: hij staat niet in `_ACTIE_UIT` en wordt dus **nooit uit
+  // de tekst gelezen**. Van de 58 teksten die "ability check" noemen gaan de
+  // meeste over een voordeel dat je erop krijgt ("Advantage on Strength
+  // checks"), en die zouden allemaal een pil krijgen die nergens op slaat.
+  // De DM vinkt hem dus zelf aan.
+  { v: 'check',   label: 'Ability Check', icon: 'dices' },
 ];
+const _ACTIE_ORDE = (kost) => {
+  const i = ACTIE_SOORTEN.findIndex(o => o.v === kost);
+  return i < 0 ? ACTIE_SOORTEN.length : i;
+};
 
 // "take the Attack action" is een **voorwaarde**, geen gift: 41 teksten zeggen
 // "when you take the Attack action, you can…". Die zin mag de pil dus niet
 // zetten, anders krijgt elke martial feature er een.
 const _ACTIE_UIT = [
-  ['reactie', /\b(as|take) a Reaction\b/i],
-  ['bonus',   /\b(as|take) a Bonus Action\b/i],
   ['actie',   /\b(as|take) (a|the) Magic action\b|\bas an action\b/i],
+  ['bonus',   /\b(as|take) a Bonus Action\b/i],
+  ['reactie', /\b(as|take) a Reaction\b/i],
 ];
 
 export function actiesUitTekst(desc) {
@@ -184,8 +201,34 @@ export function actiesUitTekst(desc) {
 // of Hide. Geteld over de 1364 teksten met een beschrijving komen ze allemaal
 // voor — Magic 53×, Attack 52×, Dodge 14×, Dash 11×, Help 9× — dus dit is geen
 // theoretische lijst.
-export const ACTIE_WAT = ['Attack', 'Dash', 'Disengage', 'Dodge', 'Help', 'Hide',
-                          'Influence', 'Magic', 'Ready', 'Search', 'Study', 'Utilize'];
+// Elk met zijn eigen teken, want op een kaartje is dát wat je ziet: de pil
+// toont niet meer dat het "een Action" is maar wélke. Bewust niet uit de set
+// die de kost zelf al gebruikt (`zap` = Reaction, `fast-forward` = Bonus
+// Action, `hand` = Action) — anders zegt hetzelfde teken twee dingen.
+export const ACTIE_WAT_ICOON = {
+  Attack:    'sword',
+  Dash:      'footprints',
+  Disengage: 'arrow-up-right',
+  Dodge:     'shield-half',
+  Help:      'users',
+  Hide:      'eye-off',
+  Influence: 'message-circle',
+  Magic:     'sparkles',
+  Ready:     'hourglass',
+  Search:    'search',
+  Study:     'book-open',
+  Utilize:   'package',
+};
+export const ACTIE_WAT = Object.keys(ACTIE_WAT_ICOON);
+// Wát je kunt aanwijzen hangt af van wat het kost: bij een Action is dat welke
+// action, bij een Ability Check welke ability. Eén lijst die de twee uit
+// elkaar houdt, zodat de editor en de server dezelfde vraag stellen.
+export const actieWatLijst = (kost) =>
+  (kost === 'check' ? Object.values(AB_NAAM)
+ : (kost === 'actie' || kost === 'bonus') ? ACTIE_WAT
+ : []);   // een Reaction is geen van de twaalf actions
+
+
 
 // **Wat een feature kost: eerst wat de DM zei, anders wat de tekst zegt.**
 // De pil werd volledig afgeleid, en dat is goed genoeg voor 332 van de 1970
@@ -199,7 +242,9 @@ export function actiesVan(it) {
   if (Array.isArray(it?.acties)) {
     return it.acties
       .map(a => ({ kost: String(a?.kost || ''), wat: (Array.isArray(a?.wat) ? a.wat : []).filter(Boolean) }))
-      .filter(a => ACTIE_SOORTEN.some(o => o.v === a.kost));
+      .filter(a => ACTIE_SOORTEN.some(o => o.v === a.kost))
+      // Ook wat vóór deze volgorde is opgeslagen komt er zo goed uit.
+      .sort((a, b) => _ACTIE_ORDE(a.kost) - _ACTIE_ORDE(b.kost));
   }
   return actiesUitTekst(it?.desc ?? it?.tekst ?? '').map(kost => ({ kost, wat: [] }));
 }

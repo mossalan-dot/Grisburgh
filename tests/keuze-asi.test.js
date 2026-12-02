@@ -70,6 +70,44 @@ describe('De vormen van een keuze', () => {
     assert.match(s, /label: '— laat niets kiezen'/);
   });
 
+  // **De vorm werd ook als lósse Option gelezen.** `_editorLees` pakt elke
+  // `.vd-keuze-rij` in het venster, en sinds een vorm dezelfde rij draagt was
+  // dat er één te veel per onderdeel: één vorm met twee onderdelen gaf drie
+  // keuzes, de teller liep op ("7 benefits"), er verschenen Skill-rijen uit
+  // het niets, en een rij weghalen trof de verkeerde. Zo gemeld.
+  it('leest een vorm niet óók als losse keuze', () => {
+    const s = RV();
+    assert.match(s, /class="vd-keuze-rij\$\{sub \? ' vd-keuze-rij--sub' : ''\}"/,
+      'een geneste rij is niet van een gewone te onderscheiden');
+    // Elke zoekopdracht naar die rij moet de geneste overslaan — ook een
+    // tweede die er later bij komt.
+    // Let op: `[^)]*` kapt hier af op de haak ván `:not(…)`. De selector is
+    // altijd één string, dus lees die.
+    const zoek = [...s.matchAll(/querySelectorAll\(\s*'([^']*vd-keuze-rij[^']*)'/g)].map(m => m[1]);
+    assert.ok(zoek.length >= 1, 'er wordt nergens naar de rijen gezocht');
+    for (const q of zoek) {
+      assert.match(q, /:not\(\.vd-keuze-rij--sub\)/,
+        `deze zoekopdracht pakt ook de rijen binnen een vorm: ${q}`);
+    }
+  });
+
+  // **"Als ik de eisen verander nadat ik 'wat geeft het' heb ingevuld,
+  // verdwijnen er dingen."** De twee tabbladen staan niet samen in de DOM —
+  // er wordt er één getekend — dus op *Wat is vereist?* vindt de lezer nooit
+  // keuzerijen. Dat las hij als "de DM heeft ze allemaal weggehaald", en dus
+  // wiste elke bewerking aan een eis stilletjes de Options.
+  it('wist de keuzes niet terwijl je op het andere tabblad kijkt', () => {
+    const s = RV();
+    // Eén paneel tegelijk — dat is de opzet, dus daar mag de lezer niet op
+    // vertrouwen.
+    assert.match(s, /\$\{_featTab === 'geeft' \? _geeftEditorHtml\(e\) : _eisEditorHtml\(e\)\}/,
+      'de tabbladen staan niet meer los van elkaar — dan klopt deze toets niet meer');
+    assert.match(s, /class="dm-form-row vd-eis-blok vd-geeft-blok"/,
+      'het benefitpaneel is niet te herkennen');
+    assert.match(s, /\} else if \(document\.querySelector\('#m-body \.vd-geeft-blok'\)[\s\S]{0,700}_edit\.keuze = \[\];/,
+      'de keuzes worden gewist zonder te kijken of het paneel er staat');
+  });
+
   it('leest een vorm met dezelfde lezer als een gewone rij', () => {
     const s = RV();
     assert.match(s, /function _keuzeUitDom\(rij, i, was = \{\}, j = null\)/,

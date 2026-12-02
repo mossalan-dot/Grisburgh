@@ -14071,11 +14071,22 @@ function _eisenUitBody(body) {
 // dezelfde omgang: snoeien, niet weigeren. `mits` is de voorwaarde — staat die
 // gevuld, dan zet de app niets op het blad.
 const _GEEFT_USES_FORMULE = ['pb', 'level', 'halflevel', 'mod'];
-const _ACTIE_KOST = ['reactie', 'bonus', 'actie'];
+// `check` is een Ability Check: geen kost zoals de drie ervoor, maar wel het
+// antwoord op dezelfde vraag — wat moet ik doen om dit te gebruiken?
+const _ACTIE_KOST = ['actie', 'bonus', 'reactie', 'check'];
 // De twaalf actions van de PHB 2024 — Cunning Action kost een Bonus Action en
 // ís Dash, Disengage of Hide, dus welke het is staat los van wat hij kost.
 const _ACTIE_WAT = ['Attack', 'Dash', 'Disengage', 'Dodge', 'Help', 'Hide',
                     'Influence', 'Magic', 'Ready', 'Search', 'Study', 'Utilize'];
+const _ACTIE_WAT_AB = ['Strength', 'Dexterity', 'Constitution',
+                       'Intelligence', 'Wisdom', 'Charisma'];
+// Wát je mag aanwijzen hangt af van wat het kost: bij een Ability Check een
+// ability, bij een Action welke action. Zonder dit onderscheid kon er
+// "Strength" onder een Bonus Action belanden.
+const _actieWatVoor = (kost) =>
+  (kost === 'check' ? _ACTIE_WAT_AB
+ : (kost === 'actie' || kost === 'bonus') ? _ACTIE_WAT
+ : []);
 const _SPREUK_VOORWAARDEN = ['geenslot', 'atwill', 'ritual', 'onvoorbereid',
                              'geenm', 'geens', 'geenv', 'eigenlijst'];
 const _BEWEGING_FORMULES = ['speed', 'speed2'];
@@ -14372,8 +14383,9 @@ router.post('/progression/feature', requireDM, (req, res) => {
         .map(a => {
           const kost = String(a?.kost || '');
           if (!_ACTIE_KOST.includes(kost)) return null;
+          const mag = _actieWatVoor(kost);
           const wat = (Array.isArray(a?.wat) ? a.wat : [])
-            .map(x => String(x || '')).filter(x => _ACTIE_WAT.includes(x));
+            .map(x => String(x || '')).filter(x => mag.includes(x));
           return { kost, ...(wat.length ? { wat: [...new Set(wat)] } : {}) };
         })
         .filter(Boolean)

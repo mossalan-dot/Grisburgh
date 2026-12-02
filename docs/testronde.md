@@ -488,13 +488,17 @@ een speler ziet, **TAB** = het tafelscherm (`?display=1`), **ALL** = alle drie.
 - [ ] Feat-editor → **Uses**: zet het aantal op *Proficiency Bonus*, sla op, sluit het venster en heropen — er staat PB, geen vast aantal. Idem met *Een ability modifier* + Wisdom.
 - [ ] Na een level-up zegt de herinnering "Je mag nog een **Tool** kiezen" (of 2 Tools), niet "gereedschap". Idem boven een keuzeslot in Progressie en in de personagemaker.
 - [ ] Heldenboek → Feats: op een kaartje mét een actie staat de pil **linksboven op de plaat** en blijft hij staan als het beeld geladen is. Meerdere pillen staan onder elkaar.
-- [ ] Feat-editor → **Wat kost het?**: drie vinkjes, voorgevuld met wat de app uit de beschrijving las. Vink Action aan → er verschijnt een rij met de twaalf actions (Dodge, Disengage, Help…). Aanvinken en opslaan; heropen: het staat er nog en de pil volgt jouw keuze.
+- [ ] Feat-editor → **Soort Action**: drie vinkjes, voorgevuld met wat de app uit de beschrijving las. Vink Action aan → er verschijnt een rij met de twaalf actions (Dodge, Disengage, Help…). Aanvinken en opslaan; heropen: het staat er nog en de pil volgt jouw keuze.
 - [ ] Zet alle drie uit en sla op: het kaartje toont géén pil (dat is "kost niets"). Druk daarna op **Volg de tekst**: de afleiding komt terug.
 - [ ] Feat-editor → **Wat geeft het?** → *Spell*: naast de naam staat de Casting ability én acht vinkjes (zonder slot, als Ritual, zonder Material component …). Vink er twee aan, sla op en heropen.
 - [ ] Feat-editor → *+ Option* → **Damage type**: de opbrengst biedt Resistance en Immunity. Zet *Een eigen lijst* en je kiest uit de dertien schadesoorten. Bij een skill of een taal staat Resistance er níét bij.
 - [ ] Feat-editor → eis **Class**: de lijst toont de veertien classes (Barbarian, Bard …), geen featurenamen. Idem Subclass en Species.
 - [ ] Zet een eis op *Ability Score* (Strength 13) en wissel hem daarna naar *Class*: het getal 13 reist niet mee.
 - [ ] Het bewerkpotlood op **Ability Score Improvement** opent het formulier (dit viel stil om toen een helper niet geïmporteerd was).
+- [ ] Heldenboek → Feats: een kaartje met een actie toont **twee pillen naast elkaar** — eerst de kost (Action), dan de soort (Help, Magic). Per kost een eigen regel. Op de tegel staat alleen het teken; de tooltip zegt wat het is.
+- [ ] Feat-editor → **Soort Action**: vier vinkjes (Action, Bonus Action, Reaction, Ability Check) in die volgorde. Vink *Ability Check* aan → je kiest uit de zes abilities, niet uit de twaalf actions. Bij *Reaction* staat er geen rij soorten.
+- [ ] Vul *Wat geeft het?* in, ga daarna naar **Wat is vereist?** en wijzig daar iets. Terug op *Wat geeft het?* staan je Options er nog (dit wiste ze eerder stilzwijgend).
+- [ ] Maak een *Een vorm, met eigen vervolgkeuzes* met twee vormen: de teller boven de tabbalk telt één benefit, niet drie, en er verschijnen geen Skill-rijen uit het niets.
 
 ### Akte schrijven
 - [ ] **Regieblok Omgeving** (DM/TAB) — Invoegen → *Omgeving* (Alt+F) en kies *Stijgend water*: er komt `> [!omgeving] water` te staan; zet er `· Het kanaal loopt onder` achter en speel de akte: *Op tafel* in de lade toont die tekst met *DC 13 Strength Saving Throw*, het water komt van onder in beeld, en bovenin verschijnt het afhandelpaneel — ook zonder lopend gevecht; daar gaat schade van het blad van de spelers af

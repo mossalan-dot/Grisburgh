@@ -51,8 +51,15 @@ describe('De actie uit de tekst lezen', () => {
     }
   });
 
-  it('kent drie soorten, elk met een icoon uit de sprite', () => {
-    assert.deepEqual(G.ACTIE_SOORTEN.map(o => o.v), ['reactie', 'bonus', 'actie']);
+  it('kent vier soorten, elk met een icoon uit de sprite', () => {
+    // **De volgorde van de PHB**: Action, Bonus Action, Reaction. Hij stond
+    // omgekeerd ("van specifiek naar algemeen"), en dat was een redenering van
+    // de leesregel — niet van wat je op een kaartje verwacht. Gevraagd en
+    // omgedraaid op 2 dec 2026; deze lijst is de enige, dus hij bepaalt ook de
+    // vinkjes in de editor en de volgorde van de pillen van boven naar onder.
+    // Ability Check kwam er op 2 dec 2026 bij, achteraan: hij is geen kost
+    // zoals de drie ervoor maar beantwoordt wel dezelfde vraag.
+    assert.deepEqual(G.ACTIE_SOORTEN.map(o => o.v), ['actie', 'bonus', 'reactie', 'check']);
     const sprite = fs.readFileSync(path.join(W, 'public/img/icons.svg'), 'utf8');
     for (const o of G.ACTIE_SOORTEN) {
       assert.ok(sprite.includes(`id="icon-${o.icon}"`), `${o.icon} staat niet in de sprite`);
@@ -60,11 +67,17 @@ describe('De actie uit de tekst lezen', () => {
     }
   });
 
-  // De volgorde is niet willekeurig: een Reaction is de specifiekste en
-  // staat vooraan, zodat hij bij een tekst met twee soorten als eerste leest.
-  it('houdt de volgorde van specifiek naar algemeen', () => {
+  it('leest twee soorten in de volgorde van de PHB', () => {
     const uit = G.actiesUitTekst('As a Reaction you may, and as a Bonus Action you may too.');
-    assert.deepEqual(uit, ['reactie', 'bonus']);
+    assert.deepEqual(uit, ['bonus', 'reactie'], 'de leesvolgorde volgt de lijst niet');
+  });
+
+  // Wat vóór deze omdraaiing is opgeslagen staat nog in de oude volgorde. De
+  // volgorde is weergave, geen gegeven — dus hij wordt bij het lezen gezet en
+  // niet per kaartje onthouden.
+  it('zet ook opgeslagen keuzes in die volgorde', () => {
+    const uit = G.actiesVan({ acties: [{ kost: 'reactie' }, { kost: 'actie' }, { kost: 'bonus' }] });
+    assert.deepEqual(uit.map(a => a.kost), ['actie', 'bonus', 'reactie']);
   });
 });
 
@@ -110,7 +123,11 @@ describe('De pil op het kaartje', () => {
     const api = fs.readFileSync(path.join(W, 'routes/api.js'), 'utf8');
     assert.match(api, /if \(b\.acties === null \|\| b\.acties === undefined\) delete regel\.acties;/,
       'de server kent het verschil tussen "volg de tekst" en "kost niets" niet');
-    assert.match(api, /const _ACTIE_KOST = \['reactie', 'bonus', 'actie'\];/);
+    assert.match(api, /const _ACTIE_KOST = \['actie', 'bonus', 'reactie', 'check'\];/);
+    // En wát je mag aanwijzen hangt af van wat het kost: zonder dat
+    // onderscheid kon er "Strength" onder een Bonus Action belanden.
+    assert.match(api, /const _actieWatVoor = \(kost\) =>/,
+      'de server toetst de soort niet tegen de kost');
   });
 
   it('kent de twaalf actions van de PHB 2024', async () => {
@@ -137,6 +154,105 @@ describe('De pil op het kaartje', () => {
       ['reactie'], 'de keuze van de DM wint niet');
     // Onzin hoort er niet in te glippen.
     assert.deepEqual(G.actiesVan({ desc: '', acties: [{ kost: 'onzin' }] }), []);
+  });
+
+  // Op een kaartje van 150 px nam "⚡ REACTION" de halve bovenrand in beslag.
+  // Het icoon zegt genoeg; de tooltip doet de rest. Op het open kaartje is er
+  // wél ruimte, dus daar blijft de naam staan — en dát verschil moet blijven,
+  // anders is de pil op het open kaartje een raadseltje.
+  it('toont op de tegel alleen zijn teken, en op het open kaartje zijn naam', () => {
+    assert.match(rv, /<span class="vaardig-actie-naam">\$\{esc\(o\.label\)\}<\/span>/,
+      'de naam zit niet in een eigen span — dan valt hij niet apart te verbergen');
+    const css = fs.readFileSync(path.join(W, 'public/css/theme.css'), 'utf8');
+    assert.match(css, /\.vaardig-card\.tegel \.vaardig-actie-naam \{ display: none; \}/,
+      'de tegel verbergt de naam niet');
+    // Alleen op de tegel: een kale `.vaardig-actie-naam { display:none }` zou
+    // hem overal weghalen.
+    assert.ok(!/(^|\n)\.vaardig-actie-naam\s*\{[^}]*display:\s*none/.test(css),
+      'de naam is overal verborgen, ook waar er ruimte is');
+    // En de tooltip moet er dan wél staan, anders is het teken onleesbaar.
+    // **Binnen de pil-functie zoeken, niet in het hele bestand**: `esc(titel)`
+    // staat er vier keer (de levelpenningen, de boekcode, de sorteerknop), dus
+    // een losse bewerking hierop sloeg altijd aan — dat liet de kanarie zien.
+    const pil = rv.match(/function _actiePillenHtml\(it\) \{[\s\S]*?\n\}/);
+    assert.ok(pil, '_actiePillenHtml staat er niet');
+    assert.match(pil[0], /title="\$\{esc\(o\.label \+ waar\)\}"/, 'de kostpil heeft geen tooltip');
+  });
+
+  it('herhaalt niet in woorden wat de knop al zegt', () => {
+    // Zolang de DM niets koos volgt het kaartje de beschrijving; dat stond er
+    // als cursieve regel bij, terwijl de knop *Volg de tekst* pas verschijnt
+    // zodra er wél iets gekozen is. Twee signalen voor één stand.
+    assert.ok(!/vd-actie-hint/.test(rv), 'de regel staat er nog');
+    const css = fs.readFileSync(path.join(W, 'public/css/theme.css'), 'utf8');
+    assert.ok(!/\.vd-actie-hint/.test(css), 'de opmaak ervoor staat er nog');
+  });
+
+  // **Eerst wat het kost, dan wélke action dat is — twee pillen naast
+  // elkaar.** Ze zaten even samen in één pil (het teken van de soort in
+  // plaats van dat van de kost), maar dat liep stuk op features die er meer
+  // dan één hebben: Cunning Action is Dash, Disengage *of* Hide, en dan dekt
+  // geen enkel teken de lading. `actieIcoon` is daarmee vervallen.
+  it('zet de soort als eigen pil naast de kost', () => {
+    assert.ok(!/actieIcoon/.test(rv), 'de pil kiest nog één teken voor allebei');
+    const pil = rv.match(/function _actiePillenHtml\(it\) \{[\s\S]*?\n\}/);
+    assert.ok(pil, '_actiePillenHtml staat er niet');
+    assert.match(pil[0], /class="vaardig-actie-groep"/,
+      'de kost en zijn soorten staan niet als groep bij elkaar');
+    assert.match(pil[0], /vaardig-actie-pil--wat/, 'een soort krijgt geen eigen pil');
+    assert.match(pil[0], /\$\{icon\(o\.icon\)\}/, 'de kostpil draagt niet zijn eigen teken');
+    // De tooltip van de soortpil moet zeggen waar hij bij hoort, anders
+    // zweeft "Help" los naast "Action".
+    assert.match(pil[0], /esc\(o\.label \+ ': ' \+ w\)/, 'de soortpil zegt niet bij welke kost hij hoort');
+  });
+
+  it('geeft elke soort action zijn eigen teken', async () => {
+    const G = await import('../public/js/geeft.js');
+    assert.equal(Object.keys(G.ACTIE_WAT_ICOON).length, 12, 'niet elke action heeft een teken');
+    assert.equal(G.ACTIE_WAT_ICOON.Dodge, 'shield-half');
+    assert.equal(G.ACTIE_WAT_ICOON.Hide, 'eye-off');
+    // Nooit hetzelfde teken als een kost: dan zegt één symbool twee dingen,
+    // en ze staan nu naast elkaar op dezelfde regel.
+    const kosten = new Set(G.ACTIE_SOORTEN.map(o => o.icon));
+    for (const [wat, ic] of Object.entries(G.ACTIE_WAT_ICOON)) {
+      assert.ok(!kosten.has(ic), `${wat} leent het teken van een kost (${ic})`);
+    }
+  });
+
+  it('gebruikt alleen tekens die de sprite heeft', async () => {
+    const G = await import('../public/js/geeft.js');
+    const sprite = fs.readFileSync(path.join(W, 'public/img/icons.svg'), 'utf8');
+    const alle = [...Object.values(G.ACTIE_WAT_ICOON), ...G.ACTIE_SOORTEN.map(o => o.icon)];
+    for (const ic of alle) {
+      assert.ok(sprite.includes(`id="icon-${ic}"`), `${ic} bestaat niet in de sprite`);
+    }
+  });
+
+  // **Een Ability Check is geen kost zoals de drie andere**, en toch hoort hij
+  // in dezelfde adem: wat moet ik doen om dit te gebruiken? Hij wordt daarom
+  // wél aangeboden maar **nooit uit de tekst gelezen** — van de 58 teksten die
+  // "ability check" noemen gaan de meeste over een voordeel dat je erop krijgt.
+  it('kent Ability Check, maar leest hem niet uit de tekst', async () => {
+    const G = await import('../public/js/geeft.js');
+    assert.ok(G.ACTIE_SOORTEN.some(o => o.v === 'check' && o.label === 'Ability Check'));
+    for (const t of ['You make a Strength check.', 'You have Advantage on Strength checks.']) {
+      assert.ok(!G.actiesUitTekst(t).includes('check'), `"${t}" levert toch een pil`);
+    }
+    // Maar zodra de DM hem zet, telt hij gewoon mee.
+    assert.deepEqual(G.actiesVan({ acties: [{ kost: 'check', wat: ['Strength'] }] }),
+      [{ kost: 'check', wat: ['Strength'] }]);
+    assert.equal(G.actieTitel({ kost: 'check', wat: ['Strength'] }), 'Ability Check — Strength');
+  });
+
+  it('vraagt per kost de juiste lijst', async () => {
+    const G = await import('../public/js/geeft.js');
+    assert.deepEqual(G.actieWatLijst('check'),
+      ['Strength', 'Dexterity', 'Constitution', 'Intelligence', 'Wisdom', 'Charisma']);
+    assert.equal(G.actieWatLijst('actie').length, 12);
+    assert.equal(G.actieWatLijst('bonus').length, 12);
+    // Een Reaction is geen van de twaalf actions; een lijst daar zou onzin
+    // aanbieden.
+    assert.deepEqual(G.actieWatLijst('reactie'), []);
   });
 
   it('heeft opmaak voor elke soort', () => {

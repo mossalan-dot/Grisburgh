@@ -36414,6 +36414,31 @@ body:has(#sb-overlay.sb-open) .spreuk-detail-overlay { z-index: 9200; }
 .vd-lijst-chip.is-aan {
   background: #e4d2ab; border-color: #8a6a10; color: #3a2410; font-weight: 600;
 }
-.vd-actie-hint { flex: 1 0 100%; font-style: italic; }
 .vd-actie-terug { flex: 0 0 auto; }
 .vd-actie-rij { align-items: flex-start; }
+
+/* ── De pil op een tegel is alleen zijn teken ───────────────────────────────
+   "⚡ REACTION" nam op een kaartje van 150 px de halve bovenrand in beslag, en
+   het icoon zegt het al; wat er precies staat vertelt de tooltip. Op het open
+   kaartje is er wél ruimte, dus daar blijft de naam staan — één renderer, het
+   verschil staat hier. */
+.vaardig-card.tegel .vaardig-actie-naam { display: none; }
+.vaardig-card.tegel .vaardig-actie-pil {
+  padding: 4px; border-radius: 50%; line-height: 0;
+}
+.vaardig-card.tegel .vaardig-actie-pil svg { width: 13px; height: 13px; }
+
+/* ── Wat het kost, en daar rechts van wélke action ──────────────────────────
+   Twee lagen naast elkaar: de kostpil (Action) en daarnaast een pil per soort
+   (Help, Magic). Eén feature kan er meer dan één hebben — Cunning Action is
+   Dash, Disengage of Hide — dus ze konden niet in één pil. Per kost een eigen
+   regel, zodat Action en Bonus Action onder elkaar staan. */
+.vaardig-actie-groep { display: inline-flex; align-items: center; gap: 3px; min-width: 0; }
+.vaardig-card.tegel .vaardig-card-acties { gap: 4px; }
+/* De soortpil is lichter dan de kostpil: de kost is de vraag die je stelt, de
+   soort het antwoord erachter. */
+.vaardig-actie-pil--wat {
+  border-color: rgba(122, 96, 64, .3);
+  color: #7a6040;
+}
+.vaardig-actie-pil--check { border-color: rgba(122, 76, 140, .45); color: #6b3f8a; }

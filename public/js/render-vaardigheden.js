@@ -15,15 +15,15 @@
  */
 
 import { api } from './api.js?v=331';
-import { naslagBron } from './render-progressie.js?v=114';
+import { naslagBron } from './render-progressie.js?v=116';
 // De condities staan op één plek, en dat is dit bestand — zie de kop daar.
 import { CONDITIONS, COND_ICON, condGroep, isEigenConditie, isAangepasteConditie } from './conditions.js?v=8';
 // Eén renderer voor elk statblok in de app — zie render-statblock.js.
 import { renderStatblock } from './render-statblock.js?v=10';
 import { GEEFT_SOORTEN, TERUG_OPTIES, ACTIE_SOORTEN, USES_FORMULES, usesTekst, deelTekst as geeftDeelTekst, geeftTekst, voorstelVoorBlad,
          SKILLS, SCHADESOORTEN, ZINTUIGEN, BEWEGING, BEWEGING_FORMULES, HARNASSEN, keuzeWoord,
-         SPREUK_VOORWAARDEN, voorwaardenTekst, ACTIE_WAT, actiesVan, actieTitel,
-         landtOpBlad, isVoorwaardelijk } from './geeft.js?v=19';
+         SPREUK_VOORWAARDEN, voorwaardenTekst, ACTIE_WAT_ICOON, actieWatLijst, actiesVan, actieTitel,
+         landtOpBlad, isVoorwaardelijk } from './geeft.js?v=21';
 import { eisenUit, eisenStand, groepStand, groepTekst, eisenTekst, kennisVan,
          EIS_SOORTEN, AB_NAAM, stilAlsGehaald, isHerhaalbaar } from './eisen.js?v=7';
 
@@ -1313,7 +1313,7 @@ function _actieVelden(e) {
   const heeft = (k) => nu.find(a => a.kost === k);
   return `
     <div class="dm-form-row vd-actie-rij">
-      <label class="dm-form-label">Wat kost het?</label>
+      <label class="dm-form-label">Soort Action</label>
       <div class="vd-acties-blok">
         ${ACTIE_SOORTEN.map(o => {
           const a = heeft(o.v);
@@ -1323,19 +1323,26 @@ function _actieVelden(e) {
               onchange="window.vaardigheden.actieKost('${escArg(o.v)}', this.checked)">
             <span>${icon(o.icon)} ${esc(o.label)}</span>
           </label>
-          ${a && o.v === 'actie' ? `<span class="vd-actie-wat">${ACTIE_WAT.map(w => `
-            <button type="button" class="vd-lijst-chip${(a.wat || []).includes(w) ? ' is-aan' : ''}"
-              title="Welke action dit is" onclick="window.vaardigheden.actieWat('${escArg(o.v)}','${escArg(w)}')"
-              >${esc(w)}</button>`).join('')}</span>` : ''}
-          ${a && o.v === 'bonus' ? `<span class="vd-actie-wat">${ACTIE_WAT.map(w => `
-            <button type="button" class="vd-lijst-chip${(a.wat || []).includes(w) ? ' is-aan' : ''}"
-              title="Welke action je als Bonus Action mag doen" onclick="window.vaardigheden.actieWat('${escArg(o.v)}','${escArg(w)}')"
-              >${esc(w)}</button>`).join('')}</span>` : ''}`;
+          ${(() => {
+            // Wélke action het is, of bij een Ability Check welke ability.
+            // Eén blok: dit stond er twee keer (Action en Bonus Action), en
+            // twee kopieën van hetzelfde lopen uiteen.
+            if (!a) return '';
+            const keus = actieWatLijst(o.v);
+            if (!keus.length) return '';
+            return `<span class="vd-actie-wat">${keus.map(w => `
+              <button type="button" class="vd-lijst-chip${(a.wat || []).includes(w) ? ' is-aan' : ''}"
+                title="${o.v === 'check' ? 'Welke ability je gooit' : 'Welke action dit is'}"
+                onclick="window.vaardigheden.actieWat('${escArg(o.v)}','${escArg(w)}')"
+                >${ACTIE_WAT_ICOON[w] ? icon(ACTIE_WAT_ICOON[w]) : ''} ${esc(w)}</button>`).join('')}</span>`;
+          })()}`;
         }).join('')}
+        <!-- Staat er geen knop, dan volgt het kaartje de beschrijving. Daar
+             stond een cursieve regel bij die dat herhaalde; de knop is al het
+             signaal, want hij verschijnt pas zodra je zelf iets koos. -->
         ${eigen ? `<button type="button" class="dm-btn dm-btn-ghost dm-btn-sm vd-actie-terug"
           title="Terug naar wat de app uit de tekst leest"
-          onclick="window.vaardigheden.actieTerug()">${icon('refresh-cw')} Volg de tekst</button>`
-         : '<span class="dm-hint vd-actie-hint">Gelezen uit de beschrijving</span>'}
+          onclick="window.vaardigheden.actieTerug()">${icon('refresh-cw')} Volg de tekst</button>` : ''}
       </div>
     </div>`;
 }
@@ -1343,12 +1350,24 @@ function _actieVelden(e) {
 function _actiePillenHtml(it) {
   const acties = actiesVan({ ...it, desc: _tekst(it) });
   if (!acties.length) return '';
+  // **Twee lagen naast elkaar**: eerst wat het kost, en daar rechts van wélke
+  // action dat is. Die twee in één pil persen kon niet — één feature kan meer
+  // dan één soort Action hebben (Cunning Action: Dash, Disengage *of* Hide),
+  // en dan is er geen teken dat ze alle drie dekt.
+  //
+  // De naam staat in een eigen span: op de tegel is 150 px te smal voor
+  // "⚡ REACTION" en zegt het teken het al — de tooltip doet de rest. Op het
+  // open kaartje is er ruimte, dus daar blijft hij staan. Eén renderer, het
+  // verschil staat in de CSS.
   return `<span class="vaardig-card-acties">${acties.map(a => {
     const o = ACTIE_SOORTEN.find(x => x.v === a.kost);
-    const titel = Array.isArray(it.acties) ? actieTitel(a)
-      : `${actieTitel(a)} — gelezen uit de tekst van deze feature`;
-    return `<span class="vaardig-actie-pil vaardig-actie-pil--${a.kost}"
-      title="${esc(titel)}">${icon(o.icon)} ${esc(o.label)}</span>`;
+    const waar = Array.isArray(it.acties) ? '' : ' — gelezen uit de tekst van deze feature';
+    const soorten = (a.wat || []).map(w => `<span class="vaardig-actie-pil vaardig-actie-pil--wat"
+      title="${esc(o.label + ': ' + w)}">${ACTIE_WAT_ICOON[w] ? icon(ACTIE_WAT_ICOON[w]) : ''}<span class="vaardig-actie-naam">${esc(w)}</span></span>`).join('');
+    return `<span class="vaardig-actie-groep">
+      <span class="vaardig-actie-pil vaardig-actie-pil--${a.kost}"
+        title="${esc(o.label + waar)}">${icon(o.icon)}<span class="vaardig-actie-naam">${esc(o.label)}</span></span>${soorten}
+    </span>`;
   }).join('')}</span>`;
 }
 
@@ -3557,7 +3576,7 @@ function _geeftEditorHtml(e) {
     keuzes.length && `${keuzes.length} option${keuzes.length === 1 ? '' : 's'}`,
   ].filter(Boolean).join(' · ');
   return `
-      <div class="dm-form-row vd-eis-blok">
+      <div class="dm-form-row vd-eis-blok vd-geeft-blok">
       <!-- **Eén lijst, drie knoppen.** Een gave, een keuze en een spell
            stonden als drie secties onder elkaar, elk met een eigen kopje en
            een eigen knop — terwijl het alle drie een regel is die zegt wat
@@ -5058,7 +5077,13 @@ function _keuzeRijHtml(k, i, sub = null) {
       ${opties.map(o => `<option value="${esc(o.v)}"${String(waarde || '') === o.v ? ' selected' : ''}>${esc(o.label)}</option>`).join('')}
     </select>`;
   const teken = _KEUZE_SOORTEN.find(o => o.v === k.soort)?.icon || 'scroll-text';
-  return `<div class="vd-keuze-rij">
+  // **Een vorm is dezelfde rij, een niveau dieper** — en dat is precies wat
+  // `_editorLees` niet mocht zien: die pakt elke `.vd-keuze-rij` in het venster
+  // en maakte van elke vorm een lósse Option. Eén vorm met twee onderdelen gaf
+  // zo drie keuzes, de teller liep op, en een rij weghalen trof de verkeerde.
+  // Vandaar een eigen merk op de geneste rij, zodat de lezer alleen de
+  // bovenste laag leest.
+  return `<div class="vd-keuze-rij${sub ? ' vd-keuze-rij--sub' : ''}">
     <div class="vd-keuze-kop">
       <span class="vd-rij-teken" title="${esc(_KEUZE_SOORTEN.find(o => o.v === k.soort)?.label || '')}">${icon(teken)}</span>
       ${sel('soort', sub
@@ -5486,11 +5511,19 @@ function _editorLees() {
   // `vd-geeft` is alleen de zoekingang en hoort hier dus niet thuis.
   // De keuzeblokken: alles uit de DOM, niet uit losse handlers. Zo kan er niets
   // verdwijnen omdat een `change` net niet gevuurd had.
-  const rijen = document.querySelectorAll('#m-body .vd-keuze-rij');
+  // Alleen de bovenste laag: de rijen bínnen een vorm worden door
+  // `_keuzeUitDom` meegelezen als onderdeel van die vorm.
+  const rijen = document.querySelectorAll('#m-body .vd-keuze-rij:not(.vd-keuze-rij--sub)');
   if (rijen.length) {
     const was = _keuzeLijst();
     _edit.keuze = [...rijen].map((rij, i) => _keuzeUitDom(rij, i, was[i] || {}));
-  } else if (document.getElementById('vd-naam') && !_MAAKSEL(_edit.maaksel).houder) {
+  } else if (document.querySelector('#m-body .vd-geeft-blok')
+             && document.getElementById('vd-naam') && !_MAAKSEL(_edit.maaksel).houder) {
+    // **Geen rijen betekent alleen "alles weggehaald" als je er ook naar
+    // kijkt.** De twee tabbladen staan niet samen in de DOM — er is er maar
+    // één getekend — dus op *Wat is vereist?* staan er nooit keuzerijen. Zonder
+    // deze voorwaarde wiste elke bewerking aan een eis stilletjes alle Options
+    // die je net had ingevuld; zo werd het ook gemeld.
     _edit.keuze = [];
   }
   // De focuskiezer staat buiten de gewone velden; zijn waarde leest hij zelf uit.
@@ -5666,7 +5699,9 @@ window.vaardigheden = {
     if (!a) return;
     const i = a.wat.indexOf(wat);
     if (i < 0) a.wat.push(wat); else a.wat.splice(i, 1);
-    a.wat = ACTIE_WAT.filter(w => a.wat.includes(w));
+    // In de volgorde van de lijst die bij déze kost hoort — bij een Ability
+    // Check zijn dat de zes abilities, niet de twaalf actions.
+    a.wat = actieWatLijst(kost).filter(w => a.wat.includes(w));
     _edit.acties = nu;
     _editorHerteken();
   },
