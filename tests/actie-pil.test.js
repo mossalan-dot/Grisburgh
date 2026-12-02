@@ -81,15 +81,62 @@ describe('De pil op het kaartje', () => {
     assert.match(rv, /\$\{it\.pill \? '' : _actiePillenHtml\(it\)\}/, 'het dichte kaartje mist de pil');
   });
 
-  it('leest de tekst van de feature zelf', () => {
+  // **Op 2 dec 2026 is de pil van een afleiding een afleiding mét afdruk
+  // geworden.** Hij las alleen de tekst; nu wint `acties` op de feature zodra
+  // de DM hem zette — gevraagd, en het is dezelfde afspraak als overal: de app
+  // rekent voor, de DM tekent af. De bewering over `actiesUitTekst` is dus
+  // vervangen en niet aangepast: die legde vast dat de tekst het énige
+  // antwoord was.
+  it('leest wat de DM zei, en anders de tekst van de feature', () => {
     const m = rv.match(/function _actiePillenHtml\(it\) \{[\s\S]*?\n\}/);
     assert.ok(m, '_actiePillenHtml staat er niet');
-    assert.match(m[0], /actiesUitTekst\(_tekst\(it\)\)/,
-      'de pil leest niet de tekst van de feature');
-    assert.match(m[0], /if \(!soorten\.length\) return '';/,
+    assert.match(m[0], /actiesVan\(\{ \.\.\.it, desc: _tekst\(it\) \}\)/,
+      'de pil gaat niet langs de gedeelde regel');
+    assert.match(m[0], /if \(!acties\.length\) return '';/,
       'een feature zonder actie krijgt toch een lege pil');
-    assert.match(m[0], /title="Dit staat zo in de tekst/,
-      'de pil zegt niet dat hij uit de tekst komt — dan leest hij als een vastgelegd gegeven');
+    // De tooltip hoort te zeggen wáár het vandaan komt — maar alleen als het
+    // een lezing is. Staat het vast, dan is "gelezen uit de tekst" een leugen.
+    assert.match(m[0], /Array\.isArray\(it\.acties\)[\s\S]{0,120}gelezen uit de tekst/,
+      'de pil zegt niet of hij een lezing is of een keuze');
+  });
+
+  it('laat de DM de drie kosten zelf aanvinken', () => {
+    assert.match(rv, /function _actieVelden\(e\)/, 'het blok staat er niet');
+    assert.match(rv, /window\.vaardigheden\.actieKost\(/, 'er valt niets aan te vinken');
+    // Terug naar de afleiding moet kunnen, en dat is iets anders dan alles
+    // uitvinken: een lege rij betekent "deze kost niets".
+    assert.match(rv, /actieTerug\(\) \{[\s\S]{0,160}delete _edit\.acties;/,
+      'je kunt niet terug naar wat de tekst zegt');
+    const api = fs.readFileSync(path.join(W, 'routes/api.js'), 'utf8');
+    assert.match(api, /if \(b\.acties === null \|\| b\.acties === undefined\) delete regel\.acties;/,
+      'de server kent het verschil tussen "volg de tekst" en "kost niets" niet');
+    assert.match(api, /const _ACTIE_KOST = \['reactie', 'bonus', 'actie'\];/);
+  });
+
+  it('kent de twaalf actions van de PHB 2024', async () => {
+    const G = await import('../public/js/geeft.js');
+    assert.equal(G.ACTIE_WAT.length, 12);
+    for (const w of ['Dodge', 'Disengage', 'Help', 'Attack', 'Magic', 'Utilize']) {
+      assert.ok(G.ACTIE_WAT.includes(w), `${w} ontbreekt`);
+    }
+    // Cunning Action kost een Bonus Action en ís Dash, Disengage of Hide —
+    // dus welke action het is hangt aan de kost, niet aan de feature.
+    assert.equal(G.actieTitel({ kost: 'bonus', wat: ['Dash', 'Disengage', 'Hide'] }),
+      'Bonus Action — Dash, Disengage of Hide');
+    assert.equal(G.actieTitel({ kost: 'actie', wat: [] }), 'Action');
+  });
+
+  it('laat een lege rij "kost niets" betekenen, en geen afleiding', async () => {
+    const G = await import('../public/js/geeft.js');
+    const tekst = 'You can take the Dodge action as a Bonus Action.';
+    assert.deepEqual(G.actiesVan({ desc: tekst }).map(a => a.kost), ['bonus'],
+      'zonder eigen keuze wordt de tekst niet gelezen');
+    assert.deepEqual(G.actiesVan({ desc: tekst, acties: [] }), [],
+      'een lege rij valt terug op de tekst — dan kan de DM een foute lezing niet weghalen');
+    assert.deepEqual(G.actiesVan({ desc: tekst, acties: [{ kost: 'reactie' }] }).map(a => a.kost),
+      ['reactie'], 'de keuze van de DM wint niet');
+    // Onzin hoort er niet in te glippen.
+    assert.deepEqual(G.actiesVan({ desc: '', acties: [{ kost: 'onzin' }] }), []);
   });
 
   it('heeft opmaak voor elke soort', () => {

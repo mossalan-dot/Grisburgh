@@ -5993,7 +5993,7 @@ window._makerVoorDm = async () => {
     gid = keuze;
   }
   try {
-    await import('./personage-maken.js?v=148');
+    await import('./personage-maken.js?v=152');
     // Zodra de maker dichtgaat staat het kaartje er; het raster erachter weet
     // dat nog niet. Hetzelfde als na het opslaan van een nieuw kaartje: open
     // en in beeld.
@@ -8526,7 +8526,7 @@ window._fpBlokHtml = ({ src = '', value = '50% 50%', previews = [], naam = '' } 
       </div>`).join('')}
     </div>` : ''}
   </div>
-  <p class="text-[10px] text-ink-dim mb-1${src ? '' : ' hidden'}" id="fp-hint">Sleep het kruisje naar wat in beeld moet blijven</p>
+  <p class="text-[10px] text-ink-dim mb-1${src ? '' : ' hidden'}" id="fp-hint">Sleep het bolletje naar wat in beeld moet blijven</p>
   <input type="hidden"${naam ? ` name="${naam}"` : ''} id="fp-input" value="${value}">
   </div>`;
 

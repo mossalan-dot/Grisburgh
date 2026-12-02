@@ -179,6 +179,64 @@ export function actiesUitTekst(desc) {
   return _ACTIE_UIT.filter(([, re]) => re.test(t)).map(([v]) => v);
 }
 
+// **De twaalf actions van de PHB 2024.** Welke action het is, is iets anders
+// dan wat hij kost: Cunning Action kost een Bonus Action en ís Dash, Disengage
+// of Hide. Geteld over de 1364 teksten met een beschrijving komen ze allemaal
+// voor — Magic 53×, Attack 52×, Dodge 14×, Dash 11×, Help 9× — dus dit is geen
+// theoretische lijst.
+export const ACTIE_WAT = ['Attack', 'Dash', 'Disengage', 'Dodge', 'Help', 'Hide',
+                          'Influence', 'Magic', 'Ready', 'Search', 'Study', 'Utilize'];
+
+// **Wat een feature kost: eerst wat de DM zei, anders wat de tekst zegt.**
+// De pil werd volledig afgeleid, en dat is goed genoeg voor 332 van de 1970
+// teksten — maar een lezing is geen gegeven, en de DM moet hem kunnen
+// bijstellen. Zelfde afspraak als overal: de app rekent voor, de DM tekent af.
+//
+// `it.acties` is een rij `{ kost, wat }`. Is hij er, dan wint hij — ook als hij
+// **leeg** is: dat is de manier om te zeggen "deze kost niets", tegen de tekst
+// in. Vandaar `Array.isArray` en niet `.length`.
+export function actiesVan(it) {
+  if (Array.isArray(it?.acties)) {
+    return it.acties
+      .map(a => ({ kost: String(a?.kost || ''), wat: (Array.isArray(a?.wat) ? a.wat : []).filter(Boolean) }))
+      .filter(a => ACTIE_SOORTEN.some(o => o.v === a.kost));
+  }
+  return actiesUitTekst(it?.desc ?? it?.tekst ?? '').map(kost => ({ kost, wat: [] }));
+}
+
+// Wat er op de pil staat als tooltip: "Bonus Action — Dash, Disengage of Hide".
+export function actieTitel(a) {
+  const label = ACTIE_SOORTEN.find(o => o.v === a.kost)?.label || a.kost;
+  if (!a.wat?.length) return label;
+  const w = a.wat.length > 1
+    ? `${a.wat.slice(0, -1).join(', ')} of ${a.wat[a.wat.length - 1]}`
+    : a.wat[0];
+  return `${label} — ${w}`;
+}
+
+// **Wat een feat met een spreuk doet, naast hem geven.** Geteld over de 1364
+// teksten met een beschrijving: 36 laten hem één keer per Long Rest zonder
+// slot casten, 17 zonder Material component, 7 als Ritual, 4 zonder hem voor
+// te bereiden. Dat zijn geen uitzonderingen maar de gewone bijzinnen, en ze
+// stonden nergens.
+//
+// Vinkjes dus, geen vrij tekstveld: het is telkens dezelfde handvol zinnen, en
+// een getypte zin is niet te doorzoeken of na te rekenen. Wat er écht buiten
+// valt gaat in de beschrijving van de feat — daar staat de volle tekst al.
+export const SPREUK_VOORWAARDEN = [
+  { v: 'geenslot',  label: 'Eén keer per Long Rest zonder slot' },
+  { v: 'atwill',    label: 'Onbeperkt (at will)' },
+  { v: 'ritual',    label: 'Mag als Ritual' },
+  { v: 'onvoorbereid', label: 'Zonder hem voor te bereiden' },
+  { v: 'geenm',     label: 'Zonder Material component' },
+  { v: 'geens',     label: 'Zonder Somatic component' },
+  { v: 'geenv',     label: 'Zonder Verbal component' },
+  { v: 'eigenlijst', label: 'Telt als een spreuk van jouw class' },
+];
+const _VW_LABEL = Object.fromEntries(SPREUK_VOORWAARDEN.map(o => [o.v, o.label]));
+export const voorwaardenTekst = (lijst) =>
+  (Array.isArray(lijst) ? lijst : []).map(v => _VW_LABEL[v]).filter(Boolean);
+
 export const SKILLS = ['Acrobatics', 'Animal Handling', 'Arcana', 'Athletics', 'Deception',
   'History', 'Insight', 'Intimidation', 'Investigation', 'Medicine', 'Nature', 'Perception',
   'Performance', 'Persuasion', 'Religion', 'Sleight of Hand', 'Stealth', 'Survival'];
@@ -233,6 +291,7 @@ export const KEUZE_WOORD = {
   spell:    ['Spell',        'Spells'],
   feat:     ['Feat',         'Feats'],
   ability:  ['Ability Score','Ability Scores'],
+  schade:   ['Damage type',  'Damage types'],
   variant:  ['vorm',         'vormen'],
   vrij:     ['keuze',        'keuzes'],
 };

@@ -36369,3 +36369,51 @@ body:has(#sb-overlay.sb-open) .spreuk-detail-overlay { z-index: 9200; }
 }
 /* De geneste regel staat al in een omlijnd blok, dus zonder eigen rand. */
 .vd-keuze-variant .vd-keuze-rij { padding: 0; border: 0; background: none; }
+
+/* ── De actiepil lag onder de plaat ─────────────────────────────────────────
+   `.vaardig-card-acties` stond zonder positie in de flow, en `.tegel-img` is
+   absoluut met z-index 1 — dus de plaat schilderde eroverheen. Je zag hem
+   alleen zolang het beeld nog laadde, en zo werd het ook gemeld. Gemeten op
+   productie: de pil stond op dezelfde coördinaat als de plaat (261 vs 260).
+
+   Linksboven, want rechtsboven hangen de levelpenningen en onderin loopt de
+   naamband. Onderaan de stylesheet omdat `.vaardig-card-acties` hierboven al
+   staat en bij gelijke specificiteit de laatste regel wint. */
+.vaardig-card.tegel .vaardig-card-acties {
+  position: absolute; left: 7px; top: 7px; z-index: 5;
+  flex-direction: column; align-items: flex-start; gap: 3px;
+  max-width: calc(100% - 52px);
+}
+/* Op een plaat moet hij los staan van wat eronder ligt. */
+.vaardig-card.tegel .vaardig-actie-pil {
+  background: rgba(246, 238, 220, .94);
+  box-shadow: 0 1px 3px rgba(20, 12, 4, .35);
+}
+
+/* ── Wat het kost en wat ervoor geldt, in de editor ─────────────────────────
+   Vinkjes in plaats van een vrij tekstveld: het is telkens dezelfde handvol
+   zinnen. Eén vorm voor allebei de blokken (de drie kosten en de acht
+   spreukvoorwaarden), zodat ze niet uit elkaar lopen. */
+.vd-acties-blok, .vd-voorwaarden {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px;
+  min-width: 0; flex: 1 1 auto;
+}
+.vd-vink {
+  display: inline-flex; align-items: center; gap: 5px;
+  color: #3a2410; font-size: .84rem; white-space: nowrap; cursor: pointer;
+}
+.vd-vink input { accent-color: #8a6a10; cursor: pointer; }
+.vd-vink svg { width: 12px; height: 12px; opacity: .7; }
+/* Welke action het is: chips op een eigen regel, zodat de twaalf namen de
+   vinkjes niet uit elkaar duwen. */
+.vd-actie-wat {
+  flex: 1 0 100%;
+  display: flex; flex-wrap: wrap; gap: 4px;
+  padding: 2px 0 4px 22px;
+}
+.vd-lijst-chip.is-aan {
+  background: #e4d2ab; border-color: #8a6a10; color: #3a2410; font-weight: 600;
+}
+.vd-actie-hint { flex: 1 0 100%; font-style: italic; }
+.vd-actie-terug { flex: 0 0 auto; }
+.vd-actie-rij { align-items: flex-start; }

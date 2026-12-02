@@ -15,14 +15,15 @@
  */
 
 import { api } from './api.js?v=331';
-import { naslagBron } from './render-progressie.js?v=111';
+import { naslagBron } from './render-progressie.js?v=114';
 // De condities staan op één plek, en dat is dit bestand — zie de kop daar.
 import { CONDITIONS, COND_ICON, condGroep, isEigenConditie, isAangepasteConditie } from './conditions.js?v=8';
 // Eén renderer voor elk statblok in de app — zie render-statblock.js.
 import { renderStatblock } from './render-statblock.js?v=10';
-import { GEEFT_SOORTEN, TERUG_OPTIES, ACTIE_SOORTEN, actiesUitTekst, USES_FORMULES, usesTekst, deelTekst as geeftDeelTekst, geeftTekst, voorstelVoorBlad,
-         SKILLS, SCHADESOORTEN, ZINTUIGEN, BEWEGING, BEWEGING_FORMULES, HARNASSEN,
-         landtOpBlad, isVoorwaardelijk } from './geeft.js?v=16';
+import { GEEFT_SOORTEN, TERUG_OPTIES, ACTIE_SOORTEN, USES_FORMULES, usesTekst, deelTekst as geeftDeelTekst, geeftTekst, voorstelVoorBlad,
+         SKILLS, SCHADESOORTEN, ZINTUIGEN, BEWEGING, BEWEGING_FORMULES, HARNASSEN, keuzeWoord,
+         SPREUK_VOORWAARDEN, voorwaardenTekst, ACTIE_WAT, actiesVan, actieTitel,
+         landtOpBlad, isVoorwaardelijk } from './geeft.js?v=19';
 import { eisenUit, eisenStand, groepStand, groepTekst, eisenTekst, kennisVan,
          EIS_SOORTEN, AB_NAAM, stilAlsGehaald, isHerhaalbaar } from './eisen.js?v=7';
 
@@ -387,28 +388,28 @@ async function _load() {
 
   for (const [klasse, data] of Object.entries(prog.classes || {})) {
     for (const [lvl, fs] of Object.entries(data.levels || {})) {
-      for (const f of (fs || [])) zet({ soort: 'class', bron: klasse, level: Number(lvl), naam: f.name, desc: f.desc || '', img: f.img || '', imgFocus: f.imgFocus || '', herkomst: f.herkomst || '', bronTekst: f.bron || '', keuze: f.keuze || null });
+      for (const f of (fs || [])) zet({ soort: 'class', bron: klasse, level: Number(lvl), naam: f.name, desc: f.desc || '', img: f.img || '', imgFocus: f.imgFocus || '', herkomst: f.herkomst || '', bronTekst: f.bron || '', keuze: f.keuze || null, ...(Array.isArray(f.acties) ? { acties: f.acties } : {}) });
     }
     for (const [sub, sdata] of Object.entries(data.subclasses || {})) {
       for (const [lvl, fs] of Object.entries(sdata.levels || {})) {
-        for (const f of (fs || [])) zet({ soort: 'subclass', bron: klasse, sub, level: Number(lvl), naam: f.name, desc: f.desc || '', img: f.img || '', imgFocus: f.imgFocus || '', herkomst: f.herkomst || '', bronTekst: f.bron || '', keuze: f.keuze || null });
+        for (const f of (fs || [])) zet({ soort: 'subclass', bron: klasse, sub, level: Number(lvl), naam: f.name, desc: f.desc || '', img: f.img || '', imgFocus: f.imgFocus || '', herkomst: f.herkomst || '', bronTekst: f.bron || '', keuze: f.keuze || null, ...(Array.isArray(f.acties) ? { acties: f.acties } : {}) });
       }
     }
   }
   for (const [soort, data] of Object.entries(prog.species || {})) {
     for (const [lvl, fs] of Object.entries(data.levels || {})) {
-      for (const f of (fs || [])) zet({ soort: 'species', bron: soort, level: Number(lvl), naam: f.name, desc: f.desc || '', img: f.img || '', imgFocus: f.imgFocus || '', herkomst: f.herkomst || '', bronTekst: f.bron || '', keuze: f.keuze || null });
+      for (const f of (fs || [])) zet({ soort: 'species', bron: soort, level: Number(lvl), naam: f.name, desc: f.desc || '', img: f.img || '', imgFocus: f.imgFocus || '', herkomst: f.herkomst || '', bronTekst: f.bron || '', keuze: f.keuze || null, ...(Array.isArray(f.acties) ? { acties: f.acties } : {}) });
     }
     // En wat onder een variant hangt — net als de features van een subclass.
     for (const [variant, vdata] of Object.entries(data.varianten || {})) {
       for (const [lvl, fs] of Object.entries(vdata.levels || {})) {
-        for (const f of (fs || [])) zet({ soort: 'variant', bron: soort, sub: variant, level: Number(lvl), naam: f.name, desc: f.desc || '', img: f.img || '', imgFocus: f.imgFocus || '', herkomst: f.herkomst || '', bronTekst: f.bron || '', keuze: f.keuze || null });
+        for (const f of (fs || [])) zet({ soort: 'variant', bron: soort, sub: variant, level: Number(lvl), naam: f.name, desc: f.desc || '', img: f.img || '', imgFocus: f.imgFocus || '', herkomst: f.herkomst || '', bronTekst: f.bron || '', keuze: f.keuze || null, ...(Array.isArray(f.acties) ? { acties: f.acties } : {}) });
       }
     }
   }
   _voegLevelsSamen(uit);
-  for (const f of (_bron.feats?.general || [])) zet({ soort: 'feat', bron: 'Feats',      level: 0, naam: f.name, desc: f.desc || '', img: f.img || '', imgFocus: f.imgFocus || '', herkomst: f.herkomst || '', bronTekst: f.bron || '', keuze: f.keuze || null, sluitAan: f.sluitAan || [], vereist: f.vereist || '', vereistLevel: f.vereistLevel || 0, eisen: f.eisen || [], geeft: f.geeft || [], geeftSpreuk: f.geeftSpreuk || [], categorie: f.categorie || '' });
-  for (const f of (_bron.feats?.epic    || [])) zet({ soort: 'boon', bron: 'Epic Boons', level: 0, naam: f.name, desc: f.desc || '', img: f.img || '', imgFocus: f.imgFocus || '', herkomst: f.herkomst || '', bronTekst: f.bron || '', keuze: f.keuze || null, sluitAan: f.sluitAan || [], vereist: f.vereist || '', vereistLevel: f.vereistLevel || 0, eisen: f.eisen || [], geeft: f.geeft || [], geeftSpreuk: f.geeftSpreuk || [], categorie: f.categorie || '' });
+  for (const f of (_bron.feats?.general || [])) zet({ soort: 'feat', bron: 'Feats',      level: 0, naam: f.name, desc: f.desc || '', img: f.img || '', imgFocus: f.imgFocus || '', herkomst: f.herkomst || '', bronTekst: f.bron || '', keuze: f.keuze || null, ...(Array.isArray(f.acties) ? { acties: f.acties } : {}), sluitAan: f.sluitAan || [], vereist: f.vereist || '', vereistLevel: f.vereistLevel || 0, eisen: f.eisen || [], geeft: f.geeft || [], geeftSpreuk: f.geeftSpreuk || [], categorie: f.categorie || '' });
+  for (const f of (_bron.feats?.epic    || [])) zet({ soort: 'boon', bron: 'Epic Boons', level: 0, naam: f.name, desc: f.desc || '', img: f.img || '', imgFocus: f.imgFocus || '', herkomst: f.herkomst || '', bronTekst: f.bron || '', keuze: f.keuze || null, ...(Array.isArray(f.acties) ? { acties: f.acties } : {}), sluitAan: f.sluitAan || [], vereist: f.vereist || '', vereistLevel: f.vereistLevel || 0, eisen: f.eisen || [], geeft: f.geeft || [], geeftSpreuk: f.geeftSpreuk || [], categorie: f.categorie || '' });
   // Een background is één ding met vijf onderdelen (Ability Scores, Feat,
   // Skill Proficiencies, Tool Proficiency, Equipment). Als losse kaartjes krijg
   // je zestien keer "Ability Scores" in de lijst; als één kaartje per background
@@ -881,8 +882,18 @@ const _eisLijst = () => (Array.isArray(_edit.eisen) ? _edit.eisen : []);
 // die nergens heen wijst blijft gewoon "onbekend". Zelfde patroon als elke
 // andere kiezer in de app: een invoerveld met een datalist van wat de
 // campagne zelf heeft.
-const _EIS_BRON = { feat: ['feat', 'boon'], species: ['species'], class: ['class'],
-                    subclass: ['subclass'], background: ['background'] };
+// **Welke kolom de naam van het ding zelf draagt.** `_all` is een lijst
+// *features*, niet van classes: een regel met `soort: 'class'` heet "Reckless
+// Attack" en hoort bij de class in `bron`. De eis *Class* bood daardoor een
+// waslijst featurenamen aan in plaats van de veertien classes — zo gemeld.
+// Een feat en een background zijn wél één ding, dus daar is `naam` goed.
+const _EIS_BRON = {
+  feat:       { soorten: ['feat', 'boon'], veld: 'naam' },
+  background: { soorten: ['background'],   veld: 'naam' },
+  class:      { soorten: ['class'],        veld: 'bron' },
+  subclass:   { soorten: ['subclass'],     veld: 'sub'  },
+  species:    { soorten: ['species'],      veld: 'bron' },
+};
 // Elke featurenaam die de campagne kent — voor de eis *Class Feature*, die
 // tot nu toe vrij getypt werd ("bv. Fighting Style"). Uit de progressie zelf,
 // dus wat je aanbiedt bestaat ook echt.
@@ -919,10 +930,14 @@ function _eisSuggesties(soort) {
   // *Mag juist níét* wijst bijna altijd naar een andere feat ("can't have
   // another Dragonmark feat"), dus die leent die lijst.
   if (soort === 'niet')         return _eisSuggesties('feat');
-  const soorten = _EIS_BRON[soort];
-  if (!soorten) return [];
+  const bron = _EIS_BRON[soort];
+  if (!bron) return [];
   const uit = new Set();
-  for (const it of (_all || [])) if (soorten.includes(it.soort) && it.naam) uit.add(it.naam);
+  for (const it of (_all || [])) {
+    if (!bron.soorten.includes(it.soort)) continue;
+    const naam = it[bron.veld];
+    if (naam) uit.add(naam);
+  }
   return [...uit].sort((a, b) => a.localeCompare(b, 'nl'));
 }
 
@@ -1283,13 +1298,57 @@ function _eisStand(it) {
 // subclassfeatures een Magic action én een Bonus Action), dus het is een rij.
 // De tooltip zegt waar hij vandaan komt: het is een lezing van de tekst, geen
 // vastgelegd gegeven.
+// **Wat het kost: de app leest voor, de DM tekent af.** De pil werd volledig
+// afgeleid uit de tekst — goed genoeg voor 332 van de 1970 teksten, maar een
+// lezing is geen gegeven. Hier staan de drie als vinkjes, voorgevuld met wat
+// de app las, plus bij Action wélke het is (Cunning Action kost een Bonus
+// Action en ís Dash, Disengage of Hide — dat zijn twee verschillende vragen).
+//
+// Zodra de DM iets aanraakt staat `acties` in de data en wint die; zolang het
+// veld er niet is blijft de afleiding meelopen, zodat een betere lezing later
+// vanzelf meekomt. Zelfde afweging als bij `verbruikt` op een voorwerp.
+function _actieVelden(e) {
+  const nu = actiesVan(e);
+  const eigen = Array.isArray(e.acties);
+  const heeft = (k) => nu.find(a => a.kost === k);
+  return `
+    <div class="dm-form-row vd-actie-rij">
+      <label class="dm-form-label">Wat kost het?</label>
+      <div class="vd-acties-blok">
+        ${ACTIE_SOORTEN.map(o => {
+          const a = heeft(o.v);
+          return `
+          <label class="vd-vink" title="${esc(o.label)}">
+            <input type="checkbox" ${a ? 'checked' : ''}
+              onchange="window.vaardigheden.actieKost('${escArg(o.v)}', this.checked)">
+            <span>${icon(o.icon)} ${esc(o.label)}</span>
+          </label>
+          ${a && o.v === 'actie' ? `<span class="vd-actie-wat">${ACTIE_WAT.map(w => `
+            <button type="button" class="vd-lijst-chip${(a.wat || []).includes(w) ? ' is-aan' : ''}"
+              title="Welke action dit is" onclick="window.vaardigheden.actieWat('${escArg(o.v)}','${escArg(w)}')"
+              >${esc(w)}</button>`).join('')}</span>` : ''}
+          ${a && o.v === 'bonus' ? `<span class="vd-actie-wat">${ACTIE_WAT.map(w => `
+            <button type="button" class="vd-lijst-chip${(a.wat || []).includes(w) ? ' is-aan' : ''}"
+              title="Welke action je als Bonus Action mag doen" onclick="window.vaardigheden.actieWat('${escArg(o.v)}','${escArg(w)}')"
+              >${esc(w)}</button>`).join('')}</span>` : ''}`;
+        }).join('')}
+        ${eigen ? `<button type="button" class="dm-btn dm-btn-ghost dm-btn-sm vd-actie-terug"
+          title="Terug naar wat de app uit de tekst leest"
+          onclick="window.vaardigheden.actieTerug()">${icon('refresh-cw')} Volg de tekst</button>`
+         : '<span class="dm-hint vd-actie-hint">Gelezen uit de beschrijving</span>'}
+      </div>
+    </div>`;
+}
+
 function _actiePillenHtml(it) {
-  const soorten = actiesUitTekst(_tekst(it));
-  if (!soorten.length) return '';
-  return `<span class="vaardig-card-acties">${soorten.map(v => {
-    const o = ACTIE_SOORTEN.find(x => x.v === v);
-    return `<span class="vaardig-actie-pil vaardig-actie-pil--${v}"
-      title="Dit staat zo in de tekst van deze feature">${icon(o.icon)} ${esc(o.label)}</span>`;
+  const acties = actiesVan({ ...it, desc: _tekst(it) });
+  if (!acties.length) return '';
+  return `<span class="vaardig-card-acties">${acties.map(a => {
+    const o = ACTIE_SOORTEN.find(x => x.v === a.kost);
+    const titel = Array.isArray(it.acties) ? actieTitel(a)
+      : `${actieTitel(a)} — gelezen uit de tekst van deze feature`;
+    return `<span class="vaardig-actie-pil vaardig-actie-pil--${a.kost}"
+      title="${esc(titel)}">${icon(o.icon)} ${esc(o.label)}</span>`;
   }).join('')}</span>`;
 }
 
@@ -3284,7 +3343,10 @@ const _GEEFT_WAARDE = {
   zintuig:     { velden: ['naam', 'bereik'], plaats: 'Darkvision' },
   resistance:  { velden: ['schade'],       plaats: 'bv. Fire' },
   hp:          { velden: ['bedrag'],       plaats: '1' },
-  spreuk:      { velden: ['naam'],         plaats: 'bv. Misty Step' },
+  // **Een spreuk komt zelden kaal.** 69 teksten schrijven voor waarmee je hem
+  // cast en 36 laten hem één keer per Long Rest zonder slot casten; dat kon je
+  // wel bij een *Option* kwijt maar niet bij de spreuk zelf.
+  spreuk:      { velden: ['naam', 'cast', 'voorwaarden'], plaats: 'bv. Misty Step' },
   // **Het aantal is meestal geen getal.** Geteld over 1970 featureteksten: 85
   // zeggen "equal to your <Ability> modifier", 77 "your Proficiency Bonus", 25
   // je level — tegenover 54 met een vast aantal. Vandaar een keuzelijst met die
@@ -3345,6 +3407,7 @@ function _keuzeKandidaten(k) {
     case 'ability': return Object.values(AB_NAAM);
     case 'skill':   return SKILLS;
     case 'tool':    return _toolNamen(k.toolGroep || '');
+    case 'schade':  return SCHADESOORTEN;
     case 'language':return _talen || [];
     case 'feat':    return _eisSuggesties('feat');
     default:        return null;
@@ -3382,6 +3445,20 @@ function _geeftRijHtml(d, i) {
     // 54 wél gewoon een aantal. Een keuzelijst dekt die vijf vormen, en pas bij
     // *een vast aantal* komt er een cijfervakje bij. Een getal intikken dat bij
     // het volgende level niet meer klopt is erger dan geen getal.
+    // Dezelfde lijst als bij een Option: één plek die weet welke abilities er
+    // zijn en dat 39 teksten de keuze Int/Wis/Cha laten.
+    if (f === 'cast') return kies('cast', _CAST_OPTIES.map(o => [o.v, o.label]));
+    // De voorwaarden als vinkjes. Geen vrij tekstveld: het is telkens dezelfde
+    // handvol zinnen, en een getypte zin valt niet na te rekenen.
+    if (f === 'voorwaarden') {
+      const aan = new Set(Array.isArray(d.voorwaarden) ? d.voorwaarden : []);
+      return `<span class="vd-voorwaarden">${SPREUK_VOORWAARDEN.map(o => `
+        <label class="vd-vink" title="${esc(o.label)}">
+          <input type="checkbox" ${aan.has(o.v) ? 'checked' : ''}
+            onchange="window.vaardigheden.voorwaarde(${i},'${escArg(o.v)}',this.checked)">
+          <span>${esc(o.label)}</span>
+        </label>`).join('')}</span>`;
+    }
     if (f === 'formule' && d.soort === 'beweging') {
       return kies('formule', BEWEGING_FORMULES.map(o => [o.v, o.label]));
     }
@@ -4721,6 +4798,12 @@ const _KEUZE_SOORTEN = [
   { v: 'spell',    label: 'Spell or Cantrip',  icon: 'sparkles' },
   { v: 'feat',     label: 'Feat',              icon: 'zap' },
   { v: 'ability',  label: 'Ability Score',     icon: 'hexagon' },
+  // **Een schadesoort kies je echt.** Zeven features laten je er een
+  // aanwijzen — Strange Endurance ("Resistance to one of the following damage
+  // types of your choice"), Fiendish Resilience, Aura of Elemental Shielding,
+  // Elemental Adept. Als *benefit* bestond Resistance al, maar dan ligt de
+  // soort vast; hier kiest de speler hem.
+  { v: 'schade',   label: 'Damage type',       icon: 'flame' },
   { v: 'vrij',     label: 'Vrije keuze',       icon: 'scroll-text' },
   { v: 'variant',  label: 'Een vorm, met eigen vervolgkeuzes', icon: 'shapes' },
 ];
@@ -4754,6 +4837,12 @@ const _KEUZE_GEEFT = [
   { v: '',           label: '—' },
   { v: 'proficiency', label: 'Proficiency' },
   { v: 'expertise',  label: 'Expertise' },
+  // Alleen zinvol bij een schadesoort; `_KEUZE_PASSEND` houdt ze bij de rest
+  // weg. Niet élke keuze uit schadesoorten gaat over weerstand: Elemental
+  // Adept kiest het type van de schade die je zelf uitdeelt, en dan is "—"
+  // het goede antwoord.
+  { v: 'resistance', label: 'Resistance' },
+  { v: 'immunity',   label: 'Immunity' },
   { v: '+1',         label: '+1' },
   { v: '+2',         label: '+2' },
 ];
@@ -4786,6 +4875,7 @@ const _KEUZE_PASSEND = {
   // altijd ergens mee omhoog, dus "niets" is geen antwoord — het las als een
   // vakje waarvan je je afvraagt wat je mist. Vandaar `moet`.
   ability:  { geeft: ['+1', '+2'], moet: true,     uit: ['', 'lijst'] },
+  schade:   { geeft: ['', 'resistance', 'immunity'], uit: ['', 'lijst'] },
   vrij:     { geeft: [],                           uit: [] },
   variant:  { geeft: [],                           uit: [] },
 };
@@ -5234,6 +5324,7 @@ function _editorHtml() {
           <option value="ja"${isHerhaalbaar(e) ? ' selected' : ''}>Ja</option>
         </select>
       </div>
+      ${_actieVelden(e)}
       <!-- Het losse veld Prerequisite Level is hier weg: Level is nu een soort
            in de regels hierboven, en twee plekken om hetzelfde te zeggen lopen
            vroeg of laat uit elkaar. Het veld blijft wel in de data bestaan (de
@@ -5549,6 +5640,55 @@ window.vaardigheden = {
     if (_mitsOpen.has(i)) _mitsOpen.delete(i); else _mitsOpen.add(i);
     _editorHerteken();
   },
+  // Een voorwaarde bij een gekregen spreuk ("zonder Material component"). De
+  // vinkjes zijn de stand — net als de chips elders — dus ze worden hier
+  // geschreven en niet uit het formulier teruggelezen.
+  // **De eerste aanraking legt de stand vast.** Zolang `acties` er niet is
+  // volgt het kaartje de tekst; zodra de DM een vinkje zet staat zijn keuze in
+  // de data — mét wat de app al gelezen had, anders zou aanvinken van één soort
+  // de andere twee stilletjes weghalen.
+  actieKost(kost, aan) {
+    _editorLees();
+    const nu = actiesVan(_edit).slice();
+    const bij = nu.findIndex(a => a.kost === kost);
+    if (aan && bij < 0) nu.push({ kost, wat: [] });
+    if (!aan && bij >= 0) nu.splice(bij, 1);
+    // In de volgorde van de catalogus, zodat twee pillen altijd hetzelfde
+    // naast elkaar staan.
+    _edit.acties = ACTIE_SOORTEN.map(o => nu.find(a => a.kost === o.v)).filter(Boolean);
+    _editorHerteken();
+  },
+  // Welke action het is. Een chip is aan of uit — Cunning Action heeft er drie.
+  actieWat(kost, wat) {
+    _editorLees();
+    const nu = actiesVan(_edit).map(a => ({ ...a, wat: [...(a.wat || [])] }));
+    const a = nu.find(x => x.kost === kost);
+    if (!a) return;
+    const i = a.wat.indexOf(wat);
+    if (i < 0) a.wat.push(wat); else a.wat.splice(i, 1);
+    a.wat = ACTIE_WAT.filter(w => a.wat.includes(w));
+    _edit.acties = nu;
+    _editorHerteken();
+  },
+  // Terug naar de afleiding: het veld eraf, niet leegmaken. Een lege rij
+  // betekent "deze kost niets" en dat is iets anders dan "volg de tekst".
+  actieTerug() {
+    _editorLees();
+    delete _edit.acties;
+    _editorHerteken();
+  },
+  voorwaarde(i, v, aan) {
+    _editorLees();
+    const l = _geeftLijst().slice();
+    if (!l[i]) return;
+    const nu = new Set(Array.isArray(l[i].voorwaarden) ? l[i].voorwaarden : []);
+    if (aan) nu.add(v); else nu.delete(v);
+    l[i] = { ...l[i] };
+    if (nu.size) l[i].voorwaarden = SPREUK_VOORWAARDEN.map(o => o.v).filter(x => nu.has(x));
+    else delete l[i].voorwaarden;
+    _edit.geeft = l;
+    _editorHerteken();
+  },
   geeftVeld(i, sleutel, waarde) {
     _editorLees();
     const l = _geeftLijst().slice();
@@ -5603,8 +5743,18 @@ window.vaardigheden = {
     const houd = new Set(String(vorm.veld || '').split('+').filter(Boolean));
     const oud = l[g][i];
     const nieuw = { soort };
-    for (const k of houd) if (oud[k] !== undefined && oud[k] !== '') nieuw[k] = oud[k];
+    for (const k of houd) {
+      // **`min` betekent per soort iets anders**: een ability score (13), een
+      // personagelevel (4) en het level ín een class (Fighter 1). Dat getal
+      // meenemen naar een andere soort levert onzin op — zo stond er bij
+      // *Class* ineens een 13, overgewaaid van een Strength-eis. Een naam of
+      // een ability mag wél blijven staan: die betekenen overal hetzelfde.
+      if (k === 'min' && oud.soort !== soort) continue;
+      if (oud[k] !== undefined && oud[k] !== '') nieuw[k] = oud[k];
+    }
     if (soort === 'ability' && !nieuw.ab) nieuw.ab = 'str';
+    // Bij een class is *geen* level het gewone geval ("je bent een Fighter");
+    // de 1 van "Fighter 1" tik je erbij als hij ertoe doet.
     if ((soort === 'ability' || soort === 'level') && !nieuw.min) nieuw.min = soort === 'level' ? 4 : 13;
     l[g][i] = nieuw;
     _edit.eisen = l; _editorHerteken();
@@ -6030,6 +6180,10 @@ window.vaardigheden = {
         sluitAan: _edit.sluitAan || [], vereist: _edit.vereist || '',
         geeftSpreuk: (_edit.geeftSpreuk || []).filter(Boolean),
         eisen: _eisLijst(), geeft: _geeftLijst(),
+        // **Alleen meesturen als de DM hem zette.** Ontbreekt het veld, dan
+        // blijft het kaartje de tekst volgen; `null` haalt een eerdere keuze
+        // er weer af (de knop *Volg de tekst*).
+        acties: Array.isArray(_edit.acties) ? _edit.acties : null,
         // Een lege spreukregel is een rij waar je nog niets in getypt hebt.
         categorie: _edit.categorie || '', vereistLevel: _edit.vereistLevel || 0,
         // Eén blok gaat als object de deur uit, meer als lijst — zo blijft wat

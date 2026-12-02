@@ -104,11 +104,21 @@ describe('Het bewerkformulier voor een prerequisite', () => {
     assert.ok(a > 0, '_EIS_BRON staat niet meer waar het stond');
     const blok = rv.slice(a, rv.indexOf('\n}', rv.indexOf('function _eisSuggesties', a)) + 2);
     const zand = {
+      // **De vorm van `_all` zoals hij écht is**, en dat is het hele punt: dit
+      // is een lijst *features*, geen lijst classes. Een regel met
+      // `soort: 'class'` heet "Reckless Attack" en draagt de class in `bron`;
+      // bij een subclass staat de naam in `sub` en bij een species in `bron`.
+      // De stub hier bootste eerder de verkeerde vorm na (alles in `naam`) en
+      // hield daarmee precies de bug verborgen die op 2 dec 2026 gemeld werd:
+      // de eis *Class* bood featurenamen aan.
       _all: [
-        { soort: 'feat', naam: 'Alert' }, { soort: 'boon', naam: 'Boon of Speed' },
-        { soort: 'species', naam: 'Elf' }, { soort: 'class', naam: 'Wizard' },
-        { soort: 'subclass', naam: 'Evoker' }, { soort: 'background', naam: 'Sage' },
-        { soort: 'conditie', naam: 'Prone' },
+        { soort: 'feat', bron: 'Feats', naam: 'Alert' },
+        { soort: 'boon', bron: 'Epic Boons', naam: 'Boon of Speed' },
+        { soort: 'species', bron: 'Elf', naam: 'Darkvision' },
+        { soort: 'class', bron: 'Wizard', naam: 'Arcane Recovery' },
+        { soort: 'subclass', bron: 'Wizard', sub: 'Evoker', naam: 'Sculpt Spells' },
+        { soort: 'background', bron: 'Backgrounds', naam: 'Sage' },
+        { soort: 'conditie', bron: 'Conditions', naam: 'Prone' },
       ],
       HARNASSEN: ['Light', 'Medium', 'Heavy', 'Shields'],
       // De progressie waar de featurenamen uit komen, en de koppeling waar de

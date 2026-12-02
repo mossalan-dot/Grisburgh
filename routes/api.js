@@ -14071,6 +14071,13 @@ function _eisenUitBody(body) {
 // dezelfde omgang: snoeien, niet weigeren. `mits` is de voorwaarde — staat die
 // gevuld, dan zet de app niets op het blad.
 const _GEEFT_USES_FORMULE = ['pb', 'level', 'halflevel', 'mod'];
+const _ACTIE_KOST = ['reactie', 'bonus', 'actie'];
+// De twaalf actions van de PHB 2024 — Cunning Action kost een Bonus Action en
+// ís Dash, Disengage of Hide, dus welke het is staat los van wat hij kost.
+const _ACTIE_WAT = ['Attack', 'Dash', 'Disengage', 'Dodge', 'Help', 'Hide',
+                    'Influence', 'Magic', 'Ready', 'Search', 'Study', 'Utilize'];
+const _SPREUK_VOORWAARDEN = ['geenslot', 'atwill', 'ritual', 'onvoorbereid',
+                             'geenm', 'geens', 'geenv', 'eigenlijst'];
 const _BEWEGING_FORMULES = ['speed', 'speed2'];
 const _GEEFT_SOORTEN = ['ability', 'proficiency', 'expertise', 'taal', 'snelheid',
   'beweging', 'zintuig', 'resistance', 'hp', 'spreuk', 'bron', 'tekst'];
@@ -14151,6 +14158,20 @@ function _geeftDeelUitBody(d) {
       if (_GEEFT_TERUG.includes(terug) && terug) uit.terug = terug;
       return uit;
     }
+    // **Een spreuk komt zelden kaal.** Waarmee je hem cast (69 teksten
+    // schrijven dat voor) en wat er verder voor geldt — één keer per Long Rest
+    // zonder slot (36×), zonder Material component (17×), als Ritual (7×).
+    // Dat viel hiervoor in `default` en ging dus verloren.
+    case 'spreuk': {
+      const naam = tekst(d.naam); if (!naam) return null;
+      uit.naam = naam;
+      const cast = String(d.cast || '').trim();
+      if (_CAST_WAARDEN.includes(cast)) uit.cast = cast;
+      const vw = (Array.isArray(d.voorwaarden) ? d.voorwaarden : [])
+        .map(x => String(x || '').trim()).filter(x => _SPREUK_VOORWAARDEN.includes(x));
+      if (vw.length) uit.voorwaarden = [...new Set(vw)];
+      return uit;
+    }
     default: {
       const naam = tekst(d.naam); if (!naam) return null;
       uit.naam = naam;
@@ -14192,7 +14213,7 @@ const _FEAT_SOORTEN = ['Origin', 'General', 'Fighting Style', 'Epic Boon', 'Dark
 // Zonder die laag zou de app die skills onvoorwaardelijk uitdelen — en dan
 // krijgt iedere Kobold er een die hij niet hoort te hebben.
 const _KEUZE_SOORTEN = ['skill', 'tool', 'language', 'ability',
-                        'feat', 'spell', 'vrij', 'variant'];
+                        'feat', 'spell', 'schade', 'vrij', 'variant'];
 // Met welke ability je een gekregen spreuk cast. Stond eerst als eigen
 // keuzesoort, maar dan staat de vraag los van de spreuk waar hij over gaat;
 // nu een veld óp de spreukregel. `keuze` is "Int, Wis of Cha — je kiest",
@@ -14202,7 +14223,9 @@ const _CAST_WAARDEN = ['keuze', 'str', 'dex', 'con', 'int', 'wis', 'cha'];
 const _ALLE_SKILLS = ['Acrobatics', 'Animal Handling', 'Arcana', 'Athletics', 'Deception',
   'History', 'Insight', 'Intimidation', 'Investigation', 'Medicine', 'Nature', 'Perception',
   'Performance', 'Persuasion', 'Religion', 'Sleight of Hand', 'Stealth', 'Survival'];
-const _KEUZE_GEEFT   = ['', 'proficiency', 'expertise', '+1', '+2'];
+// `resistance` en `immunity` horen bij de soort `schade`: zeven features laten
+// je een damage type aanwijzen, en drie daarvan geven er weerstand tegen.
+const _KEUZE_GEEFT   = ['', 'proficiency', 'expertise', '+1', '+2', 'resistance', 'immunity'];
 
 function _keuzeUit(rauw) {
   if (!rauw || typeof rauw !== 'object') return null;
@@ -14337,6 +14360,26 @@ router.post('/progression/feature', requireDM, (req, res) => {
   if ('keuze' in b) {
     const k = _keuzesUit(b.keuze);
     if (k) regel.keuze = k; else delete regel.keuze;
+  }
+  // **Wat de feature kost, als de DM het zelf zei.** De pil op het kaartje
+  // wordt anders uit de tekst gelezen; dat is een lezing en geen gegeven.
+  // `null` betekent "volg de tekst weer" en haalt het veld eraf — een **lege
+  // rij** is iets anders: dat is "deze kost niets", tegen de tekst in.
+  if ('acties' in b) {
+    if (b.acties === null || b.acties === undefined) delete regel.acties;
+    else {
+      const schoon = (Array.isArray(b.acties) ? b.acties : [])
+        .map(a => {
+          const kost = String(a?.kost || '');
+          if (!_ACTIE_KOST.includes(kost)) return null;
+          const wat = (Array.isArray(a?.wat) ? a.wat : [])
+            .map(x => String(x || '')).filter(x => _ACTIE_WAT.includes(x));
+          return { kost, ...(wat.length ? { wat: [...new Set(wat)] } : {}) };
+        })
+        .filter(Boolean)
+        .filter((a, i, l) => l.findIndex(x => x.kost === a.kost) === i);
+      regel.acties = schoon;
+    }
   }
   if (b.img) regel.img = String(b.img); else if (b.img === null) { delete regel.img; delete regel.imgFocus; }
   if (b.imgFocus) regel.imgFocus = String(b.imgFocus).slice(0, 32); else delete regel.imgFocus;
