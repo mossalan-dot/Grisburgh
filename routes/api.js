@@ -343,7 +343,7 @@ router.get('/thumb/:id', attachRole, async (req, res) => {
 
   // Niet-resizeable bestanden (SVG, GIF, audio, PDF) → stuur origineel door
   if (!isResizeable || !_sharp) {
-    res.setHeader('Cache-Control', 'public, max-age=604800');
+    res.setHeader('Cache-Control', 'private, max-age=60, must-revalidate');
     return res.type(mime).sendFile(file.path);
   }
 
@@ -363,11 +363,20 @@ router.get('/thumb/:id', attachRole, async (req, res) => {
         .webp({ quality: 82 })
         .toFile(thumbPath);
     }
-    res.setHeader('Cache-Control', 'public, max-age=604800'); // 1 week
+    // **Een week vasthouden kan niet bij een beeld dat vervangen mag worden.**
+    // Een id wordt met opzet hergebruikt als je een andere plaat kiest (zo
+    // blijft hij staan als de naam verandert), dus deze URL wijst dan naar
+    // iets anders — en de browser bleef een week de oude tonen. Zo gemeld:
+    // "ik vervang de afbeelding en zie nog steeds de eerste".
+    //
+    // Een minuut gratis hergebruik, daarna hercontroleren: `sendFile` zet zelf
+    // een ETag, dus dat is een 304 van niets. En `private`, want een
+    // thumbnail hangt achter een sessie en hoort niet in een gedeelde cache.
+    res.setHeader('Cache-Control', 'private, max-age=60, must-revalidate');
     res.type('image/webp').sendFile(thumbPath);
   } catch {
     // Fallback naar origineel als sharp faalt
-    res.setHeader('Cache-Control', 'public, max-age=86400');
+    res.setHeader('Cache-Control', 'private, max-age=60, must-revalidate');
     res.type(mime).sendFile(file.path);
   }
 });

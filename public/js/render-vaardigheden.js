@@ -3441,6 +3441,9 @@ function _keuzeKandidaten(k) {
     case 'skill':   return SKILLS;
     case 'tool':    return _toolNamen(k.toolGroep || '');
     case 'schade':  return SCHADESOORTEN;
+    // Vijfhonderd namen, dus de kiezer hierboven maakt er een zoekveld van.
+    // De bibliotheek laadt lui; tot die tijd geen lijst en dus een tekstveld.
+    case 'spell':   return (_spreukNamen || []).length ? _spreukNamen : null;
     case 'language':return _talen || [];
     case 'feat':    return _eisSuggesties('feat');
     default:        return null;
@@ -4964,22 +4967,38 @@ const _keuzeLijst = () => Array.isArray(_edit?.keuze) ? _edit.keuze : (_edit?.ke
 
 // Een eigen lijst als chips. Kennen we de namen niet (Vrije keuze), dan blijft
 // het een tekstveld — een keuzelijst zonder opties is erger dan geen.
-function _uitKiezerHtml(k, i, vj = 'null') {
+function _uitKiezerHtml(k, i, vj = 'null', dv = '') {
   const gekozen = _uitLijst(k);
   const kan = _keuzeKandidaten(k);
   if (!kan) {
-    return `<input class="dm-input dm-input-sm" data-keuze="${i}" data-veld="uit"
+    // **`${dv}` hoort hier ook.** Zonder dat merk las de bovenste rij dit veld
+    // als haar eigen `uit` — het sub-veld van een vorm droeg geen
+    // `data-variant`, dus wat je er binnen een vorm in typte landde op de
+    // verkeerde regel en was na het hertekenen weg. Zo gemeld bij Strixhaven
+    // Initiate: "als ik iets aanpas verandert de tekst, opslaan lukt niet".
+    return `<input class="dm-input dm-input-sm" data-keuze="${i}"${dv} data-veld="uit"
       value="${esc(gekozen.join(', '))}" placeholder="Namen, gescheiden door komma's">`;
   }
   const vrij = kan.filter(n => !gekozen.includes(n));
+  // **Bij een lange lijst zoek je, bij een korte kies je.** Vijfhonderd
+  // spreuken in een keuzelijst is geen keuzelijst meer; achttien skills wél.
+  // Zelfde grens en hetzelfde patroon als de entiteit-kiezers in de
+  // Meesterkamer: een invoerveld met een datalist erachter.
+  const dl = `vd-uitdl-${i}-${String(vj).replace(/\W/g, '')}`;
+  const ingang = kan.length > 40
+    ? `<input class="dm-input dm-input-sm" list="${dl}" autocomplete="off" style="max-width:220px"
+         placeholder="${gekozen.length ? '+ nog een' : 'Zoek en kies…'}"
+         onchange="window.vaardigheden.uitErbij(${i}, this.value, ${vj}); this.value = '';">
+       <datalist id="${dl}">${vrij.map(n => `<option value="${esc(n)}">`).join('')}</datalist>`
+    : `<select class="dm-input dm-input-sm" style="max-width:190px"
+         onchange="window.vaardigheden.uitErbij(${i}, this.value, ${vj})">
+         <option value="">${gekozen.length ? '+ nog een' : 'Waaruit mag je kiezen?'}</option>
+         ${vrij.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('')}
+       </select>`;
   return `<span class="vd-uitlijst">
     ${gekozen.map(n => `<button type="button" class="vd-lijst-chip" title="Deze eraf"
       onclick="window.vaardigheden.uitEraf(${i},'${escArg(n)}',${vj})">${esc(n)} ${icon('x')}</button>`).join('')}
-    ${vrij.length ? `<select class="dm-input dm-input-sm" style="max-width:190px"
-      onchange="window.vaardigheden.uitErbij(${i}, this.value, ${vj})">
-      <option value="">${gekozen.length ? '+ nog een' : 'Waaruit mag je kiezen?'}</option>
-      ${vrij.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('')}
-    </select>` : ''}
+    ${vrij.length ? ingang : ''}
   </span>`;
 }
 
@@ -5188,7 +5207,7 @@ function _keuzeRijHtml(k, i, sub = null) {
         ${uitOpties.length > 1 ? sel('uitstand', uitOpties, stand) : ''}
         ${k.soort === 'tool' ? sel('toolGroep', [{ v: '', label: 'Elk gereedschap' },
               ..._toolGroepen().map(n => ({ v: n, label: n }))], k.toolGroep) : ''}
-        ${stand === 'lijst' ? _uitKiezerHtml(k, i, vj) : ''}
+        ${stand === 'lijst' ? _uitKiezerHtml(k, i, vj, dv) : ''}
       </div>`}
     <!-- **Het label staat er alleen als er iets te onderscheiden valt.** Zijn
          eigen tekst zei het al: "alleen nodig als deze feature meer dan één

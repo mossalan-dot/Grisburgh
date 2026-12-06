@@ -71,7 +71,8 @@ describe('Een eigen lijst is een keuzelijst, geen tekstveld', () => {
     // Vrije keuze heeft geen lijst; een keuzelijst zonder opties is erger dan
     // geen. Vandaar `null` en niet een lege array.
     assert.match(s(), /default:\s+return null;/);
-    assert.match(s(), /if \(!kan\) \{[\s\S]{0,220}placeholder="Namen, gescheiden door komma's"/);
+    // Het commentaar erboven is langer geworden toen het vormmerk erbij kwam.
+    assert.match(s(), /if \(!kan\) \{[\s\S]{0,900}placeholder="Namen, gescheiden door komma's"/);
   });
 
   it('leest de chips niet uit het formulier', () => {

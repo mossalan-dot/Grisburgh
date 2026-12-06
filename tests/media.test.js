@@ -1,6 +1,9 @@
 const { describe, it, before, after } = require('node:test');
 const assert = require('node:assert');
 const http = require('http');
+// Alleen om in één toets echte plaatjes te maken; de app gebruikt hem al.
+let sharp = null;
+try { sharp = require('sharp'); } catch { /* dan slaat die toets zichzelf over */ }
 const os = require('os');
 const path = require('path');
 const fs = require('fs');
@@ -26,6 +29,21 @@ function jsonReq(server, method, p, body, cookie) {
     r.on('error', reject);
     if (body) r.write(JSON.stringify(body));
     r.end();
+  });
+}
+
+// Een GET die de bytes teruggeeft in plaats van JSON: een thumbnail is een
+// plaatje, en juist de inhoud is wat hier moet veranderen.
+function binReq(server, p, cookie) {
+  return new Promise((resolve, reject) => {
+    const req = http.request({ port: server.address().port, path: p, method: 'GET',
+      headers: cookie ? { Cookie: cookie } : {} }, (res) => {
+      const stukken = [];
+      res.on('data', (d) => stukken.push(d));
+      res.on('end', () => resolve({ status: res.statusCode, headers: res.headers, body: Buffer.concat(stukken) }));
+    });
+    req.on('error', reject);
+    req.end();
   });
 }
 
@@ -177,6 +195,38 @@ describe('Mediabibliotheek', () => {
     // Verwijderen zonder force moet 409 geven (in gebruik).
     const del = await jsonReq(server, 'DELETE', `/api/media/${charId}_video`, null, dmCookie);
     assert.strictEqual(del.status, 409);
+  });
+
+  // **"Ik vervang de afbeelding en zie nog steeds de eerste."**
+  //
+  // De eerste verdenking was een achtergebleven thumbnail op de server. Dat
+  // bleek níét zo — `storage.saveFile` roept `deleteFile` aan en die gooit de
+  // thumbnail al weg — en de kanarie liet dat zien: een extra `deleteThumb`
+  // in de kopieerroute veranderde niets, dus was het dode code.
+  //
+  // Het zat in de **browser**: `/api/thumb/:id` gaf een week `public,
+  // max-age` mee, zonder hercontrole. Een id wordt met opzet hergebruikt als
+  // je een andere plaat kiest, dus die URL wijst dan naar iets anders — en de
+  // browser bleef een week de oude tonen.
+  it('laat een thumbnail hercontroleren in plaats van hem een week vast te houden', async (t) => {
+    // **Een echt plaatje, anders toets je de noodtak.** `PNG_1PX` hierboven
+    // is voor sharp een kapotte header; dan slaat de route de thumbnail over
+    // en valt hij terug op het origineel — en dan zegt deze toets niets over
+    // de regel die hij denkt te toetsen. Dat liet de kanarie zien.
+    if (!sharp) return t.skip('zonder sharp maakt de route geen thumbnail');
+    const plaat = await sharp({ create: {
+      width: 80, height: 40, channels: 3, background: { r: 200, g: 20, b: 20 } } }).png().toBuffer();
+    await uploadReq(server, '/api/files/m_plaat', dmCookie,
+      { filename: 'een.png', contentType: 'image/png', content: plaat });
+    const r = await binReq(server, '/api/thumb/m_plaat', dmCookie);
+    assert.strictEqual(r.status, 200);
+    const cc = r.headers['cache-control'] || '';
+    assert.ok(!/max-age=(?:[0-9]{4,})/.test(cc), `houdt hem te lang vast: ${cc}`);
+    assert.match(cc, /must-revalidate/, `hercontroleert niet: ${cc}`);
+    // Niet in een gedeelde cache: een thumbnail hangt achter een sessie.
+    assert.ok(!/\bpublic\b/.test(cc), `staat in een gedeelde cache: ${cc}`);
+    // En de ETag moet er zijn, anders is hercontroleren een volledige download.
+    assert.ok(r.headers.etag, 'geen ETag — dan levert elke hercontrole het hele plaatje opnieuw');
   });
 
   it('ziet een spreukafbeelding als gebruik van het bronbestand', async () => {
