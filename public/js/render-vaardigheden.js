@@ -15,7 +15,7 @@
  */
 
 import { api } from './api.js?v=331';
-import { naslagBron } from './render-progressie.js?v=118';
+import { naslagBron } from './render-progressie.js?v=119';
 // De condities staan op één plek, en dat is dit bestand — zie de kop daar.
 import { CONDITIONS, COND_ICON, condGroep, isEigenConditie, isAangepasteConditie } from './conditions.js?v=8';
 // Eén renderer voor elk statblok in de app — zie render-statblock.js.
@@ -23,7 +23,7 @@ import { renderStatblock } from './render-statblock.js?v=10';
 import { GEEFT_SOORTEN, TERUG_OPTIES, ACTIE_SOORTEN, USES_FORMULES, usesTekst, deelTekst as geeftDeelTekst, geeftTekst, voorstelVoorBlad,
          SKILLS, SCHADESOORTEN, ZINTUIGEN, BEWEGING, BEWEGING_FORMULES, HARNASSEN, keuzeWoord,
          SPREUK_VOORWAARDEN, voorwaardenTekst, watIcoon, actieWatLijst, actiesVan, actieTitel,
-         landtOpBlad, isVoorwaardelijk } from './geeft.js?v=23';
+         landtOpBlad, isVoorwaardelijk } from './geeft.js?v=24';
 import { eisenUit, eisenStand, groepStand, groepTekst, eisenTekst, kennisVan,
          EIS_SOORTEN, AB_NAAM, stilAlsGehaald, isHerhaalbaar } from './eisen.js?v=7';
 
@@ -3368,6 +3368,9 @@ const _GEEFT_WAARDE = {
   // kan er meer dan één hebben. Leeg = wat de soort feat zegt (20, bij een
   // Epic Boon 30), dus je vult hem alleen in als hij afwijkt.
   ability:     { velden: ['ab', 'bedrag', 'max'] },
+  // De hint hing vast op "bv. Athletics", ook als je Tool of Weapon koos —
+  // dan vraagt het veld iets anders dan het suggereert. `_profPlaats()`
+  // kiest hem bij `wat`.
   proficiency: { velden: ['wat', 'naam'],  plaats: 'bv. Athletics' },
   expertise:   { velden: ['naam'],         plaats: 'bv. Stealth' },
   taal:        { velden: ['naam'],         plaats: 'bv. Druidic' },
@@ -3375,11 +3378,12 @@ const _GEEFT_WAARDE = {
   beweging:    { velden: ['wat', 'formule', 'bedrag'], plaats: 'Climb' },
   zintuig:     { velden: ['naam', 'bereik'], plaats: 'Darkvision' },
   resistance:  { velden: ['schade'],       plaats: 'bv. Fire' },
-  hp:          { velden: ['bedrag'],       plaats: '1' },
+  immunity:    { velden: ['schade'],       plaats: 'bv. Fire of Charmed' },
+  hp:          { velden: ['bedrag', 'perLevel'], plaats: '1' },
   // **Een spreuk komt zelden kaal.** 69 teksten schrijven voor waarmee je hem
   // cast en 36 laten hem één keer per Long Rest zonder slot casten; dat kon je
   // wel bij een *Option* kwijt maar niet bij de spreuk zelf.
-  spreuk:      { velden: ['naam', 'cast', 'voorwaarden'], plaats: 'bv. Misty Step' },
+  spreuk:      { velden: ['naam', 'spreukextra'], plaats: 'bv. Misty Step' },
   // **Het aantal is meestal geen getal.** Geteld over 1970 featureteksten: 85
   // zeggen "equal to your <Ability> modifier", 77 "your Proficiency Bonus", 25
   // je level — tegenover 54 met een vast aantal. Vandaar een keuzelijst met die
@@ -3425,6 +3429,11 @@ function _geeftSuggesties(d, sleutel) {
   }
   if (d.soort === 'taal' && sleutel === 'naam') return _talen || [];
   if (d.soort === 'resistance' && sleutel === 'schade') return SCHADESOORTEN;
+  // Immunity gaat net zo vaak over een conditie als over schade (Mindless
+  // Rage: "Immunity to the Charmed and Frightened conditions"), dus allebei.
+  if (d.soort === 'immunity' && sleutel === 'schade') {
+    return [...SCHADESOORTEN, ...CONDITIONS.map(c => c.label || c.id || c).filter(Boolean)];
+  }
   if (d.soort === 'zintuig' && sleutel === 'naam') return ZINTUIGEN;
   if (d.soort === 'spreuk' && sleutel === 'naam') return _spreukNamen || [];
   return [];
@@ -3455,6 +3464,24 @@ const _geeftLijst = () => (Array.isArray(_edit.geeft) ? _edit.geeft : []);
 // Welke voorwaardevelden openstaan — alleen een beeldstand; wat je intikt
 // staat in de benefit zelf.
 let _mitsOpen = new Set();
+// **En de spreukextra's net zo.** Een spreukregel draagt een casting ability
+// en acht voorwaardevinkjes; bij een feat met negen spreuken (Mark of
+// Detection) zou dat tweeënzeventig vinkjes op één formulier geven. Ze staan
+// dus dicht, en open zodra er iets in staat — zelfde afweging als bij `mits`.
+let _spreukExtraOpen = new Set();
+const _spreukExtraAan = (d, i) =>
+  !!d.cast || !!(d.voorwaarden || []).length || _spreukExtraOpen.has(i);
+
+// Wat voor naam dit veld wil. Hij stond vast op "bv. Athletics", ook bij een
+// Tool of een Weapon — en een veld dat iets anders suggereert dan het vraagt
+// laat je twijfelen aan de velden die wél kloppen.
+const _PROF_PLAATS = {
+  skill:  'bv. Athletics',
+  tool:   "bv. Artisan's Tools",
+  weapon: 'bv. Martial Weapons',
+  armor:  'bv. Medium armor',
+};
+const _profPlaats = (wat) => _PROF_PLAATS[wat] || 'bv. Athletics';
 
 function _geeftRijHtml(d, i) {
   const vorm = _GEEFT_WAARDE[d.soort] || _GEEFT_WAARDE.tekst;
@@ -3481,19 +3508,23 @@ function _geeftRijHtml(d, i) {
     // 54 wél gewoon een aantal. Een keuzelijst dekt die vijf vormen, en pas bij
     // *een vast aantal* komt er een cijfervakje bij. Een getal intikken dat bij
     // het volgende level niet meer klopt is erger dan geen getal.
-    // Dezelfde lijst als bij een Option: één plek die weet welke abilities er
-    // zijn en dat 39 teksten de keuze Int/Wis/Cha laten.
-    if (f === 'cast') return kies('cast', _CAST_OPTIES.map(o => [o.v, o.label]));
-    // De voorwaarden als vinkjes. Geen vrij tekstveld: het is telkens dezelfde
-    // handvol zinnen, en een getypte zin valt niet na te rekenen.
-    if (f === 'voorwaarden') {
+    // Wat er verder voor deze spreuk geldt, achter één knop: waarmee je hem
+    // cast (dezelfde lijst als bij een Option — één plek die weet dat 39
+    // teksten de keuze Int/Wis/Cha laten) en de acht voorwaarden als vinkjes.
+    // Geen vrij tekstveld: het is telkens dezelfde handvol zinnen, en een
+    // getypte zin valt niet na te rekenen.
+    if (f === 'spreukextra') {
+      if (!_spreukExtraAan(d, i)) return '';
       const aan = new Set(Array.isArray(d.voorwaarden) ? d.voorwaarden : []);
-      return `<span class="vd-voorwaarden">${SPREUK_VOORWAARDEN.map(o => `
-        <label class="vd-vink" title="${esc(o.label)}">
-          <input type="checkbox" ${aan.has(o.v) ? 'checked' : ''}
-            onchange="window.vaardigheden.voorwaarde(${i},'${escArg(o.v)}',this.checked)">
-          <span>${esc(o.label)}</span>
-        </label>`).join('')}</span>`;
+      return `<span class="vd-spreukextra">
+        ${kies('cast', _CAST_OPTIES.map(o => [o.v, o.label]))}
+        <span class="vd-voorwaarden">${SPREUK_VOORWAARDEN.map(o => `
+          <label class="vd-vink" title="${esc(o.label)}">
+            <input type="checkbox" ${aan.has(o.v) ? 'checked' : ''}
+              onchange="window.vaardigheden.voorwaarde(${i},'${escArg(o.v)}',this.checked)">
+            <span>${esc(o.label)}</span>
+          </label>`).join('')}</span>
+      </span>`;
     }
     if (f === 'formule' && d.soort === 'beweging') {
       return kies('formule', BEWEGING_FORMULES.map(o => [o.v, o.label]));
@@ -3514,10 +3545,21 @@ function _geeftRijHtml(d, i) {
       return inp(f, 'max 20', 'inputmode="numeric" maxlength="2" style="max-width:72px"'
                  + ' title="Tot hoever deze score mag stijgen. Leeg = 20, en 30 bij een Epic Boon."');
     }
-    if (f === 'bedrag' || f === 'bereik') {
-      return inp(f, f === 'bereik' ? 'feet' : vorm.plaats || '1',
-                 'inputmode="numeric" maxlength="4" style="max-width:76px"');
+    if (f === 'perLevel') {
+      // Leeg = niets per level; dan is het de eenmalige verhoging ernaast.
+      return `<label class="vd-perlevel" title="Hoeveel erbij komt bij élk volgend level. Tough is +2 per level; Boon of Fortitude is eenmalig +40.">
+        ${inp(f, '0', 'inputmode="numeric" maxlength="3" style="max-width:62px"')} per level</label>`;
     }
+    if (f === 'bedrag' || f === 'bereik') {
+      // **Zeg dat het feet zijn.** Bij Speed stond er alleen een kaal
+      // cijfervakje met "10" als hint, en dan is het gokken of er 10 of 10
+      // voet bedoeld wordt.
+      const eenheid = (d.soort === 'snelheid' || f === 'bereik') ? ' ft' : '';
+      const veld = inp(f, f === 'bereik' ? 'feet' : vorm.plaats || '1',
+                 'inputmode="numeric" maxlength="4" style="max-width:76px"');
+      return eenheid ? `<label class="vd-eenheid">${veld}${eenheid}</label>` : veld;
+    }
+    if (f === 'naam' && d.soort === 'proficiency') return inp(f, _profPlaats(d.wat));
     return inp(f, vorm.plaats);
   }).join('');
   const teken = GEEFT_SOORTEN.find(o => o.v === d.soort)?.icon || 'scroll-text';
@@ -3532,6 +3574,9 @@ function _geeftRijHtml(d, i) {
       ${GEEFT_SOORTEN.map(o => `<option value="${o.v}"${d.soort === o.v ? ' selected' : ''}>${esc(o.label)}</option>`).join('')}
     </select>
     ${velden}
+    ${d.soort === 'spreuk' ? `<button type="button" class="dm-btn dm-btn-ghost dm-btn-sm dm-btn-icon${_spreukExtraAan(d, i) ? ' is-aan' : ''}"
+      title="Waarmee je hem cast, en wat er verder voor geldt"
+      onclick="window.vaardigheden.spreukExtraToggle(${i})">${icon('wand-sparkles')}</button>` : ''}
     <button type="button" class="dm-btn dm-btn-ghost dm-btn-sm dm-btn-icon${mitsAan ? ' is-aan' : ''}"
       title="Een voorwaarde erbij — dan komt deze benefit niet op het spelersblad"
       onclick="window.vaardigheden.mitsToggle(${i})">${icon('plus')}</button>
@@ -4832,7 +4877,6 @@ const _KEUZE_SOORTEN = [
   { v: 'tool',     label: 'Tool',              icon: 'hammer' },
   { v: 'language', label: 'Language',          icon: 'message-circle' },
   { v: 'spell',    label: 'Spell or Cantrip',  icon: 'sparkles' },
-  { v: 'feat',     label: 'Feat',              icon: 'zap' },
   { v: 'ability',  label: 'Ability Score',     icon: 'hexagon' },
   // **Een schadesoort kies je echt.** Zeven features laten je er een
   // aanwijzen — Strange Endurance ("Resistance to one of the following damage
@@ -4913,7 +4957,6 @@ const _KEUZE_PASSEND = {
   // bonus erop bestaat niet. Je kiest hem gewoon.
   language: { geeft: [],                           uit: ['', 'lijst'] },
   spell:    { geeft: [],                           uit: ['', 'lijst'] },
-  feat:     { geeft: [],                           uit: ['', 'lijst'] },
   // Hier zijn `+1` en `+2` juist het hele punt, en proficiency bestaat niet.
   // **En "—" hoort er niet bij**: een ability score die je mag kiezen gaat
   // altijd ergens mee omhoog, dus "niets" is geen antwoord — het las als een
@@ -5734,6 +5777,11 @@ window.vaardigheden = {
     if (soort === 'beweging' && !nieuw.wat) nieuw.wat = 'Climb';
     l[i] = nieuw; _edit.geeft = l; _editorHerteken();
   },
+  spreukExtraToggle(i) {
+    _editorLees();
+    if (_spreukExtraOpen.has(i)) _spreukExtraOpen.delete(i); else _spreukExtraOpen.add(i);
+    _editorHerteken();
+  },
   mitsToggle(i) {
     _editorLees();
     if (_mitsOpen.has(i)) _mitsOpen.delete(i); else _mitsOpen.add(i);
@@ -6443,9 +6491,17 @@ window.vaardigheden = {
   // ── Spells als regel in dezelfde lijst ───────────────────────────────────
   // Ze waren chips onder een eigen zoekveld; nu een rij zoals een gave en een
   // keuze. Een lege rij is het beginpunt: je drukt op *Spell* en typt erin.
+  // **De knop maakt nu een benefit.** Een spreuk kon langs twee wegen binnen:
+  // deze knop (een kale naam in `geeftSpreuk`) of *+ Benefit → Spell* (een
+  // regel in `geeft`). Alleen die tweede draagt de casting ability en de
+  // voorwaarden — "één keer per Long Rest zonder slot", "zonder Verbal
+  // component" — en dat ontbrak hier dus, terwijl het bij Option wél kon.
+  //
+  // Wat er al als `geeftSpreuk` ligt blijft gewoon gelezen worden; alleen
+  // nieuwe regels krijgen de rijkere vorm.
   spreukRijErbij() {
     _editorLees();
-    _edit.geeftSpreuk = [...(_edit.geeftSpreuk || []), ''];
+    _edit.geeft = [..._geeftLijst(), { soort: 'spreuk', naam: '' }];
     _editorHerteken();
   },
   // De naam uit de lijst halen zoals hij daar geschreven staat: typ je

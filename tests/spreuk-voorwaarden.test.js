@@ -20,9 +20,17 @@ const lees = (p) => fs.readFileSync(path.join(W, p), 'utf8');
 describe('Een spreuk als benefit draagt meer dan zijn naam', () => {
   it('heeft de modifier en de voorwaarden als velden', () => {
     const rv = lees('public/js/render-vaardigheden.js');
-    assert.match(rv, /spreuk:\s+\{ velden: \['naam', 'cast', 'voorwaarden'\]/,
+    // **Achter één knop sinds 6 dec 2026.** Een spreukregel draagt een
+    // casting ability en acht vinkjes; bij Mark of Detection (negen spreuken)
+    // zou dat tweeënzeventig vinkjes op één formulier geven. Ze staan dicht,
+    // en open zodra er iets in staat — zelfde afweging als bij `mits`.
+    assert.match(rv, /spreuk:\s+\{ velden: \['naam', 'spreukextra'\]/,
       'de spreukregel vraagt nog alleen een naam');
-    assert.match(rv, /if \(f === 'cast'\) return kies\('cast', _CAST_OPTIES/,
+    assert.match(rv, /if \(f === 'spreukextra'\) \{[\s\S]{0,120}if \(!_spreukExtraAan\(d, i\)\) return '';/,
+      'de extra velden staan altijd open');
+    assert.match(rv, /const _spreukExtraAan = \(d, i\) =>\s*\n\s*!!d\.cast \|\| !!\(d\.voorwaarden \|\| \[\]\)\.length \|\| _spreukExtraOpen\.has\(i\)/,
+      'een regel die al iets ingevuld heeft klapt niet vanzelf open');
+    assert.match(rv, /kies\('cast', _CAST_OPTIES/,
       'de modifier is geen keuzelijst — of leent niet dezelfde lijst als de Option');
     assert.match(rv, /window\.vaardigheden\.voorwaarde\(/, 'er valt niets aan te vinken');
   });

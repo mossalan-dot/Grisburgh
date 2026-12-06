@@ -62,6 +62,17 @@ export const GEEFT_SOORTEN = [
   { v: 'beweging',    label: 'Climb / Swim / Fly Speed', icon: 'footprints', hint: 'Climb · Swim · Fly · Burrow' },
   { v: 'zintuig',     label: 'Sense',              icon: 'eye',           hint: 'bv. Darkvision 60' },
   { v: 'resistance',  label: 'Resistance',         icon: 'shield-check',  hint: 'bv. Fire' },
+  // **Immunity stond er niet**, terwijl 22 teksten hem noemen — en anders dan
+  // Resistance gaat hij net zo vaak over een **conditie** als over schade:
+  // Mindless Rage geeft "Immunity to the Charmed and Frightened conditions",
+  // Saint of Forge and Fire "immunity to fire damage". Vandaar dat dit veld
+  // allebei de lijsten aanbiedt.
+  //
+  // Resistance houdt alleen de schadesoorten: weerstand tégen een conditie
+  // bestaat in de regels niet. Wat daarop lijkt ("resistance against being
+  // Poisoned") is in de boeken ofwel Immunity, ofwel Advantage op de save —
+  // en dat laatste is een eigen ding dat hier nog niet staat.
+  { v: 'immunity',    label: 'Immunity',           icon: 'shield-plus',   hint: 'schade of een conditie' },
   { v: 'hp',          label: 'Hit Point Maximum',  icon: 'heart',         hint: 'bv. 1 per level' },
   { v: 'spreuk',      label: 'Spell',              icon: 'sparkles',      hint: 'bv. Misty Step' },
   // "Resource" las als jargon: het zegt niet wát je invult. Dit veld is
@@ -88,6 +99,9 @@ export const BLADVELD = {
   beweging:    () => 'extraSpeeds',
   zintuig:     () => 'senses',
   resistance:  () => 'resistances',
+  // Hetzelfde vakje op het blad: daar staat wat schade niet op je bijt, en
+  // een immuniteit is daar de sterkste vorm van.
+  immunity:    () => 'resistances',
   hp:          () => null,
   spreuk:      () => null,
   bron:        () => null,
@@ -422,7 +436,18 @@ export function deelTekst(d) {
     case 'beweging':    return `${d.wat || 'Speed'}${bewegingTekst(d) ? ` ${bewegingTekst(d)}` : ''}${mits}`;
     case 'zintuig':     return `${d.naam || 'Sense'}${d.bereik ? ` ${d.bereik} ft` : ''}${mits}`;
     case 'resistance':  return `resistance tegen ${d.schade || '?'}${mits}`;
-    case 'hp':          return `${plus(d.bedrag ?? 0)} HP${mits}`;
+    case 'immunity':    return `immunity voor ${d.schade || '?'}${mits}`;
+    // **Een HP-verhoging is vaak per level.** Van de vier teksten die hem
+    // noemen is er één een vast bedrag (Boon of Fortitude +40) en zijn de
+    // andere drie per level: Tough "twice your character level", Dwarven
+    // Toughness "+1, and +1 again whenever you gain a level", Draconic
+    // Resilience "+3, and +1 whenever you gain another Sorcerer level".
+    case 'hp': {
+      const vast = getal(d.bedrag);
+      const perL = getal(d.perLevel);
+      const delen = [vast ? `${plus(vast)} HP` : '', perL ? `${plus(perL)} HP per level` : ''];
+      return `${delen.filter(Boolean).join(' en ') || '+0 HP'}${mits}`;
+    }
     // **Wat de DM erbij zette hoort in de zin.** Een spreuk-benefit draagt
     // sinds kort ook waarmee je hem cast en wat ervoor geldt (één keer per
     // Long Rest zonder slot, zonder Material component); zonder dit stond er

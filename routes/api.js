@@ -14106,7 +14106,7 @@ const _SPREUK_VOORWAARDEN = ['geenslot', 'atwill', 'ritual', 'onvoorbereid',
                              'geenm', 'geens', 'geenv', 'eigenlijst'];
 const _BEWEGING_FORMULES = ['speed', 'speed2'];
 const _GEEFT_SOORTEN = ['ability', 'proficiency', 'expertise', 'taal', 'snelheid',
-  'beweging', 'zintuig', 'resistance', 'hp', 'spreuk', 'bron', 'tekst'];
+  'beweging', 'zintuig', 'resistance', 'immunity', 'hp', 'spreuk', 'bron', 'tekst'];
 const _GEEFT_PROF = ['skill', 'tool', 'weapon', 'armor'];
 // Wanneer een teller weer vol is. Dezelfde vier als in geeft.js; leeg betekent
 // "niet genoemd", en dat komt echt voor (Boon of Combat Prowess).
@@ -14138,8 +14138,19 @@ function _geeftDeelUitBody(d) {
       uit.wat = wat; const naam = tekst(d.naam); if (naam) uit.naam = naam;
       return uit;
     }
-    case 'snelheid':
-    case 'hp': { uit.bedrag = Math.max(-100, Math.min(100, getal(d.bedrag) ?? 0)); return uit; }
+    case 'snelheid': { uit.bedrag = Math.max(-100, Math.min(100, getal(d.bedrag) ?? 0)); return uit; }
+    // **Een HP-verhoging is vaak per level.** Tough geeft er twee per level,
+    // Dwarven Toughness één bovenop een eenmalige één, Boon of Fortitude een
+    // kale +40. Allebei de velden dus, en allebei mogen ze nul zijn.
+    case 'hp': {
+      const vast = Math.max(-100, Math.min(100, getal(d.bedrag) ?? 0));
+      const perL = Math.max(-20, Math.min(20, getal(d.perLevel) ?? 0));
+      if (vast) uit.bedrag = vast;
+      if (perL) uit.perLevel = perL;
+      // Niets ingevuld is geen gave; dan verdwijnt de regel liever dan dat er
+      // "+0 HP" op een kaartje komt te staan.
+      return (vast || perL) ? uit : null;
+    }
     case 'beweging': {
       const wat = tekst(d.wat, 20); if (!wat) return null;
       uit.wat = wat;
@@ -14156,7 +14167,13 @@ function _geeftDeelUitBody(d) {
       uit.naam = naam; const b = getal(d.bereik); if (b) uit.bereik = b;
       return uit;
     }
-    case 'resistance': { const sch = tekst(d.schade, 40); if (!sch) return null; uit.schade = sch; return uit; }
+    case 'resistance':
+    // Immunity deelt het veld en het vakje op het blad met Resistance; het
+    // verschil is hoe sterk het is. Wat erin mag is hier bewust niet
+    // dichtgetimmerd tot de dertien schadesoorten: 22 teksten noemen een
+    // immuniteit en een deel daarvan is een conditie ("Immunity to the
+    // Charmed and Frightened conditions").
+    case 'immunity': { const sch = tekst(d.schade, 40); if (!sch) return null; uit.schade = sch; return uit; }
     case 'tekst': { const t = tekst(d.tekst, 200); if (!t) return null; uit.tekst = t; return uit; }
     // Een teller: hoeveel, en wanneer hij weer vol is. `bedrag` blijft bewust
     // tekst — 21 feats zeggen "equal to your Proficiency Bonus", en dat is geen

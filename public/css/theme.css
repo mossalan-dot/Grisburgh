@@ -36442,3 +36442,19 @@ body:has(#sb-overlay.sb-open) .spreuk-detail-overlay { z-index: 9200; }
   color: #7a6040;
 }
 .vaardig-actie-pil--check { border-color: rgba(122, 76, 140, .45); color: #6b3f8a; }
+
+/* ── De extra's bij een spreukregel, en twee eenheden ───────────────────────
+   Een spreuk-benefit draagt een casting ability en acht voorwaardevinkjes.
+   Bij een feat met negen spreuken zou dat het formulier vullen, dus ze staan
+   achter een knop en krijgen een eigen regel zodra ze open zijn. */
+.vd-spreukextra {
+  flex: 1 0 100%;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px;
+  padding: 4px 0 2px 22px;
+}
+/* "10 ft" in plaats van een kaal cijfervakje: bij Speed was niet te zien
+   waarin je het invult. */
+.vd-eenheid, .vd-perlevel {
+  display: inline-flex; align-items: baseline; gap: 4px;
+  color: #7a6040; font-size: .82rem; white-space: nowrap;
+}

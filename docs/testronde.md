@@ -504,6 +504,12 @@ een speler ziet, **TAB** = het tafelscherm (`?display=1`), **ALL** = alle drie.
 - [ ] Geef een feat een spreuk via **+ Benefit → Spell** (niet via *+ Spell*): op het kaartje staat "geeft <spreuk>", en bij de classes op wiens lijst die spreuk staat verschijnt de feat ook.
 - [ ] Zet op die spreuk-benefit een Casting ability en twee voorwaarden: de zin eronder noemt ze ("de spreuk Misty Step — cast met Constitution, Mag als Ritual").
 - [ ] Feat-editor → *+ Option* → **Spell or Cantrip**: zet twee **scholen** neer (Divination én Enchantment). Beide staan als chip, het kruisje haalt er één af, en na opslaan staan ze er allebei nog. (Fey-Touched.)
+- [ ] Feat-editor → **Benefit → Proficiency**: kies *Tool*; de hint in het naamveld zegt "bv. Artisan's Tools", niet "bv. Athletics". Idem Weapon en Armor.
+- [ ] Feat-editor → **Benefit → Speed**: achter het cijfervakje staat *ft*.
+- [ ] Feat-editor → **Benefit → Immunity** bestaat, en het naamveld biedt zowel schadesoorten als condities aan (Fire én Charmed). Bij *Resistance* alleen schadesoorten.
+- [ ] Feat-editor → **Benefit → Hit Point Maximum**: twee vakjes — een eenmalig bedrag en een bedrag *per level*. Tough is +2 per level, Boon of Fortitude eenmalig +40. Allebei leeg laten kan niet: die regel verdwijnt bij het opslaan.
+- [ ] Feat-editor → **+ Spell**: de nieuwe regel is een benefit met een toverstaf-knopje ernaast; dat klapt de casting ability en de acht voorwaarden open. Bij een feat met negen spreuken (Mark of Detection) staan ze allemaal dicht.
+- [ ] Feat-editor → *+ Option*: **Feat** staat niet meer in de lijst (nul keer in gebruik). Als **eis** bestaat hij nog wel.
 
 ### Akte schrijven
 - [ ] **Regieblok Omgeving** (DM/TAB) — Invoegen → *Omgeving* (Alt+F) en kies *Stijgend water*: er komt `> [!omgeving] water` te staan; zet er `· Het kanaal loopt onder` achter en speel de akte: *Op tafel* in de lade toont die tekst met *DC 13 Strength Saving Throw*, het water komt van onder in beeld, en bovenin verschijnt het afhandelpaneel — ook zonder lopend gevecht; daar gaat schade van het blad van de spelers af
