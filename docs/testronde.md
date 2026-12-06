@@ -513,6 +513,9 @@ een speler ziet, **TAB** = het tafelscherm (`?display=1`), **ALL** = alle drie.
 - [ ] Heldenboek → **Feats & Epic Boons**: de chips zijn *Feat* en *Epic Boon*; *Keuze* staat er niet meer. Achter **Classes** staat hij wél, naast Class en Subclass — en een Battle Master-maneuver valt onder Fighter.
 - [ ] Bewerk een **class feature** of een **species trait**: het blok *Benefits* staat er, met dezelfde rijen als bij een feat. Er is géén tabblad *Wat is vereist?* (wanneer je hem krijgt staat in de tijdlijn) en géén *Soort feat* of *Herhaalbaar*.
 - [ ] Bewerk een **class** of **species** zelf (een houder): daar staat het blok juist níét — benefits hangen aan zijn regels.
+- [ ] Bewerk een **class**: onder *Core Traits* staat **Multiclassing** met de eis uit de SRD (Fighter: STR 13 of DEX 13). Voeg een eis toe of zet de schakelaar op *één ervan*; sla op en heropen — het staat er nog, en het kaartje toont het.
+- [ ] Haal alle eisen weg bij die class: de SRD-waarde komt terug (leeg = neem wat de app weet).
+- [ ] Zet bij **Artificer** of **Blood Hunter** een eis (die staan niet in de SRD-bron): een multiclass-verzoek rekent hem voor in het DM-paneel.
 
 ### Akte schrijven
 - [ ] **Regieblok Omgeving** (DM/TAB) — Invoegen → *Omgeving* (Alt+F) en kies *Stijgend water*: er komt `> [!omgeving] water` te staan; zet er `· Het kanaal loopt onder` achter en speel de akte: *Op tafel* in de lade toont die tekst met *DC 13 Strength Saving Throw*, het water komt van onder in beeld, en bovenin verschijnt het afhandelpaneel — ook zonder lopend gevecht; daar gaat schade van het blad van de spelers af

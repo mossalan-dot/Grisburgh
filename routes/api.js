@@ -7411,6 +7411,12 @@ function _multiclassEisen(klasse) {
   if (_mcEisen === null) {
     try { _mcEisen = require('../bronnen/srd-multiclass-eisen.json'); } catch { _mcEisen = {}; }
   }
+  // **Eerst wat de campagne zegt.** Zelfde voorrang als het kaartje in het
+  // Heldenboek, anders rekent de server iets anders voor dan de DM instelde.
+  const eigen = _progHuidig()?.classes?.[klasse]?.multiclass;
+  if (eigen && ((eigen.eisen || []).length || (eigen.keuze || []).length)) {
+    return { eisen: [], keuze: [], training: [], keuzeTraining: [], ...eigen };
+  }
   const n = String(klasse || '').trim().toLowerCase();
   const sleutel = Object.keys(_mcEisen).find(k => k.toLowerCase() === n);
   return sleutel ? _mcEisen[sleutel] : null;
@@ -13964,6 +13970,30 @@ router.put('/progression/houder', requireDM, (req, res) => {
       if (t) basis[sleutel] = t;
     }
     if (Object.keys(basis).length) houder.basis = basis; else delete houder.basis;
+  }
+
+  // **Wat je nodig hebt om in deze class bij te stappen.** Stond alleen in
+  // `bronnen/srd-multiclass-eisen.json` — zichtbaar op het kaartje, maar niet
+  // bij te stellen, en voor een class die daar niet in staat (de Artificer,
+  // de Blood Hunter) helemaal afwezig. Leeg laten betekent "neem wat de app
+  // weet", net als bij `basis` hierboven.
+  //
+  // Nooit allebei de lijsten: elk van de twaalf die de SRD kent heeft óf een
+  // rij die allemaal moet (Monk: DEX 13 én WIS 13), óf een rij waaruit er één
+  // telt (Fighter: STR 13 of DEX 13).
+  if (soort === 'class' && b.multiclass !== undefined) {
+    const mc = b.multiclass || {};
+    const rij = (l) => (Array.isArray(l) ? l : [])
+      .map(e => ({
+        ability: String(e?.ability || '').toLowerCase(),
+        minimum: Math.max(1, Math.min(30, parseInt(e?.minimum) || 0)),
+      }))
+      .filter(e => _EIS_AB.includes(e.ability) && e.minimum)
+      .slice(0, 6);
+    const eisen = rij(mc.eisen);
+    const keuze = rij(mc.keuze);
+    if (eisen.length || keuze.length) houder.multiclass = { eisen, keuze };
+    else delete houder.multiclass;
   }
 
   // En de drie van een species: Creature Type, Size en Speed. Zelfde afweging

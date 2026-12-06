@@ -2131,7 +2131,16 @@ function _basisVan(klasse) {
 // Er zijn achttien skills in het spel; mag je uit alle achttien kiezen, dan is
 // dat "any" — net als bij de Skills-regel hierboven, waar een lege lijst
 // hetzelfde betekent.
+// **Eerst wat de campagne zegt, dan wat de app weet.** Dezelfde afspraak als
+// bij `basis` (hit die, saves): leeg betekent "neem de SRD", zodat een latere
+// verbetering daaraan vanzelf meekomt. Zonder dit kon een eigen class — de
+// Artificer en de Blood Hunter hebben er geen — nooit een multiclass-eis
+// krijgen, en een campagne die hem laat vallen kon dat nergens zeggen.
 function _mcVan(klasse) {
+  const eigen = _bron?.prog?.classes?.[klasse]?.multiclass;
+  if (eigen && ((eigen.eisen || []).length || (eigen.keuze || []).length)) {
+    return { eisen: [], keuze: [], training: [], keuzeTraining: [], ...eigen };
+  }
   const n = String(klasse || '').trim().toLowerCase();
   const sleutel = Object.keys(_mcEisen || {}).find(k => k.toLowerCase() === n);
   return sleutel ? _mcEisen[sleutel] : null;
@@ -4287,6 +4296,64 @@ function _bgUitFormulier() {
 // Welke van de twee het is leest hij aan het formulier af: een species heeft
 // er drie, een class dertien. Staat er geen van beide, dan undefined — de
 // server laat wat hij heeft dan met rust.
+// **Wat je nodig hebt om hier bij in te stappen.** Stond alleen in
+// `bronnen/srd-multiclass-eisen.json`: zichtbaar op het kaartje, maar niet bij
+// te stellen — en voor een class die daar niet in staat helemaal afwezig.
+//
+// Nooit allebei de lijsten tegelijk: geteld over de twaalf die de SRD kent
+// heeft elke class óf een rij eisen die allemaal moeten (Monk: DEX 13 én WIS
+// 13), óf een rij waaruit er één telt (Fighter: STR 13 of DEX 13). Vandaar
+// één lijst met een schakelaar ernaast in plaats van twee lijsten.
+function _mcVeldenHtml(klasse, nu = null) {
+  const mc = nu || _mcVan(klasse) || { eisen: [], keuze: [] };
+  const uitBron = _mcVan(klasse);
+  const alle = (mc.keuze || []).length ? mc.keuze : (mc.eisen || []);
+  const modus = (mc.keuze || []).length ? 'een' : 'alle';
+  const rij = (e, i) => `
+    <div class="vd-mc-rij" data-mc="${i}">
+      <select class="dm-input dm-input-sm" data-mc="${i}" data-veld="ability">
+        ${['str', 'dex', 'con', 'int', 'wis', 'cha'].map(k =>
+          `<option value="${k}"${e.ability === k ? ' selected' : ''}>${esc(_AB_NAAM[k])}</option>`).join('')}
+      </select>
+      <input class="dm-input dm-input-sm" type="number" min="1" max="30" style="max-width:72px"
+        data-mc="${i}" data-veld="minimum" value="${esc(String(e.minimum ?? 13))}">
+      <button type="button" class="dm-btn dm-btn-ghost dm-btn-sm dm-btn-icon" title="Deze eis weghalen"
+        onclick="window.vaardigheden.mcWeg(${i})">${icon('trash')}</button>
+    </div>`;
+  return `
+    <details class="dm-uitklap vd-basis">
+      <summary>${icon('swords')} Multiclassing${alle.length ? ` · ${esc(_mcEisTekst(mc))}` : ''}</summary>
+      <div class="dm-uitklap-body">
+        <p class="dm-hint" style="margin:0 0 6px">
+          ${uitBron && !nu ? `Nu: ${esc(_mcEisTekst(uitBron))} — uit de SRD. Pas je hier iets aan, dan geldt dat.`
+            : 'Wat een personage nodig heeft om een level in deze class te nemen.'}</p>
+        <div class="dm-form-row">
+          <label class="dm-form-label" for="vd-mc-modus">Hij haalt het als</label>
+          <select class="dm-input" id="vd-mc-modus" onchange="window.vaardigheden.mcHerteken()">
+            <option value="alle"${modus === 'alle' ? ' selected' : ''}>hij aan alle eisen voldoet</option>
+            <option value="een"${modus === 'een' ? ' selected' : ''}>hij aan één ervan voldoet</option>
+          </select>
+        </div>
+        <div class="vd-mc-rijen">${alle.map(rij).join('')}</div>
+        <button type="button" class="dm-btn dm-btn-ghost dm-btn-sm"
+          onclick="window.vaardigheden.mcErbij()">${icon('plus')} Eis erbij</button>
+      </div>
+    </details>`;
+}
+
+// De rijen uit het formulier. Leeg = niets eigens, en dan blijft de SRD
+// gelden — vandaar `null` en geen lege lijsten.
+function _mcUitFormulier() {
+  if (!document.getElementById('vd-mc-modus')) return undefined;
+  const modus = document.getElementById('vd-mc-modus').value;
+  const rijen = [...document.querySelectorAll('.vd-mc-rij')].map((r) => ({
+    ability: r.querySelector('[data-veld="ability"]')?.value || 'str',
+    minimum: Math.max(1, Math.min(30, parseInt(r.querySelector('[data-veld="minimum"]')?.value) || 13)),
+  }));
+  if (!rijen.length) return null;
+  return modus === 'een' ? { eisen: [], keuze: rijen } : { eisen: rijen, keuze: [] };
+}
+
 function _basisUitFormulier() {
   const v = (id) => document.getElementById(id)?.value?.trim() || '';
   if (document.getElementById('vd-volk-type')) return {
@@ -5447,6 +5514,7 @@ function _editorHtml() {
            terwijl je het op dit moment precies weet.
            (Geen backticks in commentaar hierbinnen: template literal.) -->
       ${houder && maaksel.soort === 'class'   ? _basisVeldenHtml(e.naam || '', e.basis || null) : ''}
+      ${houder && maaksel.soort === 'class'   ? _mcVeldenHtml(e.naam || '', e.multiclass || null) : ''}
       ${houder && maaksel.soort === 'species' ? _volkBasisVeldenHtml(e.naam || '', e.basis || null) : ''}
       ${houder && maaksel.soort === 'background' ? _bgVeldenHtml(e.naam || '') : ''}
 
@@ -5638,6 +5706,8 @@ function _editorLees() {
   // je net intikte dan weg.
   const basis = _basisUitFormulier();
   if (basis) _edit.basis = basis;
+  const mc = _mcUitFormulier();
+  if (mc !== undefined) { if (mc) _edit.multiclass = mc; else delete _edit.multiclass; }
   const onderdelen = _bgUitFormulier();
   if (onderdelen) _edit.onderdelen = onderdelen;
   // `geeftSpreuk` wordt niet uit een tekstvak gelezen: de chips erboven zijn
@@ -5809,6 +5879,26 @@ window.vaardigheden = {
     if (_spreukExtraOpen.has(i)) _spreukExtraOpen.delete(i); else _spreukExtraOpen.add(i);
     _editorHerteken();
   },
+  // De multiclass-eisen van een class. Dezelfde drie handelingen als overal:
+  // erbij, eraf, en hertekenen zodra de schakelaar omgaat.
+  mcErbij() {
+    _editorLees();
+    const nu = _edit.multiclass || { eisen: [], keuze: [] };
+    const lijst = (nu.keuze || []).length ? 'keuze' : 'eisen';
+    _edit.multiclass = { eisen: [], keuze: [], ...nu, [lijst]: [...(nu[lijst] || []), { ability: 'str', minimum: 13 }] };
+    _editorHerteken();
+  },
+  mcWeg(i) {
+    _editorLees();
+    const nu = _edit.multiclass;
+    if (!nu) return;
+    const lijst = (nu.keuze || []).length ? 'keuze' : 'eisen';
+    const l = [...(nu[lijst] || [])]; l.splice(i, 1);
+    if (l.length) _edit.multiclass = { ...nu, [lijst]: l };
+    else delete _edit.multiclass;     // leeg = weer de SRD
+    _editorHerteken();
+  },
+  mcHerteken() { _editorLees(); _editorHerteken(); },
   mitsToggle(i) {
     _editorLees();
     if (_mitsOpen.has(i)) _mitsOpen.delete(i); else _mitsOpen.add(i);

@@ -36458,3 +36458,10 @@ body:has(#sb-overlay.sb-open) .spreuk-detail-overlay { z-index: 9200; }
   display: inline-flex; align-items: baseline; gap: 4px;
   color: #7a6040; font-size: .82rem; white-space: nowrap;
 }
+
+/* ── De multiclass-eisen van een class ──────────────────────────────────────
+   Een rij per eis: welke ability en hoe hoog. Ze stonden alleen in een
+   meegeleverde bron, dus er was geen plek om ze te zien of bij te stellen. */
+.vd-mc-rijen { display: flex; flex-direction: column; gap: 5px; margin-bottom: 6px; }
+.vd-mc-rij { display: flex; align-items: center; gap: 6px; }
+.vd-mc-rij > select { flex: 0 1 180px; min-width: 0; }
