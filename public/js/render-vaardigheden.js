@@ -491,7 +491,10 @@ async function _load() {
       const klasse = l.klasse.charAt(0).toUpperCase() + l.klasse.slice(1);
       l.opties.forEach((naam, i) => {
         zet({
-          soort: 'keuze', bron: 'Keuzes', sub: l.subclass, level: l.vanaf || 0, naam,
+          // `bron` is de class waar hij onder hangt — dat is waarop de band
+          // groepeert. Stond op 'Keuzes', een bak die alleen bestond zolang
+          // deze kaartjes achter de verkeerde deur zaten.
+          soort: 'keuze', bron: klasse, sub: l.subclass, level: l.vanaf || 0, naam,
           // De samenvatting die de app zelf schrijft mag mee; die van het boek niet.
           desc: (l.effecten || []).find(t => String(t).startsWith(`${naam}:`))?.replace(`${naam}:`, '').trim() || '',
           img: '', imgFocus: '', icoon: 'swords', herkomst: 'overgenomen',
@@ -2454,14 +2457,19 @@ function _achtergrondKaartHtml(naam) {
 // alles, ongeacht welke deur openstond. Zo hoeft de indeling nooit in de weg te
 // staan van "waar stond dat ook alweer".
 const _DEUREN = [
-  { id: 'class',      label: 'Classes',            soorten: ['class', 'subclass'], icoon: 'swords',      kleur: '#a03810' },
+  // **`keuze` hoort hier.** De keuzelijsten van een subclass — maneuvers,
+  // totems, Starry Forms — stonden achter Feats, met het argument dat het
+  // dezelfde vraag is: wat kan ik kiezen. Maar een Battle Master-maneuver is
+  // geen feat; hij hoort bij de Fighter, en zo werd het ook gemeld. Ze dragen
+  // hun class en subclass al mee, dus ze vallen vanzelf op hun plek.
+  { id: 'class',      label: 'Classes',            soorten: ['class', 'subclass', 'keuze'], icoon: 'swords', kleur: '#a03810' },
   // **`variant` hoort erbij.** De tweede laag van een species kwam later dan
   // deze regel, en zonder hem viel elk traitkaartje van een subspecies al bij
   // de deur af: je kon er een maken, hij stond in het bestand, en je zag hem
   // nooit. Bij Classes stond `subclass` er van begin af aan wel bij.
   { id: 'species',    label: 'Species',            soorten: ['species', 'variant'], icoon: 'user',       kleur: '#1a6a50' },
   { id: 'background', label: 'Backgrounds',        soorten: ['background'],        icoon: 'scroll-text', kleur: '#962058' },
-  { id: 'feats',      label: 'Feats & Epic Boons', soorten: ['feat', 'boon', 'keuze'], icoon: 'zap', kleur: '#1e4a8a' },
+  { id: 'feats',      label: 'Feats & Epic Boons', soorten: ['feat', 'boon'], icoon: 'zap', kleur: '#1e4a8a' },
   // **De spreuken wonen hier ook.** Ze stonden in het Archief, en dat was de
   // enige plek waar iets hoorde dat een personage kan zijn of kennen. Je zag
   // het aan de naden: een feat die een spreuk geeft linkt naar een ander
@@ -3682,14 +3690,26 @@ let _featTab = 'eis';
 // `null` betekent "nog niet aangeraakt": dan beslist de telling, zoals eerst.
 let _featTabsOpen = null;
 
-function _featTabsHtml(e) {
-  const nEis = (Array.isArray(_edit.eisen) ? _edit.eisen : []).length;
+// **Niet alleen een feat geeft iets.** Dit blok stond achter
+// `soort === 'feat' || 'boon'`, en daarmee had een class feature of een
+// species trait nergens een plek om te zeggen wát hij oplevert — terwijl juist
+// dáár het meeste zit: 130 van de 288 keuzeblokken in deze campagne hangen aan
+// een class. Zo werd het ook gemeld.
+//
+// De **eisen** blijven wel bij de feats. Een class feature heeft geen
+// prerequisite: wanneer je hem krijgt staat in de tijdlijn, en een tweede plek
+// om dat te zeggen loopt vroeg of laat uit de pas.
+function _featTabsHtml(e, metEisen = true) {
+  const nEis = metEisen ? (Array.isArray(_edit.eisen) ? _edit.eisen : []).length : 0;
   const nGeeft = _geeftLijst().length + (e.geeftSpreuk || []).length + _keuzeLijst().length;
   const telling = [nEis && `${nEis} eis${nEis === 1 ? '' : 'en'}`,
                    nGeeft && `${nGeeft} benefit${nGeeft === 1 ? '' : 's'}`].filter(Boolean).join(' · ');
   const tab = (id, label, n) => `<button type="button"
     class="dm-subtab-btn${_featTab === id ? ' active' : ''}"
     onclick="window.vaardigheden.featTab('${id}')">${esc(label)}${n ? ` <span class="vd-tabtelling">${n}</span>` : ''}</button>`;
+  // Zonder eisen is er niets te wisselen: dan geen tabbalk en geen kop die
+  // iets belooft wat er niet staat.
+  const kop = metEisen ? 'Prerequisites &amp; Benefits' : 'Benefits';
   return `
     <details class="vd-uitklap vd-feattabs"${(_featTabsOpen === null ? !!telling : _featTabsOpen) ? ' open' : ''}
       ontoggle="window.vaardigheden.featTabsToggle(this.open)">
@@ -3697,12 +3717,12 @@ function _featTabsHtml(e) {
            van de 124 feats met tekst in deze campagne schrijven letterlijk
            "You gain the following benefits". Bewust niet "abilities": dat is
            in D&D de ability score, en die staat hier al als soort. -->
-      <summary>Prerequisites &amp; Benefits${telling ? ` · ${esc(telling)}` : ''}</summary>
-      <div class="dm-subtab-nav">
+      <summary>${kop}${telling ? ` · ${esc(telling)}` : ''}</summary>
+      ${metEisen ? `<div class="dm-subtab-nav">
         ${tab('eis', 'Wat is vereist?', nEis)}
         ${tab('geeft', 'Wat geeft het?', nGeeft)}
-      </div>
-      ${_featTab === 'geeft' ? _geeftEditorHtml(e) : _eisEditorHtml(e)}
+      </div>` : ''}
+      ${(metEisen && _featTab !== 'geeft') ? _eisEditorHtml(e) : _geeftEditorHtml(e)}
     </details>`;
 }
 
@@ -5462,13 +5482,20 @@ function _editorHtml() {
            vroeg of laat uit elkaar. Het veld blijft wel in de data bestaan (de
            penning op de tegel en oudere campagnes lezen het) en wordt bij het
            opslaan uit de levelregel afgeleid. -->
-      ${_featTabsHtml(e)}
       <!-- "Sluit aan op" is hier weg. Veertien vinkjes met klasse-iconen,
            en wat ze zeiden was een verkapte eis: een feat die "bij de
            Fighter hoort" hoort daar omdat hij iets vraagt wat een Fighter
            heeft. Dat staat nu als eis, waar het thuishoort, en wordt
            vandaar afgeleid — "Via de eis" op het kaartje. -->
       ` : ''}
+      <!-- **Buiten het feat-blok**, want een class feature en een species
+           trait geven net zo goed iets: proficiencies, een snelheid, een
+           keuze. Het stond achter dezelfde voorwaarde als *Soort feat* en
+           *Herhaalbaar*, en die twee zijn wél alleen van een feat. Een houder
+           (een hele class, een heel species) heeft geen benefits — die hangen
+           aan zijn regels.
+           (Geen backticks in commentaar hierbinnen: template literal.) -->
+      ${!houder ? _featTabsHtml(e, toonKoppeling) : ''}
       ${houder && (maaksel.soort === 'subclass' || maaksel.soort === 'variant') ? `
       <!-- Dezelfde vraag als in het bewerkvenster, en om dezelfde reden: vink
            je er twee aan om ze te vergelijken, dan lopen hun features door

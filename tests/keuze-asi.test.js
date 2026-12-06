@@ -100,7 +100,10 @@ describe('De vormen van een keuze', () => {
     const s = RV();
     // Eén paneel tegelijk — dat is de opzet, dus daar mag de lezer niet op
     // vertrouwen.
-    assert.match(s, /\$\{_featTab === 'geeft' \? _geeftEditorHtml\(e\) : _eisEditorHtml\(e\)\}/,
+    // De voorwaarde kreeg er een deel bij toen het benefitpaneel ook zonder
+    // eisen-tab moest kunnen staan (een class feature heeft geen
+    // prerequisite). Wat telt blijft hetzelfde: er staat er één tegelijk.
+    assert.match(s, /\$\{\(metEisen && _featTab !== 'geeft'\) \? _eisEditorHtml\(e\) : _geeftEditorHtml\(e\)\}/,
       'de tabbladen staan niet meer los van elkaar — dan klopt deze toets niet meer');
     assert.match(s, /class="dm-form-row vd-eis-blok vd-geeft-blok"/,
       'het benefitpaneel is niet te herkennen');
