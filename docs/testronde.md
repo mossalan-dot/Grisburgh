@@ -523,6 +523,10 @@ een speler ziet, **TAB** = het tafelscherm (`?display=1`), **ALL** = alle drie.
 - [ ] Bewerk een **class feature**: de rij *Soort Action* staat er (Action, Bonus Action, Reaction, Ability Check), net als bij een feat. Bij een class of species zelf staat hij niet.
 - [ ] Geef een feature twee **Uses**-benefits met dezelfde naam en een ander level (Channel Divinity 2× op level 2, 3× op 6). Op level 6 krijgt de speler **één** rij bolletjes die naar 3 gaat — geen tweede rij — en wat hij verbruikt had blijft staan.
 - [ ] Zet op een feature een benefit *Iets anders* met een level (bv. "je mag één spreuk vervangen" op 4). Bij het levelen naar 4 staat die regel onder **wat er verandert**, niet onder *dit krijg je*.
+- [ ] Feat-editor → **+ Spell**: in het naamveld zoek je en vind je (typ "mis" → *Misty Step*). Dat werkt ook direct na het openen van het venster, als de bibliotheek nog laadt.
+- [ ] Feat-editor → *+ Option* → **Spell or Cantrip**: naast de Casting ability staat een toverstaf-knopje met dezelfde acht voorwaarden als bij een benefit. Vink er twee aan, sla op en heropen.
+- [ ] Feat-editor → **Benefit → Uses** met *Een ability modifier*: er staat **min 1** naast. Een personage met Intelligence 8 heeft er één, niet nul. Zet min op 0 voor de twee teksten die geen minimum noemen.
+- [ ] Bewerk een feature als **Replicate Magic Item**: vink *Bij elk nieuw level onder de aandacht brengen* aan. Bij élke level-up noemt het venster die feature onder *wat er verandert*.
 
 ### Akte schrijven
 - [ ] **Regieblok Omgeving** (DM/TAB) — Invoegen → *Omgeving* (Alt+F) en kies *Stijgend water*: er komt `> [!omgeving] water` te staan; zet er `· Het kanaal loopt onder` achter en speel de akte: *Op tafel* in de lade toont die tekst met *DC 13 Strength Saving Throw*, het water komt van onder in beeld, en bovenin verschijnt het afhandelpaneel — ook zonder lopend gevecht; daar gaat schade van het blad van de spelers af

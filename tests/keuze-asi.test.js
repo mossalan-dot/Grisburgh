@@ -319,7 +319,9 @@ describe('Een teller zegt hoeveel én wanneer hij terugkomt', () => {
   // op dat bij het volgende level niet meer klopt.
   it('laat het aantal kiezen in plaats van intikken', () => {
     const s = fs.readFileSync(path.join(W, 'public/js/render-vaardigheden.js'), 'utf8');
-    assert.match(s, /bron:\s+\{ velden: \['naam', 'formule', 'bedrag', 'terug'\]/,
+    // `min` erbij op 7 dec 2026: "minimum of once" stond in 48 van de 50
+    // teksten en nergens in het formulier.
+    assert.match(s, /bron:\s+\{ velden: \['naam', 'formule', 'bedrag', 'min', 'terug'\]/,
       'de teller heeft geen formuleveld');
     assert.ok(!/vrijBedrag/.test(s), 'het vrije tekstveld staat er nog');
     assert.match(s, /if \(f === 'formule'\)/, 'de formule krijgt geen keuzelijst');

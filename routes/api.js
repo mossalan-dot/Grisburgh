@@ -14255,6 +14255,11 @@ function _geeftDeelUitBody(d) {
       } else {
         const b = tekst(d.bedrag, 40); if (b) uit.bedrag = b;
       }
+      // **De ondergrens.** "A number of times equal to your Intelligence
+      // modifier (minimum of once)" — 48 van de 50 teksten zeggen dat, dus 1
+      // is de standaard en wordt niet bewaard; een afwijking wél.
+      const vloer = parseInt(d.min, 10);
+      if (Number.isFinite(vloer) && vloer >= 0 && vloer <= 20 && vloer !== 1) uit.min = vloer;
       const terug = String(d.terug || '');
       if (_GEEFT_TERUG.includes(terug) && terug) uit.terug = terug;
       return uit;
@@ -14355,6 +14360,12 @@ function _keuzeUit(rauw) {
     if (lijsten.length) spell.spellLijst = lijsten;
     const cast = String(rauw.cast || '').trim();
     if (_CAST_WAARDEN.includes(cast)) spell.cast = cast;
+    // Wat er verder voor die gekozen spreuk geldt — dezelfde acht als bij een
+    // benefit: één keer per Long Rest zonder slot, zonder Verbal component,
+    // als Ritual. Dat kon bij *+ Spell* wél en hier niet.
+    const vw = (Array.isArray(rauw.voorwaarden) ? rauw.voorwaarden : [])
+      .map(x => String(x || '').trim()).filter(x => _SPREUK_VOORWAARDEN.includes(x));
+    if (vw.length) spell.voorwaarden = [...new Set(vw)];
     // **Ook meer dan één school.** Fey-Touched: "one level 1 spell from the
     // Divination or Enchantment school of magic". Een rij dus, en een oude
     // enkele waarde blijft gelezen worden — zelfde vorm als de spell lists.
@@ -14491,6 +14502,12 @@ router.post('/progression/feature', requireDM, (req, res) => {
         .filter((a, i, l) => l.findIndex(x => x.kost === a.kost) === i);
       regel.acties = schoon;
     }
+  }
+  // **Elk level even noemen.** Replicate Magic Item geeft niets nieuws maar
+  // laat je bij elke Artificer-level een item wisselen; dat hangt aan geen
+  // level en aan geen benefit, dus het is een vlag op de feature zelf.
+  if ('elkLevel' in b) {
+    if (b.elkLevel === true) regel.elkLevel = true; else delete regel.elkLevel;
   }
   if (b.img) regel.img = String(b.img); else if (b.img === null) { delete regel.img; delete regel.imgFocus; }
   if (b.imgFocus) regel.imgFocus = String(b.imgFocus).slice(0, 32); else delete regel.imgFocus;

@@ -135,14 +135,24 @@ export const pbVanLevel = (lvl) => 2 + Math.floor((Math.max(1, Number(lvl) || 1)
 
 // **Minstens één.** De PHB zegt het overal expliciet ("a minimum of once"),
 // en een teller van nul bolletjes is sowieso geen teller.
+// **"Minimum of once" stond er wel in de regel, maar niet in het formulier.**
+// 48 van de 50 teksten die een modifier als aantal gebruiken zeggen het
+// letterlijk; de app vloerde daarom altijd op 1 — óók bij de twee die het
+// niet zeggen. Nu een veld met 1 als standaard: zichtbaar, en bij te stellen
+// voor die twee.
+const _minVan = (d) => {
+  const n = parseInt(d?.min, 10);
+  return Number.isFinite(n) && n >= 0 ? n : 1;
+};
 export function usesUit(d, profiel = {}) {
   const lvl = Number(profiel.level) || 1;
   const vast = parseInt(d?.bedrag, 10);
+  const vloer = _minVan(d);
   switch (d?.formule) {
-    case 'pb':        return pbVanLevel(lvl);
-    case 'level':     return Math.max(1, lvl);
-    case 'halflevel': return Math.max(1, Math.floor(lvl / 2));
-    case 'mod':       return Math.max(1, _mod(profiel[d.ab] ?? profiel[AB_NAAM[d.ab]]));
+    case 'pb':        return Math.max(vloer, pbVanLevel(lvl));
+    case 'level':     return Math.max(vloer, lvl);
+    case 'halflevel': return Math.max(vloer, Math.floor(lvl / 2));
+    case 'mod':       return Math.max(vloer, _mod(profiel[d.ab] ?? profiel[AB_NAAM[d.ab]]));
     default:          return Number.isFinite(vast) && vast > 0 ? vast : 1;
   }
 }

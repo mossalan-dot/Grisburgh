@@ -15,7 +15,7 @@
  */
 
 import { api } from './api.js?v=331';
-import { naslagBron } from './render-progressie.js?v=120';
+import { naslagBron } from './render-progressie.js?v=121';
 // De condities staan op één plek, en dat is dit bestand — zie de kop daar.
 import { CONDITIONS, COND_ICON, condGroep, isEigenConditie, isAangepasteConditie } from './conditions.js?v=8';
 // Eén renderer voor elk statblok in de app — zie render-statblock.js.
@@ -23,7 +23,7 @@ import { renderStatblock } from './render-statblock.js?v=10';
 import { GEEFT_SOORTEN, TERUG_OPTIES, ACTIE_SOORTEN, USES_FORMULES, usesTekst, deelTekst as geeftDeelTekst, geeftTekst, voorstelVoorBlad,
          SKILLS, SCHADESOORTEN, ZINTUIGEN, BEWEGING, BEWEGING_FORMULES, HARNASSEN, keuzeWoord,
          SPREUK_VOORWAARDEN, voorwaardenTekst, watIcoon, actieWatLijst, actiesVan, actieTitel,
-         landtOpBlad, isVoorwaardelijk } from './geeft.js?v=24';
+         landtOpBlad, isVoorwaardelijk } from './geeft.js?v=25';
 import { eisenUit, eisenStand, groepStand, groepTekst, eisenTekst, kennisVan,
          EIS_SOORTEN, AB_NAAM, stilAlsGehaald, isHerhaalbaar } from './eisen.js?v=7';
 
@@ -388,28 +388,28 @@ async function _load() {
 
   for (const [klasse, data] of Object.entries(prog.classes || {})) {
     for (const [lvl, fs] of Object.entries(data.levels || {})) {
-      for (const f of (fs || [])) zet({ soort: 'class', bron: klasse, level: Number(lvl), naam: f.name, desc: f.desc || '', img: f.img || '', imgFocus: f.imgFocus || '', herkomst: f.herkomst || '', bronTekst: f.bron || '', keuze: f.keuze || null, ...(Array.isArray(f.acties) ? { acties: f.acties } : {}) });
+      for (const f of (fs || [])) zet({ soort: 'class', bron: klasse, level: Number(lvl), naam: f.name, desc: f.desc || '', img: f.img || '', imgFocus: f.imgFocus || '', herkomst: f.herkomst || '', bronTekst: f.bron || '', keuze: f.keuze || null, ...(Array.isArray(f.acties) ? { acties: f.acties } : {}), ...(f.elkLevel ? { elkLevel: true } : {}) });
     }
     for (const [sub, sdata] of Object.entries(data.subclasses || {})) {
       for (const [lvl, fs] of Object.entries(sdata.levels || {})) {
-        for (const f of (fs || [])) zet({ soort: 'subclass', bron: klasse, sub, level: Number(lvl), naam: f.name, desc: f.desc || '', img: f.img || '', imgFocus: f.imgFocus || '', herkomst: f.herkomst || '', bronTekst: f.bron || '', keuze: f.keuze || null, ...(Array.isArray(f.acties) ? { acties: f.acties } : {}) });
+        for (const f of (fs || [])) zet({ soort: 'subclass', bron: klasse, sub, level: Number(lvl), naam: f.name, desc: f.desc || '', img: f.img || '', imgFocus: f.imgFocus || '', herkomst: f.herkomst || '', bronTekst: f.bron || '', keuze: f.keuze || null, ...(Array.isArray(f.acties) ? { acties: f.acties } : {}), ...(f.elkLevel ? { elkLevel: true } : {}) });
       }
     }
   }
   for (const [soort, data] of Object.entries(prog.species || {})) {
     for (const [lvl, fs] of Object.entries(data.levels || {})) {
-      for (const f of (fs || [])) zet({ soort: 'species', bron: soort, level: Number(lvl), naam: f.name, desc: f.desc || '', img: f.img || '', imgFocus: f.imgFocus || '', herkomst: f.herkomst || '', bronTekst: f.bron || '', keuze: f.keuze || null, ...(Array.isArray(f.acties) ? { acties: f.acties } : {}) });
+      for (const f of (fs || [])) zet({ soort: 'species', bron: soort, level: Number(lvl), naam: f.name, desc: f.desc || '', img: f.img || '', imgFocus: f.imgFocus || '', herkomst: f.herkomst || '', bronTekst: f.bron || '', keuze: f.keuze || null, ...(Array.isArray(f.acties) ? { acties: f.acties } : {}), ...(f.elkLevel ? { elkLevel: true } : {}) });
     }
     // En wat onder een variant hangt — net als de features van een subclass.
     for (const [variant, vdata] of Object.entries(data.varianten || {})) {
       for (const [lvl, fs] of Object.entries(vdata.levels || {})) {
-        for (const f of (fs || [])) zet({ soort: 'variant', bron: soort, sub: variant, level: Number(lvl), naam: f.name, desc: f.desc || '', img: f.img || '', imgFocus: f.imgFocus || '', herkomst: f.herkomst || '', bronTekst: f.bron || '', keuze: f.keuze || null, ...(Array.isArray(f.acties) ? { acties: f.acties } : {}) });
+        for (const f of (fs || [])) zet({ soort: 'variant', bron: soort, sub: variant, level: Number(lvl), naam: f.name, desc: f.desc || '', img: f.img || '', imgFocus: f.imgFocus || '', herkomst: f.herkomst || '', bronTekst: f.bron || '', keuze: f.keuze || null, ...(Array.isArray(f.acties) ? { acties: f.acties } : {}), ...(f.elkLevel ? { elkLevel: true } : {}) });
       }
     }
   }
   _voegLevelsSamen(uit);
-  for (const f of (_bron.feats?.general || [])) zet({ soort: 'feat', bron: 'Feats',      level: 0, naam: f.name, desc: f.desc || '', img: f.img || '', imgFocus: f.imgFocus || '', herkomst: f.herkomst || '', bronTekst: f.bron || '', keuze: f.keuze || null, ...(Array.isArray(f.acties) ? { acties: f.acties } : {}), sluitAan: f.sluitAan || [], vereist: f.vereist || '', vereistLevel: f.vereistLevel || 0, eisen: f.eisen || [], geeft: f.geeft || [], geeftSpreuk: f.geeftSpreuk || [], categorie: f.categorie || '' });
-  for (const f of (_bron.feats?.epic    || [])) zet({ soort: 'boon', bron: 'Epic Boons', level: 0, naam: f.name, desc: f.desc || '', img: f.img || '', imgFocus: f.imgFocus || '', herkomst: f.herkomst || '', bronTekst: f.bron || '', keuze: f.keuze || null, ...(Array.isArray(f.acties) ? { acties: f.acties } : {}), sluitAan: f.sluitAan || [], vereist: f.vereist || '', vereistLevel: f.vereistLevel || 0, eisen: f.eisen || [], geeft: f.geeft || [], geeftSpreuk: f.geeftSpreuk || [], categorie: f.categorie || '' });
+  for (const f of (_bron.feats?.general || [])) zet({ soort: 'feat', bron: 'Feats',      level: 0, naam: f.name, desc: f.desc || '', img: f.img || '', imgFocus: f.imgFocus || '', herkomst: f.herkomst || '', bronTekst: f.bron || '', keuze: f.keuze || null, ...(Array.isArray(f.acties) ? { acties: f.acties } : {}), ...(f.elkLevel ? { elkLevel: true } : {}), sluitAan: f.sluitAan || [], vereist: f.vereist || '', vereistLevel: f.vereistLevel || 0, eisen: f.eisen || [], geeft: f.geeft || [], geeftSpreuk: f.geeftSpreuk || [], categorie: f.categorie || '' });
+  for (const f of (_bron.feats?.epic    || [])) zet({ soort: 'boon', bron: 'Epic Boons', level: 0, naam: f.name, desc: f.desc || '', img: f.img || '', imgFocus: f.imgFocus || '', herkomst: f.herkomst || '', bronTekst: f.bron || '', keuze: f.keuze || null, ...(Array.isArray(f.acties) ? { acties: f.acties } : {}), ...(f.elkLevel ? { elkLevel: true } : {}), sluitAan: f.sluitAan || [], vereist: f.vereist || '', vereistLevel: f.vereistLevel || 0, eisen: f.eisen || [], geeft: f.geeft || [], geeftSpreuk: f.geeftSpreuk || [], categorie: f.categorie || '' });
   // Een background is één ding met vijf onderdelen (Ability Scores, Feat,
   // Skill Proficiencies, Tool Proficiency, Equipment). Als losse kaartjes krijg
   // je zestien keer "Ability Scores" in de lijst; als één kaartje per background
@@ -3410,7 +3410,7 @@ const _GEEFT_WAARDE = {
   // hetzelfde idee, maar zonder spelfouten en met de uitkomst narekenbaar.)
   // `terug` zegt wannéér hij weer vol is; dat stond nergens, terwijl het bij
   // 200 regels in de progressie de helft van de regel is.
-  bron:        { velden: ['naam', 'formule', 'bedrag', 'terug'], plaats: 'waarvoor?' },
+  bron:        { velden: ['naam', 'formule', 'bedrag', 'min', 'terug'], plaats: 'waarvoor?' },
   tekst:       { velden: ['tekst'],        plaats: 'wat niet op het blad past' },
 };
 // Welke velden de rij van vorm veranderen en dus een hertekening vragen.
@@ -3579,6 +3579,15 @@ function _geeftRijHtml(d, i) {
     }
     if (f === 'bedrag' && d.soort === 'bron') {
       return d.formule ? '' : inp(f, 'bv. 2', 'inputmode="numeric" maxlength="2" style="max-width:62px"');
+    }
+    // **"Minimum of once".** 48 van de 50 teksten met een modifier als aantal
+    // zeggen dat letterlijk, dus 1 is de standaard — maar hij stond nergens,
+    // en bij de twee die het níét zeggen vloerde de app toch. Alleen bij een
+    // formule: een vast aantal heeft geen ondergrens-vraag.
+    if (f === 'min') {
+      if (!d.formule) return '';
+      return `<label class="vd-eenheid" title="Hoeveel je er minstens hebt, ook als de formule lager uitkomt. De boeken schrijven hier bijna altijd ‘minimum of once’.">
+        min ${inp(f, '1', 'inputmode="numeric" maxlength="2" style="max-width:56px"')}</label>`;
     }
     if (f === 'max') {
       return inp(f, 'max 20', 'inputmode="numeric" maxlength="2" style="max-width:72px"'
@@ -5236,6 +5245,9 @@ function _keuzeUitDom(rij, i, was = {}, j = null) {
     // een veld, dus uit het formulier lezen zou ze juist wissen.
     const scholen = _spellSchoolUit(was);
     if (scholen.length) k.spellSchool = scholen;
+    // De voorwaarden net zo: vinkjes leven in de stand, niet in een veld.
+    const vw = Array.isArray(was.voorwaarden) ? was.voorwaarden : [];
+    if (vw.length) k.voorwaarden = vw;
     // De lijsten staan niet in een veld maar in de stand: ze zijn chips, en de
     // keuzelijst ernaast is alleen de ingang. Uit het formulier lezen zou ze
     // dus juist wissen.
@@ -5267,6 +5279,11 @@ function _keuzeUitDom(rij, i, was = {}, j = null) {
   }
   return k;
 }
+
+// Of de voorwaarden van een Option openstaan. Zelfde afweging als bij een
+// benefit: dicht, en open zodra er iets in staat.
+let _keuzeVwOpenSet = new Set();
+const _keuzeVwOpen = (k, i) => !!(k.voorwaarden || []).length || _keuzeVwOpenSet.has(i);
 
 function _keuzeRijHtml(k, i, sub = null) {
   const stand = _keuzeUitStand(k);
@@ -5335,7 +5352,10 @@ function _keuzeRijHtml(k, i, sub = null) {
             </select>` : ''}
           </span>`;
         })()}
-        ${sel('cast', _CAST_OPTIES, k.cast)}` : ''}
+        ${sel('cast', _CAST_OPTIES, k.cast)}
+        <button type="button" class="dm-btn dm-btn-ghost dm-btn-sm dm-btn-icon${(k.voorwaarden || []).length ? ' is-aan' : ''}"
+          title="Wat er verder voor deze spreuk geldt"
+          onclick="window.vaardigheden.keuzeVoorwaardeToggle(${i})">${icon('wand-sparkles')}</button>` : ''}
       ${(!sub && _toontNiveau()) ? `<select class="dm-input dm-input-sm vd-rij-niveau" data-keuze="${i}" data-veld="level"
         title="Vanaf welk level je deze keuze krijgt. Leeg = meteen bij deze feature."
         onchange="window.vaardigheden.keuzeHerteken()">
@@ -5344,6 +5364,19 @@ function _keuzeRijHtml(k, i, sub = null) {
       ${sub ? '' : `<button type="button" class="dm-btn dm-btn-ghost dm-btn-sm dm-btn-icon" title="Deze option weghalen"
         onclick="window.vaardigheden.keuzeWeg(${i})">${icon('x')}</button>`}
     </div>
+    <!-- **Dezelfde voorwaarden als bij een benefit.** Een gekozen cantrip kan
+         net zo goed "één keer per Long Rest zonder slot" zijn of "zonder
+         Verbal component"; dat kon bij *+ Spell* wél en hier niet, en zo werd
+         het gemeld. Achter dezelfde knop, want acht vinkjes op elke rij is
+         een muur.
+         (Geen backticks in commentaar hierbinnen: template literal.) -->
+    ${(k.soort === 'spell' && _keuzeVwOpen(k, i)) ? `
+      <span class="vd-spreukextra">${SPREUK_VOORWAARDEN.map(o => `
+        <label class="vd-vink" title="${esc(o.label)}">
+          <input type="checkbox" ${(k.voorwaarden || []).includes(o.v) ? 'checked' : ''}
+            onchange="window.vaardigheden.keuzeVoorwaarde(${i},'${escArg(o.v)}',this.checked)">
+          <span>${esc(o.label)}</span>
+        </label>`).join('')}</span>` : ''}
     ${k.soort === 'variant' ? `
       <div class="vd-keuze-varianten">
         <!-- **Een vorm is zelf een Option.** Hij had twee vrije tekstvelden: een
@@ -5605,6 +5638,20 @@ function _editorHtml() {
            benefitblok eronder.
            (Geen backticks in commentaar hierbinnen: template literal.) -->
       ${!houder ? _actieVelden(e) : ''}
+      <!-- **Een feature die elk level iets laat wisselen.** Replicate Magic
+           Item geeft niets nieuws maar zegt "whenever you gain an Artificer
+           level, you can replace one of the items". Dat hangt aan geen enkel
+           level en aan geen enkele benefit, dus het is geen veld op een regel
+           maar een eigenschap van de feature zelf.
+           (Geen backticks in commentaar hierbinnen: template literal.) -->
+      ${!houder ? `
+      <div class="dm-form-row">
+        <label class="dm-form-label">Elk level</label>
+        <label class="vd-vink" title="Bij elke level-up noemt het venster deze feature, zodat de speler eraan denkt iets te wisselen.">
+          <input type="checkbox" id="vd-elklevel" ${e.elkLevel ? 'checked' : ''}>
+          <span>Bij elk nieuw level onder de aandacht brengen</span>
+        </label>
+      </div>` : ''}
       ${!houder ? _featTabsHtml(e, toonKoppeling) : ''}
       ${houder && (maaksel.soort === 'subclass' || maaksel.soort === 'variant') ? `
       <!-- Dezelfde vraag als in het bewerkvenster, en om dezelfde reden: vink
@@ -5739,6 +5786,8 @@ function _editorLees() {
   // Twee standen, dus altijd een expliciete waarde. De afleiding uit de tekst
   // vulde hem voor; wat je hier laat staan is vanaf nu je eigen keuze.
   if (v('vd-herhaalbaar') !== undefined) _edit.herhaalbaar = v('vd-herhaalbaar') === 'ja';
+  const elk = document.getElementById('vd-elklevel');
+  if (elk) { if (elk.checked) _edit.elkLevel = true; else delete _edit.elkLevel; }
   // Het level komt uit de regels; zie de toelichting bij het formulier.
   _edit.vereistLevel = eisenUit({ eisen: _eisLijst() }).level || 0;
   if (v('vd-bronnaam') !== undefined) _edit.bronTekst = v('vd-bronnaam');
@@ -5865,6 +5914,25 @@ window.vaardigheden = {
   // alleen de ingang — zelfde patroon als de chips bij een wapeneigenschap.
   uitErbij(i, naam, j = null) { if (naam) _chipZet(i, j, 'uit', (nu) => (nu.includes(naam) ? nu : [...nu, naam])); },
   uitEraf(i, naam, j = null)  { _chipZet(i, j, 'uit', (nu) => nu.filter(x => x !== naam)); },
+  keuzeVoorwaardeToggle(i) {
+    _editorLees();
+    if (_keuzeVwOpenSet.has(i)) _keuzeVwOpenSet.delete(i); else _keuzeVwOpenSet.add(i);
+    _editorHerteken();
+  },
+  // De vinkjes zijn de stand, net als de chips: uit het formulier lezen zou
+  // ze bij de eerstvolgende hertekening wissen.
+  keuzeVoorwaarde(i, v, aan) {
+    _editorLees();
+    const l = _keuzeLijst().slice();
+    if (!l[i]) return;
+    const nu = new Set(Array.isArray(l[i].voorwaarden) ? l[i].voorwaarden : []);
+    if (aan) nu.add(v); else nu.delete(v);
+    l[i] = { ...l[i] };
+    if (nu.size) l[i].voorwaarden = SPREUK_VOORWAARDEN.map(o => o.v).filter(x => nu.has(x));
+    else delete l[i].voorwaarden;
+    _edit.keuze = l;
+    _editorHerteken();
+  },
   spellSchoolErbij(i, naam, j = null) { if (naam) _chipZet(i, j, 'spellSchool', (nu) => (nu.includes(naam) ? nu : [...nu, naam])); },
   spellSchoolEraf(i, naam, j = null)  { _chipZet(i, j, 'spellSchool', (nu) => nu.filter(x => x !== naam)); },
   spellLijstErbij(i, naam, j = null) { if (naam) _chipZet(i, j, 'spellLijst', (nu) => (nu.includes(naam) ? nu : [...nu, naam])); },
@@ -6001,7 +6069,11 @@ window.vaardigheden = {
     _editorLees();
     const l = _geeftLijst().slice();
     if (!l[i]) return;
-    const getal = ['bedrag', 'bereik', 'level', 'perLevel'].includes(sleutel) && l[i].soort !== 'bron';
+    // `min` is ook bij een teller een getal; `bedrag` blijft daar bewust tekst
+    // ("equal to your Proficiency Bonus" is geen getal).
+    const getal = ['bereik', 'level', 'perLevel'].includes(sleutel)
+      || (sleutel === 'min')
+      || (sleutel === 'bedrag' && l[i].soort !== 'bron');
     const w = getal ? (parseInt(waarde, 10) || 0) : String(waarde || '').trim();
     l[i] = { ...l[i], [sleutel]: w };
     if (w === '' || w === undefined) delete l[i][sleutel];
@@ -6360,14 +6432,16 @@ window.vaardigheden = {
     // De spreukenbibliotheek laadt lui. Hem hier ophalen en het formulier
     // daarna nog eens tekenen is de goedkoopste weg naar een gevulde
     // keuzelijst: het venster staat er al, en je bent dan nog aan het lezen.
-    if (it?.soort === 'feat' || it?.soort === 'boon') {
-      _spreukNamenLaden().then(() => {
-        const dl = document.getElementById('vd-spreuk-dl');
-        if (dl && !dl.children.length) {
-          dl.innerHTML = (_spreukNamen || []).map(n => `<option value="${esc(n)}"></option>`).join('');
-        }
-      });
-    }
+    // **Hertekenen, niet één datalist vullen.** Dit vulde `vd-spreuk-dl` — het
+    // lijstje van de oude losse spreukrij. Sinds *+ Spell* een gewone benefit
+    // maakt, bouwt die rij haar eigen datalist bij het tekenen, en dat gebeurt
+    // vóórdat de bibliotheek binnen is: dan is er geen lijst en moet je de
+    // naam intikken. Zo werd het ook gemeld. Zelfde oplossing als bij de
+    // talen hieronder, en hij geldt meteen voor elke rij die spreuknamen wil.
+    //
+    // En voor élke soort, niet alleen een feat: een class feature geeft net zo
+    // goed een spreuk.
+    _spreukNamenLaden().then(l => { if (l?.length && _edit) _editorHerteken(); });
     // De talen komen uit een bron die we nog niet hadden opgehaald. Eén keer
     // laden en dan hertekenen — zodat het veld *Language* net zo goed een
     // keuzelijst is als de rest, en je "Druidic" niet hoeft te spellen.
@@ -6492,6 +6566,8 @@ window.vaardigheden = {
         // blijft het kaartje de tekst volgen; `null` haalt een eerdere keuze
         // er weer af (de knop *Volg de tekst*).
         acties: Array.isArray(_edit.acties) ? _edit.acties : null,
+        // `null` haalt hem er weer af; zie de route.
+        elkLevel: _edit.elkLevel ? true : null,
         // Een lege spreukregel is een rij waar je nog niets in getypt hebt.
         categorie: _edit.categorie || '', vereistLevel: _edit.vereistLevel || 0,
         // Eén blok gaat als object de deur uit, meer als lijst — zo blijft wat

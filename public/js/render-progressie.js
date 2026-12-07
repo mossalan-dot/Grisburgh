@@ -5,7 +5,7 @@
 import { api } from './api.js?v=331';
 import { groeiVan } from './feature-groei.js?v=1';
 import { eisenUit, eisenStand, groepTekst, kennisVan, stilAlsGehaald } from './eisen.js?v=7';
-import { geeftTekst, voorstelVoorBlad, deelTekst as geeftDeelTekst, landtOpBlad, isVoorwaardelijk, keuzeWoord } from './geeft.js?v=24';
+import { geeftTekst, voorstelVoorBlad, deelTekst as geeftDeelTekst, landtOpBlad, isVoorwaardelijk, keuzeWoord } from './geeft.js?v=25';
 
 // ── Hulpfuncties ───────────────────────────────────────────────────
 const esc  = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -1368,6 +1368,16 @@ export async function levelupFeatures(klasse, subclassNaam, level, opties = {}) 
   const opLevelBij = (lijst, doelLevel, label) => {
     for (const f of (lijst || [])) {
       if (!f?.name) continue;
+      // **Een feature die elk level om aandacht vraagt.** Replicate Magic
+      // Item geeft niets nieuws maar laat je er wél een wisselen; zonder deze
+      // regel zweeg het venster erover, en dan vergeet je het.
+      if (f.elkLevel) {
+        const naamE = label ? `${f.name} (${label})` : f.name;
+        if (!verandert.some(x => x.naam === naamE)) {
+          verandert.push({ naam: naamE, soort: 'verandert',
+            html: '<p>Je mag hier bij elk nieuw level iets aan wisselen.</p>' });
+        }
+      }
       const delen = (Array.isArray(f.geeft) ? f.geeft : [])
         .filter(d => Number(d?.level) === doelLevel);
       if (!delen.length) continue;
