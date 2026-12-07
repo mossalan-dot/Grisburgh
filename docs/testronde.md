@@ -527,9 +527,9 @@ een speler ziet, **TAB** = het tafelscherm (`?display=1`), **ALL** = alle drie.
 - [ ] Feat-editor → *+ Option* → **Spell or Cantrip**: naast de Casting ability staat een toverstaf-knopje met dezelfde acht voorwaarden als bij een benefit. Vink er twee aan, sla op en heropen.
 - [ ] Feat-editor → **Benefit → Uses** met *Een ability modifier*: er staat **min 1** naast. Een personage met Intelligence 8 heeft er één, niet nul. Zet min op 0 voor de twee teksten die geen minimum noemen.
 - [ ] Bewerk een feature als **Replicate Magic Item**: vink *Bij elk nieuw level onder de aandacht brengen* aan. Bij élke level-up noemt het venster die feature onder *wat er verandert*.
-- [ ] Heldenboek → **Classes** → open een klassekaart: onder *Core Traits* staat de klassetabel. Barbarian toont *Rages · Rage Damage · Weapon Mastery* (lv1 2/+2/2, lv20 6/+4/4), Artificer *Plans Known · Magic Items*, Monk *Martial Arts · Focus Points · Unarmored Movement*.
+- [ ] Heldenboek → **Classes** → open een klassekaart: onder *Core Traits* staat een knop **Class table** die de tabel in een venster opent. De kaart zelf blijft kort. Barbarian toont *Rages · Rage Damage · Weapon Mastery* (lv1 2/+2/2, lv20 6/+4/4), Artificer *Plans Known · Magic Items*, Monk *Martial Arts · Focus Points · Unarmored Movement*.
 - [ ] Bij een caster staan de **spell slots** erbij, met *Spell Slots per Spell Level* als kop boven de kolommen 1–9. Een niveau dat je nog niet hebt is leeg, geen 0.
-- [ ] De klassekaart houdt zijn gewone formaat: de tabel schuift in zijn eigen bak, omhoog/omlaag én opzij. De **kopregel** blijft staan bij het scrollen, de **levelkolom** bij het schuiven, en de hoek allebei.
+- [ ] In dat venster schuift de tabel in zijn eigen bak, omhoog/omlaag én opzij. De **kopregel** blijft staan bij het scrollen, de **levelkolom** bij het schuiven, en de hoek allebei.
 - [ ] Onder de tabel staat uit welk boek hij komt (Barbarian: *Player's Handbook (2024)*, Artificer: *Eberron: Forge of the Artificer*).
 
 ### Akte schrijven

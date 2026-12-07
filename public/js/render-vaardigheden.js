@@ -2187,7 +2187,7 @@ function _mcTrainingTekst(mc) {
 // De tabel als tabel, niet als rijtje feiten: je leest hem van boven naar
 // beneden om te zien wat er op jouw level staat. Hij leent `.akte-tabel` —
 // de enige tabelstijl die de app heeft — en schuift mee als hij te breed is.
-function _klasseTabelHtml(klasse) {
+function _klasseTabelHtml(klasse, venster = false) {
   const t = _tabelVan(klasse);
   if (!t?.groepen?.length) return '';
   const koppen = [];
@@ -2206,7 +2206,7 @@ function _klasseTabelHtml(klasse) {
       ${t.groepen.map(g => (g.rijen[lvl] || []).map(c => `<td>${esc(c)}</td>`).join('')).join('')}
     </tr>`;
   return `
-    <div class="vk-klassetabel">
+    <div class="vk-klassetabel${venster ? ' in-venster' : ''}">
       <div class="vk-tabel-schuif${heeftGroepkop ? ' heeft-groepkop' : ''}">
         <table class="akte-tabel">
           <thead>
@@ -2283,7 +2283,10 @@ function _klasseKaartHtml(klasse) {
     // hebben hun eigen bladzijde, met de vindplaats eronder.
     kern: { kop: 'Core Traits', rijen: [..._klasseRijen(klasse), ...uitRij] },
     extra: `
-      ${_klasseTabelHtml(klasse)}
+      ${_tabelVan(klasse) ? `
+        <button class="vk-naar-spreuken" title="Wat er per level verandert"
+          onclick="event.stopPropagation();window.vaardigheden.klasseTabel('${escArg(klasse)}')">
+          ${icon('dice')} Class table</button>` : ''}
       ${heeftSpreuken ? `
         <button class="vk-naar-spreuken" title="De spreuken die deze class kan leren"
           onclick="event.stopPropagation();window.vaardigheden.naarSpreuken('${escArg(klasse)}')">
@@ -7252,6 +7255,15 @@ window.vaardigheden = {
       alert(`Ingelezen: ${r.nieuw} nieuw, ${r.bijgewerkt} bijgewerkt, ${r.overgeslagen} overgeslagen` +
             (r.beelden ? `, ${r.beelden} afbeelding(en)` : '') + '.');
     } catch (e) { alert('Inlezen mislukt: ' + e.message); }
+  },
+  // **De tabel staat achter een knop.** Twintig rijen maakten de klassekaart
+  // twee schermen lang, ook mét een schuifbak: de kaart hoort zijn gewone
+  // formaat te houden en de tabel sla je erbij op het moment dat je hem nodig
+  // hebt. In het venster is er wél ruimte, dus daar mag hij hoger worden.
+  klasseTabel(klasse) {
+    const html = _klasseTabelHtml(klasse, true);
+    if (!html) return;
+    window.app.openModal(`${klasse} · per level`, '', html);
   },
   naarSpreuken(klasse) {
     // Hij staat nu ook in het venster achter een kaartje; dat moet dicht, want

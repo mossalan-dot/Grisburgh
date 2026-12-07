@@ -140,10 +140,21 @@ describe('En hij staat op het klassekaartje', () => {
     assert.match(rv(), /_klasseTabel = tabel\?\.klassen \? tabel : \{ klassen: \{\} \};/);
   });
 
-  it('tekent hem op de klassekaart', () => {
-    assert.match(rv(), /function _klasseTabelHtml\(klasse\)/);
-    assert.match(rv(), /\$\{_klasseTabelHtml\(klasse\)\}/, 'de kaart roept hem niet aan');
-    // Zonder tabel geen leeg blok.
+  // **Achter een knop, niet op de kaart zelf.** Twintig rijen maakten de
+  // klassekaart twee schermen lang — ook mét een schuifbak, want die neemt
+  // zijn hoogte gewoon in. De kaart houdt zijn formaat; de tabel sla je erbij
+  // op het moment dat je hem nodig hebt.
+  it('zit achter een knop op de klassekaart', () => {
+    assert.match(rv(), /function _klasseTabelHtml\(klasse, venster = false\)/);
+    assert.match(rv(), /window\.vaardigheden\.klasseTabel\('\$\{escArg\(klasse\)\}'\)/,
+      'de knop staat er niet');
+    assert.match(rv(), /klasseTabel\(klasse\) \{[\s\S]{0,260}window\.app\.openModal/,
+      'de knop opent niets');
+    // Niet meer inline: dan is de kaart weer lang.
+    assert.ok(!/\$\{_klasseTabelHtml\(klasse\)\}/.test(rv()),
+      'de tabel staat nog op de kaart zelf');
+    // En geen knop bij een class zonder tabel (Blood Hunter).
+    assert.match(rv(), /\$\{_tabelVan\(klasse\) \? `/);
     assert.match(rv(), /if \(!t\?\.groepen\?\.length\) return '';/);
   });
 

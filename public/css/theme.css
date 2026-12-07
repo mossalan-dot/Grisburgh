@@ -36512,4 +36512,6 @@ body:has(#sb-overlay.sb-open) .spreuk-detail-overlay { z-index: 9200; }
 .vk-tabel-schuif .akte-tabel thead th:first-child {
   left: 0; z-index: 4;
 }
+/* In een venster is er ruimte zat; daar hoeft de bak niet in te korten. */
+.vk-klassetabel.in-venster .vk-tabel-schuif { max-height: min(70vh, 640px); }
 .vk-tabel-bron { margin: 4px 0 0; font-style: italic; }
