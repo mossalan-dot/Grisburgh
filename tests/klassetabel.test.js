@@ -179,6 +179,15 @@ describe('En hij staat op het klassekaartje', () => {
       'de levelkolom schuift mee weg — dan weet je niet meer welke rij je leest');
   });
 
+  it('zet twee knoppen netjes onder elkaar', () => {
+    // `.vk-naar-spreuken` duwt zichzelf met `margin-top: auto` naar de
+    // onderrand. Met twee knoppen deed de tweede dat ook, en dan blijft er
+    // een lege strook tussen.
+    const css = fs.readFileSync(path.join(W, 'public/css/theme.css'), 'utf8');
+    assert.match(css, /\.vk-naar-spreuken \+ \.vk-naar-spreuken\s*\{[^}]*margin-top: 0/,
+      'de tweede knop duwt zichzelf ook omlaag');
+  });
+
   it('zet ook de koptekst vast, en de hoek allebei de kanten op', () => {
     // De eerste kolom stond vast en de kop niet; bij het scrollen wist je dan
     // niet meer welke kolom je las.

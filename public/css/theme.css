@@ -36515,3 +36515,10 @@ body:has(#sb-overlay.sb-open) .spreuk-detail-overlay { z-index: 9200; }
 /* In een venster is er ruimte zat; daar hoeft de bak niet in te korten. */
 .vk-klassetabel.in-venster .vk-tabel-schuif { max-height: min(70vh, 640px); }
 .vk-tabel-bron { margin: 4px 0 0; font-style: italic; }
+
+/* ── Twee knoppen onder aan een klassekaart ─────────────────────────────────
+   `.vk-naar-spreuken` heeft `margin-top: auto` om zichzelf naar de onderrand
+   te duwen. Dat werkt met één knop; met twee duwde ook de tweede zichzelf
+   omlaag en bleef er een lege strook tussen. Alleen de eerste doet het werk,
+   de rest sluit er netjes op aan. */
+.vk-naar-spreuken + .vk-naar-spreuken { margin-top: 0; }
