@@ -386,24 +386,36 @@ async function _load() {
   // bij elk domein.
   const zet = (o) => { uit.push({ ...o, key: `${o.soort}|${o.bron}|${o.sub || ''}|${o.level}|${o.naam}` }); };
 
+  // **Zes bouwers, dezelfde velden.** Ze staan los omdat de progressie zijn
+  // features op zes plekken bewaart, maar wat eraf komt hoort gelijk te zijn —
+  // en dat liep uiteen: `geeft` werd alleen op de feat- en de boonregel
+  // overgenomen. Een class feature bewaarde zijn benefits dus netjes op de
+  // server (gemeten: Tinker's Magic had zijn spreuk én zijn teller) en kreeg ze
+  // bij het inlezen niet terug: de editor hertekende ze als leeg en het kaartje
+  // liet ze niet zien — "ik heb het opgeslagen en daarna is het verdwenen".
+  // De volgende opslagbeurt zou ze pas écht weggooien, want de editor leest
+  // zijn rijen uit de DOM en stuurt dan een lege lijst. Erger dan verliezen:
+  // je ziet er niets van. Zelfde halve verhuizing als in de route zelf,
+  // één laag eromheen. Komt er een veld bij, zet het op alle zes.
+
   for (const [klasse, data] of Object.entries(prog.classes || {})) {
     for (const [lvl, fs] of Object.entries(data.levels || {})) {
-      for (const f of (fs || [])) zet({ soort: 'class', bron: klasse, level: Number(lvl), naam: f.name, desc: f.desc || '', img: f.img || '', imgFocus: f.imgFocus || '', herkomst: f.herkomst || '', bronTekst: f.bron || '', keuze: f.keuze || null, ...(Array.isArray(f.acties) ? { acties: f.acties } : {}), ...(f.elkLevel ? { elkLevel: true } : {}) });
+      for (const f of (fs || [])) zet({ soort: 'class', bron: klasse, level: Number(lvl), naam: f.name, desc: f.desc || '', img: f.img || '', imgFocus: f.imgFocus || '', herkomst: f.herkomst || '', bronTekst: f.bron || '', keuze: f.keuze || null, geeft: f.geeft || [], ...(Array.isArray(f.acties) ? { acties: f.acties } : {}), ...(f.elkLevel ? { elkLevel: true } : {}) });
     }
     for (const [sub, sdata] of Object.entries(data.subclasses || {})) {
       for (const [lvl, fs] of Object.entries(sdata.levels || {})) {
-        for (const f of (fs || [])) zet({ soort: 'subclass', bron: klasse, sub, level: Number(lvl), naam: f.name, desc: f.desc || '', img: f.img || '', imgFocus: f.imgFocus || '', herkomst: f.herkomst || '', bronTekst: f.bron || '', keuze: f.keuze || null, ...(Array.isArray(f.acties) ? { acties: f.acties } : {}), ...(f.elkLevel ? { elkLevel: true } : {}) });
+        for (const f of (fs || [])) zet({ soort: 'subclass', bron: klasse, sub, level: Number(lvl), naam: f.name, desc: f.desc || '', img: f.img || '', imgFocus: f.imgFocus || '', herkomst: f.herkomst || '', bronTekst: f.bron || '', keuze: f.keuze || null, geeft: f.geeft || [], ...(Array.isArray(f.acties) ? { acties: f.acties } : {}), ...(f.elkLevel ? { elkLevel: true } : {}) });
       }
     }
   }
   for (const [soort, data] of Object.entries(prog.species || {})) {
     for (const [lvl, fs] of Object.entries(data.levels || {})) {
-      for (const f of (fs || [])) zet({ soort: 'species', bron: soort, level: Number(lvl), naam: f.name, desc: f.desc || '', img: f.img || '', imgFocus: f.imgFocus || '', herkomst: f.herkomst || '', bronTekst: f.bron || '', keuze: f.keuze || null, ...(Array.isArray(f.acties) ? { acties: f.acties } : {}), ...(f.elkLevel ? { elkLevel: true } : {}) });
+      for (const f of (fs || [])) zet({ soort: 'species', bron: soort, level: Number(lvl), naam: f.name, desc: f.desc || '', img: f.img || '', imgFocus: f.imgFocus || '', herkomst: f.herkomst || '', bronTekst: f.bron || '', keuze: f.keuze || null, geeft: f.geeft || [], ...(Array.isArray(f.acties) ? { acties: f.acties } : {}), ...(f.elkLevel ? { elkLevel: true } : {}) });
     }
     // En wat onder een variant hangt — net als de features van een subclass.
     for (const [variant, vdata] of Object.entries(data.varianten || {})) {
       for (const [lvl, fs] of Object.entries(vdata.levels || {})) {
-        for (const f of (fs || [])) zet({ soort: 'variant', bron: soort, sub: variant, level: Number(lvl), naam: f.name, desc: f.desc || '', img: f.img || '', imgFocus: f.imgFocus || '', herkomst: f.herkomst || '', bronTekst: f.bron || '', keuze: f.keuze || null, ...(Array.isArray(f.acties) ? { acties: f.acties } : {}), ...(f.elkLevel ? { elkLevel: true } : {}) });
+        for (const f of (fs || [])) zet({ soort: 'variant', bron: soort, sub: variant, level: Number(lvl), naam: f.name, desc: f.desc || '', img: f.img || '', imgFocus: f.imgFocus || '', herkomst: f.herkomst || '', bronTekst: f.bron || '', keuze: f.keuze || null, geeft: f.geeft || [], ...(Array.isArray(f.acties) ? { acties: f.acties } : {}), ...(f.elkLevel ? { elkLevel: true } : {}) });
       }
     }
   }
@@ -4861,7 +4873,7 @@ function _open(key, vanWaar = null) {
         <summary>${icon('image')} Focuspunt bijstellen</summary>
         <div class="spreuk-focus-body">${window._fpBlokHtml?.({
           src: `/api/files/${esc(it.img)}`, value: it.imgFocus || '50% 50%',
-          previews: [{ cls: 'fp-prev--breed', label: 'Kaartje' }],
+          previews: [{ cls: 'fp-prev--tegel', label: 'Kaartje' }],
         }) || ''}</div>
       </details>` : ''}
       <div class="spreuk-dm-knoppen">
@@ -5760,7 +5772,7 @@ function _editorHtml() {
           ${window._fpBlokHtml?.({
             src: `/api/files/${esc(e.img)}`,
             value: e.imgFocus || '50% 50%',
-            previews: [{ cls: 'fp-prev--breed', label: 'Kaartje' }],
+            previews: [{ cls: 'fp-prev--tegel', label: 'Kaartje' }],
           }) ?? ''}` : ''}
       </div>
     </div>
@@ -6320,7 +6332,7 @@ window.vaardigheden = {
           <summary>${icon('image')} Focuspunt bijstellen</summary>
           <div class="spreuk-focus-body">${window._fpBlokHtml?.({
             src: `/api/files/${esc(plaat)}`, value: it.imgFocus || bak.focus || '50% 50%',
-            previews: [{ cls: 'fp-prev--breed', label: 'Kaartje' }],
+            previews: [{ cls: 'fp-prev--tegel', label: 'Kaartje' }],
           }) || ''}</div>
         </details>` : ''}
       </div>` : ''}

@@ -5993,7 +5993,7 @@ window._makerVoorDm = async () => {
     gid = keuze;
   }
   try {
-    await import('./personage-maken.js?v=171');
+    await import('./personage-maken.js?v=172');
     // Zodra de maker dichtgaat staat het kaartje er; het raster erachter weet
     // dat nog niet. Hetzelfde als na het opslaan van een nieuw kaartje: open
     // en in beeld.
@@ -9443,12 +9443,14 @@ window._openEditor = async (tab, editId) => {
         <div class="mt-1">
           <!-- De picker toont de héle afbeelding (object-contain): je zet het
                kruisje op het gezicht, ook als dat in een hoek zit. Daarnaast
-               staan twee live previews met de echte uitsnedes — het kaartje
-               (breed) en het ronde portret op de sheet — want daar wordt wél
-               bijgesneden (object-cover) en dáár doet het focuspunt zijn werk. -->
+               staan twee live previews met de echte uitsnedes — de tegel
+               (staand, 3/4) en het ronde portret op de sheet — want daar wordt
+               wél bijgesneden (object-cover) en dáár doet het focuspunt zijn
+               werk. **Die eerste was een liggend strookje** zolang een kaartje
+               280×176 was; sinds het een tegel is, is hij staand. -->
           ${window._fpBlokHtml({
             src: fileUrl, value: focusVal, naam: 'data_imgFocus',
-            previews: [{ cls: 'fp-prev--kaart', label: 'Kaartje' }, { cls: 'fp-prev--rond', label: 'Portret' }],
+            previews: [{ cls: 'fp-prev--tegel', label: 'Kaartje' }, { cls: 'fp-prev--rond', label: 'Portret' }],
           })}
           <input type="hidden" name="data_imageId" id="editor-image-id" value="${esc(e?.data?.imageId || '')}">
           <button type="button" class="dm-btn dm-btn-ghost dm-btn-sm" onclick="window._editorPickImage()" title="Kies uit de bibliotheek of upload nieuw">

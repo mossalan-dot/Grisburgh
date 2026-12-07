@@ -16664,6 +16664,9 @@ function _bestiariumForTier(m, niveau) {
   const sb = m.statblock || {};
   const out = {
     id: m.id, name: m.name, imageId: m.imageId || null, _niveau: niveau,
+    // Het focuspunt hoort bij de plaat: deze lijst is een whitelist, dus zonder
+    // deze regel ziet de DM de uitsnede die hij koos en de speler die niet.
+    imgFocus: m.imgFocus || '',
     description: m.description || '',
     // **Waardoor hij op te roepen is, is geen geheim.** Dat staat in het
     // spreukenboek en op het kaartje van de feature; het zegt niets over wat

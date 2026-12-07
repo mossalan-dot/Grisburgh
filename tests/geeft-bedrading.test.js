@@ -44,6 +44,39 @@ describe('Wat een feature geeft, van formulier tot blad', () => {
     }
   });
 
+  // **De weg terug.** De route bewaarde `geeft` bij elke feature (dat staat
+  // hierboven), maar het inlezen deed het alleen bij een feat en een boon: een
+  // class feature kreeg zijn benefits niet terug, de editor hertekende ze als
+  // leeg, en een volgende opslagbeurt stuurde een lege lijst. Gemeld als
+  // "opgeslagen en daarna is het verdwenen" — en gemeten: op productie stónden
+  // ze, Tinker's Magic had zijn spreuk Mending én zijn teller.
+  //
+  // De zes bouwers staan los omdat de progressie zijn features op zes plekken
+  // bewaart. Wat eraf komt hoort gelijk te zijn, dus dat is wat deze toets
+  // vastlegt — niet "geeft komt érgens voor", want zo bleef dit maanden
+  // onzichtbaar.
+  it('leest de gaven terug bij élke soort feature, niet alleen bij een feat', () => {
+    const a = rv.indexOf('const zet = (o) => {');
+    assert.ok(a > 0, 'de bouwer van de lijst staat er niet');
+    const blok = rv.slice(a, rv.indexOf('_voegLevelsSamen(uit);', a));
+    const bouwers = [...blok.matchAll(/zet\(\{ soort: '([a-z]+)'[^\n]*/g)];
+    // class, subclass, species, variant — de feat en de boon staan ná
+    // `_voegLevelsSamen` en worden hieronder apart nagekeken.
+    assert.deepStrictEqual(bouwers.map(x => x[1]), ['class', 'subclass', 'species', 'variant'],
+      'er zijn bouwers bij- of afgegaan; kijk of ze dezelfde velden dragen');
+    for (const b of bouwers) {
+      assert.match(b[0], /geeft: f\.geeft \|\| \[\]/,
+        `een ${b[1]}-feature krijgt zijn benefits niet terug — ze zijn wél opgeslagen`);
+    }
+    // En de twee die het altijd al deden, zodat dit niet omslaat in het
+    // tegenovergestelde.
+    const rest = rv.slice(rv.indexOf('_voegLevelsSamen(uit);'));
+    for (const soort of ['feat', 'boon']) {
+      const r = rest.match(new RegExp(`zet\\(\\{ soort: '${soort}'[^\\n]*`));
+      assert.ok(r && /geeft: f\.geeft \|\| \[\]/.test(r[0]), `${soort} leest geeft niet`);
+    }
+  });
+
   // Het vakje dat ontbrak. Drie plekken, en alle drie nodig: het blad toont
   // hem, de whitelist laat hem door, en de afdruk neemt hem mee.
   it('heeft een plek voor resistances op het blad', () => {

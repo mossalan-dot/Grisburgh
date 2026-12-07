@@ -23200,8 +23200,9 @@ body.landing-open > *:not(#landing-overlay):not(#landing-zoom):not(#pm-overlay):
 .fp-previews { display: flex; flex-direction: column; gap: 8px; flex-shrink: 0; text-align: center; }
 .fp-prev { overflow: hidden; border: 1px solid rgba(196, 168, 122, .45); background: rgba(20, 12, 4, .55); }
 .fp-prev img { width: 100%; height: 100%; object-fit: cover; display: block; }
-/* Zelfde verhouding als het kaartje in de lijst (280 breed, 176 hoog). */
-.fp-prev--kaart { width: 112px; height: 70px; border-radius: 3px; }
+/* `.fp-prev--kaart` (112×70, het kaartje van 280×176) stond hier; een kaartje
+   is sinds 4 nov 2026 een staande tegel, dus die maat loog. Zie
+   `.fp-prev--tegel` onderaan dit bestand. */
 /* En het ronde portret zoals op het printbare blad en in de party-rij. */
 .fp-prev--rond { width: 60px; height: 60px; border-radius: 50%; margin: 0 auto; }
 /* Staand, zoals de kaart van een class, species of subclass in het heldenboek.
@@ -24573,11 +24574,11 @@ body.landing-open > *:not(#landing-overlay):not(#landing-zoom):not(#pm-overlay):
 }
 .sb-spell:hover { color: #8a4aae; text-decoration-color: currentColor; }
 
-/* Uitsnedes die alleen elders voorkomen: de aktebanner en het spreukkaartje.
-   Zelfde verhouding als waar de afbeelding echt terechtkomt, anders liegt de
-   preview over wat er wegvalt. */
+/* De aktebanner: zelfde verhouding als waar de afbeelding echt terechtkomt,
+   anders liegt de preview over wat er wegvalt. (`.fp-prev--breed`, 112×48, was
+   hier het spreukkaartje — ook dat is een tegel geworden; zie
+   `.fp-prev--tegel` onderaan.) */
 .fp-prev--banner { width: 112px; height: 42px; border-radius: 3px; }
-.fp-prev--breed  { width: 112px; height: 48px; border-radius: 3px; }
 
 /* Het focuspunt van een spreukafbeelding zit in een uitklapper: het detail is
    een leesvenster, niet een editor, dus de kiezer hoort er niet standaard
@@ -36522,3 +36523,19 @@ body:has(#sb-overlay.sb-open) .spreuk-detail-overlay { z-index: 9200; }
    omlaag en bleef er een lege strook tussen. Alleen de eerste doet het werk,
    de rest sluit er netjes op aan. */
 .vk-naar-spreuken + .vk-naar-spreuken { margin-top: 0; }
+
+/* ── Focuskiezer: een preview in de vorm van een tegel ──────────────────────
+   De previews naast de kiezer hóren de échte uitsnede te tonen; dat is hun
+   hele reden van bestaan. Twee van de maten beschreven nog de kaartjes van
+   vóór 4 nov 2026 — `.fp-prev--kaart` noemt in zijn eigen commentaar "280
+   breed, 176 hoog" — terwijl elk kaartje sindsdien een **tegel** van 3/4 is
+   die staand bijsnijdt. Een preview die een andere uitsnede laat zien dan het
+   kaartje is erger dan geen preview: je zet het kruisje op wat in het strookje
+   goed staat en op de tegel valt het hoofd er alsnog af.
+   Deze maat is de tegel zelf (3/4, zelfde ronding). */
+.fp-prev--tegel { width: 84px; height: 112px; border-radius: 10px; }
+
+/* Het focusblok in de monster-editor staat onder de knoppenrij, niet ernaast:
+   `.dm-upload-row` is een rij, en de kiezer plus twee previews past daar niet
+   naast een plaat en drie knoppen. */
+.dm-mon-focus { flex-basis: 100%; margin-top: 8px; }

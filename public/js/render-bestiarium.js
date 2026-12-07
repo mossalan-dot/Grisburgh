@@ -248,6 +248,13 @@ function _bladen(m, dm) {
   return bladen;
 }
 
+// Een tegel is 3/4 en snijdt zijn plaat bij (`object-fit: cover`), en het
+// portret op een tekstblad is een rondje van 26 px — daar valt van een brede
+// plaat weinig over. Het focuspunt zegt wat er in beeld moet blijven; het stond
+// bij een wezen nergens, terwijl een kaartje het al jaren heeft. Zelfde veld,
+// zelfde naam: `imgFocus`.
+const _focusStyle = (m) => (m.imgFocus ? ` style="object-position:${esc(m.imgFocus)}"` : '');
+
 function _bladInhoud(m, b) {
   const sb = m.statblock || {};
   if (b.soort === 'portret') {
@@ -258,7 +265,7 @@ function _bladInhoud(m, b) {
   }
   return `<div class="tegel-vel">
     <div class="tegel-vel-kop">${icon(_BLAD_ICOON[b.soort] || 'square')} ${esc(b.label)}<span class="tegel-vel-naam">${esc(m.name)}</span>
-      ${m.imageId ? `<img class="tegel-vel-portret" src="${api.thumbUrl(m.imageId)}" alt="" onerror="this.remove()">` : ''}</div>
+      ${m.imageId ? `<img class="tegel-vel-portret" src="${api.thumbUrl(m.imageId)}" alt=""${_focusStyle(m)} onerror="this.remove()">` : ''}</div>
     <div class="tegel-vel-tekst">${b.html}</div>
   </div>`;
 }
@@ -307,7 +314,7 @@ function _card(m, i, dm) {
   const id = esc(m.id);
   const klassen = `entity-card tegel best-tegel${dm && !niv ? ' card-hidden' : ''}`;
   const beeld = `<span class="tegel-icoon" aria-hidden="true">${icon('skull')}</span>
-    ${m.imageId ? `<img class="tegel-img" loading="lazy" src="${api.thumbUrl(m.imageId)}" alt=""
+    ${m.imageId ? `<img class="tegel-img" loading="lazy" src="${api.thumbUrl(m.imageId)}" alt=""${_focusStyle(m)}
       onerror="this.closest('.tegel')?.classList.add('no-img');this.remove()">` : ''}`;
   const klik = `onclick="window.bestiarium.tegel('${id}')"
     onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();window.bestiarium.tegel('${id}')}"`;

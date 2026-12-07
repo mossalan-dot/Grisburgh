@@ -157,6 +157,8 @@ let _encPage                 = 0;
 let _editingMonsterId        = null;
 let _editingMonsterIsNew     = false;
 let _editingMonsterImageId   = null;
+let _editingMonsterFocus     = '';
+let _monsterFocusTimer       = null;
 
 // ── Reveal strip state ──
 let _revealChapter = null;
@@ -4071,7 +4073,7 @@ async function _loadAndRenderMonsters() {
 function _monsterRow(m) {
   return `
     <div class="dm-monster-row">
-      <div class="dm-monster-thumb dm-monster-thumb-empty">${icon('skull')}${m.imageId ? `<img src="${api.thumbUrl(m.imageId)}" alt="" onerror="this.remove()">` : ''}</div>
+      <div class="dm-monster-thumb dm-monster-thumb-empty">${icon('skull')}${m.imageId ? `<img src="${api.thumbUrl(m.imageId)}" alt=""${m.imgFocus ? ` style="object-position:${esc(m.imgFocus)}"` : ''} onerror="this.remove()">` : ''}</div>
       <div class="dm-monster-info">
         <span class="dm-monster-name">${esc(m.name)}${m.entityId ? ` <span class="dm-monster-bron" title="Komt van een personage-kaartje; bewerk het daar">van kaartje</span>` : ''}</span>
         <span class="dm-monster-meta">HP ${m.maxHp}${(() => { const ac = parseInt(m.statblock?.ac); return Number.isFinite(ac) ? ` · AC ${ac}` : ''; })()}</span>
@@ -4237,6 +4239,7 @@ function _renderMonsterEditor(el) {
     maxHp:      stored.maxHp       ?? 10,
     initiative: stored.initiative  ?? 10,
     imageId:    _editingMonsterImageId,
+    imgFocus:   _editingMonsterFocus,
     statblock:  stored.statblock   || null,
     inBestiarium: stored.inBestiarium !== false,
     description: stored.description || '',
@@ -4301,7 +4304,7 @@ function _renderMonsterEditor(el) {
       </div>
       <div class="dm-form-row">
         <label class="dm-form-label">Portret</label>
-        <div class="dm-upload-row">${_monsterImgRowHtml(m.imageId)}</div>
+        <div class="dm-upload-row">${_monsterImgRowHtml(m.imageId, m.imgFocus)}</div>
       </div>
       ${_statblockEditorHtml(m.statblock)}
       <div class="dm-feature-row" style="margin-top:4px">
@@ -4311,12 +4314,14 @@ function _renderMonsterEditor(el) {
     </div>
   `;
   if (vanKaartje) _monsterEditorVergrendel(el);
+  _monsterFocusHaak();
 };
 
 function _monsterNew() {
   _editingMonsterId        = 'm_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4);
   _editingMonsterIsNew     = true;
   _editingMonsterImageId   = null;
+  _editingMonsterFocus     = '';
   _renderMonsters();
 };
 
@@ -4330,10 +4335,11 @@ async function _monsterModal(id = null) {
   if (id) {
     const m = _monsters.find(x => x.id === id);
     if (!m) return;
-    _editingMonsterId = id; _editingMonsterIsNew = false; _editingMonsterImageId = m.imageId || null;
+    _editingMonsterId = id; _editingMonsterIsNew = false;
+    _editingMonsterImageId = m.imageId || null; _editingMonsterFocus = m.imgFocus || '';
   } else {
     _editingMonsterId = 'm_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4);
-    _editingMonsterIsNew = true; _editingMonsterImageId = null;
+    _editingMonsterIsNew = true; _editingMonsterImageId = null; _editingMonsterFocus = '';
   }
   window.app.openModal(id ? 'Wezen bewerken' : 'Nieuw wezen', '',
     `<div id="mon-editor-host" class="mon-editor-host"></div>`);
@@ -4354,6 +4360,7 @@ function _monsterEdit(id) {
   _editingMonsterId        = id;
   _editingMonsterIsNew     = false;
   _editingMonsterImageId   = m.imageId   || null;
+  _editingMonsterFocus     = m.imgFocus  || '';
   _renderMonsters();
 };
 
@@ -4497,7 +4504,8 @@ async function _monsterSave() {
   // meesturen blijft staan.
   const payload = stored.entityId
     ? { roddel }
-    : { name, maxHp, initiative: init, imageId: _editingMonsterImageId, statblock, inBestiarium, description, roddel };
+    : { name, maxHp, initiative: init, imageId: _editingMonsterImageId, imgFocus: _editingMonsterFocus,
+        statblock, inBestiarium, description, roddel };
   try {
     if (_editingMonsterIsNew) {
       const created = await api.createMonster({ id: _editingMonsterId, ...payload });
@@ -4528,14 +4536,44 @@ async function _monsterDelete(id) {
 
 // Markup voor de portret-rij (gedeeld door editor + redraw). Kies/upload via de
 // mediabibliotheek; geen losse <input type=file> meer.
-function _monsterImgRowHtml(fileId) {
+//
+// **Met de gedeelde focuskiezer** (`window._fpBlokHtml`, zie render-campagne.js).
+// Een wezen was de laatste plek die een plaat aannam zonder te vragen wát er in
+// beeld moest blijven, terwijl de tegel in het bestiarium 3/4 is en bijsnijdt
+// en het portret op een tekstblad een rondje van 26 px. De twee previews zijn
+// dus precies die twee uitsnedes.
+function _monsterImgRowHtml(fileId, focus = '') {
   return `
     ${fileId
-      ? `<img class="dm-mon-preview" src="${api.fileUrl(fileId)}" alt="">`
+      ? `<img class="dm-mon-preview" src="${api.fileUrl(fileId)}" alt=""${focus ? ` style="object-position:${esc(focus)}"` : ''}>`
       : `<div class="dm-mon-preview dm-mon-preview-empty">${icon('skull')}</div>`}
     <button type="button" class="dm-btn dm-btn-sm" onclick="window.dmPanel.monsterPickImage()" title="Kies of upload afbeelding">${icon('image')}</button>
     ${fileId ? `<button class="dm-btn dm-btn-sm dm-btn-danger-sm" onclick="window.dmPanel.monsterRemoveImage('image')" title="Verwijderen">${icon('x')}</button>` : ''}
+    ${fileId ? `<div class="dm-mon-focus">${window._fpBlokHtml?.({
+      src: api.fileUrl(fileId), value: focus || '50% 50%',
+      previews: [{ cls: 'fp-prev--tegel', label: 'Tegel' }, { cls: 'fp-prev--rond', label: 'Portret' }],
+    }) || ''}</div>` : ''}
   `;
+}
+
+// Dit blok leeft niet in een formulier dat je met één knop bewaart: de plaat
+// wordt bij het kiezen al opgeslagen, dus hoort het focuspunt dat ook te doen —
+// anders bewaart de ene helft van dezelfde handeling zich en de andere niet.
+// Zelfde haak als het spreukdetail gebruikt. Bij een nieuw wezen staat er nog
+// niets op de server; dan reist de waarde mee in de opslagknop.
+function _monsterFocusHaak() {
+  window._fpOnChange = (waarde) => {
+    _editingMonsterFocus = waarde;
+    if (_editingMonsterIsNew || !_editingMonsterId) return;
+    clearTimeout(_monsterFocusTimer);
+    _monsterFocusTimer = setTimeout(async () => {
+      try {
+        const updated = await api.updateMonster(_editingMonsterId, { imgFocus: waarde });
+        const idx = _monsters.findIndex(m => m.id === _editingMonsterId);
+        if (idx !== -1) _monsters[idx] = updated;
+      } catch (_) {}
+    }, 350);
+  };
 }
 
 function _monsterPickImage() {
@@ -4549,10 +4587,12 @@ function _monsterPickImage() {
 
 async function _monsterSetImage(fileId) {
   _editingMonsterImageId = fileId;
+  // Een punt in de vórige plaat zegt niets over deze; het reist dus niet mee.
+  _editingMonsterFocus = '';
   // Bestaand monster: meteen opslaan
   if (!_editingMonsterIsNew) {
     try {
-      const updated = await api.updateMonster(_editingMonsterId, { imageId: fileId });
+      const updated = await api.updateMonster(_editingMonsterId, { imageId: fileId, imgFocus: '' });
       const idx = _monsters.findIndex(m => m.id === _editingMonsterId);
       if (idx !== -1) _monsters[idx] = updated;
     } catch (e) { alert('Opslaan mislukt: ' + e.message); }
@@ -4564,9 +4604,10 @@ async function _monsterRemoveImage() {
   // Alleen de verwijzing wissen — het bestand kan elders hergebruikt zijn en
   // blijft in de bibliotheek staan (verwijderen kan via de Media-tab, met guard).
   _editingMonsterImageId = null;
+  _editingMonsterFocus = '';
   if (!_editingMonsterIsNew) {
     try {
-      const updated = await api.updateMonster(_editingMonsterId, { imageId: null });
+      const updated = await api.updateMonster(_editingMonsterId, { imageId: null, imgFocus: '' });
       const idx = _monsters.findIndex(m => m.id === _editingMonsterId);
       if (idx !== -1) _monsters[idx] = updated;
     } catch (_) {}
@@ -4577,7 +4618,10 @@ async function _monsterRemoveImage() {
 function _redrawMonsterImageRow(fileId) {
   const row = document.querySelector('.dm-upload-row');
   if (!row) return;
-  row.innerHTML = _monsterImgRowHtml(fileId);
+  row.innerHTML = _monsterImgRowHtml(fileId, _editingMonsterFocus);
+  // De kiezer is net opnieuw getekend; zonder deze regel staat er een kruisje
+  // dat je kunt verslepen en bewaart niemand de uitkomst.
+  _monsterFocusHaak();
 };
 
 async function _monsterAddToCombat(id) {

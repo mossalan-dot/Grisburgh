@@ -706,7 +706,7 @@ function _detailHtml(s) {
         <summary>${icon('image')} Focuspunt bijstellen</summary>
         <div class="spreuk-focus-body">${window._fpBlokHtml({
           src: _imgUrl(s), value: focus || '50% 50%',
-          previews: [{ cls: 'fp-prev--breed', label: 'Kaartje' }],
+          previews: [{ cls: 'fp-prev--tegel', label: 'Kaartje' }],
         })}</div>
       </details>` : ''}
       ${isDM() ? `<div class="spreuk-dm-knoppen">
