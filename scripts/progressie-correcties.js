@@ -47,6 +47,26 @@ const CORRECTIES = [
     },
   },
   {
+    wat: 'De Bard krijgt zijn Ability Score Improvement op level 12 terug',
+    waarom: 'Zijn eigen kaartje op level 4 zegt "You gain this feature again at Bard '
+          + 'levels 8, 12, and 16" — en op 12 staat in deze campagne niets, geen enkele '
+          + 'feature. De data spreekt zichzelf dus tegen, en een Bard die 12 haalt krijgt '
+          + 'niets te kiezen waar het boek hem een feat of twee punten geeft. Zelfde gat '
+          + 'als de Fighter op 6, gevonden 7 dec 2026 bij het invullen van de feat-opties.',
+    doe(p) {
+      const lv = p.classes?.Bard?.levels;
+      if (!lv) return 'Bard staat niet in deze campagne';
+      const heeft = (n) => (lv[n] || []).some(f => /^ability score improvement$/i.test(f?.name || ''));
+      if (heeft(12)) return null;                      // staat al goed
+      if (!heeft(8) || !heeft(16)) return '8 of 16 heeft er ook geen — dan is deze class anders ingericht';
+      // Letterlijk de rij van 8: die staat er al, is nagelopen, en draagt niet
+      // de "again at levels"-zin die alleen op de eerste hoort.
+      const voorbeeld = (lv[8] || []).find(f => /^ability score improvement$/i.test(f?.name || ''));
+      lv[12] = [...(lv[12] || []), JSON.parse(JSON.stringify(voorbeeld))];
+      return { gedaan: 'Ability Score Improvement toegevoegd op Bard level 12' };
+    },
+  },
+  {
     wat: 'De fighting styles krijgen hun soort, zodat ze als groep te vinden zijn',
     waarom: 'Ze stáán er als feat — dertien van de vijftien — maar negen zonder '
           + '`categorie`. Daardoor vielen ze buiten de chip "Fighting Style Feat" en '
