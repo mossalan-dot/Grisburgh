@@ -3500,6 +3500,28 @@ const _PROF_PLAATS = {
 };
 const _profPlaats = (wat) => _PROF_PLAATS[wat] || 'bv. Athletics';
 
+// **Een feature kan op een later level nóg iets geven.** Artificer
+// Spellcasting leert een extra cantrip op 10 en op 14; een feat kent dat niet,
+// want die krijg je in één keer. Geteld over de 1221 features met een
+// beschrijving noemen er 85 een later level.
+//
+// De levels die de tekst zelf noemt staan vooraan — dezelfde afleiding die de
+// penningen op het kaartje al gebruikt, dus je kiest wat er staat in plaats
+// van het op te zoeken. Daarna de rest, want een DM mag afwijken.
+function _niveauOpties() {
+  const eigen = Math.max(0, parseInt(_edit?.level) || 0);
+  const uitTekst = _groeiUitTekst(_edit?.desc || '', eigen);
+  const uit = [{ v: '', label: 'Meteen bij deze feature' }];
+  for (const n of uitTekst) uit.push({ v: String(n), label: `Level ${n} · staat in de tekst` });
+  for (let n = Math.max(1, eigen); n <= 20; n++) {
+    if (!uitTekst.includes(n)) uit.push({ v: String(n), label: `Level ${n}` });
+  }
+  return uit;
+}
+// Alleen waar het iets kan betekenen: een feat krijg je in één keer, dus daar
+// is "op welk level" geen vraag.
+const _toontNiveau = () => !['feat', 'boon'].includes(_edit?.soort);
+
 function _geeftRijHtml(d, i) {
   const vorm = _GEEFT_WAARDE[d.soort] || _GEEFT_WAARDE.tekst;
   const zet = (sleutel, val) =>
@@ -3591,6 +3613,11 @@ function _geeftRijHtml(d, i) {
       ${GEEFT_SOORTEN.map(o => `<option value="${o.v}"${d.soort === o.v ? ' selected' : ''}>${esc(o.label)}</option>`).join('')}
     </select>
     ${velden}
+    ${_toontNiveau() ? `<select class="dm-input dm-input-sm vd-rij-niveau"
+      title="Vanaf welk level je dit krijgt. Leeg = meteen bij deze feature."
+      ${zet('level')}>
+      ${_niveauOpties().map(o => `<option value="${esc(o.v)}"${String(d.level || '') === o.v ? ' selected' : ''}>${esc(o.label)}</option>`).join('')}
+    </select>` : ''}
     ${d.soort === 'spreuk' ? `<button type="button" class="dm-btn dm-btn-ghost dm-btn-sm dm-btn-icon${_spreukExtraAan(d, i) ? ' is-aan' : ''}"
       title="Waarmee je hem cast, en wat er verder voor geldt"
       onclick="window.vaardigheden.spreukExtraToggle(${i})">${icon('wand-sparkles')}</button>` : ''}
@@ -5175,6 +5202,9 @@ function _keuzeUitDom(rij, i, was = {}, j = null) {
   const k = { soort, aantal: Math.max(1, Math.min(10, parseInt(v('aantal')) || 1)) };
   const label = String(v('label') || '').trim();
   if (label) k.label = label;
+  // Vanaf welk level deze keuze er is. Leeg = meteen bij de feature zelf.
+  const lv = parseInt(v('level'));
+  if (lv >= 1 && lv <= 20) k.level = lv;
 
   if (soort === 'variant') {
     k.varianten = [...rij.querySelectorAll('[data-variant][data-veld="naam"]')].map(inp => {
@@ -5306,6 +5336,11 @@ function _keuzeRijHtml(k, i, sub = null) {
           </span>`;
         })()}
         ${sel('cast', _CAST_OPTIES, k.cast)}` : ''}
+      ${(!sub && _toontNiveau()) ? `<select class="dm-input dm-input-sm vd-rij-niveau" data-keuze="${i}" data-veld="level"
+        title="Vanaf welk level je deze keuze krijgt. Leeg = meteen bij deze feature."
+        onchange="window.vaardigheden.keuzeHerteken()">
+        ${_niveauOpties().map(o => `<option value="${esc(o.v)}"${String(k.level || '') === o.v ? ' selected' : ''}>${esc(o.label)}</option>`).join('')}
+      </select>` : ''}
       ${sub ? '' : `<button type="button" class="dm-btn dm-btn-ghost dm-btn-sm dm-btn-icon" title="Deze option weghalen"
         onclick="window.vaardigheden.keuzeWeg(${i})">${icon('x')}</button>`}
     </div>
@@ -5959,7 +5994,7 @@ window.vaardigheden = {
     _editorLees();
     const l = _geeftLijst().slice();
     if (!l[i]) return;
-    const getal = ['bedrag', 'bereik'].includes(sleutel) && l[i].soort !== 'bron';
+    const getal = ['bedrag', 'bereik', 'level', 'perLevel'].includes(sleutel) && l[i].soort !== 'bron';
     const w = getal ? (parseInt(waarde, 10) || 0) : String(waarde || '').trim();
     l[i] = { ...l[i], [sleutel]: w };
     if (w === '' || w === undefined) delete l[i][sleutel];

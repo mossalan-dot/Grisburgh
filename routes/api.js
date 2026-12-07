@@ -14148,6 +14148,15 @@ function _geeftDeelUitBody(d) {
   const tekst = (x, n = 80) => String(x || '').trim().slice(0, n);
   const getal = (x) => { const n = parseInt(x, 10); return Number.isFinite(n) ? n : null; };
   const uit = { soort };
+  // **Vanaf welk level deze gave er is.** Een feature kan op een later level
+  // nóg iets geven — Artificer Spellcasting leert een extra cantrip op 10 en
+  // 14. Leeg betekent "meteen bij deze feature".
+  //
+  // Bewust hier uitgeschreven en niet in een helper erboven: drie toetsen
+  // knippen deze functie los en draaien hem in een `vm`, en een helper buiten
+  // die snede bestaat daar niet.
+  const niveau = parseInt(d?.level);
+  if (niveau >= 1 && niveau <= 20) uit.level = niveau;
   const mits = tekst(d.mits, 160);
   if (mits) uit.mits = mits;
   switch (soort) {
@@ -14344,6 +14353,10 @@ function _keuzeUit(rauw) {
   // net als een benefit; leeg = wat de soort feat zegt.
   const abMax = soort === 'ability'
     ? Math.max(1, Math.min(30, parseInt(rauw.abMax) || 0)) : 0;
+  // Zie de gelijke regel in `_geeftDeelUitBody`: ook een option kan op een
+  // later level komen, en ook deze functie wordt los in een `vm` gedraaid.
+  const niveauRuw = parseInt(rauw.level);
+  const niveau = (niveauRuw >= 1 && niveauRuw <= 20) ? niveauRuw : 0;
   const label = String(rauw.label || '').trim().slice(0, 60);
   // **Een keuze die elke dag opnieuw gemaakt wordt.** Astral Knowledge,
   // Astral Trance en Severed from Dreams geven een skill "until the end of
@@ -14373,6 +14386,7 @@ function _keuzeUit(rauw) {
   }
   return { soort, aantal, ...(uit ? { uit } : {}), ...(geeft ? { geeft } : {}), ...spell,
            ...(toolGroep ? { toolGroep } : {}), ...(abMax ? { abMax } : {}),
+           ...(niveau ? { level: niveau } : {}),
            ...(label ? { label } : {}), ...(bijRust ? { bijRust: true } : {}),
            ...(varianten ? { varianten } : {}) };
 }

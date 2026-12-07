@@ -516,6 +516,10 @@ een speler ziet, **TAB** = het tafelscherm (`?display=1`), **ALL** = alle drie.
 - [ ] Bewerk een **class**: onder *Core Traits* staat **Multiclassing** met de eis uit de SRD (Fighter: STR 13 of DEX 13). Voeg een eis toe of zet de schakelaar op *één ervan*; sla op en heropen — het staat er nog, en het kaartje toont het.
 - [ ] Haal alle eisen weg bij die class: de SRD-waarde komt terug (leeg = neem wat de app weet).
 - [ ] Zet bij **Artificer** of **Blood Hunter** een eis (die staan niet in de SRD-bron): een multiclass-verzoek rekent hem voor in het DM-paneel.
+- [ ] Bewerk een **class feature** die op een later level groeit (Artificer → Spellcasting): op elke benefit- en optionregel staat een keuzelijst *Meteen bij deze feature*, met de levels die in de tekst staan (10 en 14) vooraan en gemarkeerd.
+- [ ] Zet een option op level 10 en sla op. Een personage met 9 levels Artificer ziet dat keuzeslot niet; met 10 wel, en er staat *level 10* bij in plaats van het level van de feature.
+- [ ] Multiclass: een personage van level 14 met twee levels Artificer krijgt die keuze **niet** — het telt het level ín die class.
+- [ ] Bij een **feat** staat die keuzelijst er niet: een feat krijg je in één keer.
 
 ### Akte schrijven
 - [ ] **Regieblok Omgeving** (DM/TAB) — Invoegen → *Omgeving* (Alt+F) en kies *Stijgend water*: er komt `> [!omgeving] water` te staan; zet er `· Het kanaal loopt onder` achter en speel de akte: *Op tafel* in de lade toont die tekst met *DC 13 Strength Saving Throw*, het water komt van onder in beeld, en bovenin verschijnt het afhandelpaneel — ook zonder lopend gevecht; daar gaat schade van het blad van de spelers af

@@ -36465,3 +36465,9 @@ body:has(#sb-overlay.sb-open) .spreuk-detail-overlay { z-index: 9200; }
 .vd-mc-rijen { display: flex; flex-direction: column; gap: 5px; margin-bottom: 6px; }
 .vd-mc-rij { display: flex; align-items: center; gap: 6px; }
 .vd-mc-rij > select { flex: 0 1 180px; min-width: 0; }
+
+/* ── Vanaf welk level een gave of keuze er is ───────────────────────────────
+   Een feature kan op een later level nóg iets geven (Artificer Spellcasting
+   leert een extra cantrip op 10 en 14). Smal gehouden: bij de meeste regels
+   staat hij op "meteen", en dan hoort hij niet de rij te domineren. */
+.vd-rij-niveau { flex: 0 1 auto; max-width: 150px; min-width: 0; }
