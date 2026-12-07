@@ -15,7 +15,7 @@
  */
 
 import { api } from './api.js?v=331';
-import { naslagBron } from './render-progressie.js?v=119';
+import { naslagBron } from './render-progressie.js?v=120';
 // De condities staan op één plek, en dat is dit bestand — zie de kop daar.
 import { CONDITIONS, COND_ICON, condGroep, isEigenConditie, isAangepasteConditie } from './conditions.js?v=8';
 // Eén renderer voor elk statblok in de app — zie render-statblock.js.
@@ -5579,7 +5579,6 @@ function _editorHtml() {
           <option value="ja"${isHerhaalbaar(e) ? ' selected' : ''}>Ja</option>
         </select>
       </div>
-      ${_actieVelden(e)}
       <!-- Het losse veld Prerequisite Level is hier weg: Level is nu een soort
            in de regels hierboven, en twee plekken om hetzelfde te zeggen lopen
            vroeg of laat uit elkaar. Het veld blijft wel in de data bestaan (de
@@ -5598,6 +5597,14 @@ function _editorHtml() {
            (een hele class, een heel species) heeft geen benefits — die hangen
            aan zijn regels.
            (Geen backticks in commentaar hierbinnen: template literal.) -->
+      <!-- **Wat het kost geldt voor elke feature.** Rage kost een Bonus
+           Action, Second Wind ook, Deflect Attacks een Reaction — dat is
+           geen feat-vraag. Deze rij stond achter dezelfde voorwaarde als
+           *Soort feat* en *Herhaalbaar*, en viel daardoor weg bij een class
+           feature; zo werd het ook gemeld. Zelfde verhuizing als het
+           benefitblok eronder.
+           (Geen backticks in commentaar hierbinnen: template literal.) -->
+      ${!houder ? _actieVelden(e) : ''}
       ${!houder ? _featTabsHtml(e, toonKoppeling) : ''}
       ${houder && (maaksel.soort === 'subclass' || maaksel.soort === 'variant') ? `
       <!-- Dezelfde vraag als in het bewerkvenster, en om dezelfde reden: vink

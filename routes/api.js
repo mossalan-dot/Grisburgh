@@ -11036,6 +11036,25 @@ router.post('/player-trackers/:characterId', attachRole, (req, res) => {
   // de stand blijft van de speler.
   const _bron = String(req.body?.bron || '').trim().slice(0, 80);
   if (_bron) tracker.bron = _bron;
+
+  // **Een feature die sterker wordt krijgt geen tweede rij bolletjes.**
+  // Channel Divinity gaat op level 6 van 2 naar 3 uses; dat is dezelfde
+  // teller, niet een nieuwe. Een naam die er al staat wordt dus bijgesteld in
+  // plaats van toegevoegd — anders stonden er na een level-up twee rijen
+  // "Channel Divinity" onder elkaar en moest de speler zelf raden welke telt.
+  //
+  // Wat al verbruikt is blijft staan: gebruikte je er twee van de twee, dan
+  // heb je er na de verhoging één over, niet drie.
+  const zelfde = dmState.playerTrackers[characterId]
+    .find(t => String(t.name || '').toLowerCase() === tracker.name.toLowerCase());
+  if (zelfde) {
+    zelfde.max = maxVal;
+    if (tracker.terug) zelfde.terug = tracker.terug;
+    if (tracker.bron) zelfde.bron = tracker.bron;
+    zelfde.current = Math.min(zelfde.current || 0, maxVal);
+    storage.writeJSON('dm-state.json', dmState);
+    return res.json(zelfde);
+  }
   dmState.playerTrackers[characterId].push(tracker);
   storage.writeJSON('dm-state.json', dmState);
   res.json(tracker);

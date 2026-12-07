@@ -520,6 +520,9 @@ een speler ziet, **TAB** = het tafelscherm (`?display=1`), **ALL** = alle drie.
 - [ ] Zet een option op level 10 en sla op. Een personage met 9 levels Artificer ziet dat keuzeslot niet; met 10 wel, en er staat *level 10* bij in plaats van het level van de feature.
 - [ ] Multiclass: een personage van level 14 met twee levels Artificer krijgt die keuze **niet** — het telt het level ín die class.
 - [ ] Bij een **feat** staat die keuzelijst er niet: een feat krijg je in één keer.
+- [ ] Bewerk een **class feature**: de rij *Soort Action* staat er (Action, Bonus Action, Reaction, Ability Check), net als bij een feat. Bij een class of species zelf staat hij niet.
+- [ ] Geef een feature twee **Uses**-benefits met dezelfde naam en een ander level (Channel Divinity 2× op level 2, 3× op 6). Op level 6 krijgt de speler **één** rij bolletjes die naar 3 gaat — geen tweede rij — en wat hij verbruikt had blijft staan.
+- [ ] Zet op een feature een benefit *Iets anders* met een level (bv. "je mag één spreuk vervangen" op 4). Bij het levelen naar 4 staat die regel onder **wat er verandert**, niet onder *dit krijg je*.
 
 ### Akte schrijven
 - [ ] **Regieblok Omgeving** (DM/TAB) — Invoegen → *Omgeving* (Alt+F) en kies *Stijgend water*: er komt `> [!omgeving] water` te staan; zet er `· Het kanaal loopt onder` achter en speel de akte: *Op tafel* in de lade toont die tekst met *DC 13 Strength Saving Throw*, het water komt van onder in beeld, en bovenin verschijnt het afhandelpaneel — ook zonder lopend gevecht; daar gaat schade van het blad van de spelers af

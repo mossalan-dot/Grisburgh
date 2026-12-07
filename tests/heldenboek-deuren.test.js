@@ -62,6 +62,24 @@ describe('Benefits horen bij elke feature, eisen alleen bij een feat', () => {
       'de telling telt eisen mee die niet getoond worden');
   });
 
+  // **Wat het kost geldt voor elke feature.** Rage kost een Bonus Action,
+  // Second Wind ook, Deflect Attacks een Reaction. Die rij stond achter
+  // dezelfde voorwaarde als *Soort feat* en viel dus weg bij een class
+  // feature; zo werd het gemeld, net als bij het benefitblok ervoor.
+  it('toont de actierij bij elke feature', () => {
+    const s = rv();
+    assert.match(s, /\$\{!houder \? _actieVelden\(e\) : ''\}/,
+      'de actierij hangt nog aan "is dit een feat"');
+    // Precies één aanroep, en dat is die ene. Een `[\s\S]{0,4000}` vanaf het
+    // feat-blok reikt daar overheen en matcht altijd — dat liet de kanarie
+    // zien, en een bewering die niet kán falen is erger dan geen bewering.
+    // Eén definitie en één aanroep. Let op dat `function _actieVelden(e)`
+    // dezelfde tekst bevat: tellen zonder dat onderscheid gaf er altijd twee.
+    assert.equal((s.match(/function _actieVelden\(e\)/g) || []).length, 1);
+    assert.equal((s.match(/\$\{!houder \? _actieVelden\(e\) : ''\}/g) || []).length, 1,
+      'de rij wordt op meer dan één plek getekend, of nergens');
+  });
+
   it('houdt Soort feat en Herhaalbaar wél bij de feats', () => {
     const s = rv();
     const m = s.match(/const toonKoppeling = [^\n]*\n/);

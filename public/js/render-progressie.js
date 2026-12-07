@@ -1355,6 +1355,30 @@ export async function levelupFeatures(klasse, subclassNaam, level, opties = {}) 
     }
   };
 
+  // **En wat een feature je pas op dít level geeft.** Een benefit of een
+  // option kan sinds 7 dec 2026 een eigen level dragen: Artificer
+  // Spellcasting leert een extra cantrip op 10 en 14, Channel Divinity gaat
+  // van 2 naar 3 uses op 6. Dat zijn geen nieuwe features — ze staan één keer
+  // in de progressie, op hun eigen level — dus zonder deze lus zou de
+  // level-up zeggen dat er niets nieuws is.
+  //
+  // Het hoort bij *wat er verandert* en niet bij *dit krijg je*: je hád die
+  // feature al. `groeiVan` hierboven doet hetzelfde voor wat alleen in de
+  // tekst staat; dit is wat de DM zelf vastlegde.
+  const opLevelBij = (lijst, doelLevel, label) => {
+    for (const f of (lijst || [])) {
+      if (!f?.name) continue;
+      const delen = (Array.isArray(f.geeft) ? f.geeft : [])
+        .filter(d => Number(d?.level) === doelLevel);
+      if (!delen.length) continue;
+      const zin = delen.map(d => geeftDeelTekst(d)).filter(Boolean).join(' · ');
+      if (!zin) continue;
+      const naam = label ? `${f.name} (${label})` : f.name;
+      if (verandert.some(x => x.naam === naam)) continue;
+      verandert.push({ naam, html: _md(zin), soort: 'verandert' });
+    }
+  };
+
   const species = _findSpecies(bron.prog, opties.species);
   const totaal = parseInt(opties.totaalLevel) || 0;
   if (species && totaal) {
@@ -1406,6 +1430,15 @@ export async function levelupFeatures(klasse, subclassNaam, level, opties = {}) 
   const opDitLevel = new Set(_featuresForLevel(bron.prog, cls.data, subclass, lv).map(f => f?.name).filter(Boolean));
   for (let l = 1; l < lv; l++) {
     groeiBij(_featuresForLevel(bron.prog, cls.data, subclass, l), l, lv, cls.key, opDitLevel);
+  }
+  // Ook van dít level zelf: een feature die je nu krijgt kan een benefit
+  // dragen die pas later aangaat, maar net zo goed een die nú geldt.
+  for (let l = 1; l <= lv; l++) {
+    opLevelBij(_featuresForLevel(bron.prog, cls.data, subclass, l), lv, '');
+  }
+  // En van je species, dat op je personagelevel loopt.
+  if (species && totaal) {
+    for (const arr of Object.values(species.data.levels || {})) opLevelBij(arr, totaal, species.key);
   }
   return { krijgt, kiest, verandert };
 }
