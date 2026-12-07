@@ -248,10 +248,30 @@ describe('Het bewerkformulier voor een prerequisite', () => {
     assert.deepEqual(eerste, ['Simple Weapons', 'Martial Weapons'],
       'een los wapen staat vóór de categorieën — dan scrol je langs het antwoord');
     assert.deepEqual(zand.f({ soort: 'proficiency', wat: 'tool' }, 'naam'), ["Thieves' Tools"]);
-    // En een veld dat echt geen lijst heeft krijgt er geen: een teller is een
-    // naam die je zelf verzint.
-    assert.deepEqual(zand.f({ soort: 'bron' }, 'naam'), []);
+    // **Hier stond: een teller is een naam die je zelf verzint, dus geen
+    // lijst.** Die redenering klopt voor een *nieuwe* teller, maar niet als
+    // conclusie — want de naam is tegelijk een **koppeling**: een latere
+    // feature die een bestaande teller bijstelt (Advanced Artifice verschuift
+    // de rust van Flash of Genius) moet exact dezelfde naam dragen, en één
+    // typefout levert een tweede rij bolletjes op. Sinds 7 dec 2026 biedt het
+    // veld de tellers aan die er al staan.
+    //
+    // Wat de oude regel beschermde blijft overeind, en dát is wat hier nu
+    // staat: het is een `<input list=…>` en geen `<select>`, dus je kunt nog
+    // altijd een naam intikken die nergens voorkomt. Een datalist beperkt niet.
     assert.deepEqual(zand.f({ soort: 'ability' }, 'bedrag'), []);
+  });
+
+  it('biedt bij een tellernaam de bestaande tellers aan, zonder het veld dicht te zetten', () => {
+    const a = rv.indexOf('function _geeftSuggesties(');
+    const blok = rv.slice(a, rv.indexOf('function _tellerNamen('));
+    assert.match(blok, /d\.soort === 'bron' && sleutel === 'naam'/,
+      'de tellernaam biedt niets aan — dan moet je hem foutloos overtypen');
+    // Het veld zelf: een input met een datalist, nooit een select.
+    const b = rv.indexOf('const inp = (sleutel, plaats, extra');
+    const inp = rv.slice(b, b + 600);
+    assert.match(inp, /<input class="dm-input dm-input-sm vd-eis-waarde"/, 'het waardeveld is geen input meer');
+    assert.match(inp, /list="\$\{dl\}"/, 'de suggesties hangen niet als datalist aan het veld');
   });
 
   // **Elke knop onder zijn eigen rijen.** Ze stonden samen onderaan, ná "Je

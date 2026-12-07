@@ -30,7 +30,7 @@ function regel() {
   assert.ok(van > 0 && tot > van, '_geeftDeelUitBody staat niet meer waar het stond');
   const zand = {
     _GEEFT_SOORTEN: ['bron', 'ability', 'beweging'],
-    _GEEFT_TERUG: ['lang', 'kort', 'turn', 'dag'],
+    _GEEFT_TERUG: ['lang', 'kort', 'kort-een', 'turn', 'dag'],
     _GEEFT_USES_FORMULE: ['pb', 'level', 'halflevel', 'mod'],
     _BEWEGING_FORMULES: ['speed', 'speed2'],
     _EIS_AB: ['str', 'dex', 'con', 'int', 'wis', 'cha'],

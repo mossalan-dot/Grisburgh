@@ -7104,7 +7104,8 @@ router.post('/party/long-rest', requireDM, (req, res) => {
   // er als vráág: wat de app zeker weet staat voorgevinkt, de rest niet.
   for (const t of _trackersTerug) {
     gebeurtenissen.push({ naam: (entities.personages || []).find(e => e.id === t.characterId)?.name || '',
-      tekst: `${t.naam} is weer vol.` });
+      tekst: t.vol ? `${t.naam} is weer vol.`
+                   : `${t.naam}: één terug, nog ${t.naar} verbruikt.` });
   }
   for (const r of _oproepLijst) {
     gebeurtenissen.push({ naam: r.speler,
@@ -11603,14 +11604,25 @@ router.delete('/player-spells/:characterId/:spellIndex', attachRole, (req, res) 
 // teruggaan zegt de tracker zelf (`terug`); staat er niets, dan blijft hij
 // staan — stil leegmaken van iets waarvan we de regel niet kennen is precies
 // wat we bij de opgeroepen voorwerpen ook niet doen.
+// `kort-een` vult niet bij maar geeft er **één** terug: dat is de vorm van
+// Rage en van negen andere features. Een Long Rest zet hem alsnog helemaal vol,
+// dus daar staat hij bij de volle lijst. Het antwoord zegt per teller of hij
+// vol is of hoeveel er nog verbruikt staat — "is weer vol" bij één bolletje
+// terug zou liegen.
 function _trackersBijvullen(dmState, spelerIds, soort) {
-  const terug = soort === 'lang' ? ['lang', 'kort', 'dag'] : ['kort'];
+  const vol = soort === 'lang' ? ['lang', 'kort', 'dag', 'kort-een'] : ['kort'];
   const gevuld = [];
   for (const id of spelerIds) {
     for (const t of ((dmState.playerTrackers || {})[id] || [])) {
-      if (!terug.includes(t.terug) || !t.current) continue;
-      gevuld.push({ characterId: id, naam: t.name, was: t.current });
-      t.current = 0;
+      if (!t.current) continue;
+      if (vol.includes(t.terug)) {
+        gevuld.push({ characterId: id, naam: t.name, was: t.current, naar: 0, vol: true });
+        t.current = 0;
+      } else if (soort === 'kort' && t.terug === 'kort-een') {
+        const naar = Math.max(0, t.current - 1);
+        gevuld.push({ characterId: id, naam: t.name, was: t.current, naar, vol: naar === 0 });
+        t.current = naar;
+      }
     }
   }
   return gevuld;
@@ -14159,7 +14171,9 @@ const _GEEFT_SOORTEN = ['ability', 'proficiency', 'expertise', 'taal', 'snelheid
 const _GEEFT_PROF = ['skill', 'tool', 'weapon', 'armor'];
 // Wanneer een teller weer vol is. Dezelfde vier als in geeft.js; leeg betekent
 // "niet genoemd", en dat komt echt voor (Boon of Combat Prowess).
-const _GEEFT_TERUG = ['lang', 'kort', 'turn', 'dag'];
+// `kort-een` is "één terug na een Short Rest, alles na een Long Rest" — zie de
+// toelichting bij TERUG_OPTIES in public/js/geeft.js.
+const _GEEFT_TERUG = ['lang', 'kort', 'kort-een', 'turn', 'dag'];
 function _geeftDeelUitBody(d) {
   if (!d || typeof d !== 'object') return null;
   const soort = String(d.soort || '');

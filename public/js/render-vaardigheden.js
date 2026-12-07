@@ -15,7 +15,7 @@
  */
 
 import { api } from './api.js?v=331';
-import { naslagBron } from './render-progressie.js?v=121';
+import { naslagBron } from './render-progressie.js?v=122';
 // De condities staan op één plek, en dat is dit bestand — zie de kop daar.
 import { CONDITIONS, COND_ICON, condGroep, isEigenConditie, isAangepasteConditie } from './conditions.js?v=8';
 // Eén renderer voor elk statblok in de app — zie render-statblock.js.
@@ -23,7 +23,7 @@ import { renderStatblock } from './render-statblock.js?v=10';
 import { GEEFT_SOORTEN, TERUG_OPTIES, ACTIE_SOORTEN, USES_FORMULES, usesTekst, deelTekst as geeftDeelTekst, geeftTekst, voorstelVoorBlad,
          SKILLS, SCHADESOORTEN, ZINTUIGEN, BEWEGING, BEWEGING_FORMULES, HARNASSEN, keuzeWoord,
          SPREUK_VOORWAARDEN, voorwaardenTekst, watIcoon, actieWatLijst, actiesVan, actieTitel,
-         landtOpBlad, isVoorwaardelijk } from './geeft.js?v=25';
+         landtOpBlad, isVoorwaardelijk } from './geeft.js?v=26';
 import { eisenUit, eisenStand, groepStand, groepTekst, eisenTekst, kennisVan,
          EIS_SOORTEN, AB_NAAM, stilAlsGehaald, isHerhaalbaar } from './eisen.js?v=7';
 
@@ -3526,7 +3526,34 @@ function _geeftSuggesties(d, sleutel) {
   }
   if (d.soort === 'zintuig' && sleutel === 'naam') return ZINTUIGEN;
   if (d.soort === 'spreuk' && sleutel === 'naam') return _spreukNamen || [];
+  // **De naam van een teller is tegelijk de koppeling.** Een latere feature die
+  // een bestaande teller bijstelt — meer uses, of een andere oplaadregel —
+  // draagt een Uses-benefit met **exact dezelfde naam**: dan groeit die rij
+  // bolletjes mee in plaats van dat er een tweede naast komt, en blijft staan
+  // wat al verbruikt was (zie `POST /player-trackers`). Precies zo verschuift
+  // Advanced Artifice de rust van Flash of Genius.
+  //
+  // Dat mechaniek bestond al, maar je moest het wéten en de naam foutloos
+  // overtypen — en één typefout levert een tweede rij bolletjes op waarvan de
+  // speler moet raden welke telt. Vandaar deze lijst: de tellers die er al
+  // staan, die van dezelfde class vooraan.
+  if (d.soort === 'bron' && sleutel === 'naam') return _tellerNamen();
   return [];
+}
+
+// De namen van alle Uses-benefits die er al staan, op naam ontdubbeld. Van
+// dezelfde bron als wat je nu bewerkt eerst: dát is wat je komt bijstellen.
+function _tellerNamen() {
+  const eigen = [], rest = [];
+  for (const it of (_all || [])) {
+    for (const d of (it.geeft || [])) {
+      if (d?.soort !== 'bron' || !d.naam) continue;
+      (it.bron && _edit?.bron && it.bron === _edit.bron ? eigen : rest).push(d.naam);
+    }
+  }
+  const uit = [...new Set([...eigen.sort(), ...rest.sort()])];
+  // De teller die je nu zelf aan het typen bent hoeft niet als suggestie.
+  return uit.filter(n => n !== (_edit?.naam || ''));
 }
 // **Een eigen lijst was een tekstveld met komma's.** Dat is precies wat de
 // afspraak verbiedt — "alles bij het instellen zo veel mogelijk al vindbaar en

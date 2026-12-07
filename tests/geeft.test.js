@@ -104,7 +104,12 @@ describe('Wat een feature geeft', () => {
     // helemaal niet. Wannéér hij vol is staat nu in een eigen veld, dus de kop
     // hoeft er geen aanname meer over te doen.
     assert.equal(G.GEEFT_SOORTEN.find(s => s.v === 'bron').label, 'Uses');
-    assert.deepEqual(G.TERUG_OPTIES.map(o => o.v), ['', 'lang', 'kort', 'turn', 'dag'],
+    // `kort-een` kwam er op 7 dec 2026 bij: "Short or Long Rest" betekent
+    // *helemaal vol*, en dat is te gunstig voor de tien features die zeggen
+    // "you regain one expended use" — Advanced Artifice verschuift zo de rust
+    // van Flash of Genius. Hij staat ná `kort`, want dat is de volgorde waarin
+    // je ze in het menu leest: van ruim naar krap.
+    assert.deepEqual(G.TERUG_OPTIES.map(o => o.v), ['', 'lang', 'kort', 'kort-een', 'turn', 'dag'],
       'de momenten waarop een teller terugkomt zijn veranderd');
     // De tekst noemt het moment erbij, anders staat er "(PB)" zonder dat je
     // weet wanneer je ze terugkrijgt.

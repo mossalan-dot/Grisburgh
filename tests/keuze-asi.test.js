@@ -389,7 +389,10 @@ describe('Met welke ability je de spreuk cast', () => {
 
   it('laat een teller ook door de server', () => {
     const api = fs.readFileSync(path.join(W, 'routes/api.js'), 'utf8');
-    assert.match(api, /const _GEEFT_TERUG = \['lang', 'kort', 'turn', 'dag'\];/);
+    // `kort-een` erbij sinds 7 dec 2026 — zie TERUG_OPTIES in geeft.js. Deze
+    // toets legt de lijst letterlijk vast, dus hij hoort mee te verschuiven;
+    // dat is ook precies waarvoor hij er staat.
+    assert.match(api, /const _GEEFT_TERUG = \['lang', 'kort', 'kort-een', 'turn', 'dag'\];/);
     assert.match(api, /if \(_GEEFT_TERUG\.includes\(terug\) && terug\) uit\.terug = terug;/,
       'het moment wordt niet bewaard, of zonder whitelist doorgelaten');
   });

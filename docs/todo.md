@@ -412,6 +412,25 @@ kloppen niet meer met de app; die staan in het voorstel, met de volgorde.
 
 ## Scherven (klein, los op te pakken)
 
+- [ ] **De attunement-grens bestaat nergens als getal.** Gevonden 7 dec 2026
+      bij de vraag hoe je Advanced Artifice invoert. Attunement is nu een
+      **badge per voorwerp in `localStorage`** (`attSlots_<charId>` in app.js,
+      regel ~6950): geen teller, geen grens, geen serverstand — en de enige
+      plek waar "ten hoogste drie" staat is een zin in het lexicon
+      (`_SB_GLOSSARY`). Daardoor is er niets om aan te raken voor de **vier**
+      features die dat getal juist veranderen: Magic Item Adept (Artificer 10),
+      Advanced Artifice (14), Magic Item Master (18) en Use Magic Device
+      (Thief 13). Een Artificer van 14 leest in het lexicon dus een grens die
+      voor hem niet geldt.
+      **Wat het vraagt, in deze volgorde:** de attunement-stand van
+      `localStorage` naar de party (zusje van `itemCharges`, want hij hoort bij
+      het personage en niet bij de browser waarin je kijkt), dán een grens die
+      ergens te zien is, en pas dán een benefit-soort die hem verhoogt. Nu een
+      soort toevoegen levert een veld op dat niets doet — en dat is erger dan
+      geen veld.
+      **Voorlopig** schrijf je zo'n feature op als `tekst`-benefit: die staat op
+      het kaartje en in de level-uptekst, en rekent niets uit. Dat is eerlijk.
+
 - [ ] **Een token op het gevechtscanvas negeert elk focuspunt.** Gevonden
       7 dec 2026, naast het werk aan het focuspunt van een wezen. Het canvas
       snijdt zijn plaat rond bij en **centreert hard**: in `combat-canvas.js`

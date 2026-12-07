@@ -43,14 +43,23 @@
 // vertaald wordt — en een speler die op zijn blad "Long Rest" leest en in dit
 // menu "lange rust" ziet, kan het niet opzoeken. *Niet genoemd* en *Per dag*
 // blijven Nederlands: dat zijn geen termen uit het boek.
+// **Eén terug na een Short Rest is een eigen vorm.** "Short or Long Rest"
+// betekent *helemaal vol*, en dat is te gunstig voor de tien features die
+// zeggen "you regain one expended use" — Rage, Second Wind, Wild Shape, Font
+// of Inspiration, Bladesong, Archdruid, Ever-Ready Shot, Dread Incarnate,
+// Sanguine Mastery en Advanced Artifice. Dat gedrag bestond al in de app, maar
+// alleen ingebakken bij Rage; nu is het een waarde die elke teller kan dragen.
+// Een Long Rest zet hem daarbij wél helemaal vol: zo staat het in alle tien.
 export const TERUG_OPTIES = [
-  { v: '',      label: 'Niet genoemd' },
-  { v: 'lang',  label: 'Long Rest' },
-  { v: 'kort',  label: 'Short or Long Rest' },
-  { v: 'turn',  label: 'Elke turn' },
-  { v: 'dag',   label: 'Per dag' },
+  { v: '',         label: 'Niet genoemd' },
+  { v: 'lang',     label: 'Long Rest' },
+  { v: 'kort',     label: 'Short or Long Rest' },
+  { v: 'kort-een', label: 'Eén na een Short Rest, alles na een Long Rest' },
+  { v: 'turn',     label: 'Elke turn' },
+  { v: 'dag',      label: 'Per dag' },
 ];
 const TERUG_KORT = { lang: 'terug na een Long Rest', kort: 'terug na een Short or Long Rest',
+                     'kort-een': 'waarvan één terug na een Short Rest en alles na een Long Rest',
                      turn: 'elke turn weer', dag: 'per dag' };
 
 export const GEEFT_SOORTEN = [
