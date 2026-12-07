@@ -529,7 +529,7 @@ een speler ziet, **TAB** = het tafelscherm (`?display=1`), **ALL** = alle drie.
 - [ ] Bewerk een feature als **Replicate Magic Item**: vink *Bij elk nieuw level onder de aandacht brengen* aan. Bij élke level-up noemt het venster die feature onder *wat er verandert*.
 - [ ] Heldenboek → **Classes** → open een klassekaart: onder *Core Traits* staat de klassetabel. Barbarian toont *Rages · Rage Damage · Weapon Mastery* (lv1 2/+2/2, lv20 6/+4/4), Artificer *Plans Known · Magic Items*, Monk *Martial Arts · Focus Points · Unarmored Movement*.
 - [ ] Bij een caster staan de **spell slots** erbij, met *Spell Slots per Spell Level* als kop boven de kolommen 1–9. Een niveau dat je nog niet hebt is leeg, geen 0.
-- [ ] Maak het venster smal: de tabel schuift in zijn eigen bak en de **levelkolom blijft staan**; de pagina zelf schuift niet opzij.
+- [ ] De klassekaart houdt zijn gewone formaat: de tabel schuift in zijn eigen bak, omhoog/omlaag én opzij. De **kopregel** blijft staan bij het scrollen, de **levelkolom** bij het schuiven, en de hoek allebei.
 - [ ] Onder de tabel staat uit welk boek hij komt (Barbarian: *Player's Handbook (2024)*, Artificer: *Eberron: Forge of the Artificer*).
 
 ### Akte schrijven

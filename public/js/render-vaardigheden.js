@@ -2196,7 +2196,8 @@ function _klasseTabelHtml(klasse) {
   }
   // Een groep met een eigen titel (de spell slots) krijgt een kop erboven die
   // zijn kolommen overspant; zonder dat leest "1 2 3 4 5" als onzin.
-  const bovenrij = t.groepen.some(g => g.titel) ? `<tr>
+  const heeftGroepkop = t.groepen.some(g => g.titel);
+  const bovenrij = heeftGroepkop ? `<tr class="vk-tabel-groepkop">
       <th></th>
       ${t.groepen.map(g => `<th colspan="${g.kolommen.length}">${esc(g.titel || '')}</th>`).join('')}
     </tr>` : '';
@@ -2206,7 +2207,7 @@ function _klasseTabelHtml(klasse) {
     </tr>`;
   return `
     <div class="vk-klassetabel">
-      <div class="vk-tabel-schuif">
+      <div class="vk-tabel-schuif${heeftGroepkop ? ' heeft-groepkop' : ''}">
         <table class="akte-tabel">
           <thead>
             ${bovenrij}

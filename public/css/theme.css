@@ -36478,14 +36478,38 @@ body:has(#sb-overlay.sb-open) .spreuk-detail-overlay { z-index: 9200; }
    pagina zelf hoort nooit opzij te schuiven. Zelfde afspraak als bij de
    andere brede blokken in de app. */
 .vk-klassetabel { margin-top: 10px; }
-.vk-tabel-schuif { overflow-x: auto; max-width: 100%; }
+/* **Twintig rijen maakten de kaart twee schermen lang.** Hij hoort zijn oude
+   formaat te houden, dus de tabel schuift in zijn eigen bak — allebei de
+   kanten op. */
+.vk-tabel-schuif {
+  overflow: auto; max-width: 100%; max-height: 310px;
+  /* De koprijen staan vast op een hoogte die hieronder ook gezet wordt; zonder
+     een vaste hoogte valt niet uit te rekenen waar de tweede rij moet
+     beginnen. Verander je de padding of de regelhoogte, verander dan dit mee. */
+  --vk-kop-h: 22px;
+}
 .vk-tabel-schuif .akte-tabel { font-size: .78rem; white-space: nowrap; }
 .vk-tabel-schuif .akte-tabel th,
-.vk-tabel-schuif .akte-tabel td { padding: 2px 6px; text-align: center; }
-/* De levelkolom is de ingang: die mag opvallen en blijft staan bij het
-   schuiven. */
+.vk-tabel-schuif .akte-tabel td {
+  padding: 2px 6px; text-align: center; height: var(--vk-kop-h); box-sizing: border-box;
+}
+/* De levelkolom is de ingang: die blijft staan bij het schuiven. */
 .vk-tabel-schuif .akte-tabel tbody th {
-  position: sticky; left: 0;
+  position: sticky; left: 0; z-index: 2;
   background: #f6eeda; font-variant-numeric: tabular-nums;
+}
+/* **En de koptekst net zo.** Hij stond stil terwijl de levelkolom meeschoof,
+   dus bij het scrollen wist je niet meer welke kolom je las. Twee rijen als
+   er een groepskop is (de spell slots), anders één — vandaar de twee
+   varianten in plaats van één regel op `thead th`. */
+.vk-tabel-schuif .akte-tabel thead th {
+  position: sticky; top: 0; z-index: 3; background: #efe3c6;
+}
+.vk-tabel-schuif.heeft-groepkop .akte-tabel thead tr:last-child th {
+  top: var(--vk-kop-h);
+}
+/* De hoek hoort allebei de kanten op vast te staan, en bóven de twee. */
+.vk-tabel-schuif .akte-tabel thead th:first-child {
+  left: 0; z-index: 4;
 }
 .vk-tabel-bron { margin: 4px 0 0; font-style: italic; }

@@ -150,16 +150,40 @@ describe('En hij staat op het klassekaartje', () => {
   it('zet een kop boven een groep die er een heeft', () => {
     // De slotkolommen heten "1" tot "9"; zonder "Spell Slots per Spell Level"
     // erboven leest die rij als onzin.
-    assert.match(rv(), /const bovenrij = t\.groepen\.some\(g => g\.titel\) \? `<tr>/);
+    assert.match(rv(), /const heeftGroepkop = t\.groepen\.some\(g => g\.titel\);/);
+    assert.match(rv(), /const bovenrij = heeftGroepkop \? `<tr class="vk-tabel-groepkop">/);
     assert.match(rv(), /colspan="\$\{g\.kolommen\.length\}"/);
   });
 
   it('laat de tabel schuiven in plaats van de pagina', () => {
     // Twintig rijen en tot twaalf kolommen; de pagina zelf hoort nooit opzij
-    // te schuiven.
+    // te schuiven, en de kaart hoort niet twee schermen lang te worden — die
+    // werd hij wel, en zo werd het gemeld.
     const css = fs.readFileSync(path.join(W, 'public/css/theme.css'), 'utf8');
-    assert.match(css, /\.vk-tabel-schuif\s*\{[^}]*overflow-x: auto/);
+    const blok = css.match(/\.vk-tabel-schuif \{([\s\S]*?)\}/);
+    assert.ok(blok, '.vk-tabel-schuif staat er niet');
+    assert.match(blok[1], /overflow: auto/, 'hij schuift maar één kant op');
+    assert.match(blok[1], /max-height:/, 'de kaart groeit mee met twintig rijen');
     assert.match(css, /\.vk-tabel-schuif \.akte-tabel tbody th\s*\{[^}]*position: sticky/,
       'de levelkolom schuift mee weg — dan weet je niet meer welke rij je leest');
+  });
+
+  it('zet ook de koptekst vast, en de hoek allebei de kanten op', () => {
+    // De eerste kolom stond vast en de kop niet; bij het scrollen wist je dan
+    // niet meer welke kolom je las.
+    const css = fs.readFileSync(path.join(W, 'public/css/theme.css'), 'utf8');
+    assert.match(css, /\.vk-tabel-schuif \.akte-tabel thead th\s*\{[^}]*position: sticky;\s*top: 0/,
+      'de koprij blijft niet staan');
+    assert.match(css, /\.vk-tabel-schuif\.heeft-groepkop \.akte-tabel thead tr:last-child th\s*\{[^}]*top: var\(--vk-kop-h\)/,
+      'de tweede koprij valt onder de eerste');
+    assert.match(css, /\.vk-tabel-schuif \.akte-tabel thead th:first-child\s*\{[^}]*left: 0/,
+      'de hoek schuift weg onder de levelkolom');
+    // Die tweede rij hangt aan een vaste hoogte; zonder dat valt niet uit te
+    // rekenen waar hij moet beginnen.
+    assert.match(css, /--vk-kop-h: \d+px;/);
+    assert.match(css, /height: var\(--vk-kop-h\)/);
+    // En de klasse die de twee gevallen uit elkaar houdt moet gezet worden.
+    assert.match(rv(), /heeftGroepkop \? ' heeft-groepkop' : ''/,
+      'de CSS kan een tabel met en zonder groepskop niet uit elkaar houden');
   });
 });
