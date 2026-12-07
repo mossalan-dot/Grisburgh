@@ -112,6 +112,65 @@ describe('Een sterker wordende teller verdubbelt niet', () => {
       { soort: 'class', bron: 'Artificer', level: 1, naam: 'ZZZ Proeffeature' }, dmCookie);
   });
 
+  // **Wat de route niet te horen krijgt, laat hij staan.**
+  //
+  // Deze route vervangt de hele regel, en dat is prima zolang élke aanroeper
+  // alles meestuurt. Dat deed er één niet: het focuspunt van een plaat
+  // verslepen in het detailvenster (`_bewaarBeeld`) stuurt beeld plus
+  // kerngegevens, en de helft van de velden wiste zich bij afwezigheid —
+  // terwijl `keuze`, `acties`, `elkLevel`, `eisen` en `geeft` al wél keken óf
+  // het veld meekwam. Gemeten op 7 dec 2026: zes velden weg bij één sleep,
+  // zonder melding en zonder dat het scherm iets liet zien.
+  //
+  // Vandaar deze toets: hij bewaart een feat met alles erin, doet daarna
+  // precies wat het detailvenster doet, en eist dat alleen het focuspunt
+  // verschoof.
+  it('laat een feat heel bij het verslepen van zijn focuspunt', async () => {
+    const vol = {
+      soort: 'feat', bron: 'Feats', level: 0, naam: 'ZZZ Proeffeat',
+      desc: 'Proefregel.', herkomst: 'zelfbedacht', bronTekst: 'Mijn Boek',
+      categorie: 'Origin', vereist: 'Level 4', vereistLevel: 4, herhaalbaar: true,
+      geeftSpreuk: ['Mending'], geeft: [{ soort: 'hp', bedrag: 2 }],
+      acties: [{ kost: 'bonus', wat: ['Dash'] }], elkLevel: true,
+      img: 'feat-img-proef', imgFocus: '20% 30%',
+    };
+    const a = await req('POST', '/api/progression/feature', vol, dmCookie);
+    assert.strictEqual(a.status, 200);
+
+    // Zoals `_bewaarBeeld` het stuurt: geen categorie, geen eis, geen boek.
+    const b = await req('POST', '/api/progression/feature', {
+      oud: { soort: 'feat', bron: 'Feats', level: 0, naam: 'ZZZ Proeffeat' },
+      soort: 'feat', bron: 'Feats', sub: '', level: 0, naam: 'ZZZ Proeffeat',
+      desc: 'Proefregel.', herkomst: 'zelfbedacht',
+      img: 'feat-img-proef', imgFocus: '40% 50%',
+    }, dmCookie);
+    assert.strictEqual(b.status, 200);
+
+    const r = b.body.regel;
+    assert.strictEqual(r.imgFocus, '40% 50%', 'het focuspunt is niet bijgewerkt');
+    for (const [veld, waarde] of [['bron', 'Mijn Boek'], ['categorie', 'Origin'],
+      ['vereist', 'Level 4'], ['vereistLevel', 4], ['herhaalbaar', true]]) {
+      assert.deepStrictEqual(r[veld], waarde,
+        `\`${veld}\` is weggegooid door een opslagbeurt die er niets over zei`);
+    }
+    assert.deepStrictEqual(r.geeftSpreuk, ['Mending'], 'de spreuken zijn weggegooid');
+    assert.deepStrictEqual(r.geeft, [{ soort: 'hp', bedrag: 2 }], 'de benefits zijn weggegooid');
+    assert.deepStrictEqual(r.acties, [{ kost: 'bonus', wat: ['Dash'] }], 'de actierij is weggegooid');
+    assert.strictEqual(r.elkLevel, true, '"elk level" is weggegooid');
+
+    // En leeg meesturen haalt het er wél af — dat is de knop in de editor.
+    const c = await req('POST', '/api/progression/feature',
+      { ...vol, oud: { soort: 'feat', bron: 'Feats', level: 0, naam: 'ZZZ Proeffeat' },
+        categorie: '', vereist: '', bronTekst: '', elkLevel: null }, dmCookie);
+    assert.strictEqual(c.body.regel.categorie, undefined, 'een leeg veld wist niet meer');
+    assert.strictEqual(c.body.regel.vereist, undefined);
+    assert.strictEqual(c.body.regel.bron, undefined);
+    assert.strictEqual(c.body.regel.elkLevel, undefined);
+
+    await req('POST', '/api/progression/feature/verwijderen',
+      { soort: 'feat', bron: 'Feats', level: 0, naam: 'ZZZ Proeffeat' }, dmCookie);
+  });
+
   it('stelt dezelfde naam bij in plaats van een tweede rij te maken', async () => {
     const pad = '/api/player-trackers/e_proef';
     const een = await req('POST', pad, { name: 'Channel Divinity', max: 2, terug: 'kort' }, dmCookie);

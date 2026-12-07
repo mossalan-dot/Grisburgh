@@ -5816,7 +5816,22 @@ function _editorOpen(it) {
         geeftSpreuk: Array.isArray(it.geeftSpreuk) ? [...it.geeftSpreuk] : [],
         // Altijd als lijst in de editor; bij het opslaan wordt één blok weer
         // een object, zodat het bestand er onveranderd uitziet.
-        keuze: it.keuze ? JSON.parse(JSON.stringify(Array.isArray(it.keuze) ? it.keuze : [it.keuze])) : [] }
+        keuze: it.keuze ? JSON.parse(JSON.stringify(Array.isArray(it.keuze) ? it.keuze : [it.keuze])) : [],
+        // **Wat het formulier terugstuurt, hoort hier gezaaid te worden.** Deze
+        // twee ontbraken, en dat is geen schoonheidsfout: het venster toont dan
+        // een leeg vinkje en een afgeleide actierij, en `bewaar()` leest het
+        // formulier — dus stuurt het `null` en gooit de route wég wat er stond.
+        // Je ziet precies wat de DM meldde: "ik heb het opgeslagen en het vinkje
+        // staat weer uit". Gemeten op 7 dec 2026: 1 feature met `elkLevel` en
+        // **102** met een eigen actierij; die laatste vielen bij de volgende
+        // bewerking terug op wat de app uit de tekst leest, inclusief het
+        // verlies van *welke* action het is (Magic, Help).
+        //
+        // Beide met een voorwaardelijke spread en niet met een lege waarde: een
+        // **ontbrekende** `acties` betekent "volg de tekst" en een lege lijst
+        // betekent "deze kost niets". Dat zijn twee dingen.
+        ...(Array.isArray(it.acties) ? { acties: JSON.parse(JSON.stringify(it.acties)) } : {}),
+        ...(it.elkLevel ? { elkLevel: true } : {}) }
     : { oud: null, maaksel: 'feat', soort: 'feat', bron: 'Feats', sub: '', level: 1, naam: '', desc: '', herkomst: 'zelfbedacht', bron_: '', img: '', imgFocus: '',
         sluitAan: [], vereist: '', geeftSpreuk: [], categorie: '', vereistLevel: 0,
         eisen: [], geeft: [], keuze: [] };

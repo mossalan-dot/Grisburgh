@@ -14469,13 +14469,26 @@ router.post('/progression/feature', requireDM, (req, res) => {
   }
 
   const regel = { ...(bestaand || {}), name: naam, desc: String(b.desc ?? '') };
-  if (_SPREUK_HERKOMST.includes(b.herkomst)) regel.herkomst = b.herkomst; else delete regel.herkomst;
+  // **Wat niet genoemd wordt, blijft staan.** Deze route vervangt de hele
+  // regel, en de helft van de velden wiste zich daarom zodra een aanroeper ze
+  // niet meestuurde — terwijl `keuze`, `acties`, `elkLevel`, `eisen` en
+  // `geeft` al wél keken óf het veld er was. Die tweedeling kostte echte data:
+  // het focuspunt van een feat verslepen in het detailvenster stuurt alleen
+  // beeld plus kerngegevens, en gooide daarmee stil de vindplaats, de
+  // categorie, de eis, het minimumlevel, *herhaalbaar* en de spreuken weg
+  // (gemeten 7 dec 2026: zes velden). Eén regel dus voor alles: er stáát iets
+  // → neem het over, leeg → haal het eraf, niet meegestuurd → laat het.
+  if ('herkomst' in b) {
+    if (_SPREUK_HERKOMST.includes(b.herkomst)) regel.herkomst = b.herkomst; else delete regel.herkomst;
+  }
   // Wáár het vandaan komt, in woorden. `herkomst` zegt alleen of het eigen werk
   // is, overgenomen of aangepast — en dat is precies de helft van het antwoord:
   // bij "overgenomen" wil je weten waaruit, anders is het over een jaar niet
   // meer na te gaan wat er wel en niet gedeeld mag worden.
-  const bronTekst = String(b.bronTekst || '').trim().slice(0, 120);
-  if (bronTekst) regel.bron = bronTekst; else delete regel.bron;
+  if ('bronTekst' in b) {
+    const bronTekst = String(b.bronTekst || '').trim().slice(0, 120);
+    if (bronTekst) regel.bron = bronTekst; else delete regel.bron;
+  }
   // De keuze die deze feature je laat maken. Iets ongeldigs haalt hem eraf —
   // een half ingevulde keuze is erger dan geen.
   if ('keuze' in b) {
@@ -14523,21 +14536,29 @@ router.post('/progression/feature', requireDM, (req, res) => {
     if (b.elkLevel === true) regel.elkLevel = true; else delete regel.elkLevel;
   }
   if (b.img) regel.img = String(b.img); else if (b.img === null) { delete regel.img; delete regel.imgFocus; }
-  if (b.imgFocus) regel.imgFocus = String(b.imgFocus).slice(0, 32); else delete regel.imgFocus;
+  if ('imgFocus' in b) {
+    if (b.imgFocus) regel.imgFocus = String(b.imgFocus).slice(0, 32); else delete regel.imgFocus;
+  }
   // Waar een feat op aansluit, en wat hij vraagt. Alleen bij feats en boons —
   // een klassefeature hoort per definitie bij zijn klasse. De klassenamen
   // worden getoetst aan de progressie, zodat er geen typefout in de index komt.
   if (b.soort === 'feat' || b.soort === 'boon') {
     const bekend = new Set(Object.keys(prog.classes || {}));
-    const aan = (Array.isArray(b.sluitAan) ? b.sluitAan : [])
-      .map(String).filter(k => bekend.has(k));
-    if (aan.length) regel.sluitAan = aan; else delete regel.sluitAan;
-    const eis = String(b.vereist || '').trim().slice(0, 160);
-    if (eis) regel.vereist = eis; else delete regel.vereist;
+    if ('sluitAan' in b) {
+      const aan = (Array.isArray(b.sluitAan) ? b.sluitAan : [])
+        .map(String).filter(k => bekend.has(k));
+      if (aan.length) regel.sluitAan = aan; else delete regel.sluitAan;
+    }
+    if ('vereist' in b) {
+      const eis = String(b.vereist || '').trim().slice(0, 160);
+      if (eis) regel.vereist = eis; else delete regel.vereist;
+    }
     // Het minimumlevel staat apart: Abjuration Adept vraagt een level én een
     // school, en die twee in één tekstvak betekent dat niemand er iets mee kan.
-    const lvl = parseInt(b.vereistLevel, 10);
-    if (lvl >= 1 && lvl <= 20) regel.vereistLevel = lvl; else delete regel.vereistLevel;
+    if ('vereistLevel' in b) {
+      const lvl = parseInt(b.vereistLevel, 10);
+      if (lvl >= 1 && lvl <= 20) regel.vereistLevel = lvl; else delete regel.vereistLevel;
+    }
     // **De eis als structuur.** `vereist` blijft als zin bestaan — 124 feats
     // in Grisburgh hebben er een, en twee daarvan zijn proza dat niet valt te
     // ontleden. Staat `eisen` er, dan wint die bij het nárekenen; de zin is
@@ -14553,8 +14574,10 @@ router.post('/progression/feature', requireDM, (req, res) => {
     // bewaarde alleen het onderscheid feat/boon — en dat is de grofste van de
     // vier. Niets kiezen mag: dan staat er niets, en dat is eerlijker dan een
     // soort die wij erbij verzinnen.
-    if (_FEAT_SOORTEN.includes(b.categorie)) regel.categorie = b.categorie;
-    else delete regel.categorie;
+    if ('categorie' in b) {
+      if (_FEAT_SOORTEN.includes(b.categorie)) regel.categorie = b.categorie;
+      else delete regel.categorie;
+    }
     // **Twee afleidingen die de DM mag overrulen.** Of een feat herhaalbaar is
     // leidt de app af uit de tekst ("Repeatable"), en tot hoever een ability
     // score mag stijgen uit de soort feat (20, bij een Epic Boon 30). Allebei
@@ -14562,15 +14585,19 @@ router.post('/progression/feature', requireDM, (req, res) => {
     // afleiding die je niet kunt bijstellen is onbruikbaar zodra hij ernaast
     // zit. Niets meesturen betekent "volg de afleiding", dus dan gaat het veld
     // eraf en komt een latere verbetering vanzelf mee.
-    if (typeof b.herhaalbaar === 'boolean') regel.herhaalbaar = b.herhaalbaar;
-    else delete regel.herhaalbaar;
+    if ('herhaalbaar' in b) {
+      if (typeof b.herhaalbaar === 'boolean') regel.herhaalbaar = b.herhaalbaar;
+      else delete regel.herhaalbaar;
+    }
     // De grens van een ability score stond hier als veld op de feat. Hij hoort
     // bij de **regel** die de score verhoogt — dat staat ook zo in de zin zelf
     // ("increase … to a maximum of 20") — dus hij zit nu in `geeft[].max`.
     delete regel.abMax;
-    const geeft = (Array.isArray(b.geeftSpreuk) ? b.geeftSpreuk : [])
-      .map(x => String(x).trim().slice(0, 60)).filter(Boolean).slice(0, 12);
-    if (geeft.length) regel.geeftSpreuk = geeft; else delete regel.geeftSpreuk;
+    if ('geeftSpreuk' in b) {
+      const geeft = (Array.isArray(b.geeftSpreuk) ? b.geeftSpreuk : [])
+        .map(x => String(x).trim().slice(0, 60)).filter(Boolean).slice(0, 12);
+      if (geeft.length) regel.geeftSpreuk = geeft; else delete regel.geeftSpreuk;
+    }
   }
   doelLijst.push(regel);
 

@@ -412,6 +412,28 @@ kloppen niet meer met de app; die staan in het voorstel, met de volgorde.
 
 ## Scherven (klein, los op te pakken)
 
+- [ ] **Een token op het gevechtscanvas negeert elk focuspunt.** Gevonden
+      7 dec 2026, naast het werk aan het focuspunt van een wezen. Het canvas
+      snijdt zijn plaat rond bij en **centreert hard**: in `combat-canvas.js`
+      staat `ctx.drawImage(img, cx - sw / 2, cy - sh / 2, sw, sh)` — dus altijd
+      het midden, wat de DM ook koos. Dat raakt niet alleen een wezen; ook een
+      spelersportret en een Wild Shape-gedaante komen daar gecentreerd uit,
+      terwijl hun kaartje het punt al jaren draagt. Het is de enige plek in de
+      app waar een focuspunt nooit heeft gewerkt.
+      **Waarom het geen eenregelige reparatie is:** de combatant kent het punt
+      niet. Hij draagt alleen een `imageId` (`_portretVan(c, monsters)` leidt
+      hem af uit de regel, het kaartje of de preset), dus het punt moet eerst
+      meereizen — bij het opstellen van een gevecht en bij `vorm.beeldId` van
+      een Wild Shape. Pas daarna is de tekening zelf een som: schuif de bron
+      met de focusfractie in plaats van met de helft, en klem hem zodat er geen
+      rand in beeld komt.
+      **Let op twee dingen.** Een combatant **bevriest zijn cijfers bij het
+      opstellen** (zo staat het bij de tiers opgeschreven), dus hoort hij het
+      punt dan ook mee te krijgen — maar een plaat die later wisselt heeft er
+      dan een van iets anders; kijk of hij beter live uit het kaartje komt. En
+      het canvas is ook het tafelscherm: wat daar misgaat ziet de hele tafel.
+      Voor een **summon** is dit juist het scherm dat telt.
+
 - [~] **Meenemen & overnemen — één plek voor de hele app.** De knop stond in
       het Heldenboek (een downloadpijl naast de hulpknop) en niemand begreep
       waarom juist dáár. Weggehaald op 6 okt 2026; de machinerie staat er nog
