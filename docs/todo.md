@@ -412,6 +412,42 @@ kloppen niet meer met de app; die staan in het voorstel, met de volgorde.
 
 ## Scherven (klein, los op te pakken)
 
+- [ ] **Een opgeroepen spirit heeft geen vast statblok — zijn getallen hangen
+      aan het slot waarmee je hem cast.** Gevraagd 7 dec 2026. De tien
+      Summon-spreuken leveren een *Spirit* (Bestial, Fey, Undead, Aberrant,
+      Celestial, Construct, Draconic, Elemental, Fiendish, Shadow) en die
+      schalen op **het spreukniveau** — AC, HP, het aantal aanvallen en de
+      schade — en hun aanvalsbonus en Proficiency Bonus zijn die van de caster.
+      **Wat er nu staat, en waarom dat erger is dan niets.** Alle tien staan in
+      het bestiarium van Grisburgh, en de formules staan er **als tekst**:
+      `ac: "11 + the spell's level"`, `hp: "20 (Air only) or 30 (Land and Water
+      only) +5 for each spell level above 2"`. Maar `maxHp` is bij vier van de
+      tien **10** en bij de andere zes leeg — en `maxHp` is het getal waarmee
+      een token in het gevecht komt te staan. Een Bestial Spirit uit een slot
+      van level 4 hoort op 40 HP te staan en komt op tien. Dat is geen
+      ontbrekende functie maar een getal dat liegt; de tekst ernaast heeft het
+      goed, en dat ziet niemand op een token.
+      Gemeten: vier wezens met een formule in hun statblok, vijf die het
+      spreukniveau noemen, twee die je Proficiency Bonus noemen.
+      **Waarom `statblockTiers` het niet is.** Dat bestaat al voor een wezen dat
+      meegroeit, maar het schaalt op het **level van het baasje** (`minLevel`).
+      Hier is het het **slotniveau van déze cast**, en dat kiest de speler per
+      keer — dezelfde Druid roept vandaag een spirit van level 3 op en morgen
+      een van 5. Er is dus een getal nodig op het moment van oproepen, niet een
+      tier die uit het profiel volgt.
+      **Vorm die past bij de app** (nog te beslissen): een statblok mag per veld
+      een formule dragen in plaats van een getal — dezelfde gedachte als
+      `USES_FORMULES` bij een teller, waar `pb`, `level` en `mod` al bestaan —
+      met `slot` als nieuwe variabele. Bij het oproepen vraagt de app één keer
+      "met welk slot?", rekent AC, HP en de schade voor, en de DM tekent af
+      (voorrekenen, niet blokkeren). `_hpUitrollen` bij het opstellen is de plek
+      waar het HP-getal nu al per exemplaar wordt bepaald.
+      **Let op twee dingen.** De spirits hebben varianten in één statblok (Air
+      / Land / Water bij Bestial, Defender bij Celestial) — die keuze hoort bij
+      het oproepen, niet bij het kaartje. En wat de speler van zo'n token mag
+      zien loopt langs het bestiarium: zijn eigen summon is geen geheim, dus hij
+      hoort zijn AC en HP gewoon te lezen (zie de AC-badge op een token).
+
 - [ ] **De attunement-grens bestaat nergens als getal.** Gevonden 7 dec 2026
       bij de vraag hoe je Advanced Artifice invoert. Attunement is nu een
       **badge per voorwerp in `localStorage`** (`attSlots_<charId>` in app.js,
