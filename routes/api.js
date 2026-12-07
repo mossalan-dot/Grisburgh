@@ -14503,6 +14503,19 @@ router.post('/progression/feature', requireDM, (req, res) => {
       regel.acties = schoon;
     }
   }
+  // **En wat hij oplevert.** Een platte lijst, geen OF-groepen: krijgen is
+  // geen keuze. Zie `public/js/geeft.js`; hier wordt hij net als de eis
+  // gesnoeid en niet geweigerd.
+  //
+  // **Buiten het feat-blok**, en dat was precies de fout: het formulier toont
+  // de benefits sinds 2 dec 2026 bij elke feature, maar hier stond het nog
+  // achter `soort === 'feat' || 'boon'`. Een class feature bewerken gaf dus
+  // een nette 200 terwijl alles wat je invulde werd weggegooid — "niks wordt
+  // opgeslagen", en je zag er niets van.
+  if (b.geeft !== undefined) {
+    const schoon = _geeftUitBody(b.geeft);
+    if (schoon.length) regel.geeft = schoon; else delete regel.geeft;
+  }
   // **Elk level even noemen.** Replicate Magic Item geeft niets nieuws maar
   // laat je bij elke Artificer-level een item wisselen; dat hangt aan geen
   // level en aan geen benefit, dus het is een vlag op de feature zelf.
@@ -14533,13 +14546,6 @@ router.post('/progression/feature', requireDM, (req, res) => {
     if (b.eisen !== undefined) {
       const schoon = _eisenUitBody(b.eisen);
       if (schoon.length) regel.eisen = schoon; else delete regel.eisen;
-    }
-    // **En wat hij oplevert.** Een platte lijst, geen OF-groepen: krijgen is
-    // geen keuze. Zie `public/js/geeft.js`; hier wordt hij net als de eis
-    // gesnoeid en niet geweigerd.
-    if (b.geeft !== undefined) {
-      const schoon = _geeftUitBody(b.geeft);
-      if (schoon.length) regel.geeft = schoon; else delete regel.geeft;
     }
     // Wat voor feat het is. De PHB 2024 deelt ze in vier soorten in, en die
     // indeling doet er aan tafel toe: een Origin-feat krijg je bij je

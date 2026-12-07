@@ -83,6 +83,35 @@ describe('Een sterker wordende teller verdubbelt niet', () => {
     });
   }
 
+  // **"Ik ben de features aan het bewerken, maar niks wordt opgeslagen."**
+  //
+  // Het formulier toont de benefits sinds 2 dec 2026 bij elke feature, maar de
+  // route bewaarde `geeft` nog binnen `soort === 'feat' || 'boon'`. Een class
+  // feature bewerken gaf dus een nette 200 terwijl alles wat je invulde werd
+  // weggegooid — en je zag er niets van, want de regel zelf werd wél bewaard.
+  //
+  // Deze toets slaat een class feature op en leest hem terug; dat is de enige
+  // manier waarop dit zichtbaar wordt.
+  it('bewaart de benefits van een class feature, niet alleen van een feat', async () => {
+    const regel = {
+      soort: 'class', bron: 'Artificer', level: 1, naam: 'ZZZ Proeffeature',
+      desc: 'Een proefregel.',
+      geeft: [{ soort: 'hp', bedrag: 2 }, { soort: 'resistance', schade: 'Fire' }],
+    };
+    const post = await req('POST', '/api/progression/feature', regel, dmCookie);
+    assert.strictEqual(post.status, 200);
+
+    const prog = await req('GET', '/api/progression', null, dmCookie);
+    const f = (prog.body?.classes?.Artificer?.levels?.['1'] || [])
+      .find(x => x.name === 'ZZZ Proeffeature');
+    assert.ok(f, 'de feature zelf is niet opgeslagen');
+    assert.deepStrictEqual(f.geeft, [{ soort: 'hp', bedrag: 2 }, { soort: 'resistance', schade: 'Fire' }],
+      'de benefits zijn weggegooid — de route bewaart ze alleen bij een feat');
+
+    await req('POST', '/api/progression/feature/verwijderen',
+      { soort: 'class', bron: 'Artificer', level: 1, naam: 'ZZZ Proeffeature' }, dmCookie);
+  });
+
   it('stelt dezelfde naam bij in plaats van een tweede rij te maken', async () => {
     const pad = '/api/player-trackers/e_proef';
     const een = await req('POST', pad, { name: 'Channel Divinity', max: 2, terug: 'kort' }, dmCookie);

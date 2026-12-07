@@ -531,6 +531,8 @@ een speler ziet, **TAB** = het tafelscherm (`?display=1`), **ALL** = alle drie.
 - [ ] Bij een caster staan de **spell slots** erbij, met *Spell Slots per Spell Level* als kop boven de kolommen 1–9. Een niveau dat je nog niet hebt is leeg, geen 0.
 - [ ] In dat venster schuift de tabel in zijn eigen bak, omhoog/omlaag én opzij. De **kopregel** blijft staan bij het scrollen, de **levelkolom** bij het schuiven, en de hoek allebei.
 - [ ] Onder de tabel staat uit welk boek hij komt (Barbarian: *Player's Handbook (2024)*, Artificer: *Eberron: Forge of the Artificer*).
+- [ ] Bewerk een **class feature**, vul een benefit in en sla op. Heropen hem: de benefit staat er nog. (Dit ging stil mis: de route gaf 200 en gooide `geeft` weg bij alles wat geen feat was.)
+- [ ] Feat-editor → *+ Option* → **Feat** staat weer in de lijst: een Ability Score Improvement laat je kiezen tussen twee scores omhoog en een feat naar keuze.
 
 ### Akte schrijven
 - [ ] **Regieblok Omgeving** (DM/TAB) — Invoegen → *Omgeving* (Alt+F) en kies *Stijgend water*: er komt `> [!omgeving] water` te staan; zet er `· Het kanaal loopt onder` achter en speel de akte: *Op tafel* in de lade toont die tekst met *DC 13 Strength Saving Throw*, het water komt van onder in beeld, en bovenin verschijnt het afhandelpaneel — ook zonder lopend gevecht; daar gaat schade van het blad van de spelers af

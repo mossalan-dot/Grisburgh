@@ -94,20 +94,37 @@ describe('Een spreuk-benefit draagt zijn extra’s compact', () => {
   });
 });
 
-describe('Option → Feat is weg', () => {
-  it('staat niet meer in de lijst', () => {
+// **Teruggedraaid op 7 dec 2026.** Hij is er een dag eerder uit gehaald met
+// als reden dat geen enkele regel in deze campagne hem gebruikte. Dat was een
+// verkeerde conclusie uit een juiste meting: nul keer in de data betekende
+// "nog niet vastgelegd", niet "bestaat niet". Een Ability Score Improvement
+// laat je kiezen tussen twee scores omhoog en **een feat naar keuze** — en
+// dat is precies waar deze soort voor is.
+describe('Option → Feat bestaat, naast de eis Feat', () => {
+  it('staat in de lijst', () => {
     const s = rv();
     const m = s.match(/const _KEUZE_SOORTEN = \[([\s\S]*?)\n\];/);
     assert.ok(m, '_KEUZE_SOORTEN staat er niet');
-    assert.ok(!/v: 'feat'/.test(m[1]),
-      'een feat die een feat laat kiezen kwam in deze campagne nul keer voor');
-    assert.ok(!/^\s*feat:\s+\{ geeft:/m.test(s), 'de passend-regel staat er nog');
+    assert.match(m[1], /v: 'feat',\s+label: 'Feat'/,
+      'een ASI kan geen feat meer aanbieden');
+    assert.match(s, /^\s*feat:\s+\{ geeft: \[\],\s+uit: \['', 'lijst'\] \},/m,
+      'er valt geen eigen lijst bij te zetten — "an Origin feat" kan dan niet');
   });
 
-  it('blijft wél bestaan als eis', () => {
-    // "Prerequisite: Magic Initiate" is iets heel anders dan "kies een feat".
-    const s = rv();
-    assert.match(s, /feat:\s+\{ soorten: \['feat', 'boon'\], veld: 'naam' \}/,
+  it('biedt de feats van de campagne aan en niet een tekstveld', () => {
+    assert.match(rv(), /case 'feat':\s+return _eisSuggesties\('feat'\);/,
+      'je moet de naam intikken');
+  });
+
+  it('komt door de server heen', () => {
+    assert.match(lees('routes/api.js'), /'feat', 'spell', 'schade', 'vrij', 'variant'\]/,
+      'de server gooit de soort stil weg');
+  });
+
+  it('is iets anders dan de eis Feat', () => {
+    // "Prerequisite: Magic Initiate" vraagt of je er al een hébt; deze geeft
+    // er een. Allebei bestaan ze.
+    assert.match(rv(), /feat:\s+\{ soorten: \['feat', 'boon'\], veld: 'naam' \}/,
       'de eis Feat is per ongeluk meegegaan');
   });
 });

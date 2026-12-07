@@ -5062,6 +5062,16 @@ const _KEUZE_SOORTEN = [
   { v: 'language', label: 'Language',          icon: 'message-circle' },
   { v: 'spell',    label: 'Spell or Cantrip',  icon: 'sparkles' },
   { v: 'ability',  label: 'Ability Score',     icon: 'hexagon' },
+  // **Een feat kiezen is wél een ding**, en hij stond hier even niet. Hij is
+  // er op 6 dec 2026 uit gehaald omdat geen enkele regel in deze campagne hem
+  // gebruikte — maar dat was "nog niet vastgelegd", niet "bestaat niet": een
+  // Ability Score Improvement laat je juist kiezen tussen twee scores omhoog
+  // en *een feat naar keuze*. Nul keer in de data is geen bewijs zolang het
+  // formulier het nog niet kón.
+  //
+  // Let op het verschil met de **eis** Feat: die vraagt of je er al een hebt
+  // ("Prerequisite: Magic Initiate"). Deze geeft er een.
+  { v: 'feat',     label: 'Feat',              icon: 'zap' },
   // **Een schadesoort kies je echt.** Zeven features laten je er een
   // aanwijzen — Strange Endurance ("Resistance to one of the following damage
   // types of your choice"), Fiendish Resilience, Aura of Elemental Shielding,
@@ -5146,6 +5156,9 @@ const _KEUZE_PASSEND = {
   // altijd ergens mee omhoog, dus "niets" is geen antwoord — het las als een
   // vakje waarvan je je afvraagt wat je mist. Vandaar `moet`.
   ability:  { geeft: ['+1', '+2'], moet: true,     uit: ['', 'lijst'] },
+  // Een feat geef je gewoon; er komt niets bovenop. Wél een eigen lijst, want
+  // een ASI uit een boek beperkt de keuze soms ("an Origin feat").
+  feat:     { geeft: [],                           uit: ['', 'lijst'] },
   schade:   { geeft: ['', 'resistance', 'immunity'], uit: ['', 'lijst'] },
   vrij:     { geeft: [],                           uit: [] },
   variant:  { geeft: [],                           uit: [] },
