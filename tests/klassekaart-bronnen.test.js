@@ -60,8 +60,14 @@ describe('De bronnen achter een klassekaartje', () => {
 
     assert.deepStrictEqual(
       [tellers.Wizard['1'].cantrips, tellers.Wizard['20'].cantrips], [3, 5]);
+    // **22 was fout, en deze toets legde dat vast.** `srd-spreukentellers.json`
+    // komt uit 5e-bits/5e-database, en daar stond de Wizard-kolom *Prepared
+    // Spells* vanaf level 14 te laag. Je zag het aan de vorm: die reeks stond
+    // drie keer stil (12, 14, 16) waar de echte tabel één plateau heeft.
+    // Gevonden op 7 dec 2026 door hem naast `klassetabel.json` te leggen;
+    // tests/klassetabel.test.js bewaakt nu dat die twee het eens blijven.
     assert.deepStrictEqual(
-      [tellers.Wizard['1'].voorbereid, tellers.Wizard['20'].voorbereid], [4, 22]);
+      [tellers.Wizard['1'].voorbereid, tellers.Wizard['20'].voorbereid], [4, 25]);
     // Een Paladin krijgt geen cantrips — dat is waarom die regel op het kaartje
     // wegvalt in plaats van "0" te tonen.
     assert.deepStrictEqual(

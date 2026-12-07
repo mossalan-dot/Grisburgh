@@ -44,7 +44,8 @@ describe('Gereedschap komt in soorten', () => {
   });
 
   it('is op te halen en staat in de editor', () => {
-    assert.match(lees('lib/bronnen.js'), /'gereedschap'\]/,
+    // Niet op het einde van de lijst toetsen: er komen bronnen bij.
+    assert.match(lees('lib/bronnen.js'), /'gereedschap'/,
       'de route geeft hem niet vrij — dan laadt de editor een lege lijst');
     const s = lees('public/js/render-vaardigheden.js');
     assert.match(s, /async function _gereedschapLaden\(\)/);

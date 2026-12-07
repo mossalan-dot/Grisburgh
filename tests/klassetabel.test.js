@@ -1,0 +1,165 @@
+// **De tabel die in elk klassehoofdstuk vooraan staat.**
+//
+// Een class verandert per level op meer manieren dan features alleen: een
+// Barbarian krijgt Rages, Rage Damage en Weapon Mastery, een Artificer Plans
+// Known en Magic Items, een Monk Martial Arts en Unarmored Movement. Die
+// kolommen stonden nergens; `bronnen/klassetabel.json` haalt ze uit de
+// 5etools-spiegel (`scripts/srd-2024/klassetabel.js`) — **alleen kolomnamen
+// en getallen**, dezelfde grens als bij de rest van de meegeleverde bron.
+//
+// De twee controles hieronder zijn er niet voor de sier: het naast elkaar
+// leggen van deze tabel en wat de app al rekende bracht meteen een fout aan
+// het licht in `srd-spreukentellers.json` (zie onderaan).
+const { describe, it } = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs');
+const path = require('path');
+
+const W = path.join(__dirname, '..');
+const tabel = JSON.parse(fs.readFileSync(path.join(W, 'bronnen/klassetabel.json'), 'utf8'));
+const tellers = JSON.parse(fs.readFileSync(path.join(W, 'bronnen/srd-spreukentellers.json'), 'utf8'));
+
+describe('De bron zelf', () => {
+  it('dekt de dertien classes die 5etools kent', () => {
+    assert.equal(Object.keys(tabel.klassen).length, 13);
+    // Blood Hunter is geen 5etools-core en hoort hier dus niet te staan.
+    assert.ok(!tabel.klassen['Blood Hunter']);
+  });
+
+  it('neemt per class de nieuwste druk', () => {
+    assert.equal(tabel.klassen.Artificer.druk, 'EFA', 'de Artificer van Tasha in plaats van Eberron');
+    assert.equal(tabel.klassen.Barbarian.druk, 'XPHB', 'de Barbarian van 2014');
+    // En dát is wat de kolommen bepaalt: Weapon Mastery bestaat alleen in 2024.
+    assert.deepEqual(tabel.klassen.Barbarian.groepen[0].kolommen,
+      ['Rages', 'Rage Damage', 'Weapon Mastery']);
+    assert.deepEqual(tabel.klassen.Artificer.groepen[0].kolommen.slice(0, 2),
+      ['Plans Known', 'Magic Items']);
+  });
+
+  it('bevat geen tekst, alleen namen en getallen', () => {
+    // De grens van dit project: een kolomnaam en een getal mogen mee, een
+    // beschrijving niet. Een cel is hier nooit een zin.
+    for (const [klasse, d] of Object.entries(tabel.klassen)) {
+      for (const g of d.groepen) {
+        for (const [lvl, rij] of Object.entries(g.rijen)) {
+          assert.equal(rij.length, g.kolommen.length,
+            `${klasse} lv${lvl} heeft ${rij.length} cellen bij ${g.kolommen.length} kolommen`);
+          for (const cel of rij) {
+            assert.ok(/^(|—|\+?\d+( ft\.)?|\d+d\d+)$/.test(cel),
+              `${klasse} lv${lvl}: "${cel}" is geen getal`);
+          }
+        }
+      }
+      assert.ok(d.groepen.every(g => Object.keys(g.rijen).length === 20),
+        `${klasse} heeft geen twintig levels`);
+    }
+  });
+
+  it('laat de filterlinks van hun eigen site weg', () => {
+    const alles = JSON.stringify(tabel);
+    assert.ok(!/\{@/.test(alles), 'er staat nog 5etools-opmaak in de kolomnamen');
+  });
+});
+
+describe('Hij is het eens met wat de app al rekende', () => {
+  it('heeft dezelfde spell slots als SLOT_VOL', () => {
+    // Die tabel staat in routes/api.js en is de enige die de sheets vullen.
+    // Twee tabellen die hetzelfde moeten zeggen lopen uiteen; deze toets is
+    // de enige plek waar ze naast elkaar liggen.
+    const api = fs.readFileSync(path.join(W, 'routes/api.js'), 'utf8');
+    const m = api.match(/const SLOT_VOL = \{([\s\S]*?)\n\};/);
+    assert.ok(m, 'SLOT_VOL staat niet meer waar het stond');
+    const slots = {};
+    for (const r of m[1].matchAll(/(\d+):\s*\[([^\]]*)\]/g)) {
+      slots[Number(r[1])] = r[2].split(',').map(x => x.trim()).filter(Boolean);
+    }
+    const g = tabel.klassen.Wizard.groepen.find(x => x.titel);
+    assert.ok(g, 'de slotgroep ontbreekt bij de Wizard');
+    for (let l = 1; l <= 20; l++) {
+      assert.deepEqual(g.rijen[l].filter(x => x !== ''), slots[l],
+        `de slots van level ${l} lopen uiteen`);
+    }
+  });
+
+  // **Hier kwam een echte fout boven.** `srd-spreukentellers.json` komt uit
+  // 5e-bits/5e-database, en daar stond de Wizard-kolom *Prepared Spells*
+  // vanaf level 14 te laag: 17/18/18/19/20/21/22 in plaats van
+  // 18/19/21/22/23/24/25. Je zag het aan de vorm — die reeks stond drie keer
+  // stil (12, 14 en 16) waar de echte tabel maar één plateau heeft. Een
+  // Wizard van level 20 bereidde er 22 voor in plaats van 25.
+  it('heeft dezelfde cantrips en prepared spells als de spreukentellers', () => {
+    const fouten = [];
+    for (const [klasse, per] of Object.entries(tellers)) {
+      const groepen = tabel.klassen[klasse]?.groepen || [];
+      const g = groepen.find(x => x.kolommen.some(k => /Prepared Spells|Spells Known/.test(k)));
+      if (!g) continue;
+      const iP = g.kolommen.findIndex(k => /Prepared Spells|Spells Known/.test(k));
+      const iC = g.kolommen.indexOf('Cantrips');
+      for (let l = 1; l <= 20; l++) {
+        if (!per[l] || !g.rijen[l]) continue;
+        if (String(per[l].voorbereid) !== String(g.rijen[l][iP])) {
+          fouten.push(`${klasse} lv${l}: ${per[l].voorbereid} tegen ${g.rijen[l][iP]}`);
+        }
+        if (iC >= 0 && String(per[l].cantrips) !== String(g.rijen[l][iC])) {
+          fouten.push(`${klasse} lv${l} cantrips: ${per[l].cantrips} tegen ${g.rijen[l][iC]}`);
+        }
+      }
+    }
+    assert.deepEqual(fouten, [], `\n  ${fouten.join('\n  ')}\n`);
+  });
+
+  it('laat een tellerkolom nooit teruglopen', () => {
+    // Dezelfde vorm als de fout hierboven, maar dan als regel: je verleert
+    // geen cantrip door een level omhoog te gaan. Staat in CLAUDE.md.
+    for (const [klasse, d] of Object.entries(tabel.klassen)) {
+      for (const g of d.groepen) {
+        g.kolommen.forEach((kop, i) => {
+          if (!/Cantrips|Prepared|Known|Rages|Sneak/.test(kop)) return;
+          let vorige = -1;
+          for (let l = 1; l <= 20; l++) {
+            const n = parseInt(String(g.rijen[l][i]).replace(/\D/g, ''), 10);
+            if (!Number.isFinite(n)) continue;
+            assert.ok(n >= vorige, `${klasse} · ${kop} daalt op level ${l} (${vorige} → ${n})`);
+            vorige = n;
+          }
+        });
+      }
+    }
+  });
+});
+
+describe('En hij staat op het klassekaartje', () => {
+  const rv = () => fs.readFileSync(path.join(W, 'public/js/render-vaardigheden.js'), 'utf8');
+
+  it('is op te halen en wordt met de rest meegeladen', () => {
+    assert.match(fs.readFileSync(path.join(W, 'lib/bronnen.js'), 'utf8'), /'klassetabel'/,
+      'de route geeft hem niet vrij — dan blijft de tabel leeg');
+    // Lui laden zou betekenen dat de tabel er pas ná een hertekening in
+    // springt; hij hoort er te staan zodra je het eerste kaartje opent.
+    assert.match(rv(), /haal\('klassetabel'\)\]\);/, 'hij gaat niet mee met de andere bronnen');
+    assert.match(rv(), /_klasseTabel = tabel\?\.klassen \? tabel : \{ klassen: \{\} \};/);
+  });
+
+  it('tekent hem op de klassekaart', () => {
+    assert.match(rv(), /function _klasseTabelHtml\(klasse\)/);
+    assert.match(rv(), /\$\{_klasseTabelHtml\(klasse\)\}/, 'de kaart roept hem niet aan');
+    // Zonder tabel geen leeg blok.
+    assert.match(rv(), /if \(!t\?\.groepen\?\.length\) return '';/);
+  });
+
+  it('zet een kop boven een groep die er een heeft', () => {
+    // De slotkolommen heten "1" tot "9"; zonder "Spell Slots per Spell Level"
+    // erboven leest die rij als onzin.
+    assert.match(rv(), /const bovenrij = t\.groepen\.some\(g => g\.titel\) \? `<tr>/);
+    assert.match(rv(), /colspan="\$\{g\.kolommen\.length\}"/);
+  });
+
+  it('laat de tabel schuiven in plaats van de pagina', () => {
+    // Twintig rijen en tot twaalf kolommen; de pagina zelf hoort nooit opzij
+    // te schuiven.
+    const css = fs.readFileSync(path.join(W, 'public/css/theme.css'), 'utf8');
+    assert.match(css, /\.vk-tabel-schuif\s*\{[^}]*overflow-x: auto/);
+    assert.match(css, /\.vk-tabel-schuif \.akte-tabel tbody th\s*\{[^}]*position: sticky/,
+      'de levelkolom schuift mee weg — dan weet je niet meer welke rij je leest');
+  });
+});

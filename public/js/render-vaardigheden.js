@@ -1143,6 +1143,21 @@ function _toolNamen(groep = '') {
   return [...g.map(x => x.naam), ...g.flatMap(x => x.leden), ...(_gereedschap?.los || [])];
 }
 
+// **De tabel die in elk klassehoofdstuk vooraan staat.** Een class verandert
+// per level op meer manieren dan features alleen: Rages en Rage Damage bij de
+// Barbarian, Plans Known en Magic Items bij de Artificer, Martial Arts en
+// Unarmored Movement bij de Monk — plus de spell slots. Die kolommen stonden
+// nergens in de app; `bronnen/klassetabel.json` heeft ze (zie
+// scripts/srd-2024/klassetabel.js), met alleen namen en getallen.
+let _klasseTabel = null;
+async function _klasseTabelLaden() {
+  if (_klasseTabel) return _klasseTabel;
+  try { _klasseTabel = await fetch('/api/bron/klassetabel').then(r => r.json()); }
+  catch { _klasseTabel = { klassen: {} }; }
+  return _klasseTabel;
+}
+const _tabelVan = (klasse) => _klasseTabel?.klassen?.[klasse] || null;
+
 let _spreukNamen = null;
 async function _spreukNamenLaden() {
   if (_spreukNamen) return _spreukNamen;
@@ -1767,10 +1782,15 @@ async function _klasseExtra() {
     try { const r = await fetch(`/api/bron/${naam}`, { credentials: 'same-origin' });
           return r.ok ? await r.json() : null; } catch { return null; }
   };
-  const [basis, spreuken, koppel, multi, boeken, volken, volkBasis] = await Promise.all([
+  const [basis, spreuken, koppel, multi, boeken, volken, volkBasis, tabel] = await Promise.all([
     haal('klasse-basis'), haal('spells-2024'), haal('feat-koppelingen'),
     haal('srd-multiclass-eisen'), haal('boeken'), haal('volken-klassen'),
-    haal('species-basis')]);
+    haal('species-basis'),
+    // De klassetabel hoort bij het klassekaartje en wordt hier meegenomen: hij
+    // staat bij het eerste kaartje dat je opent al klaar, en lui laden zou
+    // betekenen dat de tabel er pas ná een hertekening in springt.
+    haal('klassetabel')]);
+  _klasseTabel = tabel?.klassen ? tabel : { klassen: {} };
   _volkBasis = volkBasis?.species || {};
   _boeken = boeken?.boeken || [];
   _alleVolken = [...(volken?.volkenGangbaar || []), ...(volken?.volkenOverig || [])];
@@ -2164,6 +2184,42 @@ function _mcTrainingTekst(mc) {
   return delen.join(' · ');
 }
 
+// De tabel als tabel, niet als rijtje feiten: je leest hem van boven naar
+// beneden om te zien wat er op jouw level staat. Hij leent `.akte-tabel` —
+// de enige tabelstijl die de app heeft — en schuift mee als hij te breed is.
+function _klasseTabelHtml(klasse) {
+  const t = _tabelVan(klasse);
+  if (!t?.groepen?.length) return '';
+  const koppen = [];
+  for (const g of t.groepen) {
+    for (const k of g.kolommen) koppen.push({ kop: k, titel: g.titel || '' });
+  }
+  // Een groep met een eigen titel (de spell slots) krijgt een kop erboven die
+  // zijn kolommen overspant; zonder dat leest "1 2 3 4 5" als onzin.
+  const bovenrij = t.groepen.some(g => g.titel) ? `<tr>
+      <th></th>
+      ${t.groepen.map(g => `<th colspan="${g.kolommen.length}">${esc(g.titel || '')}</th>`).join('')}
+    </tr>` : '';
+  const rij = (lvl) => `<tr>
+      <th>${lvl}</th>
+      ${t.groepen.map(g => (g.rijen[lvl] || []).map(c => `<td>${esc(c)}</td>`).join('')).join('')}
+    </tr>`;
+  return `
+    <div class="vk-klassetabel">
+      <div class="vk-tabel-schuif">
+        <table class="akte-tabel">
+          <thead>
+            ${bovenrij}
+            <tr><th>Level</th>${koppen.map(k => `<th>${esc(k.kop)}</th>`).join('')}</tr>
+          </thead>
+          <tbody>${Array.from({ length: 20 }, (_, i) => rij(i + 1)).join('')}</tbody>
+        </table>
+      </div>
+      <p class="dm-hint vk-tabel-bron">Uit de ${esc(t.druk === 'XPHB' ? "Player's Handbook (2024)"
+        : t.druk === 'EFA' ? 'Eberron: Forge of the Artificer' : t.druk)}.</p>
+    </div>`;
+}
+
 function _klasseRijen(klasse) {
   const basis = _basisVan(klasse);
   return [
@@ -2226,6 +2282,7 @@ function _klasseKaartHtml(klasse) {
     // hebben hun eigen bladzijde, met de vindplaats eronder.
     kern: { kop: 'Core Traits', rijen: [..._klasseRijen(klasse), ...uitRij] },
     extra: `
+      ${_klasseTabelHtml(klasse)}
       ${heeftSpreuken ? `
         <button class="vk-naar-spreuken" title="De spreuken die deze class kan leren"
           onclick="event.stopPropagation();window.vaardigheden.naarSpreuken('${escArg(klasse)}')">

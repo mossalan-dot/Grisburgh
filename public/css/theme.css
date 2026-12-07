@@ -36471,3 +36471,21 @@ body:has(#sb-overlay.sb-open) .spreuk-detail-overlay { z-index: 9200; }
    leert een extra cantrip op 10 en 14). Smal gehouden: bij de meeste regels
    staat hij op "meteen", en dan hoort hij niet de rij te domineren. */
 .vd-rij-niveau { flex: 0 1 auto; max-width: 150px; min-width: 0; }
+
+/* ── De klassetabel op het klassekaartje ────────────────────────────────────
+   Twintig rijen en tot twaalf kolommen (een Wizard met zijn negen
+   slotniveaus), dus hij moet binnen zijn eigen bak kunnen schuiven — de
+   pagina zelf hoort nooit opzij te schuiven. Zelfde afspraak als bij de
+   andere brede blokken in de app. */
+.vk-klassetabel { margin-top: 10px; }
+.vk-tabel-schuif { overflow-x: auto; max-width: 100%; }
+.vk-tabel-schuif .akte-tabel { font-size: .78rem; white-space: nowrap; }
+.vk-tabel-schuif .akte-tabel th,
+.vk-tabel-schuif .akte-tabel td { padding: 2px 6px; text-align: center; }
+/* De levelkolom is de ingang: die mag opvallen en blijft staan bij het
+   schuiven. */
+.vk-tabel-schuif .akte-tabel tbody th {
+  position: sticky; left: 0;
+  background: #f6eeda; font-variant-numeric: tabular-nums;
+}
+.vk-tabel-bron { margin: 4px 0 0; font-style: italic; }
