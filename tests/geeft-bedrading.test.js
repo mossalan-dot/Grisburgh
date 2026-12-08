@@ -138,7 +138,12 @@ describe('Wat een feature geeft, van formulier tot blad', () => {
   // Het vakje dat ontbrak. Drie plekken, en alle drie nodig: het blad toont
   // hem, de whitelist laat hem door, en de afdruk neemt hem mee.
   it('heeft een plek voor resistances op het blad', () => {
-    assert.match(app, /_saveProfileField\('resistances'/, 'het spelersblad toont het veld niet');
+    // De zeven vakjes worden sinds 8 dec 2026 door één bouwsteen getekend
+    // (`_profRijHtml`, met het herkomst-merkje erin), dus de veldnaam staat
+    // niet meer los in een `onblur`. Wat deze regel bewaakt is onveranderd:
+    // dát het vakje op het blad staat.
+    assert.match(app, /_profRijHtml\('Resistances', 'resistances'/,
+      'het spelersblad toont het veld niet');
     assert.match(api, /'languages', 'senses', 'resistances'/,
       'het profiel-whitelist kent het veld niet — dan wordt het stil weggegooid');
     assert.match(sheet, /profiel\.resistances/, 'de printbare sheet laat het weg');

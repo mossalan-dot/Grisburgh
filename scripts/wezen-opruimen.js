@@ -68,7 +68,7 @@ const GROEPSBAKKEN = [
 const BAKKEN = [
   'playerCurrency', 'playerHp', 'playerProfiles', 'playerItems', 'playerSpells',
   'playerSpellSlots', 'playerTraits', 'playerTrackers', 'playerHitDice',
-  'playerExhaustion', 'playerXp', 'levelUps', 'gockState', 'magizooState',
+  'playerExhaustion', 'playerXp', 'playerVeldNotities', 'levelUps', 'gockState', 'magizooState',
   'heerenBoetes',
 ];
 

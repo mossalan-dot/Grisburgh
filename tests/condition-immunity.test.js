@@ -33,7 +33,12 @@ describe('Condition Immunity is een eigen benefit', () => {
     assert.strictEqual(G.BLADVELD.immunity(), 'resistances',
       'schade-immuniteit hoort juist wél bij Resistances');
     // En de hele weg: het vakje, de whitelist die hem doorlaat, de afdruk.
-    assert.match(app, /_saveProfileField\('condImmunities'/, 'het spelersblad toont het veld niet');
+    // De zeven vakjes worden sinds 8 dec 2026 door één bouwsteen getekend
+    // (`_profRijHtml`, met het herkomst-merkje erin), dus de veldnaam staat
+    // niet meer los in een `onblur`. Wat deze regel bewaakt is onveranderd:
+    // dát het vakje op het blad staat.
+    assert.match(app, /_profRijHtml\('Condition Immunities', 'condImmunities'/,
+      'het spelersblad toont het veld niet');
     assert.match(api, /'resistances', 'condImmunities'/,
       'de profiel-whitelist kent het veld niet — dan wordt het stil weggegooid');
     assert.match(sheet, /profiel\.condImmunities/, 'de printbare sheet laat het weg');

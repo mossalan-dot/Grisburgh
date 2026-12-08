@@ -79,7 +79,7 @@ const KEUZE = /\bof your choice\b|\bone of the following\b|\beither\b|\bchoose\b
 // Vandaar deze zeef: een zin die iets anders doet dan jou blijvend iets geven,
 // wordt gemeld en niet geschreven. Liever twintig op de lijst dan één
 // verzonnen regel op iemands blad.
-const NIET_BLIJVEND = /\bignores?\b|\btreats?\b|\bas if\b|\binstead\b|\bReaction\b|\bthe next\b|\buntil the (?:end|start)\b|\bfor \d+ (?:minute|hour|round)s?\b|\bone creature\b|\ban ally\b|\bthat creature\b|\btarget\b|\bAs a (?:Bonus Action|Action|Magic Action)\b/i;
+const NIET_BLIJVEND = /\bignores?\b|\btreats?\b|\bas if\b|\binstead\b|\bReaction\b|\bthe next\b|\buntil the (?:end|start)\b|\bfor \d+ (?:minute|hour|round)s?\b|\bone creature\b|\ban ally\b|\bthat creature\b|\btarget\b|\bAs a (?:Bonus Action|Action|Magic Action)\b|\bfor the duration\b/i;
 // Het moet over jóu gaan en je moet het krijgen.
 const JIJ_KRIJGT = /\b[Yy]ou (?:have|gain|are)\b/;
 
@@ -97,9 +97,18 @@ const LEIDT_IN = new RegExp(
   'your [^.,;]{2,30} follows the rules below|' +
   'gaining the benefits below|' +
   '[^.]{0,40}the following benefits)', 'i');
+// Een feature die je **aanzet** — "As a Bonus Action, you gain the following
+// benefits for 1 minute" — geeft die gaven alleen zolang hij loopt. Dat staat
+// in de openingszin en niet in de zin met de gave zelf, dus zonder deze regel
+// kwamen Giant's Might en Hybrid Transformation als permanent op het blad.
+const AANZETTER = /\bAs a (?:Bonus Action|Action|Magic Action)\b[^.]{0,80}(?:the following|gain)|you gain the following benefits for \d+/i;
+
 function inleidendeMits(t, featureNaam) {
   const m = t.match(LEIDT_IN);
-  if (!m) return null;
+  if (!m) {
+    if (AANZETTER.test(t) && featureNaam) return `While ${featureNaam} is active`;
+    return null;
+  }
   const zin = m[1].trim();
   // "While active" zegt op een kaartje niets — actief wát? De feature zelf is
   // het onderwerp, dus die naam hoort erin. Afgeleid, niet verzonnen.
@@ -134,7 +143,10 @@ for (const [f, waar] of features(prog)) {
   // doen, geen keuze uit gaven — en daarmee viel Rage zelf er eerst uit.
   const keuzelijst = /one of the following (?:effects|benefits|options)|choose one of the following/i.test(t);
   for (const zin of zinnenVan(t, /[^.]*\bResistance to\b[^.]*\./gi)) {
-    if (heeft('resistance')) { meld(twijfel, 'resistance', zin, 'er staat er al een — niet aangeraakt'); break; }
+    // Staat er al een resistance op deze feature, dan blijft hij met rust —
+    // maar dat is geen twijfelgeval: op de lijst hoort wat iemand moet
+    // nakijken, niet wat hier vorige ronde zelf is neergezet.
+    if (heeft('resistance')) break;
     if (keuzelijst) { meld(vrijeVorm, 'resistance', zin, 'de feature biedt een lijst effecten — je krijgt er één'); continue; }
     if (KEUZE.test(zin)) { meld(vrijeVorm, 'resistance', zin, 'een keuze, dus een Option en geen vaste benefit'); continue; }
     if (NIET_BLIJVEND.test(zin)) { meld(twijfel, 'resistance', zin, 'geen blijvende eigenschap van jou'); continue; }
@@ -173,9 +185,15 @@ for (const [f, waar] of features(prog)) {
     if (!waarop) { meld(twijfel, 'advantage', zin, 'niet te zien waaróp'); continue; }
     // Twee worpen in één zin ("attack rolls and saving throws") is twee
     // benefits; dat raden we niet, dat meldt het script.
-    const aantal = [/saving throw/i, /attack roll/i, /\bcheck/i, /[Ii]nitiative/, /D20 Test/i]
-      .filter(re => re.test(zin)).length;
-    if (aantal > 1) { meld(twijfel, 'advantage', zin, 'meer dan één soort worp in één zin'); continue; }
+    // **Twee worpen in één zin is twee benefits, niet onleesbaar.** Rage zegt
+    // "Advantage on Strength checks and Strength saving throws"; dat weigerde
+    // de eerste versie, terwijl het gewoon twee regels zijn zodra de rest van
+    // de zin voor allebei hetzelfde is. Alleen dán splitsen: staan er twee
+    // verschillende bepalingen in, dan valt niet te zien wat bij wat hoort.
+    const soorten = [['save', /saving throw/i], ['attack', /attack roll/i], ['check', /\bcheck/i],
+                     ['initiative', /[Ii]nitiative/], ['d20', /D20 Test/i]]
+      .filter(([, re]) => re.test(zin)).map(([v]) => v);
+    if (soorten.length > 2) { meld(twijfel, 'advantage', zin, 'meer dan twee soorten worp in één zin'); continue; }
     const ab = ABILITIES.find(a => new RegExp(`\\b${a}\\b`).test(zin));
     const sk = SKILLS.find(x => new RegExp(`\\b${x}\\b`).test(zin));
     // **Het bijzonderhedenveld mag niet leeg blijven.** Fey Ancestry gaf
@@ -196,7 +214,20 @@ for (const [f, waar] of features(prog)) {
       meld(twijfel, 'advantage', zin, 'geen bijzonderheid uit de zin te halen');
       continue;
     }
-    zet({ soort: 'advantage', waarop, ...(naam ? { naam } : {}), ...(mits ? { mits: mits.trim() } : {}) }, zin);
+    // **Splitsen mag alleen als de bepaling bij allebei hoort.** "Strength
+    // checks and Strength saving throws" noemt Strength twee keer; "Initiative
+    // rolls and Athletics checks" noemt Athletics één keer, en dan zou de
+    // splitsing er "Athletics initiative" van maken — een regel die nergens
+    // staat. Twee keer de naam in de zin is het bewijs.
+    const tweeKeer = naam && (zin.match(new RegExp(naam.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi')) || []).length >= 2;
+    const splitsen = soorten.length === 2 && (!naam || tweeKeer);
+    if (soorten.length === 2 && !splitsen) {
+      meld(twijfel, 'advantage', zin, 'twee soorten worp, maar de bepaling hoort maar bij één');
+      continue;
+    }
+    for (const w of (splitsen ? soorten : [waarop])) {
+      zet({ soort: 'advantage', waarop: w, ...(naam ? { naam } : {}), ...(mits ? { mits: mits.trim() } : {}) }, zin);
+    }
   }
 
   // ── Taal ────────────────────────────────────────────────────────────────

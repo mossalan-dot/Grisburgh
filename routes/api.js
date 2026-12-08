@@ -5810,6 +5810,75 @@ function _keuzeConcept(dmState, char) {
   };
 }
 
+// ── Waar een getal op je blad vandaan komt ─────────────────────────────────
+// **De herkomst is af te leiden, dus wordt hij niet opgeslagen.** Elke benefit
+// weet in welk vakje hij landt (`BLADVELD` in public/js/geeft.js) en
+// `wordtGegeven` weet welke features dit personage heeft; samen is dat per
+// veld een lijstje "waarvandaan". Niets dubbel bijhouden, en het loopt vanzelf
+// mee als de DM een benefit bijstelt.
+//
+// `geeft.js` is een **browser-module**, dus hij kan niet met `require` — maar
+// hem hier overtypen zou precies de tweede waarheid opleveren die we niet
+// willen. Eén keer dynamisch importeren en bewaren dus.
+let _geeftMod = null;
+const _geeft = async () => (_geeftMod ||= await import('../public/js/geeft.js'));
+
+// **Wat er in een vakje staat, is van de speler.** De app rekent voor en vult
+// niet in (zelfde regel als bij een winkelprijs), dus dit zegt "volgens je
+// features hoort hier dit" — niet "dit staat er". Vandaar ook dat een speler
+// er zijn eigen aantekening bij kan zetten: hij is degene die weet waaróm hij
+// het veld anders invulde.
+async function _veldHerkomst(dmState, char) {
+  const G = await _geeft();
+  const prog = _progHuidig();
+  const uit = {};
+  for (const g of personageConcept.wordtGegeven(_keuzeConcept(dmState, char), prog)) {
+    for (const d of (g.geeft || [])) {
+      // Een gave die pas op een hoger level komt telt nog niet mee.
+      const opLevel = parseInt(d.level, 10);
+      if (opLevel >= 1 && opLevel > (g.bronLevel ?? g.level)) continue;
+      const veld = (G.BLADVELD[d.soort] || (() => null))(d);
+      if (!veld) continue;
+      (uit[veld] = uit[veld] || []).push({
+        van: g.naam, zin: G.deelTekst(d),
+        ...(G.isVoorwaardelijk(d) ? { mits: String(d.mits).trim() } : {}),
+      });
+    }
+  }
+  return uit;
+}
+
+router.get('/characters/:characterId/veldherkomst', attachRole, async (req, res) => {
+  const { characterId } = req.params;
+  if (req.role !== 'dm' && req.session.characterId !== characterId)
+    return res.status(403).json({ error: 'Geen toegang' });
+  const dmState = readDmState();
+  const char = (storage.readJSON('entities.json').personages || []).find(e => e.id === characterId);
+  if (!char) return res.status(404).json({ error: 'Niet gevonden' });
+  let velden = {};
+  try { velden = await _veldHerkomst(dmState, char); }
+  catch (e) { fouten.meld?.('server', e); }
+  res.json({ velden, notities: (dmState.playerVeldNotities || {})[characterId] || {} });
+});
+
+// De aantekening van de speler bij één vakje. Zijn blad, zijn woorden — de DM
+// mag het namens hem, zoals overal.
+router.put('/characters/:characterId/veldnotitie', attachRole, (req, res) => {
+  const { characterId } = req.params;
+  if (req.role !== 'dm' && req.session.characterId !== characterId)
+    return res.status(403).json({ error: 'Geen toegang' });
+  const veld = String(req.body?.veld || '').slice(0, 40);
+  if (!veld) return res.status(400).json({ error: 'Welk veld?' });
+  const tekst = String(req.body?.tekst || '').trim().slice(0, 300);
+  const dmState = readDmState();
+  if (!dmState.playerVeldNotities) dmState.playerVeldNotities = {};
+  const bak = dmState.playerVeldNotities[characterId] || (dmState.playerVeldNotities[characterId] = {});
+  if (tekst) bak[veld] = tekst; else delete bak[veld];
+  if (!Object.keys(bak).length) delete dmState.playerVeldNotities[characterId];
+  storage.writeJSON('dm-state.json', dmState);
+  res.json({ ok: true, veld, tekst });
+});
+
 // **Tot hoeveel voorwerpen dit personage attuned mag zijn.** Drie is de regel;
 // vier features verhogen hem (Magic Item Adept, Advanced Artifice, Magic Item
 // Master, Use Magic Device). De afleiding staat in lib/personage-concept.js —

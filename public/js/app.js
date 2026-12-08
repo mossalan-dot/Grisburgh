@@ -8993,6 +8993,70 @@ function _campagneVoorLink() {
   try { return new URL(location.href).pathname.split('/').filter(Boolean)[0] || ''; } catch { return ''; }
 }
 
+// **Eén rij op het blad, met zijn herkomst.** Zeven keer bijna hetzelfde stond
+// hier uitgeschreven; een achtste veld zou de achtste kopie zijn geweest.
+//
+// Het merkje verschijnt alleen als er iets te zeggen valt: komt er niets uit
+// je features en schreef je zelf niets op, dan staat er niets. Een teken dat
+// bij de helft van de spelers nooit iets doet, leest als kapot — en een Wizard
+// krijgt zijn dingen via spreuken, dus bij hem blijft het vaak leeg.
+window._profRijHtml = (label, veld, plaats, waarde) => {
+  const bronnen = (window._veldHerkomst || {})[veld] || [];
+  const notitie = (window._veldNotities || {})[veld] || '';
+  const regels = [
+    ...bronnen.map(b => `${b.zin} — ${b.van}${b.mits ? ` (${b.mits})` : ''}`),
+    ...(notitie ? [`Jouw aantekening: ${notitie}`] : []),
+  ];
+  const merk = regels.length
+    ? `<button class="player-prof-herkomst${notitie ? ' heeft-notitie' : ''}"
+        title="${esc(regels.join('\n'))}"
+        onclick="window._veldHerkomstOpen('${escArg(veld)}','${escArg(label)}')">${icon('link')}</button>`
+    : '';
+  return `<div class="player-prof-row">
+      <label class="player-prof-label">${esc(label)}${merk}</label>
+      <input class="player-prof-input" type="text" placeholder="${esc(plaats)}"
+        value="${esc(waarde || '')}"
+        onblur="window._saveProfileField('${escArg(veld)}', this.value)">
+    </div>`;
+};
+
+// Het venstertje erachter: wat je features zeggen, en jouw eigen woorden
+// erbij. Die aantekening is er omdat de app **voorrekent en niet invult** —
+// wie zijn Languages met de hand aanvult, is de enige die weet waarom.
+window._veldHerkomstOpen = (veld, label) => {
+  const bronnen = (window._veldHerkomst || {})[veld] || [];
+  const notitie = (window._veldNotities || {})[veld] || '';
+  window.app.openModal(label, 'Waar komt dit vandaan?', `
+    <div class="veld-herkomst">
+      ${bronnen.length ? `<ul class="veld-herkomst-lijst">
+        ${bronnen.map(b => `<li${b.mits ? ' class="is-mits"' : ''}>
+          <span class="veld-herkomst-zin">${esc(b.zin)}</span>
+          <span class="veld-herkomst-van">${esc(b.van)}</span>
+        </li>`).join('')}
+      </ul>` : `<p class="dm-hint">Je features zeggen hier niets over; wat er staat heb je zelf ingevuld.</p>`}
+      <label class="dm-form-label" style="margin-top:10px">Jouw aantekening</label>
+      <textarea id="veld-notitie" class="dm-input" rows="2"
+        placeholder="bv. Infernal geleerd van Vrouwe Kwartel">${esc(notitie)}</textarea>
+      <div class="dm-feature-row" style="margin-top:8px">
+        <button class="dm-btn dm-btn-primary" onclick="window._veldNotitieBewaar('${escArg(veld)}')">${icon('save')} Bewaren</button>
+        <button class="dm-btn dm-btn-ghost" onclick="window.app.closeModal()">${icon('x')} Sluiten</button>
+      </div>
+    </div>`);
+};
+
+window._veldNotitieBewaar = async (veld) => {
+  const tekst = document.getElementById('veld-notitie')?.value || '';
+  const charId = window.app?.state?.characterId;
+  if (!charId) return;
+  try {
+    await api.put(`/characters/${charId}/veldnotitie`, { veld, tekst });
+    window._veldNotities = { ...(window._veldNotities || {}) };
+    if (tekst.trim()) window._veldNotities[veld] = tekst.trim(); else delete window._veldNotities[veld];
+    window.app.closeModal();
+    window._reRenderKarakter?.();
+  } catch (e) { alert('Opslaan mislukt: ' + e.message); }
+};
+
 async function renderMijnKarakter(opts = {}) {
   // Flush pending currency save only if user has typed a change (dirty)
   if (typeof window._dashCurrencyFlush === 'function') await window._dashCurrencyFlush();
@@ -9148,6 +9212,16 @@ async function renderMijnKarakter(opts = {}) {
   // volgt (drie, of hoger bij Magic Item Adept en zijn soortgenoten).
   window._attSlotIds = Array.isArray(ownershipData.attunement) ? [...ownershipData.attunement] : [];
   window._attMax     = parseInt(ownershipData.attunementMax, 10) || 3;
+  // **Waar een vakje vandaan komt.** Afgeleid uit je features, niet opgeslagen
+  // (zie `_veldHerkomst` in routes/api.js). Valt het op te halen niet, dan
+  // staat er gewoon geen merkje — het is een toevoeging, geen voorwaarde.
+  if (charId) {
+    try {
+      const h = await api.get(`/characters/${charId}/veldherkomst`);
+      window._veldHerkomst = h?.velden || {};
+      window._veldNotities = h?.notities || {};
+    } catch { window._veldHerkomst = {}; window._veldNotities = {}; }
+  }
   const myItems = allVoorwerpen
     .filter(item => item.id in myItemMap)
     .map(item => {
@@ -9974,24 +10048,9 @@ async function renderMijnKarakter(opts = {}) {
         <div class="player-dash-section pds--half">
           <div class="player-dash-section-title player-dash-section-title--with-btn">${icon('shield')} Proficiencies<span class="pds-kop-hulp">${_helpBtn('personage_proficiencies')}</span></div>
           <div class="player-profs-grid">
-            <div class="player-prof-row">
-              <label class="player-prof-label">Armor</label>
-              <input class="player-prof-input" type="text" placeholder="bv. Light armor, shields…"
-                value="${esc(playerProfile.armorProfs || '')}"
-                onblur="window._saveProfileField('armorProfs', this.value)">
-            </div>
-            <div class="player-prof-row">
-              <label class="player-prof-label">Weapons</label>
-              <input class="player-prof-input" type="text" placeholder="bv. Simple weapons, hand crossbows…"
-                value="${esc(playerProfile.weaponProfs || '')}"
-                onblur="window._saveProfileField('weaponProfs', this.value)">
-            </div>
-            <div class="player-prof-row">
-              <label class="player-prof-label">Tools</label>
-              <input class="player-prof-input" type="text" placeholder="bv. Thieves' tools, musical instruments…"
-                value="${esc(playerProfile.toolProfs || '')}"
-                onblur="window._saveProfileField('toolProfs', this.value)">
-            </div>
+            ${window._profRijHtml('Armor', 'armorProfs', 'bv. Light armor, shields…', playerProfile.armorProfs)}
+            ${window._profRijHtml('Weapons', 'weaponProfs', 'bv. Simple weapons, hand crossbows…', playerProfile.weaponProfs)}
+            ${window._profRijHtml('Tools', 'toolProfs', 'bv. Thieves\' tools, musical instruments…', playerProfile.toolProfs)}
           </div>
         </div>
 
@@ -9999,39 +10058,19 @@ async function renderMijnKarakter(opts = {}) {
         <div class="player-dash-section pds--half">
           <div class="player-dash-section-title player-dash-section-title--with-btn">${icon('globe')} Languages &amp; Senses<span class="pds-kop-hulp">${_helpBtn('personage_talen')}</span></div>
           <div class="player-profs-grid">
-            <div class="player-prof-row">
-              <label class="player-prof-label">Languages</label>
-              <input class="player-prof-input" type="text" placeholder="bv. Common, Elvish, Dwarvish…"
-                value="${esc(playerProfile.languages || '')}"
-                onblur="window._saveProfileField('languages', this.value)">
-            </div>
-            <div class="player-prof-row">
-              <label class="player-prof-label">Senses</label>
-              <input class="player-prof-input" type="text" placeholder="bv. Darkvision 60 ft, Keen Smell…"
-                value="${esc(playerProfile.senses || '')}"
-                onblur="window._saveProfileField('senses', this.value)">
-            </div>
+            ${window._profRijHtml('Languages', 'languages', 'bv. Common, Elvish, Dwarvish…', playerProfile.languages)}
+            ${window._profRijHtml('Senses', 'senses', 'bv. Darkvision 60 ft, Keen Smell…', playerProfile.senses)}
             <!-- Resistances stond nergens op het blad, terwijl het van alles
                  wat een feature oplevert de grootste groep is: zestig
                  onvoorwaardelijke vermeldingen over de featureteksten van deze
                  campagne. Je schreef het dus bij je aantekeningen of je
                  onthield het. -->
-            <div class="player-prof-row">
-              <label class="player-prof-label">Resistances</label>
-              <input class="player-prof-input" type="text" placeholder="bv. Fire, Poison…"
-                value="${esc(playerProfile.resistances || '')}"
-                onblur="window._saveProfileField('resistances', this.value)">
-            </div>
+            ${window._profRijHtml('Resistances', 'resistances', 'bv. Fire, Poison…', playerProfile.resistances)}
             <!-- En immuniteit voor een **conditie** apart. Dat stond in
                  hetzelfde vakje, en "Charmed" tussen Fire en Poison leest als
                  een schadesoort die niet bestaat. Negen features in deze
                  campagne geven er een. -->
-            <div class="player-prof-row">
-              <label class="player-prof-label">Condition Immunities</label>
-              <input class="player-prof-input" type="text" placeholder="bv. Charmed, Frightened…"
-                value="${esc(playerProfile.condImmunities || '')}"
-                onblur="window._saveProfileField('condImmunities', this.value)">
-            </div>
+            ${window._profRijHtml('Condition Immunities', 'condImmunities', 'bv. Charmed, Frightened…', playerProfile.condImmunities)}
           </div>
         </div>
 
