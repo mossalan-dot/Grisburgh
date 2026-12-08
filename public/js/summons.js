@@ -109,6 +109,9 @@ function _keuzeHtml(def) {
     <div class="summon-cijfervelden" id="summon-cijfers"${bekend && !vormen.some(v => !v.bekend) ? ' hidden' : ''}>
       <p class="dm-hint">Zijn statblok staat in ${esc(def.boek || 'het boek')} en mag hier niet staan.
         Lees zijn HP en AC daar af — de app onthoudt ze, dus de volgende keer is dit één klik.</p>
+      ${_slotNiveau ? `<p class="summon-slot">${ic('sparkles')} Gecast met een slot van
+        <strong>level ${_slotNiveau}</strong>${def.formuleZin
+          ? ` — <span class="summon-formule">${esc(def.formuleZin)}</span>` : ''}</p>` : ''}
       <div class="dm-form-row">
         <label class="dm-form-label" for="summon-hp">HP</label>
         <input class="dm-input" id="summon-hp" type="number" min="1" value="${esc(o.hp ?? '')}" placeholder="bv. 30">
@@ -120,9 +123,17 @@ function _keuzeHtml(def) {
     </div>`;
 }
 
-function kies(metgezelId) {
+// **Met welk slot je net castte.** Dat weet alleen het moment van casten, en
+// het is precies het getal dat een spirit nodig heeft: zijn AC is "11 + the
+// spell's level" en zijn HP loopt per slotniveau op. De app rekent er nog niets
+// mee — hij onthoudt het en zet het erbij, zodat wie de HP invult niet hoeft te
+// zoeken in welk slot het ook alweer was.
+let _slotNiveau = null;
+
+function kies(metgezelId, slot = null) {
   const lijst = _stand.aanbod;
   if (!lijst.length) { window._showToast?.('Je kunt nog niets oproepen'); return; }
+  _slotNiveau = (slot >= 1 && slot <= 9) ? slot : null;
   const def = lijst.find(x => x.id === metgezelId) || lijst[0];
   window.app.openModal('Roep iemand op', '', `
     ${lijst.length > 1 ? `
@@ -169,6 +180,7 @@ async function _roep(metgezelId) {
     const r = await api.post(`/characters/${id}/summons`, {
       metgezelId: gekozen, vorm: v('summon-vorm'), naam: v('summon-naam'),
       hp: v('summon-hp'), ac: v('summon-ac'),
+      ...(_slotNiveau ? { slot: _slotNiveau } : {}),
     });
     window.app.closeModal();
     await summonBlok();
@@ -211,5 +223,13 @@ async function kan(metgezelId) {
   return _stand.aanbod.some(x => x.id === metgezelId);
 }
 
-window.summons = { blok: summonBlok, kies, weg, roepOp, kan, _roep, _wissel, _vormGewisseld };
+async function roepOpMetSlot(metgezelId, slot) {
+  const id = window._lastCharId;
+  if (!id) return;
+  await _laad(id);
+  if (!_stand.aanbod.some(x => x.id === metgezelId)) return;
+  kies(metgezelId, slot);
+}
+
+window.summons = { blok: summonBlok, kies, weg, roepOp, roepOpMetSlot, kan, _roep, _wissel, _vormGewisseld };
 window._summonBlok = summonBlok;

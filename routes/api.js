@@ -6242,6 +6242,26 @@ function _metgezelKaartje(metgezelNaam) {
   return (storage.readJSON('entities.json').personages || []).find(e => e.id === id) || null;
 }
 
+// De AC- en HP-regel uit een statblok, maar alléén als er een formule in staat
+// (iets met het spreukniveau, je level of je Proficiency Bonus). Een kaal
+// getal hoeft niet herhaald te worden — dat staat al in het veld ernaast.
+const _FORMULE = /spell.?s level|spell level|your level|character level|proficiency bonus|for each/i;
+function _formuleZin(ruw) {
+  // **`monsters.json` bewaart zijn statblok genest** en `_wezenOpNaam` geeft
+  // bij een eigen monster het héle object terug als "statblock" — dus `sb.ac`
+  // bestaat daar niet en de zin bleef leeg. Dat is de valkuil die
+  // `_monsterStatblok` hierboven al kent; die hoort hier dus ook gebruikt te
+  // worden. Gemeten op productie: de zin kwam er bij geen enkele spirit uit.
+  const sb = _monsterStatblok(ruw);
+  if (!sb) return '';
+  const delen = [];
+  for (const [kop, waarde] of [['AC', sb.ac], ['HP', sb.hp]]) {
+    const t = String(waarde || '').trim();
+    if (t && _FORMULE.test(t)) delen.push(`${kop} ${t}`);
+  }
+  return delen.join(' · ').slice(0, 220);
+}
+
 function _summonAanbod(dmState, charId, { alles = false } = {}) {
   const profiel = _kkProfiel(dmState, charId);
   const klassen = [profiel.klasse, profiel.multiKlasse].filter(Boolean).map(x => String(x).toLowerCase());
@@ -6287,6 +6307,18 @@ function _summonAanbod(dmState, charId, { alles = false } = {}) {
       tiers: kaart ? _tierRegels(kaart).map(t => ({ label: t.label || '', minLevel: t.minLevel || 0 })) : [],
       // Weten we zijn cijfers? Dan is één klik genoeg. Anders vraagt de app ze.
       bekend: !!kaart || !!eigen || vormen.some(v => v.bekend),
+      // **De zin waarin zijn getallen staan, ongewijzigd.** Bij een spirit is
+      // dat "AC 11 + the spell's level" en "HP 20 … +5 for each spell level
+      // above 2": precies wat je nodig hebt op het moment dat je het HP-vakje
+      // invult en wéét met welk slot je castte. De app rékent er niets mee —
+      // dat zou neerkomen op het ontleden van proza, en een fout getal op een
+      // token ziet niemand. Hij toont alleen wat er al staat.
+      // **Ook het wezen dat zó heet.** Een spirit heeft geen `statblok`-veld en
+      // geen gedaantes, maar staat wél als *Bestial Spirit* in het bestiarium —
+      // en dáár staat zijn formule. Zonder deze derde bron bleef de zin leeg
+      // bij precies de wezens waarvoor hij bedoeld is; de helper klopte, de
+      // bedrading niet. Gemeten op productie, niet in een toets gezien.
+      formuleZin: _formuleZin(eigen?.statblock || _wezenOpNaam(c.naam)?.statblock || kaart?.stats || null),
       onthouden: ((dmState.summonGeheugen || {})[charId] || {})[c.id] || null,
       waarom,
     });
@@ -6480,6 +6512,14 @@ router.post('/characters/:characterId/summons', attachRole, (req, res) => {
     naam: String(b.naam || '').trim().slice(0, 60) || (vorm ? `${vorm} (${def.naam})` : def.naam),
     vorm, geeft: def.geeft, soort: def.soort,
     spreukIndex: def.spreukIndex || null,
+    // **Met welk slot hij geroepen is.** De getallen van een spirit hangen
+    // daaraan — "AC 11 + the spell's level", "HP 30 +5 for each spell level
+    // above 2" — en dit is het enige moment waarop de app het weet: de speler
+    // vinkt een slot af en kiest dán. Achteraf valt het niet te achterhalen,
+    // net als het level waarop je een spreuk leerde. De app rékent er nog
+    // niets mee; hij onthoudt het en zet het erbij, zodat wie de HP invult
+    // niet hoeft te zoeken.
+    ...(() => { const n = parseInt(b.slot, 10); return (n >= 1 && n <= 9) ? { slot: n } : {}; })(),
     ...(kaart ? { entityId: kaart.id, tier: tier?.label || '', baasLevel } : {}),
     hp, maxHp: hp, ac,
     statblock: sb,

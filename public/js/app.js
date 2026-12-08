@@ -25,7 +25,7 @@ import './wizard.js?v=22';
 import './tafels.js?v=2';
 import './terugblik.js?v=14';
 import './rage.js?v=15';
-import './summons.js?v=9';
+import './summons.js?v=10';
 import './klassekracht.js?v=19';
 import './bastion.js?v=15';
 import './stemronde.js?v=13';
@@ -6191,8 +6191,28 @@ window._sbToggleSlot = async function(lvl, i) {
   // app alleen hier: aan de bladzijde die openstaat. Alleen bij afvinken, niet
   // bij loslaten — dat laatste is geen tweede keer casten.
   if (cast) await _sbOproepBijCast();
+  // **En de metgezel die de spreuk oproept.** Anders dan een voorwerp gebeurt
+  // dat niet vanzelf: je kiest nog een gedaante en zijn getallen hangen aan
+  // het slot dat je net gebruikte. Dus een aanbod, geen daad — en met dat
+  // slotniveau erbij, want dit is het enige moment waarop de app het weet.
+  if (cast) _sbSummonBijCast(lvl);
   return uit;
 };
+
+function _sbSummonBijCast(lvl) {
+  const spell = _sbState.spells[_sbState.idx];
+  const naam = spell?._metgezel?.naam;
+  if (!naam || !_sbState.charId) return;
+  // **Een aanbod in de toast, geen venster dat opengaat.** Midden in een
+  // gevecht een bolletje afvinken en dan een modal in je gezicht krijgen is
+  // een modal die in de weg staat; wie hem niet wil laat hem wegtikken. De
+  // toast is zelf klikbaar — die mogelijkheid zat er al in (`map-toast--
+  // clickable`), dus geen knop in de HTML.
+  window._showToast?.(
+    `${window.icon('sparkles')} <strong>${esc(naam)}</strong> hoort bij deze spreuk — tik om hem op te roepen`,
+    () => window.summons?.roepOpMetSlot?.(spell._metgezel.id || naam, Number(lvl) || 0),
+    9000);
+}
 
 // Het voorwerp in de boedel, met zijn einddatum erbij. De server beslist of er
 // iets te geven is; deze kant vraagt het alleen en zegt wat eruit kwam.

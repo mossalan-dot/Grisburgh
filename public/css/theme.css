@@ -36584,3 +36584,14 @@ body:has(#sb-overlay.sb-open) .spreuk-detail-overlay { z-index: 9200; }
    slot, zonder Material component. Zachter dan de bron zelf: het is een
    bijzonderheid bij die herkomst, geen tweede herkomst. */
 .sb-badge--vw { color: #6a5a3a; border-color: #a08a5a; background: rgba(160, 138, 90, 0.08); }
+
+/* Het slotniveau waarmee je net castte, in het oproepvenster. Geen eigen
+   vakje: het is geen keuze meer maar een gegeven — je koos het bolletje al. */
+.summon-slot {
+  margin: 6px 0 2px; font-size: 0.82rem; color: var(--color-ink-dim, #7a6040);
+  display: flex; align-items: baseline; gap: 5px; flex-wrap: wrap;
+}
+.summon-slot .icon { width: 12px; height: 12px; }
+/* De zin uit zijn statblok, woordelijk. Cursief omdat het een citaat is en
+   geen uitleg van de app: de getallen staan er nog in de taal van het boek. */
+.summon-formule { font-style: italic; }
