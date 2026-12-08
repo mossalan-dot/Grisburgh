@@ -14251,8 +14251,10 @@ const _SPREUK_VOORWAARDEN = ['geenslot', 'atwill', 'ritual', 'onvoorbereid',
                              'geenm', 'geens', 'geenv', 'eigenlijst'];
 const _BEWEGING_FORMULES = ['speed', 'speed2'];
 const _GEEFT_SOORTEN = ['ability', 'proficiency', 'expertise', 'taal', 'snelheid',
-  'beweging', 'zintuig', 'resistance', 'immunity', 'conditie', 'hp', 'spreuk', 'bron',
-  'attunement', 'tekst'];
+  'beweging', 'zintuig', 'resistance', 'immunity', 'conditie', 'advantage', 'hp',
+  'spreuk', 'bron', 'attunement', 'tekst'];
+// Waarop je advantage hebt. Dezelfde vijf als ADVANTAGE_WAAROP in geeft.js.
+const _ADV_WAAROP = ['save', 'check', 'attack', 'initiative', 'd20'];
 const _GEEFT_PROF = ['skill', 'tool', 'weapon', 'armor'];
 // Wanneer een teller weer vol is. Dezelfde vier als in geeft.js; leeg betekent
 // "niet genoemd", en dat komt echt voor (Boon of Combat Prowess).
@@ -14336,6 +14338,16 @@ function _geeftDeelUitBody(d) {
     // waarheid zijn die stil uit de pas loopt. Dus snoeien, niet weigeren —
     // zoals bij elke andere naam in dit blok.
     case 'conditie': { const n = tekst(d.naam, 40); if (!n) return null; uit.naam = n; return uit; }
+    // Advantage: waaróp is een whitelist, waar het over gaat is tekst. Zonder
+    // `waarop` is de regel niet te lezen, dus die is verplicht; `naam` mag leeg
+    // ("advantage op Initiative rolls" staat er zo in het boek).
+    case 'advantage': {
+      const w = String(d.waarop || '');
+      if (!_ADV_WAAROP.includes(w)) return null;
+      uit.waarop = w;
+      const n = tekst(d.naam, 60); if (n) uit.naam = n;
+      return uit;
+    }
     case 'tekst': { const t = tekst(d.tekst, 200); if (!t) return null; uit.tekst = t; return uit; }
     // **Tot hoeveel magische voorwerpen je tegelijk attuned kunt zijn.** Een
     // totaal en geen verhoging: zo staat het in alle vier de teksten, en van

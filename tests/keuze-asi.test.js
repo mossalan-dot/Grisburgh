@@ -244,7 +244,11 @@ describe('Waar de grens vandaan komt', () => {
     const rp = fs.readFileSync(path.join(W, 'public/js/render-progressie.js'), 'utf8');
     assert.match(rp, /const _abMax = \(isEpic\) => \(isEpic \? 30 : 20\);/,
       'de afleiding uit de soort feat is weg');
-    assert.equal((rp.match(/abMax: _abMax\(/g) || []).length, 2,
+    // **Drie sinds 8 dec 2026**: het feat-voorbeeld, de level-up, en nieuw de
+    // kaart van een class- of species-feature — die toonde zijn benefits
+    // nergens. Deze telling is precies waarvoor hij er staat: een vierde plek
+    // die het vergeet, valt hier om.
+    assert.equal((rp.match(/abMax: _abMax\(/g) || []).length, 3,
       'niet elke plek die een voorstel maakt geeft de standaard mee');
     assert.match(RV(), /abMax: it\.soort === 'boon' \? 30 : 20/,
       'het Heldenboek geeft de standaard niet mee');

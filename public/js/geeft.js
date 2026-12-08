@@ -50,6 +50,17 @@
 // Sanguine Mastery en Advanced Artifice. Dat gedrag bestond al in de app, maar
 // alleen ingebakken bij Rage; nu is het een waarde die elke teller kan dragen.
 // Een Long Rest zet hem daarbij wél helemaal vol: zo staat het in alle tien.
+// Waarop je advantage hebt. "D20 Test" is de 2024-term die alle drie de worpen
+// omvat; die staat achteraan, want hij komt het minst voor.
+export const ADVANTAGE_WAAROP = [
+  { v: 'save',       label: 'Saving throws',  zin: 'saving throws' },
+  { v: 'check',      label: 'Ability checks', zin: 'ability checks' },
+  { v: 'attack',     label: 'Attack rolls',   zin: 'attack rolls' },
+  { v: 'initiative', label: 'Initiative',     zin: 'Initiative rolls' },
+  { v: 'd20',        label: 'D20 Tests',      zin: 'D20 Tests' },
+];
+const ADV_ZIN = Object.fromEntries(ADVANTAGE_WAAROP.map(o => [o.v, o.zin]));
+
 export const TERUG_OPTIES = [
   { v: '',         label: 'Niet genoemd' },
   { v: 'lang',     label: 'Long Rest' },
@@ -102,6 +113,13 @@ export const GEEFT_SOORTEN = [
   // Negen features in Grisburgh geven er een (Aura of Courage, Nature's Ward,
   // Form of Dread…), dus het verdient een eigen soort met een eigen vakje.
   { v: 'conditie',    label: 'Condition Immunity', icon: 'ban',           hint: 'bv. Charmed' },
+  // **Advantage is de grootste groep die nog niet kon.** 140 zinnen in de
+  // featureteksten van deze campagne zeggen "you have advantage on …", en ze
+  // vallen in vijf vormen: saving throw (65), ability check (38), attack roll
+  // (28), initiative (4) en D20 Test (5). Waaróp is dus een keuzelijst; waar
+  // het precies over gaat ("Strength", "Stealth", "tegen Poisoned") blijft een
+  // tekstveld, want dat is per zin anders.
+  { v: 'advantage',   label: 'Advantage',          icon: 'dices',         hint: 'bv. Dexterity, of tegen Poisoned' },
   { v: 'attunement',  label: 'Attunement',         icon: 'link',          hint: 'tot hoeveel items, bv. 5' },
   { v: 'tekst',       label: 'Iets anders',        icon: 'scroll-text',   hint: 'wat niet op het blad past' },
 ];
@@ -127,6 +145,9 @@ export const BLADVELD = {
   // Een conditie hoort daar níét bij: *Resistances* gaat over schade, en
   // "Charmed" ertussen leest als een schadesoort die niet bestaat.
   conditie:    () => 'condImmunities',
+  // Advantage heeft geen vakje: het is geen lijstje maar een omstandigheid, en
+  // 89 van de 140 zinnen gelden alleen sóms. Hij hoort dus bij je kenmerken.
+  advantage:   () => null,
   hp:          () => null,
   spreuk:      () => null,
   bron:        () => null,
@@ -477,6 +498,20 @@ export function deelTekst(d) {
     case 'resistance':  return `resistance tegen ${d.schade || '?'}${mits}`;
     case 'immunity':    return `immunity voor ${d.schade || '?'} damage${mits}`;
     case 'conditie':    return `immunity voor de ${d.naam || '?'} condition${mits}`;
+    // "advantage op Dexterity saving throws" maar "advantage op attack rolls
+    // tegen ondoden": waar het tweede deel staat hangt ervan af wát het is.
+    // Een **naam** (Dexterity, Stealth) is een bijvoeglijk woord en gaat
+    // ervóór; een **bepaling** (tegen Poisoned, om te klimmen) gaat erachter.
+    // Het verschil is te zien aan de hoofdletter: D&D schrijft zijn abilities
+    // en skills met een hoofdletter, een bepaling begint met een klein woord.
+    // Zo hoeft er geen tweede veld bij om hetzelfde te vragen.
+    case 'advantage': {
+      const waarop = ADV_ZIN[d.waarop] || 'D20 Tests';
+      const wat = String(d.naam || '').trim();
+      if (!wat) return `advantage op ${waarop}${mits}`;
+      const bepaling = wat[0] === wat[0].toLowerCase();
+      return `advantage op ${bepaling ? `${waarop} ${wat}` : `${wat} ${waarop}`}${mits}`;
+    }
     // **Een HP-verhoging is vaak per level.** Van de vier teksten die hem
     // noemen is er één een vast bedrag (Boon of Fortitude +40) en zijn de
     // andere drie per level: Tough "twice your character level", Dwarven

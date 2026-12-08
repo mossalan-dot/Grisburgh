@@ -15,15 +15,15 @@
  */
 
 import { api } from './api.js?v=331';
-import { naslagBron } from './render-progressie.js?v=124';
+import { naslagBron } from './render-progressie.js?v=125';
 // De condities staan op één plek, en dat is dit bestand — zie de kop daar.
 import { CONDITIONS, COND_ICON, condGroep, isEigenConditie, isAangepasteConditie } from './conditions.js?v=8';
 // Eén renderer voor elk statblok in de app — zie render-statblock.js.
 import { renderStatblock } from './render-statblock.js?v=10';
-import { GEEFT_SOORTEN, TERUG_OPTIES, ACTIE_SOORTEN, USES_FORMULES, usesTekst, deelTekst as geeftDeelTekst, geeftTekst, voorstelVoorBlad,
+import { GEEFT_SOORTEN, TERUG_OPTIES, ADVANTAGE_WAAROP, ACTIE_SOORTEN, USES_FORMULES, usesTekst, deelTekst as geeftDeelTekst, geeftTekst, voorstelVoorBlad,
          SKILLS, SCHADESOORTEN, ZINTUIGEN, BEWEGING, BEWEGING_FORMULES, HARNASSEN, keuzeWoord,
          SPREUK_VOORWAARDEN, voorwaardenTekst, watIcoon, actieWatLijst, actiesVan, actieTitel,
-         landtOpBlad, isVoorwaardelijk } from './geeft.js?v=28';
+         landtOpBlad, isVoorwaardelijk } from './geeft.js?v=29';
 import { eisenUit, eisenStand, groepStand, groepTekst, eisenTekst, kennisVan,
          EIS_SOORTEN, AB_NAAM, stilAlsGehaald, isHerhaalbaar } from './eisen.js?v=7';
 
@@ -3480,6 +3480,9 @@ const _GEEFT_WAARDE = {
   resistance:  { velden: ['schade'],       plaats: 'bv. Fire' },
   immunity:    { velden: ['schade'],       plaats: 'bv. Fire' },
   conditie:    { velden: ['naam'],         plaats: 'bv. Charmed' },
+  // Waaróp is een keuzelijst; waar het over gaat een tekstveld, want dat is
+  // per zin anders ("Dexterity", "Stealth", "tegen Poisoned").
+  advantage:   { velden: ['waarop', 'naam'], plaats: 'bv. Dexterity of tegen Poisoned' },
   hp:          { velden: ['bedrag', 'perLevel'], plaats: '1' },
   // Tot hoevéél, niet hoeveel erbij: alle vier de teksten zeggen "attune to up
   // to N magic items".
@@ -3547,6 +3550,11 @@ function _geeftSuggesties(d, sleutel) {
   if (d.soort === 'immunity' && sleutel === 'schade') return SCHADESOORTEN;
   if (d.soort === 'conditie' && sleutel === 'naam') {
     return CONDITIONS.map(c => c.label || c.id || c).filter(Boolean);
+  }
+  // Bij advantage gaat het meestal om een ability of een skill; de rest typ je
+  // als bepaling ("tegen Poisoned"), en daar valt geen lijst voor te maken.
+  if (d.soort === 'advantage' && sleutel === 'naam') {
+    return [...Object.values(AB_NAAM), ...SKILLS];
   }
   if (d.soort === 'zintuig' && sleutel === 'naam') return ZINTUIGEN;
   if (d.soort === 'spreuk' && sleutel === 'naam') return _spreukNamen || [];
@@ -3666,6 +3674,7 @@ function _geeftRijHtml(d, i) {
     if (f === 'wat' && d.soort === 'proficiency') return kies('wat', _PROF_WAT);
     if (f === 'wat' && d.soort === 'beweging') return kies('wat', BEWEGING.map(x => [x, x]));
     if (f === 'terug')   return kies('terug', TERUG_OPTIES.map(o => [o.v, o.label]));
+    if (f === 'waarop')  return kies('waarop', ADVANTAGE_WAAROP.map(o => [o.v, o.label]));
     // **Hoeveel keer is zelden een kaal getal.** 85 teksten zeggen "equal to
     // your <Ability> modifier", 77 "your Proficiency Bonus", 25 je level — maar
     // 54 wél gewoon een aantal. Een keuzelijst dekt die vijf vormen, en pas bij

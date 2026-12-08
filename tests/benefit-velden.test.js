@@ -61,7 +61,9 @@ describe('Immunity gaat over schade; een conditie heeft zijn eigen soort', () =>
 
   it('komt door de server heen', () => {
     const api = lees('routes/api.js');
-    assert.match(api, /'resistance', 'immunity', 'conditie', 'hp'/, 'de server gooit de soort stil weg');
+    // `advantage` erbij op 8 dec 2026 — 140 zinnen vroegen erom.
+    assert.match(api, /'resistance', 'immunity', 'conditie', 'advantage', 'hp'/,
+      'de server gooit de soort stil weg');
     assert.match(api, /case 'resistance':\s*\n(?:\s*\/\/[^\n]*\n)*\s*case 'immunity':/,
       'immunity deelt het veld niet met resistance');
   });

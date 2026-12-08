@@ -5,7 +5,7 @@
 import { api } from './api.js?v=331';
 import { groeiVan } from './feature-groei.js?v=1';
 import { eisenUit, eisenStand, groepTekst, kennisVan, stilAlsGehaald } from './eisen.js?v=7';
-import { geeftTekst, voorstelVoorBlad, deelTekst as geeftDeelTekst, landtOpBlad, isVoorwaardelijk, keuzeWoord } from './geeft.js?v=28';
+import { geeftTekst, voorstelVoorBlad, deelTekst as geeftDeelTekst, landtOpBlad, isVoorwaardelijk, keuzeWoord } from './geeft.js?v=29';
 
 // ── Hulpfuncties ───────────────────────────────────────────────────
 const esc  = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -919,6 +919,37 @@ function _featGeeft(naam, isEpic) {
   return Array.isArray(eigen.geeft) ? eigen.geeft : [];
 }
 
+// **Hetzelfde blok, maar voor een feature die je gewoon krijgt.** "Dit levert
+// hij op" bestond alleen bij het kíézen van een feat; een class feature of een
+// species trait toonde zijn benefits nergens op zijn eigen kaart. Zolang er
+// alleen feats benefits droegen viel dat niet op — maar het is precies de
+// plek waar een speler het zoekt, en bij een voorwaardelijke gave (Rage geeft
+// zijn resistance alleen terwijl je raast) is het de énige plek: die komt
+// niet in een vakje op je blad.
+function _geeftVanFeature(f) {
+  const geeft = Array.isArray(f?.geeft) ? f.geeft : [];
+  if (!geeft.length) return '';
+  const prof = window._lastPlayerProfile;
+  const { voorstel, bijKenmerk, tellers } = prof
+    ? voorstelVoorBlad(geeft, prof, f.name, { abMax: _abMax(false) })
+    : { voorstel: [], bijKenmerk: [], tellers: [] };
+  const regel = (d) => {
+    const cls = isVoorwaardelijk(d) ? 'mits' : landtOpBlad(d) ? 'blad' : 'kenmerk';
+    return `<li class="prog-geeftregel prog-geeftregel--${cls}">${esc(geeftDeelTekst(d))}</li>`;
+  };
+  return `<div class="prog-geeft">
+    <div class="prog-geeft-kop">Dit levert hij op</div>
+    <ul class="prog-geeftlijst">
+      ${geeft.filter(d => !isVoorwaardelijk(d)).map(regel).join('')}
+      ${geeft.filter(isVoorwaardelijk).map(regel).join('')}
+    </ul>
+    ${voorstel.length ? `<p class="prog-geeft-blad">${icon('user')} Op je blad: ${
+      esc(voorstel.map(v => `${v.label} ${v.van} → ${v.naar}`).join(' · '))}</p>` : ''}
+    ${tellers.length ? `<p class="prog-geeft-blad">${icon('hourglass')} Bolletjes: ${
+      esc(tellers.map(t => `${t.naam} ${t.max}×`).join(' · '))}</p>` : ''}
+  </div>`;
+}
+
 // Tot hoever een ability score mag stijgen. Geen instelling en geen invulveld:
 // het staat in de tekst van elke ASI ("can't increase an ability score above
 // 20") en van elke Epic Boon ("to a maximum of 30"). De app weet dus welk getal
@@ -1783,6 +1814,7 @@ window.progressie = {
             // dan geen leeg vak maar een verwijzing. Zie window.app.bronLink.
             return _geenTekstBlok(f.name);
           })()}
+          ${_geeftVanFeature(f)}
           ${detailChoice}
           ${(() => {
             // Een feature is niet alleen iets om te lezen: Rage heeft ladingen
