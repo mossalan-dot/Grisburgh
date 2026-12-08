@@ -2015,6 +2015,9 @@ router.delete('/entities/:type/:id', requireDM, (req, res) => {
       itemVervalt:    g.itemVervalt?.[id],
       flavourReveal:  g.flavourReveals?.[id],
       tierStand:      g.tierStand?.[id],
+      // Zijn attunement-slots. Een undo die het kaartje teruggeeft maar niet
+      // wat hij droeg, is een halve undo — zelfde reden als bij de charges.
+      attunement:     g.attunement?.[id],
     };
   }
   if (!dmState.trash) dmState.trash = [];
@@ -2080,7 +2083,8 @@ router.delete('/entities/:type/:id', requireDM, (req, res) => {
     // stand van de roddels en de gekozen tier. Gemeten op 25 nov 2026 stonden
     // er in Grisburgh tien bezitsregels naar voorwerpen die niet meer bestaan.
     for (const bak of ['deceased', 'gevangenen', 'huurlingen', 'itemOwners',
-                       'itemCharges', 'itemMaxCharges', 'itemVervalt', 'flavourReveals', 'tierStand']) {
+                       'itemCharges', 'itemMaxCharges', 'itemVervalt', 'flavourReveals', 'tierStand',
+                       'attunement']) {
       if (g[bak]) delete g[bak][id];
     }
     // **Drie van die bakken staan per personage genést** (`[charId][itemId]`),
@@ -2092,6 +2096,14 @@ router.delete('/entities/:type/:id', requireDM, (req, res) => {
       for (const perChar of Object.values(g[bak] || {})) {
         if (perChar && typeof perChar === 'object') delete perChar[id];
       }
+    }
+    // En uit ieders attunement-slots. Die bak is per personage een **lijst**
+    // en geen object, dus de lus hierboven raakt hem niet: een `delete` op een
+    // array laat een gat achter in plaats van het voorwerp eruit te halen.
+    for (const [cid, lijst] of Object.entries(g.attunement || {})) {
+      if (!Array.isArray(lijst)) continue;
+      const over = lijst.filter(x => x !== id);
+      if (over.length) g.attunement[cid] = over; else delete g.attunement[cid];
     }
   }
   delete dmState.dmNotes[id];
@@ -2137,7 +2149,7 @@ router.post('/entities/restore/:id', requireDM, (req, res) => {
     // op dat in niemands boedel staat.
     for (const [veld, bak] of [['huurling', 'huurlingen'], ['itemOwners', 'itemOwners'],
                                ['itemCharges', 'itemCharges'], ['itemMaxCharges', 'itemMaxCharges'],
-                               ['itemVervalt', 'itemVervalt'],
+                               ['itemVervalt', 'itemVervalt'], ['attunement', 'attunement'],
                                ['flavourReveal', 'flavourReveals'], ['tierStand', 'tierStand']]) {
       if (s[veld] === undefined) continue;
       if (!dmState.groups[gid][bak]) dmState.groups[gid][bak] = {};
@@ -4226,7 +4238,47 @@ router.get('/items/ownership', attachRole, (req, res) => {
     gedeeld,
     itemCharges:     charId ? ((g.itemCharges    || {})[charId] || {}) : (g.itemCharges    || {}),
     itemMaxCharges:  charId ? ((g.itemMaxCharges || {})[charId] || {}) : (g.itemMaxCharges || {}),
+    // **Attunement stond in `localStorage`.** Daardoor hing het aan de browser
+    // en niet aan het personage: op je telefoon droeg je iets anders dan op de
+    // tablet, de DM kon het niet zien, en een nieuwe browser begon leeg. Nu
+    // per party, zusje van `itemCharges`. De grens komt mee omdat hij uit je
+    // features volgt en de client die niet kent.
+    attunement:    charId ? _attunementVan(g, charId) : (g.attunement || {}),
+    attunementMax: (() => {
+      if (!charId) return personageConcept.ATTUNEMENT_STANDAARD;
+      try {
+        const char = (storage.readJSON('entities.json').personages || []).find(e => e.id === charId);
+        return char ? _attunementMax(dmState, char) : personageConcept.ATTUNEMENT_STANDAARD;
+      } catch { return personageConcept.ATTUNEMENT_STANDAARD; }
+    })(),
   });
+});
+
+// Wat er in je slots staat. De speler zet het zelf (het is zijn blad), de DM
+// mag het namens hem — zelfde grens als bij zijn charges.
+router.put('/characters/:characterId/attunement', attachRole, (req, res) => {
+  const { characterId } = req.params;
+  if (req.role !== 'dm' && req.session.characterId !== characterId)
+    return res.status(403).json({ error: 'Geen toegang' });
+  const dmState = readDmState();
+  const gid = _playerGroupId(dmState, characterId);
+  if (!gid) return res.status(404).json({ error: 'Geen party' });
+  const g = getGroup(dmState, gid);
+  const char = (storage.readJSON('entities.json').personages || []).find(e => e.id === characterId);
+  const max = char ? _attunementMax(dmState, char) : personageConcept.ATTUNEMENT_STANDAARD;
+  // **Wel aftoppen, niet weigeren.** Meer slots dan je grens is geen aanval
+  // maar een scherm dat achterloopt (de DM verlaagde net een level); dan is
+  // het laatste slot laten vallen beter dan de hele opslagbeurt afwijzen.
+  const slots = (Array.isArray(req.body?.slots) ? req.body.slots : [])
+    .map(x => String(x || '')).filter(Boolean).slice(0, max);
+  if (!g.attunement) g.attunement = {};
+  if (slots.length) g.attunement[characterId] = [...new Set(slots)];
+  else delete g.attunement[characterId];
+  storage.writeJSON('dm-state.json', dmState);
+  req.app.get('io')?.to(_campagneRoom(req)).emit('items:ownership-updated', {
+    owners: g.itemOwners || {}, requests: g.itemRequests || [], tradeAllowed: g.tradeAllowed !== false,
+  });
+  res.json({ ok: true, slots: _attunementVan(g, characterId), max });
 });
 
 router.put('/items/trade-allowed', requireDM, (req, res) => {
@@ -5756,6 +5808,36 @@ function _keuzeConcept(dmState, char) {
     level: Math.max(1, Math.min(20, parseInt(p.level) || 1)),
     keuzes: _keuzeBak(dmState, char.id).keuzes,
   };
+}
+
+// **Tot hoeveel voorwerpen dit personage attuned mag zijn.** Drie is de regel;
+// vier features verhogen hem (Magic Item Adept, Advanced Artifice, Magic Item
+// Master, Use Magic Device). De afleiding staat in lib/personage-concept.js —
+// hier wordt alleen het personage eerst een concept.
+function _attunementMax(dmState, char) {
+  try { return personageConcept.attunementMax(_keuzeConcept(dmState, char), _progHuidig()); }
+  catch { return personageConcept.ATTUNEMENT_STANDAARD; }
+}
+
+// De stand zelf: welke voorwerpen staan in zijn slots. Per party, net als
+// `itemCharges` — een personage kan van party wisselen, en wat hij draagt
+// hangt aan de tafel waar hij speelt.
+function _attunementVan(g, charId) {
+  const lijst = (g?.attunement || {})[charId];
+  if (!Array.isArray(lijst)) return [];
+  const schoon = lijst.filter(x => typeof x === 'string');
+  // **Alleen wat hij nog heeft.** Eigendom eindigt op negen plekken (weggeven,
+  // verkopen, de DM die het terugneemt, een verzoek dat wordt afgewezen…) en
+  // die allemaal laten opruimen is negen kansen om er één te vergeten. Dus
+  // niet bij het schrijven maar bij het lezen: een slot dat naar iets wijst
+  // wat niet meer van jou is, bestaat niet. De eerstvolgende opslagbeurt
+  // schrijft de ingekorte lijst alsnog weg.
+  const heeft = (id) => {
+    const o = (g?.itemOwners || {})[id];
+    if (Array.isArray(o)) return o.some(x => x?.characterId === charId);
+    return o?.characterId === charId;
+  };
+  return schoon.filter(heeft);
 }
 
 function _keuzeSlotsVoor(dmState, char) {
@@ -10832,7 +10914,9 @@ router.patch('/player-profile/:characterId', attachRole, (req, res) => {
     // vakje voor, terwijl het van alles wat een feature oplevert de grootste
     // groep is. Zonder deze regel wordt het veld stil weggegooid bij het
     // opslaan — de whitelist zwijgt over wat hij niet kent.
-    'languages', 'senses', 'resistances',
+    // `condImmunities` hoort naast `resistances` en niet erin: dat vakje gaat
+    // over schade, en "Charmed" ertussen leest als een schadesoort.
+    'languages', 'senses', 'resistances', 'condImmunities',
     'multiclass', 'klasseLevel', 'multiKlasse', 'multiKlasseLevel',
     'bookmarks', 'weapons',
     "swimSpeed", "flySpeed", "extraSpeeds", "spellFavorites", "factieTitel", "featFavorites", "featChoices",
@@ -14167,7 +14251,8 @@ const _SPREUK_VOORWAARDEN = ['geenslot', 'atwill', 'ritual', 'onvoorbereid',
                              'geenm', 'geens', 'geenv', 'eigenlijst'];
 const _BEWEGING_FORMULES = ['speed', 'speed2'];
 const _GEEFT_SOORTEN = ['ability', 'proficiency', 'expertise', 'taal', 'snelheid',
-  'beweging', 'zintuig', 'resistance', 'immunity', 'hp', 'spreuk', 'bron', 'tekst'];
+  'beweging', 'zintuig', 'resistance', 'immunity', 'conditie', 'hp', 'spreuk', 'bron',
+  'attunement', 'tekst'];
 const _GEEFT_PROF = ['skill', 'tool', 'weapon', 'armor'];
 // Wanneer een teller weer vol is. Dezelfde vier als in geeft.js; leeg betekent
 // "niet genoemd", en dat komt echt voor (Boon of Combat Prowess).
@@ -14241,12 +14326,26 @@ function _geeftDeelUitBody(d) {
     }
     case 'resistance':
     // Immunity deelt het veld en het vakje op het blad met Resistance; het
-    // verschil is hoe sterk het is. Wat erin mag is hier bewust niet
-    // dichtgetimmerd tot de dertien schadesoorten: 22 teksten noemen een
-    // immuniteit en een deel daarvan is een conditie ("Immunity to the
-    // Charmed and Frightened conditions").
+    // verschil is hoe sterk het is. Bewust niet dichtgetimmerd tot de dertien
+    // schadesoorten — een campagne mag een eigen soort hebben — maar een
+    // **conditie** hoort hier sinds 8 dec 2026 niet meer: die heeft een eigen
+    // soort en een eigen vakje op het blad.
     case 'immunity': { const sch = tekst(d.schade, 40); if (!sch) return null; uit.schade = sch; return uit; }
+    // Immuun voor een conditie. De namen staan in `public/js/conditions.js` en
+    // dat is een browser-module; die lijst hier overtypen zou een tweede
+    // waarheid zijn die stil uit de pas loopt. Dus snoeien, niet weigeren —
+    // zoals bij elke andere naam in dit blok.
+    case 'conditie': { const n = tekst(d.naam, 40); if (!n) return null; uit.naam = n; return uit; }
     case 'tekst': { const t = tekst(d.tekst, 200); if (!t) return null; uit.tekst = t; return uit; }
+    // **Tot hoeveel magische voorwerpen je tegelijk attuned kunt zijn.** Een
+    // totaal en geen verhoging: zo staat het in alle vier de teksten, en van
+    // twee features wint straks de hoogste. Drie is de regel, dus daaronder
+    // heeft het veld geen betekenis; boven de tien bestaat er niets.
+    case 'attunement': {
+      const n = getal(d.bedrag);
+      if (n === null || n < 1 || n > 10) return null;
+      uit.bedrag = n; return uit;
+    }
     // Een teller: hoeveel, en wanneer hij weer vol is. `bedrag` blijft bewust
     // tekst — 21 feats zeggen "equal to your Proficiency Bonus", en dat is geen
     // getal. `terug` is een whitelist, want een vrije waarde daar zou straks

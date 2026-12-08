@@ -57,6 +57,11 @@ const GROEPSBAKKEN = [
   'visibility', 'secretReveals', 'flavourReveals', 'itemOwners', 'itemCharges',
   'itemVervalt',
   'itemMaxCharges', 'tierStand', 'deceased', 'gevangenen', 'huurlingen',
+  // `attunement` staat hier óók, maar let op: zijn waarde is een **lijst** met
+  // voorwerp-ids, geen object. De sleutel is een personage, dus deze lus vangt
+  // een verdwenen personage; een verdwenen voorwerp ín die lijst staat
+  // hieronder apart.
+  'attunement',
 ];
 
 // Bakken met een personage-id als sleutel.
@@ -96,6 +101,16 @@ for (const [gid, g] of Object.entries(state.groups || {})) {
   }
   const weg = (g?.afwezig || []).filter(id => !alleKaartjes.has(id));
   for (const id of weg) groepWees.push({ gid, naam, bak: 'afwezig', id });
+  // En de voorwerpen ín iemands attunement-slots: die lijst verwijst naar
+  // kaartjes, niet naar personages, dus de lus over GROEPSBAKKEN kijkt er
+  // langs. Een slot met een voorwerp dat niet meer bestaat is precies de wees
+  // die niemand ziet — er staat dan een leeg vak waar iets leek te staan.
+  for (const [cid, lijst] of Object.entries(g?.attunement || {})) {
+    if (!Array.isArray(lijst)) continue;
+    for (const id of lijst.filter(x => !alleKaartjes.has(x))) {
+      groepWees.push({ gid, naam, bak: `attunement[${cid}]`, id });
+    }
+  }
 }
 
 // ── Party's die niet meer bestaan ───────────────────────────────────────────
@@ -183,6 +198,14 @@ for (const w of groepWees) {
   const g = state.groups?.[w.gid];
   if (!g) continue;
   if (w.bak === 'afwezig') g.afwezig = (g.afwezig || []).filter(id => id !== w.id);
+  // `attunement[<charId>]` is een lijst met voorwerp-ids: eruit filteren, niet
+  // `delete`-en. Zonder deze tak meldt het script de wees wél en haalt hij hem
+  // niet weg — een proefdraai die telkens hetzelfde zegt en nooit opschoont.
+  else if (w.bak.startsWith('attunement[')) {
+    const cid = w.bak.slice('attunement['.length, -1);
+    const over = (g.attunement?.[cid] || []).filter(id => id !== w.id);
+    if (over.length) g.attunement[cid] = over; else delete g.attunement?.[cid];
+  }
   else if (g[w.bak]) delete g[w.bak][w.id];
 }
 

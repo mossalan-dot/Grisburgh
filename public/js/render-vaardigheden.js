@@ -15,7 +15,7 @@
  */
 
 import { api } from './api.js?v=331';
-import { naslagBron } from './render-progressie.js?v=122';
+import { naslagBron } from './render-progressie.js?v=124';
 // De condities staan op één plek, en dat is dit bestand — zie de kop daar.
 import { CONDITIONS, COND_ICON, condGroep, isEigenConditie, isAangepasteConditie } from './conditions.js?v=8';
 // Eén renderer voor elk statblok in de app — zie render-statblock.js.
@@ -23,7 +23,7 @@ import { renderStatblock } from './render-statblock.js?v=10';
 import { GEEFT_SOORTEN, TERUG_OPTIES, ACTIE_SOORTEN, USES_FORMULES, usesTekst, deelTekst as geeftDeelTekst, geeftTekst, voorstelVoorBlad,
          SKILLS, SCHADESOORTEN, ZINTUIGEN, BEWEGING, BEWEGING_FORMULES, HARNASSEN, keuzeWoord,
          SPREUK_VOORWAARDEN, voorwaardenTekst, watIcoon, actieWatLijst, actiesVan, actieTitel,
-         landtOpBlad, isVoorwaardelijk } from './geeft.js?v=26';
+         landtOpBlad, isVoorwaardelijk } from './geeft.js?v=28';
 import { eisenUit, eisenStand, groepStand, groepTekst, eisenTekst, kennisVan,
          EIS_SOORTEN, AB_NAAM, stilAlsGehaald, isHerhaalbaar } from './eisen.js?v=7';
 
@@ -2228,10 +2228,20 @@ function _klasseTabelHtml(klasse, venster = false) {
           <tbody>${Array.from({ length: 20 }, (_, i) => rij(i + 1)).join('')}</tbody>
         </table>
       </div>
-      <p class="dm-hint vk-tabel-bron">Uit de ${esc(t.druk === 'XPHB' ? "Player's Handbook (2024)"
-        : t.druk === 'EFA' ? 'Eberron: Forge of the Artificer' : t.druk)}.</p>
+      <!-- Het lidwoord hoort bij de **titel**, niet bij de zin: "uit de
+           Player's Handbook" klopt, "uit de Eberron: Forge of the Artificer"
+           niet. Vandaar dat het in de naam zelf staat en er hier alleen "Uit"
+           voor komt. -->
+      <p class="dm-hint vk-tabel-bron">Uit ${esc(_drukNaam(t.druk))}.</p>
     </div>`;
 }
+
+// De naam van een druk zoals hij in een zin past, lidwoord en al.
+const _DRUK_NAAM = {
+  XPHB: "de Player's Handbook (2024)",
+  EFA:  'Eberron: Forge of the Artificer',
+};
+const _drukNaam = (druk) => _DRUK_NAAM[druk] || String(druk || '');
 
 function _klasseRijen(klasse) {
   const basis = _basisVan(klasse);
@@ -3468,8 +3478,12 @@ const _GEEFT_WAARDE = {
   beweging:    { velden: ['wat', 'formule', 'bedrag'], plaats: 'Climb' },
   zintuig:     { velden: ['naam', 'bereik'], plaats: 'Darkvision' },
   resistance:  { velden: ['schade'],       plaats: 'bv. Fire' },
-  immunity:    { velden: ['schade'],       plaats: 'bv. Fire of Charmed' },
+  immunity:    { velden: ['schade'],       plaats: 'bv. Fire' },
+  conditie:    { velden: ['naam'],         plaats: 'bv. Charmed' },
   hp:          { velden: ['bedrag', 'perLevel'], plaats: '1' },
+  // Tot hoevéél, niet hoeveel erbij: alle vier de teksten zeggen "attune to up
+  // to N magic items".
+  attunement:  { velden: ['bedrag'],       plaats: '5' },
   // **Een spreuk komt zelden kaal.** 69 teksten schrijven voor waarmee je hem
   // cast en 36 laten hem één keer per Long Rest zonder slot casten; dat kon je
   // wel bij een *Option* kwijt maar niet bij de spreuk zelf.
@@ -3492,7 +3506,14 @@ const _HERTEKEN_BIJ = ['wat', 'formule'];
 const _PROF_WAT = [['skill', 'Skill'], ['tool', 'Tool'], ['weapon', 'Weapon'], ['armor', 'Armor']];
 // De PHB geeft proficiency bijna altijd per **categorie**; de losse namen
 // staan erachter voor het enkele geval dat het om één ding gaat.
+// De categorieën vooraan, want dat is wat een feature meestal geeft. **De
+// vier helften stonden er niet**, terwijl de wapentabel in de PHB precies zo
+// is ingedeeld: de Artillerist krijgt "proficiency with Martial Ranged
+// weapons" en die waarde was dus vrij ingetikt en stond in geen lijst.
+// *Improvised Weapons* net zo (Tavern Brawler).
 const _WAPEN_KEUZE = ['Simple Weapons', 'Martial Weapons',
+  'Simple Melee Weapons', 'Simple Ranged Weapons',
+  'Martial Melee Weapons', 'Martial Ranged Weapons', 'Improvised Weapons',
   'Battleaxe', 'Greatsword', 'Longbow', 'Longsword', 'Rapier', 'Shortsword', 'Warhammer'];
 // **Deze lijst was met de hand getikt en dus onvolledig** — negen namen, en
 // Cook's Utensils stond er niet bij; zo gemeld ook. Hij komt nu uit
@@ -3519,10 +3540,13 @@ function _geeftSuggesties(d, sleutel) {
   }
   if (d.soort === 'taal' && sleutel === 'naam') return _talen || [];
   if (d.soort === 'resistance' && sleutel === 'schade') return SCHADESOORTEN;
-  // Immunity gaat net zo vaak over een conditie als over schade (Mindless
-  // Rage: "Immunity to the Charmed and Frightened conditions"), dus allebei.
-  if (d.soort === 'immunity' && sleutel === 'schade') {
-    return [...SCHADESOORTEN, ...CONDITIONS.map(c => c.label || c.id || c).filter(Boolean)];
+  // **Immunity gaat weer alleen over schade.** Hij bood ook de condities aan,
+  // omdat er geen andere plek voor was; sinds er een eigen soort *Condition
+  // Immunity* is, hoort die lijst daar — anders kun je dezelfde immuniteit op
+  // twee manieren invoeren en belandt de ene in het vakje van de andere.
+  if (d.soort === 'immunity' && sleutel === 'schade') return SCHADESOORTEN;
+  if (d.soort === 'conditie' && sleutel === 'naam') {
+    return CONDITIONS.map(c => c.label || c.id || c).filter(Boolean);
   }
   if (d.soort === 'zintuig' && sleutel === 'naam') return ZINTUIGEN;
   if (d.soort === 'spreuk' && sleutel === 'naam') return _spreukNamen || [];

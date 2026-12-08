@@ -90,6 +90,19 @@ export const GEEFT_SOORTEN = [
   // op het blad (daar is geen veld voor) maar komt bij je kenmerken, waar de
   // bolletjes staan.
   { v: 'bron',        label: 'Uses',               icon: 'hourglass',     hint: 'bv. 2, of PB' },
+  // **Hoeveel magische voorwerpen je tegelijk kunt dragen.** Vier features
+  // veranderen dat getal — Magic Item Adept (Artificer 10), Advanced Artifice
+  // (14), Magic Item Master (18) en Use Magic Device (Thief 13) — en ze zeggen
+  // het alle vier als een **totaal**: "you can attune to up to five magic
+  // items". Dus geen "+1" maar het getal zelf, en van twee features wint de
+  // hoogste. Optellen zou van een Artificer van 18 een zeventien maken.
+  // **Immuun voor een conditie is iets anders dan immuun voor schade.** Het
+  // stond samen onder *Immunity*, met één tekstveld dat zowel Fire als Charmed
+  // aannam — en dat landde dan allebei in het vakje *Resistances* op het blad.
+  // Negen features in Grisburgh geven er een (Aura of Courage, Nature's Ward,
+  // Form of Dread…), dus het verdient een eigen soort met een eigen vakje.
+  { v: 'conditie',    label: 'Condition Immunity', icon: 'ban',           hint: 'bv. Charmed' },
+  { v: 'attunement',  label: 'Attunement',         icon: 'link',          hint: 'tot hoeveel items, bv. 5' },
   { v: 'tekst',       label: 'Iets anders',        icon: 'scroll-text',   hint: 'wat niet op het blad past' },
 ];
 
@@ -111,9 +124,16 @@ export const BLADVELD = {
   // Hetzelfde vakje op het blad: daar staat wat schade niet op je bijt, en
   // een immuniteit is daar de sterkste vorm van.
   immunity:    () => 'resistances',
+  // Een conditie hoort daar níét bij: *Resistances* gaat over schade, en
+  // "Charmed" ertussen leest als een schadesoort die niet bestaat.
+  conditie:    () => 'condImmunities',
   hp:          () => null,
   spreuk:      () => null,
   bron:        () => null,
+  // Geen vakje: de grens wordt afgeleid uit de features die je hebt
+  // (`attunementMax` in lib/personage-concept.js), dus er valt niets voor te
+  // stellen — hij verschuift vanzelf zodra je het level haalt.
+  attunement:  () => null,
   tekst:       () => null,
 };
 
@@ -455,7 +475,8 @@ export function deelTekst(d) {
     case 'beweging':    return `${d.wat || 'Speed'}${bewegingTekst(d) ? ` ${bewegingTekst(d)}` : ''}${mits}`;
     case 'zintuig':     return `${d.naam || 'Sense'}${d.bereik ? ` ${d.bereik} ft` : ''}${mits}`;
     case 'resistance':  return `resistance tegen ${d.schade || '?'}${mits}`;
-    case 'immunity':    return `immunity voor ${d.schade || '?'}${mits}`;
+    case 'immunity':    return `immunity voor ${d.schade || '?'} damage${mits}`;
+    case 'conditie':    return `immunity voor de ${d.naam || '?'} condition${mits}`;
     // **Een HP-verhoging is vaak per level.** Van de vier teksten die hem
     // noemen is er één een vast bedrag (Boon of Fortitude +40) en zijn de
     // andere drie per level: Tough "twice your character level", Dwarven
@@ -477,6 +498,8 @@ export function deelTekst(d) {
     }
     case 'bron':        return `${d.naam || 'een bron'} (${usesTekst(d)}${
                               TERUG_KORT[d.terug] ? `, ${TERUG_KORT[d.terug]}` : ''})${mits}`;
+    // Een totaal, geen verhoging — zie de toelichting bij de soort hierboven.
+    case 'attunement':  return `attunement tot ${getal(d.bedrag) ?? '?'} magische voorwerpen${mits}`;
     default:            return `${String(d?.tekst || '')}${mits}`;
   }
 }

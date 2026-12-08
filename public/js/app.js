@@ -1,17 +1,17 @@
 import { api, campagneUitUrl, zetCampagne } from './api.js?v=331';
-import { keuzeWoord } from './geeft.js?v=26';
-import { initCampagne, renderArchiefDeuren, renderAvontuurDeuren, renderDienstenDeuren, renderPersonages, renderLocaties, renderOrganisaties, renderVoorwerpen, renderDocumenten, openEditor, WEAPON_PROPERTIES, PARAMETERIZABLE_PROPS } from "./render-campagne.js?v=567";
+import { keuzeWoord } from './geeft.js?v=28';
+import { initCampagne, renderArchiefDeuren, renderAvontuurDeuren, renderDienstenDeuren, renderPersonages, renderLocaties, renderOrganisaties, renderVoorwerpen, renderDocumenten, openEditor, WEAPON_PROPERTIES, PARAMETERIZABLE_PROPS } from "./render-campagne.js?v=569";
 import { initArchief, renderLogboek, openLogboekEditor } from "./render-archief.js?v=162";
 import { renderKaart, queueFlyTo, verversPins, nieuweKaart } from './render-kaart.js?v=46';
 import { renderDungeon } from './render-dungeon.js?v=87';
 import { renderRelatiemap } from './render-relatiemap.js?v=49';
-import { renderProgressie, levelupFeatures } from './render-progressie.js?v=122';
+import { renderProgressie, levelupFeatures } from './render-progressie.js?v=124';
 import { acVan, AC_SOORT } from './ac-rekenen.js?v=1';
 import { renderBestiarium } from './render-bestiarium.js?v=54';
 import { renderSpreuken } from './render-spreuken.js?v=76';
 import './render-handleiding.js?v=2';
 import './render-melding.js?v=4';
-import { renderVaardigheden, zoekVaardigheden, heldenboekTekst } from './render-vaardigheden.js?v=313';
+import { renderVaardigheden, zoekVaardigheden, heldenboekTekst } from './render-vaardigheden.js?v=315';
 import { renderStatblock } from './render-statblock.js?v=10';
 import { initSocket } from "./socket-client.js?v=118";
 import { initDmPanel } from "./dm-panel.js?v=453";
@@ -1896,7 +1896,7 @@ async function _landingNieuwTegel() {
   if (!host || !_groepsWachtwoord || document.getElementById('landing-nieuw')) return;
   let stand = null;
   try {
-    await import('./personage-maken.js?v=174');
+    await import('./personage-maken.js?v=176');
     stand = await window.personageMaken.stand();
   } catch { return; }
   if (stand?.instellingen && stand.instellingen.aan === false) return;
@@ -1918,7 +1918,7 @@ async function _landingNieuwTegel() {
 
 async function _landingNieuw() {
   try {
-    await import('./personage-maken.js?v=174');
+    await import('./personage-maken.js?v=176');
     const stand = await window.personageMaken.stand();
     // Ook als hij al bij de DM ligt: dan zie je dat, en kun je hem nog
     // terughalen om iets te veranderen.
@@ -4594,7 +4594,7 @@ const _SB_GLOSSARY = [
   { t: /\bImmunit(?:y|ies)\b/gi,     tip: 'Immunity: you take no damage of that type at all — or are unaffected by that condition.' },
   // Voorwerpen
   { t: /\bRequires Attunement\b/gi, tip: 'Requires Attunement: the item only works once you bond with it over a Short Rest. You can be attuned to at most three items at a time.' },
-  { t: /\bAttunement\b/gi,    tip: 'Attunement: bonding with a magic item over a Short Rest so its properties work for you. At most three attuned items at a time.' },
+  { t: /\bAttunement\b/gi,    tip: 'Attunement: bonding with a magic item over a Short Rest so its properties work for you. Most characters can be attuned to three items at a time; some features raise that.' },
   { t: /\bCharge\b/gi,        tip: 'Charges: uses stored in a magic item. Spend one to activate an effect; the item regains charges at the stated moment (often at dawn or on a Long Rest).' },
   { t: /\bCursed\b/gi,        tip: 'Cursed: the drawback only reveals itself once you use or attune to the item, and it usually cannot be discarded without Remove Curse or similar magic.' },
   { t: /\bCritical Hit\b/gi,  tip: 'Critical Hit: a natural 20 on an attack roll. It always hits, and you roll the attack\'s damage dice twice, adding your modifiers once.' },
@@ -6945,9 +6945,8 @@ function _invRender() {
   const offset = _invState.page * INV_PAGE_SIZE;
   const pageItems = _invState.items.slice(offset, offset + INV_PAGE_SIZE);
 
-  // Attunement slots (uit localStorage)
-  const _attCharId = state.characterId;
-  const _attSlots = _attCharId ? (() => { try { return JSON.parse(localStorage.getItem('attSlots_' + _attCharId) || '[]'); } catch { return []; } })() : [];
+  // Attunement-slots: dezelfde stand als het paneel, en die komt van de server.
+  const _attSlots = Array.isArray(window._attSlotIds) ? window._attSlotIds : [];
 
   const list = document.getElementById('inv-list');
   if (list) {
@@ -9142,6 +9141,13 @@ async function renderMijnKarakter(opts = {}) {
   // Apply itemCharges / itemMaxCharges from ownership data
   const _itemChargesMap    = ownershipData.itemCharges    || {};
   const _itemMaxChargesMap = ownershipData.itemMaxCharges || {};
+  // **Attunement komt van de server.** Het stond in `localStorage`, en dan
+  // hangt het aan de browser in plaats van aan het personage: op je telefoon
+  // droeg je iets anders dan op de tablet, de DM kon het niet zien, en een
+  // nieuwe browser begon leeg. De grens komt mee omdat hij uit je features
+  // volgt (drie, of hoger bij Magic Item Adept en zijn soortgenoten).
+  window._attSlotIds = Array.isArray(ownershipData.attunement) ? [...ownershipData.attunement] : [];
+  window._attMax     = parseInt(ownershipData.attunementMax, 10) || 3;
   const myItems = allVoorwerpen
     .filter(item => item.id in myItemMap)
     .map(item => {
@@ -10016,6 +10022,16 @@ async function renderMijnKarakter(opts = {}) {
                 value="${esc(playerProfile.resistances || '')}"
                 onblur="window._saveProfileField('resistances', this.value)">
             </div>
+            <!-- En immuniteit voor een **conditie** apart. Dat stond in
+                 hetzelfde vakje, en "Charmed" tussen Fire en Poison leest als
+                 een schadesoort die niet bestaat. Negen features in deze
+                 campagne geven er een. -->
+            <div class="player-prof-row">
+              <label class="player-prof-label">Condition Immunities</label>
+              <input class="player-prof-input" type="text" placeholder="bv. Charmed, Frightened…"
+                value="${esc(playerProfile.condImmunities || '')}"
+                onblur="window._saveProfileField('condImmunities', this.value)">
+            </div>
           </div>
         </div>
 
@@ -10136,20 +10152,23 @@ async function renderMijnKarakter(opts = {}) {
         ${(() => {
           const attItems = myItems.filter(it => it.data?.attunement === 'true' || it.data?.attunement === true);
           if (attItems.length === 0) return '';
-          // Laad/initialiseer volgorde uit localStorage
-          const _attKey = 'attSlots_' + charId;
-          let slotIds = (() => { try { return JSON.parse(localStorage.getItem(_attKey) || 'null'); } catch { return null; } })();
-          // Verwijder ids die de speler niet meer bezit; vul aan met overige
+          // De stand komt van de server (zie `window._attSlotIds` hierboven) en
+          // de grens volgt uit je features: drie is de regel, Magic Item Adept
+          // en zijn soortgenoten verhogen hem. Beide stonden hier hardcoded.
+          const max = window._attMax || 3;
           const allIds = attItems.map(i => i.id);
-          if (!Array.isArray(slotIds)) slotIds = [];
-          slotIds = slotIds.filter(id => allIds.includes(id));
-          for (const id of allIds) { if (slotIds.length < 3 && !slotIds.includes(id)) slotIds.push(id); }
-          localStorage.setItem(_attKey, JSON.stringify(slotIds));
+          let slotIds = (Array.isArray(window._attSlotIds) ? window._attSlotIds : [])
+            .filter(id => allIds.includes(id));
+          // Wat je bezit en nog niet in een slot staat schuift erin tot de
+          // grens: anders staat een net gekregen voorwerp er als "vrij" naast
+          // terwijl er plek is.
+          for (const id of allIds) { if (slotIds.length < max && !slotIds.includes(id)) slotIds.push(id); }
           window._attSlotIds   = slotIds;
           window._attAllItems  = attItems;
           window._attCharId    = charId;
+          const _vanServer = Array.isArray(ownershipData.attunement) ? ownershipData.attunement : [];
 
-          const over = attItems.length > 3;
+          const over = attItems.length > max;
           const _ATT_TYPE_ICON = { Weapon:icon('sword'), Armor:icon('shield'), Shield:icon('shield'), Ring:icon('swords'), Amulet:icon('swords'), 'Magic Item':icon('sparkles'), Wondrous:icon('sparkles'), Scroll:icon('scroll-text'), Other:icon('package') };
 
           function _attSectionHtml(slotIds) {
@@ -10158,7 +10177,7 @@ async function renderMijnKarakter(opts = {}) {
             <div class="player-dash-section player-dash-section--attunement" id="att-section">
               <div class="player-dash-section-title">
                 ${icon('flask-conical')} Attunement
-                <span class="att-count ${over ? 'att-count--over' : ''}">${attItems.length}/3${over ? ` <span class="att-warn" title="Je hebt meer dan drie voorwerpen die attunement vereisen.">⚠️</span>` : ''}</span>
+                <span class="att-count ${over ? 'att-count--over' : ''}">${attItems.length}/${max}${over ? ` <span class="att-warn" title="Je hebt meer dan drie voorwerpen die attunement vereisen.">⚠️</span>` : ''}</span>
               </div>
               <div class="att-slots">
                 ${slotIds.map((id, idx) => {
@@ -10175,7 +10194,7 @@ async function renderMijnKarakter(opts = {}) {
                     ${canSwap ? `<button class="att-swap-btn" onclick="event.stopPropagation();window._attOpenSwap(${idx})" title="Vervang door ander voorwerp">↔</button>` : ''}
                   </div>`;
                 }).join('')}
-                ${Array.from({length: Math.max(0, 3 - slotIds.length)}, () =>
+                ${Array.from({length: Math.max(0, max - slotIds.length)}, () =>
                   `<div class="att-slot att-slot--empty"><span class="att-slot-empty-label">vrij</span></div>`
                 ).join('')}
               </div>
@@ -10209,10 +10228,17 @@ async function renderMijnKarakter(opts = {}) {
               popup.remove(); document.removeEventListener('click', _close);
             }), 0);
           };
+          // Eén plek die het wegschrijft, zodat de swap en het aanvullen bij het
+          // tekenen niet elk hun eigen versie krijgen.
+          window._attBewaar = async (slots) => {
+            if (!window._attCharId) return;
+            try { await api.put(`/characters/${window._attCharId}/attunement`, { slots }); }
+            catch (e) { console.warn('[attunement] opslaan mislukt', e); }
+          };
           window._attDoSwap = (slotIdx, newId) => {
             document.querySelectorAll('.att-swap-popup').forEach(p => p.remove());
             window._attSlotIds[slotIdx] = newId;
-            localStorage.setItem('attSlots_' + window._attCharId, JSON.stringify(window._attSlotIds));
+            window._attBewaar(window._attSlotIds);
             const sec = document.getElementById('att-section');
             if (sec) {
               const tmp = document.createElement('div');
@@ -10220,6 +10246,13 @@ async function renderMijnKarakter(opts = {}) {
               sec.replaceWith(tmp.firstElementChild);
             }
           };
+
+          // **Pas hier wegschrijven.** Deze aanroep stond bovenaan het blok, vóór
+          // `_attBewaar` bestond — dus deed hij op de eerste render niets en
+          // stond er op de server niets terwijl het scherm drie gevulde slots
+          // toonde. Gemeten en wel. En alleen als het afwijkt van wat de server
+          // stuurde: een render mag niet uit zichzelf een opslagbeurt doen.
+          if (JSON.stringify(_vanServer) !== JSON.stringify(slotIds)) window._attBewaar(slotIds);
 
           return _attSectionHtml(slotIds);
         })()}

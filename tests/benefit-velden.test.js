@@ -28,19 +28,28 @@ describe('De hint hangt aan wát je kiest', () => {
   });
 });
 
-describe('Immunity bestaat, en kent ook condities', () => {
+describe('Immunity gaat over schade; een conditie heeft zijn eigen soort', () => {
+  // **Hier stond: Immunity kent ook condities.** Dat klopte toen — 22 teksten
+  // noemen een immuniteit en een deel daarvan is een conditie, en er was geen
+  // andere plek voor. Sinds 8 dec 2026 is er wél een: *Condition Immunity*,
+  // met een eigen vakje op het blad. De oude vorm liet "Charmed" in het vakje
+  // *Resistances* belanden, tussen Fire en Poison, waar het leest als een
+  // schadesoort die niet bestaat. Wat die toets beschermde — dát een
+  // immuniteit uit te drukken valt — staat nu in
+  // `tests/condition-immunity.test.js`, voor allebei de vormen.
   it('staat als eigen soort naast Resistance', async () => {
     const G = await import('../public/js/geeft.js');
     const soorten = G.GEEFT_SOORTEN.map(o => o.v);
     assert.ok(soorten.includes('immunity'), '22 teksten noemen er een, en hij kon niet');
+    assert.ok(soorten.includes('conditie'), 'een conditie-immuniteit kan niet meer worden ingevoerd');
     // Hetzelfde vakje op het blad: daar staat wat je schade niet doet.
     assert.equal(G.BLADVELD.immunity({}), 'resistances');
-    assert.equal(G.deelTekst({ soort: 'immunity', schade: 'Charmed' }), 'immunity voor Charmed');
+    assert.equal(G.deelTekst({ soort: 'immunity', schade: 'Poison' }), 'immunity voor Poison damage');
   });
 
-  it('biedt bij Immunity schade én condities aan', () => {
-    assert.match(rv(), /if \(d\.soort === 'immunity' && sleutel === 'schade'\) \{[\s\S]{0,200}CONDITIONS/,
-      'Mindless Rage geeft Immunity to the Charmed and Frightened conditions');
+  it('biedt bij Immunity alleen schadesoorten aan', () => {
+    assert.match(rv(), /if \(d\.soort === 'immunity' && sleutel === 'schade'\) return SCHADESOORTEN;/,
+      'Immunity biedt nog condities aan; dan kun je dezelfde immuniteit op twee manieren invoeren');
   });
 
   it('houdt Resistance bij de schadesoorten', () => {
@@ -52,7 +61,7 @@ describe('Immunity bestaat, en kent ook condities', () => {
 
   it('komt door de server heen', () => {
     const api = lees('routes/api.js');
-    assert.match(api, /'resistance', 'immunity', 'hp'/, 'de server gooit de soort stil weg');
+    assert.match(api, /'resistance', 'immunity', 'conditie', 'hp'/, 'de server gooit de soort stil weg');
     assert.match(api, /case 'resistance':\s*\n(?:\s*\/\/[^\n]*\n)*\s*case 'immunity':/,
       'immunity deelt het veld niet met resistance');
   });
