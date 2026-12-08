@@ -570,7 +570,7 @@ const heeftAl = (s, naam) => lijstUit(s).some(x => x.toLowerCase() === String(na
 // zou denken. Zit je al op het maximum, dan valt hij bij je kenmerken — daar
 // is niets aan je blad te veranderen.
 export function voorstelVoorBlad(geeft, profiel = {}, herkomst = '', { abMax = 20 } = {}) {
-  const voorstel = [], bijKenmerk = [], tellers = [];
+  const voorstel = [], bijKenmerk = [], tellers = [], spreuken = [];
   for (const d of (geeft || [])) {
     if (isVoorwaardelijk(d)) { bijKenmerk.push(deelTekst(d)); continue; }
     // **Een teller wordt een rij bolletjes op je blad.** Die machinerie bestond
@@ -583,6 +583,16 @@ export function voorstelVoorBlad(geeft, profiel = {}, herkomst = '', { abMax = 2
     if (d.soort === 'bron') {
       tellers.push({ naam: d.naam || 'Uses', max: usesUit(d, profiel), terug: d.terug || '',
                      bron: herkomst, waarom: deelTekst(d) });
+      continue;
+    }
+    // **Een spreuk hoort in je boek.** Hij stond bij de kenmerken als zin, en
+    // daarmee moest je hem met de hand toevoegen — als speler zelfs via een
+    // verzoek aan de DM, terwijl je feature hem je gewoon geeft. Net als een
+    // teller is dit geen vakje maar wel iets wat de app kan zetten.
+    if (d.soort === 'spreuk' && d.naam) {
+      spreuken.push({ naam: d.naam, bron: herkomst, cast: d.cast || '',
+                      voorwaarden: Array.isArray(d.voorwaarden) ? d.voorwaarden : [],
+                      waarom: deelTekst(d) });
       continue;
     }
     const veld = (BLADVELD[d.soort] || (() => null))(d);
@@ -639,5 +649,5 @@ export function voorstelVoorBlad(geeft, profiel = {}, herkomst = '', { abMax = 2
     voorstel.push({ veld, label: VELDLABEL[veld] || veld, van: profiel[veld] || '—',
                     naar: [profiel[veld], naam].filter(Boolean).join(', '), waarom });
   }
-  return { voorstel, bijKenmerk, tellers };
+  return { voorstel, bijKenmerk, tellers, spreuken };
 }

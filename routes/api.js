@@ -11572,7 +11572,7 @@ router.post('/spells/request/:reqId/reject', requireDM, (req, res) => {
 // nu zelf in zet of een verzoek goedkeurt. Dedupliceert op index.
 function _spreukInBoek(dmState, characterId, body) {
   const { index, name, level, school, source, desc, damage, concentration, ritual,
-          casting_time, range, components, duration } = body || {};
+          casting_time, range, components, duration, higher_level } = body || {};
   if (!index || !name) return false;
   if (!dmState.playerSpells) dmState.playerSpells = {};
   if (!dmState.playerSpells[characterId]) dmState.playerSpells[characterId] = [];
@@ -11582,9 +11582,25 @@ function _spreukInBoek(dmState, characterId, body) {
   // spreukenboek hem. Dat laatste liep er zelfs op stuk.
   const schoolNaam = (school && typeof school === 'object')
     ? String(school.name || school.naam || '') : String(school || '');
+  // **En de tekst is een array.** De bibliotheek levert `desc` en
+  // `higher_level` als lijst alinea's; het spreukenboek doet er `.split('\n')`
+  // op en viel om met "rawDesc.split is not a function". De kiezer in de
+  // bibliotheek plakte ze zelf al aan elkaar, dus het viel nooit op — tot er
+  // een tweede weg naar binnen kwam (een spreuk die je feature je geeft), en
+  // die stuurt het ruwe object. Zelfde les als bij `school` hierboven: wat
+  // hier binnenkomt moet de vorm krijgen waarin de rest het leest, en dat
+  // hoort op deze ene plek te gebeuren en niet bij elke aanroeper.
+  const tekstUit = (x) => (Array.isArray(x) ? x.filter(Boolean).join('\n') : (x ? String(x) : ''));
+  const descTekst = tekstUit(desc);
   const entry = { index, name, level: level || 0, school: schoolNaam };
   if (source)       entry.source        = source;
-  if (desc)         entry.desc          = desc;
+  if (descTekst)    entry.desc          = descTekst;
+  // *At Higher Levels* stond niet in deze lijst en werd dus weggegooid; het
+  // spreukenboek toont hem wel. Bij een spreuk die je zelf opzocht viel dat
+  // niet op (de bibliotheek vult hem daar bij het lezen aan), maar een spreuk
+  // uit een feature heeft alleen wat hier bewaard is.
+  const hogerTekst = tekstUit(higher_level);
+  if (hogerTekst)   entry.higher_level  = hogerTekst;
   if (damage)       entry.damage        = damage;
   if (concentration !== undefined) entry.concentration = concentration;
   if (ritual !== undefined)        entry.ritual        = ritual;
@@ -11600,6 +11616,20 @@ function _spreukInBoek(dmState, characterId, body) {
   const prof = (dmState.playerProfiles || {})[characterId] || {};
   const nu = parseInt(prof.level) || parseInt(prof.klasseLevel) || 0;
   if (nu > 0) entry.acquisitionLevel = Math.min(20, nu);
+  // **Waarvandaan.** Om dezelfde reden als het level hierboven: op het moment
+  // dat de spreuk erin komt weten we het, daarna niet meer. Bij een spreuk uit
+  // een feature is dat de vraag die aan tafel echt gesteld wordt — "waarom
+  // staat die in jouw boek, en waarom kost hij je geen slot?". Alleen invullen
+  // als de aanroeper het zegt; een spreuk die je zelf uitzocht heeft geen bron.
+  const bron = String(body?.bron || '').trim().slice(0, 80);
+  if (bron) entry.bron = bron;
+  // En wat ervoor geldt: één keer per Long Rest zonder slot, zonder Material
+  // component, als Ritual. Dat staat op de benefit en nergens anders.
+  const vw = (Array.isArray(body?.voorwaarden) ? body.voorwaarden : [])
+    .map(x => String(x || '').trim()).filter(Boolean).slice(0, 8);
+  if (vw.length) entry.voorwaarden = [...new Set(vw)];
+  const cast = String(body?.cast || '').trim().slice(0, 20);
+  if (cast) entry.cast = cast;
   dmState.playerSpells[characterId].push(entry);
   return true;
 }

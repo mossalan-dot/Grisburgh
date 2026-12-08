@@ -54,18 +54,30 @@ describe('Het merkje verschijnt alleen als er iets te zeggen valt', () => {
       'niet elk vakje gebruikt de gedeelde rij');
   });
 
+  // Het merkje zelf is sinds de ability-kaarten een eigen bouwsteen: twee
+  // soorten vakjes gebruiken hem (de tekstrijen en de zes scores), en een
+  // tweede kopie zou uit de pas gaan lopen. Deze twee keken daarvóór in
+  // `_profRijHtml` en wezen dus naar een functie waar het niet meer staat.
   it('laat het merkje weg als er geen herkomst en geen aantekening is', () => {
-    const a = app.indexOf('window._profRijHtml = ');
-    const blok = app.slice(a, a + 1200);
-    assert.match(blok, /const merk = regels\.length/,
+    const a = app.indexOf('window._herkomstMerkHtml = ');
+    assert.ok(a > 0, 'het merkje heeft geen eigen bouwsteen meer');
+    const blok = app.slice(a, a + 900);
+    assert.match(blok, /if \(!regels\.length\) return '';/,
       'het merkje staat er altijd — bij een Wizard zou het nooit iets doen');
   });
 
   it('zet de aantekening van de speler in dezelfde hover', () => {
-    const a = app.indexOf('window._profRijHtml = ');
-    const blok = app.slice(a, a + 1200);
+    const a = app.indexOf('window._herkomstMerkHtml = ');
+    const blok = app.slice(a, a + 900);
     assert.match(blok, /Jouw aantekening: \$\{notitie\}/,
       'je eigen woorden staan niet in de hover');
+  });
+
+  it('gebruikt dat merkje ook bij de zes ability scores', () => {
+    // Die hebben een ander soort vakje (een getal, geen tekstveld) maar
+    // dezelfde vraag: welke feature gaf me dit punt?
+    assert.match(app, /window\._herkomstMerkHtml\?\.\(ab, _AB_LABELS\[ab\]\)/,
+      'een ability score toont niet waar hij vandaan komt');
   });
 });
 

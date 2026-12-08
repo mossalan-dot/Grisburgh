@@ -216,10 +216,14 @@ describe('Een feat stelt zijn bolletjes voor', () => {
     assert.match(rp, /bolletje' : 'bolletjes'/, 'het aantal staat er niet enkelvoud\/meervoud bij');
     assert.match(rp, /api\.post\(`\/player-trackers\/\$\{charId\}`/,
       'bij het toepassen wordt er geen rij bolletjes aangemaakt');
-    assert.match(rp, /if \(voorstel\.length \|\| tellers\.length\) _geeftVoorstelTonen/,
-      'een feat die alléén bolletjes geeft laat geen venster zien');
-    assert.match(rp, /if \(!werk\.length\) \{ if \(tellers\.length\) _refresh\(\); return; \}/,
-      'zonder bladwijziging worden de bolletjes niet weggeschreven');
+    // Sinds 8 dec hoort een **spreuk** er ook bij: ook een feat die alléén
+    // een spreuk geeft moet zijn venster tonen.
+    assert.match(rp, /if \(voorstel\.length \|\| tellers\.length \|\| spreuken\.length\) \{/,
+      'een feat die alléén bolletjes of alléén een spreuk geeft laat geen venster zien');
+    // Ook hier horen de spreuken erbij: zonder bladwijziging moet het scherm
+    // alsnog verversen als er bolletjes óf een spreuk bij kwamen.
+    assert.match(rp, /if \(!werk\.length\) \{ if \(tellers\.length \|\| spreuken\.length\) _refresh\(\); return; \}/,
+      'zonder bladwijziging wordt het scherm niet ververst');
   });
 });
 

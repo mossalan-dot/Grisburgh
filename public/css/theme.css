@@ -36569,3 +36569,18 @@ body:has(#sb-overlay.sb-open) .spreuk-detail-overlay { z-index: 9200; }
    featurekaart (`prog-geeftregel--mits`). */
 .veld-herkomst-lijst li.is-mits .veld-herkomst-zin { font-style: italic; opacity: 0.85; }
 .veld-herkomst-van { color: var(--color-ink-dim, #7a6040); font-size: 0.82em; white-space: nowrap; }
+
+/* ── Waar een spreuk in je boek vandaan komt ────────────────────────────────
+   Bij een spreuk die je zelf uitzocht staat er niets; bij een die een feature
+   je gaf is het juist de vraag die aan tafel valt. Paars, want het is geen
+   eigenschap van de spreuk (zoals Concentration en Ritual) maar van hoe jíj
+   eraan komt — en dan hoort hij ook visueel niet bij die twee. */
+.sb-badge--bron {
+  color: #5a3a7a; border-color: #7a52a0; background: rgba(122, 82, 160, 0.1);
+  display: inline-flex; align-items: center; gap: 3px;
+}
+.sb-badge--bron .icon { width: 10px; height: 10px; }
+/* En wat er voor zo'n gekregen spreuk geldt: één keer per Long Rest zonder
+   slot, zonder Material component. Zachter dan de bron zelf: het is een
+   bijzonderheid bij die herkomst, geen tweede herkomst. */
+.sb-badge--vw { color: #6a5a3a; border-color: #a08a5a; background: rgba(160, 138, 90, 0.08); }

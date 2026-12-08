@@ -5,7 +5,7 @@
 import { api } from './api.js?v=331';
 import { groeiVan } from './feature-groei.js?v=1';
 import { eisenUit, eisenStand, groepTekst, kennisVan, stilAlsGehaald } from './eisen.js?v=7';
-import { geeftTekst, voorstelVoorBlad, deelTekst as geeftDeelTekst, landtOpBlad, isVoorwaardelijk, keuzeWoord } from './geeft.js?v=29';
+import { geeftTekst, voorstelVoorBlad, deelTekst as geeftDeelTekst, landtOpBlad, isVoorwaardelijk, keuzeWoord } from './geeft.js?v=30';
 
 // ── Hulpfuncties ───────────────────────────────────────────────────
 const esc  = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -998,7 +998,7 @@ function _geeftPreviewHtml(naam, isEpic) {
 const _TERUG_ZIN = { lang: 'terug na een Long Rest', kort: 'terug na een Short or Long Rest',
                      turn: 'elke turn weer', dag: 'per dag' };
 
-function _geeftVoorstelTonen(charId, voorstel, tellers = []) {
+function _geeftVoorstelTonen(charId, voorstel, tellers = [], spreuken = []) {
   const rijen = voorstel.map(v =>
     `<li><strong>${esc(v.label)}</strong> ${esc(String(v.van))} → ${esc(String(v.naar))}
        <span class="dm-hint">${esc(v.waarom)}${v.noot ? ` — ${esc(v.noot)}` : ''}</span></li>`).join('');
@@ -1009,10 +1009,18 @@ function _geeftVoorstelTonen(charId, voorstel, tellers = []) {
   const tellerRijen = tellers.map(t =>
     `<li><strong>${esc(t.naam)}</strong> — ${t.max} ${t.max === 1 ? 'bolletje' : 'bolletjes'}
        <span class="dm-hint">${esc(_TERUG_ZIN[t.terug] || 'komt niet vanzelf terug')}</span></li>`).join('');
+  // **En de spreuken.** Die stonden bij de kenmerken als zin, dus moest je ze
+  // met de hand in je boek zetten — als speler via een verzoek aan de DM,
+  // terwijl je feature hem je gewoon geeft.
+  const spreukRijen = spreuken.map(sp =>
+    `<li><strong>${esc(sp.naam)}</strong>
+       <span class="dm-hint">${esc(sp.waarom)}</span></li>`).join('');
   window.app.openModal('Op je blad zetten?', '', `
     ${rijen ? `<ul class="prog-geeft-voorstel">${rijen}</ul>` : ''}
     ${tellerRijen ? `<div class="prog-teller-kop">${icon('hourglass')} Bolletjes om af te vinken</div>
       <ul class="prog-geeft-voorstel">${tellerRijen}</ul>` : ''}
+    ${spreukRijen ? `<div class="prog-teller-kop">${icon('open-book')} In je spreukenboek</div>
+      <ul class="prog-geeft-voorstel">${spreukRijen}</ul>` : ''}
     <div class="dm-feature-row" style="justify-content:flex-end">
       <button class="dm-btn dm-btn-ghost" onclick="window.app.closeModal()">Laat maar</button>
       <button class="dm-btn dm-btn-primary"
@@ -1020,9 +1028,11 @@ function _geeftVoorstelTonen(charId, voorstel, tellers = []) {
     </div>`);
   _geeftWachtrij = voorstel;
   _tellerWachtrij = tellers;
+  _spreukWachtrij = spreuken;
 }
 let _geeftWachtrij = [];
 let _tellerWachtrij = [];
+let _spreukWachtrij = [];
 
 // ── Tijdlijn-weergave ──────────────────────────────────────────────
 // key     = featKey
@@ -1622,7 +1632,30 @@ window.progressie = {
   async geeftToepassen(charId) {
     const werk = _geeftWachtrij; _geeftWachtrij = [];
     const tellers = _tellerWachtrij; _tellerWachtrij = [];
+    const spreuken = _spreukWachtrij; _spreukWachtrij = [];
     window.app.closeModal();
+    // **De spreuken eerst, net als de bolletjes**: ze hangen niet aan het
+    // profiel, dus ze mogen ook landen als er verder niets op je blad
+    // verandert. De naam uit de benefit wordt hier een index: het boek wil
+    // weten wélke spreuk het is, en dat weet alleen de bibliotheek.
+    if (spreuken.length) {
+      let lijst = [];
+      try { lijst = await window.spreuken?.alle?.() || []; } catch { lijst = []; }
+      const vind = (naam) => lijst.find(s =>
+        String(s.name || '').toLowerCase() === String(naam || '').toLowerCase());
+      let gezet = 0;
+      for (const sp of spreuken) {
+        const bron = vind(sp.naam);
+        if (!bron?.index) continue;   // een naam die de bibliotheek niet kent raden we niet
+        try {
+          await api.post(`/player-spells/${charId}`, {
+            ...bron, bron: sp.bron || '', cast: sp.cast || '', voorwaarden: sp.voorwaarden || [],
+          });
+          gezet++;
+        } catch { /* één mislukte spreuk mag de rest niet tegenhouden */ }
+      }
+      if (gezet) window._showToast?.(`${icon('open-book')} ${gezet} ${gezet === 1 ? 'spreuk' : 'spreuken'} in je boek`);
+    }
     // De bolletjes eerst: die hangen niet aan het profiel, dus ze mogen ook
     // staan als er verder niets op het blad verandert.
     for (const t of tellers) {
@@ -1635,7 +1668,7 @@ window.progressie = {
       window._showToast?.(`${icon('hourglass')} ${tellers.length} ${
         tellers.length === 1 ? 'rij bolletjes' : 'rijen bolletjes'} erbij`);
     }
-    if (!werk.length) { if (tellers.length) _refresh(); return; }
+    if (!werk.length) { if (tellers.length || spreuken.length) _refresh(); return; }
     const prof = window._lastPlayerProfile || {};
     const patch = {};
     let skills = null;
@@ -1685,9 +1718,11 @@ window.progressie = {
       const geeft = _featGeeft(featName, isEpicKey(key));
       const prof = window._lastPlayerProfile;
       if (geeft.length && prof) {
-        const { voorstel, tellers } = voorstelVoorBlad(geeft, prof, `${featName}, level ${lvl}`,
+        const { voorstel, tellers, spreuken } = voorstelVoorBlad(geeft, prof, `${featName}, level ${lvl}`,
                                               { abMax: _abMax(isEpicKey(key)) });
-        if (voorstel.length || tellers.length) _geeftVoorstelTonen(ctx.charId, voorstel, tellers);
+        if (voorstel.length || tellers.length || spreuken.length) {
+          _geeftVoorstelTonen(ctx.charId, voorstel, tellers, spreuken);
+        }
       }
     } catch { /* het kiezen zelf is al gelukt */ }
 

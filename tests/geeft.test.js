@@ -79,9 +79,13 @@ describe('Wat een feature geeft', () => {
     assert.deepEqual(voorstel, [], 'hier is geen vakje voor');
     // Een teller hoorde hier eerst ook bij de kenmerken — er was nergens een
     // plek voor. Sinds 1 dec wordt hij een rij **bolletjes** die je kunt
-    // afvinken, dus heeft hij een eigen uitgang. Een spreuk en een eigen tekst
-    // blijven kenmerken: die veranderen niets aan je blad.
-    assert.equal(bijKenmerk.length, 2, 'de teller staat nog bij de kenmerken');
+    // afvinken, dus heeft hij een eigen uitgang. Een **spreuk** sinds 8 dec
+    // net zo: die hoort in je spreukenboek, en hem bij de kenmerken laten
+    // betekende dat je hem met de hand moest toevoegen terwijl je feature hem
+    // je gaf. Wat hier overblijft is de eigen tekst: die verandert niets.
+    assert.equal(bijKenmerk.length, 1, 'er staat meer bij de kenmerken dan de losse tekst');
+    assert.ok(!bijKenmerk.some(x => /Misty Step/.test(x)),
+      'de spreuk staat nog bij de kenmerken in plaats van in het boek');
     assert.equal(tellers.length, 1, 'de teller wordt geen rij bolletjes');
     assert.equal(tellers[0].max, 2);
   });

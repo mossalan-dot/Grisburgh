@@ -1,17 +1,17 @@
 import { api, campagneUitUrl, zetCampagne } from './api.js?v=331';
-import { keuzeWoord } from './geeft.js?v=29';
-import { initCampagne, renderArchiefDeuren, renderAvontuurDeuren, renderDienstenDeuren, renderPersonages, renderLocaties, renderOrganisaties, renderVoorwerpen, renderDocumenten, openEditor, WEAPON_PROPERTIES, PARAMETERIZABLE_PROPS } from "./render-campagne.js?v=570";
+import { keuzeWoord, SPREUK_VOORWAARDEN } from './geeft.js?v=30';
+import { initCampagne, renderArchiefDeuren, renderAvontuurDeuren, renderDienstenDeuren, renderPersonages, renderLocaties, renderOrganisaties, renderVoorwerpen, renderDocumenten, openEditor, WEAPON_PROPERTIES, PARAMETERIZABLE_PROPS } from "./render-campagne.js?v=571";
 import { initArchief, renderLogboek, openLogboekEditor } from "./render-archief.js?v=162";
 import { renderKaart, queueFlyTo, verversPins, nieuweKaart } from './render-kaart.js?v=46';
 import { renderDungeon } from './render-dungeon.js?v=87';
 import { renderRelatiemap } from './render-relatiemap.js?v=49';
-import { renderProgressie, levelupFeatures } from './render-progressie.js?v=125';
+import { renderProgressie, levelupFeatures } from './render-progressie.js?v=126';
 import { acVan, AC_SOORT } from './ac-rekenen.js?v=1';
 import { renderBestiarium } from './render-bestiarium.js?v=54';
 import { renderSpreuken } from './render-spreuken.js?v=76';
 import './render-handleiding.js?v=2';
 import './render-melding.js?v=4';
-import { renderVaardigheden, zoekVaardigheden, heldenboekTekst } from './render-vaardigheden.js?v=316';
+import { renderVaardigheden, zoekVaardigheden, heldenboekTekst } from './render-vaardigheden.js?v=317';
 import { renderStatblock } from './render-statblock.js?v=10';
 import { initSocket } from "./socket-client.js?v=118";
 import { initDmPanel } from "./dm-panel.js?v=453";
@@ -30,6 +30,11 @@ import './klassekracht.js?v=19';
 import './bastion.js?v=15';
 import './stemronde.js?v=13';
 import './gevecht-regie.js?v=15';
+
+// De labels bij de voorwaarden op een gekregen spreuk ("Eén keer per Long Rest
+// zonder slot"). Uit geeft.js, want daar staat de lijst — overtypen zou een
+// tweede waarheid zijn die stil uit de pas loopt.
+const _SB_VW_LABEL = Object.fromEntries(SPREUK_VOORWAARDEN.map(o => [o.v, o.label]));
 
 // ── Icon helper ──
 // Renders an inline SVG <use> reference from /img/icons.svg.
@@ -1896,7 +1901,7 @@ async function _landingNieuwTegel() {
   if (!host || !_groepsWachtwoord || document.getElementById('landing-nieuw')) return;
   let stand = null;
   try {
-    await import('./personage-maken.js?v=177');
+    await import('./personage-maken.js?v=178');
     stand = await window.personageMaken.stand();
   } catch { return; }
   if (stand?.instellingen && stand.instellingen.aan === false) return;
@@ -1918,7 +1923,7 @@ async function _landingNieuwTegel() {
 
 async function _landingNieuw() {
   try {
-    await import('./personage-maken.js?v=177');
+    await import('./personage-maken.js?v=178');
     const stand = await window.personageMaken.stand();
     // Ook als hij al bij de DM ligt: dan zie je dat, en kun je hem nog
     // terughalen om iets te veranderen.
@@ -6618,9 +6623,21 @@ function _sbRender() {
         ${_atk ? `<div class="sb-stat"><span class="sb-stat-label">Attack</span><span class="sb-stat-value">${esc(_atk)}</span></div>` : ''}
       </div>` : '';
 
+      // **Waar deze spreuk vandaan komt.** Bij een spreuk die je zelf uitzocht
+      // staat er niets; bij een die een feature je gaf is het juist de vraag
+      // die aan tafel gesteld wordt — "waarom staat die in jouw boek, en
+      // waarom kost hij je geen slot?". Vastgelegd op het moment dat hij erin
+      // kwam, net als het level waarop je hem leerde.
+      const bronBadge = spell.bron
+        ? `<span class="sb-badge sb-badge--bron" title="Deze spreuk komt uit een feature, niet uit je klasselijst">${
+            icon('link')} ${esc(spell.bron)}</span>`
+        : '';
+      const vwBadges = (Array.isArray(spell.voorwaarden) ? spell.voorwaarden : [])
+        .map(v => `<span class="sb-badge sb-badge--vw">${esc(_SB_VW_LABEL[v] || v)}</span>`).join('');
       const badges = [
         spell.concentration ? `<span class="sb-badge sb-badge--conc">Concentration</span>` : '',
         spell.ritual        ? `<span class="sb-badge sb-badge--ritual">Ritual</span>`       : '',
+        bronBadge, vwBadges,
       ].filter(Boolean).join('');
 
       const hasHigher = spell.level > 0 && spell.higher_level && spell.higher_level.length > 0;
@@ -9000,18 +9017,23 @@ function _campagneVoorLink() {
 // je features en schreef je zelf niets op, dan staat er niets. Een teken dat
 // bij de helft van de spelers nooit iets doet, leest als kapot — en een Wizard
 // krijgt zijn dingen via spreuken, dus bij hem blijft het vaak leeg.
-window._profRijHtml = (label, veld, plaats, waarde) => {
+// Het merkje zelf, want twee soorten vakjes gebruiken hem: de tekstrijen
+// hieronder en de zes ability-kaarten.
+window._herkomstMerkHtml = (veld, label) => {
   const bronnen = (window._veldHerkomst || {})[veld] || [];
   const notitie = (window._veldNotities || {})[veld] || '';
   const regels = [
     ...bronnen.map(b => `${b.zin} — ${b.van}${b.mits ? ` (${b.mits})` : ''}`),
     ...(notitie ? [`Jouw aantekening: ${notitie}`] : []),
   ];
-  const merk = regels.length
-    ? `<button class="player-prof-herkomst${notitie ? ' heeft-notitie' : ''}"
-        title="${esc(regels.join('\n'))}"
-        onclick="window._veldHerkomstOpen('${escArg(veld)}','${escArg(label)}')">${icon('link')}</button>`
-    : '';
+  if (!regels.length) return '';
+  return `<button class="player-prof-herkomst${notitie ? ' heeft-notitie' : ''}"
+      title="${esc(regels.join('\n'))}"
+      onclick="window._veldHerkomstOpen('${escArg(veld)}','${escArg(label)}')">${icon('link')}</button>`;
+};
+
+window._profRijHtml = (label, veld, plaats, waarde) => {
+  const merk = window._herkomstMerkHtml(veld, label);
   return `<div class="player-prof-row">
       <label class="player-prof-label">${esc(label)}${merk}</label>
       <input class="player-prof-input" type="text" placeholder="${esc(plaats)}"
@@ -9982,7 +10004,14 @@ async function renderMijnKarakter(opts = {}) {
               const saveBonusStr = (saveBonus >= 0 ? '+' : '') + saveBonus;
               return `
                 <div class="player-ability-card" style="--ab-c:${_AB_KLEUR[ab]}">
-                  <div class="player-ability-label">${_AB_LABELS[ab]}</div>
+                  <!-- Hetzelfde schakeltje als bij de andere vakjes: wat een
+                       feature aan deze score bijdroeg. De veldentabel geeft bij
+                       een ability de afkorting terug, dus de kaart van de
+                       herkomst kent 'str' t/m 'cha' al — alleen het merkje
+                       ontbrak hier. (Geen backticks in dit commentaar: het
+                       staat in een template literal.) -->
+                  <div class="player-ability-label">${_AB_LABELS[ab]}${
+                    window._herkomstMerkHtml?.(ab, _AB_LABELS[ab]) || ''}</div>
                   <input class="player-ability-score" type="number" min="1" max="30" aria-label="${_AB_LABELS[ab]}"
                     value="${_ab(ab)}"
                     onblur="window._saveAbilityScore('${ab}', this.value)">
