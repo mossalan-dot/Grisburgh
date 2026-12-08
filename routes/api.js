@@ -6056,7 +6056,7 @@ function _metgezelDef(id) {
 function _summonVerdwijnt(meta, s) {
   const def = _metgezelDef(s?.metgezelId);
   if (!def) return '';
-  const rij = (meta?.naslagkaarten || {})[`metgezel:${def.naam}`];
+  const rij = (meta?.naslagkaarten || {})[`metgezel:${def.naam}`] || _metgezelNaslag(def.naam);
   return _VERDWIJNT.includes(rij?.verdwijnt) ? (rij.verdwijnt || '') : '';
 }
 
@@ -6236,10 +6236,66 @@ const _getalUit = (x) => {
 // plek, want het aanbod, het oproepen en het kaartje in Naslag lezen hem alle
 // drie — en die mogen niet uiteenlopen.
 function _metgezelKaartje(metgezelNaam) {
-  const meta = storage.readJSON('meta.json');
-  const id = (meta.naslagkaarten || {})[`metgezel:${metgezelNaam}`]?.entityId;
+  const id = _metgezelNaslag(metgezelNaam).entityId;
   if (!id) return null;
   return (storage.readJSON('entities.json').personages || []).find(e => e.id === id) || null;
+}
+
+// **Wat deze campagne aan een metgezel hing.** Eén plek die de sleutel kent —
+// `metgezel:<bronnaam>` — want vier lezers hebben hem nodig: zijn plaat, zijn
+// dier-kaartje, hoe lang hij blijft, en sinds vandaag zijn eigen naam en zijn
+// gedaantes. De sleutel is en blijft de **bronnaam**: wie hem hernoemt mag zijn
+// eigen overschrijving niet kwijtraken.
+// **Welke spreuk roept wie op?** De koppeling staat in één richting: in
+// `bronnen/metgezellen.json` zegt elke metgezel wélke spreuk hem geeft
+// (`geeft`). Maar een spreuk die de campagne zélf verzon staat niet in dat
+// bestand en kán daar ook niet in — het is meegeleverde broncode. Hij voegt
+// zich daarom van de andere kant aan dezelfde relatie toe: `summons` op de
+// eigen spreuk, een lijst metgezelnamen, waarmee één spreuk ook meer dan één
+// wezen kan oproepen.
+//
+// Twee bronnen voor één relatie lopen uiteen, en dus is dit de **enige**
+// functie die ze samenvoegt. Hij geeft hem in beide richtingen terug: per
+// spreuknaam wie eruit komt, en per metgezel-id welke spreuken hem roepen.
+function _oproepRelatie() {
+  const perSpreuk = new Map();   // spreuknaam (lowercase) → [{ id, naam }]
+  const perMetgezel = new Map(); // metgezel-id → [{ index, naam }]
+  const metgezellen = bronnen.lees('metgezellen')?.metgezellen || [];
+  // Eén keer `meta.json` lezen, niet per metgezel: deze functie wordt in een
+  // lus aangeroepen (het hele spreukenboek van een speler).
+  const bak = storage.readJSON('meta.json').naslagkaarten || {};
+  const opNaam = new Map();
+  const toon = new Map();
+  for (const c of metgezellen) {
+    const eigen = bak[`metgezel:${c.naam}`]?.eigenNaam;
+    toon.set(c.id, eigen || c.naam);
+    opNaam.set(String(c.naam).toLowerCase(), c);
+    if (eigen) opNaam.set(String(eigen).toLowerCase(), c);
+  }
+  const koppel = (c, spreuknaam, index) => {
+    const sl = String(spreuknaam).toLowerCase();
+    if (!perSpreuk.has(sl)) perSpreuk.set(sl, []);
+    if (!perSpreuk.get(sl).some(x => x.id === c.id)) {
+      perSpreuk.get(sl).push({ id: c.id, naam: toon.get(c.id) || c.naam, bronNaam: c.naam });
+    }
+    if (!perMetgezel.has(c.id)) perMetgezel.set(c.id, []);
+    if (!perMetgezel.get(c.id).some(x => x.naam.toLowerCase() === sl)) {
+      perMetgezel.get(c.id).push({ index: index || null, naam: String(spreuknaam) });
+    }
+  };
+  for (const c of metgezellen) if (c.soort === 'spreuk' && c.geeft) koppel(c, c.geeft, null);
+  for (const sp of _eigenSpreukLijst()) {
+    for (const naam of (Array.isArray(sp.summons) ? sp.summons : [])) {
+      const c = opNaam.get(String(naam).toLowerCase());
+      if (c) koppel(c, sp.name, sp.index);
+    }
+  }
+  return { perSpreuk, perMetgezel };
+}
+
+function _metgezelNaslag(metgezelNaam) {
+  const meta = storage.readJSON('meta.json');
+  return (meta.naslagkaarten || {})[`metgezel:${metgezelNaam}`] || {};
 }
 
 // De AC- en HP-regel uit een statblok, maar alléén als er een formule in staat
@@ -6271,17 +6327,34 @@ function _summonAanbod(dmState, charId, { alles = false } = {}) {
   const spreuken = new Map();
   try { for (const sp of _maakSpreuken()) spreuken.set(String(sp.naam).toLowerCase(), sp); }
   catch { /* geen spreuken */ }
+  const relatie = _oproepRelatie();
 
   const uit = [];
   for (const c of (bronnen.lees('metgezellen')?.metgezellen || [])) {
     let mag = alles, waarom = '';
+    // **Niets op `c` schrijven.** `bronnen.lees()` cachet op mtime, dus dat
+    // object is er één en wordt door elke campagne en elke speler gedeeld.
+    // `c._spreukIndex` bleef daardoor hangen: de index van de vorige vrager
+    // ging mee naar de volgende, en straks naar een andere campagne. Het is
+    // geen veld van de bron maar een antwoord op déze vraag, dus staat het in
+    // een lokale.
+    let spreukIndex = null, geeftNaam = c.geeft;
     if (c.soort === 'spreuk') {
-      const sp = spreuken.get(String(c.geeft).toLowerCase());
+      // **Niet één spreuk, maar elke spreuk die hem roept.** Dat is de spreuk
+      // uit het boek plus wat deze campagne zelf verzon; staat er één van in
+      // je spreukenboek, dan kun je hem oproepen. Welke dát is bepaalt ook de
+      // `spreukIndex` die meegaat — anders hangt de cast aan een spreuk die de
+      // speler niet heeft.
+      const namen = (relatie.perMetgezel.get(c.id) || []).map(x => x.naam);
+      if (!namen.length) namen.push(c.geeft);
+      const kandidaten = namen.map(n => spreuken.get(String(n).toLowerCase())).filter(Boolean);
+      const inBoek = kandidaten.find(sp => boek.has(String(sp.index).toLowerCase()));
       if (!alles) {
-        mag = !!sp && boek.has(String(sp.index).toLowerCase());
-        waarom = mag ? '' : `${c.geeft} staat niet in je spreukenboek`;
+        mag = !!inBoek;
+        waarom = mag ? '' : `${namen.join(' of ')} staat niet in je spreukenboek`;
       }
-      if (sp) c._spreukIndex = sp.index;
+      const sp = inBoek || kandidaten[0];
+      if (sp) { spreukIndex = sp.index; geeftNaam = sp.naam; }
     } else if (!alles) {
       const klasseOk = !c.klasse || klassen.includes(String(c.klasse).toLowerCase());
       const subOk    = !c.subclass || subs.some(x => x.includes(String(c.subclass).toLowerCase())
@@ -6292,15 +6365,32 @@ function _summonAanbod(dmState, charId, { alles = false } = {}) {
                                                : `vanaf level ${c.level}`);
     }
     if (!mag) continue;
-    // Welke gedaantes kennen we? Alleen die kunnen we compleet neerzetten.
-    const vormen = (c.vormen || []).map(n => ({ naam: n, bekend: !!_wezenOpNaam(n) }));
+    // **Wat deze campagne er zelf van maakte wint bij het tónen.** Hetzelfde
+    // kaartje dat het Heldenboek leest: `meta.naslagkaarten['metgezel:<naam>']`
+    // met `eigenNaam` en `vormen`. De sleutel blijft de **bronnaam**, dus die
+    // gaat als `bronNaam` mee — een hernoeming mag de koppeling met zijn
+    // dier-kaartje en zijn statblok niet kosten.
+    const naslag = _metgezelNaslag(c.naam);
+    const vormNamen = (naslag.vormen?.length ? naslag.vormen : (c.vormen || []));
     const eigen  = c.statblok ? _wezenOpNaam(c.statblok) : null;
     // Hing de DM er een kaartje aan, dan wint dat: dáár staan zijn tiers.
     const kaart = _metgezelKaartje(c.naam);
+    // **Twee soorten gedaante, en het verschil is geen smaak.** Bij een
+    // Familiar ís de gedaante een wezen: kies Bat en zijn statblok is het hele
+    // verhaal. Bij een spirit blijft het hetzelfde wezen — Air, Land en Water
+    // veranderen één regel in zijn eigen statblok. Zonder dat onderscheid zou
+    // het venster bij elke spirit "statblok onbekend" zeggen, en dat is een
+    // onwaarheid: zijn statblok staat er juist wél.
+    const variant = c.vormSoort === 'variant';
+    const zelfBekend = !!kaart || !!eigen || !!_wezenOpNaam(c.naam);
+    const vormen = vormNamen.map(n => ({
+      naam: n, variant, bekend: variant ? zelfBekend : !!_wezenOpNaam(n),
+    }));
     uit.push({
-      id: c.id, naam: c.naam, geeft: c.geeft, soort: c.soort, boek: c.boek,
+      id: c.id, naam: naslag.eigenNaam || c.naam, bronNaam: c.naam,
+      geeft: geeftNaam, soort: c.soort, boek: c.boek,
       klasse: c.klasse || '', subclass: c.subclass || '', level: c.level || 0,
-      spreukIndex: c._spreukIndex || null,
+      spreukIndex: spreukIndex,
       vormen,
       entityId: kaart?.id || null,
       entityNaam: kaart?.name || '',
@@ -6493,7 +6583,7 @@ router.post('/characters/:characterId/summons', attachRole, (req, res) => {
   // **tier die bij het level van zijn baasje hoort**, en bevroren op het
   // moment van oproepen. Precies wat `voeg-metgezellen` voor een huisdier
   // doet; groeit de Artificer, dan is de volgende Steel Defender groter.
-  const kaart = def.entityId ? _metgezelKaartje(def.naam) : null;
+  const kaart = def.entityId ? _metgezelKaartje(def.bronNaam || def.naam) : null;
   const baasLevel = parseInt(_kkProfiel(dmState, characterId)._totaalLevel) || 1;
   const tier = kaart ? _activeTier(kaart, baasLevel) : null;
   const sb = tier?.statblock || bron?.statblock || eigen?.statblock || null;
@@ -11298,12 +11388,21 @@ router.get('/player-spells/:characterId', attachRole, (req, res) => {
   // (lib/bronnen.js). Ze moeten hier óók mee, want het spreukenboek is de plek
   // waar je cast: het bolletje dat je afvinkt hoort bij de bladzijde die
   // openstaat, en alleen daar weet de app wélke spreuk het was.
+  // **En de metgezel die de spreuk oproept.** Die stond in geen enkele payload
+  // van deze route, terwijl het aanbod-bij-casten er precies naar kijkt
+  // (`_sbSummonBijCast` in app.js leest `spell._metgezel`). Hij werd ook niet
+  // opgeslagen: `_spreukInBoek` kent het veld niet. Dus bood het casten van
+  // Summon Beast nooit iets aan — de regel klopte, de bedrading niet. Voor de
+  // derde keer deze les: toets een regel én wie hem voedt.
+  const relatie = _oproepRelatie();
   res.json(((dmState.playerSpells || {})[characterId] || []).map(sp => {
     const m  = MAT.voorClient(sp);
     const vw = bronnen.voorwerpVoor(sp.name);
     const uit = { ...sp, _duur: bronnen.duurVoor(sp) };
     if (m)  uit._materiaal = m;
     if (vw) uit._voorwerp   = vw;
+    const roept = relatie.perSpreuk.get(String(sp.name || '').toLowerCase()) || [];
+    if (roept.length) { uit._metgezellen = roept; uit._metgezel = roept[0]; }
     return uit;
   }));
 });
@@ -13794,6 +13893,21 @@ function _spreukKlassen() {
   return [...new Set([..._SPREUK_KLASSEN, ...eigen])].sort();
 }
 
+// **Wat een spreuk kan oproepen.** De namen van de metgezellen uit
+// `bronnen/metgezellen.json`, met de naam die déze campagne eraan gaf erbij —
+// anders staat in de keuzelijst de naam uit het boek terwijl de DM zijn eigen
+// naam leest. De lijst voedt de editor én bewaakt de invoer: een naam die hier
+// niet in staat verwijst nergens naar, en een veld dat nergens naar verwijst is
+// erger dan geen veld.
+function _oproepbareNamen() {
+  const uit = [];
+  for (const c of (bronnen.lees('metgezellen')?.metgezellen || [])) {
+    const eigen = _metgezelNaslag(c.naam).eigenNaam;
+    uit.push({ naam: eigen || c.naam, bronNaam: c.naam, geeft: c.geeft || '', soort: c.soort || '' });
+  }
+  return uit.sort((a, b) => a.naam.localeCompare(b.naam));
+}
+
 function _eigenSpreukLijst() {
   const d = storage.readJSON('spells.json');
   return Array.isArray(d?.eigenSpreuken) ? d.eigenSpreuken : [];
@@ -13832,6 +13946,17 @@ function _spreukUitBody(body, index) {
   if (comps.length) uit.components = comps;
   if (body?.ritual)        uit.ritual = true;
   if (body?.concentration) uit.concentration = true;
+  // **Wat deze spreuk oproept**, één of meer. De koppeling ligt in
+  // `metgezellen.json` op de metgezel (`geeft`), maar dat bestand is
+  // meegeleverde broncode: een eigen spreuk kan er niet in, dus legt hij
+  // dezelfde relatie van zijn eigen kant. Alleen namen die bestaan — en we
+  // bewaren de **bronnaam**, zodat een hernoeming de koppeling niet kost.
+  const bekend = _oproepbareNamen();
+  const summons = [...new Set((Array.isArray(body?.summons) ? body.summons : [])
+    .map(n => bekend.find(b => b.naam.toLowerCase() === String(n).trim().toLowerCase()
+                            || b.bronNaam.toLowerCase() === String(n).trim().toLowerCase())?.bronNaam)
+    .filter(Boolean))].slice(0, 12);
+  if (summons.length) uit.summons = summons;
   const desc  = regels(body?.desc);
   const hoger = regels(body?.higher_level);
   if (desc.length)  uit.desc = desc;
@@ -13849,8 +13974,22 @@ router.get('/spreuken/eigen', attachRole, (req, res) => {
   // Ook een eigen spreuk krijgt zijn duur afgeleid. Hij komt niet uit de bron
   // en ging dus langs de verrijking heen; het veld staat er wél (de editor
   // vraagt erom), dus er valt niets te raden.
-  const eigen = _eigenSpreukLijst().map(s => ({ ...s, _duur: bronnen.duurVoor(s) }));
-  res.json({ results: eigen, scholen: _SPREUK_SCHOLEN, klassen: _spreukKlassen() });
+  // Ook de metgezellen die hij oproept gaan mee, met de naam die deze campagne
+  // ze gaf — hetzelfde wat `bronVoor` als `_metgezel` aan een bronspreuk hangt.
+  const relatie = _oproepRelatie();
+  const eigen = _eigenSpreukLijst().map(s => {
+    const roept = relatie.perSpreuk.get(String(s.name || '').toLowerCase()) || [];
+    const met = { ...s, _duur: bronnen.duurVoor(s) };
+    if (roept.length) {
+      met._metgezellen = roept;
+      met._metgezel = roept[0];
+    }
+    return met;
+  });
+  res.json({
+    results: eigen, scholen: _SPREUK_SCHOLEN, klassen: _spreukKlassen(),
+    ...(req.session?.role === 'dm' ? { oproepbaar: _oproepbareNamen() } : {}),
+  });
 });
 
 router.post('/spreuken/eigen', requireDM, (req, res) => {
@@ -15933,6 +16072,23 @@ router.put('/meta/naslagkaart', requireDM, (req, res) => {
   if (req.body.tekst !== undefined) {
     const t = String(req.body.tekst || '').trim().slice(0, 4000);
     if (t) rij.tekst = t; else delete rij.tekst;
+  }
+  // **De naam zoals hij in déze wereld heet.** Let op: `naam` is hierboven al
+  // de sleutel van het kaartje. Een overschrijving van de naam heet daarom
+  // `eigenNaam` — met `naam` schrijf je onder een nieuwe sleutel, krijg je 200
+  // terug en is er niets opgeslagen.
+  if (req.body.eigenNaam !== undefined) {
+    const n = String(req.body.eigenNaam || '').trim().slice(0, 80);
+    if (n) rij.eigenNaam = n; else delete rij.eigenNaam;
+  }
+  // **De gedaantes waaruit deze wereld laat kiezen.** Leeg betekent: hou wat
+  // het boek zegt. Daarom wordt een lege lijst verwijderd en niet als `[]`
+  // bewaard — dat laatste zou "deze metgezel heeft geen gedaantes" betekenen,
+  // en dat is iets anders dan "ik zet er niets eigens neer".
+  if (req.body.vormen !== undefined) {
+    const v = (Array.isArray(req.body.vormen) ? req.body.vormen : String(req.body.vormen || '').split(/[\n,]/))
+      .map(x => String(x).trim().slice(0, 60)).filter(Boolean).slice(0, 40);
+    if (v.length) rij.vormen = [...new Set(v)]; else delete rij.vormen;
   }
   if (Object.keys(rij).length) bak[sleutel] = rij; else delete bak[sleutel];
   if (Object.keys(bak).length) meta.naslagkaarten = bak; else delete meta.naslagkaarten;

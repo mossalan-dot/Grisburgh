@@ -4214,6 +4214,70 @@ function _monsterEditorVergrendel(el) {
   el.querySelectorAll('.dm-mon-upload-row button, .dm-sb-add, .script-icon-btn--del').forEach(b => b.remove());
 }
 
+// ── Gedaantes: waaruit kiest wie hem oproept? ──────────────────────────────
+// **Waarom dit veld in de monster-editor staat.** Een metgezel heeft in
+// `bronnen/metgezellen.json` een rij gedaantes — bij een Familiar zijn dat
+// wezens (Bat, Cat), bij een spirit varianten van zijn eigen statblok (Air,
+// Land, Water). Die lijst wordt het keuzelijstje *Gedaante* in het
+// oproepvenster. Bij de spirits was hij leeg, en dus kreeg de speler geen
+// keuze bij een spreuk die er wél een vraagt.
+//
+// Het veld hoort hier omdat dít de plek is waar de DM een spirit beschrijft:
+// zijn eigen statblok noemt de gedaantes al in zijn tekst ("(Air Only)"). Het
+// staat er alleen bij een wezen dat een metgezel ook echt noemt — een veld dat
+// bij een Wolf niets kan doen is erger dan geen veld.
+//
+// Opslag is **niet** het statblok maar de naslagkaart
+// (`meta.naslagkaarten['metgezel:<bronnaam>'].vormen`), want dat is de plek die
+// het oproepvenster leest en die de overschrijving van de bron al bijhoudt —
+// één plek, twee kanten. Leeg laten betekent: hou wat het boek zegt; daarom
+// staat de bronwaarde als placeholder en niet als ingevulde waarde.
+let _oproepBron = null;
+
+async function _oproepBronLaden() {
+  if (_oproepBron) return _oproepBron;
+  try {
+    const d = await api.get('/bron/metgezellen');
+    _oproepBron = Array.isArray(d?.metgezellen) ? d.metgezellen : [];
+  } catch { _oproepBron = []; }
+  return _oproepBron;
+}
+
+// Welke metgezel heet zo? Op de bronnaam, want dat is de sleutel van zijn
+// naslagkaart — en ook op de naam die deze campagne hem gaf, zodat een
+// hernoemd wezen zijn eigen kaartje terugvindt.
+function _metgezelBijNaam(naam) {
+  const sl = String(naam || '').trim().toLowerCase();
+  if (!sl || !_oproepBron) return null;
+  const bak = window.app?.state?.meta?.naslagkaarten || {};
+  return _oproepBron.find(c => String(c.naam).toLowerCase() === sl
+    || String(bak[`metgezel:${c.naam}`]?.eigenNaam || '').toLowerCase() === sl) || null;
+}
+
+async function _vormenRijVul(naam) {
+  const vak = document.getElementById('dm-mon-vormen');
+  if (!vak) return;
+  await _oproepBronLaden();
+  const c = _metgezelBijNaam(naam);
+  if (!c) { vak.innerHTML = ''; return; }
+  const bak = window.app?.state?.meta?.naslagkaarten || {};
+  const eigen = bak[`metgezel:${c.naam}`]?.vormen || [];
+  const bron  = c.vormen || [];
+  const variant = c.vormSoort === 'variant';
+  vak.innerHTML = `
+    <div class="dm-section-label">${icon('paw-print')} Gedaantes bij het oproepen</div>
+    <p class="dm-hint" style="margin:0 0 6px">
+      ${esc(c.naam)} wordt opgeroepen door <strong>${esc(c.geeft || '—')}</strong>; dit is de
+      keuzelijst die de speler dan krijgt. ${variant
+        ? 'Het blijft hetzelfde wezen — de gedaante verandert een regel in dit statblok.'
+        : 'Elke gedaante is een eigen wezen; staat hij in het bestiarium, dan vult hij zichzelf.'}
+      Eén per regel. Leeg laten betekent: hou wat het boek zegt.
+    </p>
+    <textarea id="dm-mon-vormen-veld" class="dm-input dm-sb-textarea" rows="3"
+      placeholder="${esc(bron.join('\n') || 'Air\nLand\nWater')}">${esc(eigen.join('\n'))}</textarea>
+    <input type="hidden" id="dm-mon-vormen-bron" value="${esc(c.naam)}">`;
+}
+
 function _renderMonsterEditor(el) {
   // Open je de editor vanuit het Bestiarium-tabblad, dan zijn twee velden daar
   // een raadsel. "Toon in Bestiarium" beantwoordt zichzelf — je staat erin — en
@@ -4307,6 +4371,7 @@ function _renderMonsterEditor(el) {
         <div class="dm-upload-row">${_monsterImgRowHtml(m.imageId, m.imgFocus)}</div>
       </div>
       ${_statblockEditorHtml(m.statblock)}
+      <div class="dm-form-row" id="dm-mon-vormen"></div>
       <div class="dm-feature-row" style="margin-top:4px">
         <button class="dm-btn dm-btn-primary" onclick="window.dmPanel.monsterSave()" title="Dit wezen bewaren">${icon('save')} Opslaan</button>
         <button class="dm-btn dm-btn-ghost"   onclick="window.dmPanel.monsterCancel()" title="Sluiten zonder te bewaren">${icon('x')} Annuleren</button>
@@ -4314,6 +4379,9 @@ function _renderMonsterEditor(el) {
     </div>
   `;
   if (vanKaartje) _monsterEditorVergrendel(el);
+  // De metgezellenlijst laadt lui; het vak staat er al, dus hij vult zichzelf
+  // zodra hij binnen is. Hertekenen zou de helft van het formulier kosten.
+  _vormenRijVul(m.name);
   _monsterFocusHaak();
 };
 
@@ -4514,6 +4582,16 @@ async function _monsterSave() {
       const updated = await api.updateMonster(_editingMonsterId, payload);
       const idx = _monsters.findIndex(m => m.id === _editingMonsterId);
       if (idx !== -1) _monsters[idx] = updated;
+    }
+    // **De gedaantes gaan naar hun eigen bak.** Ze horen bij de metgezel en niet
+    // bij het statblok: het oproepvenster leest `meta.naslagkaarten` en een
+    // tweede opslagplek voor dezelfde lijst loopt uiteen. Vandaar een eigen
+    // verzoek, en pas ná het monster — dat is de hoofdhandeling.
+    const vormVak = document.getElementById('dm-mon-vormen-veld');
+    const vormBron = document.getElementById('dm-mon-vormen-bron')?.value || '';
+    if (vormVak && vormBron) {
+      const vormen = vormVak.value.split(/[\n,]/).map(x => x.trim()).filter(Boolean);
+      await api.saveNaslagkaart('metgezel', vormBron, { vormen });
     }
     _editingMonsterId = null;
     _editingMonsterIsNew = false;

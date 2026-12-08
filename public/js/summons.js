@@ -97,8 +97,15 @@ function _keuzeHtml(def) {
       <div class="dm-form-row">
         <label class="dm-form-label" for="summon-vorm">Gedaante</label>
         <select class="dm-input" id="summon-vorm" onchange="window.summons._vormGewisseld()">
+          <!-- **Een variant is geen onbekend wezen.** Bij een Familiar ís de
+               gedaante een wezen: kies Bat en zijn statblok is het hele
+               verhaal, en kennen we hem niet dan zeggen we dat. Bij een spirit
+               blijft het hetzelfde wezen — Air, Land en Water veranderen één
+               regel in zíjn statblok. "Statblok onbekend" zou daar een
+               onwaarheid zijn: zijn statblok staat er juist wél. -->
           ${vormen.map(v => `<option value="${esc(v.naam)}"${o.vorm === v.naam ? ' selected' : ''}
-            data-bekend="${v.bekend ? '1' : ''}">${esc(v.naam)}${v.bekend ? '' : ' — statblok onbekend'}</option>`).join('')}
+            data-bekend="${v.bekend ? '1' : ''}">${esc(v.naam)}${
+              v.bekend || v.variant ? '' : ' — statblok onbekend'}</option>`).join('')}
         </select>
       </div>` : ''}
     <div class="dm-form-row">

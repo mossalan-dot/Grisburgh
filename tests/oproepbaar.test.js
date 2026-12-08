@@ -40,10 +40,13 @@ describe('Oproepbare wezens in het bestiarium', () => {
     draai(dir, ['--schrijf']);
     const na = lees(pad);
     // 25 metgezellen: die met gedaantes leveren hun gedaantes, die zonder
-    // zijn zelf het wezen.
+    // zijn zelf het wezen. **Een variant-gedaante telt niet mee**: Air, Land en
+    // Water zijn geen wezens maar standen van hetzelfde statblok, en een kaart
+    // met die naam zou een wezen beloven dat niet bestaat. Dan is de spirit
+    // zélf het wezen — precies de kaart die de DM wil invullen.
     const verwacht = new Set();
     for (const m of MG) {
-      const v = m.vormen || [];
+      const v = m.vormSoort === 'variant' ? [] : (m.vormen || []);
       if (v.length) v.forEach(x => verwacht.add(norm(typeof x === 'string' ? x : (x.naam || x.name))));
       else verwacht.add(norm(m.naam));
     }

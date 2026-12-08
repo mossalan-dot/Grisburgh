@@ -2,7 +2,8 @@
   "_wat": "Metgezellen die een class, subclass of spreuk je geeft: hun naam, wie hem geeft, en welke gedaantes hij kan aannemen.",
   "_waarom": "Een speler krijgt er een en moet hem aan tafel kunnen opzoeken — wat is zijn AC, hoe snel is hij, wat valt hij aan. Die vraag kwam nergens uit: het Heldenboek kende classes, species en feats, maar niet de wezens die eruit voortkomen. De beesten staan er sinds vandaag; dit is de laag erboven, die zegt wélke je krijgt en waarvan.",
   "_grens": "Hier staan UITSLUITEND namen, vindplaatsen en gedaantes. Geen statblokken, geen regels, geen beschrijvingen. Een naam is geen beschermd werk; wat erover gezegd wordt wel. Waar het statblok in de SRD 5.2 staat (CC BY 4.0) verwijst `statblok` naar dat wezen en toont de app het; staat het daar niet, dan blijft het bij de naam en een wegwijzer naar buiten.",
-  "_nb": "`geeft` is de feature of spreuk die hem geeft, zoals die in de progressie heet. `vormen` zijn de wezens waaruit je kiest; die bestaan als Beast of als wezen in de SRD en zijn dus aanklikbaar.",
+  "_nb": "`geeft` is de feature of spreuk die hem geeft, zoals die in de progressie heet. `vormen` zijn de gedaantes waaruit je kiest. `vormSoort` zegt wat zo'n gedaante ís: `wezen` (de standaard — een Familiar wordt een Bat of een Cat, en die staan los in de SRD) of `variant` (een spirit blijft hetzelfde wezen; Air, Land en Water veranderen een regel in zijn eigen statblok). Dat onderscheid is geen smaak: bij een variant zou 'statblok onbekend' een onwaarheid zijn.",
+  "_vormenBron": "De vormen van de spirits zijn AFGELEID uit hun eigen statblokteksten, niet uit een boek overgetikt: alles wat daar als '(Air Only)' of '(Land and Water Only)' staat. Bij Aberrant Spirit leverde dat er twee; noemt jouw druk er meer, dan vul je ze bij zijn kaartje aan (Heldenboek → Familiars → potlood).",
 
   "metgezellen": [
     {
@@ -16,19 +17,27 @@
     },
     {
       "id": "summon-aberration", "naam": "Aberrant Spirit", "geeft": "Summon Aberration",
-      "soort": "spreuk", "boek": "Player's Handbook (2024)"
+      "soort": "spreuk", "boek": "Player's Handbook (2024)",
+      "vormSoort": "variant",
+      "vormen": ["Beholderkin", "Slaad"]
     },
     {
       "id": "summon-beast", "naam": "Bestial Spirit", "geeft": "Summon Beast",
-      "soort": "spreuk", "boek": "Player's Handbook (2024)"
+      "soort": "spreuk", "boek": "Player's Handbook (2024)",
+      "vormSoort": "variant",
+      "vormen": ["Air", "Land", "Water"]
     },
     {
       "id": "summon-celestial", "naam": "Celestial Spirit", "geeft": "Summon Celestial",
-      "soort": "spreuk", "boek": "Player's Handbook (2024)"
+      "soort": "spreuk", "boek": "Player's Handbook (2024)",
+      "vormSoort": "variant",
+      "vormen": ["Avenger", "Defender"]
     },
     {
       "id": "summon-construct", "naam": "Construct Spirit", "geeft": "Summon Construct",
-      "soort": "spreuk", "boek": "Player's Handbook (2024)"
+      "soort": "spreuk", "boek": "Player's Handbook (2024)",
+      "vormSoort": "variant",
+      "vormen": ["Clay", "Metal", "Stone"]
     },
     {
       "id": "summon-dragon", "naam": "Draconic Spirit", "geeft": "Summon Dragon",

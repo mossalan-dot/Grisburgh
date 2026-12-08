@@ -83,6 +83,9 @@ async function _load() {
   ]);
   const eigen = eigenData?.results || [];
   if (Array.isArray(eigenData?.klassen) && eigenData.klassen.length) _EIG_KLASSEN = eigenData.klassen;
+  // En de metgezellen waaruit een eigen spreuk mag kiezen. Alleen de DM krijgt
+  // ze mee — een speler heeft hier niets te kiezen.
+  if (Array.isArray(eigenData?.oproepbaar)) _EIG_OPROEPBAAR = eigenData.oproepbaar;
   const gezien = new Set(basis.map(s => s.index));
   // Alleen echte spreuken uit de bron: niet-spell-entries (magische voorwerpen)
   // hebben daar een lege school. Bij een eigen spreuk geldt die zeef níét — de
@@ -263,11 +266,18 @@ function _card(s) {
 // statblok. De server hangt de naam aan de spreuk (`_metgezel`, zie
 // `lib/bronnen.js`) — `metgezellen.json` is de enige bron van die koppeling, en
 // die wijst ook de andere kant op.
+//
+// **Eén of meer.** In de meegeleverde bron roept elke spreuk er precies één op,
+// maar een spreuk die deze campagne verzon mag er meer koppelen — en dan hoort
+// er ook meer dan één knop te staan. `_metgezellen` is daarom de lijst en
+// `_metgezel` de eerste; één vorm aan beide kanten.
+const _metgezellenVan = s => (Array.isArray(s?._metgezellen) && s._metgezellen.length)
+  ? s._metgezellen : (s?._metgezel?.naam ? [s._metgezel] : []);
+
 function _metgezelKnop(s, klasse = 'spreuk-tag') {
-  if (!s._metgezel?.naam) return '';
-  return `<button type="button" class="${klasse} spreuk-tag--metgezel"
-    onclick="event.stopPropagation();window.bestiarium?.openOpNaam?.('${escArg(s._metgezel.naam)}')"
-    title="Bekijk ${esc(s._metgezel.naam)} in Naslag">${icon('paw-print')} ${esc(s._metgezel.naam)}</button>`;
+  return _metgezellenVan(s).map(m => `<button type="button" class="${klasse} spreuk-tag--metgezel"
+    onclick="event.stopPropagation();window.bestiarium?.openOpNaam?.('${escArg(m.bronNaam || m.naam)}')"
+    title="Bekijk ${esc(m.naam)} in Naslag">${icon('paw-print')} ${esc(m.naam)}</button>`).join('');
 }
 
 // **Een spreuk die je een voorwerp geeft.** Dertien spreuken laten iets achter
@@ -727,7 +737,7 @@ function _detailHtml(s) {
       <div class="spreuk-detail-props">
         ${rows.map(([l, v]) => `<div class="spreuk-detail-prop"><span class="spreuk-detail-prop-lbl">${esc(l)}</span><span>${v}</span></div>`).join('')}
       </div>
-      ${s._metgezel?.naam ? `<div class="spreuk-detail-metgezel">
+      ${_metgezellenVan(s).length ? `<div class="spreuk-detail-metgezel">
         <span class="spreuk-detail-prop-lbl">Wat je oproept</span>
         ${_metgezelKnop(s, 'spreuk-detail-imgbtn')}</div>` : ''}
       ${_voorwerpBlokHtml(s)}
@@ -778,6 +788,14 @@ const _EIG_SCHOLEN = ['Abjuration', 'Conjuration', 'Divination', 'Enchantment',
 // De klassenlijst komt van de server: die telt de eigen klassen van de campagne
 // mee (progression.json). De negen PHB-casters staan er altijd bij, en zolang de
 // server nog niet geantwoord heeft is dat het vangnet.
+// **Wat een eigen spreuk kan oproepen.** De koppeling spreuk ↔ metgezel staat
+// in `bronnen/metgezellen.json` op de metgezel (`geeft`), maar dat bestand is
+// meegeleverde broncode: een spreuk die deze campagne verzon kan er niet in.
+// Hij legt dezelfde relatie daarom van zijn eigen kant — en mag er meer dan
+// één koppelen, want dat is precies wat een eigen summon-spreuk kan vragen.
+// De lijst komt van de server (`oproepbaar` bij GET /spreuken/eigen), met de
+// naam die deze campagne aan elke metgezel gaf.
+let _EIG_OPROEPBAAR = [];
 let _EIG_KLASSEN = ['Artificer', 'Bard', 'Cleric', 'Druid', 'Paladin',
                     'Ranger', 'Sorcerer', 'Warlock', 'Wizard'];
 
@@ -792,6 +810,7 @@ function _eigVeld(label, id, waarde, hint = '', breed = false) {
 function _eigFormHtml(s) {
   const comps = (s?.components || []).map(c => String(c).toUpperCase());
   const klassen = _classNames(s || {});
+  const summons = Array.isArray(s?.summons) ? s.summons : [];
   // `desc` en `higher_level` zijn in de bron een lijst alinea's; in het
   // tekstvak worden dat lege regels ertussen. Bij een nieuwe spreuk is er
   // helemaal niets — vandaar één helper in plaats van een ternary op `s`.
@@ -850,6 +869,16 @@ function _eigFormHtml(s) {
             ${_EIG_KLASSEN.map(k => `<label><input type="checkbox" id="eig-kl-${k}"${klassen.includes(k) ? ' checked' : ''}> ${k}</label>`).join('')}
           </div>
         </div>
+        ${_EIG_OPROEPBAAR.length ? `
+        <div class="spreuk-eig-veld spreuk-eig-veld--breed"
+          title="Wat deze spreuk oproept. Bij het casten biedt de app het aan; in het oproepvenster kiest de speler de gedaante.">
+          <span class="spreuk-eig-lbl">Roept op</span>
+          <div class="spreuk-eig-vinkjes">
+            ${_EIG_OPROEPBAAR.map((c, i) => `<label title="${esc(c.geeft ? `In het boek: ${c.geeft}` : '')}">
+              <input type="checkbox" id="eig-sum-${i}" data-naam="${esc(c.bronNaam)}"${
+                summons.includes(c.bronNaam) ? ' checked' : ''}> ${esc(c.naam)}</label>`).join('')}
+          </div>
+        </div>` : ''}
         <label class="spreuk-eig-veld spreuk-eig-veld--breed">
           <span class="spreuk-eig-lbl">Beschrijving</span>
           <textarea id="eig-desc" rows="7" placeholder="Wat doet de spreuk? Een lege regel begint een nieuwe alinea.">${esc(alinea(s?.desc))}</textarea>
@@ -883,6 +912,10 @@ function _eigLees() {
     ritual: aan('eig-ritual'),
     concentration: aan('eig-conc'),
     classes: _EIG_KLASSEN.filter(k => aan(`eig-kl-${k}`)),
+    // De naam staat op het vinkje zelf en niet in de id: een metgezelnaam kan
+    // een spatie of een koppelteken hebben (*Familiar — Pact of the Chain*) en
+    // dan is hij geen bruikbare id.
+    summons: _EIG_OPROEPBAAR.map((c, i) => (aan(`eig-sum-${i}`) ? c.bronNaam : null)).filter(Boolean),
     desc: v('eig-desc'),
     higher_level: v('eig-hoger'),
     herkomst: v('eig-herkomst'),

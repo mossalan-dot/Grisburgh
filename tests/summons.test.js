@@ -156,12 +156,22 @@ describe('Wat je hebt opgeroepen', () => {
     st.playerSpells[WIZ].push({ index: 'summon-beast', name: 'Summon Beast' });
     schrijf('dm-state.json', st);
 
-    const kaal = await req(server, 'POST', `/api/characters/${WIZ}/summons`, { metgezelId: 'summon-beast' }, speler);
+    // **Mét een gedaante**, en dat is nieuw: de Bestial Spirit had er geen,
+    // want ze stonden nergens. Sinds ze uit zijn eigen statbloktekst zijn
+    // afgeleid (Air, Land, Water) is een gedaante kiezen onderdeel van het
+    // oproepen — precies de keuze die de spreuk van je vraagt. Zonder gedaante
+    // weigert de route nu op die grond, en dan is `vraag` niet aan de orde.
+    const kaal = await req(server, 'POST', `/api/characters/${WIZ}/summons`,
+      { metgezelId: 'summon-beast', vorm: 'Land' }, speler);
     assert.equal(kaal.status, 409);
     assert.equal(kaal.body.vraag, true, 'en hij zegt dát hij erom vraagt');
 
-    const r = await req(server, 'POST', `/api/characters/${WIZ}/summons`,
+    const zonder = await req(server, 'POST', `/api/characters/${WIZ}/summons`,
       { metgezelId: 'summon-beast', naam: 'Beer', hp: '30', ac: '13' }, speler);
+    assert.equal(zonder.status, 409, 'een spirit mét gedaantes hoort er een te krijgen');
+
+    const r = await req(server, 'POST', `/api/characters/${WIZ}/summons`,
+      { metgezelId: 'summon-beast', vorm: 'Land', naam: 'Beer', hp: '30', ac: '13' }, speler);
     assert.equal(r.status, 201);
     assert.equal(summons().length, 2);
     assert.equal(summons()[1].maxHp, 30);
@@ -170,8 +180,8 @@ describe('Wat je hebt opgeroepen', () => {
 
     const na = await req(server, 'GET', `/api/characters/${WIZ}/summons`, null, speler);
     const def = na.body.aanbod.find(x => x.id === 'summon-beast');
-    assert.deepEqual(def.onthouden, { naam: 'Beer', hp: 30, ac: '13', vorm: '' },
-      'de tweede keer is dit één klik');
+    assert.deepEqual(def.onthouden, { naam: 'Beer', hp: 30, ac: '13', vorm: 'Land' },
+      'de tweede keer is dit één klik — de gedaante hoort daar nu bij');
   });
 
   it('zet de staande summons op de kaart zodra een gevecht begint', async () => {

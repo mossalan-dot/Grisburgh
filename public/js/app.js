@@ -8,13 +8,13 @@ import { renderRelatiemap } from './render-relatiemap.js?v=49';
 import { renderProgressie, levelupFeatures } from './render-progressie.js?v=126';
 import { acVan, AC_SOORT } from './ac-rekenen.js?v=1';
 import { renderBestiarium } from './render-bestiarium.js?v=54';
-import { renderSpreuken } from './render-spreuken.js?v=76';
+import { renderSpreuken } from './render-spreuken.js?v=77';
 import './render-handleiding.js?v=2';
 import './render-melding.js?v=4';
 import { renderVaardigheden, zoekVaardigheden, heldenboekTekst } from './render-vaardigheden.js?v=317';
 import { renderStatblock } from './render-statblock.js?v=10';
 import { initSocket } from "./socket-client.js?v=118";
-import { initDmPanel } from "./dm-panel.js?v=453";
+import { initDmPanel } from "./dm-panel.js?v=454";
 import { COND_INFO, COND_LABEL, COND_MET_PLAATJE, COND_ICON } from './conditions.js?v=8';
 import './media-picker.js?v=26';
 // Sfeer bij het vergroten van een kaart; hangt zichzelf op aan window.
@@ -25,7 +25,7 @@ import './wizard.js?v=22';
 import './tafels.js?v=2';
 import './terugblik.js?v=14';
 import './rage.js?v=15';
-import './summons.js?v=10';
+import './summons.js?v=11';
 import './klassekracht.js?v=19';
 import './bastion.js?v=15';
 import './stemronde.js?v=13';
@@ -6201,16 +6201,28 @@ window._sbToggleSlot = async function(lvl, i) {
 
 function _sbSummonBijCast(lvl) {
   const spell = _sbState.spells[_sbState.idx];
-  const naam = spell?._metgezel?.naam;
-  if (!naam || !_sbState.charId) return;
+  // **Eén spreuk kan er meer dan één oproepen.** In de meegeleverde bron niet,
+  // maar een spreuk die deze campagne zelf verzon mag meerdere metgezellen
+  // koppelen. Dan noemt de toast ze alle twee en opent het oproepvenster op de
+  // eerste — dáár staat de keuzelijst *Wie* al, dus er hoeft geen tweede
+  // kiezer bij.
+  const lijst = (Array.isArray(spell?._metgezellen) && spell._metgezellen.length)
+    ? spell._metgezellen : (spell?._metgezel?.naam ? [spell._metgezel] : []);
+  if (!lijst.length || !_sbState.charId) return;
+  const eerste = lijst[0];
+  const naam = lijst.length === 1 ? eerste.naam
+    : `${lijst.slice(0, -1).map(m => m.naam).join(', ')} of ${lijst[lijst.length - 1].naam}`;
   // **Een aanbod in de toast, geen venster dat opengaat.** Midden in een
   // gevecht een bolletje afvinken en dan een modal in je gezicht krijgen is
   // een modal die in de weg staat; wie hem niet wil laat hem wegtikken. De
   // toast is zelf klikbaar — die mogelijkheid zat er al in (`map-toast--
   // clickable`), dus geen knop in de HTML.
   window._showToast?.(
-    `${window.icon('sparkles')} <strong>${esc(naam)}</strong> hoort bij deze spreuk — tik om hem op te roepen`,
-    () => window.summons?.roepOpMetSlot?.(spell._metgezel.id || naam, Number(lvl) || 0),
+    `${window.icon('sparkles')} <strong>${esc(naam)}</strong> hoort bij deze spreuk — tik om ${
+      lijst.length === 1 ? 'hem op te roepen' : 'te kiezen'}`,
+    () => (lijst.length === 1
+      ? window.summons?.roepOpMetSlot?.(eerste.id || eerste.naam, Number(lvl) || 0)
+      : window.summons?.kies?.(eerste.id || eerste.naam, Number(lvl) || 0)),
     9000);
 }
 

@@ -52,8 +52,17 @@ const norm = (s) => String(s || '').trim().toLowerCase();
 const srdIndex = new Map(SRD.map(m => [norm(m.name || m.naam), m]));
 
 // ── Wie kan er opgeroepen worden, en waardoor? ─────────────────────────────
-// Een metgezel zónder gedaantes ís zelf het wezen (de Spirits); één mét
-// gedaantes levert er een per gedaante op. De bron blijft eraan hangen.
+// Een metgezel zónder gedaantes ís zelf het wezen; één mét gedaantes levert er
+// een per gedaante op. De bron blijft eraan hangen.
+//
+// **Behalve bij een variant.** Een Familiar wordt een Bat of een Cat, en dat
+// zijn eigen wezens met een eigen statblok — daar hoort per gedaante een kaart.
+// Een spirit blijft hetzelfde wezen: Air, Land en Water veranderen een regel in
+// zíjn statblok. Een kaart "Air" in het bestiarium zou een wezen beloven dat
+// niet bestaat, en de kaart die de DM wél wil (*Bestial Spirit*, met de reden
+// dat zijn cijfers aan het slotniveau hangen) zou juist verdwijnen. Dat gebeurde
+// ook, zodra die gedaantes uit de statblokteksten waren afgeleid: `vormSoort`
+// is het veld dat de twee soorten uit elkaar houdt.
 const oproepbaar = new Map();   // naam → [{soort, geeft, bron}]
 const zet = (naam, m) => {
   const sleutel = norm(naam);
@@ -64,7 +73,7 @@ const zet = (naam, m) => {
   oproepbaar.set(sleutel, rij);
 };
 for (const m of MG) {
-  const vormen = m.vormen || [];
+  const vormen = m.vormSoort === 'variant' ? [] : (m.vormen || []);
   if (!vormen.length) { zet(m.naam, m); continue; }
   for (const v of vormen) zet(typeof v === 'string' ? v : (v.naam || v.name), m);
 }
