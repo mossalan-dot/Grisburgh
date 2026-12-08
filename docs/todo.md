@@ -6,6 +6,37 @@ groot het is. Bijgewerkt 15 sep 2026.
 
 ## Nu aan de beurt
 
+- [ ] **De deuren Familiars en Beasts bestaan niet in de code.** CLAUDE.md,
+      `docs/voorstel-familiars.md` en `docs/testronde.md` beschrijven ze
+      uitvoerig — groeperen op oproepbron, *Laad in het bestiarium*, een **+**
+      per gedaante, de overschrijflaag met *Naam in jouw wereld* en
+      *Gedaantes*, een eigen metgezel in `meta.eigenMetgezellen`, en
+      `tests/familiar-eigen.test.js`. In `public/js/render-vaardigheden.js`
+      staat van dat alles alleen het **commentaar**: `_DEUREN` eindigt na de
+      toelichting op Beasts zonder dat de deur erin staat, `_EIGEN_BAK` mist
+      `beest` en `metgezel` (dus `_bakSleutel` geeft '' en de overschrijflaag
+      vuurt nooit), er is geen aanroep naar `/bron/metgezellen` of
+      `/bron/beesten`, `nieuw()` heeft geen tak voor Familiars, `api.js` heeft
+      een verweesde commentaarregel waar `eigenMetgezel*` onder hoorde, en
+      `eigenMetgezellen` komt in de hele codebase alleen in documentatie voor.
+      Dat genoemde testbestand bestaat ook niet. **Productie is identiek**
+      (zelfde 7432 regels, zelfde gat), dus het is niet een lokale stand die
+      achterloopt — het werk is verloren, net als de mediabibliotheek in juni.
+      De **serverkant staat er wél**: `_NASLAGSOORTEN` kent `beest` en
+      `metgezel`, en `_metgezelKaartje`, `_summonVerdwijnt` en `_summonAanbod`
+      lezen hun naslagkaart. Gevonden 8 dec 2026, bij het invullen van de
+      gedaantes.
+      **Gevolg nu:** `entityId` en `verdwijnt` op een metgezel-naslagkaart zijn
+      nergens in te vullen (vandaar dat `verdwijnt` in Grisburgh nul keer van
+      de 25 gezet is, en dat `_oproepVervallen` op niets wacht), en een plaat
+      of eigen tekst bij een beest of metgezel evenmin. De **gedaantes** zijn
+      sinds 8 dec wél invulbaar, in de monster-editor.
+      **Te beslissen:** de deur opnieuw bouwen (dan horen `_EIGEN_BAK`,
+      `_DEUREN`, de twee loaders en `nieuw()` bij elkaar), of de twee
+      resterende velden elders onderbrengen en de documentatie bijwerken naar
+      wat er is. Zolang dat niet beslist is, liegt CLAUDE.md over drie
+      onderdelen.
+
 - [ ] **Het wachtwoord van de Testgroep staat in de openbare repo.**
       `config.js` heeft `dmPassword: process.env.DM_PASSWORD || 'grisburgh-dm'`,
       en díé string is tegelijk het groepswachtwoord van party Testgroep in
