@@ -55,26 +55,81 @@ describe('Wat een feature geeft, van formulier tot blad', () => {
   // bewaart. Wat eraf komt hoort gelijk te zijn, dus dat is wat deze toets
   // vastlegt — niet "geeft komt érgens voor", want zo bleef dit maanden
   // onzichtbaar.
-  it('leest de gaven terug bij élke soort feature, niet alleen bij een feat', () => {
-    const a = rv.indexOf('const zet = (o) => {');
-    assert.ok(a > 0, 'de bouwer van de lijst staat er niet');
-    const blok = rv.slice(a, rv.indexOf('_voegLevelsSamen(uit);', a));
-    const bouwers = [...blok.matchAll(/zet\(\{ soort: '([a-z]+)'[^\n]*/g)];
-    // class, subclass, species, variant — de feat en de boon staan ná
-    // `_voegLevelsSamen` en worden hieronder apart nagekeken.
-    assert.deepStrictEqual(bouwers.map(x => x[1]), ['class', 'subclass', 'species', 'variant'],
-      'er zijn bouwers bij- of afgegaan; kijk of ze dezelfde velden dragen');
+  //
+  // **En "zet het op alle zes" bleek niet genoeg.** Dat stond er als afspraak
+  // in het commentaar, en vijf velden stonden er alsnog maar op twee:
+  // `geeftSpreuk`, `eisen`, `vereist`, `vereistLevel`, `sluitAan` en
+  // `categorie`. Zo werd *Alchemist Spells* gemeld — de spells uit zijn tabel
+  // sloeg je op, bij het heropenen was de lijst leeg, en de opslagbeurt daarna
+  // wiste hem ook op de server. Gemeten: in de hele campagne droeg **nul** van
+  // de features een `geeftSpreuk`, terwijl 175 features spells in hun eigen
+  // tekst noemen. Daarom toetst dit niet meer per veld maar de vórm: één
+  // functie, zes aanroepers. Een nieuw veld kan dan niet meer bij één bouwer
+  // vergeten worden.
+  it('leest élke soort feature met dezelfde ene functie terug', () => {
+    const a = rv.indexOf('const _featureVelden = (f) => ({');
+    assert.ok(a > 0, 'de gedeelde velden staan niet in één functie — dan lopen de zes weer uiteen');
+    const bouwers = [...rv.matchAll(/zet\(\{ soort: '([a-z]+)'[^\n]*/g)];
+    assert.deepStrictEqual(bouwers.map(x => x[1]), ['class', 'subclass', 'species', 'variant', 'feat', 'boon'],
+      'er zijn bouwers bij- of afgegaan');
     for (const b of bouwers) {
-      assert.match(b[0], /geeft: f\.geeft \|\| \[\]/,
-        `een ${b[1]}-feature krijgt zijn benefits niet terug — ze zijn wél opgeslagen`);
+      assert.match(b[0], /\.\.\._featureVelden\(f\)/,
+        `een ${b[1]}-feature bouwt zijn velden zelf op in plaats van via de ene functie`);
+      // En niets ernaast: een bouwer die er een veld bíj zet, zet het bij één.
+      const eigen = b[0].replace(/\.\.\._featureVelden\(f\)/, '').match(/\b([a-zA-Z]+):/g) || [];
+      assert.deepStrictEqual([...new Set(eigen)].sort(),
+        [...new Set(eigen.filter(k => ['soort:', 'bron:', 'sub:', 'level:'].includes(k)))].sort(),
+        `${b[1]} draagt een eigen veld naast de gedeelde — dat hoort in _featureVelden`);
     }
-    // En de twee die het altijd al deden, zodat dit niet omslaat in het
-    // tegenovergestelde.
-    const rest = rv.slice(rv.indexOf('_voegLevelsSamen(uit);'));
-    for (const soort of ['feat', 'boon']) {
-      const r = rest.match(new RegExp(`zet\\(\\{ soort: '${soort}'[^\\n]*`));
-      assert.ok(r && /geeft: f\.geeft \|\| \[\]/.test(r[0]), `${soort} leest geeft niet`);
+  });
+
+  // En wat die ene functie draagt, moet dekken wat de route kán bewaren. Anders
+  // is het weer hetzelfde gat, alleen op één plek in plaats van vier.
+  it('draagt elk veld dat de route op een feature bewaart', () => {
+    const a = rv.indexOf('const _featureVelden = (f) => ({');
+    const velden = rv.slice(a, rv.indexOf('  });', a));
+    // Wat de route uit `f` kan hebben gezet. `name`/`desc` heten in het
+    // kaartje `naam`/`desc`, en `bron` is daar de vindplaats (`bronTekst`).
+    const anders = { name: 'naam', bron: 'bronTekst' };
+    const route = api.slice(api.indexOf("router.post('/progression/feature'"),
+                            api.indexOf("doelLijst.push(regel);"));
+    const sleutels = [...new Set([...route.matchAll(/regel\.([a-zA-Z]+) = /g)].map(m => m[1]))];
+    assert.ok(sleutels.length >= 10, `te weinig velden gevonden (${sleutels.length}) — leest deze toets nog wel de route?`);
+    for (const k of sleutels) {
+      if (k === 'abMax') continue;                       // die wordt juist verwijderd
+      const veld = anders[k] || k;
+      assert.match(velden, new RegExp(`\\b${veld}:`),
+        `de route bewaart \`${k}\` maar het kaartje leest hem niet terug — precies het gat van Alchemist Spells`);
     }
+  });
+
+  // **Twee knoppen, één lijst.** *+ Spell* maakte een benefit-regel (`geeft`,
+  // met *waarmee je hem cast* en de acht voorwaarden erbij); *Spells uit de
+  // tekst* vulde de oudere platte namenlijst `geeftSpreuk`. Dezelfde handeling
+  // in twee vormen, met twee renderers en twee handlerparen — en de rijen van
+  // de een misten wat de ander wél kon bewaren. Nu schrijven ze allebei in
+  // `geeft`; `geeftSpreuk` wordt alleen nog gelezen, voor wat er al ligt.
+  it('laat beide spell-knoppen in dezelfde lijst schrijven', () => {
+    for (const naam of ['spreukRijErbij', 'spreukenUitTekst']) {
+      const a = rv.indexOf(`  ${naam}() {`);
+      assert.ok(a > 0, `${naam} staat er niet`);
+      const blok = rv.slice(a, rv.indexOf('\n  },', a));
+      assert.match(blok, /_edit\.geeft = /, `${naam} schrijft niet in de benefit-lijst`);
+      assert.ok(!/_edit\.geeftSpreuk = /.test(blok),
+        `${naam} vult nog de oude platte namenlijst — dan staan er weer twee soorten rij`);
+    }
+  });
+
+  // En de bovengrens: gemeten, niet gekozen. *Expanded Spell List* komt op 25
+  // regels zodra de spells uit zijn tabel benefit-regels worden, dus een cap
+  // van 16 kapte er negen af — stil, en de opslagbeurt daarna legt dat vast.
+  it('kapt een spreukentabel niet af', () => {
+    const m = api.match(/_geeftUitBody = \(body\) =>[\s\S]*?slice\(0, (\d+)\)/);
+    assert.ok(m, 'de bovengrens van de benefits staat er niet');
+    assert.ok(Number(m[1]) >= 26, `de grens staat op ${m[1]}; de zwaarste feature heeft er 25 nodig`);
+    const g = api.match(/Array\.isArray\(b\.geeftSpreuk\)[\s\S]*?filter\(Boolean\)\.slice\(0, (\d+)\)/);
+    assert.ok(g, 'de oude namenlijst heeft geen leesbare bovengrens');
+    assert.ok(Number(g[1]) >= 26, `de oude namenlijst kapt af op ${g[1]}`);
   });
 
   // **De derde plek waar het kon stranden: het openen van de editor.**

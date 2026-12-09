@@ -14689,8 +14689,14 @@ function _geeftDeelUitBody(d) {
     }
   }
 }
+// **De bovengrens is gemeten, niet gekozen.** Hij stond op 16, en dat is te
+// laag zodra de spells uit een spreukentabel als benefit-regels binnenkomen:
+// de zwaarste feature in Grisburgh (*Expanded Spell List*) komt op 25 regels,
+// en Oath Spells op tien plus wat de feature zelf geeft. Stil afkappen is het
+// slechtste van de drie mogelijke uitkomsten — je ziet er niets van en de
+// volgende opslagbeurt legt de afgekapte lijst vast.
 const _geeftUitBody = (body) =>
-  (Array.isArray(body) ? body : []).map(_geeftDeelUitBody).filter(Boolean).slice(0, 16);
+  (Array.isArray(body) ? body : []).map(_geeftDeelUitBody).filter(Boolean).slice(0, 32);
 
 const _FEAT_SOORTEN = ['Origin', 'General', 'Fighting Style', 'Epic Boon', 'Dark Gift', 'Dragonmark'];
 
@@ -14998,7 +15004,7 @@ router.post('/progression/feature', requireDM, (req, res) => {
     delete regel.abMax;
     if ('geeftSpreuk' in b) {
       const geeft = (Array.isArray(b.geeftSpreuk) ? b.geeftSpreuk : [])
-        .map(x => String(x).trim().slice(0, 60)).filter(Boolean).slice(0, 12);
+        .map(x => String(x).trim().slice(0, 60)).filter(Boolean).slice(0, 32);
       if (geeft.length) regel.geeftSpreuk = geeft; else delete regel.geeftSpreuk;
     }
   }

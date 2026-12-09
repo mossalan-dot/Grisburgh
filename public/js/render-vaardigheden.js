@@ -396,32 +396,59 @@ async function _load() {
   // De volgende opslagbeurt zou ze pas écht weggooien, want de editor leest
   // zijn rijen uit de DOM en stuurt dan een lege lijst. Erger dan verliezen:
   // je ziet er niets van. Zelfde halve verhuizing als in de route zelf,
-  // één laag eromheen. Komt er een veld bij, zet het op alle zes.
+  // één laag eromheen.
+  //
+  // **"Komt er een veld bij, zet het op alle zes" hielp niet.** Dat stond hier
+  // als afspraak, en vijf velden stonden er alsnog maar op twee: `geeftSpreuk`,
+  // `eisen`, `vereist`, `vereistLevel`, `sluitAan` en `categorie` kwamen alleen
+  // op de feat- en de boonregel terug. Zo werd *Alchemist Spells* gemeld — de
+  // spells uit zijn tabel sloeg je op, en bij het heropenen was de lijst leeg;
+  // de opslagbeurt daarna wiste hem ook op de server. Dezelfde fout als bij
+  // `geeft`, één veld verderop, en met dezelfde afspraak eroverheen. Daarom is
+  // het nu geen afspraak meer maar één functie: `_featureVelden(f)`. Een nieuw
+  // veld kan er niet meer bij één bouwer vergeten worden, want er is er maar
+  // één. Bewaakt door `tests/vaardigheden-benefits.test.js`.
+  const _featureVelden = (f) => ({
+    naam: f.name, desc: f.desc || '', img: f.img || '', imgFocus: f.imgFocus || '',
+    herkomst: f.herkomst || '', bronTekst: f.bron || '', keuze: f.keuze || null,
+    sluitAan: f.sluitAan || [], vereist: f.vereist || '', vereistLevel: f.vereistLevel || 0,
+    eisen: f.eisen || [], geeft: f.geeft || [], geeftSpreuk: f.geeftSpreuk || [],
+    categorie: f.categorie || '',
+    // Deze drie alleen als ze er zijn: een leeg vinkje, een afgeleide actierij
+    // en een niet-gezette *herhaalbaar* betekenen "volg de tekst", en dat is
+    // iets anders dan een lege keuze van de DM. `herhaalbaar` is bovendien een
+    // boolean waarvan `false` een échte keuze is — met `|| false` zou
+    // "niet gezet" stilzwijgend "nee" worden, en dan overschrijft de eerste
+    // opslagbeurt de afleiding uit de tekst.
+    ...(Array.isArray(f.acties) ? { acties: f.acties } : {}),
+    ...(f.elkLevel ? { elkLevel: true } : {}),
+    ...(typeof f.herhaalbaar === 'boolean' ? { herhaalbaar: f.herhaalbaar } : {}),
+  });
 
   for (const [klasse, data] of Object.entries(prog.classes || {})) {
     for (const [lvl, fs] of Object.entries(data.levels || {})) {
-      for (const f of (fs || [])) zet({ soort: 'class', bron: klasse, level: Number(lvl), naam: f.name, desc: f.desc || '', img: f.img || '', imgFocus: f.imgFocus || '', herkomst: f.herkomst || '', bronTekst: f.bron || '', keuze: f.keuze || null, geeft: f.geeft || [], ...(Array.isArray(f.acties) ? { acties: f.acties } : {}), ...(f.elkLevel ? { elkLevel: true } : {}) });
+      for (const f of (fs || [])) zet({ soort: 'class', bron: klasse, level: Number(lvl), ..._featureVelden(f) });
     }
     for (const [sub, sdata] of Object.entries(data.subclasses || {})) {
       for (const [lvl, fs] of Object.entries(sdata.levels || {})) {
-        for (const f of (fs || [])) zet({ soort: 'subclass', bron: klasse, sub, level: Number(lvl), naam: f.name, desc: f.desc || '', img: f.img || '', imgFocus: f.imgFocus || '', herkomst: f.herkomst || '', bronTekst: f.bron || '', keuze: f.keuze || null, geeft: f.geeft || [], ...(Array.isArray(f.acties) ? { acties: f.acties } : {}), ...(f.elkLevel ? { elkLevel: true } : {}) });
+        for (const f of (fs || [])) zet({ soort: 'subclass', bron: klasse, sub, level: Number(lvl), ..._featureVelden(f) });
       }
     }
   }
   for (const [soort, data] of Object.entries(prog.species || {})) {
     for (const [lvl, fs] of Object.entries(data.levels || {})) {
-      for (const f of (fs || [])) zet({ soort: 'species', bron: soort, level: Number(lvl), naam: f.name, desc: f.desc || '', img: f.img || '', imgFocus: f.imgFocus || '', herkomst: f.herkomst || '', bronTekst: f.bron || '', keuze: f.keuze || null, geeft: f.geeft || [], ...(Array.isArray(f.acties) ? { acties: f.acties } : {}), ...(f.elkLevel ? { elkLevel: true } : {}) });
+      for (const f of (fs || [])) zet({ soort: 'species', bron: soort, level: Number(lvl), ..._featureVelden(f) });
     }
     // En wat onder een variant hangt — net als de features van een subclass.
     for (const [variant, vdata] of Object.entries(data.varianten || {})) {
       for (const [lvl, fs] of Object.entries(vdata.levels || {})) {
-        for (const f of (fs || [])) zet({ soort: 'variant', bron: soort, sub: variant, level: Number(lvl), naam: f.name, desc: f.desc || '', img: f.img || '', imgFocus: f.imgFocus || '', herkomst: f.herkomst || '', bronTekst: f.bron || '', keuze: f.keuze || null, geeft: f.geeft || [], ...(Array.isArray(f.acties) ? { acties: f.acties } : {}), ...(f.elkLevel ? { elkLevel: true } : {}) });
+        for (const f of (fs || [])) zet({ soort: 'variant', bron: soort, sub: variant, level: Number(lvl), ..._featureVelden(f) });
       }
     }
   }
   _voegLevelsSamen(uit);
-  for (const f of (_bron.feats?.general || [])) zet({ soort: 'feat', bron: 'Feats',      level: 0, naam: f.name, desc: f.desc || '', img: f.img || '', imgFocus: f.imgFocus || '', herkomst: f.herkomst || '', bronTekst: f.bron || '', keuze: f.keuze || null, ...(Array.isArray(f.acties) ? { acties: f.acties } : {}), ...(f.elkLevel ? { elkLevel: true } : {}), sluitAan: f.sluitAan || [], vereist: f.vereist || '', vereistLevel: f.vereistLevel || 0, eisen: f.eisen || [], geeft: f.geeft || [], geeftSpreuk: f.geeftSpreuk || [], categorie: f.categorie || '' });
-  for (const f of (_bron.feats?.epic    || [])) zet({ soort: 'boon', bron: 'Epic Boons', level: 0, naam: f.name, desc: f.desc || '', img: f.img || '', imgFocus: f.imgFocus || '', herkomst: f.herkomst || '', bronTekst: f.bron || '', keuze: f.keuze || null, ...(Array.isArray(f.acties) ? { acties: f.acties } : {}), ...(f.elkLevel ? { elkLevel: true } : {}), sluitAan: f.sluitAan || [], vereist: f.vereist || '', vereistLevel: f.vereistLevel || 0, eisen: f.eisen || [], geeft: f.geeft || [], geeftSpreuk: f.geeftSpreuk || [], categorie: f.categorie || '' });
+  for (const f of (_bron.feats?.general || [])) zet({ soort: 'feat', bron: 'Feats',      level: 0, ..._featureVelden(f) });
+  for (const f of (_bron.feats?.epic    || [])) zet({ soort: 'boon', bron: 'Epic Boons', level: 0, ..._featureVelden(f) });
   // Een background is één ding met vijf onderdelen (Ability Scores, Feat,
   // Skill Proficiencies, Tool Proficiency, Equipment). Als losse kaartjes krijg
   // je zestien keer "Ability Scores" in de lijst; als één kaartje per background
@@ -6921,14 +6948,27 @@ window.vaardigheden = {
   },
   // De beschrijving noemt de spells al tussen dubbele haken; alleen wat de
   // bibliotheek kent komt erbij, en nooit dubbel.
+  //
+  // **Ze gaan naar dezelfde lijst als de knop *+ Spell*.** Die twee knoppen
+  // schreven in twee verschillende velden: *+ Spell* maakte een benefit-regel
+  // (`geeft`, met *waarmee je hem cast* en de acht voorwaarden erbij), deze
+  // vulde de oudere platte namenlijst `geeftSpreuk`. Dezelfde handeling, twee
+  // vormen — en dat is precies de "één plek"-regel geschonden: de weergave
+  // moest ze allebei lezen en samenvoegen, de editor toonde twee soorten rij,
+  // en de rijen van de een misten wat de ander wél kon bewaren. Nu is er één
+  // lijst; `geeftSpreuk` wordt alleen nog **gelezen**, voor wat er al ligt.
   spreukenUitTekst() {
     _editorLees();
     const gevonden = _spreukenInTekst(_edit.desc);
     if (!gevonden.length) { window._showToast?.('Geen spells in de tekst gevonden'); return; }
-    const was = (_edit.geeftSpreuk || []).filter(Boolean);
-    const erbij = gevonden.filter(n => !was.some(x => x.toLowerCase() === n.toLowerCase()));
+    const l = _geeftLijst();
+    const al = new Set([
+      ...l.filter(d => d.soort === 'spreuk').map(d => String(d.naam || '').toLowerCase()),
+      ...(_edit.geeftSpreuk || []).filter(Boolean).map(n => n.toLowerCase()),
+    ]);
+    const erbij = gevonden.filter(n => !al.has(n.toLowerCase()));
     if (!erbij.length) { window._showToast?.('Die staan er al'); return; }
-    _edit.geeftSpreuk = [...was, ...erbij];
+    _edit.geeft = [...l, ...erbij.map(naam => ({ soort: 'spreuk', naam }))];
     window._showToast?.(`${erbij.length} spell${erbij.length === 1 ? '' : 's'} erbij`);
     _editorHerteken();
   },
