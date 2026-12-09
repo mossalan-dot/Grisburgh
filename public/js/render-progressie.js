@@ -5,7 +5,7 @@
 import { api } from './api.js?v=331';
 import { groeiVan } from './feature-groei.js?v=1';
 import { eisenUit, eisenStand, groepTekst, kennisVan, stilAlsGehaald } from './eisen.js?v=7';
-import { geeftTekst, voorstelVoorBlad, deelTekst as geeftDeelTekst, landtOpBlad, isVoorwaardelijk, keuzeWoord } from './geeft.js?v=30';
+import { geeftTekst, voorstelVoorBlad, deelTekst as geeftDeelTekst, landtOpBlad, isVoorwaardelijk, keuzeWoord } from './geeft.js?v=31';
 
 // ── Hulpfuncties ───────────────────────────────────────────────────
 const esc  = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -602,9 +602,14 @@ function _progTegel(f, fi, { vergrendeld = false, sub = '' } = {}) {
   // werken; hij stond drie klikken verderop in het detailvenster.
   const tel = window._traitBlokVoor?.(f.name);
   const telMax = tel ? (parseInt(tel.maxUses) || 0) : 0;
-  const telHtml = telMax > 0
-    ? `<span class="prog-tegel-dots" onclick="event.stopPropagation()">${window._traitDotsHtml?.(tel.id, telMax, parseInt(tel.currentUses) || 0) || ''}</span>`
-    : '';
+  // **Een keuze staat op dezelfde plek als de bolletjes**, want het antwoordt
+  // op dezelfde vraag: wat heb ik hiervan nu. Alleen is het antwoord een naam
+  // (Guardian) en geen aantal — en staat er een teken bij als je mag wisselen.
+  const telHtml = (tel?.opties || []).length
+    ? `<span class="prog-tegel-dots" onclick="event.stopPropagation()">${window._traitKeuzeHtml?.(tel) || ''}</span>`
+    : telMax > 0
+      ? `<span class="prog-tegel-dots" onclick="event.stopPropagation()">${window._traitDotsHtml?.(tel.id, telMax, parseInt(tel.currentUses) || 0) || ''}</span>`
+      : '';
   const klik = `window.progressie.tegel(${fi})`;
 
   if (_progOpen !== fi) {
@@ -996,7 +1001,15 @@ function _geeftPreviewHtml(naam, isEpic) {
 // Dezelfde PHB-termen als in geeft.js: Long Rest en Short Rest worden niet
 // vertaald, de rest wel.
 const _TERUG_ZIN = { lang: 'terug na een Long Rest', kort: 'terug na een Short or Long Rest',
-                     turn: 'elke turn weer', dag: 'per dag' };
+                     'kort-een': 'één terug na een Short Rest, alles na een Long Rest',
+                     turn: 'elke turn weer', dag: 'per dag', level: 'terug bij elk nieuw level' };
+// Bij een keuze zijn het andere woorden voor hetzelfde moment: je uses komen
+// niet terug, je mag opnieuw kiezen.
+const _TERUG_KIES_ZIN = { lang: 'kies opnieuw na een Long Rest',
+                          kort: 'kies opnieuw na een Short or Long Rest',
+                          'kort-een': 'kies opnieuw na een Short or Long Rest',
+                          turn: 'kies elke turn opnieuw', dag: 'kies elke dag opnieuw',
+                          level: 'kies opnieuw bij elk nieuw level' };
 
 function _geeftVoorstelTonen(charId, voorstel, tellers = [], spreuken = []) {
   const rijen = voorstel.map(v =>
@@ -1006,9 +1019,14 @@ function _geeftVoorstelTonen(charId, voorstel, tellers = [], spreuken = []) {
   // bolletjes nodig heeft: hoeveel, en wanneer ze terugkomen. Dat aantal is
   // hier al uitgerekend tegen dít blad, dus er staat een getal en geen formule
   // — "4 bolletjes" is wat je wilt lezen, niet "je Proficiency Bonus".
-  const tellerRijen = tellers.map(t =>
-    `<li><strong>${esc(t.naam)}</strong> — ${t.max} ${t.max === 1 ? 'bolletje' : 'bolletjes'}
-       <span class="dm-hint">${esc(_TERUG_ZIN[t.terug] || 'komt niet vanzelf terug')}</span></li>`).join('');
+  const tellerRijen = tellers.map(t => ((t.opties || []).length
+    // **Een keuze is geen rij bolletjes.** *Armor Model* geeft je één stand uit
+    // een lijst, niet een aantal — dus zeggen we dát, met de lijst erbij.
+    ? `<li><strong>${esc(t.naam)}</strong> — een keuze uit ${t.opties.length}:
+         ${esc(t.opties.join(', '))}
+         <span class="dm-hint">${esc(_TERUG_KIES_ZIN[t.terug] || 'blijft staan tot je hem zelf wijzigt')}</span></li>`
+    : `<li><strong>${esc(t.naam)}</strong> — ${t.max} ${t.max === 1 ? 'bolletje' : 'bolletjes'}
+         <span class="dm-hint">${esc(_TERUG_ZIN[t.terug] || 'komt niet vanzelf terug')}</span></li>`)).join('');
   // **En de spreuken.** Die stonden bij de kenmerken als zin, dus moest je ze
   // met de hand in je boek zetten — als speler via een verzoek aan de DM,
   // terwijl je feature hem je gewoon geeft.
@@ -1017,7 +1035,8 @@ function _geeftVoorstelTonen(charId, voorstel, tellers = [], spreuken = []) {
        <span class="dm-hint">${esc(sp.waarom)}</span></li>`).join('');
   window.app.openModal('Op je blad zetten?', '', `
     ${rijen ? `<ul class="prog-geeft-voorstel">${rijen}</ul>` : ''}
-    ${tellerRijen ? `<div class="prog-teller-kop">${icon('hourglass')} Bolletjes om af te vinken</div>
+    ${tellerRijen ? `<div class="prog-teller-kop">${icon('hourglass')} ${
+      tellers.every(t => (t.opties || []).length) ? 'Wat je kiest' : 'Bolletjes om af te vinken'}</div>
       <ul class="prog-geeft-voorstel">${tellerRijen}</ul>` : ''}
     ${spreukRijen ? `<div class="prog-teller-kop">${icon('open-book')} In je spreukenboek</div>
       <ul class="prog-geeft-voorstel">${spreukRijen}</ul>` : ''}
@@ -1658,15 +1677,29 @@ window.progressie = {
     }
     // De bolletjes eerst: die hangen niet aan het profiel, dus ze mogen ook
     // staan als er verder niets op het blad verandert.
+    //
+    // **Ze gaan naar `playerTraits` en niet naar `playerTrackers`.** Dat tweede
+    // is de bak die nergens in de app getoond wordt — hij staat alleen op het
+    // geprinte blad, en de vijf handlers die hem ooit tekenden wijzen naar
+    // id's die geen renderer meer maakt. Een feature die zijn uses netjes
+    // opsloeg gaf de speler dus een rij bolletjes die hij nooit zag; gemeten:
+    // in de hele campagne stond er precies één tracker, "test 0/3". `traits`
+    // hangt aan de kaart van de feature in Progressie — dáár kijk je — en
+    // draagt sinds vandaag ook `terug`, zodat een rust hem bijvult.
     for (const t of tellers) {
       try {
-        await api.post(`/player-trackers/${charId}`,
-                       { name: t.naam, max: t.max, terug: t.terug, bron: t.bron });
+        await api.post(`/player-traits/${charId}`, {
+          name: t.naam, source: 'benefit', maxUses: t.max, terug: t.terug, bron: t.bron,
+          ...((t.opties || []).length ? { opties: t.opties } : {}),
+        });
       } catch { /* één mislukte teller mag de rest niet tegenhouden */ }
     }
     if (tellers.length) {
-      window._showToast?.(`${icon('hourglass')} ${tellers.length} ${
-        tellers.length === 1 ? 'rij bolletjes' : 'rijen bolletjes'} erbij`);
+      const keuzes = tellers.filter(t => (t.opties || []).length).length;
+      window._showToast?.(keuzes === tellers.length
+        ? `${icon('hourglass')} ${keuzes} ${keuzes === 1 ? 'keuze' : 'keuzes'} om te maken`
+        : `${icon('hourglass')} ${tellers.length} ${
+            tellers.length === 1 ? 'rij bolletjes' : 'rijen bolletjes'} erbij`);
     }
     if (!werk.length) { if (tellers.length || spreuken.length) _refresh(); return; }
     const prof = window._lastPlayerProfile || {};

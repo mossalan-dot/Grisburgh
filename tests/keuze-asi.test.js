@@ -325,7 +325,10 @@ describe('Een teller zegt hoeveel én wanneer hij terugkomt', () => {
     const s = fs.readFileSync(path.join(W, 'public/js/render-vaardigheden.js'), 'utf8');
     // `min` erbij op 7 dec 2026: "minimum of once" stond in 48 van de 50
     // teksten en nergens in het formulier.
-    assert.match(s, /bron:\s+\{ velden: \['naam', 'formule', 'bedrag', 'min', 'terug'\]/,
+    // `opties` erbij op 9 dec 2026: niet elk "uses" is een aantal. *Armor
+    // Model* geeft je één gekozen stand, en dan hoort er een tekstveld te
+    // staan in plaats van een cijfervakje — zie `tests/uses-keuze.test.js`.
+    assert.match(s, /bron:\s+\{ velden: \['naam', 'formule', 'opties', 'bedrag', 'min', 'terug'\]/,
       'de teller heeft geen formuleveld');
     assert.ok(!/vrijBedrag/.test(s), 'het vrije tekstveld staat er nog');
     assert.match(s, /if \(f === 'formule'\)/, 'de formule krijgt geen keuzelijst');
@@ -396,7 +399,7 @@ describe('Met welke ability je de spreuk cast', () => {
     // `kort-een` erbij sinds 7 dec 2026 — zie TERUG_OPTIES in geeft.js. Deze
     // toets legt de lijst letterlijk vast, dus hij hoort mee te verschuiven;
     // dat is ook precies waarvoor hij er staat.
-    assert.match(api, /const _GEEFT_TERUG = \['lang', 'kort', 'kort-een', 'turn', 'dag'\];/);
+    assert.match(api, /const _GEEFT_TERUG = \['lang', 'kort', 'kort-een', 'turn', 'dag', 'level'\];/);
     assert.match(api, /if \(_GEEFT_TERUG\.includes\(terug\) && terug\) uit\.terug = terug;/,
       'het moment wordt niet bewaard, of zonder whitelist doorgelaten');
   });

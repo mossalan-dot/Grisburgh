@@ -113,7 +113,10 @@ describe('Wat een feature geeft', () => {
     // "you regain one expended use" — Advanced Artifice verschuift zo de rust
     // van Flash of Genius. Hij staat ná `kort`, want dat is de volgorde waarin
     // je ze in het menu leest: van ruim naar krap.
-    assert.deepEqual(G.TERUG_OPTIES.map(o => o.v), ['', 'lang', 'kort', 'kort-een', 'turn', 'dag'],
+    // `level` kwam er op 9 dec 2026 bij: een Battle Master mag bij elk
+    // Fighter-level een maneuver inruilen, en dat is geen rust. Hij staat
+    // achteraan, want het is het verste moment weg.
+    assert.deepEqual(G.TERUG_OPTIES.map(o => o.v), ['', 'lang', 'kort', 'kort-een', 'turn', 'dag', 'level'],
       'de momenten waarop een teller terugkomt zijn veranderd');
     // De tekst noemt het moment erbij, anders staat er "(PB)" zonder dat je
     // weet wanneer je ze terugkrijgt.

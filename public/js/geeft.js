@@ -68,10 +68,20 @@ export const TERUG_OPTIES = [
   { v: 'kort-een', label: 'Eén na een Short Rest, alles na een Long Rest' },
   { v: 'turn',     label: 'Elke turn' },
   { v: 'dag',      label: 'Per dag' },
+  // **Een nieuw level is ook een moment.** Een Battle Master mag bij elk
+  // Fighter-level een maneuver inruilen; dat is geen rust en het stond er niet.
+  { v: 'level',    label: 'Bij een nieuw level' },
 ];
 const TERUG_KORT = { lang: 'terug na een Long Rest', kort: 'terug na een Short or Long Rest',
                      'kort-een': 'waarvan één terug na een Short Rest en alles na een Long Rest',
-                     turn: 'elke turn weer', dag: 'per dag' };
+                     turn: 'elke turn weer', dag: 'per dag', level: 'bij elk nieuw level' };
+// Dezelfde momenten, maar dan als "je mag opnieuw kiezen" in plaats van "je
+// uses komen terug" — bij een keuze zijn het andere woorden voor hetzelfde
+// moment, en twee zinnen voor één moment lopen uiteen.
+const TERUG_KIES = { lang: 'kies opnieuw na een Long Rest', kort: 'kies opnieuw na een Short or Long Rest',
+                     'kort-een': 'kies opnieuw na een Short or Long Rest',
+                     turn: 'kies elke turn opnieuw', dag: 'kies elke dag opnieuw',
+                     level: 'kies opnieuw bij elk nieuw level' };
 
 export const GEEFT_SOORTEN = [
   { v: 'ability',     label: 'Ability Score',      icon: 'hexagon',       hint: 'bv. Strength +1' },
@@ -174,7 +184,21 @@ export const USES_FORMULES = [
   { v: 'level',     label: 'Je level' },
   { v: 'halflevel', label: 'De helft van je level, naar beneden' },
   { v: 'mod',       label: 'Een ability modifier' },
+  // **Niet elk "uses" is een aantal.** *Armor Model* geeft je geen drie
+  // bolletjes maar één gekozen stand — Dreadnaught, Guardian of Infiltrator —
+  // en die mag je bij een rust opnieuw kiezen. Dat is dezelfde vraag als een
+  // teller (wat heb ik hiervan nog, en wanneer komt het terug) met een ander
+  // antwoord: geen getal maar een naam. Vandaar een formule en geen eigen
+  // soort; alles eromheen — `terug`, de rust, het blad — werkt hetzelfde.
+  { v: 'keuze',     label: 'Een keuze uit een lijst' },
 ];
+
+// **De opties van een keuze, in één vorm.** De editor levert ze als één regel
+// tekst (met komma's of regels ertussen), de data als lijst. Eén lezer, zodat
+// er nergens een tweede split staat die net anders knipt.
+export const optiesUit = (d) => (Array.isArray(d?.opties)
+  ? d.opties
+  : String(d?.opties || '').split(/[\n,]/)).map(x => String(x).trim()).filter(Boolean);
 
 const _mod = (score) => Math.floor((Number(score) || 10) - 10) >= 0
   ? Math.floor(((Number(score) || 10) - 10) / 2)
@@ -199,6 +223,10 @@ export function usesUit(d, profiel = {}) {
   const vast = parseInt(d?.bedrag, 10);
   const vloer = _minVan(d);
   switch (d?.formule) {
+    // Een keuze heeft geen aantal: wat je ervan "over" hebt is de gekozen
+    // optie, niet een getal. Nul, zodat er nergens een rij bolletjes van nul
+    // of één verschijnt.
+    case 'keuze':     return 0;
     case 'pb':        return Math.max(vloer, pbVanLevel(lvl));
     case 'level':     return Math.max(vloer, lvl);
     case 'halflevel': return Math.max(vloer, Math.floor(lvl / 2));
@@ -211,6 +239,10 @@ export function usesUit(d, profiel = {}) {
 // een maalteken ("2×"), een formule het woord "keer" — "proficiency bonus×"
 // leest nergens naar.
 export function usesTekst(d) {
+  if (d?.formule === 'keuze') {
+    const o = optiesUit(d);
+    return o.length ? `je kiest één van: ${o.join(', ')}` : 'je kiest er één';
+  }
   if (!d?.formule) {
     const n = parseInt(d?.bedrag, 10);
     return `${Number.isFinite(n) && n > 0 ? n : 1}×`;
@@ -532,7 +564,8 @@ export function deelTekst(d) {
       return `de spreuk ${d.naam || '?'}${bij.length ? ` — ${bij.join(', ')}` : ''}${mits}`;
     }
     case 'bron':        return `${d.naam || 'een bron'} (${usesTekst(d)}${
-                              TERUG_KORT[d.terug] ? `, ${TERUG_KORT[d.terug]}` : ''})${mits}`;
+                              (d.formule === 'keuze' ? TERUG_KIES : TERUG_KORT)[d.terug]
+                                ? `, ${(d.formule === 'keuze' ? TERUG_KIES : TERUG_KORT)[d.terug]}` : ''})${mits}`;
     // Een totaal, geen verhoging — zie de toelichting bij de soort hierboven.
     case 'attunement':  return `attunement tot ${getal(d.bedrag) ?? '?'} magische voorwerpen${mits}`;
     default:            return `${String(d?.tekst || '')}${mits}`;
@@ -581,7 +614,9 @@ export function voorstelVoorBlad(geeft, profiel = {}, herkomst = '', { abMax = 2
     // Het aantal wordt hier uitgerekend tegen dít blad: "je Proficiency Bonus"
     // is op level 9 een 4.
     if (d.soort === 'bron') {
+      const opties = d.formule === 'keuze' ? optiesUit(d) : [];
       tellers.push({ naam: d.naam || 'Uses', max: usesUit(d, profiel), terug: d.terug || '',
+                     ...(opties.length ? { opties } : {}),
                      bron: herkomst, waarom: deelTekst(d) });
       continue;
     }

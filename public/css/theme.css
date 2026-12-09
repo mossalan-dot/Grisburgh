@@ -36595,3 +36595,43 @@ body:has(#sb-overlay.sb-open) .spreuk-detail-overlay { z-index: 9200; }
 /* De zin uit zijn statblok, woordelijk. Cursief omdat het een citaat is en
    geen uitleg van de app: de getallen staan er nog in de taal van het boek. */
 .summon-formule { font-style: italic; }
+
+/* ── Uses die geen aantal is, maar een keuze ────────────────────────────────
+   *Armor Model* geeft je geen drie bolletjes maar één gekozen stand —
+   Dreadnaught, Guardian of Infiltrator — die je bij een rust of een nieuw
+   level opnieuw mag kiezen. Hij staat op dezelfde plek als de bolletjes
+   (`.prog-tegel-dots` op de featurekaart), want het antwoordt op dezelfde
+   vraag: wat heb ik hiervan nu.
+
+   Onderaan de stylesheet, niet bij `.trait-uses-dots` op regel 13524: bij
+   gelijke specificiteit wint de laatste regel, en een variant die hoger staat
+   dan zijn basis doet niets. */
+.trait-keuze { display: inline-flex; align-items: center; margin: 0 6px; }
+.trait-keuze-knop {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 2px 9px 2px 7px; border-radius: 999px; cursor: pointer;
+  font-family: inherit; font-size: .78rem; line-height: 1.5;
+  color: #3a2410; border: 1px solid rgba(122, 90, 26, .45);
+  background: linear-gradient(160deg, rgba(242, 232, 210, .95), rgba(216, 192, 150, .9));
+}
+.trait-keuze-knop .icon { width: 12px; height: 12px; opacity: .65; }
+.trait-keuze-knop:hover { border-color: rgba(122, 90, 26, .8); }
+/* Staat het moment open, dan is de stand niet fout maar wél te wijzigen: een
+   goudrand en een dobbelsteen in plaats van een vinkje. Geen rood — er is
+   niets mis, je mág iets. */
+.trait-keuze--open .trait-keuze-knop {
+  border-color: #c4a87a; box-shadow: 0 0 0 2px rgba(196, 168, 122, .35);
+}
+.trait-keuze--open .trait-keuze-knop .icon { opacity: .95; }
+
+/* Het venstertje waarin je kiest: één vraag, een handvol antwoorden. */
+.trait-kies-opties { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+
+/* De herinnering op het spelerstabblad leent de vorm van de level-up­regels;
+   alleen het teken is anders. */
+.levelup-herinnering--kies { border-style: solid; }
+.levelup-herinnering--kies .levelup-herinnering-icoon { opacity: .85; }
+
+@media (prefers-reduced-motion: reduce) {
+  .trait-keuze-knop { transition: none; }
+}

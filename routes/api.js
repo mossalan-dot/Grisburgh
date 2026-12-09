@@ -7336,7 +7336,10 @@ router.post('/party/long-rest', requireDM, (req, res) => {
   // telt ook als korte, want er is een nacht voorbij.
   _bumpRustTellers(g, ['long', 'short']);
   // En de bolletjes die zeggen dat ze bij een rust terugkomen.
-  const _trackersTerug = _trackersBijvullen(dmState, spelers.map(e => e.id), 'lang');
+  const _trackersTerug = [
+    ..._trackersBijvullen(dmState, spelers.map(e => e.id), 'lang'),
+    ..._traitsBijvullen(dmState, spelers.map(e => e.id), 'lang'),
+  ];
   // Rage: alles terug en uit. Wie nog raasde krijgt straks zijn einde gemeld.
   const _rageGedoofd = _rageRust(dmState, spelers, 'long');
   const _krachtUit = _kkRust(dmState, spelers, 'long');
@@ -7385,7 +7388,11 @@ router.post('/party/long-rest', requireDM, (req, res) => {
   // er als vráág: wat de app zeker weet staat voorgevinkt, de rest niet.
   for (const t of _trackersTerug) {
     gebeurtenissen.push({ naam: (entities.personages || []).find(e => e.id === t.characterId)?.name || '',
-      tekst: t.vol ? `${t.naam} is weer vol.`
+      // **Bij een keuze komt er niets terug: je mag opnieuw kiezen.** Dus staat
+      // er ook iets anders, met wat er nú staat erbij — dat is de helft van de
+      // vraag, en zonder dat weet niemand of hij iets wil wisselen.
+      tekst: t.keuze ? `${t.naam}: je mag opnieuw kiezen${t.gekozen ? ` (nu ${t.gekozen})` : ''}.`
+           : t.vol ? `${t.naam} is weer vol.`
                    : `${t.naam}: één terug, nog ${t.naar} verbruikt.` });
   }
   for (const r of _oproepLijst) {
@@ -7482,7 +7489,10 @@ router.post('/party/short-rest', requireDM, (req, res) => {
 
   // Winkels die op "na een korte rust" staan, verversen nu hun schappen.
   _bumpRustTellers(g, ['short']);
-  const _trackersTerug = _trackersBijvullen(dmState, spelers.map(e => e.id), 'kort');
+  const _trackersTerug = [
+    ..._trackersBijvullen(dmState, spelers.map(e => e.id), 'kort'),
+    ..._traitsBijvullen(dmState, spelers.map(e => e.id), 'kort'),
+  ];
   _rageRust(dmState, spelers, 'short');
   _kkRust(dmState, spelers, 'short');
 
@@ -9298,6 +9308,15 @@ router.get('/characters/:characterId/level-up', attachRole, (req, res) => {
           }));
       } catch { return []; }
     })(),
+    // **En een keuze die opnieuw openstaat.** Niet een keuze die je nog nooit
+    // maakte, maar een stand die bij een rust of een nieuw level opnieuw
+    // gekozen mag worden: de armor model van een Armorer, het totem van een
+    // Wild Heart. Zonder deze regel moest de speler zelf onthouden dát hij
+    // mocht wisselen — en dan wisselt niemand ooit.
+    openKiezen: ((dmState.playerTraits || {})[characterId] || [])
+      .filter(t => t.kiesOpen && (t.opties || []).length)
+      .map(t => ({ id: t.id, naam: t.name, opties: t.opties, gekozen: t.gekozen || '',
+                   terug: t.terug || '', bron: t.bron || '' })),
   });
 });
 
@@ -9422,6 +9441,14 @@ router.post('/characters/:characterId/level-up', attachRole, (req, res) => {
       kiezen.push({ soort: 'niveau', niveau: n, klasse: gekozen.klasse,
                     basis: _spreukenOpNiveau(dmState, characterId, n) });
     }
+  }
+  // **Een nieuw level is ook een keuzemoment.** Niet alleen een rust: een
+  // Battle Master mag bij elk Fighter-level een maneuver inruilen. Features
+  // met `terug: 'level'` zetten hier dus hun keuze weer open, en dat komt als
+  // gewone keuze in de omslag te staan — zelfde rij als een cantrip of een
+  // feat, want voor de speler is het dezelfde vraag.
+  for (const k of _traitsBijvullen(dmState, [characterId], 'level')) {
+    if (k.keuze) kiezen.push({ soort: 'herkiezen', naam: k.naam, opties: k.opties, gekozen: k.gekozen });
   }
   regel.kiezen = kiezen;      // bewaren, anders is de knop in de omslag eenmalig
 
@@ -11950,6 +11977,44 @@ function _trackersBijvullen(dmState, spelerIds, soort) {
   return gevuld;
 }
 
+// **En hetzelfde voor wat op de featurekaart staat.** De bolletjes die een
+// speler écht ziet hangen aan `playerTraits` (de kaart van de feature in
+// Progressie), en die werden door geen enkele rust bijgevuld: `terug` stond
+// alleen op een tracker, en een tracker is nergens in de app te zien. Twee
+// halve bakken voor één ding, dus loopt het bijvullen nu over allebei.
+//
+// Bij een **keuze** wordt er niets geteld: daar zet een moment het
+// keuzemoment open (`kiesOpen`) en blijft staan wát je koos, tot je opnieuw
+// kiest. Dat laatste is met opzet — anders staat er na elke rust niets op je
+// blad terwijl je wel iets bent.
+function _traitsBijvullen(dmState, spelerIds, soort) {
+  const vol = soort === 'lang' ? ['lang', 'kort', 'dag', 'kort-een'] : soort === 'kort' ? ['kort'] : [];
+  const uit = [];
+  for (const id of spelerIds) {
+    for (const t of ((dmState.playerTraits || {})[id] || [])) {
+      if (!t.terug) continue;
+      const raakt = soort === 'level' ? t.terug === 'level' : vol.includes(t.terug);
+      const eenTerug = soort === 'kort' && t.terug === 'kort-een';
+      if ((t.opties || []).length) {
+        if (!raakt && !eenTerug) continue;
+        t.kiesOpen = true;
+        uit.push({ characterId: id, naam: t.name, keuze: true, gekozen: t.gekozen || '', opties: t.opties });
+        continue;
+      }
+      if (!t.currentUses) continue;
+      if (raakt) {
+        uit.push({ characterId: id, naam: t.name, was: t.currentUses, naar: 0, vol: true });
+        t.currentUses = 0;
+      } else if (eenTerug) {
+        const naar = Math.max(0, t.currentUses - 1);
+        uit.push({ characterId: id, naam: t.name, was: t.currentUses, naar, vol: naar === 0 });
+        t.currentUses = naar;
+      }
+    }
+  }
+  return uit;
+}
+
 // ── Speler vastgezette kenmerken ──
 
 router.get('/player-traits/:characterId', attachRole, (req, res) => {
@@ -11969,20 +12034,58 @@ router.post('/player-traits/:characterId', attachRole, (req, res) => {
   const dmState = readDmState();
   if (!dmState.playerTraits) dmState.playerTraits = {};
   if (!dmState.playerTraits[characterId]) dmState.playerTraits[characterId] = [];
-  // Voorkom dubbelen op index
-  if (index && dmState.playerTraits[characterId].find(t => t.index === index))
-    return res.json({ ok: true, duplicate: true });
+  const lijst = dmState.playerTraits[characterId];
+  // **Wat een feature je aan uses geeft, hoort hier.** Dat liep langs
+  // `playerTrackers`, en dat is de bak die nergens in de app getoond wordt —
+  // een rij bolletjes die je niet ziet. Hier staat hij wél, op de kaart van de
+  // feature waar hij bij hoort, dus komen de velden ernaast: `terug` (wanneer
+  // hij bijgevuld wordt), `maxUses`, en bij een keuze de `opties` plus wat er
+  // gekozen is.
+  const zet = {};
+  if (_GEEFT_TERUG.includes(String(req.body?.terug || ''))) zet.terug = String(req.body.terug);
+  const max = parseInt(req.body?.maxUses, 10);
+  if (Number.isFinite(max) && max >= 0) zet.maxUses = Math.min(40, max);
+  const opties = (Array.isArray(req.body?.opties) ? req.body.opties : [])
+    .map(x => String(x).trim().slice(0, 60)).filter(Boolean);
+  if (opties.length) zet.opties = [...new Set(opties)].slice(0, 20);
+  const bron = String(req.body?.bron || '').trim().slice(0, 120);
+  if (bron) zet.bron = bron;
+
+  // **Een feature die sterker wordt krijgt geen tweede kaartje.** Channel
+  // Divinity gaat op level 6 van 2 naar 3 uses; dat is dezelfde feature, geen
+  // nieuwe. Dus wordt een naam die er al staat bijgesteld — zelfde regel als
+  // bij een teller, en zonder die regel stonden er na een level-up twee rijen
+  // onder elkaar. Wat al verbruikt is blijft staan.
+  const naam = String(name || '').slice(0, 200);
+  const bestaand = (index && lijst.find(t => t.index === index))
+    || lijst.find(t => String(t.name || '').toLowerCase() === naam.toLowerCase());
+  if (bestaand) {
+    Object.assign(bestaand, zet);
+    // Een keuze die niet meer in de lijst staat (de DM schrapte hem) houden we
+    // niet vast: dan wijst hij naar niets.
+    if (bestaand.opties && bestaand.gekozen && !bestaand.opties.includes(bestaand.gekozen)) {
+      delete bestaand.gekozen;
+      bestaand.kiesOpen = true;
+    }
+    // Een verse keuze staat open: er is nog niets gekozen.
+    if (bestaand.opties && !bestaand.gekozen) bestaand.kiesOpen = true;
+    storage.writeJSON('dm-state.json', dmState);
+    return res.json({ ok: true, id: bestaand.id, bijgesteld: true, trait: bestaand });
+  }
   const id = `trait_${Date.now()}_${Math.random().toString(36).slice(2,7)}`;
-  dmState.playerTraits[characterId].push({
+  const trait = {
     id,
     index:  index  || null,
-    name:   String(name   || '').slice(0, 200),
+    name:   naam,
     source: String(source || 'custom').slice(0, 100),
     meta:   String(meta   || '').slice(0, 200),
     desc:   String(desc   || '').slice(0, 5000),
-  });
+    ...zet,
+    ...(zet.opties ? { kiesOpen: true } : {}),
+  };
+  lijst.push(trait);
   storage.writeJSON('dm-state.json', dmState);
-  res.json({ ok: true, id });
+  res.json({ ok: true, id, trait });
 });
 
 router.patch('/player-traits/:characterId/:traitId', attachRole, (req, res) => {
@@ -11996,6 +12099,15 @@ router.patch('/player-traits/:characterId/:traitId', attachRole, (req, res) => {
   if (req.body.maxUses     !== undefined) trait.maxUses     = Math.max(0, parseInt(req.body.maxUses)     || 0);
   if (req.body.currentUses !== undefined) trait.currentUses = Math.max(0, parseInt(req.body.currentUses) || 0);
   if (req.body.note        !== undefined) trait.note        = String(req.body.note || '').slice(0, 2000);
+  // **De gekozen stand.** Alleen een naam die in zijn eigen lijst staat — een
+  // keuze die nergens naar wijst is erger dan geen keuze. Kiezen sluit het
+  // keuzemoment: daarna staat er weer gewoon wat je bent.
+  if (req.body.gekozen !== undefined) {
+    const g = String(req.body.gekozen || '').trim();
+    if (!g) { delete trait.gekozen; trait.kiesOpen = true; }
+    else if ((trait.opties || []).includes(g)) { trait.gekozen = g; delete trait.kiesOpen; }
+    else return res.status(409).json({ error: 'Die keuze staat niet in zijn lijst' });
+  }
   storage.writeJSON('dm-state.json', dmState);
   res.json(trait);
 });
@@ -14501,7 +14613,9 @@ function _eisenUitBody(body) {
 // Wat een feature oplevert. Dezelfde soorten als in beeld (`geeft.js`), en
 // dezelfde omgang: snoeien, niet weigeren. `mits` is de voorwaarde — staat die
 // gevuld, dan zet de app niets op het blad.
-const _GEEFT_USES_FORMULE = ['pb', 'level', 'halflevel', 'mod'];
+// `keuze` is de vorm waarin "uses" geen aantal is maar een gekozen stand —
+// zie USES_FORMULES in public/js/geeft.js.
+const _GEEFT_USES_FORMULE = ['pb', 'level', 'halflevel', 'mod', 'keuze'];
 // `check` is een Ability Check: geen kost zoals de drie ervoor, maar wel het
 // antwoord op dezelfde vraag — wat moet ik doen om dit te gebruiken?
 const _ACTIE_KOST = ['actie', 'bonus', 'reactie', 'check'];
@@ -14537,7 +14651,10 @@ const _GEEFT_PROF = ['skill', 'tool', 'weapon', 'armor'];
 // "niet genoemd", en dat komt echt voor (Boon of Combat Prowess).
 // `kort-een` is "één terug na een Short Rest, alles na een Long Rest" — zie de
 // toelichting bij TERUG_OPTIES in public/js/geeft.js.
-const _GEEFT_TERUG = ['lang', 'kort', 'kort-een', 'turn', 'dag'];
+// `level` hoort erbij omdat een nieuw level net zo goed een moment is: een
+// Battle Master ruilt dan een maneuver in. Dat is geen rust, en het stond er
+// niet.
+const _GEEFT_TERUG = ['lang', 'kort', 'kort-een', 'turn', 'dag', 'level'];
 function _geeftDeelUitBody(d) {
   if (!d || typeof d !== 'object') return null;
   const soort = String(d.soort || '');
@@ -14649,7 +14766,14 @@ function _geeftDeelUitBody(d) {
       // 1970 teksten noemen er 77 de PB, 85 een ability modifier en 25 je
       // level, tegenover 54 met een vast getal.
       const f = String(d.formule || '');
-      if (_GEEFT_USES_FORMULE.includes(f) && f) {
+      if (f === 'keuze') {
+        // **Een keuze in plaats van een aantal.** Dan is `bedrag` niet aan de
+        // orde en zijn de opties het hele verhaal; zonder opties is het veld
+        // leeg en betekent het niets, dus valt de formule terug op een aantal.
+        const o = (Array.isArray(d.opties) ? d.opties : String(d.opties || '').split(/[\n,]/))
+          .map(x => String(x).trim().slice(0, 60)).filter(Boolean);
+        if (o.length) { uit.formule = f; uit.opties = [...new Set(o)].slice(0, 20); }
+      } else if (_GEEFT_USES_FORMULE.includes(f) && f) {
         uit.formule = f;
         // Bij *een ability modifier* hoort welke. Zonder dat veld is de
         // formule een halve: de app weet dan niet waar ze moet kijken.

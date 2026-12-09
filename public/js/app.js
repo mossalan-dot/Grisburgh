@@ -1,17 +1,17 @@
 import { api, campagneUitUrl, zetCampagne } from './api.js?v=331';
-import { keuzeWoord, SPREUK_VOORWAARDEN } from './geeft.js?v=30';
-import { initCampagne, renderArchiefDeuren, renderAvontuurDeuren, renderDienstenDeuren, renderPersonages, renderLocaties, renderOrganisaties, renderVoorwerpen, renderDocumenten, openEditor, WEAPON_PROPERTIES, PARAMETERIZABLE_PROPS } from "./render-campagne.js?v=573";
+import { keuzeWoord, SPREUK_VOORWAARDEN } from './geeft.js?v=31';
+import { initCampagne, renderArchiefDeuren, renderAvontuurDeuren, renderDienstenDeuren, renderPersonages, renderLocaties, renderOrganisaties, renderVoorwerpen, renderDocumenten, openEditor, WEAPON_PROPERTIES, PARAMETERIZABLE_PROPS } from "./render-campagne.js?v=574";
 import { initArchief, renderLogboek, openLogboekEditor } from "./render-archief.js?v=162";
 import { renderKaart, queueFlyTo, verversPins, nieuweKaart } from './render-kaart.js?v=46';
 import { renderDungeon } from './render-dungeon.js?v=87';
 import { renderRelatiemap } from './render-relatiemap.js?v=49';
-import { renderProgressie, levelupFeatures } from './render-progressie.js?v=126';
+import { renderProgressie, levelupFeatures } from './render-progressie.js?v=127';
 import { acVan, AC_SOORT } from './ac-rekenen.js?v=1';
 import { renderBestiarium } from './render-bestiarium.js?v=54';
 import { renderSpreuken } from './render-spreuken.js?v=77';
 import './render-handleiding.js?v=2';
 import './render-melding.js?v=4';
-import { renderVaardigheden, zoekVaardigheden, heldenboekTekst } from './render-vaardigheden.js?v=319';
+import { renderVaardigheden, zoekVaardigheden, heldenboekTekst } from './render-vaardigheden.js?v=320';
 import { renderStatblock } from './render-statblock.js?v=10';
 import { initSocket } from "./socket-client.js?v=118";
 import { initDmPanel } from "./dm-panel.js?v=454";
@@ -1901,7 +1901,7 @@ async function _landingNieuwTegel() {
   if (!host || !_groepsWachtwoord || document.getElementById('landing-nieuw')) return;
   let stand = null;
   try {
-    await import('./personage-maken.js?v=180');
+    await import('./personage-maken.js?v=181');
     stand = await window.personageMaken.stand();
   } catch { return; }
   if (stand?.instellingen && stand.instellingen.aan === false) return;
@@ -1923,7 +1923,7 @@ async function _landingNieuwTegel() {
 
 async function _landingNieuw() {
   try {
-    await import('./personage-maken.js?v=180');
+    await import('./personage-maken.js?v=181');
     const stand = await window.personageMaken.stand();
     // Ook als hij al bij de DM ligt: dan zie je dat, en kun je hem nog
     // terughalen om iets te veranderen.
@@ -8570,8 +8570,82 @@ async function _levelUpBalk() {
       <button class="dm-btn dm-btn-sm dm-btn-ghost" onclick="window._luNaarProgressie(${Number(k.level) || 0})">Kiezen</button>
     </div>`).join('');
 
-  el.innerHTML = xp + slots + keuzes;
+  // **En een stand die opnieuw gekozen mag worden.** Niet een keuze die je nog
+  // nooit maakte (dat is `slots` hierboven) maar een die na een rust of een
+  // nieuw level weer openstaat: het armor model van een Armorer, het totem van
+  // een Wild Heart. Zonder deze regel moest je zelf onthouden dát je mocht
+  // wisselen, en dan wisselt niemand ooit. Hij noemt wát er nu staat, want dat
+  // is de helft van de vraag.
+  const kiesOpen = (st?.openKiezen || []).map(k => `
+    <div class="levelup-herinnering levelup-herinnering--kies">
+      <span class="levelup-herinnering-icoon">${icon('dices')}</span>
+      <span class="levelup-herinnering-tekst">
+        Je mag ${k.gekozen ? 'opnieuw' : ''} kiezen bij ${esc(k.naam)}
+        <span>${k.gekozen ? `nu: ${esc(k.gekozen)}` : `${k.opties.length} mogelijkheden`}</span>
+      </span>
+      <button class="dm-btn dm-btn-sm dm-btn-ghost"
+        onclick="window._traitKiesOpen('${escArg(k.id)}')">Kiezen</button>
+    </div>`).join('');
+
+  el.innerHTML = xp + slots + kiesOpen + keuzes;
 }
+
+// Het venstertje waarin je die stand kiest. Klein en zonder omhaal: het is één
+// vraag met een handvol antwoorden, en je staat midden in iets anders.
+window._traitKiesOpen = async function (traitId) {
+  const charId = window._lastCharId;
+  if (!charId) return;
+  let lijst = [];
+  try { lijst = await api.getPlayerTraits(charId); } catch { lijst = []; }
+  const t = (lijst || []).find(x => x.id === traitId);
+  if (!t || !(t.opties || []).length) { window._showToast?.('Die keuze bestaat niet meer'); return; }
+  window.app.openModal(t.name, '', `
+    ${t.bron ? `<p class="dm-hint">${esc(t.bron)}</p>` : ''}
+    <div class="trait-kies-opties">
+      ${t.opties.map(o => `<button type="button" class="dm-btn ${
+        o === t.gekozen ? 'dm-btn-primary' : 'dm-btn-ghost'}"
+        onclick="window._traitKiesZet('${escArg(traitId)}','${escArg(o)}')">${esc(o)}</button>`).join('')}
+    </div>
+    ${t.gekozen ? `<p class="dm-hint">Nu gekozen: <strong>${esc(t.gekozen)}</strong></p>` : ''}`);
+};
+
+window._traitKiesZet = async function (traitId, keuze) {
+  const charId = window._lastCharId;
+  if (!charId) return;
+  try {
+    await api.patchPlayerTrait(charId, traitId, { gekozen: keuze });
+  } catch (e) { window._showToast?.('Kiezen mislukte: ' + e.message); return; }
+  window.app.closeModal();
+  window._showToast?.(`${icon('dices')} ${keuze}`);
+  // De lijst in de closure bijwerken en alleen de penning hertekenen — zoals
+  // de bolletjes het doen. Het hele blad opnieuw opbouwen kost je de plek waar
+  // je stond, en je staat hier midden in iets anders.
+  const t = (window._pinnedTraits || []).find(x => x.id === traitId);
+  if (t) { t.gekozen = keuze; delete t.kiesOpen; }
+  window._traitKeuzeTeken?.(traitId);
+  _levelUpBalk();
+};
+
+// **De penning op de featurekaart.** Bij een keuze staat er geen rij bolletjes
+// maar wat je bent — en als het moment openstaat, dat je mag wisselen. Dezelfde
+// plek, want het antwoordt op dezelfde vraag: wat heb ik hiervan nog.
+window._traitKeuzeHtml = (t) => {
+  if (!t || !(t.opties || []).length) return '';
+  const open = !!t.kiesOpen;
+  return `<span class="trait-keuze${open ? ' trait-keuze--open' : ''}" data-trait-keuze="${esc(t.id)}">
+    <button type="button" class="trait-keuze-knop"
+      onclick="event.stopPropagation();window._traitKiesOpen('${escArg(t.id)}')"
+      title="${open ? 'Je mag opnieuw kiezen' : 'Van stand wisselen'}">
+      ${window.icon(open ? 'dices' : 'check')} ${esc(t.gekozen || 'kies')}
+    </button>
+  </span>`;
+};
+
+window._traitKeuzeTeken = function (traitId) {
+  const t = (window._pinnedTraits || []).find(x => x.id === traitId);
+  const el = document.querySelector(`[data-trait-keuze="${(traitId || '').replace(/"/g, '')}"]`);
+  if (t && el) el.outerHTML = window._traitKeuzeHtml(t);
+};
 
 window._luKeuzeKlaar = async function (levelUpId, niveau) {
   try { await api.post(`/characters/${window._lastCharId}/level-up/keuze-klaar`, { levelUpId, niveau }); }

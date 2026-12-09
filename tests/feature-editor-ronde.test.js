@@ -74,7 +74,8 @@ describe('Uses heeft een ondergrens', () => {
 
   it('staat in de rij, alleen bij een formule', () => {
     const s = rv();
-    assert.match(s, /bron:\s+\{ velden: \['naam', 'formule', 'bedrag', 'min', 'terug'\]/);
+    // `opties` erbij op 9 dec 2026 — zie `tests/uses-keuze.test.js`.
+    assert.match(s, /bron:\s+\{ velden: \['naam', 'formule', 'opties', 'bedrag', 'min', 'terug'\]/);
     assert.match(s, /if \(f === 'min'\) \{\s*\n\s*if \(!d\.formule\) return '';/,
       'een vast aantal krijgt ook een ondergrens-vakje');
   });

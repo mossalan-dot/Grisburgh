@@ -15,7 +15,7 @@
  */
 
 import { api } from './api.js?v=331';
-import { naslagBron } from './render-progressie.js?v=126';
+import { naslagBron } from './render-progressie.js?v=127';
 // De condities staan op één plek, en dat is dit bestand — zie de kop daar.
 import { CONDITIONS, COND_ICON, condGroep, isEigenConditie, isAangepasteConditie } from './conditions.js?v=8';
 // Eén renderer voor elk statblok in de app — zie render-statblock.js.
@@ -23,7 +23,7 @@ import { renderStatblock } from './render-statblock.js?v=10';
 import { GEEFT_SOORTEN, TERUG_OPTIES, ADVANTAGE_WAAROP, ACTIE_SOORTEN, USES_FORMULES, usesTekst, deelTekst as geeftDeelTekst, geeftTekst, voorstelVoorBlad,
          SKILLS, SCHADESOORTEN, ZINTUIGEN, BEWEGING, BEWEGING_FORMULES, HARNASSEN, keuzeWoord,
          SPREUK_VOORWAARDEN, voorwaardenTekst, watIcoon, actieWatLijst, actiesVan, actieTitel,
-         landtOpBlad, isVoorwaardelijk } from './geeft.js?v=30';
+         landtOpBlad, isVoorwaardelijk } from './geeft.js?v=31';
 import { eisenUit, eisenStand, groepStand, groepTekst, eisenTekst, kennisVan,
          EIS_SOORTEN, AB_NAAM, stilAlsGehaald, isHerhaalbaar } from './eisen.js?v=7';
 
@@ -3498,7 +3498,7 @@ const _GEEFT_WAARDE = {
   // hetzelfde idee, maar zonder spelfouten en met de uitkomst narekenbaar.)
   // `terug` zegt wannéér hij weer vol is; dat stond nergens, terwijl het bij
   // 200 regels in de progressie de helft van de regel is.
-  bron:        { velden: ['naam', 'formule', 'bedrag', 'min', 'terug'], plaats: 'waarvoor?' },
+  bron:        { velden: ['naam', 'formule', 'opties', 'bedrag', 'min', 'terug'], plaats: 'waarvoor?' },
   tekst:       { velden: ['tekst'],        plaats: 'wat niet op het blad past' },
 };
 // Welke velden de rij van vorm veranderen en dus een hertekening vragen.
@@ -3710,6 +3710,16 @@ function _geeftRijHtml(d, i) {
     }
     if (f === 'bedrag' && d.soort === 'bron') {
       return d.formule ? '' : inp(f, 'bv. 2', 'inputmode="numeric" maxlength="2" style="max-width:62px"');
+    }
+    // **Een keuze in plaats van een aantal.** Niet elk "uses" is een getal:
+    // *Armor Model* geeft je één gekozen stand (Dreadnaught, Guardian,
+    // Infiltrator) die je bij een rust opnieuw mag kiezen. Dan hoort er een
+    // tekstveld te staan en geen cijfervakje — vandaar dat `bedrag` hierboven
+    // bij élke formule wegvalt en dit veld alleen bij `keuze` verschijnt.
+    if (f === 'opties') {
+      if (d.formule !== 'keuze') return '';
+      return `<label class="vd-eenheid" title="De namen waaruit de speler kiest, gescheiden door komma's. Hij kiest er één; wanneer hij opnieuw mag kiezen staat in het veld erachter.">
+        ${inp(f, 'Dreadnaught, Guardian, Infiltrator', 'style="min-width:220px"')}</label>`;
     }
     // **"Minimum of once".** 48 van de 50 teksten met een modifier als aantal
     // zeggen dat letterlijk, dus 1 is de standaard — maar hij stond nergens,

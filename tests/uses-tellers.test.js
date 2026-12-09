@@ -51,8 +51,13 @@ describe('Hoeveel keer', () => {
                  /^Cunning Diversion \(je Proficiency Bonus keer, terug na een Long Rest\)$/);
   });
 
-  it('kent de vijf vormen en niet meer', () => {
-    assert.deepEqual(G.USES_FORMULES.map(o => o.v), ['', 'pb', 'level', 'halflevel', 'mod']);
+  it('kent de zes vormen en niet meer', () => {
+    // `keuze` kwam er op 9 dec 2026 bij: niet elk "uses" is een aantal.
+    // *Armor Model* geeft je één gekozen stand (Dreadnaught, Guardian,
+    // Infiltrator) die je bij een rust opnieuw mag kiezen — dezelfde vraag als
+    // een teller, met een naam als antwoord in plaats van een getal. Zie
+    // `tests/uses-keuze.test.js`.
+    assert.deepEqual(G.USES_FORMULES.map(o => o.v), ['', 'pb', 'level', 'halflevel', 'mod', 'keuze']);
   });
 });
 
@@ -214,7 +219,13 @@ describe('Een feat stelt zijn bolletjes voor', () => {
     assert.match(rp, /Bolletjes: \$\{\s*esc\(tellers\.map/,
       'het voorbeeld bij het kiezen toont de bolletjes niet');
     assert.match(rp, /bolletje' : 'bolletjes'/, 'het aantal staat er niet enkelvoud\/meervoud bij');
-    assert.match(rp, /api\.post\(`\/player-trackers\/\$\{charId\}`/,
+    // **Niet meer naar `playerTrackers`.** Die bak wordt nergens in de app
+    // getoond — alleen op het geprinte blad — dus gaf een feature die zijn
+    // uses netjes opsloeg de speler een rij bolletjes die hij nooit zag.
+    // Gemeten op productie: één tracker in de hele campagne, "test 0/3".
+    // `playerTraits` hangt aan de kaart van de feature in Progressie, en
+    // draagt sinds 9 dec ook `terug` zodat een rust hem bijvult.
+    assert.match(rp, /api\.post\(`\/player-traits\/\$\{charId\}`/,
       'bij het toepassen wordt er geen rij bolletjes aangemaakt');
     // Sinds 8 dec hoort een **spreuk** er ook bij: ook een feat die alléén
     // een spreuk geeft moet zijn venster tonen.
