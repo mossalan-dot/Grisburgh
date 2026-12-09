@@ -13791,15 +13791,14 @@ router.post('/bron/heldenboekbeelden', requireDM, (req, res) => {
 
 // Let op: deze parameterroute moet ná /bron/spreukbeelden staan — hij past op
 // elk pad, dus hierboven geregistreerde namen winnen en de rest valt hierheen.
-// ── Keuzelijsten van een subclass ───────────────────────────────────────────
-// De maneuvers van een Battle Master, de totems van een Totem Warrior, de
-// Starry Forms van een Stars Druid. Ze zaten alleen in de knop waarmee je ze
-// gebruikt: kiezen kon, opzoeken niet. Afgeleid uit `lib/klassekrachten.js`
-// zelf, dus er staat geen tweede lijst naast die uit de pas kan lopen.
-router.get('/bron/keuzelijsten', attachRole, (req, res) => {
-  if (req.session?.role !== 'dm' && !req.session?.characterId) return res.status(403).json({ error: 'Geen toegang' });
-  res.json({ lijsten: KK.keuzelijsten() });
-});
+// ── Keuzelijsten van een subclass: geen eigen route meer ───────────────────
+// Deze leverde de maneuvers, totems en Starry Forms als lijst, zodat het
+// Heldenboek er een kaartje per optie van kon maken. Die kaartjes zijn eruit
+// (zie de toelichting in `render-vaardigheden.js`): het was niet consequent —
+// *Armor Model* laat je net zo kiezen en heeft die kaartjes niet. De opties
+// zelf staan in `lib/klassekrachten.js` op de actie waarmee je ze gebruikt, en
+// dat is de enige plek waar ze nodig zijn. Een route zonder lezer is dode code,
+// dus hij staat er niet meer; teruggezet is vier regels.
 
 
 // ── De beesten, met hun statblok ────────────────────────────────────────────

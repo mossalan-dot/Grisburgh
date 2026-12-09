@@ -1,9 +1,13 @@
 // **Twee dingen stonden achter de verkeerde deur, of achter geen deur.**
 //
 //  1. De keuzelijsten van een subclass — maneuvers, totems, Starry Forms —
-//     stonden onder *Feats & Epic Boons*, met het argument dat het dezelfde
-//     vraag is: wat kan ik kiezen. Maar een Battle Master-maneuver is geen
-//     feat; hij hoort bij de Fighter. Zo werd het ook gemeld.
+//     stonden eerst onder *Feats & Epic Boons* en daarna onder *Classes*, als
+//     een kaartje per optie. Ze zijn er nu helemaal uit, en dat is wat dit
+//     blok nu vastlegt: ze hoorden nergens. *Armor Model* van een Armorer
+//     laat je net zo kiezen tussen Dreadnaught, Guardian en Infiltrator en
+//     had die kaartjes niet — het was dus geen regel maar een uitzondering,
+//     en zo werd het ook gemeld. Wat je kunt kiezen staat in de tekst van de
+//     feature en in het keuzelijstje waarmee je het gebruikt.
 //  2. Het blok *Prerequisites & Benefits* stond achter
 //     `soort === 'feat' || 'boon'`, dus een class feature of species trait
 //     had nergens een plek om te zeggen wát hij oplevert — terwijl 130 van de
@@ -16,29 +20,43 @@ const path = require('path');
 const W = path.join(__dirname, '..');
 const rv = () => fs.readFileSync(path.join(W, 'public/js/render-vaardigheden.js'), 'utf8');
 
-describe('Een keuzelijst van een subclass hoort bij zijn class', () => {
+describe('Een keuzelijst van een subclass krijgt geen eigen kaartjes', () => {
   const deuren = () => {
     const m = rv().match(/const _DEUREN = \[([\s\S]*?)\n\];/);
     assert.ok(m, '_DEUREN staat er niet');
     return Object.fromEntries([...m[1].matchAll(/id: '(\w+)',[\s\S]*?soorten: \[([^\]]*)\]/g)]
-      .map(x => [x[1], x[2].split(',').map(s => s.trim().replace(/'/g, ''))]));
+      .map(x => [x[1], x[2].split(',').map(s => s.trim().replace(/'/g, '')).filter(Boolean)]));
   };
 
-  it('staat achter Classes en niet achter Feats', () => {
+  it('kent de soort `keuze` niet meer', () => {
     const d = deuren();
-    assert.ok(d.class.includes('keuze'), 'de keuzelijsten staan niet bij Classes');
-    assert.ok(!d.feats.includes('keuze'), 'ze staan nog bij Feats & Epic Boons');
-    // En de rest van die deuren blijft zoals hij was.
+    assert.deepEqual(d.class, ['class', 'subclass'], 'de deur Classes kent nog een derde soort');
     assert.deepEqual(d.feats, ['feat', 'boon']);
-    assert.deepEqual(d.class, ['class', 'subclass', 'keuze']);
+    for (const [id, soorten] of Object.entries(d)) {
+      assert.ok(!soorten.includes('keuze'), `de soort keuze hangt nog aan de deur ${id}`);
+    }
   });
 
-  it('draagt zijn class in het veld waarop de band groepeert', () => {
-    // Stond op 'Keuzes' — een verzamelbak die alleen bestond zolang ze achter
-    // de verkeerde deur zaten. Nu valt een maneuver onder Fighter.
-    assert.match(rv(), /soort: 'keuze', bron: klasse, sub: l\.subclass/,
-      'de kaartjes vallen onder een verzamelbak in plaats van onder hun class');
-    assert.ok(!/bron: 'Keuzes'/.test(rv()), 'de oude bak staat er nog');
+  it('maakt ze ook niet meer aan', () => {
+    const s = rv();
+    assert.ok(!/soort: 'keuze'/.test(s), 'er wordt nog een kaartje per optie gemaakt');
+    assert.ok(!/bron\/keuzelijsten/.test(s), 'de lijst wordt nog opgehaald');
+    // En de soort hangt nergens meer als lege bak rond: hij is geen soort die
+    // je zelf kunt aanmaken, dus een restant zou nooit meer gevuld worden.
+    const vol = s.match(/const SOORT_VOLGORDE = \[([\s\S]*?)\];/);
+    assert.ok(vol && !/'keuze'/.test(vol[1]), 'keuze staat nog in SOORT_VOLGORDE');
+    const bak = s.match(/const _EIGEN_BAK = new Set\(\[([^\]]*)\]/);
+    assert.ok(bak && !/'keuze'/.test(bak[1]), 'keuze staat nog in _EIGEN_BAK');
+  });
+
+  it('laat de route en de afleider niet als dode code staan', () => {
+    const api = fs.readFileSync(path.join(W, 'routes/api.js'), 'utf8');
+    const kk  = fs.readFileSync(path.join(W, 'lib/klassekrachten.js'), 'utf8');
+    assert.ok(!/router\.get\('\/bron\/keuzelijsten'/.test(api), 'de route heeft geen lezer meer');
+    assert.ok(!/^function keuzelijsten\(\)/m.test(kk), 'de afleider heeft geen aanroeper meer');
+    assert.ok(!/\bkeuzelijsten,/.test(kk), 'hij wordt nog geëxporteerd');
+    // Maar de opties zelf blijven: dáár kies je er een.
+    assert.match(kk, /opties: \['Bear', 'Eagle', 'Wolf'\]/, 'de opties van Rage of the Wilds zijn weg');
   });
 });
 

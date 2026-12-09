@@ -182,7 +182,7 @@ const _COND_BRON = { conditie: 'Conditions', situatie: 'Situaties', klasse: 'Van
 //
 
 const SOORT_VOLGORDE = ['class', 'subclass', 'species', 'variant', 'feat', 'boon', 'background',
-  'conditie', 'situatie', 'klassestaat', 'keuze'];
+  'conditie', 'situatie', 'klassestaat'];
 
 // **Welke kaartjes niet uit de progressie komen.** Een conditie staat in
 // `conditions.js`, een beest en een metgezel in `bronnen/`, een maneuver in
@@ -190,7 +190,7 @@ const SOORT_VOLGORDE = ['class', 'subclass', 'species', 'variant', 'feat', 'boon
 // feature-editor kan er niet bij. Wat de DM er zelf aan hangt (een plaat, zijn
 // eigen woorden) gaat naar één bak: `meta.naslagkaarten['<soort>:<naam>']`.
 // Zie de route `PUT /meta/naslagkaart`.
-const _EIGEN_BAK = new Set(['conditie', 'situatie', 'klassestaat', 'keuze']);
+const _EIGEN_BAK = new Set(['conditie', 'situatie', 'klassestaat']);
 // **De sleutel hangt aan de naam uit de bron, niet aan die van de DM.**
 // Hernoemt hij een familiar, dan houdt `it.naam` zijn eigen naam en bewaart
 // `it.bronNaam` waar het kaartje vandaan komt. Zou de sleutel meeverhuizen,
@@ -520,29 +520,26 @@ async function _load() {
   // voor je zet. Zelfde kaartjes, zelfde editor, één plek.
 
 
-  // ── Keuzelijsten van een subclass ──
-  // Maneuvers, totems, Starry Forms. Ze horen achter dezelfde deur als de
-  // feats: het is dezelfde vraag — wat kan ik kiezen — en sinds de 2024-PHB
-  // zijn de Fighting Styles zelfs letterlijk feats.
-  try {
-    const r = await api.get('/bron/keuzelijsten');
-    for (const l of (r?.lijsten || [])) {
-      const klasse = l.klasse.charAt(0).toUpperCase() + l.klasse.slice(1);
-      l.opties.forEach((naam, i) => {
-        zet({
-          // `bron` is de class waar hij onder hangt — dat is waarop de band
-          // groepeert. Stond op 'Keuzes', een bak die alleen bestond zolang
-          // deze kaartjes achter de verkeerde deur zaten.
-          soort: 'keuze', bron: klasse, sub: l.subclass, level: l.vanaf || 0, naam,
-          // De samenvatting die de app zelf schrijft mag mee; die van het boek niet.
-          desc: (l.effecten || []).find(t => String(t).startsWith(`${naam}:`))?.replace(`${naam}:`, '').trim() || '',
-          img: '', imgFocus: '', icoon: 'swords', herkomst: 'overgenomen',
-          keuzeUit: { klasse, subclass: l.subclass, actie: l.actie, vanaf: l.vanaf },
-        });
-      });
-    }
-  } catch { /* geen keuzelijsten is geen fout */ }
-
+  // ── Keuzelijsten van een subclass: geen eigen kaartjes ───────────────────
+  // **Ze stonden hier als los kaartje per optie** — Bear, Eagle en Wolf van
+  // *Rage of the Wilds*, de drie Starry Forms, de twintig maneuvers van een
+  // Battle Master: 26 kaartjes. Het argument was goed (je kon er een kiezen
+  // maar nergens lezen wát je kunt kiezen), de uitwerking niet, en de DM wees
+  // aan waarom: het is niet consequent. *Armor Model* van een Armorer laat je
+  // precies zo kiezen tussen Dreadnaught, Guardian en Infiltrator, en die
+  // staan níét als drie kaartjes in het Heldenboek — ze staan in de tekst van
+  // de feature zelf, waar ze horen. Zo doen alle andere keuzes het ook.
+  //
+  // Er gaat niets verloren: de opties staan in `lib/klassekrachten.js` op de
+  // actie waarmee je ze gebruikt (en zo komen ze in het keuzelijstje op het
+  // spelerstabblad), en wát ze doen staat in de tekst van hun feature. Ook de
+  // DM raakt niets kwijt — nagemeten: geen van deze 26 kaartjes had een plaat
+  // of een eigen aantekening in `meta.naslagkaarten`.
+  //
+  // De soort `keuze` is daarmee weg: hij werd alleen hier gemaakt en is geen
+  // soort die je zelf kunt aanmaken (`_VAARDIG_SOORTEN` op de server kent hem
+  // niet). Vandaar dat hij ook uit `SOORT_VOLGORDE`, `_EIGEN_BAK` en de deur
+  // *Classes* is gehaald in plaats van als lege bak te blijven staan.
 
   // ── Conditions ──
   // Veertig toestanden waar een personage in kan staan. Ze stonden alleen in de
@@ -859,31 +856,6 @@ const _KAART_BLAD_ICOON = { portret: 'image', beschrijving: 'book-open',
                             eigenschappen: 'scroll-text', naslag: 'external-link' };
 
 
-// Een maneuver of totem zegt zelf niet waar hij bij hoort; de kaart moet dat
-// doen, anders staat er een naam zonder huis.
-function _keuzeBladen(it) {
-  const k = it.keuzeUit;
-  const rijen = [
-    ['Van', `${k.klasse} · ${k.subclass}`],
-    ['Bij', k.actie],
-    ['Vanaf level', k.vanaf ? String(k.vanaf) : ''],
-  ].filter(([, v]) => String(v || '').trim());
-  const bladen = [{ soort: 'eigenschappen', label: 'Waarvan', tekst: rijen.map(([a, b]) => `${a} ${b}`).join(' '),
-    html: `<dl class="vk-training">${rijen.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl>` }];
-  const tekst = _tekst(it);
-  if (tekst) {
-    bladen.push({ soort: 'beschrijving', label: 'Wat het doet', tekst,
-      html: `<div class="tegel-tekst">${_verwijzingen(window._vaardigTekstHtml?.(tekst) ?? esc(tekst))}</div>` });
-  } else {
-    const link = window.app?.bronLink?.(it.naam, `${k.klasse} ${k.actie}`) || '';
-    bladen.push({ soort: 'naslag', label: 'Naslag',
-      html: `<p class="dm-hint">Wat ${esc(it.naam)} doet staat in het boek en valt buiten wat de app mag meebrengen.</p>
-        ${link ? `<p><a class="spreuk-tag spreuk-tag--naslag" href="${esc(link)}" target="_blank" rel="noopener"
-          onclick="event.stopPropagation()">${icon('book-open')} Lees hem elders</a></p>` : ''}` });
-  }
-  return bladen;
-}
-
 // **Welk potlood hoort bij dit kaartje?** Drie editors naast elkaar — de
 // progressie-editor, het achtergrondvenster en de bak hierboven — en de keuze
 // stond op drie plekken in dezelfde vorm. Dat is één plek te veel: een vierde
@@ -1105,7 +1077,6 @@ function _kaartBladen(it) {
       html: `<div class="tegel-tekst">${_verwijzingen(window._vaardigTekstHtml?.(it.desc) ?? esc(it.desc))}</div>` });
     return uit;
   };
-  if (it.keuzeUit) return eigen(_keuzeBladen(it));
   // Een beest ís zijn statblok: dat is wat je wilt lezen voordat je besluit
   // dat je het wordt. Eén renderer voor alle statblokken in de app
   // (`render-statblock.js`), dus hier staat er geen tweede.
@@ -2576,12 +2547,12 @@ function _achtergrondKaartHtml(naam) {
 // alles, ongeacht welke deur openstond. Zo hoeft de indeling nooit in de weg te
 // staan van "waar stond dat ook alweer".
 const _DEUREN = [
-  // **`keuze` hoort hier.** De keuzelijsten van een subclass — maneuvers,
-  // totems, Starry Forms — stonden achter Feats, met het argument dat het
-  // dezelfde vraag is: wat kan ik kiezen. Maar een Battle Master-maneuver is
-  // geen feat; hij hoort bij de Fighter, en zo werd het ook gemeld. Ze dragen
-  // hun class en subclass al mee, dus ze vallen vanzelf op hun plek.
-  { id: 'class',      label: 'Classes',            soorten: ['class', 'subclass', 'keuze'], icoon: 'swords', kleur: '#a03810' },
+  // **De keuzelijsten van een subclass stonden hier als `keuze`.** Eerst achter
+  // Feats, daarna hier — maar ze hoorden nergens: een optie van een feature is
+  // geen kaartje, net zoals Dreadnaught, Guardian en Infiltrator van *Armor
+  // Model* er geen zijn. Wat je kunt kiezen staat in de tekst van de feature en
+  // in het keuzelijstje waarmee je het gebruikt.
+  { id: 'class',      label: 'Classes',            soorten: ['class', 'subclass'], icoon: 'swords', kleur: '#a03810' },
   // **`variant` hoort erbij.** De tweede laag van een species kwam later dan
   // deze regel, en zonder hem viel elk traitkaartje van een subspecies al bij
   // de deur af: je kon er een maken, hij stond in het bestand, en je zag hem
