@@ -5,7 +5,7 @@
 import { api } from './api.js?v=331';
 import { groeiVan } from './feature-groei.js?v=1';
 import { eisenUit, eisenStand, groepTekst, kennisVan, stilAlsGehaald } from './eisen.js?v=7';
-import { geeftTekst, voorstelVoorBlad, deelTekst as geeftDeelTekst, landtOpBlad, isVoorwaardelijk, keuzeWoord } from './geeft.js?v=31';
+import { geeftTekst, voorstelVoorBlad, deelTekst as geeftDeelTekst, landtOpBlad, isVoorwaardelijk, keuzeWoord, worpVoorLevel, worpTekst } from './geeft.js?v=32';
 
 // ── Hulpfuncties ───────────────────────────────────────────────────
 const esc  = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -605,6 +605,10 @@ function _progTegel(f, fi, { vergrendeld = false, sub = '' } = {}) {
   // **Een keuze staat op dezelfde plek als de bolletjes**, want het antwoordt
   // op dezelfde vraag: wat heb ik hiervan nu. Alleen is het antwoord een naam
   // (Guardian) en geen aantal — en staat er een teken bij als je mag wisselen.
+  // De worp staat naast de bolletjes: allebei antwoorden ze op "wat doet dit
+  // ding", en allebei zijn ze één tik waard. Het level komt van het blad van
+  // deze speler — zonder blad (de DM kijkt mee) de hoogste trap.
+  const worpHtml = _worpPilHtml(f, window._lastPlayerProfile?.level ?? 20);
   const telHtml = (tel?.opties || []).length
     ? `<span class="prog-tegel-dots" onclick="event.stopPropagation()">${window._traitKeuzeHtml?.(tel) || ''}</span>`
     : telMax > 0
@@ -618,7 +622,7 @@ function _progTegel(f, fi, { vergrendeld = false, sub = '' } = {}) {
       onclick="${klik}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();${klik}}">
       ${icoon}${beeld}${niv}${ster}
       <div class="tegel-naamband"><span class="card-name">${esc(f.name)}${sub ? `<em>${esc(sub)}</em>` : ''}</span></div>
-      ${telHtml}
+      ${worpHtml}${telHtml}
     </div>`;
   }
   const bladen = _progBladen(f);
@@ -931,6 +935,54 @@ function _featGeeft(naam, isEpic) {
 // plek waar een speler het zoekt, en bij een voorwaardelijke gave (Rage geeft
 // zijn resistance alleen terwijl je raast) is het de énige plek: die komt
 // niet in een vakje op je blad.
+// **De worp van een feature, als knop.** Een wapen heeft die pil al — een
+// dolk toont zijn 1d4 en gooit hem met één tik (`_tegelWorpPillen` in
+// render-campagne.js) — en 229 features in deze campagne noemen een
+// dobbelsteen in hun tekst. Dit is dezelfde mechaniek met dezelfde roller
+// (`window.dice.rollFlash`), alleen komt de worp hier van een benefit en niet
+// van een veld op een kaartje.
+//
+// **Welke worp, hangt af van wie er kijkt.** Op de tijdlijn van een speler is
+// dat die van zíjn level: Storm Aura is 1d6 tot je tiende en 4d6 vanaf je
+// twintigste, en de pil die je aantikt hoort te gooien wat jij doet. Zonder
+// level (het Heldenboek is een bibliotheek, daar staat geen personage onder)
+// is het de laatste trap met zijn level ervoor — zie `_worpPillenAlles` in
+// render-vaardigheden.js.
+function _worpPilHtml(f, level) {
+  const geeft = Array.isArray(f?.geeft) ? f.geeft : [];
+  const d = worpVoorLevel(geeft, level);
+  if (!d) return '';
+  const heelt = !!d.heelt;
+  return `<span class="prog-tegel-worp" onclick="event.stopPropagation()">
+    <button type="button" class="card-damage-pill${heelt ? ' card-damage-pill--heal' : ''}"
+      onclick="window.dice?.rollFlash('${escArg(d.worp)}','${escArg(f.name || '')}'${heelt ? ",'heal'" : ''})"
+      title="Gooi ${esc(worpTekst(d))}">${icon(heelt ? 'heart' : 'dice', { cls: 'icon-gi' })} ${esc(d.worp)}</button>
+  </span>`;
+}
+
+// **De trappen op een rij, met een knop per trap.** In het venster is er ruimte
+// voor meer dan één pil, en dan is dát het eerlijke beeld: Psychic Blades is
+// 2d6 en wordt 3d6, 5d6 en 8d6. De trap die bij jouw level hoort krijgt een
+// accent; de rest staat er grijs bij, zodat je ziet wat er komt.
+function _worpRijHtml(f) {
+  const geeft = Array.isArray(f?.geeft) ? f.geeft : [];
+  const trappen = geeft.filter(d => d?.soort === 'worp' && String(d.worp || '').trim())
+    .sort((a, b) => (Number(a.level) || 0) - (Number(b.level) || 0));
+  if (!trappen.length) return '';
+  const lvl = Number(window._lastPlayerProfile?.level ?? 20) || 20;
+  const nu = worpVoorLevel(geeft, lvl);
+  return `<p class="prog-geeft-worpen">${icon('dice')} ${trappen.map(d => {
+    const aan = d === nu;
+    const vanaf = Number(d.level) || 0;
+    return `<button type="button" class="card-damage-pill${d.heelt ? ' card-damage-pill--heal' : ''}${
+      aan ? '' : ' card-damage-pill--straks'}"
+      onclick="window.dice?.rollFlash('${escArg(d.worp)}','${escArg(f.name || '')}'${d.heelt ? ",'heal'" : ''})"
+      title="Gooi ${esc(worpTekst(d))}${vanaf > 1 ? ` — vanaf level ${vanaf}` : ''}">${
+      icon(d.heelt ? 'heart' : 'dice', { cls: 'icon-gi' })} ${esc(d.worp)}${
+      vanaf > 1 ? `<em>L${vanaf}</em>` : ''}</button>`;
+  }).join('')}</p>`;
+}
+
 function _geeftVanFeature(f) {
   const geeft = Array.isArray(f?.geeft) ? f.geeft : [];
   if (!geeft.length) return '';
@@ -952,6 +1004,7 @@ function _geeftVanFeature(f) {
       esc(voorstel.map(v => `${v.label} ${v.van} → ${v.naar}`).join(' · '))}</p>` : ''}
     ${tellers.length ? `<p class="prog-geeft-blad">${icon('hourglass')} Bolletjes: ${
       esc(tellers.map(t => `${t.naam} ${t.max}×`).join(' · '))}</p>` : ''}
+    ${_worpRijHtml(f)}
   </div>`;
 }
 

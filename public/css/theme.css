@@ -36635,3 +36635,48 @@ body:has(#sb-overlay.sb-open) .spreuk-detail-overlay { z-index: 9200; }
 @media (prefers-reduced-motion: reduce) {
   .trait-keuze-knop { transition: none; }
 }
+
+/* ── De worp van een feature, als knop ──────────────────────────────────────
+   Een wapen heeft die pil al (`.card-damage-pill` op een voorwerptegel, met
+   `.tegel-worpen` eromheen); 229 features in deze campagne noemen een
+   dobbelsteen in hun tekst en hadden hem niet. Dezelfde pil en dezelfde
+   roller, dus hier staat alleen waar hij ligt.
+
+   **Linksónder, niet linksboven**: daar hangen de actiepillen al
+   (`.vaardig-card-acties`, zie de regel hierboven), rechtsboven de
+   levelpenningen. Blijft over: de hoek boven de naamband. Onderaan de
+   stylesheet, want `.card-damage-pill` staat op regel 2125 en bij gelijke
+   specificiteit wint de laatste regel. */
+.vaardig-card-worpen { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.vaardig-card.tegel .vaardig-card-worpen {
+  position: absolute; left: 7px; bottom: 34px; z-index: 5;
+  max-width: calc(100% - 14px);
+}
+.vaardig-card.tegel .vaardig-card-worpen .card-damage-pill {
+  box-shadow: 0 1px 3px rgba(20, 12, 4, .35);
+}
+/* Op de open tegel is er ruimte, dus daar loopt hij gewoon mee in de flow —
+   zelfde keuze als bij de actiepillen. */
+.vaardig-card.tegel--open .vaardig-card-worpen { position: static; margin-top: 4px; }
+
+/* Het level achter de worp: alleen zichtbaar als er meer dan één trap is, en
+   dan klein — de worp is het antwoord, het level de voetnoot. */
+.vaardig-card-worpen em, .prog-geeft-worpen em, .prog-tegel-worp em {
+  font-style: normal; font-size: .72em; opacity: .62; margin-left: 3px;
+}
+
+/* ── Dezelfde pil op de tijdlijn ────────────────────────────────────────────
+   Daar staat hij náást de bolletjes (`.prog-tegel-dots`), want allebei
+   antwoorden ze op "wat doet dit ding". Op de tijdlijn is het de worp van jóuw
+   level; in het venster staan alle trappen op een rij. */
+.prog-tegel-worp { position: absolute; left: 7px; bottom: 34px; z-index: 5; display: inline-flex; }
+.prog-tegel-worp .card-damage-pill { box-shadow: 0 1px 3px rgba(20, 12, 4, .35); }
+.prog-geeft-worpen {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 5px;
+  margin: 6px 0 0; color: #7a6040; font-size: .82rem;
+}
+/* Een trap die je nog niet gehaald hebt staat er grijs bij: hij zegt wat er
+   komt, en hij blijft te gooien (de DM kijkt mee, en je wilt vooruit kunnen
+   kijken). Geen `disabled` dus — alleen een zachter accent. */
+.card-damage-pill--straks { opacity: .55; }
+.card-damage-pill--straks:hover { opacity: 1; }

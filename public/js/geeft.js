@@ -131,6 +131,18 @@ export const GEEFT_SOORTEN = [
   // tekstveld, want dat is per zin anders.
   { v: 'advantage',   label: 'Advantage',          icon: 'dices',         hint: 'bv. Dexterity, of tegen Poisoned' },
   { v: 'attunement',  label: 'Attunement',         icon: 'link',          hint: 'tot hoeveel items, bv. 5' },
+  // **De worp die bij een feature hoort.** 229 features in deze campagne
+  // noemen een dobbelsteen in hun tekst — Divine Fury 1d6, Sear Undead 1d8,
+  // Psychic Blades 2d6 — en een wapen heeft daar al een pil voor die je kunt
+  // gooien. Dit is dezelfde mechaniek: de worp als gegeven, zodat de kaart er
+  // een knop van kan maken in plaats van dat je hem uit de tekst vist.
+  //
+  // **De trap per level is het niveauveld dat elke benefit al heeft.** 42
+  // teksten zeggen "increasing to 2d6 at 10th level, 3d6 at 15th level"; dat
+  // zijn dus drie worp-regels met een eigen `level`, niet één regel met een
+  // tabel erin. Zo hoefde er niets nieuws bij, en weet de kaart welke worp bij
+  // welk level hoort.
+  { v: 'worp',        label: 'Damage / Roll',      icon: 'dice',          hint: 'bv. 1d6' },
   { v: 'tekst',       label: 'Iets anders',        icon: 'scroll-text',   hint: 'wat niet op het blad past' },
 ];
 
@@ -165,6 +177,9 @@ export const BLADVELD = {
   // (`attunementMax` in lib/personage-concept.js), dus er valt niets voor te
   // stellen — hij verschuift vanzelf zodra je het level haalt.
   attunement:  () => null,
+  // Een worp landt nergens op het blad: hij is geen stand maar iets wat je
+  // gooit. Hij hoort op het kaartje, als knop.
+  worp:        () => null,
   tekst:       () => null,
 };
 
@@ -438,6 +453,126 @@ export const SKILL_AB = {
   'Sleight of Hand': 'Dexterity', Stealth: 'Dexterity', Survival: 'Wisdom',
 };
 export const SKILLS = Object.keys(SKILL_AB).sort((a, b) => a.localeCompare(b));
+// **Wat een worp is, in één vorm.** Drie lezers hebben hem nodig: de zin op
+// het kaartje, de pil die hem gooit en de editor. De formule blijft zoals de
+// DM hem intikt — `window.dice.rollFlash` leest "2d6+3" zelf — en de
+// schadesoort staat er los van, want 26 van de 229 worpen in de campagne zijn
+// genezing en niet elke worp heeft een soort.
+export function worpTekst(d) {
+  const w = String(d?.worp || '').trim();
+  if (!w) return 'een worp';
+  const soort = String(d?.schade || '').trim();
+  const staart = d?.heelt ? ' genezing' : soort ? ` ${soort} damage` : '';
+  return `${w}${staart}`;
+}
+
+// **De worpen uit de tekst halen — als voorstel, niet als bewering.** Zelfde
+// patroon als `actiesUitTekst`: de app leest wat er staat, de DM tekent af.
+// Dat is hier geen voorzichtigheid maar noodzaak; geteld over de 346 worpen in
+// de featureteksten van deze campagne staan er genoeg die géén worp van die
+// feature zijn:
+//
+//   · "until you finish 2d4 Long Rests"  (Greater Divine Intervention — tijd)
+//   · "roll 1d6 and subtract the number" (Modify Magic — een worp, maar geen schade)
+//   · "instead of restoring 2d6 Hit Points" (Supreme Healing — een vóórbeeld)
+//   · "Star Map | 1d6 | Map Form"        (een dobbeltabel in de tekst)
+//
+// De zeef hieronder is dus niet "alles wat op `\dd\d` lijkt" maar: er moet
+// schade, genezing of tijdelijke HP in de buurt staan. Wat er ná de worp komt
+// weegt zwaarder dan wat ervoor staat, want zo schrijft de PHB het op ("2d6
+// Fire damage", "regain 2d4 Hit Points").
+const _WORP_RE = /\b(\d{1,2})d(\d{1,3})\b/g;
+const _SCHADE_NA = /^\s*(?:\+\s*\d+\s*)?(?:extra\s+)?(acid|bludgeoning|cold|fire|force|lightning|necrotic|piercing|poison|psychic|radiant|slashing|thunder)?\s*damage/i;
+// **Schade staat niet altijd ná de worp.** "takes extra damage equal to 1d6"
+// (Divine Fury) en "Radiant damage equal to 2d10" (Radiance of the Dawn)
+// zetten hem ervóór; dat is de tweede helft van hoe de PHB het opschrijft, en
+// zonder deze regel mist de afleiding precies de features waar het om gaat.
+const _SCHADE_VOOR = /\b(?:(acid|bludgeoning|cold|fire|force|lightning|necrotic|piercing|poison|psychic|radiant|slashing|thunder)\s+)?damage(?:\s+equal\s+to)?\s*$/i;
+const _HEEL_VOOR = /\b(regain|regains|heal|heals|restore|restores)\b[^.]{0,40}$/i;
+const _HEEL_NA   = /^\s*(hit points|hp)\b/i;
+const _THP_VOOR  = /\btemporary\s+(hit points\s+)?$/i;
+const _THP_NA    = /^\s*temporary\s+hit points/i;
+// En deze drie sluiten een treffer uít, ook als er verderop "damage" staat.
+const _NOOIT_NA  = /^\s*(hours?|minutes?|days?|rounds?|weeks?|long rests?|short rests?)\b/i;
+const _VOORBEELD = /\b(for example|instead of)\b[^.]{0,60}$/i;
+
+export function worpenUitTekst(desc) {
+  const t = String(desc || '').replace(/\s+/g, ' ');
+  if (!t) return [];
+  const uit = [];
+  for (const m of t.matchAll(_WORP_RE)) {
+    const worp = m[0].toLowerCase();
+    const voor = t.slice(Math.max(0, m.index - 60), m.index);
+    const na = t.slice(m.index + worp.length, m.index + worp.length + 60);
+    if (Number(m[2]) === 20) continue;                 // een d20 is een test, geen schade
+    if (_NOOIT_NA.test(na) || _VOORBEELD.test(voor)) continue;
+    const schadeM = na.match(_SCHADE_NA) || voor.match(_SCHADE_VOOR);
+    const heelt = (_HEEL_VOOR.test(voor) && !schadeM) || _THP_VOOR.test(voor)
+      || _HEEL_NA.test(na) || _THP_NA.test(na);
+    // **Een trap erft van de worp waar hij bij hoort.** "increasing to 2d6 at
+    // 10th level, 3d6 at 15th level" en "levels 7 (2d8), 13 (3d8)" noemen de
+    // schadesoort één keer, bij de eerste; de rest is dezelfde schade op een
+    // hoger level. Zonder dit vond de afleiding bij Storm Aura alleen de 1d6
+    // en bij Channel Divinity niets.
+    const vervolg = !schadeM && !heelt && uit.length
+      && (/\b(increas\w*|rais\w*|becomes|levels?)\b[^.]{0,80}$/i.test(voor)
+          || /^[^.]{0,30}?\bat \d{1,2}(?:st|nd|rd|th) level/i.test(na))
+      ? uit[uit.length - 1] : null;
+    if (!schadeM && !heelt && !vervolg) continue;
+    // Op welk level? "increasing to 2d6 at 10th level" en "levels 7 (2d8)"
+    // zijn de twee vormen waarin de PHB een trap opschrijft; staat er geen
+    // level bij de worp, dan geldt hij vanaf het begin.
+    // **Het level moet bij dezelfde worp horen.** Staat er "1d6 Lightning
+    // damage, increasing to 2d6 at 10th level", dan hoort die 10 bij de 2d6 en
+    // niet bij de 1d6 — dus knippen we wat we vooruit lezen af bij de
+    // eerstvolgende worp. Zonder dat kreeg de eerste trap het level van de
+    // tweede, en stond de hele reeks een stap verkeerd. Gevonden door de toets,
+    // niet door de meting: in de échte tekst staan er net genoeg woorden
+    // tussen om het te verbergen.
+    const tot = na.search(/\b\d{1,2}d\d{1,3}\b/);
+    const naEigen = tot >= 0 ? na.slice(0, tot) : na;
+    const lvlM = naEigen.match(/^[^.]{0,40}?\bat (\d{1,2})(?:st|nd|rd|th) level/i)
+      || voor.match(/\blevels? (\d{1,2})[^.]{0,12}$/i);
+    const d = { soort: 'worp', worp };
+    if (heelt || vervolg?.heelt) d.heelt = true;
+    else {
+      const soort = schadeM?.[1] || vervolg?.schade;
+      if (soort) d.schade = soort[0].toUpperCase() + soort.slice(1).toLowerCase();
+    }
+    const lvl = lvlM ? parseInt(lvlM[1], 10) : 0;
+    if (lvl >= 2 && lvl <= 20) d.level = lvl;
+    // Een trap zónder level is geen trap maar dezelfde worp nog eens genoemd.
+    if (vervolg && !d.level) continue;
+    // Dezelfde worp twee keer in één tekst is één regel (hij wordt vaak
+    // herhaald in een voorbeeld), tenzij de levels verschillen.
+    if (uit.some(x => x.worp === d.worp && (x.level || 0) === (d.level || 0))) continue;
+    uit.push(d);
+  }
+  return uit;
+}
+
+// **Welke worp hoort bij dit level?** Een trap staat als losse regels met een
+// eigen `level`; de hoogste die je gehaald hebt geldt. Een regel zonder level
+// geldt vanaf het begin, en een `mits` valt af: dat is geen trap maar een
+// voorwaarde, en die hoort bij het kenmerk.
+export function worpVoorLevel(geeft, level = 20) {
+  const lvl = Number(level) || 0;
+  let beste = null;
+  for (const d of (geeft || [])) {
+    if (d?.soort !== 'worp' || !String(d.worp || '').trim()) continue;
+    const vanaf = Number(d.level) || 0;
+    if (vanaf > lvl) continue;
+    if (!beste || vanaf >= (Number(beste.level) || 0)) beste = d;
+  }
+  return beste;
+}
+
+// Alle trappen op een rij, voor een kaartje zonder level eronder (het
+// Heldenboek is een bibliotheek: daar hoort te staan wát er mogelijk is).
+export const worpTrappen = (geeft) => (geeft || [])
+  .filter(d => d?.soort === 'worp' && String(d.worp || '').trim())
+  .sort((a, b) => (Number(a.level) || 0) - (Number(b.level) || 0));
+
 export const SCHADESOORTEN = ['Acid', 'Bludgeoning', 'Cold', 'Fire', 'Force', 'Lightning',
   'Necrotic', 'Piercing', 'Poison', 'Psychic', 'Radiant', 'Slashing', 'Thunder'];
 export const ZINTUIGEN = ['Darkvision', 'Blindsight', 'Tremorsense', 'Truesight'];
@@ -568,6 +703,9 @@ export function deelTekst(d) {
                                 ? `, ${(d.formule === 'keuze' ? TERUG_KIES : TERUG_KORT)[d.terug]}` : ''})${mits}`;
     // Een totaal, geen verhoging — zie de toelichting bij de soort hierboven.
     case 'attunement':  return `attunement tot ${getal(d.bedrag) ?? '?'} magische voorwerpen${mits}`;
+    // "1d6 Fire damage", of zonder soort gewoon "1d6" — want 26 van de 229
+    // zijn genezing en niet elke worp is schade.
+    case 'worp':        return `${worpTekst(d)}${mits}`;
     default:            return `${String(d?.tekst || '')}${mits}`;
   }
 }

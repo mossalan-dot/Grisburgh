@@ -14643,7 +14643,7 @@ const _SPREUK_VOORWAARDEN = ['geenslot', 'atwill', 'ritual', 'onvoorbereid',
 const _BEWEGING_FORMULES = ['speed', 'speed2'];
 const _GEEFT_SOORTEN = ['ability', 'proficiency', 'expertise', 'taal', 'snelheid',
   'beweging', 'zintuig', 'resistance', 'immunity', 'conditie', 'advantage', 'hp',
-  'spreuk', 'bron', 'attunement', 'tekst'];
+  'spreuk', 'bron', 'attunement', 'worp', 'tekst'];
 // Waarop je advantage hebt. Dezelfde vijf als ADVANTAGE_WAAROP in geeft.js.
 const _ADV_WAAROP = ['save', 'check', 'attack', 'initiative', 'd20'];
 const _GEEFT_PROF = ['skill', 'tool', 'weapon', 'armor'];
@@ -14802,6 +14802,26 @@ function _geeftDeelUitBody(d) {
       const vw = (Array.isArray(d.voorwaarden) ? d.voorwaarden : [])
         .map(x => String(x || '').trim()).filter(x => _SPREUK_VOORWAARDEN.includes(x));
       if (vw.length) uit.voorwaarden = [...new Set(vw)];
+      return uit;
+    }
+    // **Een worp moet rolbaar blijven.** De pil op het kaartje geeft hem
+    // rechtstreeks aan `window.dice.rollFlash`, en die leest alleen cijfers,
+    // `d` en `+`/`-`. Een zin als "1d12 + your Strength modifier" hoort dus
+    // niet in dit veld maar in de tekst van de feature; wat hier niet aan de
+    // vorm voldoet komt er niet in, want een knop die niets doet is erger dan
+    // geen knop.
+    case 'worp': {
+      const ruw = tekst(d.worp, 40).replace(/\s+/g, '');
+      if (!/^\d{0,2}d\d{1,3}([+-]\d{1,3})?$/i.test(ruw)) return null;
+      uit.worp = ruw.toLowerCase().replace(/^d/, '1d');
+      // De schadesoort is **niet** dichtgetimmerd tot de dertien uit de PHB —
+      // zelfde afweging als bij Resistance hierboven: een campagne mag een
+      // eigen soort hebben. De editor biedt de dertien aan als suggestie.
+      const soort = tekst(d.schade, 40);
+      if (soort) uit.schade = soort;
+      // Genezing is geen schadesoort maar wel een worp: 26 van de 229 in deze
+      // campagne. Een vinkje, want de twee sluiten elkaar uit.
+      if (d.heelt === true || d.heelt === 'true') { uit.heelt = true; delete uit.schade; }
       return uit;
     }
     default: {

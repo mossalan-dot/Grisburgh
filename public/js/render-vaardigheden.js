@@ -15,15 +15,16 @@
  */
 
 import { api } from './api.js?v=331';
-import { naslagBron } from './render-progressie.js?v=127';
+import { naslagBron } from './render-progressie.js?v=128';
 // De condities staan op één plek, en dat is dit bestand — zie de kop daar.
 import { CONDITIONS, COND_ICON, condGroep, isEigenConditie, isAangepasteConditie } from './conditions.js?v=8';
 // Eén renderer voor elk statblok in de app — zie render-statblock.js.
 import { renderStatblock } from './render-statblock.js?v=10';
 import { GEEFT_SOORTEN, TERUG_OPTIES, ADVANTAGE_WAAROP, ACTIE_SOORTEN, USES_FORMULES, usesTekst, deelTekst as geeftDeelTekst, geeftTekst, voorstelVoorBlad,
          SKILLS, SCHADESOORTEN, ZINTUIGEN, BEWEGING, BEWEGING_FORMULES, HARNASSEN, keuzeWoord,
+         worpTrappen, worpTekst, worpenUitTekst,
          SPREUK_VOORWAARDEN, voorwaardenTekst, watIcoon, actieWatLijst, actiesVan, actieTitel,
-         landtOpBlad, isVoorwaardelijk } from './geeft.js?v=31';
+         landtOpBlad, isVoorwaardelijk } from './geeft.js?v=32';
 import { eisenUit, eisenStand, groepStand, groepTekst, eisenTekst, kennisVan,
          EIS_SOORTEN, AB_NAAM, stilAlsGehaald, isHerhaalbaar } from './eisen.js?v=7';
 
@@ -1386,6 +1387,29 @@ function _actieVelden(e) {
     </div>`;
 }
 
+// **De worp van een feature, als knop — net als bij een wapen.** Een dolk
+// toont zijn 1d4 op de tegel en gooit hem met één tik; 229 features in deze
+// campagne noemen een dobbelsteen in hun tekst en hadden dat niet. Dezelfde
+// roller (`window.dice.rollFlash`), dezelfde pilklasse.
+//
+// **Hier staan álle trappen, en op de tijdlijn alleen die van jouw level.** Dit
+// is een bibliotheek: er hangt geen personage onder, dus "welke geldt voor mij"
+// is hier geen vraag — wát er mogelijk is wél. Vandaar het level achter de
+// worp (`L10`) zodra er meer dan één trap is; bij één worp zou dat ruis zijn.
+function _worpPillenHtml(it) {
+  const trappen = worpTrappen(it?.geeft);
+  if (!trappen.length) return '';
+  const meer = trappen.length > 1;
+  return `<span class="vaardig-card-worpen">${trappen.map(d => {
+    const vanaf = Number(d.level) || 0;
+    return `<button type="button" class="card-damage-pill${d.heelt ? ' card-damage-pill--heal' : ''}"
+      onclick="event.stopPropagation();window.dice?.rollFlash('${escArg(d.worp)}','${escArg(it.naam || '')}'${d.heelt ? ",'heal'" : ''})"
+      title="Gooi ${esc(worpTekst(d))}${vanaf > 1 ? ` — vanaf level ${vanaf}` : ''}">${
+      icon(d.heelt ? 'heart' : 'dice', { cls: 'icon-gi' })} ${esc(d.worp)}${
+      meer && vanaf > 1 ? `<em>L${vanaf}</em>` : ''}</button>`;
+  }).join('')}</span>`;
+}
+
 function _actiePillenHtml(it) {
   const acties = actiesVan({ ...it, desc: _tekst(it) });
   if (!acties.length) return '';
@@ -1522,6 +1546,7 @@ function _card(it) {
              wilt weten voordat je het gebruikt. -->
         ${_nivPenningenHtml(it)}
         ${_actiePillenHtml(it)}
+        ${_worpPillenHtml(it)}
         ${(() => {
           const boek = _boekVan(it);
           const kort = _boekKort(boek);
@@ -1584,6 +1609,7 @@ function _card(it) {
            (Geen backticks in commentaar hierbinnen.) -->
       ${it.pill ? '' : _nivPenningenHtml(it)}
       ${it.pill ? '' : _actiePillenHtml(it)}
+      ${it.pill ? '' : _worpPillenHtml(it)}
       ${link ? `<a class="vaardig-tegel-naslag" href="${esc(link)}" target="_blank" rel="noopener"
         onclick="event.stopPropagation()" title="De beschrijving staat hier niet — zoek hem elders op">${icon('book-open')}</a>` : ''}
       <!-- Alleen de naam, zoals op een archieftegel. De class en het level
@@ -3475,6 +3501,10 @@ const _GEEFT_WAARDE = {
   snelheid:    { velden: ['bedrag'],       plaats: '10' },   // in feet
   beweging:    { velden: ['wat', 'formule', 'bedrag'], plaats: 'Climb' },
   zintuig:     { velden: ['naam', 'bereik'], plaats: 'Darkvision' },
+  // De worp eerst, dan waarvóór hij is. `level` doet de trap en zit al in elke
+  // rij (zie `_toontNiveau`), dus "increasing to 2d6 at 10th level" zijn twee
+  // regels en niet één veld met een tabel erin.
+  worp:        { velden: ['worp', 'heelt', 'schade'], plaats: 'bv. Fire' },
   resistance:  { velden: ['schade'],       plaats: 'bv. Fire' },
   immunity:    { velden: ['schade'],       plaats: 'bv. Fire' },
   conditie:    { velden: ['naam'],         plaats: 'bv. Charmed' },
@@ -3502,7 +3532,10 @@ const _GEEFT_WAARDE = {
   tekst:       { velden: ['tekst'],        plaats: 'wat niet op het blad past' },
 };
 // Welke velden de rij van vorm veranderen en dus een hertekening vragen.
-const _HERTEKEN_BIJ = ['wat', 'formule'];
+// `heelt` hoort er ook bij: hij laat het schadeveld verdwijnen (genezing heeft
+// geen schadesoort), en dat is dezelfde soort vormverandering. Een vinkje kost
+// je geen focus, dus hertekenen mag daar.
+const _HERTEKEN_BIJ = ['wat', 'formule', 'heelt'];
 // PHB-termen, dus Engels — het stond hier als Gereedschap/Wapen/Harnas.
 const _PROF_WAT = [['skill', 'Skill'], ['tool', 'Tool'], ['weapon', 'Weapon'], ['armor', 'Armor']];
 // De PHB geeft proficiency bijna altijd per **categorie**; de losse namen
@@ -3540,6 +3573,7 @@ function _geeftSuggesties(d, sleutel) {
     return d.wat === 'skill' ? SKILLS : d.wat === 'armor' ? HARNASSEN : [];
   }
   if (d.soort === 'taal' && sleutel === 'naam') return _talen || [];
+  if (d.soort === 'worp' && sleutel === 'schade') return SCHADESOORTEN;
   if (d.soort === 'resistance' && sleutel === 'schade') return SCHADESOORTEN;
   // **Immunity gaat weer alleen over schade.** Hij bood ook de condities aan,
   // omdat er geen andere plek voor was; sinds er een eigen soort *Condition
@@ -3748,6 +3782,21 @@ function _geeftRijHtml(d, i) {
                  'inputmode="numeric" maxlength="4" style="max-width:76px"');
       return eenheid ? `<label class="vd-eenheid">${veld}${eenheid}</label>` : veld;
     }
+    // **De worp zelf.** Smal veld, want er staat "1d6" in en niet meer: wat de
+    // formule verder zegt ("plus half your Barbarian level") is tekst van de
+    // feature en niet iets wat de dobbelsteen kan gooien.
+    if (f === 'worp') {
+      return inp(f, '1d6', 'maxlength="12" style="max-width:92px" autocapitalize="off" spellcheck="false"');
+    }
+    // Genezing sluit een schadesoort uit — vandaar een vinkje en geen derde
+    // keuzelijst, en het schadeveld verdwijnt zodra hij aanstaat.
+    if (f === 'heelt') {
+      return `<label class="vd-vink" title="Deze worp geneest in plaats van schade te doen. 26 van de 229 worpen in deze campagne zijn genezing.">
+        <input type="checkbox" ${d.heelt ? 'checked' : ''}
+          onchange="window.vaardigheden.geeftVeld(${i},'heelt',this.checked)">
+        <span>heelt</span></label>`;
+    }
+    if (f === 'schade' && d.soort === 'worp') return d.heelt ? '' : inp(f, 'bv. Fire');
     if (f === 'naam' && d.soort === 'proficiency') return inp(f, _profPlaats(d.wat));
     return inp(f, vorm.plaats);
   }).join('');
@@ -3854,6 +3903,9 @@ function _geeftEditorHtml(e) {
           onclick="window.vaardigheden.keuzeErbij()">${icon('plus')} Option</button>
         <button type="button" class="dm-btn dm-btn-ghost dm-btn-sm"
           onclick="window.vaardigheden.spreukRijErbij()">${icon('plus')} Spell</button>
+        ${worpenUitTekst(e.desc).length ? `<button type="button" class="dm-btn dm-btn-ghost dm-btn-sm"
+          title="De beschrijving noemt een dobbelworp met schade of genezing erbij; die lees ik eruit"
+          onclick="window.vaardigheden.worpenUitTekst()">${icon('dice')} Worpen uit de tekst</button>` : ''}
         ${_spreukenInTekst(e.desc).length ? `<button type="button" class="dm-btn dm-btn-ghost dm-btn-sm"
           title="De beschrijving noemt spells tussen dubbele haken; die zet ik erbij"
           onclick="window.vaardigheden.spreukenUitTekst()">${icon('scroll-text')} Spells uit de tekst</button>` : ''}
@@ -6243,9 +6295,12 @@ window.vaardigheden = {
     const getal = ['bereik', 'level', 'perLevel'].includes(sleutel)
       || (sleutel === 'min')
       || (sleutel === 'bedrag' && l[i].soort !== 'bron');
-    const w = getal ? (parseInt(waarde, 10) || 0) : String(waarde || '').trim();
+    // Een vinkje levert een boolean, en `String(false)` is `"false"` — dat
+    // staat dan als waarheid in de data. Vandaar deze tak vóór de rest.
+    const w = typeof waarde === 'boolean' ? waarde
+      : getal ? (parseInt(waarde, 10) || 0) : String(waarde || '').trim();
     l[i] = { ...l[i], [sleutel]: w };
-    if (w === '' || w === undefined) delete l[i][sleutel];
+    if (w === '' || w === undefined || w === false) delete l[i][sleutel];
     _edit.geeft = l;
     // **Sommige keuzes veranderen de vórm van de rij, niet alleen een waarde.**
     // `wat` bepaalt welk zoeklijstje erbij hoort (kies je *Wapen*, dan hoor je
@@ -6938,6 +6993,27 @@ window.vaardigheden = {
   // moest ze allebei lezen en samenvoegen, de editor toonde twee soorten rij,
   // en de rijen van de een misten wat de ander wél kon bewaren. Nu is er één
   // lijst; `geeftSpreuk` wordt alleen nog **gelezen**, voor wat er al ligt.
+  // **De worpen uit de tekst**, als voorstel. Zelfde patroon als de knop
+  // hierboven en als de actiepillen: de app leest wat er staat, de DM tekent
+  // af. De zeef zit in `worpenUitTekst` (geeft.js) en is er een die *weigert*
+  // bij twijfel — "until you finish 2d4 Long Rests" is geen schade. Gemeten
+  // over deze campagne: 107 van de 1552 features leveren er een op, 19 met een
+  // trap per level.
+  worpenUitTekst() {
+    _editorLees();
+    const gevonden = worpenUitTekst(_edit.desc);
+    if (!gevonden.length) { window._showToast?.('Geen worp met schade of genezing in de tekst gevonden'); return; }
+    const l = _geeftLijst();
+    // Dezelfde worp op hetzelfde level staat er al; de rest komt erbij. Zo kan
+    // je de knop twee keer indrukken zonder dubbele regels.
+    const al = new Set(l.filter(d => d.soort === 'worp')
+      .map(d => `${String(d.worp || '').toLowerCase()}@${Number(d.level) || 0}`));
+    const erbij = gevonden.filter(d => !al.has(`${d.worp}@${Number(d.level) || 0}`));
+    if (!erbij.length) { window._showToast?.('Die staan er al'); return; }
+    _edit.geeft = [...l, ...erbij];
+    window._showToast?.(`${erbij.length} ${erbij.length === 1 ? 'worp' : 'worpen'} erbij`);
+    _editorHerteken();
+  },
   spreukenUitTekst() {
     _editorLees();
     const gevonden = _spreukenInTekst(_edit.desc);

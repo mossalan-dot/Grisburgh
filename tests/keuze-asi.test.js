@@ -436,9 +436,12 @@ describe('Het formulier hertekent zonder iets kwijt te raken', () => {
     assert.ok(m, 'geeftVeld staat er niet meer');
     assert.match(m[0], /if \(_HERTEKEN_BIJ\.includes\(sleutel\)\) _editorHerteken\(\);/,
       'het zoeklijstje blijft van de vorige soort hangen');
-    // Twee velden veranderen de vórm van de rij: `wat` (welk zoeklijstje) en
-    // `formule` (of er een cijfervakje en een ability bij komen).
-    assert.match(s(), /const _HERTEKEN_BIJ = \['wat', 'formule'\];/,
+    // Drie velden veranderen de vórm van de rij: `wat` (welk zoeklijstje),
+    // `formule` (of er een cijfervakje en een ability bij komen) en sinds
+    // 12 dec 2026 `heelt` — dat vinkje laat het schadeveld van een worp
+    // verdwijnen, want genezing heeft geen schadesoort. Een vinkje kost je
+    // geen focus, dus hertekenen mag daar.
+    assert.match(s(), /const _HERTEKEN_BIJ = \['wat', 'formule', 'heelt'\];/,
       'de formule hertekent niet — dan blijft het cijfervakje staan');
     // En alléén daar: hertekenen bij elke toetsaanslag kost je de focus midden
     // in het typen. Eén aanroep in deze handler, en hij hangt aan de lijst.
