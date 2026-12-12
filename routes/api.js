@@ -14739,7 +14739,15 @@ function _geeftDeelUitBody(d) {
       const w = String(d.waarop || '');
       if (!_ADV_WAAROP.includes(w)) return null;
       uit.waarop = w;
-      const n = tekst(d.naam, 60); if (n) uit.naam = n;
+      // **120, niet 60.** Dit veld is het bijzonderhedenveld van een advantage
+      // en dat is vaak een hele bijzin: "against any creature within 5 feet of
+      // you that is hostile to you" (Totem Spirit) is 64 tekens en werd
+      // afgekapt tot "…hostile to" — een regel die het tegenovergestelde kan
+      // gaan betekenen. Gevonden doordat de spreadsheet-export en -import
+      // naast elkaar gelegd werden: één van de 140 advantage-regels kwam er
+      // korter uit dan hij erin ging. Zo'n stille inkorting is erger dan een
+      // weigering, want je ziet hem alleen als je die ene regel nalas.
+      const n = tekst(d.naam, 120); if (n) uit.naam = n;
       return uit;
     }
     case 'tekst': { const t = tekst(d.tekst, 200); if (!t) return null; uit.tekst = t; return uit; }
@@ -24848,3 +24856,10 @@ module.exports.filterEntityForPlayer   = (...a) => filterEntityForPlayer(...a);
 module.exports.hoofdstukkenVoorSpeler  = (...a) => _hoofdstukkenVoorSpeler(...a);
 module.exports.sheetPersonage = (...a) => _sheetPersonage(...a);
 module.exports.sheetProgressie = (...a) => _sheetProgressie(...a);
+// **De nakijkregels van een benefit en een eis, voor wie ze buiten een route
+// nodig heeft.** `scripts/vaardigblad.js` leest een ingevulde spreadsheet
+// terug en moet precies dezelfde zeef gebruiken als de editor — anders neemt
+// de tabel iets aan dat het formulier zou weigeren, en dat merk je pas als een
+// kaartje er raar uitziet. Dus geen tweede lezer: deze twee.
+module.exports.geeftUitBody = (...a) => _geeftUitBody(...a);
+module.exports.eisenUitBody = (...a) => _eisenUitBody(...a);
