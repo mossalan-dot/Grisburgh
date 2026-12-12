@@ -28842,7 +28842,11 @@ body.akte-schrijf-open .mp-overlay { z-index: 1320; }
    archief — niet meer onder de naam in een eigen tekstblok. De boekcode staat
    linksboven en niet rechtsonder: daar botste hij met de bronregel in de
    naamband ("Barbarian · level 1"). Rechtsboven liggen de levelpenningen. */
-.vaardig-card.tegel .vaardig-card-boek { position: absolute; left: 7px; top: 7px; right: auto; bottom: auto; z-index: 4; }
+/* `.vaardig-card-boek` is weg: de boekcode stond linksboven op de tegel, op
+   precies dezelfde coördinaat als de actiepil (7/7), dus bij een feature met
+   een Bonus Action las je "MM" half onder een dubbele pijl. Hij is niet
+   verplaatst maar verwijderd — waar een feature vandaan komt is iets om op te
+   filteren, niet iets voor elke tegel; zie docs/todo.md. */
 .vaardig-tegel-naslag {
   position: absolute; left: 7px; bottom: 7px; z-index: 4;
   display: flex; color: #f2e8d2; opacity: .8;
@@ -30767,14 +30771,6 @@ body:has(#sb-overlay.sb-open) .dm-dice-fab { display: none !important; }
 /* Ruimte onder de tekst, zodat de penning er niet overheen ligt. Bij drie
    regels beschrijving deed hij dat: hij staat absoluut (anders zweeft hij per
    kaartje op een andere hoogte), dus de tekst moet zelf plaatsmaken. */
-.vaardig-card-body:has(.vaardig-card-boek) { padding-bottom: 24px; }
-.vaardig-card-boek {
-  position: absolute; right: 9px; bottom: 7px;
-  font-family: 'Cinzel', serif; font-size: 9px; font-weight: 700;
-  letter-spacing: .08em; color: var(--color-ink-faint, rgba(120,96,56,0.7));
-  background: rgba(196,168,122,0.16); border: 1px solid rgba(196,168,122,0.3);
-  border-radius: 4px; padding: 1px 5px; pointer-events: none;
-}
 
 /* ── Wat spelers in het Heldenboek zien ──────────────────────────────────────
    Een class met zijn subclasses eronder, ingesprongen — dezelfde vorm als de
@@ -36647,12 +36643,29 @@ body:has(#sb-overlay.sb-open) .spreuk-detail-overlay { z-index: 9200; }
    levelpenningen. Blijft over: de hoek boven de naamband. Onderaan de
    stylesheet, want `.card-damage-pill` staat op regel 2125 en bij gelijke
    specificiteit wint de laatste regel. */
+/* **`.card-damage-pill` is zélf absoluut gepositioneerd.** Dat zie je niet aan
+   de naam en het is precies waarom de voorwerptegel een regel heeft die hem op
+   `static` zet (`.tegel .tegel-worpen .card-damage-pill`, regel 35220). Zonder
+   die regel staat de knop ergens anders dan bedoeld én krijgt het omhullende
+   blok de maat 0×0 — een absolute child telt niet mee voor de hoogte van zijn
+   ouder. Gemeten op productie: de pil van Brutal Strike was 0 bij 0 en de
+   naamband lag eroverheen. Zo werd het ook gemeld: "ik zie de damage pill nog
+   niet in de verkleinde weergave".
+
+   Dezelfde plek en dezelfde laag als bij een voorwerp (links 8, 46 van onder,
+   z-index 12), want het is dezelfde pil in dezelfde rol — en de kolomvorm
+   erbij, zodat twee trappen onder elkaar staan in plaats van over de rand.
+   `pointer-events` alleen op de pillen zelf: anders vangt het blok de klik die
+   de tegel hoort te openen. */
 .vaardig-card-worpen { display: inline-flex; flex-wrap: wrap; gap: 4px; }
 .vaardig-card.tegel .vaardig-card-worpen {
-  position: absolute; left: 7px; bottom: 34px; z-index: 5;
-  max-width: calc(100% - 14px);
+  position: absolute; left: 8px; bottom: 46px; z-index: 12;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 3px;
+  max-width: calc(100% - 16px);
+  pointer-events: none;
 }
 .vaardig-card.tegel .vaardig-card-worpen .card-damage-pill {
+  position: static; pointer-events: auto;
   box-shadow: 0 1px 3px rgba(20, 12, 4, .35);
 }
 /* Op de open tegel is er ruimte, dus daar loopt hij gewoon mee in de flow —
@@ -36669,14 +36682,33 @@ body:has(#sb-overlay.sb-open) .spreuk-detail-overlay { z-index: 9200; }
    Daar staat hij náást de bolletjes (`.prog-tegel-dots`), want allebei
    antwoorden ze op "wat doet dit ding". Op de tijdlijn is het de worp van jóuw
    level; in het venster staan alle trappen op een rij. */
-.prog-tegel-worp { position: absolute; left: 7px; bottom: 34px; z-index: 5; display: inline-flex; }
-.prog-tegel-worp .card-damage-pill { box-shadow: 0 1px 3px rgba(20, 12, 4, .35); }
+/* Dezelfde twee regels op de tijdlijn en in het venster: de pil moet overal
+   uit zijn absolute stand gehaald worden, anders is hij er wel en zie je niets. */
+.prog-tegel-worp {
+  position: absolute; left: 8px; bottom: 46px; z-index: 12;
+  display: inline-flex; pointer-events: none;
+}
+.prog-tegel-worp .card-damage-pill {
+  position: static; pointer-events: auto;
+  box-shadow: 0 1px 3px rgba(20, 12, 4, .35);
+}
 .prog-geeft-worpen {
   display: flex; flex-wrap: wrap; align-items: center; gap: 5px;
   margin: 6px 0 0; color: #7a6040; font-size: .82rem;
 }
+.prog-geeft-worpen .card-damage-pill { position: static; }
 /* Een trap die je nog niet gehaald hebt staat er grijs bij: hij zegt wat er
    komt, en hij blijft te gooien (de DM kijkt mee, en je wilt vooruit kunnen
    kijken). Geen `disabled` dus — alleen een zachter accent. */
 .card-damage-pill--straks { opacity: .55; }
 .card-damage-pill--straks:hover { opacity: 1; }
+
+/* Hoeveel trappen er nog volgen, op de dichte tegel. Vier pillen onder elkaar
+   lopen daar over de naamband (gemeten op een tegel van 166×221), dus staat er
+   één met een telling erachter en de hele reeks in zijn tooltip. */
+.vaardig-worp-meer {
+  display: inline-flex; align-items: center;
+  margin-left: 3px; padding-left: 4px; border-left: 1px solid currentColor;
+  opacity: .55;
+}
+.vaardig-worp-meer .icon { width: 10px; height: 10px; }

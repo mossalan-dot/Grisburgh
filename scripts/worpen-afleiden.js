@@ -82,7 +82,21 @@ if (!GEEFT) { console.error('geeft.js niet gevonden — draai dit script vanuit 
     const al = geeft.filter(d => d?.soort === 'worp');
     const gevonden = worpenUitTekst(tekst);
     if (al.length) {
-      alGevuld.push({ waar, naam: f.name, had: al.map(d => d.worp).join(', ') });
+      // **Een feature die al een worp heeft, kan nog een trap missen.** Dat
+      // gebeurde bij vier: de afleiding kende eerst maar twee van de drie
+      // vormen waarin de PHB een trap opschrijft, dus van Breath Weapon
+      // stonden 1d10 en 2d10 er wel en 3d10 (level 11) en 4d10 (level 17)
+      // niet. Zo werd het ook gemeld. Ze aanvullen is hetzelfde werk als
+      // aanvullen bij een lege feature — een worp die er al staat wordt nooit
+      // aangeraakt, dus dit overschrijft niets.
+      const mist = gevonden.filter(d =>
+        !al.some(h => h.worp === d.worp && (Number(h.level) || 0) === (Number(d.level) || 0)));
+      if (mist.length) {
+        f.geeft.push(...mist);
+        toegevoegd.push({ waar, naam: f.name, regels: mist, bij: al.length });
+      } else {
+        alGevuld.push({ waar, naam: f.name, had: al.map(d => d.worp).join(', ') });
+      }
       continue;
     }
     if (!gevonden.length) {
@@ -100,7 +114,7 @@ if (!GEEFT) { console.error('geeft.js niet gevonden — draai dit script vanuit 
   if (!alleenLijst) {
     console.log(`── Toegevoegd (${toegevoegd.length}) ──`);
     for (const x of toegevoegd) {
-      console.log(`  ${x.waar} — ${x.naam}`);
+      console.log(`  ${x.waar} — ${x.naam}${x.bij ? `  (had er al ${x.bij})` : ''}`);
       console.log(`     ${x.regels.map(d => worpTekst(d) + (d.level ? ` (vanaf level ${d.level})` : '')).join(' · ')}`);
     }
   }

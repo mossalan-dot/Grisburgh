@@ -6,6 +6,23 @@ groot het is. Bijgewerkt 15 sep 2026.
 
 ## Nu aan de beurt
 
+- [ ] **Filteren op boek in het Heldenboek.** De boekcode (PHB'24, MM, XGE…)
+      stond als label linksboven op elke tegel en is er op 12 dec 2026 uit
+      gehaald: hij lag op precies dezelfde coördinaat als de actiepil, dus bij
+      een feature met een Bonus Action las je "MM" half onder een dubbele pijl.
+      Waar iets vandaan komt is ook geen label dat je op elke kaart wilt zien —
+      het is een **filter**: "laat me alleen zien wat uit de Player's Handbook
+      komt", of juist alles wat de campagne uit andere boeken heeft gehaald.
+      In het detailvenster staat de bron nog gewoon.
+      **Wat er al is:** `_boekVan(it)` in `render-vaardigheden.js` kent de hele
+      keten (een feature erft het boek van zijn class) en `_boekKort()` maakt
+      er de code van die 5e.tools ook gebruikt; `bronnen/boeken.json` is de
+      lijst. De functie staat er zonder aanroeper, met een notitie waarom.
+      **Wat er moet komen:** een chip in de filterbalk naast de bestaande, in
+      dezelfde vorm als het soort-filter — en net als daar een telling per
+      boek, want een filter dat op nul uitkomt is een filter dat je niet had
+      moeten aanbieden.
+
 - [ ] **De deuren Familiars en Beasts bestaan niet in de code.** CLAUDE.md,
       `docs/voorstel-familiars.md` en `docs/testronde.md` beschrijven ze
       uitvoerig — groeperen op oproepbron, *Laad in het bestiarium*, een **+**

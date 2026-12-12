@@ -542,7 +542,20 @@ export function worpenUitTekst(desc) {
     // tussen om het te verbergen.
     const tot = na.search(/\b\d{1,2}d\d{1,3}\b/);
     const naEigen = tot >= 0 ? na.slice(0, tot) : na;
+    // **Drie vormen waarin de PHB een trap opschrijft**, en de derde miste.
+    // "increasing to 2d6 at 10th level" (ná de worp) en "at Cleric levels 7"
+    // (ervóór) stonden er al; "levels 5 (2d10), 11 (3d10), and 17 (4d10)" zet
+    // het level direct vóór de worp met een haakje ertussen, en daar reikte
+    // het tweede patroon niet: na "levels 5" volgen meer dan twaalf tekens
+    // voordat de 3d10 komt. Gevolg: van Breath Weapon kwamen alleen 1d10 en
+    // 2d10 door, en 3d10 en 4d10 vielen weg — gemeld als "level 17 staat er
+    // nog niet bij". Hetzelfde trof Channel Divinity en Land's Aid.
+    //
+    // Een getal met een open haakje er direct achter is eenduidig genoeg: in
+    // de 1552 teksten van deze campagne komt die vorm alleen voor waar een
+    // level bij een worp hoort.
     const lvlM = naEigen.match(/^[^.]{0,40}?\bat (\d{1,2})(?:st|nd|rd|th) level/i)
+      || voor.match(/\b(\d{1,2})\s*\(\s*$/)
       || voor.match(/\blevels? (\d{1,2})[^.]{0,12}$/i);
     const d = { soort: 'worp', worp };
     if (heelt || vervolg?.heelt) d.heelt = true;

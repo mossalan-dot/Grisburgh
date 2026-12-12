@@ -143,8 +143,18 @@ describe('De pil op de kaart', () => {
   });
 
   it('toont in de bibliotheek alle trappen en op de tijdlijn die van je level', () => {
-    assert.match(rv, /const trappen = worpTrappen\(it\?\.geeft\)/,
-      'het Heldenboek kiest één worp — maar daar hangt geen personage onder');
+    // De bibliotheek kiest niet op level — daar hangt geen personage onder —
+    // maar toont wél niet alles tegelijk op de dichte tegel: vier pillen onder
+    // elkaar lopen daar over de naamband. Eén pil met de rest in zijn tooltip;
+    // opengeklapt en in het venster staan ze alle vier.
+    assert.match(rv, /const alleTrappen = worpTrappen\(it\?\.geeft\)/,
+      'het Heldenboek leest de trappen niet uit de benefits');
+    assert.match(rv, /const trappen = alles \? alleTrappen : alleTrappen\.slice\(0, 1\)/,
+      'de dichte tegel toont alle trappen — die lopen over de naamband');
+    assert.match(rv, /_worpPillenHtml\(it, \{ alles: true \}\)/,
+      'de open tegel toont er ook maar één');
+    assert.match(rv, /groeit naar \$\{alleTrappen/,
+      'wat je niet ziet staat nergens — ook niet in de tooltip');
     assert.match(rp, /worpVoorLevel\(geeft, level\)/, 'de tijdlijn toont niet de worp van dit level');
     assert.match(rp, /_worpPilHtml\(f, window\._lastPlayerProfile\?\.level \?\? 20\)/,
       'de tijdlijn leest het level niet van het blad');
@@ -157,9 +167,21 @@ describe('De pil op de kaart', () => {
     const worpen = css.match(/\.vaardig-card\.tegel \.vaardig-card-worpen \{[^}]*\}/);
     assert.ok(acties && worpen, 'een van de twee blokken is niet opgemaakt');
     assert.match(acties[0], /top: 7px/);
-    assert.match(worpen[0], /bottom: 34px/, 'de worp ligt over de actiepillen');
-    // En boven de plaat, anders schildert die eroverheen.
-    assert.match(worpen[0], /z-index: 5/);
+    assert.match(worpen[0], /bottom: 46px/, 'de worp ligt over de actiepillen');
+    // En boven de plaat, anders schildert die eroverheen. Dezelfde laag als
+    // bij een voorwerp (12), want het is dezelfde pil in dezelfde rol.
+    assert.match(worpen[0], /z-index: 12/);
+    // **De pil is zélf absoluut gepositioneerd** — dat zie je niet aan de
+    // naam, en zonder deze regel krijgt het omhullende blok de maat 0×0 en
+    // zie je niets. Precies wat er misging: "ik zie de damage pill nog niet
+    // in de verkleinde weergave". De voorwerptegel heeft dezelfde regel.
+    const css2 = css.replace(/\/\*[\s\S]*?\*\//g, '');
+    for (const sel of ['.vaardig-card.tegel .vaardig-card-worpen .card-damage-pill',
+                       '.prog-tegel-worp .card-damage-pill']) {
+      const m = css2.match(new RegExp(sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*\\{[^}]*\\}'));
+      assert.ok(m && /position:\s*static/.test(m[0]),
+        `${sel} haalt de pil niet uit zijn absolute stand — dan is het blok 0×0`);
+    }
   });
 
   it('heeft opmaak voor elke klasse die hij uitstuurt', () => {
@@ -185,5 +207,58 @@ describe('De route bewaart alleen een rolbare worp', () => {
       'de vorm van de worp wordt niet getoetst');
     assert.match(api, /if \(d\.heelt === true \|\| d\.heelt === 'true'\) \{ uit\.heelt = true; delete uit\.schade; \}/,
       'genezing en een schadesoort kunnen samen in de data staan');
+  });
+});
+
+// **Een naam uit de lijst "bestaat elders" is geen kaartje van deze campagne.**
+//
+// `bronnen/features-elders.json` noemt per houder de námen van features die de
+// app niet mét tekst mag meeleveren — een wegwijzer, zodat je ziet dát ze
+// bestaan. Die namen worden tegels, en die tegels kregen een verwijderknop die
+// op een 404 strandde ("Verwijderen mislukt: Niet gevonden"). Zo werd het
+// gemeld, bij Ardor en Vigor van een Duskling.
+describe('Een wegwijzer valt niet te verwijderen, en zegt dat', () => {
+  const rv = kaal(lees('public/js/render-vaardigheden.js'));
+
+  it('merkt zo’n kaartje als zodanig', () => {
+    const i = rv.indexOf('const uitVoorraad = (soort, bron, sub, naam, houder) =>');
+    assert.ok(i > 0, 'de bouwer van de wegwijzers staat er niet');
+    assert.match(rv.slice(i, i + 900), /elders: true/,
+      'een wegwijzerkaartje is niet te onderscheiden van een eigen feature');
+    // En de editor moet het weten, anders kan hij het niet zeggen.
+    const z = rv.indexOf('  _edit = it');
+    assert.match(rv.slice(z, z + 2400), /it\.elders \? \{ elders: true \}/,
+      'de vlag wordt niet gezaaid in het bewerkvenster');
+  });
+
+  it('legt uit wat er aan de hand is in plaats van te stranden', () => {
+    const i = rv.indexOf('  async verwijder() {');
+    const blok = rv.slice(i, rv.indexOf('\n  },', i));
+    assert.match(blok, /if \(_edit\.elders\)/, 'hij probeert het alsnog en krijgt een 404');
+    // Vóór de bevestiging én vóór het verzoek: anders staat er eerst "weet je
+    // het zeker" en dan alsnog een foutmelding.
+    assert.ok(blok.indexOf('_edit.elders') < blok.indexOf('confirm('),
+      'de vraag komt vóór de uitleg');
+    assert.match(blok, /staat niet in deze campagne/);
+  });
+});
+
+// **Ardor, Mobility en Vigor zijn geen features van een Duskling** maar de drie
+// standen van zijn *Inner Magic* — zo staan ze ook in zijn eigen tekst. Ze
+// stonden als losse namen in de wegwijzerlijst, en dus als drie kaartjes naast
+// de feature die ze al opsomt.
+describe('De opties van Inner Magic zijn geen eigen features', () => {
+  it('staan niet meer in de lijst bestaat-elders', () => {
+    const e = require('../bronnen/features-elders.json');
+    const duskling = (e.species?.Duskling || []).map(x => x.naam);
+    assert.deepEqual(duskling, ['Enhanced Jump', 'Inner Magic'],
+      'Ardor, Mobility of Vigor staat er nog als eigen feature');
+  });
+
+  it('en de lijst is verder heel gebleven', () => {
+    const e = require('../bronnen/features-elders.json');
+    const n = ['classes', 'subclasses', 'species', 'varianten']
+      .reduce((t, g) => t + Object.values(e[g] || {}).reduce((s, l) => s + l.length, 0), 0);
+    assert.ok(n > 950, `nog maar ${n} namen — er is meer weggevallen dan bedoeld`);
   });
 });

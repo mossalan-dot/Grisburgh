@@ -15,7 +15,7 @@
  */
 
 import { api } from './api.js?v=331';
-import { naslagBron } from './render-progressie.js?v=129';
+import { naslagBron } from './render-progressie.js?v=130';
 // De condities staan op één plek, en dat is dit bestand — zie de kop daar.
 import { CONDITIONS, COND_ICON, condGroep, isEigenConditie, isAangepasteConditie } from './conditions.js?v=8';
 // Eén renderer voor elk statblok in de app — zie render-statblock.js.
@@ -24,7 +24,7 @@ import { GEEFT_SOORTEN, TERUG_OPTIES, ADVANTAGE_WAAROP, ACTIE_SOORTEN, USES_FORM
          SKILLS, SCHADESOORTEN, ZINTUIGEN, BEWEGING, BEWEGING_FORMULES, HARNASSEN, keuzeWoord,
          worpTrappen, worpTekst, worpenUitTekst,
          SPREUK_VOORWAARDEN, voorwaardenTekst, watIcoon, actieWatLijst, actiesVan, actieTitel,
-         landtOpBlad, isVoorwaardelijk } from './geeft.js?v=33';
+         landtOpBlad, isVoorwaardelijk } from './geeft.js?v=34';
 import { eisenUit, eisenStand, groepStand, groepTekst, eisenTekst, kennisVan,
          EIS_SOORTEN, AB_NAAM, stilAlsGehaald, isHerhaalbaar } from './eisen.js?v=7';
 
@@ -495,7 +495,14 @@ async function _load() {
             // Waaruit? Uit het boek van zijn moeder. Dat is precies waar deze
             // wegwijzer naar wijst, en het stond er leeg.
             desc: '', img: '', imgFocus: '', herkomst: 'overgenomen',
-            bronTekst: String(houder?.boek || '') });
+            bronTekst: String(houder?.boek || ''),
+            // **Dit kaartje staat niet in de campagne.** Het is een naam uit
+            // `bronnen/features-elders.json` — meegeleverde broncode, geen
+            // data van deze DM. Je kunt er dus wél iets eigens aan hangen (dan
+            // komt hij alsnog in de progressie terecht) maar hem niet
+            // verwijderen, en de knop die dat beloofde gaf een kale
+            // "Verwijderen mislukt: Niet gevonden". Zo werd het gemeld.
+            elders: true });
     }
   };
   for (const [klasse, data] of Object.entries(prog.classes || {})) {
@@ -1396,17 +1403,33 @@ function _actieVelden(e) {
 // is een bibliotheek: er hangt geen personage onder, dus "welke geldt voor mij"
 // is hier geen vraag — wát er mogelijk is wél. Vandaar het level achter de
 // worp (`L10`) zodra er meer dan één trap is; bij één worp zou dat ruis zijn.
-function _worpPillenHtml(it) {
-  const trappen = worpTrappen(it?.geeft);
-  if (!trappen.length) return '';
+//
+// **Op de dichte tegel staat er één.** Breath Weapon heeft vier trappen, en
+// vier pillen onder elkaar lopen op een tegel van 166 bij 221 over de
+// naamband heen — gemeten, niet geschat. Daar staat dus de eerste, met de hele
+// trap in zijn tooltip; opengeklapt en in het venster staan ze alle vier. Een
+// voorwerp doet het net zo: één schadepil op het kaartje.
+function _worpPillenHtml(it, { alles = false } = {}) {
+  const alleTrappen = worpTrappen(it?.geeft);
+  if (!alleTrappen.length) return '';
+  const trappen = alles ? alleTrappen : alleTrappen.slice(0, 1);
   const meer = trappen.length > 1;
+  // Wat je niet ziet, staat in de tooltip van de pil die je wél ziet.
+  // **Niet "+3".** Dat stond er eerst en het leest als rekenkunde: "1d10+3" is
+  // een worp, geen worp met drie trappen erachter. Nu het teken dat het
+  // spreukenboek al voor precies deze betekenis gebruikt — *At Higher Levels*
+  // (`chevrons-up`) — en de reeks zelf in de tooltip.
+  const rest = !alles && alleTrappen.length > 1
+    ? ` — groeit naar ${alleTrappen.slice(1).map(d => `${d.worp} op level ${Number(d.level) || 1}`).join(', ')}`
+    : '';
   return `<span class="vaardig-card-worpen">${trappen.map(d => {
     const vanaf = Number(d.level) || 0;
     return `<button type="button" class="card-damage-pill${d.heelt ? ' card-damage-pill--heal' : ''}"
       onclick="event.stopPropagation();window.dice?.rollFlash('${escArg(d.worp)}','${escArg(it.naam || '')}'${d.heelt ? ",'heal'" : ''})"
-      title="Gooi ${esc(worpTekst(d))}${vanaf > 1 ? ` — vanaf level ${vanaf}` : ''}">${
+      title="Gooi ${esc(worpTekst(d))}${vanaf > 1 ? ` — vanaf level ${vanaf}` : ''}${esc(rest)}">${
       icon(d.heelt ? 'heart' : 'dice', { cls: 'icon-gi' })} ${esc(d.worp)}${
-      meer && vanaf > 1 ? `<em>L${vanaf}</em>` : ''}</button>`;
+      meer && vanaf > 1 ? `<em>L${vanaf}</em>` : ''}${
+      rest ? `<span class="vaardig-worp-meer" aria-hidden="true">${icon('chevrons-up')}</span>` : ''}</button>`;
   }).join('')}</span>`;
 }
 
@@ -1541,17 +1564,18 @@ function _card(it) {
         onclick="${klik}"
         style="--soort-c1:${esc(kleuren.c1)};--soort-c2:${esc(kleuren.c2)}">
         <div class="card-accent vaardig-accent"></div>
-        <!-- Waar het vandaan komt en op welk level: op het open kaartje juist
-             wél. Daar lees je wat het is, en dan is de bron het laatste wat je
-             wilt weten voordat je het gebruikt. -->
+        <!-- **De boekcode stond hier, en lag over de actiepil.** Allebei
+             linksboven op 7/7 (zie .vaardig-card-boek en .vaardig-card-acties
+             in theme.css), dus bij een feature met een Bonus Action las je
+             "MM" half onder een dubbele pijl. Zo werd het gemeld.
+
+             Hij is eruit in plaats van verplaatst: waar een feature vandaan
+             komt is iets om op te **filteren**, niet iets wat je op elke tegel
+             wilt zien — en in het venster staat hij al. Dat filter is er nog
+             niet; het staat op docs/todo.md. -->
         ${_nivPenningenHtml(it)}
         ${_actiePillenHtml(it)}
-        ${_worpPillenHtml(it)}
-        ${(() => {
-          const boek = _boekVan(it);
-          const kort = _boekKort(boek);
-          return kort ? `<span class="vaardig-card-boek" title="${esc(boek)}">${esc(kort)}</span>` : '';
-        })()}
+        ${_worpPillenHtml(it, { alles: true })}
         ${(() => {
           // **Met de terugvalketen, net als op het dichte kaartje.** Het eerste
           // id is vaak dood (een feature draagt het beeld van zijn class, en dat
@@ -1675,6 +1699,13 @@ const _boekSleutel = (t) => String(t || '').toLowerCase().replace(/[^a-z0-9]+/g,
 // editor hanteert als hij "Waaruit?" invult. De features die de app zelf
 // meebrengt dragen geen eigen bron; die van de Fighter komen uit het boek dat
 // op de Fighter staat.
+//
+// **Hij heeft op dit moment geen aanroeper, en dat is met opzet.** De boekcode
+// stond op de tegel en lag daar over de actiepil; hij is eruit gehaald omdat
+// de vraag "uit welk boek komt dit" een **filter** is en geen label op elke
+// kaart. Dat filter staat op `docs/todo.md`, en dit is de functie die het
+// nodig heeft — met de hele keten erin (een feature erft het boek van zijn
+// class). Opnieuw schrijven zou die keten opnieuw moeten uitvinden.
 function _boekVan(it) {
   if (it?.bronTekst) return it.bronTekst;
   const ketens = {
@@ -5927,6 +5958,10 @@ function _editorOpen(it) {
         soort: it.soort, bron: it.bron, sub: it.sub || '', level: it.level || 1,
         naam: it.naam, desc: _schoonVoorEditor(it.desc || ''), herkomst: it.herkomst || '',
         bronTekst: it.bronTekst || '', img: it.img || '', imgFocus: it.imgFocus || '',
+        // Een wegwijzer uit `features-elders.json` staat niet in de campagne;
+        // `verwijder()` leest dit om te kunnen zeggen waaróm dat niet gaat in
+        // plaats van op een 404 te stranden.
+        ...(it.elders ? { elders: true } : {}),
         sluitAan: Array.isArray(it.sluitAan) ? [...it.sluitAan] : [], vereist: it.vereist || '',
         categorie: it.categorie || '', vereistLevel: it.vereistLevel || 0,
         // Een diepe kopie: de regels worden in de editor bijgewerkt, en zonder
@@ -6814,6 +6849,20 @@ window.vaardigheden = {
   },
   async verwijder() {
     if (!_edit?.oud) return;
+    // **Een wegwijzer staat niet in de campagne en valt dus niet te
+    // verwijderen.** Hij komt uit `bronnen/features-elders.json`: alleen een
+    // naam, zodat je ziet dát die feature bestaat en waar je hem naleest. De
+    // route vond hem niet en meldde "Verwijderen mislukt: Niet gevonden" — een
+    // foutmelding waar je niets mee kunt, terwijl er niets stuk is. Nu staat
+    // er wat er aan de hand is, en wat je wél kunt doen.
+    if (_edit.elders) {
+      alert(`"${_edit.oud.naam}" staat niet in deze campagne.\n\n`
+        + 'Het is een naam uit de meegeleverde lijst "bestaat elders" — die zegt alleen dát '
+        + 'deze feature bestaat en in welk boek je hem naleest.\n\n'
+        + 'Vul je er iets in (een beschrijving, een benefit), dan komt hij alsnog in jouw '
+        + 'progressie te staan en kun je hem daarna wél weghalen.');
+      return;
+    }
     if (!confirm(`"${_edit.oud.naam}" verwijderen uit deze campagne?`)) return;
     try {
       await api.post('/progression/feature/verwijderen', _edit.oud);
