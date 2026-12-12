@@ -488,9 +488,20 @@ const _SCHADE_NA = /^\s*(?:\+\s*\d+\s*)?(?:extra\s+)?(acid|bludgeoning|cold|fire
 // zetten hem ervóór; dat is de tweede helft van hoe de PHB het opschrijft, en
 // zonder deze regel mist de afleiding precies de features waar het om gaat.
 const _SCHADE_VOOR = /\b(?:(acid|bludgeoning|cold|fire|force|lightning|necrotic|piercing|poison|psychic|radiant|slashing|thunder)\s+)?damage(?:\s+equal\s+to)?\s*$/i;
-const _HEEL_VOOR = /\b(regain|regains|heal|heals|restore|restores)\b[^.]{0,40}$/i;
+// Ruim genoeg voor "restore a number of hit points to that creature equal to
+// 2d6" (Balm of Peace) — zeven woorden tussen het werkwoord en de worp. Dat
+// het daarmee ook "instead of restoring 2d6" zou vangen is geen probleem: die
+// wordt door `_VOORBEELD` geweerd, en dat is precies waarom die zeef er los
+// naast staat in plaats van in dit patroon verwerkt te zijn.
+const _HEEL_VOOR = /\b(regain|regains|heal|heals|restore|restores|restoring)\b[^.]{0,70}$/i;
 const _HEEL_NA   = /^\s*(hit points|hp)\b/i;
-const _THP_VOOR  = /\btemporary\s+(hit points\s+)?$/i;
+// **"equal to" staat er net zo vaak bij als niet.** "temporary hit points
+// equal to 1d6 plus your Cleric level" (Twilight Sanctuary, Improved Warding
+// Flare, Modify Magic) zet de tijdelijke HP vóór de worp met drie woorden
+// ertussen; zonder die ruimte in het patroon mist de afleiding precies de
+// features waar de pil het nuttigst is. Dezelfde vorm als bij schade, waar
+// "damage equal to 1d6" hierboven al opgevangen wordt.
+const _THP_VOOR  = /\btemporary\s+hit\s+points(\s+equal\s+to)?\s*$|\btemporary\s*$/i;
 const _THP_NA    = /^\s*temporary\s+hit points/i;
 // En deze drie sluiten een treffer uít, ook als er verderop "damage" staat.
 const _NOOIT_NA  = /^\s*(hours?|minutes?|days?|rounds?|weeks?|long rests?|short rests?)\b/i;

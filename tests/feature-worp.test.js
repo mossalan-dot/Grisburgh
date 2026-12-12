@@ -93,6 +93,18 @@ describe('De worp uit de tekst lezen', () => {
       [{ soort: 'worp', worp: '2d6', heelt: true }]);
     assert.deepEqual(G.worpenUitTekst('the creature gains 1d8 temporary hit points'),
       [{ soort: 'worp', worp: '1d8', heelt: true }]);
+    // **"equal to" staat er net zo vaak bij als niet**, en met een paar
+    // woorden ertussen. Deze drie stonden in de campagne en werden gemist tot
+    // de ruimte in het patroon zat: 11 features erbij in de sweep.
+    for (const t of [
+      'You grant it temporary hit points equal to 1d6 plus your cleric level',
+      'a number of Temporary Hit Points equal to 2d6 plus your Wisdom modifier',
+      'you can restore a number of hit points to that creature equal to 2d6 + your Wisdom modifier',
+    ]) {
+      const uit = G.worpenUitTekst(t);
+      assert.equal(uit.length, 1, `gemist: "${t.slice(0, 40)}…"`);
+      assert.equal(uit[0].heelt, true, 'als schade gelezen in plaats van als genezing');
+    }
   });
 
   it('weigert bij twijfel, en dat is het punt', () => {

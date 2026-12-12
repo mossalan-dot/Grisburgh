@@ -1,17 +1,17 @@
 import { api, campagneUitUrl, zetCampagne } from './api.js?v=331';
-import { keuzeWoord, SPREUK_VOORWAARDEN } from './geeft.js?v=32';
-import { initCampagne, renderArchiefDeuren, renderAvontuurDeuren, renderDienstenDeuren, renderPersonages, renderLocaties, renderOrganisaties, renderVoorwerpen, renderDocumenten, openEditor, WEAPON_PROPERTIES, PARAMETERIZABLE_PROPS } from "./render-campagne.js?v=575";
+import { keuzeWoord, SPREUK_VOORWAARDEN } from './geeft.js?v=33';
+import { initCampagne, renderArchiefDeuren, renderAvontuurDeuren, renderDienstenDeuren, renderPersonages, renderLocaties, renderOrganisaties, renderVoorwerpen, renderDocumenten, openEditor, WEAPON_PROPERTIES, PARAMETERIZABLE_PROPS } from "./render-campagne.js?v=576";
 import { initArchief, renderLogboek, openLogboekEditor } from "./render-archief.js?v=162";
 import { renderKaart, queueFlyTo, verversPins, nieuweKaart } from './render-kaart.js?v=46';
 import { renderDungeon } from './render-dungeon.js?v=87';
 import { renderRelatiemap } from './render-relatiemap.js?v=49';
-import { renderProgressie, levelupFeatures } from './render-progressie.js?v=128';
+import { renderProgressie, levelupFeatures } from './render-progressie.js?v=129';
 import { acVan, AC_SOORT } from './ac-rekenen.js?v=1';
 import { renderBestiarium } from './render-bestiarium.js?v=54';
 import { renderSpreuken } from './render-spreuken.js?v=77';
 import './render-handleiding.js?v=2';
 import './render-melding.js?v=4';
-import { renderVaardigheden, zoekVaardigheden, heldenboekTekst } from './render-vaardigheden.js?v=321';
+import { renderVaardigheden, zoekVaardigheden, heldenboekTekst } from './render-vaardigheden.js?v=322';
 import { renderStatblock } from './render-statblock.js?v=10';
 import { initSocket } from "./socket-client.js?v=118";
 import { initDmPanel } from "./dm-panel.js?v=454";
@@ -1901,7 +1901,7 @@ async function _landingNieuwTegel() {
   if (!host || !_groepsWachtwoord || document.getElementById('landing-nieuw')) return;
   let stand = null;
   try {
-    await import('./personage-maken.js?v=182');
+    await import('./personage-maken.js?v=183');
     stand = await window.personageMaken.stand();
   } catch { return; }
   if (stand?.instellingen && stand.instellingen.aan === false) return;
@@ -1923,7 +1923,7 @@ async function _landingNieuwTegel() {
 
 async function _landingNieuw() {
   try {
-    await import('./personage-maken.js?v=182');
+    await import('./personage-maken.js?v=183');
     const stand = await window.personageMaken.stand();
     // Ook als hij al bij de DM ligt: dan zie je dat, en kun je hem nog
     // terughalen om iets te veranderen.
