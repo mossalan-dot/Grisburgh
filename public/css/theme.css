@@ -36745,6 +36745,15 @@ body:has(#sb-overlay.sb-open) .spreuk-detail-overlay { z-index: 9200; }
    het Heldenboek staat er geen personage achter de kaart, dus "1d12 + STR" in
    plaats van een getal; op de tijdlijn rekent de app het uit. Zelfde vorm als
    het levelteken ernaast. */
-.vaardig-worp-plus {
-  font-style: normal; font-size: .76em; opacity: .7; margin-left: 2px;
+/* **Geen spatie**: "1d6+STR" is één worp en hoort als één woord te lezen, net
+   als "2d6+3" in het veld zelf.
+
+   Met twee klassen, want `.vaardig-card-worpen em` hierboven zet een
+   `margin-left: 3px` op élke em in dat blok — dat is 0,1,1 tegen de 0,1,0 van
+   een losse klasse, dus die wint ongeacht de volgorde. Precies de val die in
+   CLAUDE.md staat: een modifier die niet specifieker is dan zijn basis doet
+   niets, en je ziet het alleen op het scherm. */
+.vaardig-card-worpen .vaardig-worp-plus,
+.prog-tegel-worp .vaardig-worp-plus {
+  font-style: normal; font-size: .76em; opacity: .7; margin-left: 0;
 }

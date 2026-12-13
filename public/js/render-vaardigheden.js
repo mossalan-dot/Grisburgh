@@ -15,7 +15,7 @@
  */
 
 import { api } from './api.js?v=331';
-import { naslagBron } from './render-progressie.js?v=132';
+import { naslagBron } from './render-progressie.js?v=133';
 // De condities staan op één plek, en dat is dit bestand — zie de kop daar.
 import { CONDITIONS, COND_ICON, condGroep, isEigenConditie, isAangepasteConditie } from './conditions.js?v=8';
 // Eén renderer voor elk statblok in de app — zie render-statblock.js.
@@ -24,7 +24,7 @@ import { GEEFT_SOORTEN, TERUG_OPTIES, ADVANTAGE_WAAROP, ACTIE_SOORTEN, USES_FORM
          SKILLS, SCHADESOORTEN, ZINTUIGEN, BEWEGING, BEWEGING_FORMULES, HARNASSEN, keuzeWoord,
          worpTrappen, worpTekst, worpenUitTekst, worpFormule, WORP_PLUS,
          SPREUK_VOORWAARDEN, voorwaardenTekst, watIcoon, actieWatLijst, actiesVan, actieTitel,
-         landtOpBlad, isVoorwaardelijk } from './geeft.js?v=36';
+         landtOpBlad, isVoorwaardelijk } from './geeft.js?v=37';
 import { eisenUit, eisenStand, groepStand, groepTekst, eisenTekst, kennisVan,
          EIS_SOORTEN, AB_NAAM, stilAlsGehaald, isHerhaalbaar } from './eisen.js?v=7';
 
@@ -6360,6 +6360,7 @@ window.vaardigheden = {
     if (soort === 'proficiency' && !nieuw.wat) nieuw.wat = 'skill';
     if (soort === 'beweging' && !nieuw.wat) nieuw.wat = 'Climb';
     if (soort === 'advantage' && !nieuw.waarop) nieuw.waarop = ADVANTAGE_WAAROP[0].v;
+    if (nieuw.plus === 'mod' && !nieuw.ab) nieuw.ab = 'str';
     l[i] = nieuw; _edit.geeft = l; _editorHerteken();
   },
   spreukExtraToggle(i) {
@@ -6458,6 +6459,15 @@ window.vaardigheden = {
       : getal ? (parseInt(waarde, 10) || 0) : String(waarde || '').trim();
     l[i] = { ...l[i], [sleutel]: w };
     if (w === '' || w === undefined || w === false) delete l[i][sleutel];
+    // **Een keuzelijst die er nét bij komt, moet meteen zijn eerste waarde
+    // dragen.** Kies je bij een worp *een ability modifier*, dan verschijnt de
+    // vraag wélke — met "Strength" in beeld maar niets in de data, tot je hem
+    // aanraakt. Dan staat er op het kaartje "+ABI" in plaats van "+STR", want
+    // de app weet niet welke ability je bedoelde. Zo werd het gemeld bij
+    // *Hooves* van een Centaur. Dezelfde val als bij `waarop` hierboven, één
+    // veld verderop; de toets dekt nu élke lijst zonder lege optie.
+    if (sleutel === 'plus' && w === 'mod' && !l[i].ab) l[i].ab = 'str';
+    if (sleutel === 'formule' && w === 'mod' && !l[i].ab) l[i].ab = 'str';
     _edit.geeft = l;
     // **Sommige keuzes veranderen de vórm van de rij, niet alleen een waarde.**
     // `wat` bepaalt welk zoeklijstje erbij hoort (kies je *Wapen*, dan hoor je

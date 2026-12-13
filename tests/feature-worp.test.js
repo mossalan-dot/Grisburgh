@@ -322,18 +322,45 @@ describe('Een keuzelijst liegt niet over wat er opgeslagen wordt', () => {
   const api2 = kaal(lees('routes/api.js'));
 
   it('zaait elke keuzelijst die geen lege eerste optie heeft', () => {
-    // Niet "advantage wordt gezaaid" maar de regel erachter: élke lijst in de
-    // benefit-rij die met een echte waarde begint, moet gezaaid worden. Zo
-    // valt een volgende soort er vanzelf door.
-    const lijsten = { waarop: G.ADVANTAGE_WAAROP, terug: G.TERUG_OPTIES,
-                      formule: G.USES_FORMULES, bewegingFormule: G.BEWEGING_FORMULES };
-    const i = rv.indexOf('  geeftSoort(i, soort) {');
-    const zaai = rv.slice(i, rv.indexOf('\n  },', i));
-    for (const [veld, lijst] of Object.entries(lijsten)) {
-      if (!Array.isArray(lijst) || lijst[0]?.v === '') continue;   // lege optie = veilig
-      assert.match(zaai, new RegExp(`nieuw\\.${veld}`),
-        `${veld} begint met "${lijst[0]?.v}" en wordt niet gezaaid — dan toont het formulier iets anders dan het opslaat`);
+    // **Niet per veld maar de regel erachter**, en die haal ik uit de code
+    // zelf: elke `kies('veld', …)` in de benefitrij is een `<select>`, en een
+    // select zonder lege eerste optie toont een waarde die nog nergens staat.
+    // Zo'n veld moet dus gezaaid worden — in `geeftSoort` (bij het wisselen
+    // van soort) of in `geeftVeld` (als de lijst er pas bij komt doordat je
+    // iets anders koos). Deze toets telt ze op uit de bron, zodat een volgende
+    // soort er vanzelf doorvalt in plaats van dat ik hem hier moet bijzetten.
+    //
+    // Twee zijn er al zo doorheen geglipt: `waarop` (Advantage verdween bij
+    // het opslaan) en `ab` (Hooves kwam als "+ABI" op zijn kaartje).
+    const i = rv.indexOf('function _geeftRijHtml(d, i)');
+    const rij = rv.slice(i, rv.indexOf('const teken = GEEFT_SOORTEN', i));
+    const velden = [...new Set([...rij.matchAll(/kies\('(\w+)'/g)].map(m => m[1]))];
+    assert.ok(velden.length >= 5, `maar ${velden.length} keuzelijsten gevonden — leest deze toets nog wel de rij?`);
+    const lijsten = { waarop: G.ADVANTAGE_WAAROP, terug: G.TERUG_OPTIES, formule: G.USES_FORMULES,
+                      plus: G.WORP_PLUS, ab: Object.keys(G.AB_NAAM).map(v => ({ v })),
+                      wat: [{ v: 'skill' }] };
+    const zaai = rv.slice(rv.indexOf('  geeftSoort(i, soort) {'))
+      .slice(0, 4000);   // geeftSoort én geeftVeld staan vlak na elkaar
+    for (const veld of velden) {
+      const lijst = lijsten[veld];
+      if (!lijst) continue;                      // geen lijst bekend: niets te toetsen
+      if (lijst[0]?.v === '') continue;          // lege eerste optie = veilig
+      assert.match(zaai, new RegExp(`\\.${veld} = `),
+        `de lijst voor "${veld}" begint met "${lijst[0]?.v}" en wordt nergens gezaaid — `
+        + 'dan toont het formulier iets anders dan het opslaat');
     }
+
+    // **Eén zaai is niet genoeg als een lijst op meer plekken verschijnt.**
+    // `ab` komt drie keer: bij *Ability Score* (altijd), bij een teller met
+    // *een ability modifier*, en bij een worp met *een ability modifier*. Er
+    // stond één zaai — die van de eerste — en dus kwam Hooves als "+ABI" op
+    // zijn kaartje. Een telling die alleen "ab wordt érgens gezaaid" eist,
+    // blijft daar groen bij; dit is precies zo'n toets die niets toetst.
+    const abPlekken = (rij.match(/kies\('ab'/g) || []).length;
+    const abZaai = (zaai.match(/\.ab = '/g) || []).length;
+    assert.ok(abZaai >= abPlekken,
+      `de ability-lijst verschijnt op ${abPlekken} plekken en wordt ${abZaai}× gezaaid — `
+      + 'bij de plek die ontbreekt staat er straks "+ABI" op het kaartje');
   });
 
   it('en de route weigert hem nog steeds als hij echt ontbreekt', () => {
@@ -493,5 +520,40 @@ describe('Wat er bij de worp opgeteld wordt', () => {
     const los = api3.geeftUitBody([{ soort: 'worp', worp: '1d12', plus: '3' }]);
     assert.deepEqual(los, [{ soort: 'worp', worp: '1d12' }]);
     assert.deepEqual(api3.geeftUitBody([{ soort: 'worp', worp: '2d6+3' }]), [{ soort: 'worp', worp: '2d6+3' }]);
+  });
+});
+
+// **Een negatieve modifier telt mee.** `usesUit` rekent voor een *teller* en
+// legt daar een ondergrens onder — min één use bestaat niet. Bij een worp wél:
+// een Centaur met Strength 8 slaat voor 1d6−1. Klakkeloos hergebruiken maakte
+// daar 1d6 van, en dat zag je nergens aan; gevonden door als speler te meten.
+describe('De modifier op een echt blad', () => {
+  let G;
+  before(async () => { G = await import('../public/js/geeft.js'); });
+  const d = { soort: 'worp', worp: '1d6', schade: 'Bludgeoning', plus: 'mod', ab: 'str' };
+
+  it('rekent omhoog én omlaag', () => {
+    assert.equal(G.worpFormule(d, { str: 18 }), '1d6+4');
+    assert.equal(G.worpFormule(d, { str: 8 }), '1d6-1', 'een strafpunt wordt weggeslikt');
+    // Nul hoort niet als "+0" in de formule.
+    assert.equal(G.worpFormule(d, { str: 10 }), '1d6');
+    assert.equal(G.worpPlusVan(d, { str: 8 }), -1);
+  });
+
+  it('leest het profiel zoals het echt is opgeslagen', () => {
+    // Het blad draagt `str`, niet `Strength` — gemeten op productie.
+    assert.equal(G.worpPlusVan(d, { str: 16 }), 3);
+    // En zonder score: niets, in plaats van een verzonnen nul.
+    assert.equal(G.worpPlusVan(d, { level: 5 }), null);
+  });
+
+  it('schrijft een strafpunt als een min en niet als "+ -1"', () => {
+    assert.equal(G.worpTekst(d, { str: 8 }), '1d6 Bludgeoning damage − 1');
+  });
+
+  it('laat een teller zijn ondergrens houden', () => {
+    // De reparatie mag niet doorslaan naar waar de vloer juist klopt: nul
+    // uses van iets is geen bron.
+    assert.equal(G.usesUit({ formule: 'mod', ab: 'str' }, { str: 8 }), 1);
   });
 });

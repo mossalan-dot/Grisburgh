@@ -493,6 +493,17 @@ export function worpPlusTekst(d) {
 // die weet wat "je Proficiency Bonus" op level 9 is.
 export function worpPlusVan(d, profiel) {
   if (!d?.plus || !profiel) return null;
+  // **Een ability modifier kan negatief zijn, en dat telt mee.** `usesUit`
+  // rekent voor een *teller* en legt daar een ondergrens onder — min één use
+  // bestaat niet. Bij een worp wél: een Centaur met Strength 8 slaat voor
+  // 1d6−1. Klakkeloos hergebruiken maakte daar 1d6 van, en dat zag je nergens
+  // aan. Gemeten als speler op productie, niet in een toets.
+  if (d.plus === 'mod') {
+    const score = profiel[d.ab] ?? profiel[AB_NAAM[d.ab]];
+    if (score === undefined || score === null || score === '') return null;
+    const n = Math.floor((Number(score) - 10) / 2);
+    return Number.isFinite(n) ? n : null;
+  }
   const n = usesUit({ formule: d.plus, ab: d.ab, min: 0 }, profiel);
   return Number.isFinite(n) ? n : null;
 }
@@ -504,7 +515,9 @@ export function worpFormule(d, profiel) {
   const w = String(d?.worp || '').trim();
   if (!w) return '';
   const n = worpPlusVan(d, profiel);
-  if (!n) return w;
+  // `null` is "geen blad of geen optelling", 0 is "de modifier is nul" — en
+  // die hoort niet als "+0" in de formule te staan.
+  if (n === null || n === 0) return w;
   return `${w}${n > 0 ? '+' : ''}${n}`;
 }
 
@@ -518,7 +531,9 @@ export function worpTekst(d, profiel = null) {
   // Bludgeoning damage + je Strength modifier" is hoe je het zegt. Met een
   // blad erbij staat er gewoon het getal.
   const n = worpPlusVan(d, profiel);
-  const plus = n !== null ? (n ? ` + ${n}` : '') : (worpPlusTekst(d) ? ` + ${worpPlusTekst(d)}` : '');
+  const plus = n !== null
+    ? (n ? ` ${n > 0 ? '+' : '−'} ${Math.abs(n)}` : '')
+    : (worpPlusTekst(d) ? ` + ${worpPlusTekst(d)}` : '');
   return `${w}${staart}${plus}`;
 }
 
