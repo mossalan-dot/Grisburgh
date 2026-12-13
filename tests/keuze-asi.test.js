@@ -126,10 +126,13 @@ describe('De vormen van een keuze', () => {
     // keuze erna bijstelt.
     assert.match(s, /placeholder="\$\{esc\(_variantNaamHint\(v\)\)\}"/,
       'de beschrijving wordt als waarde opgeslagen');
-    assert.match(s, /if \(!naam && !sub\.soort\) return null;/,
-      'een vorm zonder naam valt weg, ook als hij wél iets laat kiezen');
+    // Sinds 13 dec 2026 kan een vorm ook een **benefit** dragen in plaats van
+    // een vervolgkeuze (Drow Magic geeft drie vaste spreuken), en dan telt hij
+    // net zo goed mee zonder naam.
+    assert.match(s, /if \(!naam && !sub\.soort && !geeftV\.length\) return null;/,
+      'een vorm zonder naam valt weg, ook als hij wél iets laat kiezen of geeft');
     const api = fs.readFileSync(path.join(W, 'routes/api.js'), 'utf8');
-    assert.match(api, /if \(!naam && !sub\.length\) return null;/,
+    assert.match(api, /if \(!naam && !sub\.length && !geeftV\.length\) return null;/,
       'de server gooit een naamloze vorm weg');
   });
 

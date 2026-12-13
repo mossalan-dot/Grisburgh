@@ -14645,7 +14645,10 @@ const _GEEFT_SOORTEN = ['ability', 'proficiency', 'expertise', 'taal', 'snelheid
   'beweging', 'zintuig', 'resistance', 'immunity', 'conditie', 'advantage', 'hp',
   'spreuk', 'bron', 'attunement', 'worp', 'tekst'];
 // Waarop je advantage hebt. Dezelfde vijf als ADVANTAGE_WAAROP in geeft.js.
-const _ADV_WAAROP = ['save', 'check', 'attack', 'initiative', 'd20'];
+// `alles` hoort erbij: soms gaat het niet om een worpsoort maar om een
+// situatie ("advantage om in slaap te vallen"). Zie ADVANTAGE_WAAROP in
+// public/js/geeft.js.
+const _ADV_WAAROP = ['save', 'check', 'attack', 'initiative', 'd20', 'alles'];
 const _GEEFT_PROF = ['skill', 'tool', 'weapon', 'armor'];
 // Wanneer een teller weer vol is. Dezelfde vier als in geeft.js; leeg betekent
 // "niet genoemd", en dat komt echt voor (Boon of Combat Prowess).
@@ -14963,13 +14966,22 @@ function _keuzeUit(rauw) {
         const sub = (Array.isArray(v.keuze) ? v.keuze : [v.keuze])
           .map(x => _keuzeUit({ ...(x || {}), soort: x?.soort === 'variant' ? '' : x?.soort }))
           .filter(Boolean).slice(0, 3);
+        // **Een vorm kan ook iets geven in plaats van iets te laten kiezen.**
+        // Half-Elf laat je kiezen tussen *Skill Versatility* (twee skills — een
+        // vervolgkeuze) en *Drow Magic* (Dancing Lights, Faerie Fire, Darkness
+        // — drie vaste spreuken). Dat tweede kon nergens heen: een vorm droeg
+        // alleen een naam en een keuze, dus stond Drow Magic er als lege naam
+        // en wist de app niet wat je ervan kreeg. Dezelfde benefits als op een
+        // feature, langs dezelfde zeef.
+        const geeftV = _geeftUitBody(v?.geeft);
         // **Een vorm zonder naam telt mee zolang hij iets laat kiezen.** De
         // naam was verplicht toen een vorm alleen een naam en een afkorting
         // had; nu hij een volwaardige keuze draagt beschrijft de app hem zelf
         // ("1 Ability Score +2"), en een vorm die je niet benoemde viel hier
         // stilzwijgend weg.
-        if (!naam && !sub.length) return null;
-        return { ...(naam ? { naam } : {}), ...(sub.length ? { keuze: sub } : {}) };
+        if (!naam && !sub.length && !geeftV.length) return null;
+        return { ...(naam ? { naam } : {}), ...(sub.length ? { keuze: sub } : {}),
+                 ...(geeftV.length ? { geeft: geeftV } : {}) };
       })
       .filter(Boolean).slice(0, 6);
     if (varianten.length < 2) return null;   // één variant is geen keuze

@@ -36728,3 +36728,15 @@ body:has(#sb-overlay.sb-open) .spreuk-detail-overlay { z-index: 9200; }
 .vaardig-card.tegel--open[data-blad]:not([data-blad="portret"]) .vaardig-card-worpen {
   display: none;
 }
+
+/* ── Wat een vorm geeft ─────────────────────────────────────────────────────
+   Een vorm binnen een Option kon alleen een vervolgkeuze dragen; Drow Magic
+   geeft je drie vaste spreuken en kon nergens heen. Dezelfde rij als een
+   benefit van de feature zelf, een laag dieper ingesprongen zodat je ziet dat
+   hij bij déze vorm hoort. */
+.vd-variant-geeft {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  margin: 4px 0 0 22px; min-width: 0;
+}
+.vd-variant-geeft .vd-eis-waarde { flex: 1 1 140px; min-width: 0; }
+.vd-variant-knoppen { margin: 5px 0 0 22px; }

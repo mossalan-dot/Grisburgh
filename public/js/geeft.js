@@ -58,6 +58,13 @@ export const ADVANTAGE_WAAROP = [
   { v: 'attack',     label: 'Attack rolls',   zin: 'attack rolls' },
   { v: 'initiative', label: 'Initiative',     zin: 'Initiative rolls' },
   { v: 'd20',        label: 'D20 Tests',      zin: 'D20 Tests' },
+  // **Soms gaat het niet om een worpsoort maar om een situatie.** "Advantage
+  // om in slaap te vallen" slaat op elke worp die daarbij hoort, en "D20
+  // Tests" is daar het verkeerde woord voor: dat is de PHB-term voor álle
+  // d20-worpen en die zet je in de zin ("advantage op D20 Tests"). Hier wil je
+  // de soort juist níét noemen. Achteraan, want *Saving throws* is met 65 van
+  // de 140 verreweg het gewone geval en blijft dus de standaard.
+  { v: 'alles',      label: 'Maakt niet uit', zin: '' },
 ];
 const ADV_ZIN = Object.fromEntries(ADVANTAGE_WAAROP.map(o => [o.v, o.zin]));
 
@@ -697,8 +704,13 @@ export function deelTekst(d) {
     // en skills met een hoofdletter, een bepaling begint met een klein woord.
     // Zo hoeft er geen tweede veld bij om hetzelfde te vragen.
     case 'advantage': {
-      const waarop = ADV_ZIN[d.waarop] || 'D20 Tests';
       const wat = String(d.naam || '').trim();
+      // **Maakt niet uit** laat de worpsoort weg: "advantage om in slaap te
+      // vallen", niet "advantage op D20 Tests om in slaap te vallen". Zonder
+      // bijzonderheid blijft er niets over om op te schrijven, en dan is het
+      // wél D20 Tests — dát is de enige lezing die klopt.
+      if (d.waarop === 'alles') return wat ? `advantage ${wat}${mits}` : `advantage op D20 Tests${mits}`;
+      const waarop = ADV_ZIN[d.waarop] || 'D20 Tests';
       if (!wat) return `advantage op ${waarop}${mits}`;
       const bepaling = wat[0] === wat[0].toLowerCase();
       return `advantage op ${bepaling ? `${waarop} ${wat}` : `${wat} ${waarop}`}${mits}`;

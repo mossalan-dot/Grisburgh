@@ -341,3 +341,87 @@ describe('Een keuzelijst liegt niet over wat er opgeslagen wordt', () => {
     assert.match(api2, /if \(!_ADV_WAAROP\.includes\(w\)\) return null;/);
   });
 });
+
+// **Een vorm binnen een Option kan iets geven in plaats van iets te laten
+// kiezen.** Half-Elf laat kiezen tussen *Skill Versatility* (twee skills: een
+// vervolgkeuze) en *Drow Magic* (Dancing Lights, Faerie Fire, Darkness: drie
+// vaste spreuken). Dat tweede kon nergens heen — een vorm droeg alleen een
+// naam en een keuze — dus stond Drow Magic er als kale naam en wist de app
+// niet wat je ervan krijgt.
+describe('Een vorm met benefits', () => {
+  const rv = kaal(lees('public/js/render-vaardigheden.js'));
+  const api2 = kaal(lees('routes/api.js'));
+  const css = lees('public/css/theme.css');
+
+  it('bewaart ze op de server, langs dezelfde zeef als een feature', () => {
+    assert.match(api2, /const geeftV = _geeftUitBody\(v\?\.geeft\);/,
+      'de server keurt de benefits van een vorm zelf, of helemaal niet');
+    assert.match(api2, /\.\.\.\(geeftV\.length \? \{ geeft: geeftV \} : \{\}\)/,
+      'ze worden niet bewaard');
+  });
+
+  it('leest ze terug uit _edit en niet uit de DOM', () => {
+    // Ze staan niet in een invoerveld maar in de lijst die de knoppen
+    // bijhouden; hem bij het uitlezen vergeten betekent dat elke bewerking
+    // aan de naam van een vorm zijn benefits wist. Precies de fout die eerder
+    // bij de Options zat.
+    assert.match(rv, /const geeftV = Array\.isArray\(oud\.geeft\) \? oud\.geeft : \[\];/,
+      'de benefits van een vorm overleven het uitlezen niet');
+  });
+
+  it('heeft drie knoppen die alle drie bestaan', () => {
+    for (const h of ['variantGeeftErbij', 'variantGeeftVeld', 'variantGeeftWeg']) {
+      assert.match(rv, new RegExp(`  ${h}\\(`), `${h} bestaat niet`);
+      assert.match(rv, new RegExp(`window\\.vaardigheden\\.${h}\\(`), `${h} wordt nergens aangeroepen`);
+    }
+    // En de rij heeft opmaak: een klasse zonder regel is een rij die je niet ziet.
+    const schoon = css.replace(/\/\*[\s\S]*?\*\//g, '');
+    for (const k of ['vd-variant-geeft', 'vd-variant-knoppen']) {
+      assert.ok(schoon.includes(`.${k}`), `.${k} heeft geen opmaak`);
+    }
+  });
+
+  it('zaait ook hier de advantage-keuzelijst', () => {
+    // Dezelfde val als op een feature: de lijst toont "Saving throws" en de
+    // data draagt niets, dus weigert de route de regel.
+    const i = rv.indexOf('  variantGeeftVeld(');
+    assert.match(rv.slice(i, rv.indexOf('\n  },', i)), /waarop = ADVANTAGE_WAAROP\[0\]\.v/,
+      'een advantage op een vorm verdwijnt bij het opslaan');
+  });
+
+  it('beschrijft een vorm die alleen geeft met zijn benefits', () => {
+    const i = rv.indexOf('function _variantNaamHint(v)');
+    assert.match(rv.slice(i, rv.indexOf('\n}', i)), /if \(g\.length\) return geeftTekst\(g\)/,
+      'een vorm zonder keuze maar met benefits heeft geen beschrijving');
+  });
+});
+
+// **Advantage waarbij de worpsoort er niet toe doet.** "Advantage om in slaap
+// te vallen" gaat over een situatie, niet over saving throws of checks — en
+// "D20 Tests" is daar het verkeerde woord voor: dat is de PHB-term voor álle
+// d20-worpen, die je juist in de zin zet.
+describe('Advantage waarbij de soort niet uitmaakt', () => {
+  let G;
+  before(async () => { G = await import('../public/js/geeft.js'); });
+
+  it('staat achteraan in de lijst, zodat Saving throws de standaard blijft', () => {
+    const l = G.ADVANTAGE_WAAROP;
+    assert.equal(l[0].v, 'save', 'de standaard is niet meer Saving throws');
+    assert.equal(l[l.length - 1].v, 'alles');
+  });
+
+  it('laat de worpsoort weg uit de zin', () => {
+    assert.equal(G.geeftTekst([{ soort: 'advantage', waarop: 'alles', naam: 'om in slaap te vallen' }]),
+      'advantage om in slaap te vallen');
+    assert.equal(G.geeftTekst([{ soort: 'advantage', waarop: 'save', naam: 'om in slaap te vallen' }]),
+      'advantage op saving throws om in slaap te vallen');
+    // Zonder bijzonderheid blijft er niets over om op te schrijven, en dan is
+    // D20 Tests de enige lezing die klopt.
+    assert.equal(G.geeftTekst([{ soort: 'advantage', waarop: 'alles' }]), 'advantage op D20 Tests');
+  });
+
+  it('wordt door de server aangenomen', () => {
+    const api3 = lees('routes/api.js');
+    assert.match(api3, /const _ADV_WAAROP = \['save', 'check', 'attack', 'initiative', 'd20', 'alles'\];/);
+  });
+});
