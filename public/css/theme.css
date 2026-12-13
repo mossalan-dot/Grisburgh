@@ -36445,7 +36445,17 @@ body:has(#sb-overlay.sb-open) .spreuk-detail-overlay { z-index: 9200; }
    Bij een feat met negen spreuken zou dat het formulier vullen, dus ze staan
    achter een knop en krijgen een eigen regel zodra ze open zijn. */
 .vd-spreukextra {
-  flex: 1 0 100%;
+  /* **Geen `flex: 1 0 100%`.** Dat was geschreven voor de benefitrij, een
+     flexbox in **rij**-richting: daar betekent een basis van 100% "neem de
+     volle breedte", dus een eigen regel. Maar hetzelfde blok hangt sinds
+     7 dec ook onder een **Option**-rij, en die is `flex-direction: column` —
+     daar is 100% de volle *hoogte*. Gemeten: de rij werd 230px terwijl er
+     352px in zat, en de twee velden eronder (*Alles van die soort* en het
+     label) tekenden dwars door de knoppenbalk en het kopje AFBEELDING heen.
+     Zo werd het ook gemeld.
+     `width: 100%` zegt hetzelfde in een rij (hij vult de regel en wordt dus
+     de enige erop) en het juiste in een kolom (volle breedte, eigen hoogte). */
+  flex: 0 0 auto; width: 100%;
   display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px;
   padding: 4px 0 2px 22px;
 }
