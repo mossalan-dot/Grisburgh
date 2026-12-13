@@ -13901,6 +13901,126 @@ router.post('/bron/heldenboekbeelden', requireDM, (req, res) => {
   res.json({ gekopieerd, overgeslagen, kaarten, features });
 });
 
+// ── Heldenboek-teksten meeleveren ──────────────────────────────────────────
+// **De tegenhanger van de beelden, en met een andere afweging.** De platen
+// zijn eigen werk; de beschrijvingen zijn tekst uit een boek. Daarom staan ze
+// niet in `bronnen/` — dat bestand gaat in git, naar GitHub en naar elke
+// campagne op deze server, en de seed draagt namen en getallen. Wat onder de
+// SRD 5.2 valt zet `kaleProgressie()` er onderweg al in; de rest blijft leeg
+// met een verwijzing naar buiten.
+//
+// Maar één DM die naast je zit en dezelfde boeken heeft is niet "elke
+// campagne". Dus dezelfde vorm als bij de beelden: de app levert het niet mee,
+// hij **kopieert het op verzoek** uit de beheercampagne. Eén knop, één keer,
+// per campagne — en zo staat er ook een spoor van wie het gekregen heeft.
+// Groeit het aantal DM's, dan druk je hem niet; er hoeft niets terug.
+//
+// **Let op wat dit doet met latere verbeteringen.** Kopiëren schrijft een
+// eigen `progression.json` voor die campagne, en vanaf dat moment krijgt hij
+// de seed niet meer vanzelf mee — precies zoals de eerste bewerking in de
+// editor dat ook doet. Dat staat in `inst_campagne`.
+const _HB_TEKST_GROEPEN = ['classes', 'species', 'backgrounds'];
+
+// Elke houder met een sleutel die hem uniek maakt: de class, de subclass, het
+// species, de variant, de background. Zusje van `_progRegelsMetSleutel`, maar
+// een laag hoger — de flavourtekst van een species hangt aan het species zelf.
+function* _progHoudersMetSleutel(prog) {
+  for (const [c, d] of Object.entries(prog?.classes || {})) {
+    yield [`class|${c}`, d];
+    for (const [sub, sd] of Object.entries(d?.subclasses || {})) yield [`subclass|${c}|${sub}`, sd];
+  }
+  for (const [v, d] of Object.entries(prog?.species || {})) {
+    yield [`species|${v}`, d];
+    for (const [va, vd] of Object.entries(d?.varianten || {})) yield [`variant|${v}|${va}`, vd];
+  }
+  for (const [b, d] of Object.entries(prog?.backgrounds || {})) yield [`background|${b}`, d];
+}
+
+// Wat er aan tekst in de beheercampagne staat, op dezelfde sleutels.
+function _heldenboekTekstenVan(campagne) {
+  return storage.runInCampaign(campagne, () => {
+    const prog = storage.readJSON('progression.json') || {};
+    const regels = new Map();
+    for (const [sleutel, r] of _progRegelsMetSleutel(prog)) {
+      const t = String(r?.desc || '').trim();
+      if (t) regels.set(sleutel, t);
+    }
+    const houders = new Map();
+    for (const [sleutel, d] of _progHoudersMetSleutel(prog)) {
+      const t = String(d?.desc || '').trim();
+      if (t) houders.set(sleutel, t);
+    }
+    return { regels, houders };
+  });
+}
+
+// Hoeveel er híér nog leeg staat. Niet "hoeveel heeft de bron": wat deze
+// campagne zelf schreef blijft staan, dus dat is geen werk dat op de knop wacht.
+function _tekstGat(bron, prog) {
+  let regels = 0, houders = 0;
+  for (const [sleutel, r] of _progRegelsMetSleutel(prog)) {
+    if (String(r?.desc || '').trim()) continue;
+    if (bron.regels.has(sleutel)) regels++;
+  }
+  for (const [sleutel, d] of _progHoudersMetSleutel(prog)) {
+    if (String(d?.desc || '').trim()) continue;
+    if (bron.houders.has(sleutel)) houders++;
+  }
+  return { regels, houders };
+}
+
+router.get('/bron/heldenboekteksten', requireDM, (req, res) => {
+  const hier = storage.huidigeCampagne();
+  if (hier === config.beheerCampagne) return res.json({ beschikbaar: 0, hier: 0, eigen: true });
+  const bron = _heldenboekTekstenVan(config.beheerCampagne);
+  const gat = _tekstGat(bron, _progHuidig());
+  res.json({
+    beschikbaar: gat.regels + gat.houders,
+    features: gat.regels,
+    houders: gat.houders,
+    // Wat de bron in totaal heeft, zodat de knop kan zeggen hoeveel er al staat.
+    totaal: bron.regels.size + bron.houders.size,
+    eigen: false,
+  });
+});
+
+router.post('/bron/heldenboekteksten', requireDM, (req, res) => {
+  const hier = storage.huidigeCampagne();
+  if (hier === config.beheerCampagne) return res.status(400).json({ error: 'Dit ís de bron' });
+  const bron = _heldenboekTekstenVan(config.beheerCampagne);
+  if (!bron.regels.size && !bron.houders.size) return res.json({ features: 0, houders: 0, overgeslagen: 0 });
+
+  const prog = _progHuidig();
+  let features = 0, houders = 0, overgeslagen = 0;
+  // **Aanvullen, nooit overschrijven** — zelfde regel als bij de beelden. Wat
+  // deze DM zelf schreef is van hem, ook als het korter is dan wat hier staat.
+  for (const [sleutel, r] of _progRegelsMetSleutel(prog)) {
+    const mee = bron.regels.get(sleutel);
+    if (!mee) continue;
+    if (String(r.desc || '').trim()) { overgeslagen++; continue; }
+    r.desc = mee;
+    // Deze twee zeggen "hier staat niets" en dat is nu niet meer waar.
+    // `kaleProgressie()` zet ze op de **uitgaande** payload, dus in de
+    // opgeslagen progressie staan ze niet (nagemeten: nul keer in elke
+    // campagne) — maar een client die zo'n payload heel terugstuurt via
+    // `PUT /progression` legt ze wél vast, en dan houdt een kaartje mét tekst
+    // zijn wegwijzer naar buiten. Daarom blijft dit staan.
+    delete r._geenTekst; delete r._srd;
+    features++;
+  }
+  for (const [sleutel, d] of _progHoudersMetSleutel(prog)) {
+    const mee = bron.houders.get(sleutel);
+    if (!mee) continue;
+    if (String(d.desc || '').trim()) { overgeslagen++; continue; }
+    d.desc = mee; houders++;
+  }
+  if (features || houders) {
+    storage.writeJSON('progression.json', { ...prog, bron: prog.bron || 'Aangepast door de DM' });
+    req.app.get('io').to(_campagneRoom(req)).emit('progression:updated', {});
+  }
+  res.json({ features, houders, overgeslagen });
+});
+
 // Let op: deze parameterroute moet ná /bron/spreukbeelden staan — hij past op
 // elk pad, dus hierboven geregistreerde namen winnen en de rest valt hierheen.
 // ── Keuzelijsten van een subclass: geen eigen route meer ───────────────────

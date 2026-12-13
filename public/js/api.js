@@ -226,6 +226,8 @@ export const api = {
   spreukbeeldenHalen: ()  => request('/bron/spreukbeelden', { method: 'POST' }),
   heldenboekbeeldenStand: () => request('/bron/heldenboekbeelden'),
   heldenboekbeeldenHalen: () => request('/bron/heldenboekbeelden', { method: 'POST' }),
+  heldenboekTekstenStand: () => request('/bron/heldenboekteksten'),
+  heldenboekTekstenHalen: () => request('/bron/heldenboekteksten', { method: 'POST' }),
   saveHeldenboek: (data) => request('/meta/heldenboek', { method: 'PUT', body: JSON.stringify(data) }),
   // De plaat op een deur van een voorpagina; sleutel is '<pagina>:<deur>'.
   saveDeurbeeld: (sleutel, fileId) =>
