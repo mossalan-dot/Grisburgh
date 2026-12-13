@@ -5,7 +5,7 @@
 import { api } from './api.js?v=332';
 import { groeiVan } from './feature-groei.js?v=1';
 import { eisenUit, eisenStand, groepTekst, kennisVan, stilAlsGehaald } from './eisen.js?v=8';
-import { geeftTekst, voorstelVoorBlad, deelTekst as geeftDeelTekst, landtOpBlad, isVoorwaardelijk, keuzeWoord, worpVoorLevel, worpTekst, worpFormule } from './geeft.js?v=38';
+import { geeftTekst, voorstelVoorBlad, deelTekst as geeftDeelTekst, landtOpBlad, isVoorwaardelijk, keuzeWoord, worpVoorLevel, worpTekst, worpFormule } from './geeft.js?v=39';
 
 // ── Hulpfuncties ───────────────────────────────────────────────────
 const esc  = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -873,9 +873,22 @@ async function _loadFeatLib() {
   return _featLibPromise;
 }
 
-// Bouw een verse feat-bibliotheek uit de namenlijst + SRD-tekst (voor de editor-seed).
+// Bouw een verse feat-bibliotheek uit de meegeleverde lijst + SRD-tekst (voor
+// de editor-seed).
+//
+// **De lijst draagt sinds 13 dec 2026 objecten, geen kale namen.** Hij was een
+// rij strings; nu staan er per feat ook zijn categorie, zijn prerequisites, wat
+// hij geeft en wat hij laat kiezen in — opgehaald uit een nagelopen campagne
+// met `scripts/feats-seed.js`. De oudere vorm blijft gelezen worden, want de
+// vangnetlijsten hieronder zijn nog strings en een campagne kan een oud bestand
+// hebben. **De tekst zit er bewust níét in**: dit bestand gaat ongefilterd de
+// deur uit, dus die komt hier uit `srd-features.json`, met de CC-BY-vermelding
+// die daarbij hoort.
 function _seedFeatLibrary() {
-  const mk = names => names.map(n => ({ name: n, desc: _srdDesc(n, 'feat') || _srdDesc(n) || '' }));
+  const mk = lijst => lijst.map((x) => {
+    const f = (typeof x === 'string') ? { name: x } : { ...x };
+    return { ...f, desc: f.desc || _srdDesc(f.name, 'feat') || _srdDesc(f.name) || '' };
+  });
   return {
     general: mk(_featLib?.general?.length ? _featLib.general : _GENERAL_FEATS),
     epic:    mk(_featLib?.epic?.length    ? _featLib.epic    : _EPIC_FEATS),

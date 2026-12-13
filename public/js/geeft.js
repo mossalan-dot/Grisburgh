@@ -91,53 +91,23 @@ const TERUG_KIES = { lang: 'kies opnieuw na een Long Rest', kort: 'kies opnieuw 
                      level: 'kies opnieuw bij elk nieuw level' };
 
 export const GEEFT_SOORTEN = [
-  { v: 'ability',     label: 'Ability Score',      icon: 'hexagon',       hint: 'bv. Strength +1' },
-  { v: 'proficiency', label: 'Proficiency',        icon: 'check-circle',  hint: 'een skill, tool, wapen of harnas' },
-  { v: 'expertise',   label: 'Expertise',          icon: 'sparkle',       hint: 'bv. Stealth' },
-  { v: 'taal',        label: 'Language',           icon: 'message-circle', hint: 'bv. Druidic' },
-  { v: 'snelheid',    label: 'Speed',              icon: 'fast-forward',  hint: 'bv. 10 (feet)' },
-  { v: 'beweging',    label: 'Climb / Swim / Fly Speed', icon: 'footprints', hint: 'Climb · Swim · Fly · Burrow' },
-  { v: 'zintuig',     label: 'Sense',              icon: 'eye',           hint: 'bv. Darkvision 60' },
-  { v: 'resistance',  label: 'Resistance',         icon: 'shield-check',  hint: 'bv. Fire' },
-  // **Immunity stond er niet**, terwijl 22 teksten hem noemen — en anders dan
-  // Resistance gaat hij net zo vaak over een **conditie** als over schade:
-  // Mindless Rage geeft "Immunity to the Charmed and Frightened conditions",
-  // Saint of Forge and Fire "immunity to fire damage". Vandaar dat dit veld
-  // allebei de lijsten aanbiedt.
+  // **Op volgorde van hoe vaak ze gebruikt worden.** Deze lijst stond zo'n
+  // beetje omgekeerd: *Ability Score* bovenaan met zeventien vermeldingen, en
+  // *Spell* — met 384 verreweg de grootste — op plek elf, *Damage / Roll* op
+  // zestien. Geteld over de hele progressie zoals die er nu staat, met species
+  // en feats ingevuld: 1163 benefits.
   //
-  // Resistance houdt alleen de schadesoorten: weerstand tégen een conditie
-  // bestaat in de regels niet. Wat daarop lijkt ("resistance against being
-  // Poisoned") is in de boeken ofwel Immunity, ofwel Advantage op de save —
-  // en dat laatste is een eigen ding dat hier nog niet staat.
-  { v: 'immunity',    label: 'Immunity',           icon: 'shield-plus',   hint: 'schade of een conditie' },
-  { v: 'hp',          label: 'Hit Point Maximum',  icon: 'heart',         hint: 'bv. 1 per level' },
+  // Het is een **vaste** volgorde en geen teller die meeloopt: een lijst die
+  // onder je handen van plek verandert kun je niet uit je hoofd leren. Hij
+  // klopt met de stand van 13 dec 2026; loopt dat uit de pas, dan hoort hij
+  // opnieuw gemeten te worden (`tests/geeft-volgorde.test.js` zegt hoe).
+  //
+  // Twee uitzonderingen op de telling. *Expertise* (2×) staat direct achter
+  // *Proficiency*, want dat is dezelfde vraag een trede hoger. En *Iets
+  // anders* blijft laatst, ook al wordt hij 35× gebruikt: hij is het vangnet
+  // voor wat nergens in past, en bovenaan zou hij juist de soorten verdringen
+  // die wél in een vakje landen.
   { v: 'spreuk',      label: 'Spell',              icon: 'sparkles',      hint: 'bv. Misty Step' },
-  // "Resource" las als jargon: het zegt niet wát je invult. Dit veld is
-  // "hoe vaak kun je dit, en wanneer komt het terug" — Channel Divinity 2
-  // per korte rust, Lay on Hands 5× je level. Het landt niet in een vakje
-  // op het blad (daar is geen veld voor) maar komt bij je kenmerken, waar de
-  // bolletjes staan.
-  { v: 'bron',        label: 'Uses',               icon: 'hourglass',     hint: 'bv. 2, of PB' },
-  // **Hoeveel magische voorwerpen je tegelijk kunt dragen.** Vier features
-  // veranderen dat getal — Magic Item Adept (Artificer 10), Advanced Artifice
-  // (14), Magic Item Master (18) en Use Magic Device (Thief 13) — en ze zeggen
-  // het alle vier als een **totaal**: "you can attune to up to five magic
-  // items". Dus geen "+1" maar het getal zelf, en van twee features wint de
-  // hoogste. Optellen zou van een Artificer van 18 een zeventien maken.
-  // **Immuun voor een conditie is iets anders dan immuun voor schade.** Het
-  // stond samen onder *Immunity*, met één tekstveld dat zowel Fire als Charmed
-  // aannam — en dat landde dan allebei in het vakje *Resistances* op het blad.
-  // Negen features in Grisburgh geven er een (Aura of Courage, Nature's Ward,
-  // Form of Dread…), dus het verdient een eigen soort met een eigen vakje.
-  { v: 'conditie',    label: 'Condition Immunity', icon: 'ban',           hint: 'bv. Charmed' },
-  // **Advantage is de grootste groep die nog niet kon.** 140 zinnen in de
-  // featureteksten van deze campagne zeggen "you have advantage on …", en ze
-  // vallen in vijf vormen: saving throw (65), ability check (38), attack roll
-  // (28), initiative (4) en D20 Test (5). Waaróp is dus een keuzelijst; waar
-  // het precies over gaat ("Strength", "Stealth", "tegen Poisoned") blijft een
-  // tekstveld, want dat is per zin anders.
-  { v: 'advantage',   label: 'Advantage',          icon: 'dices',         hint: 'bv. Dexterity, of tegen Poisoned' },
-  { v: 'attunement',  label: 'Attunement',         icon: 'link',          hint: 'tot hoeveel items, bv. 5' },
   // **De worp die bij een feature hoort.** 229 features in deze campagne
   // noemen een dobbelsteen in hun tekst — Divine Fury 1d6, Sear Undead 1d8,
   // Psychic Blades 2d6 — en een wapen heeft daar al een pil voor die je kunt
@@ -150,6 +120,52 @@ export const GEEFT_SOORTEN = [
   // tabel erin. Zo hoefde er niets nieuws bij, en weet de kaart welke worp bij
   // welk level hoort.
   { v: 'worp',        label: 'Damage / Roll',      icon: 'dice',          hint: 'bv. 1d6' },
+  // "Resource" las als jargon: het zegt niet wát je invult. Dit veld is
+  // "hoe vaak kun je dit, en wanneer komt het terug" — Channel Divinity 2
+  // per korte rust, Lay on Hands 5× je level. Het landt niet in een vakje
+  // op het blad (daar is geen veld voor) maar komt bij je kenmerken, waar de
+  // bolletjes staan.
+  { v: 'bron',        label: 'Uses',               icon: 'hourglass',     hint: 'bv. 2, of PB' },
+  // **Advantage is de grootste groep die nog niet kon.** 140 zinnen in de
+  // featureteksten van deze campagne zeggen "you have advantage on …", en ze
+  // vallen in vijf vormen: saving throw (65), ability check (38), attack roll
+  // (28), initiative (4) en D20 Test (5). Waaróp is dus een keuzelijst; waar
+  // het precies over gaat ("Strength", "Stealth", "tegen Poisoned") blijft een
+  // tekstveld, want dat is per zin anders.
+  { v: 'advantage',   label: 'Advantage',          icon: 'dices',         hint: 'bv. Dexterity, of tegen Poisoned' },
+  { v: 'resistance',  label: 'Resistance',         icon: 'shield-check',  hint: 'bv. Fire' },
+  { v: 'taal',        label: 'Language',           icon: 'message-circle', hint: 'bv. Druidic' },
+  { v: 'zintuig',     label: 'Sense',              icon: 'eye',           hint: 'bv. Darkvision 60' },
+  { v: 'proficiency', label: 'Proficiency',        icon: 'check-circle',  hint: 'een skill, tool, wapen of harnas' },
+  { v: 'expertise',   label: 'Expertise',          icon: 'sparkle',       hint: 'bv. Stealth' },
+  { v: 'ability',     label: 'Ability Score',      icon: 'hexagon',       hint: 'bv. Strength +1' },
+  // **Immuun voor een conditie is iets anders dan immuun voor schade.** Het
+  // stond samen onder *Immunity*, met één tekstveld dat zowel Fire als Charmed
+  // aannam — en dat landde dan allebei in het vakje *Resistances* op het blad.
+  // Negen features in Grisburgh geven er een (Aura of Courage, Nature's Ward,
+  // Form of Dread…), dus het verdient een eigen soort met een eigen vakje.
+  { v: 'conditie',    label: 'Condition Immunity', icon: 'ban',           hint: 'bv. Charmed' },
+  { v: 'snelheid',    label: 'Speed',              icon: 'fast-forward',  hint: 'bv. 10 (feet)' },
+  { v: 'beweging',    label: 'Climb / Swim / Fly Speed', icon: 'footprints', hint: 'Climb · Swim · Fly · Burrow' },
+  // **Hoeveel magische voorwerpen je tegelijk kunt dragen.** Vier features
+  // veranderen dat getal — Magic Item Adept (Artificer 10), Advanced Artifice
+  // (14), Magic Item Master (18) en Use Magic Device (Thief 13) — en ze zeggen
+  // het alle vier als een **totaal**: "you can attune to up to five magic
+  // items". Dus geen "+1" maar het getal zelf, en van twee features wint de
+  // hoogste. Optellen zou van een Artificer van 18 een zeventien maken.
+  { v: 'attunement',  label: 'Attunement',         icon: 'link',          hint: 'tot hoeveel items, bv. 5' },
+  { v: 'hp',          label: 'Hit Point Maximum',  icon: 'heart',         hint: 'bv. 1 per level' },
+  // **Immunity stond er niet**, terwijl 22 teksten hem noemen — en anders dan
+  // Resistance gaat hij net zo vaak over een **conditie** als over schade:
+  // Mindless Rage geeft "Immunity to the Charmed and Frightened conditions",
+  // Saint of Forge and Fire "immunity to fire damage". Vandaar dat dit veld
+  // allebei de lijsten aanbiedt.
+  //
+  // Resistance houdt alleen de schadesoorten: weerstand tégen een conditie
+  // bestaat in de regels niet. Wat daarop lijkt ("resistance against being
+  // Poisoned") is in de boeken ofwel Immunity, ofwel Advantage op de save —
+  // en dat laatste is een eigen ding dat hier nog niet staat.
+  { v: 'immunity',    label: 'Immunity',           icon: 'shield-plus',   hint: 'schade of een conditie' },
   { v: 'tekst',       label: 'Iets anders',        icon: 'scroll-text',   hint: 'wat niet op het blad past' },
 ];
 
