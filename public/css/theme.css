@@ -36712,3 +36712,19 @@ body:has(#sb-overlay.sb-open) .spreuk-detail-overlay { z-index: 9200; }
   opacity: .55;
 }
 .vaardig-worp-meer .icon { width: 10px; height: 10px; }
+
+/* ── Wat over de plaat ligt, ligt niet over een tekstblad ───────────────────
+   Een opengeklapt kaartje bladert: portret, beschrijving, gegevens. De
+   levelpenningen, de actiepil en de worp zijn absoluut gepositioneerd over het
+   beeld, dus op een vervolgblad hingen ze dwars door een alinea — bij Large
+   Form stond de penning over het woord in de kop.
+
+   Via CSS en niet via de markup, omdat `naar()` de tegel níét hertekent: die
+   vervangt alleen de inhoud van `.tegel-blad`. Een voorwaarde in de template
+   greep daardoor alleen bij het openen. `data-blad` staat op de tegel en
+   schuift bij het bladeren mee. */
+.vaardig-card.tegel--open[data-blad]:not([data-blad="portret"]) .vaardig-card-nivs,
+.vaardig-card.tegel--open[data-blad]:not([data-blad="portret"]) .vaardig-card-acties,
+.vaardig-card.tegel--open[data-blad]:not([data-blad="portret"]) .vaardig-card-worpen {
+  display: none;
+}

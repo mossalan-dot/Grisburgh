@@ -262,3 +262,82 @@ describe('De opties van Inner Magic zijn geen eigen features', () => {
     assert.ok(n > 950, `nog maar ${n} namen — er is meer weggevallen dan bedoeld`);
   });
 });
+
+// **Wat over de plaat ligt, hoort niet over een tekstblad te liggen.**
+//
+// Een opengeklapt kaartje bladert: portret, beschrijving, gegevens. De
+// levelpenningen, de actiepil en de worp zijn absoluut gepositioneerd over het
+// beeld — en bleven staan als je doorbladerde, dus hingen ze dwars door een
+// alinea. Bij *Large Form* lag de penning over het woord in de kop.
+describe('De pillen horen bij de plaat', () => {
+  const rv = kaal(lees('public/js/render-vaardigheden.js'));
+  const css = lees('public/css/theme.css');
+
+  it('toont ze alleen op het portretblad, en ook na het bladeren', () => {
+    // **Niet met een voorwaarde in de template.** `naar()` hertekent de tegel
+    // niet — hij vervangt alleen de inhoud van `.tegel-blad` — dus zo'n
+    // voorwaarde greep alleen bij het openen en bleven de pillen bij het
+    // doorbladeren gewoon staan. Dat was de eerste poging, en je zag het niet
+    // in de code maar wel op het scherm. Nu een attribuut op de tegel dat
+    // meeschuift, met de CSS eraan.
+    assert.match(rv, /data-blad="\$\{esc\(bladen\[j\]\.soort\)\}"/,
+      'de tegel zegt niet welk blad er openstaat');
+    assert.match(rv, /el\.dataset\.blad = bladen\[_kaartBlad\[key\]\]\.soort;/,
+      'bij het bladeren schuift het attribuut niet mee');
+    const css2 = css.replace(/\/\*[\s\S]*?\*\//g, '');
+    const regel = css2.match(/\.vaardig-card\.tegel--open\[data-blad\][^{]*\{[^}]*\}/);
+    assert.ok(regel, 'er is geen regel die ze op een tekstblad verbergt');
+    assert.match(regel[0], /display: none/);
+    for (const k of ['vaardig-card-nivs', 'vaardig-card-acties', 'vaardig-card-worpen']) {
+      assert.ok(regel[0].includes(k), `${k} blijft op een tekstblad staan`);
+    }
+  });
+
+  it('hangt nooit twee penningen met hetzelfde getal op', () => {
+    // Twee regels met dezelfde naam op hetzelfde level werden samengevoegd tot
+    // `levels: [5, 5]`, en dan stond er twee keer een "5". De dubbele regel is
+    // opgeruimd, maar het getal mag sowieso maar één keer verschijnen.
+    const i = rv.indexOf('function _nivPenningenHtml(it)');
+    const blok = rv.slice(i, rv.indexOf('\n}', i));
+    assert.match(blok, /new Set/, 'de levels worden niet ontdubbeld');
+    assert.match(blok, /\.filter\(l => l !== eis\)/,
+      'een vast level dat ook de eis is, komt twee keer op het kaartje');
+    assert.match(blok, /groei = uniek\(it\.groei\)\.filter\(l => l !== eis && !vast\.includes\(l\)\)/,
+      'een groei op een level dat er al staat krijgt een eigen penning');
+  });
+});
+
+// **Wat een keuzelijst tóónt, moet ook in de data staan.**
+//
+// Een `<select>` zonder lege eerste optie laat zijn eerste waarde zien, maar
+// `_edit` draagt niets tot je hem aanraakt. Bij *Advantage* weigert de route
+// een regel zonder `waarop` — dus koos je de soort, zag je "Saving throws"
+// staan, sloeg je op, en was de benefit weg. Stil, want een geweigerde regel
+// geeft geen melding. Zo werd het gemeld bij Brave van een Halfling.
+describe('Een keuzelijst liegt niet over wat er opgeslagen wordt', () => {
+  let G;
+  before(async () => { G = await import('../public/js/geeft.js'); });
+  const rv = kaal(lees('public/js/render-vaardigheden.js'));
+  const api2 = kaal(lees('routes/api.js'));
+
+  it('zaait elke keuzelijst die geen lege eerste optie heeft', () => {
+    // Niet "advantage wordt gezaaid" maar de regel erachter: élke lijst in de
+    // benefit-rij die met een echte waarde begint, moet gezaaid worden. Zo
+    // valt een volgende soort er vanzelf door.
+    const lijsten = { waarop: G.ADVANTAGE_WAAROP, terug: G.TERUG_OPTIES,
+                      formule: G.USES_FORMULES, bewegingFormule: G.BEWEGING_FORMULES };
+    const i = rv.indexOf('  geeftSoort(i, soort) {');
+    const zaai = rv.slice(i, rv.indexOf('\n  },', i));
+    for (const [veld, lijst] of Object.entries(lijsten)) {
+      if (!Array.isArray(lijst) || lijst[0]?.v === '') continue;   // lege optie = veilig
+      assert.match(zaai, new RegExp(`nieuw\\.${veld}`),
+        `${veld} begint met "${lijst[0]?.v}" en wordt niet gezaaid — dan toont het formulier iets anders dan het opslaat`);
+    }
+  });
+
+  it('en de route weigert hem nog steeds als hij echt ontbreekt', () => {
+    // De zaai is de reparatie, niet een reden om de zeef te laten vieren: een
+    // advantage zónder waarop betekent niets.
+    assert.match(api2, /if \(!_ADV_WAAROP\.includes\(w\)\) return null;/);
+  });
+});

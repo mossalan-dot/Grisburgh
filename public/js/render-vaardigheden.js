@@ -1458,9 +1458,19 @@ function _actiePillenHtml(it) {
 }
 
 function _nivPenningenHtml(it) {
-  const vast  = _toontLevel(it.soort, it.level) ? (it.levels || [it.level]) : [];
-  const groei = it.groei || [];
+  // **Elk level één penning.** Stonden er twee regels met dezelfde naam op
+  // hetzelfde level, dan voegde `_voegLevelsSamen` ze samen tot `levels:
+  // [5, 5]` en hing er twee keer een "5" op het kaartje — zo werd het gemeld
+  // bij Large Form van een Goliath. Die dubbele regel is opgeruimd
+  // (`scripts/dubbele-features.js`), maar het getal mag sowieso niet twee keer
+  // verschijnen: twee identieke penningen zeggen niets extra's en lezen als
+  // een fout. Hetzelfde geldt tussen de drie soorten onderling — een groei op
+  // het level waarop je hem krijgt is geen groei.
+  const uniek = (l) => [...new Set((l || []).map(Number).filter(n => Number.isFinite(n) && n > 0))];
   const eis   = _eisUit(it).level;
+  const vast  = uniek(_toontLevel(it.soort, it.level) ? (it.levels || [it.level]) : [])
+    .filter(l => l !== eis);
+  const groei = uniek(it.groei).filter(l => l !== eis && !vast.includes(l));
   // Een feat kan naast een level nog iets anders vragen ("Scion of the Outer
   // Planes feat", "Medium armor training"). Dat paste niet onder de titel —
   // Agent of Order liep daar over de volle breedte — en het hoeft daar ook
@@ -1559,7 +1569,7 @@ function _card(it) {
     const j = Math.min(_kaartBlad[it.key] || 0, bladen.length - 1);
     return `
       <div class="entity-card vaardig-card tegel tegel--open${_beeldKeten(it).length ? '' : ' no-img'}" data-soort="${esc(it.soort)}"
-        data-sleutel="${escA(it.key)}" role="button" tabindex="0"
+        data-sleutel="${escA(it.key)}" data-blad="${esc(bladen[j].soort)}" role="button" tabindex="0"
         aria-label="${esc(it.naam)}, blad ${j + 1} van ${bladen.length}"
         onclick="${klik}"
         style="--soort-c1:${esc(kleuren.c1)};--soort-c2:${esc(kleuren.c2)}">
@@ -1573,6 +1583,23 @@ function _card(it) {
              komt is iets om op te **filteren**, niet iets wat je op elke tegel
              wilt zien — en in het venster staat hij al. Dat filter is er nog
              niet; het staat op docs/todo.md. -->
+        <!-- **Alleen op het portretblad, en dat gaat via een attribuut.** De
+             penningen, de actiepil en de worp liggen over het beeld; op een
+             vervolgblad is er geen beeld maar perkament met tekst, en dan
+             hangen ze dwars door een alinea — bij Large Form stond de penning
+             over het woord in de kop. Zo werd het gemeld.
+
+             Ze staan er wél in de markup en worden door CSS verborgen, want
+             de bladerfunctie hertekent de tegel niet: die vervangt alleen de
+             inhoud van het bladvak en de puntjes. Een voorwaarde híér greep
+             dus alleen bij het eerste tekenen, en bij het doorbladeren bleven
+             ze gewoon staan — dat was de eerste poging, en die zag je niet in
+             de code maar wel op het scherm. (Geen backticks in commentaar
+             hierbinnen: die sluiten de template literal.)
+
+             Een kaartje zónder plaat heeft geen portretblad en toont ze open
+             dus niet. Dat is geen verlies: dicht staan ze er wel, en dicht is
+             waar je ze scant. Open lees je de tekst. -->
         ${_nivPenningenHtml(it)}
         ${_actiePillenHtml(it)}
         ${_worpPillenHtml(it, { alles: true })}
@@ -6134,6 +6161,11 @@ window.vaardigheden = {
     const wissel = () => {
       const blad = el.querySelector('.tegel-blad');
       blad.dataset.soort = bladen[_kaartBlad[key]].soort;
+      // **Ook op de tegel zelf**: daar hangt de CSS aan die de penningen en de
+      // pillen verbergt zodra je van het portret af bladert. Zonder deze regel
+      // klopt het alleen bij het openen — en dan zie je ze alsnog over de
+      // tekst liggen, wat precies de melding was.
+      el.dataset.blad = bladen[_kaartBlad[key]].soort;
       blad.innerHTML = _kaartBladInhoud(it, bladen[_kaartBlad[key]]);
       el.querySelectorAll('.tegel-punt').forEach((p, j) => p.classList.toggle('is-aan', j === _kaartBlad[key]));
       el.setAttribute('aria-label', `${it.naam}, blad ${_kaartBlad[key] + 1} van ${bladen.length}`);
@@ -6235,9 +6267,21 @@ window.vaardigheden = {
     const oud = l[i], nieuw = { soort };
     for (const k of houd) if (oud[k] !== undefined && oud[k] !== '') nieuw[k] = oud[k];
     if (oud.mits) nieuw.mits = oud.mits;
+    // **Wat de keuzelijst tóónt, moet ook in de data staan.** Een `<select>`
+    // zonder lege eerste optie laat zijn eerste waarde zien, maar `_edit`
+    // draagt niets tot je hem aanraakt — en dan weigert de route de hele
+    // regel. Bij *Advantage* was dat precies wat er gebeurde: je koos de
+    // soort, zag "Saving throws" staan, sloeg op, en de benefit was weg.
+    // Stil, want een geweigerde regel geeft geen melding. Zo werd het gemeld
+    // bij Brave van een Halfling.
+    //
+    // `ADVANTAGE_WAAROP` is de enige lijst in deze rij zonder lege optie — de
+    // andere drie (terug, formule, beweging) beginnen met "niet genoemd" en
+    // hebben dit niet nodig. Bewaakt door `tests/feature-worp.test.js`.
     if (soort === 'ability' && !nieuw.ab) nieuw.ab = 'str';
     if (soort === 'proficiency' && !nieuw.wat) nieuw.wat = 'skill';
     if (soort === 'beweging' && !nieuw.wat) nieuw.wat = 'Climb';
+    if (soort === 'advantage' && !nieuw.waarop) nieuw.waarop = ADVANTAGE_WAAROP[0].v;
     l[i] = nieuw; _edit.geeft = l; _editorHerteken();
   },
   spreukExtraToggle(i) {
