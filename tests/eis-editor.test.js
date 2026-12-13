@@ -94,7 +94,8 @@ describe('Het bewerkformulier voor een prerequisite', () => {
 
   // Een eis matcht op naam; één typefout en de regel wijst nergens heen —
   // zonder dat je dat ziet, want hij blijft gewoon "onbekend".
-  it('biedt namen aan in plaats van ze te laten intikken', () => {
+  it('biedt namen aan in plaats van ze te laten intikken', async () => {
+    const E = await import('../public/js/eisen.js');
     assert.match(rv, /<datalist id="\$\{dl\}">/, 'het waardeveld krijgt geen datalist');
     // **Draaien, niet lezen.** Een toets die alleen kijkt óf de functie er
     // staat, blijft groen als je er `return []` bovenin zet — dat liet de
@@ -128,6 +129,7 @@ describe('Het bewerkformulier voor een prerequisite', () => {
                    subclasses: { Champion: { levels: { 3: [{ name: 'Improved Critical' }] } } } },
       } } },
       _koppelingVan: (it) => it,
+      TRAINING: E.TRAINING,
     };
     vm.runInNewContext(blok + '\nthis.f = _eisSuggesties;', zand);
     assert.deepEqual(zand.f('feat'), ['Alert', 'Boon of Speed'], 'feats en boons horen erbij');
@@ -140,7 +142,12 @@ describe('Het bewerkformulier voor een prerequisite', () => {
     // nagerekend.
     assert.deepEqual(zand.f('classfeature'), ['Fighting Style', 'Improved Critical', 'Second Wind'],
       'de featurenamen komen niet uit de progressie, inclusief die van subclasses');
-    assert.deepEqual(zand.f('training'), ['Light', 'Medium', 'Heavy', 'Shields']);
+    // Harnas **én** wapen sinds 13 dec 2026: drie feats vragen een
+    // wapentraining, en die stond zonder lijst in drie schrijfwijzen in de data.
+    assert.deepEqual(zand.f('training'), E.TRAINING);
+    assert.deepEqual(zand.f('training').slice(0, 4), ['Light', 'Medium', 'Heavy', 'Shields'],
+      'de harnassen horen vooraan te staan');
+    assert.ok(zand.f('training').includes('Martial Weapons'));
     assert.deepEqual(zand.f('niet'), ['Alert', 'Boon of Speed'],
       '"mag juist níét" wijst bijna altijd naar een feat, dus die lijst hoort hij te lenen');
 

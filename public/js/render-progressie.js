@@ -4,7 +4,7 @@
 
 import { api } from './api.js?v=332';
 import { groeiVan } from './feature-groei.js?v=1';
-import { eisenUit, eisenStand, groepTekst, kennisVan, stilAlsGehaald } from './eisen.js?v=7';
+import { eisenUit, eisenStand, groepTekst, kennisVan, stilAlsGehaald } from './eisen.js?v=8';
 import { geeftTekst, voorstelVoorBlad, deelTekst as geeftDeelTekst, landtOpBlad, isVoorwaardelijk, keuzeWoord, worpVoorLevel, worpTekst, worpFormule } from './geeft.js?v=38';
 
 // ── Hulpfuncties ───────────────────────────────────────────────────

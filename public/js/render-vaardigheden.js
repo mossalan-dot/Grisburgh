@@ -15,7 +15,7 @@
  */
 
 import { api } from './api.js?v=332';
-import { naslagBron } from './render-progressie.js?v=135';
+import { naslagBron } from './render-progressie.js?v=136';
 // De condities staan op één plek, en dat is dit bestand — zie de kop daar.
 import { CONDITIONS, COND_ICON, condGroep, isEigenConditie, isAangepasteConditie } from './conditions.js?v=8';
 // Eén renderer voor elk statblok in de app — zie render-statblock.js.
@@ -27,7 +27,7 @@ import { GEEFT_SOORTEN, TERUG_OPTIES, ADVANTAGE_WAAROP, ACTIE_SOORTEN, USES_FORM
          SPREUK_VOORWAARDEN, voorwaardenTekst, watIcoon, actieWatLijst, actiesVan, actieTitel,
          landtOpBlad, isVoorwaardelijk } from './geeft.js?v=38';
 import { eisenUit, eisenStand, groepStand, groepTekst, eisenTekst, kennisVan,
-         EIS_SOORTEN, AB_NAAM, stilAlsGehaald, isHerhaalbaar } from './eisen.js?v=7';
+         EIS_SOORTEN, AB_NAAM, stilAlsGehaald, isHerhaalbaar, TRAINING } from './eisen.js?v=8';
 
 const esc  = s => window.app?.esc?.(s) ?? String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 // In een inline handler (`onclick="f('…')"`) decodeert de browser eerst het
@@ -948,7 +948,10 @@ function _settingNamen() {
 
 function _eisSuggesties(soort) {
   if (soort === 'classfeature') return _featureNamen().sort((a, b) => a.localeCompare(b, 'nl'));
-  if (soort === 'training')     return [...HARNASSEN];
+  // Harnas **en** wapen: drie feats vragen een wapentraining, en die stond
+  // daardoor in drie schrijfwijzen in de data. De lijst komt uit eisen.js,
+  // want daar wordt hij ook nagekeken.
+  if (soort === 'training')     return [...TRAINING];
   if (soort === 'wereld')       return _settingNamen().sort((a, b) => a.localeCompare(b, 'nl'));
   // *Mag juist níét* wijst bijna altijd naar een andere feat ("can't have
   // another Dragonmark feat"), dus die leent die lijst.

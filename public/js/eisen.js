@@ -38,7 +38,36 @@ export const AB_NAAM = { str: 'Strength', dex: 'Dexterity', con: 'Constitution',
                          int: 'Intelligence', wis: 'Wisdom', cha: 'Charisma' };
 const AB_SLEUTEL = Object.fromEntries(Object.entries(AB_NAAM).map(([k, v]) => [v.toLowerCase(), k]));
 
-export const TRAINING = ['Light', 'Medium', 'Heavy', 'Shields'];
+// **Waarin je getraind kunt zijn.** Dit waren alleen de vier harnascategorieën
+// — en dat was precies de helft: drie feats hebben een **wapen**-prerequisite
+// (Fighting Initiate, Purple Dragon Commandant en Strike of the Giants), en die
+// stond daardoor in drie schrijfwijzen in de data ("Martial weapons", "Martial
+// Weapons", "Martial Weapon"). Erger: de controle hieronder keek alleen in
+// `armorProfs`, dus een Fighter met "Simple, Martial" kreeg bij Fighting
+// Initiate een **rood kruis** — gemeten `false`, niet "onbekend".
+export const TRAINING_ARMOR  = ['Light', 'Medium', 'Heavy', 'Shields'];
+export const TRAINING_WAPEN  = ['Simple Weapons', 'Martial Weapons',
+  'Simple Melee Weapons', 'Simple Ranged Weapons',
+  'Martial Melee Weapons', 'Martial Ranged Weapons', 'Firearms'];
+export const TRAINING = [...TRAINING_ARMOR, ...TRAINING_WAPEN];
+
+// Het woord dat de vergelijking draagt. Een class schrijft op zijn kaart
+// "Simple, Martial" en een feat vraagt "Martial Weapons"; zonder het woord
+// *weapons* eraf te halen vindt de een de ander nooit. Idem "Heavy armor"
+// tegenover "Heavy".
+const _trainingKern = (w) => String(w || '').toLowerCase()
+  .replace(/\b(armor|armour|weapons?)\b/g, ' ')
+  .replace(/\s+/g, ' ').trim()
+  .replace(/s$/, '');
+// Gaat deze eis over een harnas of over een wapen? Dat bepaalt waar we kijken,
+// en dat is niet overdreven precies: "Heavy" als harnas-eis mag niet aanslaan
+// op een Heavy Crossbow in iemands wapenlijst.
+const _trainingKant = (w) => {
+  const k = _trainingKern(w);
+  if (TRAINING_ARMOR.some(x => _trainingKern(x) === k)) return 'armor';
+  if (TRAINING_WAPEN.some(x => _trainingKern(x) === k)) return 'wapen';
+  return 'beide';
+};
 
 // **De soorten eis, gemeten en niet bedacht.** Over de 124 feats met een eis
 // in Grisburgh staan 77 verschillende teksten, en die vallen in elf soorten.
@@ -368,13 +397,26 @@ export function standVan(e, profiel, kennis = {}) {
       // of omdat de DM hem gaf — en dat laatste staat op het blad. Dus is dit
       // de optelsom; alleen als er nergens iets staat is het antwoord
       // onbekend in plaats van nee.
-      const eigen = norm(profiel.armorProfs);
-      const uitKlasse = klassenVan(profiel)
-        .map(k => norm(kennis.armorVan?.(k))).filter(Boolean).join(', ');
-      const alles = [eigen, uitKlasse].filter(Boolean).join(', ');
+      const kant = _trainingKant(e.wat);
+      const bronnen = [];
+      if (kant !== 'wapen') {
+        bronnen.push(profiel.armorProfs);
+        for (const k of klassenVan(profiel)) bronnen.push(kennis.armorVan?.(k));
+      }
+      if (kant !== 'armor') {
+        bronnen.push(profiel.weaponProfs);
+        for (const k of klassenVan(profiel)) bronnen.push(kennis.weaponVan?.(k));
+      }
+      const alles = bronnen.map(x => norm(x)).filter(Boolean).join(', ');
       if (!alles) return null;
       if (/\ball\b|\balle\b/.test(alles)) return true;
-      return alles.includes(norm(e.wat)) || alles.includes(norm(e.wat).replace(/s$/, ''));
+      // Op het kernwoord **per onderdeel**, zodat "Martial Weapons" een class
+      // met "Simple, Martial" vindt en elk van de drie schrijfwijzen in de data
+      // werkt. Bewust géén `alles.includes(kern)` erachter: dat las "Heavy" in
+      // "Heavy Crossbow" en gaf iemand met die kruisboog heavy-armortraining.
+      const kern = _trainingKern(e.wat);
+      if (!kern) return null;
+      return alles.split(/[,;/]+/).map(x => _trainingKern(x)).some(x => x && x === kern);
     }
     case 'caster': {
       // Een Spell Save DC op het blad is het hardste bewijs dat iemand cast;
@@ -462,6 +504,9 @@ export function kennisVan(klassen, featChoices) {
   if (typeof feats === 'string') { try { feats = JSON.parse(feats || '{}'); } catch { feats = {}; } }
   return {
     armorVan: (k) => tabel[naam(k)]?.armor,
+    // De tegenhanger, die er niet was: `klasse-basis.json` draagt `weapons`
+    // naast `armor`, maar niemand vroeg ernaar.
+    weaponVan: (k) => tabel[naam(k)]?.weapons,
     castVan:  (k) => { const n = naam(k); return n ? !!tabel[n].castAbility : undefined; },
     feats: feats || {},
   };

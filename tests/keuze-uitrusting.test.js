@@ -179,3 +179,83 @@ describe('Een gekozen wapen, harnas of tool landt op het blad', () => {
       'dezelfde proficiency staat er twee keer, in twee schrijfwijzen');
   });
 });
+
+// **De prerequisite *training* ging maar over de helft.** Hij bood alleen de
+// vier harnascategorieën aan en keek alleen in `armorProfs` — terwijl drie
+// feats een **wapen**training vragen (Fighting Initiate, Purple Dragon
+// Commandant, Strike of the Giants). Gevolg, gemeten: een Fighter met "Simple,
+// Martial" kreeg bij Fighting Initiate `false` — een rood kruis bij precies de
+// class die er wél aan voldoet. En omdat er geen lijst was stond de waarde in
+// drie schrijfwijzen in de data.
+describe('Training als prerequisite kent ook wapens', () => {
+  const klassen = require('../bronnen/klasse-basis.json').klassen;
+
+  it('laat een Fighter aan een wapentraining voldoen, in elke schrijfwijze', async () => {
+    const E = await import('../public/js/eisen.js');
+    const kennis = E.kennisVan(klassen, {});
+    const fighter = { klasse: 'Fighter', level: 4 };
+    for (const wat of ['Martial weapons', 'Martial Weapons', 'Martial Weapon']) {
+      assert.strictEqual(E.standVan({ soort: 'training', wat }, fighter, kennis), true,
+        `een Fighter voldoet niet aan "${wat}"`);
+    }
+    // En een harnastraining blijft werken zoals hij werkte.
+    for (const wat of ['Light', 'Medium', 'Heavy', 'Shields']) {
+      assert.strictEqual(E.standVan({ soort: 'training', wat }, fighter, kennis), true, wat);
+    }
+  });
+
+  it('en laat een Wizard er niet aan voldoen', async () => {
+    const E = await import('../public/js/eisen.js');
+    const kennis = E.kennisVan(klassen, {});
+    const wizard = { klasse: 'Wizard', level: 4 };
+    for (const wat of ['Martial Weapons', 'Heavy', 'Shields']) {
+      assert.strictEqual(E.standVan({ soort: 'training', wat }, wizard, kennis), false, wat);
+    }
+    // Firearms geeft geen enkele class, dus ook een Fighter niet. Zou dit true
+    // worden, dan matcht het kernwoord te ruim.
+    assert.strictEqual(E.standVan({ soort: 'training', wat: 'Firearms' },
+      { klasse: 'Fighter', level: 4 }, kennis), false);
+  });
+
+  // Twee zeven, en ze vangen elk iets anders.
+  it('leest "Heavy Crossbow" niet als heavy armor', async () => {
+    const E = await import('../public/js/eisen.js');
+    const kennis = E.kennisVan({}, {});
+    // Dit is de vergelijking per onderdeel: "heavy crossbow" is niet "heavy".
+    const kruisboog = { klasse: 'Rogue', level: 4,
+                        armorProfs: 'Light', weaponProfs: 'Heavy Crossbow, Shortsword' };
+    assert.notStrictEqual(E.standVan({ soort: 'training', wat: 'Heavy' }, kruisboog, kennis), true,
+      'een Heavy Crossbow telt als heavy armor');
+  });
+
+  it('kijkt bij een harnas-eis niet in de wapenlijst', async () => {
+    const E = await import('../public/js/eisen.js');
+    const kennis = E.kennisVan({}, {});
+    // En dit is de kant: wie "Heavy" in zijn wapenlijst heeft staan bedoelt
+    // een zwaar wapen, niet een harnas. Zonder die scheiding slaat een
+    // harnas-eis daarop aan.
+    const raar = { klasse: 'Rogue', level: 4, armorProfs: 'Light', weaponProfs: 'Heavy' };
+    assert.strictEqual(E.standVan({ soort: 'training', wat: 'Heavy' }, raar, kennis), false,
+      'een harnas-eis vindt zijn antwoord in de wapenlijst');
+    // Andersom net zo.
+    const andersom = { klasse: 'Rogue', level: 4, armorProfs: 'Martial', weaponProfs: 'Simple' };
+    assert.strictEqual(E.standVan({ soort: 'training', wat: 'Martial Weapons' }, andersom, kennis), false,
+      'een wapen-eis vindt zijn antwoord in de harnaslijst');
+  });
+
+  it('biedt beide helften aan in de editor', async () => {
+    const E = await import('../public/js/eisen.js');
+    const G = await import('../public/js/geeft.js');
+    assert.deepStrictEqual(E.TRAINING_ARMOR, G.HARNASSEN,
+      'TRAINING_ARMOR is uit de pas gelopen met HARNASSEN in geeft.js');
+    // Dezelfde categorieën als bij een benefit, op één na: *Improvised
+    // Weapons* staat er niet, want geen enkel boek vraagt dat als voorwaarde.
+    assert.deepStrictEqual(E.TRAINING_WAPEN,
+      G.WAPEN_GROEPEN.filter(n => n !== 'Improvised Weapons'),
+      'TRAINING_WAPEN is uit de pas gelopen met WAPEN_GROEPEN in geeft.js');
+    assert.deepStrictEqual(E.TRAINING, [...E.TRAINING_ARMOR, ...E.TRAINING_WAPEN]);
+    const rv = lees('public/js/render-vaardigheden.js');
+    assert.match(rv, /if \(soort === 'training'\)\s+return \[\.\.\.TRAINING\]/,
+      'de editor biedt bij een training nog alleen de harnassen aan');
+  });
+});
