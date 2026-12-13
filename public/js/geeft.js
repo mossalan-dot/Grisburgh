@@ -465,12 +465,61 @@ export const SKILLS = Object.keys(SKILL_AB).sort((a, b) => a.localeCompare(b));
 // DM hem intikt — `window.dice.rollFlash` leest "2d6+3" zelf — en de
 // schadesoort staat er los van, want 26 van de 229 worpen in de campagne zijn
 // genezing en niet elke worp heeft een soort.
-export function worpTekst(d) {
+// **Wat er bij de worp opgeteld wordt.** Geteld over de featureteksten van
+// deze campagne: van de 61 worpen met een "+ iets" erachter zijn er 37 een
+// ability modifier, 8 je class level en 5 je Proficiency Bonus. Dat zijn
+// exact de vormen die `USES_FORMULES` al kent — dezelfde lijst dus, en
+// dezelfde rekenregel (`usesUit`), in plaats van een tweede die ernaast gaat
+// lopen. Leeg betekent: er komt niets bij.
+export const WORP_PLUS = [
+  { v: '',          label: 'Niets erbij',     kort: '' },
+  { v: 'mod',       label: 'Een ability modifier', kort: '' },   // `kort` komt van de ability
+  { v: 'pb',        label: 'Proficiency Bonus',    kort: 'PB' },
+  { v: 'level',     label: 'Je level',             kort: 'level' },
+  { v: 'halflevel', label: 'De helft van je level, naar beneden', kort: 'halflevel' },
+];
+
+// Hoe je die optelling opschrijft zonder te weten wiens blad het is. Met een
+// blad erbij rekent `worpPlusVan()` hem uit en staat er gewoon een getal.
+export function worpPlusTekst(d) {
+  const p = String(d?.plus || '');
+  if (!p) return '';
+  if (p === 'mod') return `je ${AB_NAAM[d.ab] || 'ability'} modifier`;
+  return { pb: 'je Proficiency Bonus', level: 'je level',
+           halflevel: 'de helft van je level' }[p] || '';
+}
+
+// En het getal, tegen een blad. Dezelfde rekenregel als een teller: één plek
+// die weet wat "je Proficiency Bonus" op level 9 is.
+export function worpPlusVan(d, profiel) {
+  if (!d?.plus || !profiel) return null;
+  const n = usesUit({ formule: d.plus, ab: d.ab, min: 0 }, profiel);
+  return Number.isFinite(n) ? n : null;
+}
+
+// De formule zoals de dobbelsteen hem kan gooien: "1d10+4" met een blad,
+// "1d10" zonder. Nooit "1d10 + je Strength modifier" — dat leest `rollFlash`
+// niet, en een knop die niets doet is erger dan geen knop.
+export function worpFormule(d, profiel) {
+  const w = String(d?.worp || '').trim();
+  if (!w) return '';
+  const n = worpPlusVan(d, profiel);
+  if (!n) return w;
+  return `${w}${n > 0 ? '+' : ''}${n}`;
+}
+
+export function worpTekst(d, profiel = null) {
   const w = String(d?.worp || '').trim();
   if (!w) return 'een worp';
   const soort = String(d?.schade || '').trim();
   const staart = d?.heelt ? ' genezing' : soort ? ` ${soort} damage` : '';
-  return `${w}${staart}`;
+  // **De optelling staat achteraan, niet tussen de worp en zijn soort.**
+  // "1d10 + je Strength modifier Bludgeoning damage" leest als onzin; "1d10
+  // Bludgeoning damage + je Strength modifier" is hoe je het zegt. Met een
+  // blad erbij staat er gewoon het getal.
+  const n = worpPlusVan(d, profiel);
+  const plus = n !== null ? (n ? ` + ${n}` : '') : (worpPlusTekst(d) ? ` + ${worpPlusTekst(d)}` : '');
+  return `${w}${staart}${plus}`;
 }
 
 // **De worpen uit de tekst halen — als voorstel, niet als bewering.** Zelfde
@@ -565,6 +614,27 @@ export function worpenUitTekst(desc) {
       || voor.match(/\b(\d{1,2})\s*\(\s*$/)
       || voor.match(/\blevels? (\d{1,2})[^.]{0,12}$/i);
     const d = { soort: 'worp', worp };
+    // **En wat erbij opgeteld wordt.** 37 van de 61 optellingen in deze
+    // campagne zijn "plus your <Ability> modifier", 8 een class level, 5 de
+    // Proficiency Bonus — en die staan altijd direct achter de worp. Alleen
+    // díé drie vormen: "plus half your Barbarian level (round down)" en
+    // "1d10 + your Dexterity modifier and Monk level" zijn samenstellingen die
+    // de app niet kan narekenen, en die laat hij dus liggen.
+    const plusM = na.match(/^\s*(?:\+|plus)\s+your\s+(Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma)\s+modifier\b/i)
+      || na.match(/^\s*(?:\+|plus)\s+your\s+Proficiency\s+Bonus\b/i)
+      || na.match(/^\s*(?:\+|plus)\s+your\s+\w+\s+level\b/i);
+    if (plusM) {
+      // De volle naam terug naar de sleutel ("Strength" → "str"). Bij elke
+      // aanroep opgebouwd en niet als module-constante: `AB_NAAM` staat
+      // verderop in dit bestand, en een `const` hierboven zou bij het laden
+      // al draaien — dan is hij leeg. (Eén keer gezien, en de module viel
+      // stil om zonder dat er iets in beeld kwam.)
+      const abSleutel = Object.fromEntries(Object.entries(AB_NAAM).map(([k, v]) => [v.toLowerCase(), k]));
+      const ab = plusM[1] && abSleutel[plusM[1].toLowerCase()];
+      if (ab) { d.plus = 'mod'; d.ab = ab; }
+      else if (/Proficiency/i.test(plusM[0])) d.plus = 'pb';
+      else d.plus = 'level';
+    }
     if (heelt || vervolg?.heelt) d.heelt = true;
     else {
       const soort = schadeM?.[1] || vervolg?.schade;

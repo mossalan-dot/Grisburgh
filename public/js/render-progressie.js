@@ -5,7 +5,7 @@
 import { api } from './api.js?v=331';
 import { groeiVan } from './feature-groei.js?v=1';
 import { eisenUit, eisenStand, groepTekst, kennisVan, stilAlsGehaald } from './eisen.js?v=7';
-import { geeftTekst, voorstelVoorBlad, deelTekst as geeftDeelTekst, landtOpBlad, isVoorwaardelijk, keuzeWoord, worpVoorLevel, worpTekst } from './geeft.js?v=35';
+import { geeftTekst, voorstelVoorBlad, deelTekst as geeftDeelTekst, landtOpBlad, isVoorwaardelijk, keuzeWoord, worpVoorLevel, worpTekst, worpFormule } from './geeft.js?v=36';
 
 // ── Hulpfuncties ───────────────────────────────────────────────────
 const esc  = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -953,10 +953,16 @@ function _worpPilHtml(f, level) {
   const d = worpVoorLevel(geeft, level);
   if (!d) return '';
   const heelt = !!d.heelt;
+  // **Hier wél het uitgerekende getal.** Op de tijdlijn hangt een personage
+  // onder het kaartje, dus "1d12 + je Strength modifier" is op dit blad
+  // gewoon 1d12+4 — en dát is wat de knop moet gooien. In het Heldenboek, waar
+  // geen blad is, staat de modifier als woord.
+  const prof = window._lastPlayerProfile || null;
+  const formule = worpFormule(d, prof);
   return `<span class="prog-tegel-worp" onclick="event.stopPropagation()">
     <button type="button" class="card-damage-pill${heelt ? ' card-damage-pill--heal' : ''}"
-      onclick="window.dice?.rollFlash('${escArg(d.worp)}','${escArg(f.name || '')}'${heelt ? ",'heal'" : ''})"
-      title="Gooi ${esc(worpTekst(d))}">${icon(heelt ? 'heart' : 'dice', { cls: 'icon-gi' })} ${esc(d.worp)}</button>
+      onclick="window.dice?.rollFlash('${escArg(formule)}','${escArg(f.name || '')}'${heelt ? ",'heal'" : ''})"
+      title="Gooi ${esc(worpTekst(d, prof))}">${icon(heelt ? 'heart' : 'dice', { cls: 'icon-gi' })} ${esc(formule)}</button>
   </span>`;
 }
 
@@ -974,11 +980,13 @@ function _worpRijHtml(f) {
   return `<p class="prog-geeft-worpen">${icon('dice')} ${trappen.map(d => {
     const aan = d === nu;
     const vanaf = Number(d.level) || 0;
+    const prof2 = window._lastPlayerProfile || null;
+    const f2 = worpFormule(d, prof2);
     return `<button type="button" class="card-damage-pill${d.heelt ? ' card-damage-pill--heal' : ''}${
       aan ? '' : ' card-damage-pill--straks'}"
-      onclick="window.dice?.rollFlash('${escArg(d.worp)}','${escArg(f.name || '')}'${d.heelt ? ",'heal'" : ''})"
-      title="Gooi ${esc(worpTekst(d))}${vanaf > 1 ? ` — vanaf level ${vanaf}` : ''}">${
-      icon(d.heelt ? 'heart' : 'dice', { cls: 'icon-gi' })} ${esc(d.worp)}${
+      onclick="window.dice?.rollFlash('${escArg(f2)}','${escArg(f.name || '')}'${d.heelt ? ",'heal'" : ''})"
+      title="Gooi ${esc(worpTekst(d, prof2))}${vanaf > 1 ? ` — vanaf level ${vanaf}` : ''}">${
+      icon(d.heelt ? 'heart' : 'dice', { cls: 'icon-gi' })} ${esc(f2)}${
       vanaf > 1 ? `<em>L${vanaf}</em>` : ''}</button>`;
   }).join('')}</p>`;
 }

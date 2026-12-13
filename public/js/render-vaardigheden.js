@@ -15,16 +15,16 @@
  */
 
 import { api } from './api.js?v=331';
-import { naslagBron } from './render-progressie.js?v=131';
+import { naslagBron } from './render-progressie.js?v=132';
 // De condities staan op één plek, en dat is dit bestand — zie de kop daar.
 import { CONDITIONS, COND_ICON, condGroep, isEigenConditie, isAangepasteConditie } from './conditions.js?v=8';
 // Eén renderer voor elk statblok in de app — zie render-statblock.js.
 import { renderStatblock } from './render-statblock.js?v=10';
 import { GEEFT_SOORTEN, TERUG_OPTIES, ADVANTAGE_WAAROP, ACTIE_SOORTEN, USES_FORMULES, usesTekst, deelTekst as geeftDeelTekst, geeftTekst, voorstelVoorBlad,
          SKILLS, SCHADESOORTEN, ZINTUIGEN, BEWEGING, BEWEGING_FORMULES, HARNASSEN, keuzeWoord,
-         worpTrappen, worpTekst, worpenUitTekst,
+         worpTrappen, worpTekst, worpenUitTekst, worpFormule, WORP_PLUS,
          SPREUK_VOORWAARDEN, voorwaardenTekst, watIcoon, actieWatLijst, actiesVan, actieTitel,
-         landtOpBlad, isVoorwaardelijk } from './geeft.js?v=35';
+         landtOpBlad, isVoorwaardelijk } from './geeft.js?v=36';
 import { eisenUit, eisenStand, groepStand, groepTekst, eisenTekst, kennisVan,
          EIS_SOORTEN, AB_NAAM, stilAlsGehaald, isHerhaalbaar } from './eisen.js?v=7';
 
@@ -1424,10 +1424,17 @@ function _worpPillenHtml(it, { alles = false } = {}) {
     : '';
   return `<span class="vaardig-card-worpen">${trappen.map(d => {
     const vanaf = Number(d.level) || 0;
+    // **Hier geen blad, dus de optelling als woord.** Het Heldenboek is een
+    // bibliotheek: "1d12 + STR" zegt wat er gebeurt, en de dobbelsteen gooit
+    // alleen het deel dat hij kán gooien. Op de tijdlijn staat het echte
+    // getal, want daar hangt een personage onder.
+    const plusKort = WORP_PLUS.find(o => o.v === d.plus)?.kort
+      || (d.plus === 'mod' ? (AB_NAAM[d.ab] || 'ability').slice(0, 3).toUpperCase() : '');
     return `<button type="button" class="card-damage-pill${d.heelt ? ' card-damage-pill--heal' : ''}"
-      onclick="event.stopPropagation();window.dice?.rollFlash('${escArg(d.worp)}','${escArg(it.naam || '')}'${d.heelt ? ",'heal'" : ''})"
+      onclick="event.stopPropagation();window.dice?.rollFlash('${escArg(worpFormule(d))}','${escArg(it.naam || '')}'${d.heelt ? ",'heal'" : ''})"
       title="Gooi ${esc(worpTekst(d))}${vanaf > 1 ? ` — vanaf level ${vanaf}` : ''}${esc(rest)}">${
       icon(d.heelt ? 'heart' : 'dice', { cls: 'icon-gi' })} ${esc(d.worp)}${
+      plusKort ? `<em class="vaardig-worp-plus">+${esc(plusKort)}</em>` : ''}${
       meer && vanaf > 1 ? `<em>L${vanaf}</em>` : ''}${
       rest ? `<span class="vaardig-worp-meer" aria-hidden="true">${icon('chevrons-up')}</span>` : ''}</button>`;
   }).join('')}</span>`;
@@ -3562,7 +3569,7 @@ const _GEEFT_WAARDE = {
   // De worp eerst, dan waarvóór hij is. `level` doet de trap en zit al in elke
   // rij (zie `_toontNiveau`), dus "increasing to 2d6 at 10th level" zijn twee
   // regels en niet één veld met een tabel erin.
-  worp:        { velden: ['worp', 'heelt', 'schade'], plaats: 'bv. Fire' },
+  worp:        { velden: ['worp', 'plus', 'ab', 'heelt', 'schade'], plaats: 'bv. Fire' },
   resistance:  { velden: ['schade'],       plaats: 'bv. Fire' },
   immunity:    { velden: ['schade'],       plaats: 'bv. Fire' },
   conditie:    { velden: ['naam'],         plaats: 'bv. Charmed' },
@@ -3598,7 +3605,7 @@ const _GEEFT_WAARDE = {
 // `heelt` hoort er ook bij: hij laat het schadeveld verdwijnen (genezing heeft
 // geen schadesoort), en dat is dezelfde soort vormverandering. Een vinkje kost
 // je geen focus, dus hertekenen mag daar.
-const _HERTEKEN_BIJ = ['wat', 'formule', 'heelt'];
+const _HERTEKEN_BIJ = ['wat', 'formule', 'heelt', 'plus'];
 // PHB-termen, dus Engels — het stond hier als Gereedschap/Wapen/Harnas.
 const _PROF_WAT = [['skill', 'Skill'], ['tool', 'Tool'], ['weapon', 'Weapon'], ['armor', 'Armor']];
 // De PHB geeft proficiency bijna altijd per **categorie**; de losse namen
@@ -3851,6 +3858,16 @@ function _geeftRijHtml(d, i) {
     if (f === 'worp') {
       return inp(f, '1d6', 'maxlength="12" style="max-width:92px" autocapitalize="off" spellcheck="false"');
     }
+    // **Wat erbij opgeteld wordt.** Dezelfde vier vormen als bij een teller
+    // (37 van de 61 optellingen in deze campagne zijn een ability modifier),
+    // dus dezelfde lijst — en bij *een ability modifier* hoort de vraag wélke.
+    // Een vást getal hoort niet hier maar in het worpveld ("2d6+3"): dat kan
+    // de dobbelsteen rechtstreeks gooien.
+    if (f === 'plus') {
+      return `<label class="vd-eenheid" title="Wat er bij de worp opgeteld wordt. Een vast getal tik je in het worpveld zelf (2d6+3).">
+        + ${kies('plus', WORP_PLUS.map(o => [o.v, o.label]))}</label>`;
+    }
+    if (f === 'ab' && d.soort === 'worp') return d.plus === 'mod' ? kies('ab', Object.entries(AB_NAAM)) : '';
     // Genezing sluit een schadesoort uit — vandaar een vinkje en geen derde
     // keuzelijst, en het schadeveld verdwijnt zodra hij aanstaat.
     if (f === 'heelt') {

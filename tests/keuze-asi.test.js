@@ -444,7 +444,9 @@ describe('Het formulier hertekent zonder iets kwijt te raken', () => {
     // 12 dec 2026 `heelt` — dat vinkje laat het schadeveld van een worp
     // verdwijnen, want genezing heeft geen schadesoort. Een vinkje kost je
     // geen focus, dus hertekenen mag daar.
-    assert.match(s(), /const _HERTEKEN_BIJ = \['wat', 'formule', 'heelt'\];/,
+    // `plus` erbij op 13 dec 2026: bij *een ability modifier* komt de vraag
+    // wélke erbij, en die moet dus verschijnen zodra je hem kiest.
+    assert.match(s(), /const _HERTEKEN_BIJ = \['wat', 'formule', 'heelt', 'plus'\];/,
       'de formule hertekent niet — dan blijft het cijfervakje staan');
     // En alléén daar: hertekenen bij elke toetsaanslag kost je de focus midden
     // in het typen. Eén aanroep in deze handler, en hij hangt aan de lijst.

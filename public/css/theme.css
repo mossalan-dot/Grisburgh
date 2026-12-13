@@ -36740,3 +36740,11 @@ body:has(#sb-overlay.sb-open) .spreuk-detail-overlay { z-index: 9200; }
 }
 .vd-variant-geeft .vd-eis-waarde { flex: 1 1 140px; min-width: 0; }
 .vd-variant-knoppen { margin: 5px 0 0 22px; }
+
+/* Wat er bij de worp opgeteld wordt, op een kaartje zonder blad eronder. In
+   het Heldenboek staat er geen personage achter de kaart, dus "1d12 + STR" in
+   plaats van een getal; op de tijdlijn rekent de app het uit. Zelfde vorm als
+   het levelteken ernaast. */
+.vaardig-worp-plus {
+  font-style: normal; font-size: .76em; opacity: .7; margin-left: 2px;
+}

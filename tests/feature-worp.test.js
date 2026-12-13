@@ -76,8 +76,9 @@ describe('De worp uit de tekst lezen', () => {
     // …en ervóór, wat de helft van de gevallen is ("damage equal to 1d6").
     assert.deepEqual(G.worpenUitTekst('takes extra damage equal to 1d6 plus half your Barbarian level'),
       [{ soort: 'worp', worp: '1d6' }]);
+    // Sinds 13 dec leest hij ook de optelling mee: "plus your Cleric level".
     assert.deepEqual(G.worpenUitTekst('taking Radiant damage equal to 2d10 plus your Cleric level'),
-      [{ soort: 'worp', worp: '2d10', schade: 'Radiant' }]);
+      [{ soort: 'worp', worp: '2d10', plus: 'level', schade: 'Radiant' }]);
   });
 
   it('leest een trap uit, met de schadesoort van de eerste', () => {
@@ -423,5 +424,74 @@ describe('Advantage waarbij de soort niet uitmaakt', () => {
   it('wordt door de server aangenomen', () => {
     const api3 = lees('routes/api.js');
     assert.match(api3, /const _ADV_WAAROP = \['save', 'check', 'attack', 'initiative', 'd20', 'alles'\];/);
+  });
+});
+
+// **Een worp komt vaak niet alleen.** "1d12 + your Strength modifier"
+// (Totemic Attunement), "1d10 + your Fighter level" (Second Wind): 61 worpen
+// in deze campagne dragen een optelling, waarvan 37 een ability modifier, 8
+// een class level en 5 de Proficiency Bonus. Dat zijn exact de vormen die een
+// teller al kent, dus dezelfde lijst en dezelfde rekenregel.
+describe('Wat er bij de worp opgeteld wordt', () => {
+  let G;
+  before(async () => { G = await import('../public/js/geeft.js'); });
+  const rv = kaal(lees('public/js/render-vaardigheden.js'));
+  const rp = kaal(lees('public/js/render-progressie.js'));
+
+  it('kent dezelfde vormen als een teller', () => {
+    const uses = G.USES_FORMULES.map(o => o.v).filter(v => v && v !== 'keuze');
+    const plus = G.WORP_PLUS.map(o => o.v).filter(Boolean);
+    assert.deepEqual(plus.sort(), uses.sort(),
+      'de twee lijsten lopen uiteen — dan rekent een worp anders dan een teller');
+    assert.equal(G.WORP_PLUS[0].v, '', 'er is geen "niets erbij", dus de lijst liegt bij een nieuwe rij');
+  });
+
+  it('schrijft de optelling achteraan, niet tussen de worp en zijn soort', () => {
+    // "1d10 + je Strength modifier Bludgeoning damage" leest als onzin.
+    assert.equal(G.geeftTekst([{ soort: 'worp', worp: '1d12', schade: 'Bludgeoning', plus: 'mod', ab: 'str' }]),
+      '1d12 Bludgeoning damage + je Strength modifier');
+    assert.equal(G.geeftTekst([{ soort: 'worp', worp: '1d6', heelt: true, plus: 'pb' }]),
+      '1d6 genezing + je Proficiency Bonus');
+  });
+
+  it('rekent hem uit zodra er een blad is', () => {
+    const prof = { level: 9, Strength: 18 };
+    const d = { soort: 'worp', worp: '1d12', plus: 'mod', ab: 'str' };
+    assert.equal(G.worpPlusVan(d, prof), 4);
+    assert.equal(G.worpFormule(d, prof), '1d12+4', 'de dobbelsteen kan dit niet gooien');
+    // Zonder blad blijft het de kale worp: `rollFlash` leest geen woorden.
+    assert.equal(G.worpFormule(d, null), '1d12');
+    assert.equal(G.worpFormule({ soort: 'worp', worp: '2d6' }, prof), '2d6');
+  });
+
+  it('toont hem als woord in de bibliotheek en als getal op de tijdlijn', () => {
+    assert.match(rv, /vaardig-worp-plus/, 'het Heldenboek noemt de optelling niet');
+    assert.match(rv, /worpFormule\(d\)/, 'de bibliotheek gooit een formule met een blad erin');
+    assert.match(rp, /const prof = window\._lastPlayerProfile \|\| null;/,
+      'de tijdlijn leest het blad niet');
+    assert.match(rp, /worpFormule\(d, prof\)/, 'de tijdlijn rekent de optelling niet uit');
+  });
+
+  it('leest hem uit de tekst, en laat samenstellingen liggen', () => {
+    assert.deepEqual(G.worpenUitTekst('bludgeoning damage equal to 1d12 + your Strength modifier'),
+      [{ soort: 'worp', worp: '1d12', plus: 'mod', ab: 'str', schade: 'Bludgeoning' }]);
+    assert.deepEqual(G.worpenUitTekst('you regain 1d10 + your Fighter level hit points'),
+      [{ soort: 'worp', worp: '1d10', plus: 'level', heelt: true }]);
+    // "plus half your Barbarian level (round down)" en "+ your Dexterity
+    // modifier and Monk level" zijn samenstellingen die de app niet kan
+    // narekenen; dan liever de worp zonder optelling dan een verkeerde.
+    const d = G.worpenUitTekst('takes extra damage equal to 1d6 + half your Barbarian level (round down)');
+    assert.equal(d.length, 1);
+    assert.ok(!d[0].plus, 'een samenstelling wordt alsnog als optelling gelezen');
+  });
+
+  it('wordt door de server aangenomen, en een los getal niet', () => {
+    const api3 = require('../routes/api.js');
+    assert.deepEqual(api3.geeftUitBody([{ soort: 'worp', worp: '1d12', plus: 'mod', ab: 'str' }]),
+      [{ soort: 'worp', worp: '1d12', plus: 'mod', ab: 'str' }]);
+    // Een vast getal hoort in de worp zelf ("2d6+3"), niet hier.
+    const los = api3.geeftUitBody([{ soort: 'worp', worp: '1d12', plus: '3' }]);
+    assert.deepEqual(los, [{ soort: 'worp', worp: '1d12' }]);
+    assert.deepEqual(api3.geeftUitBody([{ soort: 'worp', worp: '2d6+3' }]), [{ soort: 'worp', worp: '2d6+3' }]);
   });
 });

@@ -91,9 +91,25 @@ if (!GEEFT) { console.error('geeft.js niet gevonden — draai dit script vanuit 
       // aangeraakt, dus dit overschrijft niets.
       const mist = gevonden.filter(d =>
         !al.some(h => h.worp === d.worp && (Number(h.level) || 0) === (Number(d.level) || 0)));
-      if (mist.length) {
-        f.geeft.push(...mist);
-        toegevoegd.push({ waar, naam: f.name, regels: mist, bij: al.length });
+      // **En een veld dat op een bestaande regel ontbreekt.** De worp-benefit
+      // kent sinds 13 dec een optelling (`plus`/`ab`): "1d12 + je Strength
+      // modifier". Regels die er vóór die dag in kwamen hebben hem niet,
+      // terwijl de tekst hem wél noemt — 36 stuks. Aanvullen is hetzelfde
+      // werk als een trap aanvullen; een veld dat er al staat blijft met rust,
+      // dus dit overschrijft nooit een keuze van de DM.
+      const bijgevuld = [];
+      for (const d of gevonden) {
+        if (!d.plus) continue;
+        const h = al.find(x => x.worp === d.worp && (Number(x.level) || 0) === (Number(d.level) || 0));
+        if (!h || h.plus) continue;
+        h.plus = d.plus;
+        if (d.ab) h.ab = d.ab;
+        bijgevuld.push(h);
+      }
+      if (mist.length || bijgevuld.length) {
+        if (mist.length) f.geeft.push(...mist);
+        toegevoegd.push({ waar, naam: f.name, regels: [...mist, ...bijgevuld], bij: al.length,
+                          alleenAangevuld: !mist.length });
       } else {
         alGevuld.push({ waar, naam: f.name, had: al.map(d => d.worp).join(', ') });
       }
@@ -114,7 +130,8 @@ if (!GEEFT) { console.error('geeft.js niet gevonden — draai dit script vanuit 
   if (!alleenLijst) {
     console.log(`── Toegevoegd (${toegevoegd.length}) ──`);
     for (const x of toegevoegd) {
-      console.log(`  ${x.waar} — ${x.naam}${x.bij ? `  (had er al ${x.bij})` : ''}`);
+      console.log(`  ${x.waar} — ${x.naam}${
+        x.alleenAangevuld ? '  (bestaande regel aangevuld)' : x.bij ? `  (had er al ${x.bij})` : ''}`);
       console.log(`     ${x.regels.map(d => worpTekst(d) + (d.level ? ` (vanaf level ${d.level})` : '')).join(' · ')}`);
     }
   }

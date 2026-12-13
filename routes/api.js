@@ -14830,6 +14830,16 @@ function _geeftDeelUitBody(d) {
       // eigen soort hebben. De editor biedt de dertien aan als suggestie.
       const soort = tekst(d.schade, 40);
       if (soort) uit.schade = soort;
+      // **Wat erbij opgeteld wordt.** 37 van de 61 worpen met een optelling in
+      // deze campagne zeggen "plus your <Ability> modifier", 8 je class level,
+      // 5 je Proficiency Bonus — dezelfde vier vormen als een teller, dus
+      // dezelfde whitelist. Een getal hoort niet hier maar in de worp zelf
+      // ("2d6+3"), want dat kan de dobbelsteen rechtstreeks gooien.
+      const plus = String(d.plus || '');
+      if (_GEEFT_USES_FORMULE.includes(plus) && plus !== 'keuze') {
+        uit.plus = plus;
+        if (plus === 'mod') { const ab = String(d.ab || '').toLowerCase(); if (_EIS_AB.includes(ab)) uit.ab = ab; }
+      }
       // Genezing is geen schadesoort maar wel een worp: 26 van de 229 in deze
       // campagne. Een vinkje, want de twee sluiten elkaar uit.
       if (d.heelt === true || d.heelt === 'true') { uit.heelt = true; delete uit.schade; }
