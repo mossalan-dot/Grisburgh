@@ -15,16 +15,17 @@
  */
 
 import { api } from './api.js?v=331';
-import { naslagBron } from './render-progressie.js?v=133';
+import { naslagBron } from './render-progressie.js?v=134';
 // De condities staan op één plek, en dat is dit bestand — zie de kop daar.
 import { CONDITIONS, COND_ICON, condGroep, isEigenConditie, isAangepasteConditie } from './conditions.js?v=8';
 // Eén renderer voor elk statblok in de app — zie render-statblock.js.
 import { renderStatblock } from './render-statblock.js?v=10';
 import { GEEFT_SOORTEN, TERUG_OPTIES, ADVANTAGE_WAAROP, ACTIE_SOORTEN, USES_FORMULES, usesTekst, deelTekst as geeftDeelTekst, geeftTekst, voorstelVoorBlad,
-         SKILLS, SCHADESOORTEN, ZINTUIGEN, BEWEGING, BEWEGING_FORMULES, HARNASSEN, keuzeWoord,
+         SKILLS, SCHADESOORTEN, ZINTUIGEN, BEWEGING, BEWEGING_FORMULES, HARNASSEN,
+         WAPEN_PROFS, keuzeWoord,
          worpTrappen, worpTekst, worpenUitTekst, worpFormule, WORP_PLUS,
          SPREUK_VOORWAARDEN, voorwaardenTekst, watIcoon, actieWatLijst, actiesVan, actieTitel,
-         landtOpBlad, isVoorwaardelijk } from './geeft.js?v=37';
+         landtOpBlad, isVoorwaardelijk } from './geeft.js?v=38';
 import { eisenUit, eisenStand, groepStand, groepTekst, eisenTekst, kennisVan,
          EIS_SOORTEN, AB_NAAM, stilAlsGehaald, isHerhaalbaar } from './eisen.js?v=7';
 
@@ -3608,17 +3609,9 @@ const _GEEFT_WAARDE = {
 const _HERTEKEN_BIJ = ['wat', 'formule', 'heelt', 'plus'];
 // PHB-termen, dus Engels — het stond hier als Gereedschap/Wapen/Harnas.
 const _PROF_WAT = [['skill', 'Skill'], ['tool', 'Tool'], ['weapon', 'Weapon'], ['armor', 'Armor']];
-// De PHB geeft proficiency bijna altijd per **categorie**; de losse namen
-// staan erachter voor het enkele geval dat het om één ding gaat.
-// De categorieën vooraan, want dat is wat een feature meestal geeft. **De
-// vier helften stonden er niet**, terwijl de wapentabel in de PHB precies zo
-// is ingedeeld: de Artillerist krijgt "proficiency with Martial Ranged
-// weapons" en die waarde was dus vrij ingetikt en stond in geen lijst.
-// *Improvised Weapons* net zo (Tavern Brawler).
-const _WAPEN_KEUZE = ['Simple Weapons', 'Martial Weapons',
-  'Simple Melee Weapons', 'Simple Ranged Weapons',
-  'Martial Melee Weapons', 'Martial Ranged Weapons', 'Improvised Weapons',
-  'Battleaxe', 'Greatsword', 'Longbow', 'Longsword', 'Rapier', 'Shortsword', 'Warhammer'];
+// De wapenlijst staat sinds 13 dec 2026 in geeft.js als WAPEN_PROFS: de
+// Option-rij *Weapon* en `keuzeOpties` op de server hebben hem ook nodig, en
+// de zeven namen die hier stonden waren met de hand getikt.
 // **Deze lijst was met de hand getikt en dus onvolledig** — negen namen, en
 // Cook's Utensils stond er niet bij; zo gemeld ook. Hij komt nu uit
 // `bronnen/gereedschap.json`: eerst de drie groepen (dát is wat een feat
@@ -3638,7 +3631,7 @@ function _geeftSuggesties(d, sleutel) {
     // altijd een **categorie** ("Martial Weapons"), niet één wapen — vandaar
     // die twee vooraan, met de losse namen erachter voor het geval het er wél
     // één is.
-    if (d.wat === 'weapon') return _WAPEN_KEUZE;
+    if (d.wat === 'weapon') return WAPEN_PROFS;
     if (d.wat === 'tool')   return _gereedschapKeuze();
     return d.wat === 'skill' ? SKILLS : d.wat === 'armor' ? HARNASSEN : [];
   }
@@ -3700,6 +3693,8 @@ function _keuzeKandidaten(k) {
     case 'ability': return Object.values(AB_NAAM);
     case 'skill':   return SKILLS;
     case 'tool':    return _toolNamen(k.toolGroep || '');
+    case 'armor':   return HARNASSEN;
+    case 'weapon':  return WAPEN_PROFS;
     case 'schade':  return SCHADESOORTEN;
     // Vijfhonderd namen, dus de kiezer hierboven maakt er een zoekveld van.
     // De bibliotheek laadt lui; tot die tijd geen lijst en dus een tekstveld.
@@ -5305,6 +5300,18 @@ const _CAST_OPTIES = [
 const _KEUZE_SOORTEN = [
   { v: 'skill',    label: 'Skill',             icon: 'check-circle' },
   { v: 'tool',     label: 'Tool',              icon: 'hammer' },
+  // **Proficiency in armor en weapons kon hier niet.** Als *benefit* bestond
+  // het allang (Proficiency → Armor / Weapon), maar een feature die je er een
+  // laat kíézen had geen rij: Astral Knowledge en Astral Trance geven "one
+  // weapon or tool of your choice", en Elf Weapon Training stond daardoor als
+  // een vrije keuze zonder lijst in de data. Zo werd het ook gemeld.
+  //
+  // Een harnas gaat altijd per categorie — geen enkele regel geeft je
+  // proficiency met één borstplaat — dus daar is de lijst de vier van
+  // `HARNASSEN`. Bij een wapen kan het allebei, vandaar de categorieën met de
+  // namen erachter.
+  { v: 'armor',    label: 'Armor',             icon: 'shield' },
+  { v: 'weapon',   label: 'Weapon',            icon: 'sword' },
   { v: 'language', label: 'Language',          icon: 'message-circle' },
   { v: 'spell',    label: 'Spell or Cantrip',  icon: 'sparkles' },
   { v: 'ability',  label: 'Ability Score',     icon: 'hexagon' },
@@ -5393,6 +5400,11 @@ const _KEUZE_UIT = [
 const _KEUZE_PASSEND = {
   skill:    { geeft: ['proficiency', 'expertise'], uit: ['', 'lijst', 'eigen', 'class'] },
   tool:     { geeft: ['proficiency', 'expertise'], uit: ['', 'lijst', 'eigen'] },
+  // Net als bij een taal valt er niets bovenop te kiezen: een wapen of een
+  // harnas dat je aanwijst *ís* de proficiency. Expertise bestaat er niet in,
+  // en een `+1` op een harnas al helemaal niet.
+  armor:    { geeft: [],                           uit: ['', 'lijst'] },
+  weapon:   { geeft: [],                           uit: ['', 'lijst'] },
   // Een taal is geen proficiency waar je expertise in kunt hebben, en een
   // bonus erop bestaat niet. Je kiest hem gewoon.
   language: { geeft: [],                           uit: ['', 'lijst'] },

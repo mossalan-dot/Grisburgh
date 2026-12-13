@@ -361,7 +361,14 @@ describe('Een personage maken', () => {
       { wachtwoord: 'rinkeldekink', naam: 'Belle' });
     const tiefling = start.body.bronnen.species.find(s => s.naam === 'Tiefling');
     assert.equal(tiefling.variantLabel, 'Fiendish Legacy', 'de wizard weet hoe de keuze heet');
-    assert.deepEqual(tiefling.varianten, ['Abyssal', 'Chthonic', 'Infernal']);
+    // Geen vaste lijst meer: sinds de speciessectie uit een nagelopen campagne
+    // komt draagt de Tiefling ook de legacies uit de oudere drukken, en die
+    // lijst mag groeien. Waar het hier om gaat is dat de wizard aanbiedt wát er
+    // staat — dus: de drie van 2024 zitten erin, en er is niets dubbels bij.
+    for (const legacy of ['Abyssal', 'Chthonic', 'Infernal']) {
+      assert.ok(tiefling.varianten.includes(legacy), `${legacy} wordt aangeboden`);
+    }
+    assert.equal(new Set(tiefling.varianten).size, tiefling.varianten.length, 'geen dubbele');
 
     const zonder = await req(server, 'PATCH', `/api/personage-concept/${start.body.concept.id}`,
       { species: 'Tiefling', klasse: 'Bard',

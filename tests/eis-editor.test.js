@@ -211,7 +211,7 @@ describe('Het bewerkformulier voor een prerequisite', () => {
     const zand = { SKILLS: G.SKILLS, SCHADESOORTEN: G.SCHADESOORTEN, ZINTUIGEN: G.ZINTUIGEN,
                    HARNASSEN: G.HARNASSEN, _spreukNamen: ['Fireball'],
                    _talen: ['Common', 'Druidic', 'Elvish'],
-                   _WAPEN_KEUZE: ['Simple Weapons', 'Martial Weapons'],
+                   WAPEN_PROFS: ['Simple Weapons', 'Martial Weapons'],
                    // Het gereedschap komt sinds 2 dec 2026 uit een bron en niet
                    // meer uit een handlijst; hieronder staat de echte.
                    _gereedschapKeuze: () => ["Thieves' Tools"] };
@@ -242,10 +242,9 @@ describe('Het bewerkformulier voor een prerequisite', () => {
     assert.ok(alle.includes("Cook's Utensils"), "Cook's Utensils ontbreekt nog steeds");
     assert.ok(alle.length > 40, `maar ${alle.length} namen — de bron laadt niet`);
 
-    const wapen = rv.match(/const _WAPEN_KEUZE = \[([\s\S]*?)\];/);
-    assert.ok(wapen, '_WAPEN_KEUZE staat er niet');
-    const eerste = [...wapen[1].matchAll(/'([^']+)'/g)].map(m => m[1]).slice(0, 2);
-    assert.deepEqual(eerste, ['Simple Weapons', 'Martial Weapons'],
+    // De wapenlijst woont sinds 13 dec 2026 in geeft.js, want de Option-rij
+    // *Weapon* en `keuzeOpties` op de server hebben hem ook nodig.
+    assert.deepEqual(G.WAPEN_PROFS.slice(0, 2), ['Simple Weapons', 'Martial Weapons'],
       'een los wapen staat vóór de categorieën — dan scrol je langs het antwoord');
     assert.deepEqual(zand.f({ soort: 'proficiency', wat: 'tool' }, 'naam'), ["Thieves' Tools"]);
     // **Hier stond: een teller is een naam die je zelf verzint, dus geen

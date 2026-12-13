@@ -69,17 +69,25 @@ describe('Condition Immunity is een eigen benefit', () => {
 describe('De lijsten dekken wat er in de seed staat', () => {
   const rv = kaal(lees('public/js/render-vaardigheden.js'));
 
-  it('kent de vier helften van de wapentabel en Improvised Weapons', () => {
-    const m = rv.match(/const _WAPEN_KEUZE = \[([\s\S]*?)\];/);
-    assert.ok(m, '_WAPEN_KEUZE staat er niet');
-    const lijst = [...m[1].matchAll(/'([^']+)'/g)].map(x => x[1]);
+  // De lijst verhuisde op 13 dec 2026 naar geeft.js (als WAPEN_PROFS), omdat de
+  // Option-rij *Weapon* en `keuzeOpties` op de server hem ook nodig hebben.
+  it('kent de vier helften van de wapentabel en Improvised Weapons', async () => {
+    const { WAPEN_PROFS, WAPEN_GROEPEN, WAPENS } = await import('../public/js/geeft.js');
     for (const n of ['Simple Weapons', 'Martial Weapons', 'Simple Melee Weapons',
       'Simple Ranged Weapons', 'Martial Melee Weapons', 'Martial Ranged Weapons',
-      'Improvised Weapons']) {
-      assert.ok(lijst.includes(n), `${n} ontbreekt — dan is die waarde vrije tekst die niets doet`);
+      'Improvised Weapons', 'Firearms']) {
+      assert.ok(WAPEN_PROFS.includes(n), `${n} ontbreekt — dan is die waarde vrije tekst die niets doet`);
     }
     // De categorieën vooraan: dat is wat een feature meestal geeft.
-    assert.deepStrictEqual(lijst.slice(0, 2), ['Simple Weapons', 'Martial Weapons']);
+    assert.deepStrictEqual(WAPEN_PROFS.slice(0, 2), ['Simple Weapons', 'Martial Weapons']);
+    assert.deepStrictEqual(WAPEN_PROFS, [...WAPEN_GROEPEN, ...WAPENS]);
+    // En de losse namen zijn niet meer die handvol van zeven: "proficiency with
+    // the scimitar" moet te kiezen zijn, niet in te tikken.
+    assert.ok(WAPENS.length > 30, `maar ${WAPENS.length} wapennamen — dat is weer een handlijst`);
+    assert.ok(WAPENS.includes('Scimitar') && WAPENS.includes('Quarterstaff'));
+    // En de editor leest hem daar, niet uit een eigen kopie.
+    assert.ok(/WAPEN_PROFS/.test(rv) && !/_WAPEN_KEUZE = \[/.test(rv),
+      'render-vaardigheden.js houdt nog een eigen wapenlijst');
   });
 
   it('laat het opschoonscript zeggen wat het doet en waarom', () => {

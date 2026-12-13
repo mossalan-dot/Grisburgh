@@ -718,6 +718,30 @@ export const bewegingTekst = (d) =>
 : (d.bedrag ? `${d.bedrag} ft` : '');
 export const HARNASSEN = ['Light', 'Medium', 'Heavy', 'Shields'];
 
+// **Waarin je weaponproficiency krijgt.** Dit stond als `_WAPEN_KEUZE` in
+// render-vaardigheden.js, met zeven wapennamen erin die met de hand getikt
+// waren — precies de fout die de gereedschapslijst al had gemaakt ("negen
+// namen, en Cook's Utensils stond er niet bij"). De categorieën staan vooraan,
+// want dat is wat een feature meestal geeft; de losse namen erachter voor het
+// geval het om één wapen gaat (College of Swords geeft "the scimitar").
+//
+// Hij staat hier en niet daar omdat er inmiddels drie vragers zijn: het veld
+// bij de benefit *Proficiency*, de Option-rij *Weapon*, en `keuzeOpties` op de
+// server. De namen komen uit `bronnen/srd-items.json` — een wapennaam is een
+// naam, geen tekst, dus die mag gewoon mee.
+export const WAPEN_GROEPEN = ['Simple Weapons', 'Martial Weapons',
+  'Simple Melee Weapons', 'Simple Ranged Weapons',
+  'Martial Melee Weapons', 'Martial Ranged Weapons',
+  'Firearms', 'Improvised Weapons'];
+export const WAPENS = ['Battleaxe', 'Blowgun', 'Club', 'Dagger', 'Dart', 'Flail',
+  'Glaive', 'Greataxe', 'Greatclub', 'Greatsword', 'Halberd', 'Hand Crossbow',
+  'Handaxe', 'Heavy Crossbow', 'Javelin', 'Lance', 'Light Crossbow',
+  'Light Hammer', 'Longbow', 'Longsword', 'Mace', 'Maul', 'Morningstar',
+  'Musket', 'Net', 'Pike', 'Pistol', 'Quarterstaff', 'Rapier', 'Scimitar',
+  'Shortbow', 'Shortsword', 'Sickle', 'Sling', 'Spear', 'Trident', 'War Pick',
+  'Warhammer', 'Whip'];
+export const WAPEN_PROFS = [...WAPEN_GROEPEN, ...WAPENS];
+
 export const AB_NAAM = { str: 'Strength', dex: 'Dexterity', con: 'Constitution',
                          int: 'Intelligence', wis: 'Wisdom', cha: 'Charisma' };
 export const PROF_WAT = { skill: 'Skill', tool: 'Tool', weapon: 'Weapon', armor: 'Armor' };
@@ -741,6 +765,10 @@ export const KEUZE_WOORD = {
   feat:     ['Feat',         'Feats'],
   ability:  ['Ability Score','Ability Scores'],
   schade:   ['Damage type',  'Damage types'],
+  // Twee soorten proficiency die er niet in stonden. Een harnas kies je per
+  // categorie ("Medium armor"), een wapen allebei — een categorie of één naam.
+  armor:    ['Armor',        'Armor'],
+  weapon:   ['Weapon',       'Weapons'],
   variant:  ['vorm',         'vormen'],
   vrij:     ['keuze',        'keuzes'],
 };

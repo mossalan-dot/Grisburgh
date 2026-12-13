@@ -14892,6 +14892,11 @@ const _FEAT_SOORTEN = ['Origin', 'General', 'Fighting Style', 'Epic Boon', 'Dark
 // Zonder die laag zou de app die skills onvoorwaardelijk uitdelen — en dan
 // krijgt iedere Kobold er een die hij niet hoort te hebben.
 const _KEUZE_SOORTEN = ['skill', 'tool', 'language', 'ability',
+                        // `armor` en `weapon` sinds 13 dec 2026: als benefit
+                        // bestond proficiency daarin allang, maar een feature
+                        // die je er een laat kíézen had geen rij. Zie
+                        // _KEUZE_SOORTEN in render-vaardigheden.js.
+                        'armor', 'weapon',
                         'feat', 'spell', 'schade', 'vrij', 'variant'];
 // Met welke ability je een gekregen spreuk cast. Stond eerst als eigen
 // keuzesoort, maar dan staat de vraag los van de spreuk waar hij over gaat;
