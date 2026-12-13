@@ -26,13 +26,22 @@ describe('Een spreuk als benefit draagt meer dan zijn naam', () => {
     // en open zodra er iets in staat — zelfde afweging als bij `mits`.
     assert.match(rv, /spreuk:\s+\{ velden: \['naam', 'spreukextra'\]/,
       'de spreukregel vraagt nog alleen een naam');
-    assert.match(rv, /if \(f === 'spreukextra'\) \{[\s\S]{0,120}if \(!_spreukExtraAan\(d, i\)\) return '';/,
+    // De stand hangt sinds 13 dec 2026 aan een **sleutel** in plaats van aan de
+    // index: dezelfde rij-renderer tekent nu ook de benefits van een vorm, en
+    // die heeft geen index maar een adres (keuze, vorm, regel). Zonder dat
+    // deelden alle vormen de stand van rij 0.
+    assert.match(rv, /if \(f === 'spreukextra'\) \{[\s\S]{0,200}if \(!_spreukExtraAan\(d, _rijSleutel\(i, sub\)\)\) return '';/,
       'de extra velden staan altijd open');
+    assert.match(rv, /const _rijSleutel = \(i, sub\) =>/, 'er is geen sleutel per rij');
     assert.match(rv, /const _spreukExtraAan = \(d, i\) =>\s*\n\s*!!d\.cast \|\| !!\(d\.voorwaarden \|\| \[\]\)\.length \|\| _spreukExtraOpen\.has\(i\)/,
       'een regel die al iets ingevuld heeft klapt niet vanzelf open');
     assert.match(rv, /kies\('cast', _CAST_OPTIES/,
       'de modifier is geen keuzelijst — of leent niet dezelfde lijst als de Option');
-    assert.match(rv, /window\.vaardigheden\.voorwaarde\(/, 'er valt niets aan te vinken');
+    // De handlernaam staat sinds 13 dec achter een ternary: dezelfde rij
+    // tekent nu ook de benefits van een vorm, en die hebben hun eigen
+    // handlers met een adres erin.
+    assert.match(rv, /'variantVoorwaarde' : 'voorwaarde'/, 'er valt niets aan te vinken');
+    assert.match(rv, /  voorwaarde\(/, 'de handler zelf bestaat niet meer');
   });
 
   it('kent de acht voorwaarden die in de teksten staan', async () => {

@@ -58,8 +58,14 @@ describe('De vormen van een keuze', () => {
 
   it('geeft elke vorm dezelfde Option-regel', () => {
     const s = RV();
-    assert.match(s, /\$\{_keuzeRijHtml\(\(v\.keuze \|\| \[\]\)\[0\] \|\| \{ soort: '' \}, i, \{ j \}\)\}/,
+    // **Maar alleen als die vorm er een heeft.** Hij stond er altijd en leeg,
+    // en sinds een vorm ook een benefit kan dragen leest zo'n lege rij als een
+    // keuze die er niet is: bij een vorm die enkel een Swim Speed geeft stond
+    // er "Vrije keuze, 1" bovenaan. Nu zet je hem er met een knop bij, net als
+    // een Benefit.
+    assert.match(s, /\$\{\(v\.keuze \|\| \[\]\)\[0\]\?\.soort \? _keuzeRijHtml\(v\.keuze\[0\], i, \{ j \}\) : ''\}/,
       'een vorm tekent geen volwaardige keuze');
+    assert.match(s, /variantKeuzeErbij\(/, 'er is geen knop om er een bij te zetten');
     assert.match(s, /function _keuzeRijHtml\(k, i, sub = null\)/,
       'de rij kan niet genest worden');
     // Eén niveau diep: een vorm binnen een vorm is geen formulier meer maar
@@ -115,8 +121,12 @@ describe('De vormen van een keuze', () => {
     const s = RV();
     assert.match(s, /function _keuzeUitDom\(rij, i, was = \{\}, j = null\)/,
       'er is geen gedeelde lezer — twee lezers lopen uiteen');
-    assert.match(s, /const sub = _keuzeUitDom\(rij, i, \(oud\.keuze \|\| \[\]\)\[0\] \|\| \{\}, vj\);/,
+    assert.match(s, /const sub = heeftRij \? _keuzeUitDom\(rij, i, \(oud\.keuze \|\| \[\]\)\[0\] \|\| \{\}, vj\) : \{ soort: '' \};/,
       'een vorm wordt niet met die lezer gelezen');
+    // Staat er geen keuzerij in beeld, dan mag er ook niets uit komen: zonder
+    // die controle kreeg een vorm die alleen iets geeft elke opslagbeurt een
+    // lege keuze terug.
+    assert.match(s, /const heeftRij = !!rij\.querySelector/, 'een lege keuzerij wordt alsnog gelezen');
   });
 
   it('beschrijft een naamloze vorm zelf, en gooit hem niet weg', () => {

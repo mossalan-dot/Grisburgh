@@ -3720,6 +3720,11 @@ let _mitsOpen = new Set();
 // Detection) zou dat tweeënzeventig vinkjes op één formulier geven. Ze staan
 // dus dicht, en open zodra er iets in staat — zelfde afweging als bij `mits`.
 let _spreukExtraOpen = new Set();
+// **De sleutel van een rij.** De twee uitklappers (de extra's van een spreuk,
+// en het voorwaardeveld) onthouden per rij of ze openstaan — op de index. Een
+// benefit op een vorm heeft geen index maar een adres, dus maakt deze helper
+// er één sleutel van. Zonder dat deelden alle vormen de stand van rij 0.
+const _rijSleutel = (i, sub) => (sub ? `${i}.${sub.j}.${sub.gi}` : i);
 const _spreukExtraAan = (d, i) =>
   !!d.cast || !!(d.voorwaarden || []).length || _spreukExtraOpen.has(i);
 
@@ -3756,13 +3761,25 @@ function _niveauOpties() {
 // is "op welk level" geen vraag.
 const _toontNiveau = () => !['feat', 'boon'].includes(_edit?.soort);
 
-function _geeftRijHtml(d, i) {
+// `sub` maakt van deze rij de benefitrij van een **vorm**: dezelfde velden,
+// alleen hangen de handlers dan aan `(keuze i, vorm j, regel gi)` in plaats
+// van aan `(benefit i)`. Zelfde truc als `_keuzeRijHtml` met zijn `sub`, en om
+// dezelfde reden: twee renderers die hetzelfde moeten vragen lopen uiteen — en
+// dat gebeurde ook. Mijn eerste poging was een eigen, verkleinde rij voor een
+// vorm, en daar miste prompt wat een spreuk nodig heeft (waarmee je hem cast,
+// de voorwaarden) én het niveauveld, terwijl Drow Magic zijn Faerie Fire juist
+// pas op level 3 geeft. Zo werd het ook gemeld.
+function _geeftRijHtml(d, i, sub = null) {
   const vorm = _GEEFT_WAARDE[d.soort] || _GEEFT_WAARDE.tekst;
+  // Eén plek die het adres kent, zodat geen van de velden hieronder weet of
+  // hij op een feature of op een vorm staat.
+  const adres = sub ? `${i},${sub.j},${sub.gi}` : `${i}`;
+  const veldH = sub ? 'variantGeeftVeld' : 'geeftVeld';
   const zet = (sleutel, val) =>
-    `onchange="window.vaardigheden.geeftVeld(${i},'${sleutel}',this.value)"`;
+    `onchange="window.vaardigheden.${veldH}(${adres},'${sleutel}',this.value)"`;
   const inp = (sleutel, plaats, extra = '') => {
     const lijst = _geeftSuggesties(d, sleutel);
-    const dl = lijst.length ? `vd-gdl-${i}-${sleutel}` : '';
+    const dl = lijst.length ? `vd-gdl-${sub ? `${i}-${sub.j}-${sub.gi}` : i}-${sleutel}` : '';
     return `<input class="dm-input dm-input-sm vd-eis-waarde" value="${esc(String(d[sleutel] ?? ''))}"
        placeholder="${esc(plaats || '')}" ${extra}${dl ? ` list="${dl}" autocomplete="off"` : ''} ${zet(sleutel)}>${
       dl ? `<datalist id="${dl}">${lijst.map(n => `<option value="${esc(n)}">`).join('')}</datalist>` : ''}`;
@@ -3772,7 +3789,17 @@ function _geeftRijHtml(d, i) {
       ${opties.map(([v, l]) => `<option value="${v}"${d[sleutel] === v ? ' selected' : ''}>${esc(l)}</option>`).join('')}
      </select>`;
   const velden = vorm.velden.map(f => {
-    if (f === 'ab') return kies('ab', Object.entries(AB_NAAM));
+    // **Wélke ability — maar alleen waar die vraag bestaat.** Bij *Ability
+    // Score* altijd; bij een worp alleen als de optelling een ability modifier
+    // ís. Die tweede voorwaarde stond dertig regels verderop in deze lus en
+    // werd dus **nooit bereikt** — deze regel ving `f === 'ab'` al af, en op
+    // *Niets erbij* stond er alsnog een keuzelijst Strength. Zo werd het
+    // gemeld. Zelfde les als bij `_filterBar`: zoek op het kale veld, niet op
+    // de eerste treffer, en zet een uitzondering bij de regel die hem afvangt.
+    if (f === 'ab') {
+      if (d.soort === 'worp' && d.plus !== 'mod') return '';
+      return kies('ab', Object.entries(AB_NAAM));
+    }
     if (f === 'wat' && d.soort === 'proficiency') return kies('wat', _PROF_WAT);
     if (f === 'wat' && d.soort === 'beweging') return kies('wat', BEWEGING.map(x => [x, x]));
     if (f === 'terug')   return kies('terug', TERUG_OPTIES.map(o => [o.v, o.label]));
@@ -3788,14 +3815,14 @@ function _geeftRijHtml(d, i) {
     // Geen vrij tekstveld: het is telkens dezelfde handvol zinnen, en een
     // getypte zin valt niet na te rekenen.
     if (f === 'spreukextra') {
-      if (!_spreukExtraAan(d, i)) return '';
+      if (!_spreukExtraAan(d, _rijSleutel(i, sub))) return '';
       const aan = new Set(Array.isArray(d.voorwaarden) ? d.voorwaarden : []);
       return `<span class="vd-spreukextra">
         ${kies('cast', _CAST_OPTIES.map(o => [o.v, o.label]))}
         <span class="vd-voorwaarden">${SPREUK_VOORWAARDEN.map(o => `
           <label class="vd-vink" title="${esc(o.label)}">
             <input type="checkbox" ${aan.has(o.v) ? 'checked' : ''}
-              onchange="window.vaardigheden.voorwaarde(${i},'${escArg(o.v)}',this.checked)">
+              onchange="window.vaardigheden.${sub ? 'variantVoorwaarde' : 'voorwaarde'}(${adres},'${escArg(o.v)}',this.checked)">
             <span>${esc(o.label)}</span>
           </label>`).join('')}</span>
       </span>`;
@@ -3867,13 +3894,12 @@ function _geeftRijHtml(d, i) {
       return `<label class="vd-eenheid" title="Wat er bij de worp opgeteld wordt. Een vast getal tik je in het worpveld zelf (2d6+3).">
         + ${kies('plus', WORP_PLUS.map(o => [o.v, o.label]))}</label>`;
     }
-    if (f === 'ab' && d.soort === 'worp') return d.plus === 'mod' ? kies('ab', Object.entries(AB_NAAM)) : '';
     // Genezing sluit een schadesoort uit — vandaar een vinkje en geen derde
     // keuzelijst, en het schadeveld verdwijnt zodra hij aanstaat.
     if (f === 'heelt') {
       return `<label class="vd-vink" title="Deze worp geneest in plaats van schade te doen. 26 van de 229 worpen in deze campagne zijn genezing.">
         <input type="checkbox" ${d.heelt ? 'checked' : ''}
-          onchange="window.vaardigheden.geeftVeld(${i},'heelt',this.checked)">
+          onchange="window.vaardigheden.${veldH}(${adres},'heelt',this.checked)">
         <span>heelt</span></label>`;
     }
     if (f === 'schade' && d.soort === 'worp') return d.heelt ? '' : inp(f, 'bv. Fire');
@@ -3884,11 +3910,11 @@ function _geeftRijHtml(d, i) {
   // **De voorwaarde staat achter een plusje.** Bij de meeste benefits blijft
   // hij leeg, en als vol veld nam hij de halve rij in beslag — precies de
   // ruimte die de naam nodig heeft. Staat er iets, dan klapt hij vanzelf open.
-  const mitsAan = !!String(d.mits || '').trim() || _mitsOpen.has(i);
+  const mitsAan = !!String(d.mits || '').trim() || _mitsOpen.has(_rijSleutel(i, sub));
   return `<div class="vd-eis-rij vd-geeft-rij${mitsAan ? ' heeft-mits' : ''}">
     <span class="vd-rij-teken" title="${esc(GEEFT_SOORTEN.find(o => o.v === d.soort)?.label || '')}">${icon(teken)}</span>
     <select class="dm-input dm-input-sm vd-eis-soort"
-      onchange="window.vaardigheden.geeftSoort(${i},this.value)">
+      onchange="window.vaardigheden.${sub ? 'variantGeeftSoort' : 'geeftSoort'}(${adres},this.value)">
       ${GEEFT_SOORTEN.map(o => `<option value="${o.v}"${d.soort === o.v ? ' selected' : ''}>${esc(o.label)}</option>`).join('')}
     </select>
     ${velden}
@@ -3897,14 +3923,14 @@ function _geeftRijHtml(d, i) {
       ${zet('level')}>
       ${_niveauOpties().map(o => `<option value="${esc(o.v)}"${String(d.level || '') === o.v ? ' selected' : ''}>${esc(o.label)}</option>`).join('')}
     </select>` : ''}
-    ${d.soort === 'spreuk' ? `<button type="button" class="dm-btn dm-btn-ghost dm-btn-sm dm-btn-icon${_spreukExtraAan(d, i) ? ' is-aan' : ''}"
+    ${d.soort === 'spreuk' ? `<button type="button" class="dm-btn dm-btn-ghost dm-btn-sm dm-btn-icon${_spreukExtraAan(d, _rijSleutel(i, sub)) ? ' is-aan' : ''}"
       title="Waarmee je hem cast, en wat er verder voor geldt"
-      onclick="window.vaardigheden.spreukExtraToggle(${i})">${icon('wand-sparkles')}</button>` : ''}
+      onclick="window.vaardigheden.${sub ? 'variantSpreukExtra' : 'spreukExtraToggle'}(${adres})">${icon('wand-sparkles')}</button>` : ''}
     <button type="button" class="dm-btn dm-btn-ghost dm-btn-sm dm-btn-icon${mitsAan ? ' is-aan' : ''}"
       title="Een voorwaarde erbij — dan komt deze benefit niet op het spelersblad"
-      onclick="window.vaardigheden.mitsToggle(${i})">${icon('plus')}</button>
+      onclick="window.vaardigheden.${sub ? 'variantMitsToggle' : 'mitsToggle'}(${adres})">${icon('plus')}</button>
     <button type="button" class="dm-btn dm-btn-ghost dm-btn-sm dm-btn-icon"
-      title="Deze benefit weghalen" onclick="window.vaardigheden.geeftWeg(${i})">${icon('trash')}</button>
+      title="Deze benefit weghalen" onclick="window.vaardigheden.${sub ? 'variantGeeftWeg' : 'geeftWeg'}(${adres})">${icon('trash')}</button>
     ${mitsAan ? `<input class="dm-input dm-input-sm vd-geeft-mits" value="${esc(String(d.mits || ''))}"
       placeholder="alleen als… (bv. terwijl je raast)"
       title="Staat hier iets, dan komt het bij je kenmerken en niet in een vakje"
@@ -5506,7 +5532,13 @@ function _keuzeUitDom(rij, i, was = {}, j = null) {
       const vj = inp.dataset.variant;
       const naam = String(inp.value || '').trim();
       const oud = (was.varianten || [])[Number(vj)] || {};
-      const sub = _keuzeUitDom(rij, i, (oud.keuze || [])[0] || {}, vj);
+      // **Geen keuzerij in beeld betekent geen keuze.** `_keuzeUitDom` valt
+      // zonder velden terug op een lege soort, maar bij een vorm die alleen
+      // iets geeft staan die velden er helemaal niet — dan mag er ook niets
+      // uit komen. Zonder deze controle kreeg zo'n vorm bij elke opslagbeurt
+      // een lege keuze terug.
+      const heeftRij = !!rij.querySelector(`[data-keuze="${i}"][data-variant="${vj}"][data-veld="soort"]`);
+      const sub = heeftRij ? _keuzeUitDom(rij, i, (oud.keuze || [])[0] || {}, vj) : { soort: '' };
       // **En wat de vorm geeft.** Die staat niet in de DOM maar in `_edit` —
       // de knoppen eronder houden hem bij, zoals bij de benefits van een
       // feature. Hem hier niet meelezen zou betekenen dat elke bewerking aan
@@ -5577,36 +5609,6 @@ function _keuzeUitDom(rij, i, was = {}, j = null) {
 // benefit: dicht, en open zodra er iets in staat.
 let _keuzeVwOpenSet = new Set();
 const _keuzeVwOpen = (k, i) => !!(k.voorwaarden || []).length || _keuzeVwOpenSet.has(i);
-
-// **De benefitrij van een vorm.** Dezelfde velden als bij een feature
-// (`_geeftRijHtml`) maar met een eigen handler, want hij woont twee lagen
-// diep: keuze `i`, vorm `j`, regel `gi`. Hergebruik van die functie zou een
-// vierde index-vorm in élke veldbouwer betekenen; dit is één kleine rij met
-// de twee dingen die een vorm in de praktijk geeft — een soort en een waarde.
-function _variantGeeftRijHtml(d, i, j, gi) {
-  const soort = String(d?.soort || 'tekst');
-  const o = GEEFT_SOORTEN.find(x => x.v === soort);
-  const zet = (veld) => `onchange="window.vaardigheden.variantGeeftVeld(${i},${j},${gi},'${veld}',this.value)"`;
-  // Welk veld de waarde draagt verschilt per soort; `_GEEFT_WAARDE` weet dat
-  // al, en we nemen het eerste dat geen keuzelijst is — bij een spreuk is dat
-  // `naam`, bij een worp `worp`, bij een resistance `schade`.
-  const vorm = _GEEFT_WAARDE[soort] || _GEEFT_WAARDE.tekst;
-  const veld = vorm.velden.find(v => !['spreukextra', 'heelt', 'min'].includes(v)) || 'naam';
-  const lijst = _geeftSuggesties({ ...d, soort }, veld);
-  const dl = lijst.length ? `vd-vgdl-${i}-${j}-${gi}` : '';
-  return `<div class="vd-variant-geeft">
-    <span class="vd-rij-teken" title="${esc(o?.label || '')}">${icon(o?.icon || 'scroll-text')}</span>
-    <select class="dm-input dm-input-sm vd-eis-soort"
-      onchange="window.vaardigheden.variantGeeftVeld(${i},${j},${gi},'soort',this.value)">
-      ${GEEFT_SOORTEN.map(x => `<option value="${x.v}"${soort === x.v ? ' selected' : ''}>${esc(x.label)}</option>`).join('')}
-    </select>
-    <input class="dm-input dm-input-sm vd-eis-waarde" value="${esc(String(d?.[veld] ?? ''))}"
-      placeholder="${esc(vorm.plaats || o?.hint || '')}"${dl ? ` list="${dl}" autocomplete="off"` : ''} ${zet(veld)}>
-    ${dl ? `<datalist id="${dl}">${lijst.map(n => `<option value="${esc(n)}">`).join('')}</datalist>` : ''}
-    <button type="button" class="dm-btn dm-btn-ghost dm-btn-sm dm-btn-icon" title="Deze benefit weghalen"
-      onclick="window.vaardigheden.variantGeeftWeg(${i},${j},${gi})">${icon('trash')}</button>
-  </div>`;
-}
 
 function _keuzeRijHtml(k, i, sub = null) {
   const stand = _keuzeUitStand(k);
@@ -5718,14 +5720,24 @@ function _keuzeRijHtml(k, i, sub = null) {
               <button type="button" class="dm-btn dm-btn-ghost dm-btn-sm dm-btn-icon" title="Deze vorm weghalen"
                 onclick="window.vaardigheden.variantWeg(${i},${j})">${icon('x')}</button>
             </div>
-            ${_keuzeRijHtml((v.keuze || [])[0] || { soort: '' }, i, { j })}
+            <!-- **De keuzerij staat er alleen als deze vorm er een heeft.**
+                 Hij stond er altijd, ook leeg — logisch toen een vorm álleen
+                 een vervolgkeuze kon dragen, maar sinds hij ook een benefit
+                 kan hebben is zo'n lege rij een belofte die niet klopt: bij
+                 een vorm die enkel een Swim Speed geeft stond er "Vrije
+                 keuze, 1" bovenaan. Zo werd het gemeld. Nu kies je het met
+                 de knop eronder, net als bij een Benefit. -->
+            ${(v.keuze || [])[0]?.soort ? _keuzeRijHtml(v.keuze[0], i, { j }) : ''}
             <!-- **Een vorm kan ook iets geven in plaats van iets te laten
                  kiezen.** Half-Elf laat kiezen tussen Skill Versatility (twee
                  skills: een vervolgkeuze) en Drow Magic (drie vaste spreuken).
                  Dat tweede kon nergens heen. Dezelfde rijen als bij de
                  benefits van de feature zelf, alleen een laag dieper. -->
-            ${(v.geeft || []).map((d, gi) => _variantGeeftRijHtml(d, i, j, gi)).join('')}
+            ${(v.geeft || []).map((d, gi) => _geeftRijHtml(d, i, { j, gi })).join('')}
             <div class="vd-variant-knoppen">
+              ${(v.keuze || [])[0]?.soort ? '' : `<button type="button" class="dm-btn dm-btn-ghost dm-btn-sm"
+                title="Deze vorm laat de speler nóg iets kiezen — twee skills bijvoorbeeld"
+                onclick="window.vaardigheden.variantKeuzeErbij(${i},${j})">${icon('plus')} Option</button>`}
               <button type="button" class="dm-btn dm-btn-ghost dm-btn-sm"
                 title="Wat deze vorm je geeft, zonder dat je nog iets kiest"
                 onclick="window.vaardigheden.variantGeeftErbij(${i},${j})">${icon('plus')} Benefit</button>
@@ -6559,6 +6571,18 @@ window.vaardigheden = {
     l[i].varianten = [...(l[i].varianten || []), { naam: '' }];
     _edit.keuze = l; _editorHerteken();
   },
+  // **Een vervolgkeuze op een vorm, als je erom vraagt.** Hij stond er altijd
+  // en leeg; bij een vorm die alleen iets gééft las dat als een keuze die er
+  // niet is. `skill` is de gewone start, net als bij een keuze op de feature
+  // zelf (`_keuzeUitDom` valt daar ook op terug).
+  variantKeuzeErbij(i, j) {
+    _editorLees();
+    const l = _keuzeLijst();
+    const v = (l[i]?.varianten || [])[j];
+    if (!v) return;
+    v.keuze = [{ soort: 'skill', aantal: 1 }];
+    _edit.keuze = l; _editorHerteken();
+  },
   // De benefits van een vorm. Drie handlers, dezelfde vorm als bij
   // `geeftErbij`/`geeftVeld`/`geeftWeg` — alleen een laag dieper.
   variantGeeftErbij(i, j) {
@@ -6569,22 +6593,67 @@ window.vaardigheden = {
     v.geeft = [...(v.geeft || []), { soort: 'spreuk', naam: '' }];
     _edit.keuze = l; _editorHerteken();
   },
-  variantGeeftVeld(i, j, gi, veld, waarde) {
-    _editorLees();
+  // **Eén hulpje dat de regel opzoekt.** De vijf handlers eromheen doen verder
+  // precies wat hun tegenhanger op een feature doet; ze hoeven alleen te weten
+  // wáár de regel staat (keuze i → vorm j → regel gi).
+  _variantRegel(i, j, gi) {
     const l = _keuzeLijst();
     const v = (l[i]?.varianten || [])[j];
-    if (!v?.geeft?.[gi]) return;
-    const w = String(waarde || '').trim();
-    if (veld === 'soort') {
-      // Van soort wisselen gooit weg wat niet meer past — zelfde regel als bij
-      // een gewone benefitrij, en hertekenen omdat het veld ernaast dan een
-      // ander lijstje hoort te krijgen.
-      v.geeft[gi] = { soort: w || 'tekst' };
-      if (w === 'advantage') v.geeft[gi].waarop = ADVANTAGE_WAAROP[0].v;
-    } else if (w) v.geeft[gi][veld] = w;
-    else delete v.geeft[gi][veld];
-    _edit.keuze = l;
-    if (veld === 'soort') _editorHerteken();
+    return v?.geeft?.[gi] ? { l, v, d: v.geeft[gi] } : null;
+  },
+  variantGeeftVeld(i, j, gi, veld, waarde) {
+    _editorLees();
+    const r = this._variantRegel(i, j, gi);
+    if (!r) return;
+    // Dezelfde omzetting als bij een benefit op een feature: een vinkje levert
+    // een boolean, en de drie getalvelden een getal.
+    const getal = ['bereik', 'level', 'perLevel', 'min', 'max'].includes(veld);
+    const w = typeof waarde === 'boolean' ? waarde
+      : getal ? (parseInt(waarde, 10) || 0) : String(waarde || '').trim();
+    if (w === '' || w === undefined || w === false) delete r.d[veld];
+    else r.d[veld] = w;
+    if (w === 'mod' && (veld === 'plus' || veld === 'formule') && !r.d.ab) r.d.ab = 'str';
+    _edit.keuze = r.l;
+    if (_HERTEKEN_BIJ.includes(veld)) _editorHerteken();
+  },
+  variantGeeftSoort(i, j, gi, soort) {
+    _editorLees();
+    const r = this._variantRegel(i, j, gi);
+    if (!r) return;
+    // Van soort wisselen gooit weg wat niet meer past — zelfde regel als op
+    // een feature, inclusief het zaaien van de lijsten zonder lege optie.
+    const houd = new Set((_GEEFT_WAARDE[soort] || _GEEFT_WAARDE.tekst).velden);
+    const nieuw = { soort };
+    for (const k of houd) if (r.d[k] !== undefined && r.d[k] !== '') nieuw[k] = r.d[k];
+    if (r.d.mits) nieuw.mits = r.d.mits;
+    if (r.d.level) nieuw.level = r.d.level;
+    if (soort === 'ability' && !nieuw.ab) nieuw.ab = 'str';
+    if (soort === 'proficiency' && !nieuw.wat) nieuw.wat = 'skill';
+    if (soort === 'beweging' && !nieuw.wat) nieuw.wat = 'Climb';
+    if (soort === 'advantage' && !nieuw.waarop) nieuw.waarop = ADVANTAGE_WAAROP[0].v;
+    if (nieuw.plus === 'mod' && !nieuw.ab) nieuw.ab = 'str';
+    r.v.geeft[gi] = nieuw;
+    _edit.keuze = r.l; _editorHerteken();
+  },
+  variantVoorwaarde(i, j, gi, waarde, aan) {
+    _editorLees();
+    const r = this._variantRegel(i, j, gi);
+    if (!r) return;
+    const set = new Set(Array.isArray(r.d.voorwaarden) ? r.d.voorwaarden : []);
+    if (aan) set.add(waarde); else set.delete(waarde);
+    if (set.size) r.d.voorwaarden = [...set]; else delete r.d.voorwaarden;
+    _edit.keuze = r.l;
+  },
+  variantSpreukExtra(i, j, gi) {
+    const sleutel = `${i}.${j}.${gi}`;
+    if (_spreukExtraOpen.has(sleutel)) _spreukExtraOpen.delete(sleutel);
+    else _spreukExtraOpen.add(sleutel);
+    _editorLees(); _editorHerteken();
+  },
+  variantMitsToggle(i, j, gi) {
+    const sleutel = `${i}.${j}.${gi}`;
+    if (_mitsOpen.has(sleutel)) _mitsOpen.delete(sleutel); else _mitsOpen.add(sleutel);
+    _editorLees(); _editorHerteken();
   },
   variantGeeftWeg(i, j, gi) {
     _editorLees();

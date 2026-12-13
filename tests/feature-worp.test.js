@@ -332,7 +332,7 @@ describe('Een keuzelijst liegt niet over wat er opgeslagen wordt', () => {
     //
     // Twee zijn er al zo doorheen geglipt: `waarop` (Advantage verdween bij
     // het opslaan) en `ab` (Hooves kwam als "+ABI" op zijn kaartje).
-    const i = rv.indexOf('function _geeftRijHtml(d, i)');
+    const i = rv.indexOf('function _geeftRijHtml(d, i, sub');
     const rij = rv.slice(i, rv.indexOf('const teken = GEEFT_SOORTEN', i));
     const velden = [...new Set([...rij.matchAll(/kies\('(\w+)'/g)].map(m => m[1]))];
     assert.ok(velden.length >= 5, `maar ${velden.length} keuzelijsten gevonden — leest deze toets nog wel de rij?`);
@@ -397,11 +397,24 @@ describe('Een vorm met benefits', () => {
       'de benefits van een vorm overleven het uitlezen niet');
   });
 
-  it('heeft drie knoppen die alle drie bestaan', () => {
-    for (const h of ['variantGeeftErbij', 'variantGeeftVeld', 'variantGeeftWeg']) {
+  it('heeft zijn handlers, en die worden ook echt bereikt', () => {
+    // **De rij van een vorm is dezelfde renderer als die van een feature**,
+    // met een `sub` die het adres draagt — dus de handlernamen staan in de
+    // template achter een ternary (`${sub ? 'variantGeeftSoort' : …}`) in
+    // plaats van letterlijk. Dat is het punt: één renderer. Een tweede, kleinere
+    // was mijn eerste poging, en daar miste prompt wat een spreuk nodig heeft
+    // (waarmee je hem cast, de voorwaarden) én het niveauveld — terwijl Drow
+    // Magic zijn Faerie Fire juist pas op level 3 geeft.
+    for (const h of ['variantGeeftErbij', 'variantGeeftVeld', 'variantGeeftWeg',
+                     'variantGeeftSoort', 'variantVoorwaarde', 'variantKeuzeErbij']) {
       assert.match(rv, new RegExp(`  ${h}\\(`), `${h} bestaat niet`);
-      assert.match(rv, new RegExp(`window\\.vaardigheden\\.${h}\\(`), `${h} wordt nergens aangeroepen`);
+      assert.match(rv, new RegExp(`'${h}'|window\\.vaardigheden\\.${h}\\(`), `${h} wordt nergens aangeroepen`);
     }
+    // En de rij krijgt écht een adres mee, anders schrijft een vorm in de
+    // benefits van de feature zelf.
+    assert.match(rv, /_geeftRijHtml\(d, i, \{ j, gi \}\)/, 'een vorm gebruikt de rij zonder adres');
+    assert.match(rv, /const adres = sub \? `\$\{i\},\$\{sub\.j\},\$\{sub\.gi\}` : `\$\{i\}`;/,
+      'er is geen plek die het adres bepaalt');
     // En de rij heeft opmaak: een klasse zonder regel is een rij die je niet ziet.
     const schoon = css.replace(/\/\*[\s\S]*?\*\//g, '');
     for (const k of ['vd-variant-geeft', 'vd-variant-knoppen']) {
@@ -412,9 +425,11 @@ describe('Een vorm met benefits', () => {
   it('zaait ook hier de advantage-keuzelijst', () => {
     // Dezelfde val als op een feature: de lijst toont "Saving throws" en de
     // data draagt niets, dus weigert de route de regel.
-    const i = rv.indexOf('  variantGeeftVeld(');
+    const i = rv.indexOf('  variantGeeftSoort(');
     assert.match(rv.slice(i, rv.indexOf('\n  },', i)), /waarop = ADVANTAGE_WAAROP\[0\]\.v/,
       'een advantage op een vorm verdwijnt bij het opslaan');
+    assert.match(rv.slice(i, rv.indexOf('\n  },', i)), /nieuw\.plus === 'mod' && !nieuw\.ab/,
+      'een ability modifier op een vorm wordt niet gezaaid');
   });
 
   it('beschrijft een vorm die alleen geeft met zijn benefits', () => {
@@ -555,5 +570,41 @@ describe('De modifier op een echt blad', () => {
     // De reparatie mag niet doorslaan naar waar de vloer juist klopt: nul
     // uses van iets is geen bron.
     assert.equal(G.usesUit({ formule: 'mod', ab: 'str' }, { str: 8 }), 1);
+  });
+});
+
+// **Een kale tak vóór een specifieke maakt die tweede onbereikbaar.**
+//
+// `_geeftRijHtml` bouwt de velden van een benefitrij met een reeks
+// `if (f === '…')`, en die returnen allemaal. Een tak zonder soortvoorwaarde
+// vangt dus álles af wat erna komt. Zo stond er bij een worp met *Niets erbij*
+// alsnog een keuzelijst Strength: de voorwaarde `d.soort === 'worp' && d.plus
+// === 'mod'` stond dertig regels lager en werd nooit bereikt. Zo werd het
+// gemeld, en de suite bleef er groen bij.
+describe('Geen onbereikbare tak in de veldbouwer', () => {
+  const rv = kaal(lees('public/js/render-vaardigheden.js'));
+
+  it('zet een kale tak nooit vóór een specifieke voor hetzelfde veld', () => {
+    const i = rv.indexOf('function _geeftRijHtml(d, i, sub');
+    const rij = rv.slice(i, rv.indexOf('const teken = GEEFT_SOORTEN', i));
+    const takken = [...rij.matchAll(/^\s*if \(f === '(\w+)'(.*)$/gm)]
+      .map(m => ({ veld: m[1], kaal: /^\s*\)/.test(m[2]), pos: m.index }));
+    const eerstKaal = new Map();
+    for (const t of takken) {
+      if (t.kaal && !eerstKaal.has(t.veld)) eerstKaal.set(t.veld, t.pos);
+      if (!t.kaal && eerstKaal.has(t.veld)) {
+        assert.fail(`de tak voor "${t.veld}" met een voorwaarde staat ná een kale tak voor hetzelfde veld `
+          + '— die wordt nooit bereikt, en je ziet het alleen op het scherm');
+      }
+    }
+    // En de toets moet iets te toetsen hebben gehad.
+    assert.ok(takken.length >= 15, `maar ${takken.length} takken gevonden — leest deze toets nog wel de rij?`);
+  });
+
+  it('toont de ability-lijst alleen waar die vraag bestaat', () => {
+    const i = rv.indexOf("    if (f === 'ab') {");
+    assert.ok(i > 0, 'de ab-tak is van vorm veranderd');
+    assert.match(rv.slice(i, i + 220), /d\.soort === 'worp' && d\.plus !== 'mod'\) return '';/,
+      'bij een worp zonder optelling staat er alsnog een keuzelijst');
   });
 });
