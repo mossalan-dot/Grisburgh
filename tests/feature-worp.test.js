@@ -608,3 +608,25 @@ describe('Geen onbereikbare tak in de veldbouwer', () => {
       'bij een worp zonder optelling staat er alsnog een keuzelijst');
   });
 });
+
+// **`Array.map` geeft drie argumenten mee.** `_geeftRijHtml` kreeg op 13 dec
+// een derde parameter (`sub`, het adres van een benefit op een vorm), en een
+// kale `map(_geeftRijHtml)` schoof daar de hele array in. Elke rij dacht toen
+// dat hij een vorm was: de handlers werden `variantGeeftSoort(1,undefined,
+// undefined,…)` en geen enkele keuzelijst deed nog iets. De broncode-toetsen
+// bleven er groen bij — ze lezen wát er staat, niet hoe het wordt aangeroepen.
+describe('Een rijbouwer wordt nooit kaal aan map gegeven', () => {
+  const rv = kaal(lees('public/js/render-vaardigheden.js'));
+
+  it('roept elke bouwer met een eigen pijlfunctie aan', () => {
+    for (const f of ['_geeftRijHtml', '_keuzeRijHtml', '_eisRijHtml', '_spreukRijHtml']) {
+      assert.ok(!new RegExp(`\\.map\\(${f}\\)`).test(rv),
+        `${f} wordt kaal aan map gegeven — dan krijgt zijn derde parameter de hele array`);
+    }
+  });
+
+  it('en geeft de benefitrij precies twee argumenten', () => {
+    assert.match(rv, /gaven\.map\(\(d, gi\) => _geeftRijHtml\(d, gi\)\)/,
+      'de benefits van een feature krijgen een adres mee alsof ze op een vorm staan');
+  });
+});

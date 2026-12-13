@@ -3994,9 +3994,17 @@ function _geeftEditorHtml(e) {
            deze feat oplevert. Nu staan ze in dezelfde lijst, elk met hun
            eigen kleur en teken, en kies je onderaan wat je erbij zet. -->
       <div class="vd-eis-rijen vd-gavenlijst">
-        ${gaven.map(_geeftRijHtml).join('')}
+        <!-- **Twee argumenten, niet drie.** Array.map geeft er drie mee
+             (element, index, de hele array), en de rijbouwer kreeg op 13 dec
+             een derde parameter: het adres van een benefit op een vorm. Een
+             kale map schoof die array dus in dat adres, en daarmee dacht élke
+             rij dat hij een vorm was — de handlers werden aangeroepen met
+             undefined en geen enkele keuzelijst deed nog iets. Zo werd het
+             gemeld: "dat is overigens bij alles".
+             (Geen backticks in commentaar hierbinnen: template literal.) -->
+        ${gaven.map((d, gi) => _geeftRijHtml(d, gi)).join('')}
         ${keuzes.map((k, i) => _keuzeRijHtml(k, i)).join('')}
-        ${(e.geeftSpreuk || []).map(_spreukRijHtml).join('')}
+        ${(e.geeftSpreuk || []).map((n, si) => _spreukRijHtml(n, si)).join('')}
         ${!gaven.length && !keuzes.length && !(e.geeftSpreuk || []).length
           ? '<p class="dm-hint vd-eis-leeg">Nog niets ingevuld.</p>' : ''}
       </div>
