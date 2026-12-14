@@ -935,7 +935,18 @@ export function deelTekst(d) {
     case 'beweging':    return `${d.wat || 'Speed'}${bewegingTekst(d) ? ` ${bewegingTekst(d)}` : ''}${mits}`;
     case 'zintuig':     return `${d.naam || 'Sense'}${d.bereik ? ` ${d.bereik} ft` : ''}${mits}`;
     case 'resistance':  return `resistance tegen ${d.schade || '?'}${mits}`;
-    case 'immunity':    return `immunity voor ${d.schade || '?'} damage${mits}`;
+    // **Niet alles waar je immuun voor bent is schade.** Autognome ·
+    // Mechanical Nature geeft "immunity to disease", en dat werd "immunity
+    // voor Disease damage" — ziekte is geen schadesoort. Het woord komt er
+    // alleen bij als het er een ís; de dertien van de PHB staan in
+    // SCHADESOORTEN. (Opgevallen zodra een dichte benefitrij zijn eigen zin
+    // ging tonen — dat is precies waar die voor is.)
+    case 'immunity': {
+      const soort = String(d.schade || '').trim();
+      if (!soort) return `immunity${mits}`;
+      const isSchade = SCHADESOORTEN.some(x => x.toLowerCase() === soort.toLowerCase());
+      return `immunity voor ${soort}${isSchade ? ' damage' : ''}${mits}`;
+    }
     case 'conditie':    return `immunity voor de ${d.naam || '?'} condition${mits}`;
     // "advantage op Dexterity saving throws" maar "advantage op attack rolls
     // tegen ondoden": waar het tweede deel staat hangt ervan af wát het is.

@@ -15,7 +15,7 @@
  */
 
 import { api } from './api.js?v=332';
-import { naslagBron } from './render-progressie.js?v=142';
+import { naslagBron } from './render-progressie.js?v=143';
 // De condities staan op één plek, en dat is dit bestand — zie de kop daar.
 import { CONDITIONS, COND_ICON, condGroep, isEigenConditie, isAangepasteConditie } from './conditions.js?v=8';
 // Eén renderer voor elk statblok in de app — zie render-statblock.js.
@@ -25,7 +25,7 @@ import { GEEFT_SOORTEN, TERUG_OPTIES, ADVANTAGE_WAAROP, ADVANTAGE_WIE, ACTIE_SOO
          WAPEN_PROFS, WORP_WAT, worpWatVan, LICHAAM_WAT, keuzeWoord,
          worpTrappen, worpTekst, worpenUitTekst, worpFormule, WORP_PLUS,
          SPREUK_VOORWAARDEN, voorwaardenTekst, watIcoon, actieWatLijst, actiesVan, actieTitel,
-         landtOpBlad, isVoorwaardelijk } from './geeft.js?v=43';
+         landtOpBlad, isVoorwaardelijk } from './geeft.js?v=44';
 import { eisenUit, eisenStand, groepStand, groepTekst, eisenTekst, kennisVan,
          EIS_SOORTEN, AB_NAAM, stilAlsGehaald, isHerhaalbaar, TRAINING } from './eisen.js?v=9';
 
@@ -3739,6 +3739,34 @@ let _spreukExtraOpen = new Set();
 // benefit op een vorm heeft geen index maar een adres, dus maakt deze helper
 // er één sleutel van. Zonder dat deelden alle vormen de stand van rij 0.
 const _rijSleutel = (i, sub) => (sub ? `${i}.${sub.j}.${sub.gi}` : i);
+
+// **Een rij die af is, hoeft niet open te staan.** De editor is een lijst
+// keuzelijsten geworden: een feature met vier benefits is zestien velden, en
+// dan lees je niet meer wát er staat. Een dichte rij toont de zin die
+// `deelTekst()` er zelf van maakt — "resistance tegen Fire, while Raging" —
+// en klapt open als je hem aanraakt.
+//
+// **Dicht is de standaard, open is de uitzondering.** Precies andersom dan je
+// zou bouwen, en met opzet: je opent dit venster veel vaker om te kíjken dan
+// om één veld te wijzigen, en zestien keuzelijsten zeggen minder dan vier
+// zinnen. Wat je aanraakt gaat open; een verse rij staat al open, want die ga
+// je net invullen.
+//
+// De stand hoeft niet bewaard te worden — hij gaat over dit ene bewerkmoment
+// — dus een Set die bij het sluiten van de editor leegloopt, zelfde patroon
+// als `_mitsOpen` en `_spreukExtraOpen`.
+let _geeftOpen = new Set();
+// Zegt deze rij al iets? `deelTekst` valt bij een lege rij terug op een
+// algemeen woord ("een worp", "Sense"); dat is geen samenvatting maar een
+// plaatshouder, en dan hoort de rij open te staan.
+const _rijZegtIets = (d) => {
+  const t = String(geeftDeelTekst(d) || '').trim();
+  if (!t) return false;
+  return !_LEGE_ZIN.has(t.toLowerCase());
+};
+const _LEGE_ZIN = new Set(['een worp', 'sense', 'proficiency met ?', 'resistance tegen ?',
+  'advantage op d20 tests', 'lichaam', '?']);
+const _rijDicht = (d, sleutel) => !_geeftOpen.has(String(sleutel)) && _rijZegtIets(d);
 const _spreukExtraAan = (d, i) =>
   !!d.cast || !!(d.voorwaarden || []).length || _spreukExtraOpen.has(i);
 
@@ -3949,6 +3977,22 @@ function _geeftRijHtml(d, i, sub = null) {
   // hij leeg, en als vol veld nam hij de halve rij in beslag — precies de
   // ruimte die de naam nodig heeft. Staat er iets, dan klapt hij vanzelf open.
   const mitsAan = !!String(d.mits || '').trim() || _mitsOpen.has(_rijSleutel(i, sub));
+  const sleutel = _rijSleutel(i, sub);
+  // **Dicht: de zin die deze rij zelf maakt.** Dezelfde `deelTekst()` die op
+  // het kaartje en op het spelersblad staat, dus wat je hier leest is precies
+  // wat de speler straks ziet — en dat is meteen de controle.
+  if (_rijDicht(d, sleutel)) {
+    return `<div class="vd-eis-rij vd-geeft-rij vd-rij-dicht"
+      onclick="window.vaardigheden.${sub ? 'variantGeeftOpen' : 'geeftRijOpen'}(${adres})"
+      title="Klik om te bewerken">
+      <span class="vd-rij-teken" title="${esc(GEEFT_SOORTEN.find(o => o.v === d.soort)?.label || '')}">${icon(teken)}</span>
+      <span class="vd-rij-zin">${esc(geeftDeelTekst(d))}</span>
+      ${d.level ? `<em class="vd-rij-vanaf">L${esc(String(d.level))}</em>` : ''}
+      <button type="button" class="dm-btn dm-btn-ghost dm-btn-sm dm-btn-icon"
+        title="Deze benefit weghalen"
+        onclick="event.stopPropagation();window.vaardigheden.${sub ? 'variantGeeftWeg' : 'geeftWeg'}(${adres})">${icon('trash')}</button>
+    </div>`;
+  }
   return `<div class="vd-eis-rij vd-geeft-rij${mitsAan ? ' heeft-mits' : ''}">
     <span class="vd-rij-teken" title="${esc(GEEFT_SOORTEN.find(o => o.v === d.soort)?.label || '')}">${icon(teken)}</span>
     <select class="dm-input dm-input-sm vd-eis-soort"
@@ -6160,6 +6204,9 @@ function _editorOpen(it) {
   // dat bewerk je niet als één tekst. (De onderdelen zelf staan in de
   // progressie-editor.)
   if (it?.bg) { alert('Een background bewerk je in de progressie-editor — dit kaartje is de samenvatting van zijn onderdelen.'); return; }
+  // De drie beeldstanden horen bij één bewerkmoment, niet bij de editor. Zonder
+  // dit stond bij het volgende kaartje rij 2 open omdat je hem hier opende.
+  _geeftOpen.clear(); _mitsOpen.clear(); _spreukExtraOpen.clear();
   const eersteKlasse = Object.keys(_bron?.prog?.classes || {})[0] || '';
   _edit = it
     ? { oud: { soort: it.soort, bron: it.bron, sub: it.sub, level: it.level, naam: it.naam },
@@ -6416,6 +6463,13 @@ window.vaardigheden = {
   spellLijstErbij(i, naam, j = null) { if (naam) _chipZet(i, j, 'spellLijst', (nu) => (nu.includes(naam) ? nu : [...nu, naam])); },
   spellLijstEraf(i, naam, j = null)  { _chipZet(i, j, 'spellLijst', (nu) => nu.filter(x => x !== naam)); },
   keuzeHerteken() { _editorLees(); _keuzeOpruimen(_keuzeLijst()); _editorHerteken(); },
+
+  // **Een dichte benefitrij openklappen.** Puur een beeldstand voor dít
+  // bewerkmoment; bij het volgende kaartje begint alles weer dicht. Eerst
+  // lezen, anders is wat je net in een ánder veld tikte weg bij het
+  // hertekenen — dezelfde val als bij het wisselen van tabblad.
+  geeftRijOpen(i) { _editorLees(); _geeftOpen.add(String(i)); _editorHerteken(); },
+  variantGeeftOpen(i, j, gi) { _editorLees(); _geeftOpen.add(`${i}.${j}.${gi}`); _editorHerteken(); },
   // Puur een beeldstand: of het paneel open- of dichtgeklapt staat. Hij wordt
   // niet opgeslagen — bij het volgende kaartje beslist de telling weer.
   featTabsToggle(open) { _featTabsOpen = !!open; },
@@ -6438,7 +6492,11 @@ window.vaardigheden = {
   // ── Wat de feature oplevert ──────────────────────────────────────────────
   geeftErbij() {
     _editorLees();
-    _edit.geeft = [..._geeftLijst(), { soort: 'ability', ab: 'str', bedrag: 1 }];
+    const l = _geeftLijst();
+    // De verse rij staat open: je drukte net op *+ Benefit*, dus je gaat hem
+    // invullen. Zonder dit klapte hij meteen dicht als "Strength +1".
+    _geeftOpen.add(String(l.length));
+    _edit.geeft = [...l, { soort: 'ability', ab: 'str', bedrag: 1 }];
     _editorHerteken();
   },
   geeftWeg(i) {
