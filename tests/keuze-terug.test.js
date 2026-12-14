@@ -66,6 +66,26 @@ describe('Een Option kan terugkomen', () => {
       'een levelkeuze hoort niet in het rustoverzicht');
   });
 
+  // **Een veld toevoegen is drie plekken, niet twee.** Het formulier, de
+  // route, én de lezer die het formulier terugleest. `_editorLees()` bouwt een
+  // keuze volledig uit de DOM op; wat hij daar niet opzoekt, bestaat na de
+  // eerstvolgende hertekening niet meer. Zo werd het gemeld: je koos *Long
+  // Rest* en het veld sprong terug naar *Eenmalig*.
+  it('leest het moment ook terug uit het formulier', () => {
+    const rv = lees('public/js/render-vaardigheden.js');
+    const a = rv.indexOf('function _keuzeUitDom(');
+    assert.ok(a > 0, '_keuzeUitDom staat niet meer waar het stond');
+    const blok = rv.slice(a, rv.indexOf('\n}', rv.indexOf('return k;', a)) + 2);
+    assert.match(blok, /const terug = String\(v\('terug'\) \|\| ''\)\.trim\(\);/,
+      'het moment wordt niet uit het formulier teruggelezen');
+    assert.match(blok, /if \(terug\) k\.terug = terug;/);
+    // En de soorten feat staan niet in een veld maar als vinkjes in de stand,
+    // net als de spreukchips: die moeten uit `was` komen, want uit het
+    // formulier lezen zou ze juist wissen.
+    assert.match(blok, /Array\.isArray\(was\.featCat\)/,
+      'de aangevinkte soorten feat overleven geen hertekening');
+  });
+
   it('zegt op de tijdlijn wanneer je opnieuw kiest', () => {
     const rp = lees('public/js/render-progressie.js');
     assert.match(rp, /kiesTerugZin\(sl\.keuze\?\.terug\)/,

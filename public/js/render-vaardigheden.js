@@ -3767,6 +3767,19 @@ const _rijZegtIets = (d) => {
 const _LEGE_ZIN = new Set(['een worp', 'sense', 'proficiency met ?', 'resistance tegen ?',
   'advantage op d20 tests', 'lichaam', '?']);
 const _rijDicht = (d, sleutel) => !_geeftOpen.has(String(sleutel)) && _rijZegtIets(d);
+
+// **Open en dicht is één knop.** De eerste versie kon alleen openen: je klapte
+// een rij uit, vulde hem in, en hij bleef de rest van je bewerkbeurt open
+// staan. Elke ándere rij vatte zichzelf samen in een zin, deze ene niet — en
+// dat las als "hij is niet opgeslagen". Zo werd het ook gemeld. Het dichtgaan
+// ís de bevestiging: in die zin staat precies wat er bewaard is.
+// Eerst lezen, anders is wat je net in een ander veld tikte weg bij het
+// hertekenen — dezelfde val als bij het wisselen van tabblad.
+function _geeftRijToggle(sleutel) {
+  _editorLees();
+  if (_geeftOpen.has(sleutel)) _geeftOpen.delete(sleutel); else _geeftOpen.add(sleutel);
+  _editorHerteken();
+}
 const _spreukExtraAan = (d, i) =>
   !!d.cast || !!(d.voorwaarden || []).length || _spreukExtraOpen.has(i);
 
@@ -4011,6 +4024,9 @@ function _geeftRijHtml(d, i, sub = null) {
     <button type="button" class="dm-btn dm-btn-ghost dm-btn-sm dm-btn-icon${mitsAan ? ' is-aan' : ''}"
       title="Een voorwaarde erbij — dan komt deze benefit niet op het spelersblad"
       onclick="window.vaardigheden.${sub ? 'variantMitsToggle' : 'mitsToggle'}(${adres})">${icon('plus')}</button>
+    ${_rijZegtIets(d) ? `<button type="button" class="dm-btn dm-btn-ghost dm-btn-sm dm-btn-icon"
+      title="Deze regel dichtklappen — dan staat er wat hij doet"
+      onclick="window.vaardigheden.${sub ? 'variantGeeftOpen' : 'geeftRijOpen'}(${adres})">${icon('minimize-2')}</button>` : ''}
     <button type="button" class="dm-btn dm-btn-ghost dm-btn-sm dm-btn-icon"
       title="Deze benefit weghalen" onclick="window.vaardigheden.${sub ? 'variantGeeftWeg' : 'geeftWeg'}(${adres})">${icon('trash')}</button>
     ${mitsAan ? `<input class="dm-input dm-input-sm vd-geeft-mits" value="${esc(String(d.mits || ''))}"
@@ -5666,6 +5682,21 @@ function _keuzeUitDom(rij, i, was = {}, j = null) {
 
   const geeft = v('geeft') || '';
   if (geeft) k.geeft = geeft;
+  // **Wanneer je opnieuw kiest.** Dit veld stáát in de DOM maar werd hier niet
+  // meegelezen, en `_editorLees()` bouwt de keuze volledig uit het formulier
+  // op — dus bij de eerstvolgende hertekening stond hij weer op *Eenmalig*.
+  // Zo werd het ook gemeld. Precies dezelfde les als drie keer eerder: een
+  // veld toevoegen is drie plekken (het formulier, de route, en de lezer die
+  // het formulier terugleest), niet twee.
+  const terug = String(v('terug') || '').trim();
+  if (terug) k.terug = terug;
+  // En de soorten feat: die staan níét in een veld maar als vinkjes in de
+  // stand, net als de spreukchips hieronder. Uit het formulier lezen zou ze
+  // juist wissen, dus ze komen uit wat er al stond.
+  if (soort === 'feat') {
+    const cats = Array.isArray(was.featCat) ? was.featCat.filter(Boolean) : [];
+    if (cats.length) k.featCat = cats;
+  }
   // De filters van een spreukkeuze: "a cantrip of your choice from the
   // Sorcerer spell list" is niveau plus lijst.
   if (soort === 'spell') {
@@ -6468,8 +6499,8 @@ window.vaardigheden = {
   // bewerkmoment; bij het volgende kaartje begint alles weer dicht. Eerst
   // lezen, anders is wat je net in een ánder veld tikte weg bij het
   // hertekenen — dezelfde val als bij het wisselen van tabblad.
-  geeftRijOpen(i) { _editorLees(); _geeftOpen.add(String(i)); _editorHerteken(); },
-  variantGeeftOpen(i, j, gi) { _editorLees(); _geeftOpen.add(`${i}.${j}.${gi}`); _editorHerteken(); },
+  geeftRijOpen(i) { _geeftRijToggle(String(i)); },
+  variantGeeftOpen(i, j, gi) { _geeftRijToggle(`${i}.${j}.${gi}`); },
   // Puur een beeldstand: of het paneel open- of dichtgeklapt staat. Hij wordt
   // niet opgeslagen — bij het volgende kaartje beslist de telling weer.
   featTabsToggle(open) { _featTabsOpen = !!open; },

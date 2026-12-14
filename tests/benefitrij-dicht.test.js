@@ -52,15 +52,36 @@ describe('Een benefitrij staat dicht als hij iets zegt', () => {
     assert.match(blok, /vd-rij-vanaf/);
   });
 
+  // **Open en dicht is één knop.** De eerste versie kon alleen openen: je
+  // klapte een rij uit, vulde hem in, en hij bleef de rest van je bewerkbeurt
+  // open staan. Elke ándere rij vatte zichzelf samen in een zin, deze ene
+  // niet — en dat las als "hij is niet opgeslagen". Zo werd het gemeld. Het
+  // dichtgaan ís de bevestiging: in die zin staat wat er bewaard is.
+  it('kan ook weer dicht', () => {
+    const a = rv.indexOf('function _geeftRijToggle(');
+    assert.ok(a > 0, 'er is geen toggle, alleen een opener');
+    const blok = rv.slice(a, rv.indexOf('\n}', a) + 2);
+    assert.match(blok, /if \(_geeftOpen\.has\(sleutel\)\) _geeftOpen\.delete\(sleutel\); else _geeftOpen\.add\(sleutel\);/,
+      'hij kan de rij niet meer dichtdoen');
+    assert.match(blok, /_editorLees\(\);/, 'wat je net in een ander veld tikte gaat verloren');
+    // En er is een knop voor, want een open rij heeft geen klikbaar vlak meer.
+    assert.match(rv, /title="Deze regel dichtklappen/, 'de open rij heeft geen dichtknop');
+    // Alleen waar het iets oplevert: een rij die nog niets zegt klapt toch
+    // niet dicht, en dan is die knop een belofte die hij niet waarmaakt.
+    const i = rv.indexOf('title="Deze regel dichtklappen');
+    assert.match(rv.slice(Math.max(0, i - 200), i), /_rijZegtIets\(d\) \?/,
+      'de dichtknop staat er ook bij een rij die nog niets zegt');
+  });
+
   it('opent een verse rij, en vergeet de stand bij het volgende kaartje', () => {
     assert.match(rv, /_geeftOpen\.add\(String\(l\.length\)\);/,
       'een nieuwe benefit klapt meteen dicht als "Strength +1"');
     assert.match(rv, /_geeftOpen\.clear\(\); _mitsOpen\.clear\(\); _spreukExtraOpen\.clear\(\);/,
       'de beeldstand blijft hangen tussen twee kaartjes door');
-    // Eerst lezen, dan hertekenen: anders is wat je net in een ander veld
-    // tikte weg zodra je een rij openklapt.
-    assert.match(rv, /geeftRijOpen\(i\) \{ _editorLees\(\);/);
-    assert.match(rv, /variantGeeftOpen\(i, j, gi\) \{ _editorLees\(\);/);
+    // Allebei de ingangen lopen via dezelfde toggle, die eerst leest — anders
+    // is wat je net in een ander veld tikte weg zodra je een rij openklapt.
+    assert.match(rv, /geeftRijOpen\(i\) \{ _geeftRijToggle\(String\(i\)\); \}/);
+    assert.match(rv, /variantGeeftOpen\(i, j, gi\) \{ _geeftRijToggle\(`\$\{i\}\.\$\{j\}\.\$\{gi\}`\); \}/);
   });
 
   // **Wat de dichte rij laat zien, moet kloppen** — dat is het hele punt: de
