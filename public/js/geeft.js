@@ -89,6 +89,19 @@ const TERUG_KIES = { lang: 'kies opnieuw na een Long Rest', kort: 'kies opnieuw 
                      'kort-een': 'kies opnieuw na een Short or Long Rest',
                      turn: 'kies elke turn opnieuw', dag: 'kies elke dag opnieuw',
                      level: 'kies opnieuw bij elk nieuw level' };
+// **Wanneer je opnieuw kiest — ook bij een Option.** Dit stond alleen op een
+// Uses-benefit met `formule: 'keuze'`; een Option zelf kon niet zeggen dat de
+// keuze terugkomt. Gemeten over de progressie: **53 features** zeggen het
+// letterlijk — "whenever you finish a Long Rest, you can replace…" of
+// "whenever you gain a Bard level, you can replace…" — en zonder dit veld las
+// elke Option als een keuze voor het leven.
+//
+// Het haalt meteen een tweede gat dicht: bij drie features (Githyanki ·
+// Astral Knowledge, Astral Elf · Astral Trance, Kalashtar · Severed from
+// Dreams) is de **proficiency** die je kiest tijdelijk. Dat is geen aparte
+// soort benefit maar precies dit: een keuze die na een Long Rest opnieuw
+// gemaakt wordt, en dus is wat hij gaf niet blijvend.
+export const kiesTerugZin = (terug) => TERUG_KIES[String(terug || '')] || '';
 
 export const GEEFT_SOORTEN = [
   // **Op volgorde van hoe vaak ze gebruikt worden.** Deze lijst stond zo'n
@@ -145,7 +158,7 @@ export const GEEFT_SOORTEN = [
   // Negen features in Grisburgh geven er een (Aura of Courage, Nature's Ward,
   // Form of Dread…), dus het verdient een eigen soort met een eigen vakje.
   { v: 'conditie',    label: 'Condition Immunity', icon: 'ban',           hint: 'bv. Charmed' },
-  { v: 'snelheid',    label: 'Speed',              icon: 'fast-forward',  hint: 'bv. 10 (feet)' },
+  { v: 'snelheid',    label: 'Speed',              icon: 'fast-forward',  hint: 'erbij, bv. +10 ft' },
   { v: 'beweging',    label: 'Climb / Swim / Fly Speed', icon: 'footprints', hint: 'Climb · Swim · Fly · Burrow' },
   // **Hoeveel magische voorwerpen je tegelijk kunt dragen.** Vier features
   // veranderen dat getal — Magic Item Adept (Artificer 10), Advanced Artifice

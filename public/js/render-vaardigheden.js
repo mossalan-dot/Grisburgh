@@ -15,7 +15,7 @@
  */
 
 import { api } from './api.js?v=332';
-import { naslagBron } from './render-progressie.js?v=138';
+import { naslagBron } from './render-progressie.js?v=139';
 // De condities staan op één plek, en dat is dit bestand — zie de kop daar.
 import { CONDITIONS, COND_ICON, condGroep, isEigenConditie, isAangepasteConditie } from './conditions.js?v=8';
 // Eén renderer voor elk statblok in de app — zie render-statblock.js.
@@ -25,7 +25,7 @@ import { GEEFT_SOORTEN, TERUG_OPTIES, ADVANTAGE_WAAROP, ACTIE_SOORTEN, USES_FORM
          WAPEN_PROFS, keuzeWoord,
          worpTrappen, worpTekst, worpenUitTekst, worpFormule, WORP_PLUS,
          SPREUK_VOORWAARDEN, voorwaardenTekst, watIcoon, actieWatLijst, actiesVan, actieTitel,
-         landtOpBlad, isVoorwaardelijk } from './geeft.js?v=39';
+         landtOpBlad, isVoorwaardelijk } from './geeft.js?v=40';
 import { eisenUit, eisenStand, groepStand, groepTekst, eisenTekst, kennisVan,
          EIS_SOORTEN, AB_NAAM, stilAlsGehaald, isHerhaalbaar, TRAINING } from './eisen.js?v=9';
 
@@ -3930,7 +3930,7 @@ function _geeftRijHtml(d, i, sub = null) {
     <button type="button" class="dm-btn dm-btn-ghost dm-btn-sm dm-btn-icon"
       title="Deze benefit weghalen" onclick="window.vaardigheden.${sub ? 'variantGeeftWeg' : 'geeftWeg'}(${adres})">${icon('trash')}</button>
     ${mitsAan ? `<input class="dm-input dm-input-sm vd-geeft-mits" value="${esc(String(d.mits || ''))}"
-      placeholder="alleen als… (bv. terwijl je raast)"
+      placeholder="alleen als… (bv. while Raging)"
       title="Staat hier iets, dan komt het bij je kenmerken en niet in een vakje"
       ${zet('mits')}>` : ''}
   </div>`;
@@ -5775,6 +5775,20 @@ function _keuzeRijHtml(k, i, sub = null) {
         ${k.soort === 'tool' ? sel('toolGroep', [{ v: '', label: 'Elk gereedschap' },
               ..._toolGroepen().map(n => ({ v: n, label: n }))], k.toolGroep) : ''}
         ${stand === 'lijst' ? _uitKiezerHtml(k, i, vj, dv) : ''}
+      </div>
+      <!-- **Wanneer kies je opnieuw?** Een Option las als een keuze voor het
+           leven, en 53 features zeggen letterlijk het tegendeel: "whenever you
+           finish a Long Rest, you can replace…" of "whenever you gain a Bard
+           level…". Dezelfde momenten als bij een Uses-benefit, want het is
+           dezelfde vraag; leeg blijft eenmalig.
+           (Geen backticks in commentaar hierbinnen: template literal.) -->
+      <div class="vd-keuze-uit">
+        ${sel('terug', [{ v: '', label: 'Eenmalig — blijft staan' },
+          // `kort-een` valt af: "één terug na een Short Rest, alles na een
+          // Long Rest" is een voorraad die half bijvult, en een keuze maak je
+          // heel of niet. Hij blijft wél bestaan voor een Uses-benefit.
+          ...TERUG_OPTIES.filter(o => o.v && o.v !== 'kort-een')
+            .map(o => ({ v: o.v, label: `Opnieuw kiezen: ${o.label}` }))], k.terug)}
       </div>`}
     <!-- **Het label staat er alleen als er iets te onderscheiden valt.** Zijn
          eigen tekst zei het al: "alleen nodig als deze feature meer dan één

@@ -15076,6 +15076,9 @@ function _keuzeUit(rauw) {
   // komen uit bronnen/gereedschap.json, dus hier alleen een maat op de naam —
   // een campagne mag een eigen groep hebben.
   const toolGroep = soort === 'tool' ? String(rauw.toolGroep || '').trim().slice(0, 40) : '';
+  // Wanneer je opnieuw kiest. Dezelfde momenten als bij een Uses-benefit —
+  // twee lijsten voor één vraag lopen uiteen — en leeg betekent "eenmalig".
+  const terug = _GEEFT_TERUG.includes(String(rauw.terug || '')) ? String(rauw.terug || '') : '';
   // **Het maximum hoort bij de regel die de score verhoogt.** Een option die
   // een ability omhoog doet kan zijn eigen grens hebben ("to a maximum of 20"),
   // net als een benefit; leeg = wat de soort feat zegt.
@@ -15090,7 +15093,18 @@ function _keuzeUit(rauw) {
   // Astral Trance en Severed from Dreams geven een skill "until the end of
   // your next long rest" — dat is geen keuze die je bij het maken van je
   // personage vastlegt maar een die bij het ontwaken hoort.
-  const bijRust = rauw.bijRust === true || rauw.bijRust === 'true';
+  // **En dat is precies wat `terug` zegt.** `bijRust` stond hier als los
+  // vinkje, maar er was nergens een veld om hem aan te zetten — nul van de
+  // keuzes in de campagne droeg hem, terwijl de machinerie eromheen (het
+  // rustoverzicht in dagkeuze.js, het leegmaken bij een Long Rest) helemaal af
+  // was. Een veld dat je niet kunt zetten is een functie die niet bestaat.
+  //
+  // Nu leidt hij zichzelf af: kies je opnieuw bij een **rust**, dan hoort die
+  // keuze in het rustoverzicht. Bij een nieuw level (of elke turn) niet — dat
+  // is geen moment waarop je wakker wordt. Een expliciete `bijRust` uit oudere
+  // data blijft gelden.
+  const bijRust = rauw.bijRust === true || rauw.bijRust === 'true'
+    || ['lang', 'kort', 'kort-een', 'dag'].includes(terug);
   // Eén laag diep, en niet meer: een variant die zelf weer varianten heeft is
   // geen formulier meer maar een doolhof, en in de boeken komt het niet voor.
   let varianten;
@@ -15123,6 +15137,7 @@ function _keuzeUit(rauw) {
   }
   return { soort, aantal, ...(uit ? { uit } : {}), ...(geeft ? { geeft } : {}), ...spell,
            ...(toolGroep ? { toolGroep } : {}), ...(abMax ? { abMax } : {}),
+           ...(terug ? { terug } : {}),
            ...(niveau ? { level: niveau } : {}),
            ...(label ? { label } : {}), ...(bijRust ? { bijRust: true } : {}),
            ...(varianten ? { varianten } : {}) };

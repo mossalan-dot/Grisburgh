@@ -5,7 +5,7 @@
 import { api } from './api.js?v=332';
 import { groeiVan } from './feature-groei.js?v=1';
 import { eisenUit, eisenStand, groepTekst, kennisVan, stilAlsGehaald, momentVan } from './eisen.js?v=9';
-import { geeftTekst, voorstelVoorBlad, deelTekst as geeftDeelTekst, landtOpBlad, isVoorwaardelijk, keuzeWoord, worpVoorLevel, worpTekst, worpFormule } from './geeft.js?v=39';
+import { geeftTekst, voorstelVoorBlad, deelTekst as geeftDeelTekst, landtOpBlad, isVoorwaardelijk, keuzeWoord, kiesTerugZin, worpVoorLevel, worpTekst, worpFormule } from './geeft.js?v=40';
 
 // ── Hulpfuncties ───────────────────────────────────────────────────
 const esc  = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -231,7 +231,9 @@ function _slotHtml(sl, i) {
       <div class="prog-slot-kop">
         <span class="prog-slot-naam">${esc(kop)}</span>
         ${sl.keuze?.geeft ? `<span class="prog-slot-geeft">${esc(sl.keuze.geeft)}</span>` : ''}
-        ${sl.keuze?.bijRust ? `<span class="prog-slot-dag" title="Dit kies je elke dag opnieuw; het staat ook in je rustoverlay">elke dag opnieuw</span>` : ''}
+        ${kiesTerugZin(sl.keuze?.terug)
+          ? `<span class="prog-slot-dag" title="${sl.keuze?.bijRust ? 'Dit staat ook in je rustoverzicht' : 'Dit kies je op dat moment opnieuw'}">${esc(kiesTerugZin(sl.keuze.terug))}</span>`
+          : (sl.keuze?.bijRust ? `<span class="prog-slot-dag" title="Dit kies je elke dag opnieuw; het staat ook in je rustoverlay">elke dag opnieuw</span>` : '')}
       </div>
       ${sl.opties?.length
         ? `<div class="prog-slot-opties">${sl.opties.map(o => `
