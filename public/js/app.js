@@ -8560,7 +8560,7 @@ async function _levelUpBalk() {
   // Wat een feature je laat kiezen en nog openstaat. Dezelfde vorm als de
   // spreukherinneringen erboven: een regel die blijft staan tot je het doet,
   // met een knop naar de plek waar je het doet.
-  const slots = (st?.openSlots || []).map(k => `
+  const slots = (st?.openSlots || []).filter(k => k.over > 0).map(k => `
     <div class="levelup-herinnering">
       <span class="levelup-herinnering-icoon">${icon('pencil')}</span>
       <span class="levelup-herinnering-tekst">
@@ -8568,6 +8568,22 @@ async function _levelUpBalk() {
         <span>bij ${esc(k.naam)}${k.sub ? ` · ${esc(k.sub)}` : ''}</span>
       </span>
       <button class="dm-btn dm-btn-sm dm-btn-ghost" onclick="window._luNaarProgressie(${Number(k.level) || 0})">Kiezen</button>
+    </div>`).join('');
+
+  // **En een keuze die je bij elk nieuw level opnieuw mag maken.** 29 features
+  // zeggen het letterlijk — "whenever you gain a Bard level, you can replace
+  // one of the spells" — en tot nu toe gebeurde er niets mee: je moest zelf
+  // onthouden dát je mocht ruilen. Hij wordt **niet leeggemaakt** (anders dan
+  // bij een rust): "je mag er één vervangen" is iets anders dan "je bent hem
+  // kwijt". Dus staat erbij wat er nu staat; dat is de helft van de vraag.
+  const herkies = (st?.openSlots || []).filter(k => k.opnieuw && !k.over).map(k => `
+    <div class="levelup-herinnering levelup-herinnering--kies">
+      <span class="levelup-herinnering-icoon">${icon('refresh-cw')}</span>
+      <span class="levelup-herinnering-tekst">
+        Je mag opnieuw kiezen bij ${esc(k.naam)}${k.sub ? ` · ${esc(k.sub)}` : ''}
+        <span>${k.nu ? `nu: ${esc(k.nu)}` : `${k.aantal} ${esc(keuzeWoord(k.soort, k.aantal))}`}</span>
+      </span>
+      <button class="dm-btn dm-btn-sm dm-btn-ghost" onclick="window._luNaarProgressie(${Number(k.level) || 0})">Wisselen</button>
     </div>`).join('');
 
   // **En een stand die opnieuw gekozen mag worden.** Niet een keuze die je nog
@@ -8587,7 +8603,7 @@ async function _levelUpBalk() {
         onclick="window._traitKiesOpen('${escArg(k.id)}')">Kiezen</button>
     </div>`).join('');
 
-  el.innerHTML = xp + slots + kiesOpen + keuzes;
+  el.innerHTML = xp + slots + herkies + kiesOpen + keuzes;
 }
 
 // Het venstertje waarin je die stand kiest. Klein en zonder omhaal: het is één

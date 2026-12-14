@@ -9300,11 +9300,27 @@ router.get('/characters/:characterId/level-up', attachRole, (req, res) => {
         const char = (storage.readJSON('entities.json').personages || []).find(e => e.id === characterId);
         if (!char) return [];
         return _keuzeSlotsVoor(dmState, char)
-          .filter(sl => !sl.keuze?.bijRust && (sl.gekozen || []).length < (sl.keuze?.aantal || 1))
+          // **Twee soorten, en allebei horen ze hier.** Een keuze die je nog
+          // nooit maakte (`over > 0`), én een keuze die bij een **nieuw level**
+          // opnieuw gemaakt mag worden. Dat laatste is de grootste groep in de
+          // boeken: 29 features zeggen "whenever you gain a <Class> level, you
+          // can replace…" — een voorbereide spreuk, een cantrip, een maneuver.
+          //
+          // **Die wordt niet leeggemaakt**, anders dan bij een rust. "Je mag er
+          // één vervangen" is iets anders dan "je bent hem kwijt", en een Bard
+          // die bij het levelen zijn hele lijst kwijt is heeft een probleem dat
+          // de app zelf veroorzaakte. Hij wordt alleen áángeboden, met wat er
+          // nu staat erbij — dat is de helft van de vraag.
+          .filter((sl) => {
+            if (sl.keuze?.bijRust) return false;
+            const over = (sl.keuze?.aantal || 1) - (sl.gekozen || []).length;
+            return over > 0 || sl.keuze?.terug === 'level';
+          })
           .map(sl => ({
             sleutel: sl.sleutel, naam: sl.naam, level: sl.level, bron: sl.bron, sub: sl.sub || '',
             soort: sl.keuze?.soort || '', aantal: sl.keuze?.aantal || 1,
-            over: (sl.keuze?.aantal || 1) - (sl.gekozen || []).length,
+            over: Math.max(0, (sl.keuze?.aantal || 1) - (sl.gekozen || []).length),
+            ...(sl.keuze?.terug === 'level' ? { opnieuw: true, nu: (sl.gekozen || []).join(', ') } : {}),
           }));
       } catch { return []; }
     })(),
