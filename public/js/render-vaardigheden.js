@@ -3950,7 +3950,10 @@ function _geeftRijHtml(d, i, sub = null) {
     // formule verder zegt ("plus half your Barbarian level") is tekst van de
     // feature en niet iets wat de dobbelsteen kan gooien.
     if (f === 'worp') {
-      return inp(f, '1d6', 'maxlength="12" style="max-width:92px" autocapitalize="off" spellcheck="false"');
+      // **Een kaal getal mag ook**, en de hint zei alleen "1d6": "You gain 5
+      // temporary hit points" heeft niets te gooien. Leeg mag ook zodra er een
+      // optelling naast staat — dan is díé het hele getal.
+      return inp(f, '1d6 of 5', 'maxlength="12" style="max-width:92px" autocapitalize="off" spellcheck="false"');
     }
     // **Wat erbij opgeteld wordt.** Dezelfde vier vormen als bij een teller
     // (37 van de 61 optellingen in deze campagne zijn een ability modifier),
@@ -5650,6 +5653,20 @@ function _keuzeUitDom(rij, i, was = {}, j = null) {
   const lv = parseInt(v('level'));
   if (lv >= 1 && lv <= 20) k.level = lv;
 
+  // **Wanneer je opnieuw kiest.** Dit veld stáát in de DOM maar werd hier niet
+  // meegelezen, en `_editorLees()` bouwt de keuze volledig uit het formulier
+  // op — dus bij de eerstvolgende hertekening stond hij weer op *Eenmalig*.
+  // Zo werd het gemeld. Precies dezelfde les als drie keer eerder: een veld
+  // toevoegen is drie plekken (het formulier, de route, en de lezer die het
+  // formulier terugleest), niet twee.
+  //
+  // **Boven de vorm-tak**, want die keert hieronder al terug — en een vorm is
+  // net zo goed een keuze die terugkomt: Duskling kiest bij Inner Magic tussen
+  // Ardor, Mobility en Vigor en mag dat na elke Long Rest opnieuw. Stond hij
+  // eronder, dan was dat precies de soort die hem niet kreeg.
+  const terug = String(v('terug') || '').trim();
+  if (terug) k.terug = terug;
+
   if (soort === 'variant') {
     k.varianten = [...rij.querySelectorAll('[data-variant][data-veld="naam"]')].map(inp => {
       const vj = inp.dataset.variant;
@@ -5682,14 +5699,6 @@ function _keuzeUitDom(rij, i, was = {}, j = null) {
 
   const geeft = v('geeft') || '';
   if (geeft) k.geeft = geeft;
-  // **Wanneer je opnieuw kiest.** Dit veld stáát in de DOM maar werd hier niet
-  // meegelezen, en `_editorLees()` bouwt de keuze volledig uit het formulier
-  // op — dus bij de eerstvolgende hertekening stond hij weer op *Eenmalig*.
-  // Zo werd het ook gemeld. Precies dezelfde les als drie keer eerder: een
-  // veld toevoegen is drie plekken (het formulier, de route, en de lezer die
-  // het formulier terugleest), niet twee.
-  const terug = String(v('terug') || '').trim();
-  if (terug) k.terug = terug;
   // En de soorten feat: die staan níét in een veld maar als vinkjes in de
   // stand, net als de spreukchips hieronder. Uit het formulier lezen zou ze
   // juist wissen, dus ze komen uit wat er al stond.
@@ -5911,14 +5920,27 @@ function _keuzeRijHtml(k, i, sub = null) {
             <span>${esc(c)}</span>
           </label>`).join('')}
       </div>` : ''}
-      <div class="vd-keuze-uit">
-        ${sel('terug', [{ v: '', label: 'Eenmalig — blijft staan' },
-          // `kort-een` valt af: "één terug na een Short Rest, alles na een
-          // Long Rest" is een voorraad die half bijvult, en een keuze maak je
-          // heel of niet. Hij blijft wél bestaan voor een Uses-benefit.
-          ...TERUG_OPTIES.filter(o => o.v && o.v !== 'kort-een')
-            .map(o => ({ v: o.v, label: `Opnieuw kiezen: ${o.label}` }))], k.terug)}
-      </div>`}
+`}
+    <!-- **Wanneer kies je opnieuw?** Een Option las als een keuze voor het
+         leven, en 53 features zeggen letterlijk het tegendeel: "whenever you
+         finish a Long Rest, you can replace…" of "whenever you gain a Bard
+         level…". Dezelfde momenten als bij een Uses-benefit, want het is
+         dezelfde vraag; leeg blijft eenmalig.
+
+         **Hij staat hier en niet in één van de twee takken hierboven**: een
+         *vorm* is net zo goed een keuze. Duskling kiest bij Inner Magic tussen
+         Ardor, Mobility en Vigor en mag dat na elke Long Rest opnieuw; Aspect
+         of the Wilds zegt het met zoveel woorden. Toen dit veld alleen in de
+         andere tak stond, was dat precies de groep die hem niet kreeg.
+         (Geen backticks in commentaar hierbinnen: template literal.) -->
+    ${sub ? '' : `<div class="vd-keuze-uit">
+      ${sel('terug', [{ v: '', label: 'Eenmalig — blijft staan' },
+        // `kort-een` valt af: "één terug na een Short Rest, alles na een Long
+        // Rest" is een voorraad die half bijvult, en een keuze maak je heel of
+        // niet. Hij blijft wél bestaan voor een Uses-benefit.
+        ...TERUG_OPTIES.filter(o => o.v && o.v !== 'kort-een')
+          .map(o => ({ v: o.v, label: `Opnieuw kiezen: ${o.label}` }))], k.terug)}
+    </div>`}
     <!-- **Het label staat er alleen als er iets te onderscheiden valt.** Zijn
          eigen tekst zei het al: "alleen nodig als deze feature meer dan één
          keuze heeft". Bij één keuze is er niets om uit elkaar te houden en

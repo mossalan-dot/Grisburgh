@@ -190,13 +190,29 @@ describe('De pil op de kaart', () => {
   it('neemt een worp zonder dobbelsteen aan, maar niet bij schade', async () => {
     const G = await import('../public/js/geeft.js');
     const api = require('../routes/api.js');
-    // Een optelling zonder steen mag — maar alleen als het geen schade is.
+    // Een optelling zonder steen mag: "Temporary HP equal to your Proficiency
+    // Bonus".
     assert.deepStrictEqual(api.geeftUitBody([{ soort: 'worp', worp: '', wat: 'thp', plus: 'pb' }]),
       [{ soort: 'worp', plus: 'pb', wat: 'thp' }]);
-    assert.deepStrictEqual(api.geeftUitBody([{ soort: 'worp', worp: '', plus: 'pb' }]), [],
-      'schade zonder dobbelsteen hoort geweigerd te worden');
-    assert.deepStrictEqual(api.geeftUitBody([{ soort: 'worp', worp: '', wat: 'thp' }]), [],
-      'zonder steen én zonder optelling staat er niets');
+    // **En een kaal getal ook.** "You gain 5 temporary hit points" (Call the
+    // Hunt), "2 temporary hit points" (Storm Aura). Dat werd geweigerd — en
+    // een geweigerde deelregel liet de **hele benefit** verdwijnen: de DM
+    // tikte "1 + PB", drukte op opslaan, en de rij was weg zonder een woord.
+    assert.deepStrictEqual(api.geeftUitBody([{ soort: 'worp', worp: '5', wat: 'thp', plus: 'pb' }]),
+      [{ soort: 'worp', worp: '5', plus: 'pb', wat: 'thp' }]);
+    // `0` leest als "niets": dan is de optelling het hele getal.
+    assert.deepStrictEqual(api.geeftUitBody([{ soort: 'worp', worp: '0', wat: 'thp', plus: 'pb' }]),
+      [{ soort: 'worp', plus: 'pb', wat: 'thp' }]);
+    // **Wat de app niet kan lezen laat hij liggen — de rij niet.** Eén
+    // typefout in dit ene veld nam eerst de stand, de optelling én de
+    // schadesoort mee. Nu blijft de rij staan zonder worp, valt hij op het
+    // kaartje terug op "een worp" en staat hij in de editor open: je ziet wat
+    // er mist.
+    assert.deepStrictEqual(api.geeftUitBody([{ soort: 'worp', worp: 'de helft van je level', wat: 'thp', plus: 'pb' }]),
+      [{ soort: 'worp', plus: 'pb', wat: 'thp' }]);
+    // Alleen een regel waar hélemaal niets in staat valt weg.
+    assert.deepStrictEqual(api.geeftUitBody([{ soort: 'worp', worp: '' }]), [],
+      'een lege worp hoort niet bewaard te worden');
     // En hij komt door tot op de pil: zonder steen is de optelling het getal.
     const d = { soort: 'worp', wat: 'thp', plus: 'pb' };
     assert.deepStrictEqual(G.worpVoorLevel([d], 5), d, 'hij krijgt geen pil');
@@ -290,7 +306,10 @@ describe('De route bewaart alleen een rolbare worp', () => {
   it('weigert wat de dobbelsteen niet kan gooien', () => {
     // "1d12 + your Strength modifier" hoort in de tekst van de feature, niet
     // in dit veld: `rollFlash` leest alleen cijfers, d en +/-.
-    assert.match(api, /\^\\d\{0,2\}d\\d\{1,3\}\(\[\+-\]\\d\{1,3\}\)\?\$/,
+    // De vorm: een kaal getal ("5 temporary hit points") of een worp, met
+    // hooguit een vast getal erachter. `rollFlash` leest alleen cijfers, d
+    // en +/-.
+    assert.match(api, /\^\(\\d\{1,3\}\|\\d\{0,2\}d\\d\{1,3\}\(\[\+-\]\\d\{1,3\}\)\?\)\$/,
       'de vorm van de worp wordt niet getoetst');
     assert.match(api, /if \(wat !== 'schade'\) \{ uit\.wat = wat; delete uit\.schade; \}/,
       'genezing en een schadesoort kunnen samen in de data staan');

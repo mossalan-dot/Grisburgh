@@ -14972,9 +14972,25 @@ function _geeftDeelUitBody(d) {
       // een vergissing, bij Temporary HP is het de regel. En er moet íéts
       // staan: een lege regel zonder worp én zonder optelling zegt niets.
       const watRuw = String(d.wat || ((d.heelt === true || d.heelt === 'true') ? 'heelt' : 'schade'));
-      const kaal = !ruw && watRuw !== 'schade' && _GEEFT_USES_FORMULE.includes(String(d.plus || ''));
-      if (!kaal && !/^\d{0,2}d\d{1,3}([+-]\d{1,3})?$/i.test(ruw)) return null;
-      if (ruw) uit.worp = ruw.toLowerCase().replace(/^d/, '1d');
+      // **Een kaal getal is ook een worp.** "You gain 5 temporary hit points"
+      // (Call the Hunt), "2 temporary hit points" (Storm Aura) — daar valt
+      // niets te gooien, en toch is het precies wat dit veld vraagt. Hij werd
+      // geweigerd, en een geweigerde deelregel betekent dat de **hele
+      // benefit** wegvalt: de DM tikte "1 + PB", drukte op opslaan, en de rij
+      // was weg zonder een woord. Zo werd het gemeld.
+      //
+      // `0` leest als "niets": dan is de optelling het hele getal, en dat is
+      // de vorm die hieronder al bestond.
+      const getal = /^\d{1,3}$/.test(ruw) ? parseInt(ruw, 10) : null;
+      const steen = getal === null ? ruw : (getal > 0 ? String(getal) : '');
+      // **En wat de app niet kan lezen, laat hij liggen — de rij niet.**
+      // Tot nu toe gaf een onleesbare worp `null` terug, en daarmee verdween
+      // de **hele benefit**: één typefout in dit ene veld en de stand, de
+      // optelling en de schadesoort waren mee weg, zonder een woord. Nu blijft
+      // de rij staan zonder worp; hij valt dan op het kaartje terug op "een
+      // worp" en staat in de editor open, dus je ziet wát er mist.
+      const leesbaar = /^(\d{1,3}|\d{0,2}d\d{1,3}([+-]\d{1,3})?)$/i.test(steen);
+      if (leesbaar && steen) uit.worp = steen.toLowerCase().replace(/^d/, '1d');
       // De schadesoort is **niet** dichtgetimmerd tot de dertien uit de PHB —
       // zelfde afweging als bij Resistance hierboven: een campagne mag een
       // eigen soort hebben. De editor biedt de dertien aan als suggestie.
@@ -15000,6 +15016,9 @@ function _geeftDeelUitBody(d) {
         ? String(d.wat)
         : ((d.heelt === true || d.heelt === 'true') ? 'heelt' : 'schade');
       if (wat !== 'schade') { uit.wat = wat; delete uit.schade; }
+      // Blijft er niets over — geen worp, geen optelling, geen soort — dan is
+      // het een lege regel en die hoort niet bewaard te worden.
+      if (!uit.worp && !uit.plus && !uit.schade && !uit.wat) return null;
       return uit;
     }
     default: {

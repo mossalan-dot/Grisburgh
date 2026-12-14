@@ -79,6 +79,16 @@ describe('Een Option kan terugkomen', () => {
     assert.match(blok, /const terug = String\(v\('terug'\) \|\| ''\)\.trim\(\);/,
       'het moment wordt niet uit het formulier teruggelezen');
     assert.match(blok, /if \(terug\) k\.terug = terug;/);
+    // **Boven de vorm-tak**, want die keert eerder terug — en een vorm is net
+    // zo goed een keuze die terugkomt (Duskling · Inner Magic: Ardor,
+    // Mobility of Vigor, opnieuw na elke Long Rest). Eronder was dat precies
+    // de soort die hem niet kreeg.
+    assert.ok(blok.indexOf("const terug = String(v('terug')") < blok.indexOf("if (soort === 'variant')"),
+      'het moment wordt pas ná de vorm-tak gelezen, en die keert eerder terug');
+    // En het veld hoort ook in het formulier te staan bij een vorm: het stond
+    // in de tak die alleen de ándere soorten tekent.
+    assert.ok(rv.indexOf("sel('terug'") > rv.indexOf('vd-keuze-varianten'),
+      'het momentveld staat binnen de tak die geen vorm tekent');
     // En de soorten feat staan niet in een veld maar als vinkjes in de stand,
     // net als de spreukchips: die moeten uit `was` komen, want uit het
     // formulier lezen zou ze juist wissen.
