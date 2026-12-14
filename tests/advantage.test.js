@@ -36,8 +36,36 @@ describe('Advantage kent vijf vormen en een eigen bijzonderheid', () => {
     const m = rv.match(/advantage:\s*\{ velden: \[([^\]]*)\]/);
     assert.ok(m, 'de advantage-rij heeft geen velden');
     const velden = [...m[1].matchAll(/'([a-z]+)'/g)].map(x => x[1]);
-    assert.deepStrictEqual(velden, ['waarop', 'naam'],
+    assert.deepStrictEqual(velden, ['waarop', 'wie', 'naam'],
       'het bijzonderhedenveld staat er niet, of niet naast de keuzelijst');
+  });
+
+  // **En voor wie.** 12 van de 153 advantage-zinnen gaan over anderen (Kobold
+  // · Draconic Cry, Rage of the Wilds, Invoke Duplicity) en 4 gaan juist de
+  // andere kant op: iemand heeft advantage **tegen jou**. Dat stond woordelijk
+  // in het bijzonderhedenveld, en daar is het geen bijzonderheid maar het
+  // verschil tussen een voordeel en een nadeel.
+  it('zegt voor wie de advantage geldt', async () => {
+    const G = await import('../public/js/geeft.js');
+    assert.deepStrictEqual(G.ADVANTAGE_WIE.map(o => o.v), ['', 'ander', 'party', 'tegen']);
+    // Jezelf is de standaard en zegt niets extra's: 137 van de 153.
+    assert.strictEqual(G.ADVANTAGE_WIE[0].zin, '');
+    assert.strictEqual(G.deelTekst({ soort: 'advantage', waarop: 'save' }),
+      'advantage op saving throws');
+    assert.match(G.deelTekst({ soort: 'advantage', waarop: 'attack', wie: 'party' }),
+      /voor jou en je party$/);
+    assert.match(G.deelTekst({ soort: 'advantage', waarop: 'attack', wie: 'tegen' }),
+      /tegen jou$/);
+    // De voorwaarde blijft achteraan staan, ook met een doel ervoor.
+    assert.match(G.deelTekst({ soort: 'advantage', waarop: 'attack', wie: 'party', mits: 'while Raging' }),
+      /voor jou en je party — while Raging$/);
+    // En de route bewaart hem, met een whitelist: een verzonnen doel zou een
+    // zin opleveren die niemand kan lezen.
+    const api = require('../routes/api.js');
+    assert.deepStrictEqual(api.geeftUitBody([{ soort: 'advantage', waarop: 'save', wie: 'party' }]),
+      [{ soort: 'advantage', waarop: 'save', wie: 'party' }]);
+    assert.deepStrictEqual(api.geeftUitBody([{ soort: 'advantage', waarop: 'save', wie: 'iedereen' }]),
+      [{ soort: 'advantage', waarop: 'save' }]);
   });
 
   it('zet een naam vóór en een bepaling achter de worp', async () => {

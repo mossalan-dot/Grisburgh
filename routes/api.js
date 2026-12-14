@@ -14761,7 +14761,7 @@ const _actieWatVoor = (kost) =>
 const _SPREUK_VOORWAARDEN = ['geenslot', 'atwill', 'ritual', 'onvoorbereid',
                              'geenm', 'geens', 'geenv', 'eigenlijst'];
 const _BEWEGING_FORMULES = ['speed', 'speed2'];
-const _GEEFT_SOORTEN = ['ability', 'proficiency', 'expertise', 'taal', 'snelheid',
+const _GEEFT_SOORTEN = ['ability', 'proficiency', 'expertise', 'taal', 'snelheid', 'lichaam',
   'beweging', 'zintuig', 'resistance', 'immunity', 'conditie', 'advantage', 'hp',
   'spreuk', 'bron', 'attunement', 'worp', 'tekst'];
 // Waarop je advantage hebt. Dezelfde vijf als ADVANTAGE_WAAROP in geeft.js.
@@ -14871,6 +14871,10 @@ function _geeftDeelUitBody(d) {
       // korter uit dan hij erin ging. Zo'n stille inkorting is erger dan een
       // weigering, want je ziet hem alleen als je die ene regel nalas.
       const n = tekst(d.naam, 120); if (n) uit.naam = n;
+      // Voor wie. Leeg is jezelf — 137 van de 153 — en de drie andere standen
+      // staan in `ADVANTAGE_WIE` in public/js/geeft.js.
+      const wie = String(d.wie || '');
+      if (['ander', 'party', 'tegen'].includes(wie)) uit.wie = wie;
       return uit;
     }
     case 'tekst': { const t = tekst(d.tekst, 200); if (!t) return null; uit.tekst = t; return uit; }
@@ -14941,6 +14945,20 @@ function _geeftDeelUitBody(d) {
     // niet in dit veld maar in de tekst van de feature; wat hier niet aan de
     // vorm voldoet komt er niet in, want een knop die niets doet is erger dan
     // geen knop.
+    // **Wat je lichaam niet nodig heeft.** De lijst staat in geeft.js als
+    // LICHAAM_WAT; hier staan de sleutels, want deze route kan die
+    // browser-module niet synchroon inlezen. Alleen bij *rust* en
+    // *ademinhouden* hoort een getal.
+    case 'lichaam': {
+      const w = String(d.wat || '');
+      if (!['slaap', 'slaapmagie', 'rust', 'eten', 'adem', 'ademinhouden', 'uitputting'].includes(w)) return null;
+      uit.wat = w;
+      if (['rust', 'ademinhouden'].includes(w)) {
+        const n = parseInt(d.bedrag, 10);
+        if (Number.isFinite(n) && n > 0 && n <= 999) uit.bedrag = n;
+      }
+      return uit;
+    }
     case 'worp': {
       const ruw = tekst(d.worp, 40).replace(/\s+/g, '');
       if (!/^\d{0,2}d\d{1,3}([+-]\d{1,3})?$/i.test(ruw)) return null;
@@ -15086,6 +15104,12 @@ function _keuzeUit(rauw) {
   // Wanneer je opnieuw kiest. Dezelfde momenten als bij een Uses-benefit —
   // twee lijsten voor één vraag lopen uiteen — en leeg betekent "eenmalig".
   const terug = _GEEFT_TERUG.includes(String(rauw.terug || '')) ? String(rauw.terug || '') : '';
+  // Welke soort feat je mag kiezen. Leeg = General, het gewone geval; de
+  // namen zijn dezelfde als in `_FEAT_KLEUR` (render-vaardigheden.js) en als
+  // de categorieën die `MOMENT_BIJ_CATEGORIE` in eisen.js kent.
+  const _FEAT_CATS = ['Origin', 'General', 'Fighting Style', 'Epic Boon', 'Dark Gift', 'Dragonmark'];
+  const featCat = soort === 'feat' && Array.isArray(rauw.featCat)
+    ? [...new Set(rauw.featCat.map(String).filter(c => _FEAT_CATS.includes(c)))] : [];
   // **Het maximum hoort bij de regel die de score verhoogt.** Een option die
   // een ability omhoog doet kan zijn eigen grens hebben ("to a maximum of 20"),
   // net als een benefit; leeg = wat de soort feat zegt.
@@ -15145,6 +15169,7 @@ function _keuzeUit(rauw) {
   return { soort, aantal, ...(uit ? { uit } : {}), ...(geeft ? { geeft } : {}), ...spell,
            ...(toolGroep ? { toolGroep } : {}), ...(abMax ? { abMax } : {}),
            ...(terug ? { terug } : {}),
+           ...(featCat.length ? { featCat } : {}),
            ...(niveau ? { level: niveau } : {}),
            ...(label ? { label } : {}), ...(bijRust ? { bijRust: true } : {}),
            ...(varianten ? { varianten } : {}) };

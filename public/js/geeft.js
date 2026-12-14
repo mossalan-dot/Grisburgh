@@ -52,6 +52,37 @@
 // Een Long Rest zet hem daarbij wél helemaal vol: zo staat het in alle tien.
 // Waarop je advantage hebt. "D20 Test" is de 2024-term die alle drie de worpen
 // omvat; die staat achteraan, want hij komt het minst voor.
+// **Advantage voor wie?** Gemeten over de 153 advantage-zinnen in de
+// progressie: 137 gaan over jezelf, **12 over anderen** (Kobold · Draconic
+// Cry, Rage of the Wilds, Invoke Duplicity, Oath of the Watchers) en 4 gaan
+// juist de andere kant op — iemand heeft advantage **tegen jou**. Die laatste
+// twee stonden woordelijk in het bijzonderhedenveld, en daar is het geen
+// bijzonderheid maar het verschil tussen een voordeel en een nadeel.
+//
+// `zelf` is de standaard en zegt niets extra's: 137 van de 153 is het gewone
+// geval, en "advantage (op jezelf) op saving throws" leest als ruis.
+// Wat een *Lichaam*-benefit kan zeggen. `getal` zegt of er een cijfervakje
+// bij hoort, en `eenheid` waarin.
+export const LICHAAM_WAT = [
+  { v: 'slaap',      label: 'Slaapt niet',                 zin: 'slaapt niet' },
+  { v: 'slaapmagie', label: 'Magie brengt je niet in slaap', zin: 'magie kan je niet in slaap brengen' },
+  { v: 'rust',       label: 'Lange rust in … uur',         zin: 'lange rust in', getal: true, eenheid: 'uur' },
+  { v: 'eten',       label: 'Hoeft niet te eten of drinken', zin: 'hoeft niet te eten of drinken' },
+  { v: 'adem',       label: 'Hoeft niet te ademen',        zin: 'hoeft niet te ademen' },
+  { v: 'ademinhouden', label: 'Houdt adem in … minuten',   zin: 'houdt zijn adem', getal: true, eenheid: 'minuten' },
+  { v: 'uitputting', label: 'Geen Exhaustion van honger, dorst of verstikking',
+                     zin: 'geen Exhaustion van honger, dorst of verstikking' },
+];
+const _LICHAAM = (w) => LICHAAM_WAT.find(o => o.v === w) || null;
+
+export const ADVANTAGE_WIE = [
+  { v: '',       label: 'Jezelf',        zin: '' },
+  { v: 'ander',  label: 'Een ander',     zin: 'voor een ander' },
+  { v: 'party',  label: 'Jij en je party', zin: 'voor jou en je party' },
+  { v: 'tegen',  label: 'Tegen jou',     zin: 'tegen jou' },
+];
+const ADV_WIE_ZIN = Object.fromEntries(ADVANTAGE_WIE.map(o => [o.v, o.zin]));
+
 export const ADVANTAGE_WAAROP = [
   { v: 'save',       label: 'Saving throws',  zin: 'saving throws' },
   { v: 'check',      label: 'Ability checks', zin: 'ability checks' },
@@ -179,6 +210,17 @@ export const GEEFT_SOORTEN = [
   // Poisoned") is in de boeken ofwel Immunity, ofwel Advantage op de save —
   // en dat laatste is een eigen ding dat hier nog niet staat.
   { v: 'immunity',    label: 'Immunity',           icon: 'shield-plus',   hint: 'schade of een conditie' },
+  // **Wat je lichaam níét nodig heeft.** Een kleine familie die tot nu toe als
+  // *Iets anders* werd opgeschreven, of helemaal niet: Trance (Elf, Eladrin,
+  // Sea Elf, Shadar-kai, Astral Elf), Sentry's Rest (Warforged), Everlasting
+  // (Reborn), Sleepless (Thri-kreen), Mechanical Nature (Autognome), Tireless
+  // (Warforged), Undying Nature, Grave Touched, en de zes die hun adem
+  // inhouden. Samen een stuk of twintig regels met telkens dezelfde handvol
+  // zinnen — precies de vorm waar een vrij tekstveld het slechtst in is.
+  //
+  // En er zit **mechaniek** in die de app al kan gebruiken: "you can finish a
+  // Long Rest in 4 hours" is een getal waar het rustsysteem iets mee kan.
+  { v: 'lichaam',     label: 'Lichaam',            icon: 'bed',           hint: 'slaap, eten, adem' },
   { v: 'tekst',       label: 'Iets anders',        icon: 'scroll-text',   hint: 'wat niet op het blad past' },
 ];
 
@@ -194,6 +236,11 @@ export const BLADVELD = {
   expertise:   () => 'skillProfs',
   taal:        () => 'languages',
   snelheid:    () => 'speed',
+  // Wat je lichaam niet nodig heeft past in geen enkel vakje op het blad —
+  // het hoort bij je kenmerken, net als een worp of een teller. `null` is hier
+  // een antwoord en geen vergeten regel; de toets op BLADVELD eist dat elke
+  // soort erin staat, juist zodat dit een keuze blijft.
+  lichaam:     () => null,
   beweging:    () => 'extraSpeeds',
   zintuig:     () => 'senses',
   resistance:  () => 'resistances',
@@ -851,6 +898,8 @@ export const isVoorwaardelijk = (d) => !!String(d?.mits || '').trim();
 // alleen waar zo'n benefit thuishoort, en dat verandert niet met je stand —
 // anders leest "expertise in Stealth" als "komt bij je kenmerken" op het
 // moment dat je die expertise net gekregen hebt.
+// Een advantage **tegen jou** is geen voordeel en hoort dus niet als zodanig
+// op je blad; hij komt bij je kenmerken te staan, net als een voorwaardelijke.
 export const landtOpBlad = (d) =>
   !isVoorwaardelijk(d) && !!(BLADVELD[d?.soort] || (() => null))(d || {});
 
@@ -881,11 +930,14 @@ export function deelTekst(d) {
       // vallen", niet "advantage op D20 Tests om in slaap te vallen". Zonder
       // bijzonderheid blijft er niets over om op te schrijven, en dan is het
       // wél D20 Tests — dát is de enige lezing die klopt.
-      if (d.waarop === 'alles') return wat ? `advantage ${wat}${mits}` : `advantage op D20 Tests${mits}`;
+      // Voor wie, als het niet jezelf is. Achteraan en vóór de voorwaarde:
+      // "advantage op attack rolls voor jou en je party, while Raging".
+      const wie = ADV_WIE_ZIN[String(d.wie || '')] ? ` ${ADV_WIE_ZIN[String(d.wie)]}` : '';
+      if (d.waarop === 'alles') return wat ? `advantage ${wat}${wie}${mits}` : `advantage op D20 Tests${wie}${mits}`;
       const waarop = ADV_ZIN[d.waarop] || 'D20 Tests';
-      if (!wat) return `advantage op ${waarop}${mits}`;
+      if (!wat) return `advantage op ${waarop}${wie}${mits}`;
       const bepaling = wat[0] === wat[0].toLowerCase();
-      return `advantage op ${bepaling ? `${waarop} ${wat}` : `${wat} ${waarop}`}${mits}`;
+      return `advantage op ${bepaling ? `${waarop} ${wat}` : `${wat} ${waarop}`}${wie}${mits}`;
     }
     // **Een HP-verhoging is vaak per level.** Van de vier teksten die hem
     // noemen is er één een vast bedrag (Boon of Fortitude +40) en zijn de
@@ -913,6 +965,14 @@ export function deelTekst(d) {
     case 'attunement':  return `attunement tot ${getal(d.bedrag) ?? '?'} magische voorwerpen${mits}`;
     // "1d6 Fire damage", of zonder soort gewoon "1d6" — want 26 van de 229
     // zijn genezing en niet elke worp is schade.
+    case 'lichaam': {
+      const o = _LICHAAM(String(d.wat || ''));
+      if (!o) return `lichaam${mits}`;
+      const n = Number(d.bedrag);
+      return o.getal && Number.isFinite(n) && n > 0
+        ? `${o.zin} ${n} ${o.eenheid}${mits}`
+        : `${o.zin}${mits}`;
+    }
     case 'worp':        return `${worpTekst(d)}${mits}`;
     default:            return `${String(d?.tekst || '')}${mits}`;
   }

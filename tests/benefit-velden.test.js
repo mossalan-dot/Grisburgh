@@ -123,8 +123,30 @@ describe('Option → Feat bestaat, naast de eis Feat', () => {
   });
 
   it('biedt de feats van de campagne aan en niet een tekstveld', () => {
-    assert.match(rv(), /case 'feat':\s+return _eisSuggesties\('feat'\);/,
+    assert.match(rv(), /case 'feat': \{[\s\S]{0,400}?_eisSuggesties\('feat'\)/,
       'je moet de naam intikken');
+  });
+
+  // **En welke soort feat.** Zonder dat kreeg je alle 241 namen aangeboden,
+  // inclusief Fighting Styles en Dark Gifts die je op dat moment helemaal niet
+  // mag nemen. Een Human kiest een *Origin* feat; niets aangevinkt is
+  // *General*, het gewone geval.
+  it('laat kiezen uit welke soorten feat', () => {
+    const s = rv();
+    assert.match(s, /window\.vaardigheden\.keuzeFeatCat\(/, 'er zijn geen vinkjes per soort');
+    assert.match(s, /keuzeFeatCat\(i, cat, aan\) \{/, 'de handler ontbreekt');
+    assert.match(s, /const cats = _featCatsUit\(k\);/, 'de kandidatenlijst filtert niet op soort');
+    // De zes namen komen uit één lijst, zodat de vinkjes en de kleuren op het
+    // kaartje niet uit elkaar lopen.
+    assert.match(s, /Object\.keys\(_FEAT_KLEUR\)\.map\(c =>/, 'de vinkjes hebben hun eigen lijst categorieën');
+    // De server bewaart hem, met een whitelist.
+    const api = lees('routes/api.js');
+    assert.match(api, /const _FEAT_CATS = \['Origin', 'General', 'Fighting Style', 'Epic Boon', 'Dark Gift', 'Dragonmark'\]/);
+    assert.match(api, /\.\.\.\(featCat\.length \? \{ featCat \} : \{\}\),/, 'featCat wordt niet bewaard');
+    // En de personagemaker biedt dan ook echt alleen díé soorten aan.
+    const pc = lees('lib/personage-concept.js');
+    assert.match(pc, /if \(k\.soort === 'feat'\) \{/, 'keuzeOpties kent de feat-keuze niet');
+    assert.match(pc, /k\.featCat\.length \? k\.featCat : \['General'\]/, 'leeg is niet General');
   });
 
   it('komt door de server heen', () => {

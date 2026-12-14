@@ -15,17 +15,17 @@
  */
 
 import { api } from './api.js?v=332';
-import { naslagBron } from './render-progressie.js?v=140';
+import { naslagBron } from './render-progressie.js?v=141';
 // De condities staan op één plek, en dat is dit bestand — zie de kop daar.
 import { CONDITIONS, COND_ICON, condGroep, isEigenConditie, isAangepasteConditie } from './conditions.js?v=8';
 // Eén renderer voor elk statblok in de app — zie render-statblock.js.
 import { renderStatblock } from './render-statblock.js?v=10';
-import { GEEFT_SOORTEN, TERUG_OPTIES, ADVANTAGE_WAAROP, ACTIE_SOORTEN, USES_FORMULES, usesTekst, deelTekst as geeftDeelTekst, geeftTekst, voorstelVoorBlad,
+import { GEEFT_SOORTEN, TERUG_OPTIES, ADVANTAGE_WAAROP, ADVANTAGE_WIE, ACTIE_SOORTEN, USES_FORMULES, usesTekst, deelTekst as geeftDeelTekst, geeftTekst, voorstelVoorBlad,
          SKILLS, SCHADESOORTEN, ZINTUIGEN, BEWEGING, BEWEGING_FORMULES, HARNASSEN,
-         WAPEN_PROFS, WORP_WAT, worpWatVan, keuzeWoord,
+         WAPEN_PROFS, WORP_WAT, worpWatVan, LICHAAM_WAT, keuzeWoord,
          worpTrappen, worpTekst, worpenUitTekst, worpFormule, WORP_PLUS,
          SPREUK_VOORWAARDEN, voorwaardenTekst, watIcoon, actieWatLijst, actiesVan, actieTitel,
-         landtOpBlad, isVoorwaardelijk } from './geeft.js?v=41';
+         landtOpBlad, isVoorwaardelijk } from './geeft.js?v=42';
 import { eisenUit, eisenStand, groepStand, groepTekst, eisenTekst, kennisVan,
          EIS_SOORTEN, AB_NAAM, stilAlsGehaald, isHerhaalbaar, TRAINING } from './eisen.js?v=9';
 
@@ -3574,6 +3574,7 @@ const _GEEFT_WAARDE = {
   // rij (zie `_toontNiveau`), dus "increasing to 2d6 at 10th level" zijn twee
   // regels en niet één veld met een tabel erin.
   worp:        { velden: ['worp', 'plus', 'ab', 'wat', 'schade'], plaats: 'bv. Fire' },
+  lichaam:     { velden: ['wat', 'bedrag'] },
   resistance:  { velden: ['schade'],       plaats: 'bv. Fire' },
   immunity:    { velden: ['schade'],       plaats: 'bv. Fire' },
   conditie:    { velden: ['naam'],         plaats: 'bv. Charmed' },
@@ -3584,7 +3585,7 @@ const _GEEFT_WAARDE = {
   // gaat — maar een leeg veld met "bv. Dexterity" ernaast leest als iets dat
   // je vergeten bent. Vandaar dat de hint dat zegt; de suggestielijst
   // (abilities en skills) staat er nog, en een eigen bijzin mag ook.
-  advantage:   { velden: ['waarop', 'naam'], plaats: 'alles — of bv. Dexterity, tegen Poisoned' },
+  advantage:   { velden: ['waarop', 'wie', 'naam'], plaats: 'alles — of bv. Dexterity, tegen Poisoned' },
   hp:          { velden: ['bedrag', 'perLevel'], plaats: '1' },
   // Tot hoevéél, niet hoeveel erbij: alle vier de teksten zeggen "attune to up
   // to N magic items".
@@ -3703,10 +3704,25 @@ function _keuzeKandidaten(k) {
     // De bibliotheek laadt lui; tot die tijd geen lijst en dus een tekstveld.
     case 'spell':   return (_spreukNamen || []).length ? _spreukNamen : null;
     case 'language':return _talen || [];
-    case 'feat':    return _eisSuggesties('feat');
+    // **Welke soort feat mag hij kiezen?** Een Human kiest een *Origin* feat,
+    // een ASI een *General*. Zonder dat onderscheid kreeg hij alle 241 namen
+    // aangeboden — inclusief Fighting Styles en Dark Gifts, die je op dat
+    // moment helemaal niet mag nemen (zie MOMENT_BIJ_CATEGORIE in eisen.js).
+    // Niets aangevinkt is *General*: dat is het gewone geval.
+    case 'feat': {
+      const cats = _featCatsUit(k);
+      const namen = _eisSuggesties('feat');
+      if (!cats.length) return namen;
+      const past = new Set((_all || [])
+        .filter(it => (it.soort === 'feat' || it.soort === 'boon') && cats.includes(it.categorie || 'General'))
+        .map(it => it.naam));
+      return namen.filter(n => past.has(n));
+    }
     default:        return null;
   }
 }
+// De aangevinkte categorieën op een feat-keuze. Leeg = General.
+const _featCatsUit = (k) => (Array.isArray(k?.featCat) ? k.featCat.filter(Boolean) : []);
 const _uitLijst = (k) => (Array.isArray(k.uit) ? k.uit.filter(Boolean) : []);
 
 const _geeftLijst = () => (Array.isArray(_edit.geeft) ? _edit.geeft : []);
@@ -3809,6 +3825,11 @@ function _geeftRijHtml(d, i, sub = null) {
     if (f === 'wat' && d.soort === 'beweging') return kies('wat', BEWEGING.map(x => [x, x]));
     if (f === 'terug')   return kies('terug', TERUG_OPTIES.map(o => [o.v, o.label]));
     if (f === 'waarop')  return kies('waarop', ADVANTAGE_WAAROP.map(o => [o.v, o.label]));
+    // **Voor wie.** 12 van de 153 advantages in de campagne gaan over anderen
+    // en 4 gaan juist tegen je; dat stond woordelijk in het veld ernaast, en
+    // daar is het geen bijzonderheid maar het verschil tussen een voordeel en
+    // een nadeel. *Jezelf* is de standaard en zegt niets extra's.
+    if (f === 'wie')     return kies('wie', ADVANTAGE_WIE.map(o => [o.v, o.label]));
     // **Hoeveel keer is zelden een kaal getal.** 85 teksten zeggen "equal to
     // your <Ability> modifier", 77 "your Proficiency Bonus", 25 je level — maar
     // 54 wél gewoon een aantal. Een keuzelijst dekt die vijf vormen, en pas bij
@@ -3907,6 +3928,15 @@ function _geeftRijHtml(d, i, sub = null) {
     // stapelen niet en vullen niet aan tot je maximum — en schade verlagen al
     // helemaal niet. Vier standen dus; het oude vinkje blijft gelezen worden,
     // vandaar dat de stand uit `worpWatVan(d)` komt en niet uit `d.wat`.
+    if (f === 'wat' && d.soort === 'lichaam') {
+      return kies('wat', LICHAAM_WAT.map(o => [o.v, o.label]), String(d.wat || LICHAAM_WAT[0].v));
+    }
+    // Alleen waar er een getal bij hoort: "slaapt niet 4" betekent niets.
+    if (f === 'bedrag' && d.soort === 'lichaam') {
+      const o = LICHAAM_WAT.find(x => x.v === String(d.wat || ''));
+      if (!o?.getal) return '';
+      return `<label class="vd-eenheid">${inp('bedrag', '4', 'inputmode="numeric" maxlength="3" style="max-width:62px"')} ${esc(o.eenheid)}</label>`;
+    }
     if (f === 'wat' && d.soort === 'worp') {
       return kies('wat', WORP_WAT.map(o => [o.v, o.label]), worpWatVan(d));
     }
@@ -5792,6 +5822,20 @@ function _keuzeRijHtml(k, i, sub = null) {
            level…". Dezelfde momenten als bij een Uses-benefit, want het is
            dezelfde vraag; leeg blijft eenmalig.
            (Geen backticks in commentaar hierbinnen: template literal.) -->
+      ${k.soort === 'feat' ? `
+      <!-- **Welke soort feat.** Niets aangevinkt is General — het gewone
+           geval, en wat je op een ASI mag nemen. Een Human kiest juist een
+           Origin feat; een Fighting Style komt van een class-feature en hoort
+           hier zelden.
+           (Geen backticks in commentaar hierbinnen: template literal.) -->
+      <div class="vd-voorwaarden">
+        ${Object.keys(_FEAT_KLEUR).map(c => `
+          <label class="vd-vink" title="${esc(_featSoortLabel(c) || c)}">
+            <input type="checkbox" ${_featCatsUit(k).includes(c) ? 'checked' : ''}
+              onchange="window.vaardigheden.keuzeFeatCat(${i},'${escArg(c)}',this.checked)">
+            <span>${esc(c)}</span>
+          </label>`).join('')}
+      </div>` : ''}
       <div class="vd-keuze-uit">
         ${sel('terug', [{ v: '', label: 'Eenmalig — blijft staan' },
           // `kort-een` valt af: "één terug na een Short Rest, alles na een
@@ -6339,6 +6383,15 @@ window.vaardigheden = {
   // alleen de ingang — zelfde patroon als de chips bij een wapeneigenschap.
   uitErbij(i, naam, j = null) { if (naam) _chipZet(i, j, 'uit', (nu) => (nu.includes(naam) ? nu : [...nu, naam])); },
   uitEraf(i, naam, j = null)  { _chipZet(i, j, 'uit', (nu) => nu.filter(x => x !== naam)); },
+  keuzeFeatCat(i, cat, aan) {
+    _editorLees();
+    const k = _keuzeLijst()[i]; if (!k) return;
+    const nu = new Set(Array.isArray(k.featCat) ? k.featCat : []);
+    if (aan) nu.add(cat); else nu.delete(cat);
+    k.featCat = [...nu];
+    if (!k.featCat.length) delete k.featCat;
+    _editorHerteken();
+  },
   keuzeVoorwaardeToggle(i) {
     _editorLees();
     if (_keuzeVwOpenSet.has(i)) _keuzeVwOpenSet.delete(i); else _keuzeVwOpenSet.add(i);
