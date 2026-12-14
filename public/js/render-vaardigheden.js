@@ -6961,7 +6961,6 @@ window.vaardigheden = {
               title="${esc(n)}" onclick="window.vaardigheden.condIcoon('${escA(n)}',this)">${icon(n)}</button>`).join('')}
         </div>
       </div>` : ''}
-      ${_statblokElders(it)}
       <div class="dm-form-row">
         <label class="dm-form-label" for="cond-desc">Beschrijving</label>
         <textarea class="dm-input" id="cond-desc" rows="6"
