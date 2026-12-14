@@ -15,7 +15,7 @@
  */
 
 import { api } from './api.js?v=332';
-import { naslagBron } from './render-progressie.js?v=137';
+import { naslagBron } from './render-progressie.js?v=138';
 // De condities staan op één plek, en dat is dit bestand — zie de kop daar.
 import { CONDITIONS, COND_ICON, condGroep, isEigenConditie, isAangepasteConditie } from './conditions.js?v=8';
 // Eén renderer voor elk statblok in de app — zie render-statblock.js.
@@ -27,7 +27,7 @@ import { GEEFT_SOORTEN, TERUG_OPTIES, ADVANTAGE_WAAROP, ACTIE_SOORTEN, USES_FORM
          SPREUK_VOORWAARDEN, voorwaardenTekst, watIcoon, actieWatLijst, actiesVan, actieTitel,
          landtOpBlad, isVoorwaardelijk } from './geeft.js?v=39';
 import { eisenUit, eisenStand, groepStand, groepTekst, eisenTekst, kennisVan,
-         EIS_SOORTEN, AB_NAAM, stilAlsGehaald, isHerhaalbaar, TRAINING } from './eisen.js?v=8';
+         EIS_SOORTEN, AB_NAAM, stilAlsGehaald, isHerhaalbaar, TRAINING } from './eisen.js?v=9';
 
 const esc  = s => window.app?.esc?.(s) ?? String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 // In een inline handler (`onclick="f('…')"`) decodeert de browser eerst het

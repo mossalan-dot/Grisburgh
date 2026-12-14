@@ -98,7 +98,31 @@ export const EIS_SOORTEN = [
 //
 // Zestien van de 247 feats in Grisburgh zijn Origin-feats, en die stonden
 // gewoon tussen de keuzes op level 4.
-const MOMENT_BIJ_CATEGORIE = { 'Origin': 'origin', 'Epic Boon': 'epic' };
+//
+// **Sinds 14 dec 2026 staan alle vijf de categorieën erin, niet twee.** Op een
+// ASI-moment werden 29 Origin-feats aangeboden met een kruis erbij, en negen
+// Dark Gifts en elf Fighting Styles zónder enige opmerking — gemeten over de
+// meegeleverde lijst. Waar ze vandaan komen:
+//
+//   Origin          je background, bij het maken van je personage
+//   Epic Boon       het Epic Boon-moment (level 19)
+//   Fighting Style  een class- of subclassfeature die er een geeft; dat staat
+//                   bij elf van de dertien letterlijk in het veld *Vereist*
+//                   ("Fighting Style Feature")
+//   Dragonmark      Eberron: bij het maken van je personage, en maar één
+//   Dark Gift       Ravenloft: bij het maken van je personage, met de DM erbij
+//
+// Die laatste twee staan nergens in onze data met zoveel woorden; ze komen uit
+// de boeken waar ze in staan. Klopt het voor jouw tafel niet, dan is dit de
+// ene plek om het te veranderen.
+const MOMENT_BIJ_CATEGORIE = {
+  'Origin': 'origin', 'Epic Boon': 'epic', 'Fighting Style': 'fighting',
+  'Dragonmark': 'start', 'Dark Gift': 'start',
+};
+// Op welk moment hoort deze feat? `null` = de app weet het niet, en dan mag
+// hij overal mee — een eigen feat van de DM zonder categorie hoort niet stil
+// uit elke lijst te verdwijnen.
+export const momentVan = (feat) => MOMENT_BIJ_CATEGORIE[String(feat?.categorie || '')] || null;
 
 // **Een feat neem je één keer.** Dat is de regel in de PHB; wie het anders
 // doet zegt het in zijn eigen tekst, met het woord *Repeatable*. In Grisburgh
@@ -124,9 +148,11 @@ export const isHerhaalbaar = (feat) =>
 // formulier kan laten zien waar de standaard vandaan komt.
 export const herhaalbaarUitTekst = (feat) => HERHAALBAAR.test(String(feat?.desc || ''));
 export const MOMENT_LABEL = {
-  origin: 'bij het maken van je personage, via je background',
-  epic:   'op het Epic Boon-moment',
-  asi:    'bij een Ability Score Improvement',
+  origin:   'bij het maken van je personage, via je background',
+  epic:     'op het Epic Boon-moment',
+  asi:      'bij een Ability Score Improvement',
+  fighting: 'bij een feature die je een Fighting Style geeft',
+  start:    'bij het maken van je personage',
 };
 
 // De eisen die uit de categorie volgen. Aparte functie, zodat de editor hem

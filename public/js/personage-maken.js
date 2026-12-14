@@ -831,7 +831,13 @@ function _featKeuzesHtml() {
 
 function _groeiHtml() {
   const feats = P.bronnen.feats || [];
-  const lijstAsi = feats.filter(f => f.soort !== 'boon');
+  // **Op een ASI kies je een General feat, en verder niets.** Dit was "alles
+  // behalve een boon", en dan staan er 29 Origin-feats tussen (die krijg je bij
+  // je background), dertien Fighting Styles (die komen van een class-feature)
+  // en 22 Dragonmarks en Dark Gifts (die horen bij het maken van je personage).
+  // `featLijst` in lib/personage-concept.js kent de soort van elke feat, en een
+  // feat zonder categorie telt daar als `general` — die blijft dus gewoon staan.
+  const lijstAsi = feats.filter(f => f.soort === 'general');
   const lijstBoon = feats.filter(f => f.soort === 'boon');
   return `
     ${(P.groeiSlots || []).length
@@ -1496,7 +1502,7 @@ const ACTIES = {
   // Het Heldenboek laadt lui; de eerste keer duurt dat even.
   async uitleg({ naam }) {
     try {
-      const mod = window.vaardigheden || (await import('./render-vaardigheden.js?v=340'), window.vaardigheden);
+      const mod = window.vaardigheden || (await import('./render-vaardigheden.js?v=341'), window.vaardigheden);
       if (!mod?.openOpNaam) return toast('Het Heldenboek is hier niet beschikbaar.');
       const gelukt = await mod.openOpNaam(naam);
       if (!gelukt) toast(`${naam} staat niet in het Heldenboek.`);

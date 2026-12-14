@@ -4,7 +4,7 @@
 
 import { api } from './api.js?v=332';
 import { groeiVan } from './feature-groei.js?v=1';
-import { eisenUit, eisenStand, groepTekst, kennisVan, stilAlsGehaald } from './eisen.js?v=8';
+import { eisenUit, eisenStand, groepTekst, kennisVan, stilAlsGehaald, momentVan } from './eisen.js?v=9';
 import { geeftTekst, voorstelVoorBlad, deelTekst as geeftDeelTekst, landtOpBlad, isVoorwaardelijk, keuzeWoord, worpVoorLevel, worpTekst, worpFormule } from './geeft.js?v=39';
 
 // ── Hulpfuncties ───────────────────────────────────────────────────
@@ -845,9 +845,22 @@ function _featStand(naam, isEpic) {
 // Feat-bibliotheek uit de campagnedata (door DM bewerkbaar). Valt terug op de
 // ingebouwde lijsten + SRD-beschrijvingen wanneer er nog niets is aangepast.
 let _curFeats = null; // { general:[{name,desc}], epic:[{name,desc}] } — gezet bij render
+// **Wat je op dít moment mag kiezen.** De lijst bood alles aan: op een
+// ASI-moment stonden er 29 Origin-feats tussen (met een kruis erbij, want de
+// eis klopte wel), plus negen Dark Gifts en elf Fighting Styles zónder enige
+// opmerking. Een Origin-feat krijg je bij je background en een Fighting Style
+// van een class-feature; die zijn hier niet "nog niet" maar **nooit**, en dan
+// is een kruis tussen tweehonderd regels ruis in plaats van een antwoord.
+//
+// Let op de grens: alleen weg wat een categorie heeft die ergens ánders
+// hoort. Een feat zonder categorie — een eigen feat van de DM, of een oudere
+// campagne — blijft gewoon staan; stil verdwijnen is erger dan te veel tonen.
 function _featNames(isEpic) {
+  const moment = isEpic ? 'epic' : 'asi';
   const lib = isEpic ? _curFeats?.epic : _curFeats?.general;
-  if (Array.isArray(lib) && lib.length) return lib.map(f => f.name).filter(Boolean);
+  if (Array.isArray(lib) && lib.length) {
+    return lib.filter(f => f?.name && (momentVan(f) || moment) === moment).map(f => f.name);
+  }
   return isEpic ? _EPIC_FEATS : _GENERAL_FEATS;
 }
 function _featDesc(name) {
