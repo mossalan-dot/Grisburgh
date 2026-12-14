@@ -155,6 +155,17 @@ describe('De pil op de kaart', () => {
         `de ${naam}-pil kent geen varianten meer`);
     }
     const zonderCommentaar = css.replace(/\/\*[\s\S]*?\*\//g, '');
+    // **En vier verschillende kleuren.** Rood is schade, groen genezing, blauw
+    // Temporary HP, geel schade verlagen. Twee standen die dezelfde kleur
+    // krijgen zijn op een kaartje niet uit elkaar te houden — dan kun je de
+    // stand net zo goed weglaten.
+    const kleur = (variant) => {
+      const m = zonderCommentaar.match(new RegExp(`\\.card-damage-pill--${variant} \\{[^}]*background:\\s*([^;]+);`));
+      return m ? m[1].trim() : '';
+    };
+    const kleuren = ['heal', 'thp', 'minder'].map(kleur);
+    assert.ok(kleuren.every(Boolean), 'een variant heeft geen eigen achtergrond');
+    assert.strictEqual(new Set(kleuren).size, 3, 'twee standen delen hun kleur');
     for (const variant of ['heal', 'thp', 'minder']) {
       assert.ok(zonderCommentaar.includes(`.card-damage-pill--${variant} `)
         || zonderCommentaar.includes(`.card-damage-pill--${variant}{`)

@@ -99,6 +99,25 @@ describe('Een benefitrij staat dicht als hij iets zegt', () => {
     assert.ok(G.SCHADESOORTEN.includes('Poison') && !G.SCHADESOORTEN.includes('Disease'));
   });
 
+  // **Een lange zin mag de rij niet uit zijn paneel duwen.** De rij is een
+  // item in een grid, en een grid-item staat standaard op `min-width: auto`:
+  // het weigert smaller te worden dan zijn inhoud. Met een zin op `nowrap`
+  // erin liep de hele rij buiten beeld — tekst, achtergrond én prullenbak. Zo
+  // werd het gemeld bij Order's Resilience, waarvan de zin zijn hele bijzin
+  // meedraagt.
+  it('knipt een lange zin af in plaats van het paneel uit te rekken', () => {
+    const regel = css.slice(css.indexOf('.vd-geeft-rij.vd-rij-dicht {'),
+                            css.indexOf('}', css.indexOf('.vd-geeft-rij.vd-rij-dicht {')));
+    assert.match(regel, /min-width:\s*0/, 'de rij mag niet krimpen en duwt dus het paneel open');
+    const zin = css.slice(css.indexOf('.vd-rij-zin {'), css.indexOf('}', css.indexOf('.vd-rij-zin {')));
+    assert.match(zin, /text-overflow:\s*ellipsis/, 'een lange zin wordt niet afgekapt');
+    assert.match(zin, /min-width:\s*0/);
+    // En wat wegvalt staat in de tooltip — juist het eind van zo'n zin is de
+    // voorwaarde, en dat is het deel dat ertoe doet.
+    assert.match(rv, /<span class="vd-rij-zin" title="\$\{esc\(geeftDeelTekst\(d\)\)\}">/,
+      'de volledige zin staat nergens');
+  });
+
   it('heeft opmaak, en die staat onderaan', () => {
     assert.ok(css.includes('.vd-geeft-rij.vd-rij-dicht {'), 'de dichte rij heeft geen opmaak');
     assert.ok(css.includes('.vd-rij-zin {'), 'de zin heeft geen opmaak');

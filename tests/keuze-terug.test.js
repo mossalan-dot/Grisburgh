@@ -27,9 +27,18 @@ describe('Een Option kan terugkomen', () => {
     for (const o of TERUG_OPTIES.filter(o => o.v)) {
       assert.ok(kiesTerugZin(o.v), `${o.v} heeft geen zin voor een keuze`);
     }
-    // Op één na: "één terug na een Short Rest, alles na een Long Rest" is een
-    // voorraad die half bijvult, en een keuze maak je heel of niet.
-    assert.match(rv, /o\.v !== 'kort-een'/, 'de Option biedt een halve hervulling aan');
+    // **Twee vallen af.** "Eén terug na een Short Rest" is een voorraad die
+    // half bijvult, en een keuze maak je heel of niet. En *Elke turn* is er
+    // niet omdat er niets gebeurt: de app ruimt een keuze op bij een rust en
+    // kent geen beurtwissel waarop ze teruggezet worden. Een moment aanbieden
+    // dat nergens toe leidt is erger dan het weglaten.
+    assert.match(rv, /!\['kort-een', 'turn'\]\.includes\(o\.v\)/,
+      'de Option biedt een moment aan waar niets mee gebeurt');
+    // En dat "niets gebeurt" is hier de meting: alleen een **rust** maakt een
+    // keuze leeg (`bijRust`), en die lijst bevat `turn` niet.
+    const api = lees('routes/api.js');
+    const regel = api.slice(api.indexOf('const bijRust = '), api.indexOf(';', api.indexOf('const bijRust = ')));
+    assert.ok(!/'turn'/.test(regel), 'er gebeurt wél iets per beurt — dan mag hij terug in de lijst');
     assert.strictEqual(kiesTerugZin(''), '', 'leeg is eenmalig, en dat is geen zin');
     assert.match(kiesTerugZin('lang'), /Long Rest/);
     assert.match(kiesTerugZin('level'), /level/);

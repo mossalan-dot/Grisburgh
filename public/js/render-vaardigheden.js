@@ -4002,7 +4002,7 @@ function _geeftRijHtml(d, i, sub = null) {
       onclick="window.vaardigheden.${sub ? 'variantGeeftOpen' : 'geeftRijOpen'}(${adres})"
       title="Klik om te bewerken">
       <span class="vd-rij-teken" title="${esc(GEEFT_SOORTEN.find(o => o.v === d.soort)?.label || '')}">${icon(teken)}</span>
-      <span class="vd-rij-zin">${esc(geeftDeelTekst(d))}</span>
+      <span class="vd-rij-zin" title="${esc(geeftDeelTekst(d))}">${esc(geeftDeelTekst(d))}</span>
       ${d.level ? `<em class="vd-rij-vanaf">L${esc(String(d.level))}</em>` : ''}
       <button type="button" class="dm-btn dm-btn-ghost dm-btn-sm dm-btn-icon"
         title="Deze benefit weghalen"
@@ -5874,7 +5874,12 @@ function _keuzeRijHtml(k, i, sub = null) {
                  een vorm die enkel een Swim Speed geeft stond er "Vrije
                  keuze, 1" bovenaan. Zo werd het gemeld. Nu kies je het met
                  de knop eronder, net als bij een Benefit. -->
-            ${(v.keuze || [])[0]?.soort ? _keuzeRijHtml(v.keuze[0], i, { j }) : ''}
+            ${(v.keuze || [])[0]?.soort ? `<div class="vd-variant-keuze">
+              ${_keuzeRijHtml(v.keuze[0], i, { j })}
+              <button type="button" class="dm-btn dm-btn-ghost dm-btn-sm dm-btn-icon vd-variant-keuze-weg"
+                title="De vervolgkeuze van deze vorm weghalen"
+                onclick="window.vaardigheden.variantKeuzeWeg(${i},${j})">${icon('x')}</button>
+            </div>` : ''}
             <!-- **Een vorm kan ook iets geven in plaats van iets te laten
                  kiezen.** Half-Elf laat kiezen tussen Skill Versatility (twee
                  skills: een vervolgkeuze) en Drow Magic (drie vaste spreuken).
@@ -5935,10 +5940,20 @@ function _keuzeRijHtml(k, i, sub = null) {
          (Geen backticks in commentaar hierbinnen: template literal.) -->
     ${sub ? '' : `<div class="vd-keuze-uit">
       ${sel('terug', [{ v: '', label: 'Eenmalig — blijft staan' },
-        // `kort-een` valt af: "één terug na een Short Rest, alles na een Long
-        // Rest" is een voorraad die half bijvult, en een keuze maak je heel of
-        // niet. Hij blijft wél bestaan voor een Uses-benefit.
-        ...TERUG_OPTIES.filter(o => o.v && o.v !== 'kort-een')
+        // **Twee momenten vallen af, en allebei om een eigen reden.**
+        // `kort-een` ("één terug na een Short Rest, alles na een Long Rest")
+        // is een voorraad die half bijvult, en een keuze maak je heel of niet;
+        // hij blijft wél bestaan voor een Uses-benefit.
+        //
+        // `turn` is er niet omdat er **niets gebeurt**: de app ruimt een keuze
+        // op bij een rust (dan staat hij in het rustoverzicht en wordt hij
+        // leeggemaakt) en kent geen beurtwissel waarop ze teruggezet worden.
+        // Een stand die per beurt wisselt is in deze app een **klassekracht**
+        // met een Bonus Action en een teller — zo staat Duskling · Inner Magic
+        // er ook in: kiezen bij een Long Rest, wisselen kost een Bonus Action
+        // en gaat tegen zijn eigen teller. Een moment aanbieden dat nergens
+        // toe leidt is erger dan het weglaten.
+        ...TERUG_OPTIES.filter(o => o.v && !['kort-een', 'turn'].includes(o.v))
           .map(o => ({ v: o.v, label: `Opnieuw kiezen: ${o.label}` }))], k.terug)}
     </div>`}
     <!-- **Het label staat er alleen als er iets te onderscheiden valt.** Zijn
@@ -6792,6 +6807,19 @@ window.vaardigheden = {
     const v = (l[i]?.varianten || [])[j];
     if (!v) return;
     v.keuze = [{ soort: 'skill', aantal: 1 }];
+    _edit.keuze = l; _editorHerteken();
+  },
+  // **En er weer af.** De knop *+ Option* verdween zodra er een keuze stond,
+  // en de rij die er dan kwam had geen kruisje: de vormrijen worden getekend
+  // met `sub`, en dáár staat de weghaalknop niet (op een gewone Option zit hij
+  // op de rij zelf). Je kon hem dus aanmaken en nooit meer kwijt. Zo werd het
+  // gemeld.
+  variantKeuzeWeg(i, j) {
+    _editorLees();
+    const l = _keuzeLijst();
+    const v = (l[i]?.varianten || [])[j];
+    if (!v) return;
+    delete v.keuze;
     _edit.keuze = l; _editorHerteken();
   },
   // De benefits van een vorm. Drie handlers, dezelfde vorm als bij

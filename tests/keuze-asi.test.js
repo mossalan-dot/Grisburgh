@@ -63,9 +63,16 @@ describe('De vormen van een keuze', () => {
     // keuze die er niet is: bij een vorm die enkel een Swim Speed geeft stond
     // er "Vrije keuze, 1" bovenaan. Nu zet je hem er met een knop bij, net als
     // een Benefit.
-    assert.match(s, /\$\{\(v\.keuze \|\| \[\]\)\[0\]\?\.soort \? _keuzeRijHtml\(v\.keuze\[0\], i, \{ j \}\) : ''\}/,
+    assert.match(s, /\(v\.keuze \|\| \[\]\)\[0\]\?\.soort \?[\s\S]{0,200}?_keuzeRijHtml\(v\.keuze\[0\], i, \{ j \}\)/,
       'een vorm tekent geen volwaardige keuze');
     assert.match(s, /variantKeuzeErbij\(/, 'er is geen knop om er een bij te zetten');
+    // **En er weer af.** De knop *+ Option* verdwijnt zodra er een keuze
+    // staat, en de rij die er dan komt wordt met `sub` getekend — daar zit
+    // geen kruisje op (op een gewone Option zit dat op de rij zelf). Je kon
+    // hem dus aanmaken en nooit meer kwijt; zo werd het gemeld.
+    assert.match(s, /variantKeuzeWeg\(i, j\) \{/, 'de vervolgkeuze van een vorm kan er niet meer af');
+    assert.match(s, /window\.vaardigheden\.variantKeuzeWeg\(\$\{i\},\$\{j\}\)/,
+      'er staat geen knop bij om hem weg te halen');
     assert.match(s, /function _keuzeRijHtml\(k, i, sub = null\)/,
       'de rij kan niet genest worden');
     // Eén niveau diep: een vorm binnen een vorm is geen formulier meer maar
