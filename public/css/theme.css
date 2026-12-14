@@ -36767,3 +36767,16 @@ body:has(#sb-overlay.sb-open) .spreuk-detail-overlay { z-index: 9200; }
 .prog-tegel-worp .vaardig-worp-plus {
   font-style: normal; font-size: .76em; opacity: .7; margin-left: 0;
 }
+
+/* ── De worppil kent vier standen ───────────────────────────────────────────
+   Schade (de basis, roodbruin) en genezing (groen) stonden er al. Daar komen
+   **Temporary HP** en **schade verlagen** bij: samen 69 features die tot nu toe
+   ofwel als genezing op het kaartje stonden ofwel helemaal geen pil kregen.
+   Allebei blauw — het zijn geen punten die je uitdeelt maar punten die iets
+   tegenhouden — en uit elkaar te houden aan hun icoon (`shield-plus` tegenover
+   `shield-check`) en hun tint. Onderaan de stylesheet, want `.card-damage-pill`
+   staat op regel 2140 en een even specifieke regel wint anders op volgorde. */
+.card-damage-pill--thp { background: rgba(32,78,132,0.84); }
+.card-damage-pill--thp:hover { background: rgba(42,98,164,0.95); }
+.card-damage-pill--minder { background: rgba(58,64,96,0.86); }
+.card-damage-pill--minder:hover { background: rgba(74,82,120,0.96); }

@@ -550,11 +550,37 @@ export function worpFormule(d, profiel) {
   return `${w}${n > 0 ? '+' : ''}${n}`;
 }
 
+// **Een worp doet vier dingen, niet twee.** Hij was schade, met een vinkje
+// *heelt* ernaast. Geteld over de progressie: naast de schade en de 26
+// genezingen staan er **55 features met Temporary Hit Points** en **14 die
+// schade juist verlagen** (Stone's Endurance, Hadozee Dodge, Deflect Attacks,
+// Interception, Psi Warrior). Die eerste groep landde onder *heelt*, en dat
+// is iets anders: Temporary HP **stapelen niet** (de hoogste wint) en vullen
+// niet aan tot je maximum. Die regel staat op de server op één plek —
+// `_tempHpGeven()` in routes/api.js — en zo hoort hij ook hier één naam te
+// hebben in plaats van weg te vallen onder "genezing".
+export const WORP_WAT = [
+  { v: 'schade', label: 'Schade',          icoon: 'dice',         kort: '' },
+  { v: 'heelt',  label: 'Genezing',        icoon: 'heart',        kort: 'genezing' },
+  { v: 'thp',    label: 'Temporary HP',    icoon: 'shield-plus',  kort: 'Temporary HP' },
+  { v: 'minder', label: 'Verlaagt schade', icoon: 'shield-check', kort: 'minder schade' },
+];
+// Het oude vinkje blijft gelezen worden: `heelt: true` is de stand *heelt*.
+export const worpWatVan = (d) => {
+  const w = String(d?.wat || '');
+  if (WORP_WAT.some(o => o.v === w)) return w;
+  return d?.heelt ? 'heelt' : 'schade';
+};
+const _WAT = (w) => WORP_WAT.find(o => o.v === w) || WORP_WAT[0];
+export const worpWatIcoon = (d) => _WAT(worpWatVan(d)).icoon;
+
 export function worpTekst(d, profiel = null) {
   const w = String(d?.worp || '').trim();
   if (!w) return 'een worp';
   const soort = String(d?.schade || '').trim();
-  const staart = d?.heelt ? ' genezing' : soort ? ` ${soort} damage` : '';
+  const wat = worpWatVan(d);
+  // Alleen schade heeft een soort; de andere drie dragen hun eigen woord.
+  const staart = wat === 'schade' ? (soort ? ` ${soort} damage` : '') : ` ${_WAT(wat).kort}`;
   // **De optelling staat achteraan, niet tussen de worp en zijn soort.**
   // "1d10 + je Strength modifier Bludgeoning damage" leest als onzin; "1d10
   // Bludgeoning damage + je Strength modifier" is hoe je het zegt. Met een
@@ -618,8 +644,11 @@ export function worpenUitTekst(desc) {
     if (Number(m[2]) === 20) continue;                 // een d20 is een test, geen schade
     if (_NOOIT_NA.test(na) || _VOORBEELD.test(voor)) continue;
     const schadeM = na.match(_SCHADE_NA) || voor.match(_SCHADE_VOOR);
-    const heelt = (_HEEL_VOOR.test(voor) && !schadeM) || _THP_VOOR.test(voor)
-      || _HEEL_NA.test(na) || _THP_NA.test(na);
+    // **Temporary HP en genezing zijn niet hetzelfde**, en de afleiding gooide
+    // ze op één hoop. Tijdelijke HP stapelen niet en vullen niet aan tot je
+    // maximum; dat hoort niet als "genezing" op een kaartje te staan.
+    const isThp = _THP_VOOR.test(voor) || _THP_NA.test(na);
+    const heelt = isThp || (_HEEL_VOOR.test(voor) && !schadeM) || _HEEL_NA.test(na);
     // **Een trap erft van de worp waar hij bij hoort.** "increasing to 2d6 at
     // 10th level, 3d6 at 15th level" en "levels 7 (2d8), 13 (3d8)" noemen de
     // schadesoort één keer, bij de eerste; de rest is dezelfde schade op een
@@ -679,7 +708,8 @@ export function worpenUitTekst(desc) {
       else if (/Proficiency/i.test(plusM[0])) d.plus = 'pb';
       else d.plus = 'level';
     }
-    if (heelt || vervolg?.heelt) d.heelt = true;
+    if (isThp) d.wat = 'thp';
+    else if (heelt || vervolg?.heelt) d.wat = 'heelt';
     else {
       const soort = schadeM?.[1] || vervolg?.schade;
       if (soort) d.schade = soort[0].toUpperCase() + soort.slice(1).toLowerCase();

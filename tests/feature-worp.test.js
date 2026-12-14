@@ -89,11 +89,14 @@ describe('De worp uit de tekst lezen', () => {
       'de trappen erven de schadesoort niet — die staat maar één keer in de tekst');
   });
 
-  it('herkent genezing en tijdelijke HP', () => {
+  // **Tijdelijke HP zijn geen genezing** — ze stapelen niet en vullen niet aan
+  // tot je maximum — en sinds 14 dec 2026 staan ze als eigen stand (`wat`) op
+  // de worp in plaats van samen met genezing onder één vinkje.
+  it('herkent genezing en tijdelijke HP, en houdt ze uit elkaar', () => {
     assert.deepEqual(G.worpenUitTekst('you restore 2d6 hit points to that creature'),
-      [{ soort: 'worp', worp: '2d6', heelt: true }]);
+      [{ soort: 'worp', worp: '2d6', wat: 'heelt' }]);
     assert.deepEqual(G.worpenUitTekst('the creature gains 1d8 temporary hit points'),
-      [{ soort: 'worp', worp: '1d8', heelt: true }]);
+      [{ soort: 'worp', worp: '1d8', wat: 'thp' }]);
     // **"equal to" staat er net zo vaak bij als niet**, en met een paar
     // woorden ertussen. Deze drie stonden in de campagne en werden gemist tot
     // de ruimte in het patroon zat: 11 features erbij in de sweep.
@@ -104,8 +107,12 @@ describe('De worp uit de tekst lezen', () => {
     ]) {
       const uit = G.worpenUitTekst(t);
       assert.equal(uit.length, 1, `gemist: "${t.slice(0, 40)}…"`);
-      assert.equal(uit[0].heelt, true, 'als schade gelezen in plaats van als genezing');
+      assert.ok(['heelt', 'thp'].includes(uit[0].wat), 'als schade gelezen in plaats van als HP');
     }
+    // En de twee worden niet door elkaar gehaald: wie "temporary" zegt krijgt
+    // geen genezing op zijn kaartje.
+    assert.equal(G.worpenUitTekst('temporary hit points equal to 1d6 plus your cleric level')[0].wat, 'thp');
+    assert.equal(G.worpenUitTekst('you can restore a number of hit points to that creature equal to 2d6 + your Wisdom modifier')[0].wat, 'heelt');
   });
 
   it('weigert bij twijfel, en dat is het punt', () => {
@@ -138,9 +145,63 @@ describe('De pil op de kaart', () => {
       assert.match(src, /window\.dice\?\.rollFlash\(/, `de ${naam}-pil rolt niet`);
       assert.match(src, /class="card-damage-pill/, `de ${naam}-pil gebruikt een eigen klasse`);
     }
-    // Genezing krijgt dezelfde hart-variant als een drankje in de Boedel.
-    assert.match(rv, /card-damage-pill--heal/);
-    assert.match(rp, /card-damage-pill--heal/);
+    // **Vier standen sinds 14 dec 2026**, dus de klasse wordt gebouwd in plaats
+    // van uitgeschreven: `heelt` houdt de hart-variant van een drankje in de
+    // Boedel, `thp` en `minder` kregen er een. Dat ze alle vier een opmaak
+    // hébben is wat telt — een klasse die theme.css niet kent doet niets, en
+    // dan staat een Temporary HP-pil er als gewone schade bij.
+    for (const [naam, src] of [['Heldenboek', rv], ['tijdlijn', rp]]) {
+      assert.match(src, /card-damage-pill--\$\{|card-damage-pill--heal/,
+        `de ${naam}-pil kent geen varianten meer`);
+    }
+    const zonderCommentaar = css.replace(/\/\*[\s\S]*?\*\//g, '');
+    for (const variant of ['heal', 'thp', 'minder']) {
+      assert.ok(zonderCommentaar.includes(`.card-damage-pill--${variant} `)
+        || zonderCommentaar.includes(`.card-damage-pill--${variant}{`)
+        || zonderCommentaar.includes(`.card-damage-pill--${variant}:`),
+        `card-damage-pill--${variant} heeft geen opmaak`);
+    }
+  });
+
+  // **En de editor moet die stand ook kunnen zetten.** Dat ging bij het
+  // bouwen één keer mis: geeft.js, de route, de pil en de CSS waren om, maar
+  // het formulier stond nog op het oude vinkje — en de toetsen bleven groen,
+  // want geen van alle keek naar het formulier. Gemerkt door in de browser te
+  // kijken, en dat is precies het gat dat deze toets dicht.
+  it('laat de stand in het formulier kiezen', () => {
+    assert.match(rv, /worp:\s*\{ velden: \[[^\]]*'wat'[^\]]*\]/,
+      'de worprij vraagt niet om een stand');
+    assert.ok(!/velden: \[[^\]]*'heelt'/.test(rv), 'het oude vinkje staat er nog in de veldenlijst');
+    assert.match(rv, /f === 'wat' && d\.soort === 'worp'/, 'er is geen keuzelijst voor de stand');
+    assert.match(rv, /kies\('wat', WORP_WAT\.map\(o => \[o\.v, o\.label\]\), worpWatVan\(d\)\)/,
+      'de keuzelijst leest de stand niet via worpWatVan — dan staat een oude `heelt: true` op Schade');
+    // En een schadesoort hoort alleen bij schade.
+    assert.match(rv, /f === 'schade' && d\.soort === 'worp' && worpWatVan\(d\) !== 'schade'/,
+      'bij genezing of Temporary HP staat er nog een veld voor een schadesoort');
+    // Van stand wisselen moet de rij hertekenen, anders blijft dat veld staan.
+    assert.match(rv, /const _HERTEKEN_BIJ = \[[^\]]*'wat'/, 'de rij wordt niet hertekend bij een andere stand');
+  });
+
+  // De pil moet zeggen wát hij is. Een worp die Temporary HP geeft is geen
+  // genezing: hij stapelt niet en vult niet aan tot je maximum.
+  it('geeft elke stand zijn eigen woord en icoon', async () => {
+    const { worpWatVan, worpWatIcoon, worpTekst, WORP_WAT } = await import('../public/js/geeft.js');
+    assert.deepStrictEqual(WORP_WAT.map(o => o.v), ['schade', 'heelt', 'thp', 'minder']);
+    // Het oude vinkje blijft gelezen; anders verliest elke genezing in de
+    // campagne stil zijn hartje.
+    assert.strictEqual(worpWatVan({ heelt: true }), 'heelt');
+    assert.strictEqual(worpWatVan({}), 'schade');
+    assert.strictEqual(worpWatVan({ wat: 'thp' }), 'thp');
+    assert.strictEqual(worpWatVan({ wat: 'onzin' }), 'schade', 'een verzonnen stand wordt schade');
+    const iconen = new Set(WORP_WAT.map(o => worpWatIcoon({ wat: o.v })));
+    assert.strictEqual(iconen.size, 4, 'twee standen delen hun icoon');
+    const sprite = fs.readFileSync(path.join(__dirname, '..', 'public', 'img', 'icons.svg'), 'utf8');
+    for (const o of WORP_WAT) assert.ok(sprite.includes(`id="icon-${o.icoon}"`), `${o.icoon} staat niet in de sprite`);
+    // En de zin: alleen schade draagt een schadesoort.
+    assert.match(worpTekst({ worp: '1d6', wat: 'thp' }), /Temporary HP/);
+    assert.match(worpTekst({ worp: '1d10', wat: 'minder' }), /minder schade/);
+    assert.ok(!/Fire/.test(worpTekst({ worp: '1d6', wat: 'thp', schade: 'Fire' })),
+      'een schadesoort lekt in een stand waar hij niet bestaat');
   });
 
   it('toont in de bibliotheek alle trappen en op de tijdlijn die van je level', () => {
@@ -206,8 +267,12 @@ describe('De route bewaart alleen een rolbare worp', () => {
     // in dit veld: `rollFlash` leest alleen cijfers, d en +/-.
     assert.match(api, /\^\\d\{0,2\}d\\d\{1,3\}\(\[\+-\]\\d\{1,3\}\)\?\$/,
       'de vorm van de worp wordt niet getoetst');
-    assert.match(api, /if \(d\.heelt === true \|\| d\.heelt === 'true'\) \{ uit\.heelt = true; delete uit\.schade; \}/,
+    assert.match(api, /if \(wat !== 'schade'\) \{ uit\.wat = wat; delete uit\.schade; \}/,
       'genezing en een schadesoort kunnen samen in de data staan');
+    // Het oude vinkje blijft gelezen worden, anders verliest elke genezing in
+    // de campagne stil zijn hartje.
+    assert.match(api, /d\.heelt === true \|\| d\.heelt === 'true'\) \? 'heelt'/,
+      'een bestaande `heelt: true` wordt niet meer als genezing gelezen');
   });
 });
 
@@ -518,7 +583,7 @@ describe('Wat er bij de worp opgeteld wordt', () => {
     assert.deepEqual(G.worpenUitTekst('bludgeoning damage equal to 1d12 + your Strength modifier'),
       [{ soort: 'worp', worp: '1d12', plus: 'mod', ab: 'str', schade: 'Bludgeoning' }]);
     assert.deepEqual(G.worpenUitTekst('you regain 1d10 + your Fighter level hit points'),
-      [{ soort: 'worp', worp: '1d10', plus: 'level', heelt: true }]);
+      [{ soort: 'worp', worp: '1d10', plus: 'level', wat: 'heelt' }]);
     // "plus half your Barbarian level (round down)" en "+ your Dexterity
     // modifier and Monk level" zijn samenstellingen die de app niet kan
     // narekenen; dan liever de worp zonder optelling dan een verkeerde.

@@ -5,7 +5,7 @@
 import { api } from './api.js?v=332';
 import { groeiVan } from './feature-groei.js?v=1';
 import { eisenUit, eisenStand, groepTekst, kennisVan, stilAlsGehaald, momentVan } from './eisen.js?v=9';
-import { geeftTekst, voorstelVoorBlad, deelTekst as geeftDeelTekst, landtOpBlad, isVoorwaardelijk, keuzeWoord, kiesTerugZin, worpVoorLevel, worpTekst, worpFormule } from './geeft.js?v=40';
+import { geeftTekst, voorstelVoorBlad, deelTekst as geeftDeelTekst, landtOpBlad, isVoorwaardelijk, keuzeWoord, kiesTerugZin, worpVoorLevel, worpTekst, worpFormule, worpWatVan, worpWatIcoon } from './geeft.js?v=41';
 
 // ── Hulpfuncties ───────────────────────────────────────────────────
 const esc  = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -980,17 +980,20 @@ function _worpPilHtml(f, level) {
   const geeft = Array.isArray(f?.geeft) ? f.geeft : [];
   const d = worpVoorLevel(geeft, level);
   if (!d) return '';
-  const heelt = !!d.heelt;
+  // **Vier standen, niet twee.** Genezing had een hartje; Temporary HP stonden
+  // daar ook onder (55 features) en schade verlágen (14) had geen plek.
+  const wat = worpWatVan(d);
   // **Hier wél het uitgerekende getal.** Op de tijdlijn hangt een personage
   // onder het kaartje, dus "1d12 + je Strength modifier" is op dit blad
   // gewoon 1d12+4 — en dát is wat de knop moet gooien. In het Heldenboek, waar
   // geen blad is, staat de modifier als woord.
   const prof = window._lastPlayerProfile || null;
   const formule = worpFormule(d, prof);
+  const cls = wat === 'schade' ? '' : ` card-damage-pill--${wat === 'heelt' ? 'heal' : wat}`;
   return `<span class="prog-tegel-worp" onclick="event.stopPropagation()">
-    <button type="button" class="card-damage-pill${heelt ? ' card-damage-pill--heal' : ''}"
-      onclick="window.dice?.rollFlash('${escArg(formule)}','${escArg(f.name || '')}'${heelt ? ",'heal'" : ''})"
-      title="Gooi ${esc(worpTekst(d, prof))}">${icon(heelt ? 'heart' : 'dice', { cls: 'icon-gi' })} ${esc(formule)}</button>
+    <button type="button" class="card-damage-pill${cls}"
+      onclick="window.dice?.rollFlash('${escArg(formule)}','${escArg(f.name || '')}'${wat === 'heelt' ? ",'heal'" : ''})"
+      title="Gooi ${esc(worpTekst(d, prof))}">${icon(worpWatIcoon(d), { cls: 'icon-gi' })} ${esc(formule)}</button>
   </span>`;
 }
 
@@ -1010,11 +1013,15 @@ function _worpRijHtml(f) {
     const vanaf = Number(d.level) || 0;
     const prof2 = window._lastPlayerProfile || null;
     const f2 = worpFormule(d, prof2);
-    return `<button type="button" class="card-damage-pill${d.heelt ? ' card-damage-pill--heal' : ''}${
+    // Zelfde vier standen als bij de pil op de tegel; dit is dezelfde knop,
+    // een rij lang.
+    const wat2 = worpWatVan(d);
+    const cls2 = wat2 === 'schade' ? '' : ` card-damage-pill--${wat2 === 'heelt' ? 'heal' : wat2}`;
+    return `<button type="button" class="card-damage-pill${cls2}${
       aan ? '' : ' card-damage-pill--straks'}"
-      onclick="window.dice?.rollFlash('${escArg(f2)}','${escArg(f.name || '')}'${d.heelt ? ",'heal'" : ''})"
+      onclick="window.dice?.rollFlash('${escArg(f2)}','${escArg(f.name || '')}'${wat2 === 'heelt' ? ",'heal'" : ''})"
       title="Gooi ${esc(worpTekst(d, prof2))}${vanaf > 1 ? ` — vanaf level ${vanaf}` : ''}">${
-      icon(d.heelt ? 'heart' : 'dice', { cls: 'icon-gi' })} ${esc(f2)}${
+      icon(worpWatIcoon(d), { cls: 'icon-gi' })} ${esc(f2)}${
       vanaf > 1 ? `<em>L${vanaf}</em>` : ''}</button>`;
   }).join('')}</p>`;
 }

@@ -15,17 +15,17 @@
  */
 
 import { api } from './api.js?v=332';
-import { naslagBron } from './render-progressie.js?v=139';
+import { naslagBron } from './render-progressie.js?v=140';
 // De condities staan op één plek, en dat is dit bestand — zie de kop daar.
 import { CONDITIONS, COND_ICON, condGroep, isEigenConditie, isAangepasteConditie } from './conditions.js?v=8';
 // Eén renderer voor elk statblok in de app — zie render-statblock.js.
 import { renderStatblock } from './render-statblock.js?v=10';
 import { GEEFT_SOORTEN, TERUG_OPTIES, ADVANTAGE_WAAROP, ACTIE_SOORTEN, USES_FORMULES, usesTekst, deelTekst as geeftDeelTekst, geeftTekst, voorstelVoorBlad,
          SKILLS, SCHADESOORTEN, ZINTUIGEN, BEWEGING, BEWEGING_FORMULES, HARNASSEN,
-         WAPEN_PROFS, keuzeWoord,
+         WAPEN_PROFS, WORP_WAT, worpWatVan, keuzeWoord,
          worpTrappen, worpTekst, worpenUitTekst, worpFormule, WORP_PLUS,
          SPREUK_VOORWAARDEN, voorwaardenTekst, watIcoon, actieWatLijst, actiesVan, actieTitel,
-         landtOpBlad, isVoorwaardelijk } from './geeft.js?v=40';
+         landtOpBlad, isVoorwaardelijk } from './geeft.js?v=41';
 import { eisenUit, eisenStand, groepStand, groepTekst, eisenTekst, kennisVan,
          EIS_SOORTEN, AB_NAAM, stilAlsGehaald, isHerhaalbaar, TRAINING } from './eisen.js?v=9';
 
@@ -3573,7 +3573,7 @@ const _GEEFT_WAARDE = {
   // De worp eerst, dan waarvóór hij is. `level` doet de trap en zit al in elke
   // rij (zie `_toontNiveau`), dus "increasing to 2d6 at 10th level" zijn twee
   // regels en niet één veld met een tabel erin.
-  worp:        { velden: ['worp', 'plus', 'ab', 'heelt', 'schade'], plaats: 'bv. Fire' },
+  worp:        { velden: ['worp', 'plus', 'ab', 'wat', 'schade'], plaats: 'bv. Fire' },
   resistance:  { velden: ['schade'],       plaats: 'bv. Fire' },
   immunity:    { velden: ['schade'],       plaats: 'bv. Fire' },
   conditie:    { velden: ['naam'],         plaats: 'bv. Charmed' },
@@ -3782,10 +3782,15 @@ function _geeftRijHtml(d, i, sub = null) {
        placeholder="${esc(plaats || '')}" ${extra}${dl ? ` list="${dl}" autocomplete="off"` : ''} ${zet(sleutel)}>${
       dl ? `<datalist id="${dl}">${lijst.map(n => `<option value="${esc(n)}">`).join('')}</datalist>` : ''}`;
   };
-  const kies = (sleutel, opties) =>
-    `<select class="dm-input dm-input-sm" style="max-width:140px" ${zet(sleutel)}>
-      ${opties.map(([v, l]) => `<option value="${v}"${d[sleutel] === v ? ' selected' : ''}>${esc(l)}</option>`).join('')}
+  // `waarde` alleen waar de stand niet rechtstreeks in het veld staat: bij een
+  // worp komt `wat` uit `worpWatVan(d)`, zodat het oude vinkje `heelt: true`
+  // gewoon als *Genezing* geselecteerd staat.
+  const kies = (sleutel, opties, waarde) => {
+    const nu = waarde === undefined ? d[sleutel] : waarde;
+    return `<select class="dm-input dm-input-sm" style="max-width:140px" ${zet(sleutel)}>
+      ${opties.map(([v, l]) => `<option value="${v}"${nu === v ? ' selected' : ''}>${esc(l)}</option>`).join('')}
      </select>`;
+  };
   const velden = vorm.velden.map(f => {
     // **Wélke ability — maar alleen waar die vraag bestaat.** Bij *Ability
     // Score* altijd; bij een worp alleen als de optelling een ability modifier
@@ -3798,6 +3803,8 @@ function _geeftRijHtml(d, i, sub = null) {
       if (d.soort === 'worp' && d.plus !== 'mod') return '';
       return kies('ab', Object.entries(AB_NAAM));
     }
+    // Een soort schade hoort alleen bij schade: "1d8 genezing Fire" bestaat niet.
+    if (f === 'schade' && d.soort === 'worp' && worpWatVan(d) !== 'schade') return '';
     if (f === 'wat' && d.soort === 'proficiency') return kies('wat', _PROF_WAT);
     if (f === 'wat' && d.soort === 'beweging') return kies('wat', BEWEGING.map(x => [x, x]));
     if (f === 'terug')   return kies('terug', TERUG_OPTIES.map(o => [o.v, o.label]));
@@ -3894,11 +3901,14 @@ function _geeftRijHtml(d, i, sub = null) {
     }
     // Genezing sluit een schadesoort uit — vandaar een vinkje en geen derde
     // keuzelijst, en het schadeveld verdwijnt zodra hij aanstaat.
-    if (f === 'heelt') {
-      return `<label class="vd-vink" title="Deze worp geneest in plaats van schade te doen. 26 van de 229 worpen in deze campagne zijn genezing.">
-        <input type="checkbox" ${d.heelt ? 'checked' : ''}
-          onchange="window.vaardigheden.${veldH}(${adres},'heelt',this.checked)">
-        <span>heelt</span></label>`;
+    // **Wat die worp dóét.** Dit was een vinkje *heelt*, en dat dekte drie
+    // dingen tegelijk: 26 genezingen, 55 features met Temporary Hit Points en
+    // 14 die schade juist verlagen. Tijdelijke HP zijn geen genezing — ze
+    // stapelen niet en vullen niet aan tot je maximum — en schade verlagen al
+    // helemaal niet. Vier standen dus; het oude vinkje blijft gelezen worden,
+    // vandaar dat de stand uit `worpWatVan(d)` komt en niet uit `d.wat`.
+    if (f === 'wat' && d.soort === 'worp') {
+      return kies('wat', WORP_WAT.map(o => [o.v, o.label]), worpWatVan(d));
     }
     if (f === 'schade' && d.soort === 'worp') return d.heelt ? '' : inp(f, 'bv. Fire');
     if (f === 'naam' && d.soort === 'proficiency') return inp(f, _profPlaats(d.wat));

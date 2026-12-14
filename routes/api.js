@@ -14960,9 +14960,16 @@ function _geeftDeelUitBody(d) {
         uit.plus = plus;
         if (plus === 'mod') { const ab = String(d.ab || '').toLowerCase(); if (_EIS_AB.includes(ab)) uit.ab = ab; }
       }
-      // Genezing is geen schadesoort maar wel een worp: 26 van de 229 in deze
-      // campagne. Een vinkje, want de twee sluiten elkaar uit.
-      if (d.heelt === true || d.heelt === 'true') { uit.heelt = true; delete uit.schade; }
+      // **Wat die worp doet.** Dit was een vinkje *heelt*, en dat dekte drie
+      // dingen: 26 genezingen, 55 features met Temporary Hit Points en 14 die
+      // schade juist verlagen. Tijdelijke HP zijn geen genezing (ze stapelen
+      // niet en vullen niet aan tot je maximum), schade verlagen al helemaal
+      // niet. De lijst staat in `public/js/geeft.js` als WORP_WAT; hier staan
+      // de sleutels, want deze route kan die module niet synchroon inlezen.
+      const wat = ['schade', 'heelt', 'thp', 'minder'].includes(String(d.wat || ''))
+        ? String(d.wat)
+        : ((d.heelt === true || d.heelt === 'true') ? 'heelt' : 'schade');
+      if (wat !== 'schade') { uit.wat = wat; delete uit.schade; }
       return uit;
     }
     default: {
