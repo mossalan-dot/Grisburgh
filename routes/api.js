@@ -14961,8 +14961,20 @@ function _geeftDeelUitBody(d) {
     }
     case 'worp': {
       const ruw = tekst(d.worp, 40).replace(/\s+/g, '');
-      if (!/^\d{0,2}d\d{1,3}([+-]\d{1,3})?$/i.test(ruw)) return null;
-      uit.worp = ruw.toLowerCase().replace(/^d/, '1d');
+      // **Lang niet elke "worp" is een worp.** Van de zestien features in
+      // species en feats die Temporary HP geven, noemen er **veertien geen
+      // dobbelsteen**: "equal to your Proficiency Bonus", "2 times your
+      // Proficiency Bonus", "your character level". Dat is een optelling
+      // zonder steen, en die hoort hier net zo goed thuis — anders is de helft
+      // van de groep waar deze stand voor bedoeld is niet in te voeren.
+      //
+      // Alleen waar het **geen schade** is: "2d6" zonder getal is bij schade
+      // een vergissing, bij Temporary HP is het de regel. En er moet íéts
+      // staan: een lege regel zonder worp én zonder optelling zegt niets.
+      const watRuw = String(d.wat || ((d.heelt === true || d.heelt === 'true') ? 'heelt' : 'schade'));
+      const kaal = !ruw && watRuw !== 'schade' && _GEEFT_USES_FORMULE.includes(String(d.plus || ''));
+      if (!kaal && !/^\d{0,2}d\d{1,3}([+-]\d{1,3})?$/i.test(ruw)) return null;
+      if (ruw) uit.worp = ruw.toLowerCase().replace(/^d/, '1d');
       // De schadesoort is **niet** dichtgetimmerd tot de dertien uit de PHB —
       // zelfde afweging als bij Resistance hierboven: een campagne mag een
       // eigen soort hebben. De editor biedt de dertien aan als suggestie.

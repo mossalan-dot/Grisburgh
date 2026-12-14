@@ -589,8 +589,12 @@ export function worpPlusVan(d, profiel) {
 // niet, en een knop die niets doet is erger dan geen knop.
 export function worpFormule(d, profiel) {
   const w = String(d?.worp || '').trim();
-  if (!w) return '';
   const n = worpPlusVan(d, profiel);
+  // **Zonder dobbelsteen is de optelling het hele getal.** Veertien van de
+  // zestien features die Temporary HP geven noemen er geen steen: "equal to
+  // your Proficiency Bonus". Dan staat er "3" op de pil, niet "+3" — en
+  // zonder blad valt er niets te rekenen en dus niets te tonen.
+  if (!w) return n === null ? '' : String(n);
   // `null` is "geen blad of geen optelling", 0 is "de modifier is nul" — en
   // die hoort niet als "+0" in de formule te staan.
   if (n === null || n === 0) return w;
@@ -623,7 +627,11 @@ export const worpWatIcoon = (d) => _WAT(worpWatVan(d)).icoon;
 
 export function worpTekst(d, profiel = null) {
   const w = String(d?.worp || '').trim();
-  if (!w) return 'een worp';
+  // **Een "worp" zonder dobbelsteen.** Veertien van de zestien features in
+  // species en feats die Temporary HP geven noemen er geen: "equal to your
+  // Proficiency Bonus". Dan ís de optelling het getal, en "een worp" is het
+  // verkeerde woord. Zonder allebei valt er niets te zeggen.
+  if (!w && !d?.plus) return 'een worp';
   const soort = String(d?.schade || '').trim();
   const wat = worpWatVan(d);
   // Alleen schade heeft een soort; de andere drie dragen hun eigen woord.
@@ -636,6 +644,11 @@ export function worpTekst(d, profiel = null) {
   const plus = n !== null
     ? (n ? ` ${n > 0 ? '+' : '−'} ${Math.abs(n)}` : '')
     : (worpPlusTekst(d) ? ` + ${worpPlusTekst(d)}` : '');
+  // Zonder steen: "Temporary HP gelijk aan je Proficiency Bonus".
+  if (!w) {
+    const getal = n !== null ? String(n) : worpPlusTekst(d);
+    return `${_WAT(wat).kort || 'schade'} gelijk aan ${getal}`;
+  }
   return `${w}${staart}${plus}`;
 }
 
@@ -777,11 +790,18 @@ export function worpenUitTekst(desc) {
 // eigen `level`; de hoogste die je gehaald hebt geldt. Een regel zonder level
 // geldt vanaf het begin, en een `mits` valt af: dat is geen trap maar een
 // voorwaarde, en die hoort bij het kenmerk.
+// **Telt deze regel als een worp om te tonen?** Met een dobbelsteen altijd;
+// zonder steen alleen als er een optelling is — dan is dát het getal. Veertien
+// van de zestien Temporary HP-regels in species en feats hebben geen steen, en
+// zonder deze zeef kregen die geen pil.
+const _toonbareWorp = (d) => d?.soort === 'worp'
+  && (!!String(d.worp || '').trim() || !!d.plus);
+
 export function worpVoorLevel(geeft, level = 20) {
   const lvl = Number(level) || 0;
   let beste = null;
   for (const d of (geeft || [])) {
-    if (d?.soort !== 'worp' || !String(d.worp || '').trim()) continue;
+    if (!_toonbareWorp(d)) continue;
     const vanaf = Number(d.level) || 0;
     if (vanaf > lvl) continue;
     if (!beste || vanaf >= (Number(beste.level) || 0)) beste = d;
@@ -792,7 +812,7 @@ export function worpVoorLevel(geeft, level = 20) {
 // Alle trappen op een rij, voor een kaartje zonder level eronder (het
 // Heldenboek is een bibliotheek: daar hoort te staan wát er mogelijk is).
 export const worpTrappen = (geeft) => (geeft || [])
-  .filter(d => d?.soort === 'worp' && String(d.worp || '').trim())
+  .filter(_toonbareWorp)
   .sort((a, b) => (Number(a.level) || 0) - (Number(b.level) || 0));
 
 export const SCHADESOORTEN = ['Acid', 'Bludgeoning', 'Cold', 'Fire', 'Force', 'Lightning',

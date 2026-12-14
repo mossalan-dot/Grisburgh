@@ -182,6 +182,31 @@ describe('De pil op de kaart', () => {
     assert.match(rv, /const _HERTEKEN_BIJ = \[[^\]]*'wat'/, 'de rij wordt niet hertekend bij een andere stand');
   });
 
+  // **Veertien van de zestien Temporary HP-regels noemen geen dobbelsteen.**
+  // "equal to your Proficiency Bonus", "2 times your Proficiency Bonus", "your
+  // character level" — dat is een optelling zonder steen. Zonder dat die mag,
+  // is de helft van de groep waar deze stand voor bedoeld is niet in te
+  // voeren, en dan is de stand een knop die niets kan.
+  it('neemt een worp zonder dobbelsteen aan, maar niet bij schade', async () => {
+    const G = await import('../public/js/geeft.js');
+    const api = require('../routes/api.js');
+    // Een optelling zonder steen mag — maar alleen als het geen schade is.
+    assert.deepStrictEqual(api.geeftUitBody([{ soort: 'worp', worp: '', wat: 'thp', plus: 'pb' }]),
+      [{ soort: 'worp', plus: 'pb', wat: 'thp' }]);
+    assert.deepStrictEqual(api.geeftUitBody([{ soort: 'worp', worp: '', plus: 'pb' }]), [],
+      'schade zonder dobbelsteen hoort geweigerd te worden');
+    assert.deepStrictEqual(api.geeftUitBody([{ soort: 'worp', worp: '', wat: 'thp' }]), [],
+      'zonder steen én zonder optelling staat er niets');
+    // En hij komt door tot op de pil: zonder steen is de optelling het getal.
+    const d = { soort: 'worp', wat: 'thp', plus: 'pb' };
+    assert.deepStrictEqual(G.worpVoorLevel([d], 5), d, 'hij krijgt geen pil');
+    assert.deepStrictEqual(G.worpTrappen([d]), [d]);
+    assert.strictEqual(G.worpFormule(d, { level: 5 }), '3', 'de pil toont "+3" of niets');
+    assert.match(G.worpTekst(d), /Temporary HP gelijk aan je Proficiency Bonus/);
+    // Een lege regel zonder allebei zegt nog steeds niets.
+    assert.strictEqual(G.worpTekst({ soort: 'worp' }), 'een worp');
+  });
+
   // De pil moet zeggen wát hij is. Een worp die Temporary HP geeft is geen
   // genezing: hij stapelt niet en vult niet aan tot je maximum.
   it('geeft elke stand zijn eigen woord en icoon', async () => {
