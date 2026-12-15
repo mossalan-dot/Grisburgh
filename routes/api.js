@@ -6211,7 +6211,24 @@ function _wezenOpNaam(naam) {
   } catch { /* geen SRD */ }
   try {
     for (const m of (storage.readJSON('monsters.json')?.monsters || [])) {
-      if (String(m.name || '').toLowerCase() === zoek) return { naam: m.name, statblock: m };
+      if (String(m.name || '').toLowerCase() !== zoek) continue;
+      // **`monsters.json` bewaart zijn statblok genest.** Naam, id, beeld en
+      // `maxHp` staan bovenaan, de rest onder `statblock` — dus het hele
+      // object teruggeven als "statblock" betekent dat `sb.ac` niet bestaat.
+      // Daar hing de AC van elk zelfgemaakt wezen aan: een opgeroepen
+      // Reanimated Companion kwam binnen met HP 10 (die staat als `maxHp`
+      // wél bovenaan) en een **lege AC**, terwijl er "10 + your Intelligence
+      // modifier" in zijn statblok staat. Dezelfde val die `_formuleZin`
+      // hierboven al noemt; hier stond hij nog.
+      const sb = { ...(m.statblock || m), maxHp: m.maxHp ?? m.statblock?.maxHp };
+      // **Een HP-veld zonder cijfer is geen HP.** Bij een eigen wezen is het
+      // vaak een formule ("5 plus five times your Artificer level"), en de
+      // lezer hiervan pakt het eerste getal — dan staat er 5 op de token
+      // terwijl het bestiarium er 10 van gemaakt heeft. Staat er geen cijfer
+      // vóór de eerste letter, dan laten we het veld weg zodat `maxHp` wint;
+      // de formule zelf komt alsnog in beeld via `_formuleZin`.
+      if (!/^\s*\d/.test(String(sb.hp ?? ''))) delete sb.hp;
+      return { naam: m.name, statblock: sb };
     }
   } catch { /* geen eigen monsters */ }
   return null;
@@ -6449,6 +6466,50 @@ function _summonAanbod(dmState, charId, { alles = false } = {}) {
     }
   } catch { /* geen kaartjes, geen voorwerp-metgezellen */ }
 
+  // ── Een kaartje uit het Heldenboek dat iemand oproept ──────────────────────
+  // **De rechtstreekse vorm.** Tot nu toe liep oproepen via
+  // `bronnen/metgezellen.json`: dáár stond welke spreuk of feature een Familiar
+  // of een Steel Defender geeft, en het statblok werd op naam gezocht. Dat
+  // werkt voor de meegeleverde vijfentwintig, en voor niets daarbuiten — en je
+  // ziet het nergens op het kaartje staan. Zo werd het ook gemeld: "ik snap
+  // helemaal niks meer van die koppeling; ik wil gewoon dat een kaartje een
+  // wezen kan oproepen".
+  //
+  // Dat is nu een benefit: `{ soort: 'oproep', naam: '<wezen>' }` op een
+  // feature of een feat. De naam wijst naar het bestiarium, net als overal
+  // elders in de app, en de vorm hieronder is dezelfde als bij een voorwerp —
+  // één gedaante, zodat hij door dezelfde controle in de POST loopt.
+  try {
+    const char = (storage.readJSON('entities.json').personages || []).find(e => e.id === charId);
+    if (char) {
+      const prog = _progHuidig();
+      for (const g of personageConcept.wordtGegeven(_keuzeConcept(dmState, char), prog)) {
+        for (const d of (g.geeft || [])) {
+          if (d.soort !== 'oproep' || !String(d.naam || '').trim()) continue;
+          // Een gave die pas op een hoger level komt telt nog niet mee —
+          // dezelfde regel als bij `_veldHerkomst`.
+          const opLevel = parseInt(d.level, 10);
+          if (opLevel >= 1 && opLevel > (g.bronLevel ?? g.level)) continue;
+          const wezen = String(d.naam).trim();
+          const id = `kaart:${g.bron}|${g.naam}|${wezen}`;
+          if (uit.some(x => x.id === id)) continue;
+          uit.push({
+            id, naam: wezen, geeft: g.naam, soort: 'kaart',
+            boek: '', klasse: g.bron || '', subclass: g.sub || '', level: g.level || 0,
+            spreukIndex: null,
+            vormen: [{ naam: wezen, bekend: !!_wezenOpNaam(wezen) }],
+            entityId: null, entityNaam: '', tiers: [],
+            ...(Number(d.aantal) > 1 ? { aantal: Number(d.aantal) } : {}),
+            bekend: !!_wezenOpNaam(wezen),
+            formuleZin: _formuleZin(_wezenOpNaam(wezen)?.statblock || null),
+            onthouden: ((dmState.summonGeheugen || {})[charId] || {})[id] || null,
+            waarom: '',
+          });
+        }
+      }
+    }
+  } catch { /* geen progressie, geen kaartjes die oproepen */ }
+
   return uit;
 }
 
@@ -6599,7 +6660,11 @@ router.post('/characters/:characterId/summons', attachRole, (req, res) => {
   const s = {
     id: 'sm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
     metgezelId: def.id,
-    naam: String(b.naam || '').trim().slice(0, 60) || (vorm ? `${vorm} (${def.naam})` : def.naam),
+    // "Bat (Familiar)" zegt welk beest in welke rol staat. Maar bij een
+    // kaartje dat één wezen oproept zíjn die twee hetzelfde, en dan staat er
+    // "Reanimated Companion (Reanimated Companion)".
+    naam: String(b.naam || '').trim().slice(0, 60)
+      || ((vorm && vorm !== def.naam) ? `${vorm} (${def.naam})` : (vorm || def.naam)),
     vorm, geeft: def.geeft, soort: def.soort,
     spreukIndex: def.spreukIndex || null,
     // **Met welk slot hij geroepen is.** De getallen van een spirit hangen
@@ -14777,7 +14842,7 @@ const _actieWatVoor = (kost) =>
 const _SPREUK_VOORWAARDEN = ['geenslot', 'atwill', 'ritual', 'onvoorbereid',
                              'geenm', 'geens', 'geenv', 'eigenlijst'];
 const _BEWEGING_FORMULES = ['speed', 'speed2'];
-const _GEEFT_SOORTEN = ['ability', 'proficiency', 'expertise', 'taal', 'snelheid', 'lichaam',
+const _GEEFT_SOORTEN = ['ability', 'proficiency', 'expertise', 'taal', 'snelheid', 'lichaam', 'oproep',
   'beweging', 'zintuig', 'resistance', 'immunity', 'conditie', 'advantage', 'hp',
   'spreuk', 'bron', 'attunement', 'worp', 'tekst'];
 // Waarop je advantage hebt. Dezelfde vijf als ADVANTAGE_WAAROP in geeft.js.
@@ -14965,6 +15030,17 @@ function _geeftDeelUitBody(d) {
     // LICHAAM_WAT; hier staan de sleutels, want deze route kan die
     // browser-module niet synchroon inlezen. Alleen bij *rust* en
     // *ademinhouden* hoort een getal.
+    // **Welk wezen dit kaartje oproept.** De naam wijst naar het bestiarium —
+    // dezelfde manier waarop de rest van de app een wezen terugvindt
+    // (`_wezenOpNaam`). Niet dichtgetimmerd tot wat er nú in staat: een DM mag
+    // een kaartje maken voordat hij het wezen aanmaakt.
+    case 'oproep': {
+      const naam = tekst(d.naam, 60); if (!naam) return null;
+      uit.naam = naam;
+      const n = parseInt(d.aantal, 10);
+      if (Number.isFinite(n) && n > 1 && n <= 99) uit.aantal = n;
+      return uit;
+    }
     case 'lichaam': {
       const w = String(d.wat || '');
       if (!['slaap', 'slaapmagie', 'rust', 'eten', 'adem', 'ademinhouden', 'uitputting'].includes(w)) return null;

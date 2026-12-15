@@ -15,17 +15,17 @@
  */
 
 import { api } from './api.js?v=332';
-import { naslagBron } from './render-progressie.js?v=143';
+import { naslagBron } from './render-progressie.js?v=145';
 // De condities staan op één plek, en dat is dit bestand — zie de kop daar.
 import { CONDITIONS, COND_ICON, condGroep, isEigenConditie, isAangepasteConditie } from './conditions.js?v=8';
 // Eén renderer voor elk statblok in de app — zie render-statblock.js.
 import { renderStatblock } from './render-statblock.js?v=10';
 import { GEEFT_SOORTEN, TERUG_OPTIES, ADVANTAGE_WAAROP, ADVANTAGE_WIE, ACTIE_SOORTEN, USES_FORMULES, usesTekst, deelTekst as geeftDeelTekst, geeftTekst, voorstelVoorBlad,
          SKILLS, SCHADESOORTEN, ZINTUIGEN, BEWEGING, BEWEGING_FORMULES, HARNASSEN,
-         WAPEN_PROFS, WORP_WAT, worpWatVan, LICHAAM_WAT, keuzeWoord,
+         WAPEN_PROFS, WORP_WAT, worpWatVan, worpWatIcoon, worpGroepen, LICHAAM_WAT, keuzeWoord,
          worpTrappen, worpTekst, worpenUitTekst, worpFormule, WORP_PLUS,
          SPREUK_VOORWAARDEN, voorwaardenTekst, watIcoon, actieWatLijst, actiesVan, actieTitel,
-         landtOpBlad, isVoorwaardelijk } from './geeft.js?v=44';
+         landtOpBlad, isVoorwaardelijk } from './geeft.js?v=46';
 import { eisenUit, eisenStand, groepStand, groepTekst, eisenTekst, kennisVan,
          EIS_SOORTEN, AB_NAAM, stilAlsGehaald, isHerhaalbaar, TRAINING } from './eisen.js?v=9';
 
@@ -1414,7 +1414,16 @@ function _actieVelden(e) {
 // trap in zijn tooltip; opengeklapt en in het venster staan ze alle vier. Een
 // voorwerp doet het net zo: één schadepil op het kaartje.
 function _worpPillenHtml(it, { alles = false } = {}) {
-  const alleTrappen = worpTrappen(it?.geeft);
+  // **Per groep één reeks.** Twee worpen zijn alleen trappen van elkaar als ze
+  // hetzelfde doen onder dezelfde voorwaarde; Battlerager Armor heeft er twee
+  // die niets met elkaar te maken hebben (1d4 met je Strength modifier, en 3
+  // als je iemand grijpt) en die stonden als één reeks met "groeit naar 3".
+  const groepen = worpGroepen(it?.geeft);
+  if (!groepen.length) return '';
+  return groepen.map(groep => _worpGroepHtml(it, groep, alles)).join('');
+}
+
+function _worpGroepHtml(it, alleTrappen, alles) {
   if (!alleTrappen.length) return '';
   const trappen = alles ? alleTrappen : alleTrappen.slice(0, 1);
   const meer = trappen.length > 1;
@@ -1434,10 +1443,18 @@ function _worpPillenHtml(it, { alles = false } = {}) {
     // getal, want daar hangt een personage onder.
     const plusKort = WORP_PLUS.find(o => o.v === d.plus)?.kort
       || (d.plus === 'mod' ? (AB_NAAM[d.ab] || 'ability').slice(0, 3).toUpperCase() : '');
-    return `<button type="button" class="card-damage-pill${d.heelt ? ' card-damage-pill--heal' : ''}"
-      onclick="event.stopPropagation();window.dice?.rollFlash('${escArg(worpFormule(d))}','${escArg(it.naam || '')}'${d.heelt ? ",'heal'" : ''})"
+    // **Vier standen, en dit kaartje kende er twee.** Hier stond nog het oude
+    // vinkje `heelt`; een worp die Temporary HP geeft kwam daardoor als
+    // gewone schade in beeld — rood, met een dobbelsteen. Zo werd het gemeld
+    // bij Reckless Abandon, dat zijn stand al wél droeg.
+    const wat = worpWatVan(d);
+    const cls = wat === 'schade' ? '' : ` card-damage-pill--${wat === 'heelt' ? 'heal' : wat}`;
+    // Zonder dobbelsteen is de optelling het hele getal, en dan staat die al
+    // in het staartje hieronder — dan hoort er vooraan niets te staan.
+    return `<button type="button" class="card-damage-pill${cls}"
+      onclick="event.stopPropagation();window.dice?.rollFlash('${escArg(worpFormule(d))}','${escArg(it.naam || '')}'${wat === 'heelt' ? ",'heal'" : ''})"
       title="Gooi ${esc(worpTekst(d))}${vanaf > 1 ? ` — vanaf level ${vanaf}` : ''}${esc(rest)}">${
-      icon(d.heelt ? 'heart' : 'dice', { cls: 'icon-gi' })} ${esc(d.worp)}${
+      icon(worpWatIcoon(d), { cls: 'icon-gi' })} ${esc(d.worp || '')}${
       plusKort ? `<em class="vaardig-worp-plus">+${esc(plusKort)}</em>` : ''}${
       meer && vanaf > 1 ? `<em>L${vanaf}</em>` : ''}${
       rest ? `<span class="vaardig-worp-meer" aria-hidden="true">${icon('chevrons-up')}</span>` : ''}</button>`;
@@ -3575,6 +3592,7 @@ const _GEEFT_WAARDE = {
   // regels en niet één veld met een tabel erin.
   worp:        { velden: ['worp', 'plus', 'ab', 'wat', 'schade'], plaats: 'bv. Fire' },
   lichaam:     { velden: ['wat', 'bedrag'] },
+  oproep:      { velden: ['naam', 'aantal'], plaats: 'bv. Reanimated Companion' },
   resistance:  { velden: ['schade'],       plaats: 'bv. Fire' },
   immunity:    { velden: ['schade'],       plaats: 'bv. Fire' },
   conditie:    { velden: ['naam'],         plaats: 'bv. Charmed' },
@@ -3628,6 +3646,23 @@ const _gereedschapKeuze = () => {
 };
 // Wat er in het zoeklijstje van een waardeveld hoort. Een skill tik je niet
 // in — zo ontstaat "Percepton" en doet de gave niets zonder dat je het ziet.
+// **De wezens uit het bestiarium**, voor het veld *Roept op*. Lui geladen en
+// één keer: dit is een datalist, geen filter — en zolang hij nog niet binnen is
+// blijft het veld gewoon een tekstveld. Dezelfde afweging als bij de
+// spreuknamen, die ook pas na hun eigen fetch in de lijst staan.
+let _wezens = null;
+function _wezenNamen() {
+  if (_wezens) return _wezens;
+  if (_wezens === null) {
+    _wezens = [];
+    api.listMonsters().then((r) => {
+      _wezens = (r?.monsters || r || []).map(m => m?.name).filter(Boolean).sort((a, b) => a.localeCompare(b));
+      if (_wezens.length) _editorHerteken();
+    }).catch(() => { /* dan blijft het een tekstveld */ });
+  }
+  return _wezens;
+}
+
 function _geeftSuggesties(d, sleutel) {
   if (d.soort === 'expertise' && sleutel === 'naam') return SKILLS;
   if (d.soort === 'proficiency' && sleutel === 'naam') {
@@ -3639,6 +3674,9 @@ function _geeftSuggesties(d, sleutel) {
     if (d.wat === 'tool')   return _gereedschapKeuze();
     return d.wat === 'skill' ? SKILLS : d.wat === 'armor' ? HARNASSEN : [];
   }
+  // De namen uit het bestiarium: dát is de lijst waar een oproep naar wijst,
+  // en op naam zoeken is hoe de hele app een wezen terugvindt (`_wezenOpNaam`).
+  if (d.soort === 'oproep' && sleutel === 'naam') return _wezenNamen();
   if (d.soort === 'taal' && sleutel === 'naam') return _talen || [];
   if (d.soort === 'worp' && sleutel === 'schade') return SCHADESOORTEN;
   if (d.soort === 'resistance' && sleutel === 'schade') return SCHADESOORTEN;
@@ -3976,6 +4014,12 @@ function _geeftRijHtml(d, i, sub = null) {
       return kies('wat', LICHAAM_WAT.map(o => [o.v, o.label]), String(d.wat || LICHAAM_WAT[0].v));
     }
     // Alleen waar er een getal bij hoort: "slaapt niet 4" betekent niets.
+    // Hoeveel er tegelijk komen. Leeg is één — dat is verreweg het gewone
+    // geval, en "1×" op een kaartje is ruis.
+    if (f === 'aantal' && d.soort === 'oproep') {
+      return `<label class="vd-eenheid" title="Hoeveel wezens dit kaartje tegelijk oproept. Leeg is één.">
+        ${inp('aantal', '1', 'inputmode="numeric" maxlength="2" style="max-width:56px"')}×</label>`;
+    }
     if (f === 'bedrag' && d.soort === 'lichaam') {
       const o = LICHAAM_WAT.find(x => x.v === String(d.wat || ''));
       if (!o?.getal) return '';

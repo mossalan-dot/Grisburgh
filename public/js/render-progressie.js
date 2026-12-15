@@ -5,7 +5,7 @@
 import { api } from './api.js?v=332';
 import { groeiVan } from './feature-groei.js?v=1';
 import { eisenUit, eisenStand, groepTekst, kennisVan, stilAlsGehaald, momentVan } from './eisen.js?v=9';
-import { geeftTekst, voorstelVoorBlad, deelTekst as geeftDeelTekst, landtOpBlad, isVoorwaardelijk, keuzeWoord, kiesTerugZin, worpVoorLevel, worpTekst, worpFormule, worpWatVan, worpWatIcoon } from './geeft.js?v=44';
+import { geeftTekst, voorstelVoorBlad, deelTekst as geeftDeelTekst, landtOpBlad, isVoorwaardelijk, keuzeWoord, kiesTerugZin, worpVoorLevel, worpTekst, worpFormule, worpWatVan, worpWatIcoon, worpGroepen } from './geeft.js?v=46';
 
 // ── Hulpfuncties ───────────────────────────────────────────────────
 const esc  = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -1003,12 +1003,16 @@ function _worpPilHtml(f, level) {
 // accent; de rest staat er grijs bij, zodat je ziet wat er komt.
 function _worpRijHtml(f) {
   const geeft = Array.isArray(f?.geeft) ? f.geeft : [];
-  const trappen = geeft.filter(d => d?.soort === 'worp' && String(d.worp || '').trim())
-    .sort((a, b) => (Number(a.level) || 0) - (Number(b.level) || 0));
-  if (!trappen.length) return '';
+  // **Per groep een eigen reeks.** Twee worpen zijn alleen trappen van elkaar
+  // als ze hetzelfde doen onder dezelfde voorwaarde; Battlerager Armor heeft
+  // er twee die niets met elkaar te maken hebben (1d4 met je Strength
+  // modifier, en 3 als je iemand grijpt) en die stonden hier als één reeks —
+  // alsof de tweede de volgende trap was. Zo werd het gemeld.
+  const groepen = worpGroepen(geeft);
+  if (!groepen.length) return '';
   const lvl = Number(window._lastPlayerProfile?.level ?? 20) || 20;
   const nu = worpVoorLevel(geeft, lvl);
-  return `<p class="prog-geeft-worpen">${icon('dice')} ${trappen.map(d => {
+  return groepen.map(trappen => `<p class="prog-geeft-worpen">${icon(worpWatIcoon(trappen[0]))} ${trappen.map(d => {
     const aan = d === nu;
     const vanaf = Number(d.level) || 0;
     const prof2 = window._lastPlayerProfile || null;
@@ -1023,7 +1027,7 @@ function _worpRijHtml(f) {
       title="Gooi ${esc(worpTekst(d, prof2))}${vanaf > 1 ? ` — vanaf level ${vanaf}` : ''}">${
       icon(worpWatIcoon(d), { cls: 'icon-gi' })} ${esc(f2)}${
       vanaf > 1 ? `<em>L${vanaf}</em>` : ''}</button>`;
-  }).join('')}</p>`;
+  }).join('')}</p>`).join('');
 }
 
 function _geeftVanFeature(f) {

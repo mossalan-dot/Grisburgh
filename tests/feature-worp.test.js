@@ -261,7 +261,9 @@ describe('De pil op de kaart', () => {
     // maar toont wél niet alles tegelijk op de dichte tegel: vier pillen onder
     // elkaar lopen daar over de naamband. Eén pil met de rest in zijn tooltip;
     // opengeklapt en in het venster staan ze alle vier.
-    assert.match(rv, /const alleTrappen = worpTrappen\(it\?\.geeft\)/,
+    // Sinds 15 dec per **groep**: twee worpen zijn alleen trappen van elkaar
+    // als ze hetzelfde doen onder dezelfde voorwaarde. Zie de toets hieronder.
+    assert.match(rv, /const groepen = worpGroepen\(it\?\.geeft\)/,
       'het Heldenboek leest de trappen niet uit de benefits');
     assert.match(rv, /const trappen = alles \? alleTrappen : alleTrappen\.slice\(0, 1\)/,
       'de dichte tegel toont alle trappen — die lopen over de naamband');
@@ -270,6 +272,45 @@ describe('De pil op de kaart', () => {
     assert.match(rv, /groeit naar \$\{alleTrappen/,
       'wat je niet ziet staat nergens — ook niet in de tooltip');
     assert.match(rp, /worpVoorLevel\(geeft, level\)/, 'de tijdlijn toont niet de worp van dit level');
+  });
+
+  // **Niet elke tweede worp is een trap van de eerste.** Battlerager Armor
+  // doet 1d4 Piercing met je Strength modifier én 3 Piercing als je iemand
+  // grijpt. Dat stond op het kaartje als één reeks — "1d4 … groeit naar 3" —
+  // en zo werd het gemeld: "die twee lijken verbonden, maar ze staan los".
+  it('zet twee losse worpen niet in één reeks', async () => {
+    const { worpGroepen } = await import('../public/js/geeft.js');
+    const battlerager = [
+      { soort: 'worp', worp: '1d4', schade: 'Piercing', plus: 'mod', ab: 'str' },
+      { soort: 'worp', worp: '3', schade: 'Piercing', mits: 'when you use the Attack action to grapple a creature' },
+    ];
+    assert.deepStrictEqual(worpGroepen(battlerager).map(g => g.map(d => d.worp)), [['1d4'], ['3']],
+      'een worp met een eigen voorwaarde is geen volgende trap');
+    // En een échte trap blijft wél één reeks: hetzelfde ding op een hoger level.
+    const blades = [
+      { soort: 'worp', worp: '2d6', schade: 'Psychic' },
+      { soort: 'worp', worp: '3d6', schade: 'Psychic', level: 7 },
+    ];
+    assert.deepStrictEqual(worpGroepen(blades).map(g => g.map(d => d.worp)), [['2d6', '3d6']]);
+    // Ook een andere stand is een andere worp: schade en Temporary HP horen
+    // niet in dezelfde reeks.
+    const gemengd = [
+      { soort: 'worp', worp: '1d6', schade: 'Fire' },
+      { soort: 'worp', worp: '1d6', wat: 'thp' },
+    ];
+    assert.strictEqual(worpGroepen(gemengd).length, 2);
+    // En allebei de renderers delen die groepering.
+    assert.match(rv, /worpGroepen\(it\?\.geeft\)/, 'het Heldenboek groepeert niet');
+    assert.match(rp, /worpGroepen\(geeft\)/, 'de tijdlijn groepeert niet');
+  });
+
+  it('leest op het kaartje de stand van de worp, niet het oude vinkje', () => {
+    // Hier stond nog `d.heelt`: een worp die Temporary HP geeft kwam daardoor
+    // als gewone schade in beeld — rood, met een dobbelsteen. Gemeld bij
+    // Reckless Abandon, dat zijn stand al wél droeg.
+    assert.ok(!/card-damage-pill\$\{d\.heelt/.test(rv), 'het Heldenboek kent alleen genezing');
+    assert.match(rv, /icon\(worpWatIcoon\(d\)/, 'het icoon volgt de stand niet');
+    assert.match(rp, /icon\(worpWatIcoon\(/, 'de tijdlijn volgt de stand niet');
     assert.match(rp, /_worpPilHtml\(f, window\._lastPlayerProfile\?\.level \?\? 20\)/,
       'de tijdlijn leest het level niet van het blad');
   });

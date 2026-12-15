@@ -220,6 +220,17 @@ export const GEEFT_SOORTEN = [
   //
   // En er zit **mechaniek** in die de app al kan gebruiken: "you can finish a
   // Long Rest in 4 hours" is een getal waar het rustsysteem iets mee kan.
+  // **Welk wezen dit kaartje oproept.** Tot nu toe liep die relatie via
+  // `bronnen/metgezellen.json`: dáár stond welke spreuk of feature een Familiar
+  // of een Steel Defender geeft, en het statblok werd op naam gezocht. Dat
+  // werkt voor de meegeleverde vijfentwintig en is verder niet te volgen —
+  // "ik snap helemaal niks meer van die koppeling", en terecht: je ziet het
+  // nergens op het kaartje zelf staan.
+  //
+  // Dit is de rechtstreekse vorm: op het kaartje staat wie hij oproept, en die
+  // naam wijst naar een wezen in het bestiarium. Werkt voor een spreuk, een
+  // feature én een feat, want het is gewoon een benefit.
+  { v: 'oproep',      label: 'Roept op',           icon: 'paw-print',     hint: 'een wezen uit het bestiarium' },
   { v: 'lichaam',     label: 'Lichaam',            icon: 'bed',           hint: 'slaap, eten, adem' },
   { v: 'tekst',       label: 'Iets anders',        icon: 'scroll-text',   hint: 'wat niet op het blad past' },
 ];
@@ -241,6 +252,9 @@ export const BLADVELD = {
   // een antwoord en geen vergeten regel; de toets op BLADVELD eist dat elke
   // soort erin staat, juist zodat dit een keuze blijft.
   lichaam:     () => null,
+  // Wie je oproept staat niet in een vakje op je blad: hij komt in het
+  // gevecht te staan, en tot die tijd bij je kenmerken.
+  oproep:      () => null,
   beweging:    () => 'extraSpeeds',
   zintuig:     () => 'senses',
   resistance:  () => 'resistances',
@@ -815,6 +829,23 @@ export const worpTrappen = (geeft) => (geeft || [])
   .filter(_toonbareWorp)
   .sort((a, b) => (Number(a.level) || 0) - (Number(b.level) || 0));
 
+// **Niet elke tweede worp is een trap van de eerste.** Battlerager Armor doet
+// 1d4 Piercing met je Strength modifier én 3 Piercing als je iemand grijpt —
+// twee losse worpen, en op het kaartje stonden ze als één reeks met "groeit
+// naar 3". Zo werd het ook gemeld. Een trap is hetzelfde ding op een hoger
+// level (Psychic Blades 2d6 → 3d6 → 5d6); twee worpen horen dus alleen bij
+// elkaar als ze **hetzelfde doen** (dezelfde stand) en **onder dezelfde
+// voorwaarde** gelden. Verschilt de `mits`, dan is het een andere worp.
+export function worpGroepen(geeft) {
+  const groepen = new Map();
+  for (const d of worpTrappen(geeft)) {
+    const sleutel = `${worpWatVan(d)}|${String(d.mits || '').trim().toLowerCase()}|${String(d.schade || '').trim().toLowerCase()}`;
+    if (!groepen.has(sleutel)) groepen.set(sleutel, []);
+    groepen.get(sleutel).push(d);
+  }
+  return [...groepen.values()];
+}
+
 export const SCHADESOORTEN = ['Acid', 'Bludgeoning', 'Cold', 'Fire', 'Force', 'Lightning',
   'Necrotic', 'Piercing', 'Poison', 'Psychic', 'Radiant', 'Slashing', 'Thunder'];
 export const ZINTUIGEN = ['Darkvision', 'Blindsight', 'Tremorsense', 'Truesight'];
@@ -996,6 +1027,7 @@ export function deelTekst(d) {
     case 'attunement':  return `attunement tot ${getal(d.bedrag) ?? '?'} magische voorwerpen${mits}`;
     // "1d6 Fire damage", of zonder soort gewoon "1d6" — want 26 van de 229
     // zijn genezing en niet elke worp is schade.
+    case 'oproep':      return `roept ${d.naam || '?'} op${d.aantal > 1 ? ` (${d.aantal}×)` : ''}${mits}`;
     case 'lichaam': {
       const o = _LICHAAM(String(d.wat || ''));
       if (!o) return `lichaam${mits}`;
