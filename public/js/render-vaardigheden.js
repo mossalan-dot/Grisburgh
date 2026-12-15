@@ -15,7 +15,7 @@
  */
 
 import { api } from './api.js?v=332';
-import { naslagBron } from './render-progressie.js?v=145';
+import { naslagBron } from './render-progressie.js?v=146';
 // De condities staan op één plek, en dat is dit bestand — zie de kop daar.
 import { CONDITIONS, COND_ICON, condGroep, isEigenConditie, isAangepasteConditie } from './conditions.js?v=8';
 // Eén renderer voor elk statblok in de app — zie render-statblock.js.
@@ -3778,6 +3778,14 @@ let _spreukExtraOpen = new Set();
 // er één sleutel van. Zonder dat deelden alle vormen de stand van rij 0.
 const _rijSleutel = (i, sub) => (sub ? `${i}.${sub.j}.${sub.gi}` : i);
 
+// Hoe een kaartje in de overneem-lijst heet. De naam alleen is niet genoeg:
+// Bonus Proficiency bestaat bij vier Cleric-domeinen, en dan weet je niet
+// welke je pakt.
+const _overnemenLabel = (x) => [x.naam, x.sub || x.bron].filter(Boolean).join(' — ');
+// Eén blok of een lijst blokken — zo staat `keuze` in de data, en beide vormen
+// komen voor. Zelfde normalisatie als `_keuzeLijst()` voor het formulier.
+const _keuzeBlokkenVan = (x) => (Array.isArray(x?.keuze) ? x.keuze : (x?.keuze ? [x.keuze] : [])).filter(Boolean);
+
 // **Een rij die af is, hoeft niet open te staan.** De editor is een lijst
 // keuzelijsten geworden: een feature met vier benefits is zestien velden, en
 // dan lees je niet meer wát er staat. Een dichte rij toont de zin die
@@ -4162,6 +4170,17 @@ function _geeftEditorHtml(e) {
           onclick="window.vaardigheden.keuzeErbij()">${icon('plus')} Option</button>
         <button type="button" class="dm-btn dm-btn-ghost dm-btn-sm"
           onclick="window.vaardigheden.spreukRijErbij()">${icon('plus')} Spell</button>
+        <!-- **Overnemen is kopiëren, niet koppelen.** Twee kaartjes die
+             hetzelfde moeten blijven zeggen koppel je met een naam: een
+             Uses-teller op zijn naam, een Option op zijn label. Maar vaak wil
+             je "zoiets als dat andere" en daarna je eigen gang gaan — en dan
+             is een koppeling juist in de weg. Deze knop haalt de benefits,
+             options en spells van een ander kaartje op en zet ze erbij; daarna
+             staan ze los.
+             (Geen backticks in commentaar hierbinnen: template literal.) -->
+        <button type="button" class="dm-btn dm-btn-ghost dm-btn-sm"
+          title="De benefits, options en spells van een ander kaartje erbij zetten — als kopie"
+          onclick="window.vaardigheden.overnemenOpen()">${icon('clipboard-list')} Overnemen</button>
         ${worpenUitTekst(e.desc).length ? `<button type="button" class="dm-btn dm-btn-ghost dm-btn-sm"
           title="De beschrijving noemt een dobbelworp met schade of genezing erbij; die lees ik eruit"
           onclick="window.vaardigheden.worpenUitTekst()">${icon('dice')} Worpen uit de tekst</button>` : ''}
@@ -6580,6 +6599,50 @@ window.vaardigheden = {
   // bewerkmoment; bij het volgende kaartje begint alles weer dicht. Eerst
   // lezen, anders is wat je net in een ánder veld tikte weg bij het
   // hertekenen — dezelfde val als bij het wisselen van tabblad.
+  // **Overnemen van een ander kaartje.** Eén vraag met een zoekbaar veld —
+  // dezelfde vorm als de entiteit-kiezers in de Meesterkamer, want uit een
+  // lijst van tweeduizend kun je niet kiezen. Wat hij meeneemt: de benefits,
+  // de options en de spellregels. Níét de naam, de tekst, het beeld of het
+  // level: dat is wat dít kaartje eigen maakt.
+  overnemenOpen() {
+    _editorLees();
+    const lijst = (_all || []).filter(x => x.naam && x.naam !== _edit?.naam
+      && ((x.geeft || []).length || _keuzeBlokkenVan(x).length || (x.geeftSpreuk || []).length));
+    if (!lijst.length) { window._showToast?.('Er is nog geen kaartje met benefits om over te nemen'); return; }
+    window.app.openModal('Overnemen van een ander kaartje', '', `
+      <div class="dm-feature-section" style="margin:0">
+        <p class="dm-hint">Dit zet de <strong>benefits</strong>, <strong>options</strong> en
+        <strong>spells</strong> van dat kaartje hierbij. Het is een <strong>kopie</strong>: wat je
+        daarna wijzigt verandert niets aan het origineel. Moeten twee kaartjes juist hetzelfde
+        blíjven zeggen, geef ze dan dezelfde naam (een Uses-teller) of hetzelfde label (een Option).</p>
+        <div class="dm-form-row">
+          <label class="dm-form-label" for="vd-overnemen">Van welk kaartje?</label>
+          <input class="dm-input" id="vd-overnemen" list="vd-overnemen-dl" autocomplete="off"
+            placeholder="Typ een naam — bv. Strange Modifications">
+          <datalist id="vd-overnemen-dl">${lijst.map(x => `<option value="${esc(_overnemenLabel(x))}">`).join('')}</datalist>
+        </div>
+        <div class="dm-form-row">
+          <button class="dm-btn dm-btn-primary" onclick="window.vaardigheden.overnemenDoen()">${icon('clipboard-list')} Overnemen</button>
+        </div>
+      </div>`);
+  },
+  overnemenDoen() {
+    const veld = document.getElementById('vd-overnemen');
+    const gezocht = String(veld?.value || '').trim().toLowerCase();
+    const bron = (_all || []).find(x => _overnemenLabel(x).toLowerCase() === gezocht)
+      || (_all || []).find(x => String(x.naam || '').toLowerCase() === gezocht);
+    if (!bron) { veld?.classList.add('dm-input--err'); return; }
+    window.app.closeModal();
+    // Een diepe kopie: zonder dat deelt het nieuwe kaartje zijn rijen met het
+    // oude, en wijzigt één bewerking er stilletjes twee.
+    const kopie = (x) => JSON.parse(JSON.stringify(x));
+    _edit.geeft = [..._geeftLijst(), ...kopie(bron.geeft || [])];
+    _edit.keuze = [..._keuzeLijst(), ...kopie(_keuzeBlokkenVan(bron))];
+    _edit.geeftSpreuk = [...(_edit.geeftSpreuk || []), ...kopie(bron.geeftSpreuk || [])];
+    _editorHerteken();
+    window._showToast?.(`Overgenomen van ${bron.naam}`);
+  },
+
   geeftRijOpen(i) { _geeftRijToggle(String(i)); },
   variantGeeftOpen(i, j, gi) { _geeftRijToggle(`${i}.${j}.${gi}`); },
   // Puur een beeldstand: of het paneel open- of dichtgeklapt staat. Hij wordt

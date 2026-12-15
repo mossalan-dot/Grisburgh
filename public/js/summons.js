@@ -230,6 +230,25 @@ async function kan(metgezelId) {
   return _stand.aanbod.some(x => x.id === metgezelId);
 }
 
+// **Oproepen vanaf het kaartje dat hem geeft.** Een feature met de benefit
+// *Roept op* krijgt op de tijdlijn een knop, en die weet alleen de naam van
+// het wezen en van de feature — niet het id dat `_summonAanbod` eraan hing.
+// Dat id hier opnieuw in elkaar zetten zou een tweede plek zijn die de vorm
+// van die sleutel kent; dus zoeken we hem op in het aanbod, dat we toch al
+// ophalen. Twee kaartjes die hetzelfde wezen oproepen blijven uit elkaar te
+// houden doordat `geeft` de naam van de feature draagt.
+async function roepOpVanKaart(wezen, viaNaam) {
+  const id = window._lastCharId;
+  if (!id) return;
+  await _laad(id);
+  const gezocht = String(wezen || '').toLowerCase();
+  const via = String(viaNaam || '').toLowerCase();
+  const kandidaten = _stand.aanbod.filter(x => String(x.naam || '').toLowerCase() === gezocht);
+  const def = kandidaten.find(x => String(x.geeft || '').toLowerCase() === via) || kandidaten[0];
+  if (!def) { window._showToast?.(`${wezen} staat niet in je aanbod`); return; }
+  kies(def.id);
+}
+
 async function roepOpMetSlot(metgezelId, slot) {
   const id = window._lastCharId;
   if (!id) return;
@@ -238,5 +257,5 @@ async function roepOpMetSlot(metgezelId, slot) {
   kies(metgezelId, slot);
 }
 
-window.summons = { blok: summonBlok, kies, weg, roepOp, roepOpMetSlot, kan, _roep, _wissel, _vormGewisseld };
+window.summons = { blok: summonBlok, kies, weg, roepOp, roepOpMetSlot, roepOpVanKaart, kan, _roep, _wissel, _vormGewisseld };
 window._summonBlok = summonBlok;

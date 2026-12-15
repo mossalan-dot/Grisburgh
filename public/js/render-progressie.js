@@ -611,6 +611,18 @@ function _progTegel(f, fi, { vergrendeld = false, sub = '' } = {}) {
   // ding", en allebei zijn ze één tik waard. Het level komt van het blad van
   // deze speler — zonder blad (de DM kijkt mee) de hoogste trap.
   const worpHtml = _worpPilHtml(f, window._lastPlayerProfile?.level ?? 20);
+  // **En wie dit kaartje oproept.** De knop stond alleen in het summonsblok
+  // onderaan het tabblad; hier staat hij waar je hem leest — op de feature die
+  // hem geeft. Hij doet hetzelfde als *+ Roep op* daar: het venster opent met
+  // dit wezen al gekozen.
+  const oproepHtml = (Array.isArray(f?.geeft) ? f.geeft : [])
+    .filter(d => d?.soort === 'oproep' && String(d.naam || '').trim())
+    .map(d => `<span class="prog-tegel-worp" onclick="event.stopPropagation()">
+      <button type="button" class="card-damage-pill card-damage-pill--oproep"
+        title="Roep ${esc(d.naam)} op"
+        onclick="window.summons?.roepOpVanKaart('${escArg(d.naam)}','${escArg(f.name || '')}')">${
+        icon('paw-print', { cls: 'icon-gi' })} ${esc(d.naam)}</button>
+    </span>`).join('');
   const telHtml = (tel?.opties || []).length
     ? `<span class="prog-tegel-dots" onclick="event.stopPropagation()">${window._traitKeuzeHtml?.(tel) || ''}</span>`
     : telMax > 0
@@ -624,7 +636,7 @@ function _progTegel(f, fi, { vergrendeld = false, sub = '' } = {}) {
       onclick="${klik}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();${klik}}">
       ${icoon}${beeld}${niv}${ster}
       <div class="tegel-naamband"><span class="card-name">${esc(f.name)}${sub ? `<em>${esc(sub)}</em>` : ''}</span></div>
-      ${worpHtml}${telHtml}
+      ${worpHtml}${oproepHtml}${telHtml}
     </div>`;
   }
   const bladen = _progBladen(f);

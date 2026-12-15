@@ -36829,3 +36829,9 @@ body:has(#sb-overlay.sb-open) .spreuk-detail-overlay { z-index: 9200; }
 .vd-variant-keuze { display: flex; align-items: flex-start; gap: 4px; }
 .vd-variant-keuze > .vd-keuze-rij { flex: 1 1 auto; min-width: 0; }
 .vd-variant-keuze-weg { flex: none; margin-top: 2px; }
+
+/* De oproepknop op een feature: hij deelt de vorm van de worppil maar doet
+   iets anders — hij gooit niet, hij zet iemand neer. Vandaar een eigen kleur
+   (hetzelfde groen als een metgezel elders in de app) en het pootje. */
+.card-damage-pill--oproep { background: rgba(26,106,80,0.86); }
+.card-damage-pill--oproep:hover { background: rgba(34,134,100,0.96); }
