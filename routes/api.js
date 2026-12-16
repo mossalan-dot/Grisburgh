@@ -6319,6 +6319,24 @@ function _metgezelNaslag(metgezelNaam) {
 // (iets met het spreukniveau, je level of je Proficiency Bonus). Een kaal
 // getal hoeft niet herhaald te worden — dat staat al in het veld ernaast.
 const _FORMULE = /spell.?s level|spell level|your level|character level|proficiency bonus|for each/i;
+// **Wat de speler te zien krijgt vóór hij oproept.** Niet het hele statblok —
+// dat staat in zijn boek en hoort hier niet — maar de regels waarmee hij kan
+// beslissen én het vakje kan invullen: wat voor wezen het is, hoe snel hij is,
+// en wat er over zijn AC en HP bekend is.
+//
+// Zo werd het gevraagd: "de speler krijgt het statblok met uitleg te zien en
+// kan vervolgens HP en AC invullen; bij wezens waar het eenvoudig is staat het
+// al voorgevuld". De Spirit-reeks is precies de groep waar automatisch
+// invullen niet kán — zijn AC is "11 + the spell's level" — en dáár is dit het
+// antwoord op: de app toont de formule, de speler rekent hem uit.
+function _summonStatblok(sb) {
+  if (!sb) return null;
+  const pak = (k) => String(sb[k] ?? '').trim();
+  const uit = { ac: pak('ac'), hp: pak('hp'), speed: pak('speed'),
+                size: pak('size'), type: pak('type'), senses: pak('senses') };
+  return Object.values(uit).some(Boolean) ? uit : null;
+}
+
 function _formuleZin(ruw) {
   // **`monsters.json` bewaart zijn statblok genest** en `_wezenOpNaam` geeft
   // bij een eigen monster het héle object terug als "statblock" — dus `sb.ac`
@@ -6426,6 +6444,7 @@ function _summonAanbod(dmState, charId, { alles = false } = {}) {
       // bij precies de wezens waarvoor hij bedoeld is; de helper klopte, de
       // bedrading niet. Gemeten op productie, niet in een toets gezien.
       formuleZin: _formuleZin(eigen?.statblock || _wezenOpNaam(c.naam)?.statblock || kaart?.stats || null),
+      statblok: _summonStatblok(eigen?.statblock || _wezenOpNaam(c.naam)?.statblock || kaart?.stats || null),
       onthouden: ((dmState.summonGeheugen || {})[charId] || {})[c.id] || null,
       waarom,
     });
@@ -6502,6 +6521,7 @@ function _summonAanbod(dmState, charId, { alles = false } = {}) {
             ...(Number(d.aantal) > 1 ? { aantal: Number(d.aantal) } : {}),
             bekend: !!_wezenOpNaam(wezen),
             formuleZin: _formuleZin(_wezenOpNaam(wezen)?.statblock || null),
+            statblok: _summonStatblok(_wezenOpNaam(wezen)?.statblock || null),
             onthouden: ((dmState.summonGeheugen || {})[charId] || {})[id] || null,
             waarom: '',
           });

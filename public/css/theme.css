@@ -36848,3 +36848,12 @@ body:has(#sb-overlay.sb-open) .spreuk-detail-overlay { z-index: 9200; }
 }
 .vd-overnemen-rij > #vd-overnemen { flex: 1 1 260px; min-width: 0; }
 .vd-overnemen-hint { flex: 1 0 100%; margin: 0; }
+
+/* Het statblok in het oproepvenster: twee regels boven de invulvakjes, zodat
+   je ziet wát je neerzet voordat je zijn HP intikt. */
+.summon-statblok {
+  margin: 6px 0; padding: 7px 9px; border-radius: 6px;
+  background: rgba(242,232,210,.5); border: 1px solid rgba(196,168,122,.5);
+}
+.summon-sb-cijfers { margin: 0; color: #3a2410; font-weight: 600; }
+.summon-sb-regels { margin: 2px 0 0; color: #7a6040; font-size: .85rem; }

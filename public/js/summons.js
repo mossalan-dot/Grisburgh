@@ -84,6 +84,35 @@ export async function summonBlok() {
 // Twee stappen in één scherm: wie, en in welke gedaante. Kennen we zijn
 // cijfers niet, dan staan HP en AC erbij — voorgevuld met wat je de vorige keer
 // intikte, want dan is dit de tweede keer één klik.
+// Het eerste getal uit een veld: een statblok schrijft zijn HP als
+// "22 (3d8 + 9)", en in het vakje hoort 22 te staan. Staat er een formule
+// ("5 plus five times your Artificer level"), dan komt er niets — dan is het
+// juist de bedoeling dat de speler hem zelf uitrekent.
+const _getalUit = (x) => {
+  const t = String(x ?? '').trim();
+  const m = /^\s*(\d+)/.exec(t);
+  return m ? m[1] : null;
+};
+
+// **Het statblok erbij, als we het kennen.** Niet het hele blok — dat staat in
+// het boek — maar de regels waarmee je kunt beslissen: wat voor wezen het is,
+// hoe snel hij is, en wat er over zijn AC en HP bekend is.
+function _statblokHtml(def) {
+  const sb = def.statblok;
+  if (!sb) return '';
+  const regels = [
+    [sb.size, sb.type].filter(Boolean).join(' '),
+    sb.speed ? `Speed ${sb.speed}` : '',
+    sb.senses || '',
+  ].filter(Boolean);
+  const cijfers = [sb.ac ? `AC ${sb.ac}` : '', sb.hp ? `HP ${sb.hp}` : ''].filter(Boolean);
+  if (!regels.length && !cijfers.length) return '';
+  return `<div class="summon-statblok">
+    ${cijfers.length ? `<p class="summon-sb-cijfers">${cijfers.map(esc).join(' · ')}</p>` : ''}
+    ${regels.length ? `<p class="summon-sb-regels">${regels.map(esc).join(' · ')}</p>` : ''}
+  </div>`;
+}
+
 function _keuzeHtml(def) {
   const o = def.onthouden || {};
   const vormen = def.vormen || [];
@@ -113,19 +142,29 @@ function _keuzeHtml(def) {
       <input class="dm-input" id="summon-naam" maxlength="60" value="${esc(o.naam || '')}"
         placeholder="${esc(def.naam)}">
     </div>
-    <div class="summon-cijfervelden" id="summon-cijfers"${bekend && !vormen.some(v => !v.bekend) ? ' hidden' : ''}>
-      <p class="dm-hint">Zijn statblok staat in ${esc(def.boek || 'het boek')} en mag hier niet staan.
-        Lees zijn HP en AC daar af — de app onthoudt ze, dus de volgende keer is dit één klik.</p>
+    ${_statblokHtml(def)}
+    <!-- **HP en AC staan er altijd.** Ze verschenen alleen als de app zijn
+         cijfers níét kende, en dat was precies verkeerd om: juist bij een
+         wezen waarvan de getallen van je level of je slotniveau afhangen —
+         de hele Spirit-reeks — wil je ze zien en bijstellen vóór je hem
+         neerzet. Kennen we ze wel, dan staan ze voorgevuld en is het nog
+         steeds één klik.
+         (Geen backticks in commentaar hierbinnen: template literal.) -->
+    <div class="summon-cijfervelden" id="summon-cijfers">
+      ${bekend ? '' : `<p class="dm-hint">Zijn statblok staat in ${esc(def.boek || 'het boek')} en mag hier niet staan.
+        Lees zijn HP en AC daar af — de app onthoudt ze, dus de volgende keer is dit één klik.</p>`}
       ${_slotNiveau ? `<p class="summon-slot">${ic('sparkles')} Gecast met een slot van
         <strong>level ${_slotNiveau}</strong>${def.formuleZin
           ? ` — <span class="summon-formule">${esc(def.formuleZin)}</span>` : ''}</p>` : ''}
       <div class="dm-form-row">
         <label class="dm-form-label" for="summon-hp">HP</label>
-        <input class="dm-input" id="summon-hp" type="number" min="1" value="${esc(o.hp ?? '')}" placeholder="bv. 30">
+        <input class="dm-input" id="summon-hp" type="number" min="1"
+          value="${esc(o.hp ?? _getalUit(def.statblok?.hp) ?? '')}" placeholder="bv. 30">
       </div>
       <div class="dm-form-row">
         <label class="dm-form-label" for="summon-ac">AC</label>
-        <input class="dm-input" id="summon-ac" maxlength="20" value="${esc(o.ac ?? '')}" placeholder="bv. 13">
+        <input class="dm-input" id="summon-ac" maxlength="20"
+          value="${esc(o.ac ?? def.statblok?.ac ?? '')}" placeholder="bv. 13">
       </div>
     </div>`;
 }
@@ -173,7 +212,13 @@ function _vormGewisseld() {
   const sel = document.getElementById('summon-vorm');
   const vak = document.getElementById('summon-cijfers');
   if (!sel || !vak) return;
-  vak.hidden = sel.selectedOptions[0]?.dataset.bekend === '1';
+  // **Niet meer verbergen** — zie het commentaar bij `summon-cijfers`: juist
+  // bij een wezen waarvan de getallen van je level afhangen wil je ze zien.
+  // Wat wél per gedaante verschilt is de hint erboven: kennen we deze
+  // gedaante, dan hoef je niets op te zoeken.
+  vak.hidden = false;
+  const hint = vak.querySelector('.dm-hint');
+  if (hint) hint.hidden = sel.selectedOptions[0]?.dataset.bekend === '1';
 }
 
 async function _roep(metgezelId) {
