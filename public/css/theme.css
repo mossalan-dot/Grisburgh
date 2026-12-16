@@ -36835,3 +36835,16 @@ body:has(#sb-overlay.sb-open) .spreuk-detail-overlay { z-index: 9200; }
    (hetzelfde groen als een metgezel elders in de app) en het pootje. */
 .card-damage-pill--oproep { background: rgba(26,106,80,0.86); }
 .card-damage-pill--oproep:hover { background: rgba(34,134,100,0.96); }
+
+/* De overneem-rij in de editor: een zoekveld met zijn knop, en de uitleg
+   eronder. Hij stond eerst in een eigen venster — maar de editor zít in het
+   gedeelde venster, dus dat tekende eroverheen en klapte bij het bevestigen
+   het hele formulier dicht. Vandaar een rij ín het formulier. */
+.vd-overnemen-rij {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+  margin: 6px 0 2px; padding: 8px;
+  border: 1px solid rgba(196,168,122,.55); border-radius: 8px;
+  background: rgba(242,232,210,.45);
+}
+.vd-overnemen-rij > #vd-overnemen { flex: 1 1 260px; min-width: 0; }
+.vd-overnemen-hint { flex: 1 0 100%; margin: 0; }

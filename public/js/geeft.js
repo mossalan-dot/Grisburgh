@@ -66,9 +66,17 @@
 export const LICHAAM_WAT = [
   { v: 'slaap',      label: 'Slaapt niet',                 zin: 'slaapt niet' },
   { v: 'slaapmagie', label: 'Magie brengt je niet in slaap', zin: 'magie kan je niet in slaap brengen' },
-  { v: 'rust',       label: 'Lange rust in … uur',         zin: 'lange rust in', getal: true, eenheid: 'uur' },
+  // **Long Rest, niet "lange rust".** Het is een PHB-term en die blijft
+  // Engels — ook midden in een Nederlandse zin.
+  { v: 'rust',       label: 'Long Rest in … uur',          zin: 'Long Rest in', getal: true, eenheid: 'uur' },
   { v: 'eten',       label: 'Hoeft niet te eten of drinken', zin: 'hoeft niet te eten of drinken' },
   { v: 'adem',       label: 'Hoeft niet te ademen',        zin: 'hoeft niet te ademen' },
+  // **Ademen onder water hoort in deze familie.** Elf features zeggen het:
+  // *Amphibious* (Triton, Water Genasi), *Child of the Sea* (Sea Elf),
+  // *Animal Enhancement* (Simic Hybrid), Storm Soul, Gift of the Sea, Gift of
+  // the Depths. Ze stonden als los tekstje of helemaal nergens. Met een getal
+  // erbij dekt hij ook Vedalken, die het **een uur** volhoudt.
+  { v: 'water',      label: 'Ademt ook onder water',       zin: 'ademt ook onder water', getal: true, eenheid: 'uur' },
   { v: 'ademinhouden', label: 'Houdt adem in … minuten',   zin: 'houdt zijn adem', getal: true, eenheid: 'minuten' },
   { v: 'uitputting', label: 'Geen Exhaustion van honger, dorst of verstikking',
                      zin: 'geen Exhaustion van honger, dorst of verstikking' },
@@ -231,7 +239,7 @@ export const GEEFT_SOORTEN = [
   // naam wijst naar een wezen in het bestiarium. Werkt voor een spreuk, een
   // feature én een feat, want het is gewoon een benefit.
   { v: 'oproep',      label: 'Roept op',           icon: 'paw-print',     hint: 'een wezen uit het bestiarium' },
-  { v: 'lichaam',     label: 'Lichaam',            icon: 'bed',           hint: 'slaap, eten, adem' },
+  { v: 'lichaam',     label: 'Body',               icon: 'bed',           hint: 'slaap, eten, adem' },
   { v: 'tekst',       label: 'Iets anders',        icon: 'scroll-text',   hint: 'wat niet op het blad past' },
 ];
 

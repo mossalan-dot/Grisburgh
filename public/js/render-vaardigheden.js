@@ -15,7 +15,7 @@
  */
 
 import { api } from './api.js?v=332';
-import { naslagBron } from './render-progressie.js?v=146';
+import { naslagBron } from './render-progressie.js?v=147';
 // De condities staan op één plek, en dat is dit bestand — zie de kop daar.
 import { CONDITIONS, COND_ICON, condGroep, isEigenConditie, isAangepasteConditie } from './conditions.js?v=8';
 // Eén renderer voor elk statblok in de app — zie render-statblock.js.
@@ -25,7 +25,7 @@ import { GEEFT_SOORTEN, TERUG_OPTIES, ADVANTAGE_WAAROP, ADVANTAGE_WIE, ACTIE_SOO
          WAPEN_PROFS, WORP_WAT, worpWatVan, worpWatIcoon, worpGroepen, LICHAAM_WAT, keuzeWoord,
          worpTrappen, worpTekst, worpenUitTekst, worpFormule, WORP_PLUS,
          SPREUK_VOORWAARDEN, voorwaardenTekst, watIcoon, actieWatLijst, actiesVan, actieTitel,
-         landtOpBlad, isVoorwaardelijk } from './geeft.js?v=46';
+         landtOpBlad, isVoorwaardelijk } from './geeft.js?v=47';
 import { eisenUit, eisenStand, groepStand, groepTekst, eisenTekst, kennisVan,
          EIS_SOORTEN, AB_NAAM, stilAlsGehaald, isHerhaalbaar, TRAINING } from './eisen.js?v=9';
 
@@ -3781,6 +3781,27 @@ const _rijSleutel = (i, sub) => (sub ? `${i}.${sub.j}.${sub.gi}` : i);
 // Hoe een kaartje in de overneem-lijst heet. De naam alleen is niet genoeg:
 // Bonus Proficiency bestaat bij vier Cleric-domeinen, en dan weet je niet
 // welke je pakt.
+// Staat de overneem-rij open? Een beeldstand voor dit bewerkmoment, zoals de
+// andere uitklappers in dit formulier.
+let _overnemenOpen = false;
+function _overnemenRijHtml() {
+  const lijst = (_all || []).filter(x => x.naam && x.naam !== _edit?.naam
+    && ((x.geeft || []).length || _keuzeBlokkenVan(x).length || (x.geeftSpreuk || []).length));
+  if (!lijst.length) return `<p class="dm-hint">Er is nog geen ander kaartje met benefits om over te nemen.</p>`;
+  return `<div class="vd-overnemen-rij">
+    <input class="dm-input dm-input-sm" id="vd-overnemen" list="vd-overnemen-dl" autocomplete="off"
+      placeholder="Van welk kaartje? — bv. Strange Modifications">
+    <datalist id="vd-overnemen-dl">${lijst.map(x => `<option value="${esc(_overnemenLabel(x))}">`).join('')}</datalist>
+    <button type="button" class="dm-btn dm-btn-primary dm-btn-sm"
+      onclick="window.vaardigheden.overnemenDoen()">${icon('clipboard-list')} Overnemen</button>
+    <button type="button" class="dm-btn dm-btn-ghost dm-btn-sm dm-btn-icon"
+      title="Sluiten" onclick="window.vaardigheden.overnemenOpen()">${icon('x')}</button>
+    <span class="dm-hint vd-overnemen-hint">Een <strong>kopie</strong> van zijn benefits, options en
+      spells — niet zijn naam, tekst of beeld. Moeten twee kaartjes hetzelfde blíjven zeggen, geef ze
+      dan dezelfde naam (een Uses-teller) of hetzelfde label (een Option).</span>
+  </div>`;
+}
+
 const _overnemenLabel = (x) => [x.naam, x.sub || x.bron].filter(Boolean).join(' — ');
 // Eén blok of een lijst blokken — zo staat `keuze` in de data, en beide vormen
 // komen voor. Zelfde normalisatie als `_keuzeLijst()` voor het formulier.
@@ -3949,6 +3970,16 @@ function _geeftRijHtml(d, i, sub = null) {
     }
     // Alleen bij *een aantal feet* hoort een cijfervakje: een getal naast
     // "gelijk aan je Speed" zou niet weten wat het betekent.
+    // **Vóór de kale `bedrag`-tak hieronder.** Die vangt elk veld met die naam
+    // af en zet er een cijfervakje neer; stond deze eronder, dan kreeg *Slaapt
+    // niet* er ook een — en dat is precies wat er gebeurde. Zelfde val als bij
+    // `ab`, één soort verderop: zoek op het kale veld en zet een uitzondering
+    // bij de tak die hem afvangt, niet erachter.
+    if (f === 'bedrag' && d.soort === 'lichaam') {
+      const o = LICHAAM_WAT.find(x => x.v === String(d.wat || ''));
+      if (!o?.getal) return '';
+      return `<label class="vd-eenheid">${inp('bedrag', '4', 'inputmode="numeric" maxlength="3" style="max-width:62px"')} ${esc(o.eenheid)}</label>`;
+    }
     if (f === 'bedrag' && d.soort === 'beweging') {
       return d.formule ? '' : inp(f, 'bv. 30', 'inputmode="numeric" maxlength="4" style="max-width:76px"');
     }
@@ -4027,11 +4058,6 @@ function _geeftRijHtml(d, i, sub = null) {
     if (f === 'aantal' && d.soort === 'oproep') {
       return `<label class="vd-eenheid" title="Hoeveel wezens dit kaartje tegelijk oproept. Leeg is één.">
         ${inp('aantal', '1', 'inputmode="numeric" maxlength="2" style="max-width:56px"')}×</label>`;
-    }
-    if (f === 'bedrag' && d.soort === 'lichaam') {
-      const o = LICHAAM_WAT.find(x => x.v === String(d.wat || ''));
-      if (!o?.getal) return '';
-      return `<label class="vd-eenheid">${inp('bedrag', '4', 'inputmode="numeric" maxlength="3" style="max-width:62px"')} ${esc(o.eenheid)}</label>`;
     }
     if (f === 'wat' && d.soort === 'worp') {
       return kies('wat', WORP_WAT.map(o => [o.v, o.label]), worpWatVan(d));
@@ -4178,9 +4204,12 @@ function _geeftEditorHtml(e) {
              options en spells van een ander kaartje op en zet ze erbij; daarna
              staan ze los.
              (Geen backticks in commentaar hierbinnen: template literal.) -->
-        <button type="button" class="dm-btn dm-btn-ghost dm-btn-sm"
+        <button type="button" class="dm-btn dm-btn-ghost dm-btn-sm${_overnemenOpen ? ' is-aan' : ''}"
           title="De benefits, options en spells van een ander kaartje erbij zetten — als kopie"
           onclick="window.vaardigheden.overnemenOpen()">${icon('clipboard-list')} Overnemen</button>
+      </div>
+      ${_overnemenOpen ? _overnemenRijHtml() : ''}
+      <div class="vd-eis-knoppen">
         ${worpenUitTekst(e.desc).length ? `<button type="button" class="dm-btn dm-btn-ghost dm-btn-sm"
           title="De beschrijving noemt een dobbelworp met schade of genezing erbij; die lees ik eruit"
           onclick="window.vaardigheden.worpenUitTekst()">${icon('dice')} Worpen uit de tekst</button>` : ''}
@@ -6604,43 +6633,30 @@ window.vaardigheden = {
   // lijst van tweeduizend kun je niet kiezen. Wat hij meeneemt: de benefits,
   // de options en de spellregels. Níét de naam, de tekst, het beeld of het
   // level: dat is wat dít kaartje eigen maakt.
-  overnemenOpen() {
-    _editorLees();
-    const lijst = (_all || []).filter(x => x.naam && x.naam !== _edit?.naam
-      && ((x.geeft || []).length || _keuzeBlokkenVan(x).length || (x.geeftSpreuk || []).length));
-    if (!lijst.length) { window._showToast?.('Er is nog geen kaartje met benefits om over te nemen'); return; }
-    window.app.openModal('Overnemen van een ander kaartje', '', `
-      <div class="dm-feature-section" style="margin:0">
-        <p class="dm-hint">Dit zet de <strong>benefits</strong>, <strong>options</strong> en
-        <strong>spells</strong> van dat kaartje hierbij. Het is een <strong>kopie</strong>: wat je
-        daarna wijzigt verandert niets aan het origineel. Moeten twee kaartjes juist hetzelfde
-        blíjven zeggen, geef ze dan dezelfde naam (een Uses-teller) of hetzelfde label (een Option).</p>
-        <div class="dm-form-row">
-          <label class="dm-form-label" for="vd-overnemen">Van welk kaartje?</label>
-          <input class="dm-input" id="vd-overnemen" list="vd-overnemen-dl" autocomplete="off"
-            placeholder="Typ een naam — bv. Strange Modifications">
-          <datalist id="vd-overnemen-dl">${lijst.map(x => `<option value="${esc(_overnemenLabel(x))}">`).join('')}</datalist>
-        </div>
-        <div class="dm-form-row">
-          <button class="dm-btn dm-btn-primary" onclick="window.vaardigheden.overnemenDoen()">${icon('clipboard-list')} Overnemen</button>
-        </div>
-      </div>`);
-  },
+  // **Geen tweede venster.** De eerste versie opende hiervoor een modal — en
+  // de editor zít in dat ene gedeelde venster, dus die werd eroverheen
+  // getekend: je koos een kaartje, drukte op *Overnemen*, en het hele
+  // bewerkvenster klapte dicht zonder dat er iets veranderd was. Zo werd het
+  // ook gemeld. Nu is het een rij ín het formulier, net als het voorwaardeveld
+  // bij een benefit.
+  overnemenOpen() { _editorLees(); _overnemenOpen = !_overnemenOpen; _editorHerteken(); },
   overnemenDoen() {
     const veld = document.getElementById('vd-overnemen');
     const gezocht = String(veld?.value || '').trim().toLowerCase();
     const bron = (_all || []).find(x => _overnemenLabel(x).toLowerCase() === gezocht)
       || (_all || []).find(x => String(x.naam || '').toLowerCase() === gezocht);
     if (!bron) { veld?.classList.add('dm-input--err'); return; }
-    window.app.closeModal();
+    // Eerst lezen: wat je elders in het formulier net intikte mag niet weg.
+    _editorLees();
     // Een diepe kopie: zonder dat deelt het nieuwe kaartje zijn rijen met het
     // oude, en wijzigt één bewerking er stilletjes twee.
     const kopie = (x) => JSON.parse(JSON.stringify(x));
     _edit.geeft = [..._geeftLijst(), ...kopie(bron.geeft || [])];
     _edit.keuze = [..._keuzeLijst(), ...kopie(_keuzeBlokkenVan(bron))];
     _edit.geeftSpreuk = [...(_edit.geeftSpreuk || []), ...kopie(bron.geeftSpreuk || [])];
+    _overnemenOpen = false;
     _editorHerteken();
-    window._showToast?.(`Overgenomen van ${bron.naam}`);
+    window._showToast?.(`Overgenomen van ${bron.naam} — nog niet opgeslagen`);
   },
 
   geeftRijOpen(i) { _geeftRijToggle(String(i)); },

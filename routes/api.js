@@ -15043,9 +15043,9 @@ function _geeftDeelUitBody(d) {
     }
     case 'lichaam': {
       const w = String(d.wat || '');
-      if (!['slaap', 'slaapmagie', 'rust', 'eten', 'adem', 'ademinhouden', 'uitputting'].includes(w)) return null;
+      if (!['slaap', 'slaapmagie', 'rust', 'eten', 'adem', 'water', 'ademinhouden', 'uitputting'].includes(w)) return null;
       uit.wat = w;
-      if (['rust', 'ademinhouden'].includes(w)) {
+      if (['rust', 'water', 'ademinhouden'].includes(w)) {
         const n = parseInt(d.bedrag, 10);
         if (Number.isFinite(n) && n > 0 && n <= 999) uit.bedrag = n;
       }

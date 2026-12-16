@@ -209,21 +209,25 @@ describe('Waar de DM de gedaantes invult', () => {
   const sp  = kaal(fs.readFileSync(path.join(W, 'public/js/render-spreuken.js'), 'utf8'));
   const sm  = kaal(fs.readFileSync(path.join(W, 'public/js/summons.js'), 'utf8'));
 
-  it('zet het veld in de monster-editor, en alleen bij een metgezel', () => {
-    assert.match(dmp, /id="dm-mon-vormen"/, 'er is geen plek voor de gedaantes');
-    assert.match(dmp, /_vormenRijVul\(m\.name\)/, 'het vak wordt nooit gevuld');
-    const i = dmp.indexOf('async function _vormenRijVul');
-    const blok = dmp.slice(i, i + 1600);
-    assert.match(blok, /_metgezelBijNaam\(naam\)/, 'hij kijkt niet of dit wezen een metgezel is');
-    assert.match(blok, /if \(!c\) \{ vak\.innerHTML = '';/,
-      'het veld staat er ook bij een wezen dat niemand oproept');
-  });
-
-  it('bewaart ze op de naslagkaart en niet in het statblok', () => {
-    assert.match(dmp, /api\.saveNaslagkaart\('metgezel', vormBron, \{ vormen \}\)/,
-      'de gedaantes gaan niet naar de bak die het oproepvenster leest');
+  // **Dat veld is er op 16 dec 2026 uitgehaald.** Het was een tweede plek
+  // waar stond wát er opgeroepen kan worden, náást het kaartje zelf — en
+  // sinds een kaartje zijn eigen *Roept op*-benefit draagt is één wezen per
+  // kaartje het hele verhaal. Zo werd het ook gevraagd: "varianten maken we
+  // met de nieuwe opzet overbodig; de speler ziet alles en kiest zelf".
+  //
+  // Wat het boek aan gedaantes kent blijft gewoon werken (een Familiar heeft
+  // er veertien); alleen het **overschrijven** vanuit de monster-editor is
+  // weg. De toets blijft staan om te bewaken dat hij niet terugsluipt: twee
+  // plekken voor één lijst is precies waar dit hele blok over ging.
+  it('is er niet meer, en laat ook geen tweede opslagplek achter', () => {
+    assert.ok(!/id="dm-mon-vormen"/.test(dmp), 'het gedaante-vak staat er weer');
+    assert.ok(!/_vormenRijVul/.test(dmp), 'de vuller staat er nog — dode code of een tweede bron');
+    assert.ok(!/saveNaslagkaart\('metgezel', vormBron/.test(dmp),
+      'de editor schrijft weer gedaantes naar de naslagkaart');
+    // En het statblok draagt ze nog steeds niet: dát was de oorspronkelijke
+    // fout die dit blok voorkwam.
     const sb = dmp.slice(dmp.indexOf('const sb = {'), dmp.indexOf('const sb = {') + 1400);
-    assert.ok(!/vormen/.test(sb), 'ze staan óók in het statblok — twee bronnen voor één lijst');
+    assert.ok(!/vormen/.test(sb), 'ze staan in het statblok — twee bronnen voor één lijst');
   });
 
   it('laat een eigen spreuk zijn summons aanvinken', () => {
