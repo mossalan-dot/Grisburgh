@@ -47,9 +47,12 @@ if (!fs.existsSync(PAD)) { console.error(`Niet gevonden: ${PAD}`); process.exit(
 const lees = (p) => JSON.parse(fs.readFileSync(path.join(__dirname, '..', p), 'utf8'));
 const MG  = lees('bronnen/metgezellen.json').metgezellen || [];
 const SRD = (() => { const d = lees('bronnen/srd-monsters.json'); return d.monsters || d; })();
+// De cijfers van wat de SRD niet heeft: de spirits, de companions, Deinonychus.
+const OPR = lees('bronnen/oproep-wezens.json').wezens || [];
 
 const norm = (s) => String(s || '').trim().toLowerCase();
 const srdIndex = new Map(SRD.map(m => [norm(m.name || m.naam), m]));
+const oprIndex = new Map(OPR.map(m => [norm(m.name), m]));
 
 // ── Wie kan er opgeroepen worden, en waardoor? ─────────────────────────────
 // Een metgezel zónder gedaantes ís zelf het wezen; één mét gedaantes levert er
@@ -83,7 +86,7 @@ const data = JSON.parse(fs.readFileSync(PAD, 'utf8'));
 const monsters = data.monsters || [];
 const bestaand = new Map(monsters.map(m => [norm(m.name), m]));
 
-const nieuwVol = [], nieuwLeeg = [], bijgewerkt = [], ongemoeid = [];
+const nieuwVol = [], nieuwCijfers = [], nieuwLeeg = [], bijgewerkt = [], ongemoeid = [];
 let volgnr = Date.now();
 
 for (const [sleutel, rij] of oproepbaar) {
@@ -112,6 +115,17 @@ for (const [sleutel, rij] of oproepbaar) {
     if (srd.maxHp) entry.maxHp = srd.maxHp;
     if (srd.roddel) entry.roddel = srd.roddel;
     nieuwVol.push(rij.naam);
+  } else if (oprIndex.get(sleutel)) {
+    // **Wat de SRD niet heeft, hebben we zelf.** De spirits en de companions
+    // staan in geen enkele SRD-dataset, en juist bij hen zijn de cijfers geen
+    // cijfers maar formules — precies wat de speler in het oproepvenster moet
+    // overnemen. Namen en getallen mogen mee; de traits en actions niet, dus
+    // de reden waarom het kaartje verder leeg blijft staat er alsnog bij.
+    const o = oprIndex.get(sleutel);
+    entry.statblock = { ...o.statblock };
+    if (o.maxHp) entry.maxHp = o.maxHp;
+    entry.description = `Zijn cijfers staan erbij; zijn traits en actions staan in ${rij.bronnen[0]?.boek || 'het boek'} en mogen hier niet meegeleverd worden.`;
+    nieuwCijfers.push(rij.naam);
   } else {
     // Geen statblok dat we mogen of kunnen leveren. Wél een kaart, met de
     // reden erop — anders staat de DM straks te zoeken waarom hij leeg is.
@@ -133,6 +147,7 @@ const toon = (kop, lijst) => {
 };
 console.log(`\n${campagne}: ${bestaand.size} wezens in het bestiarium, ${oproepbaar.size} oproepbaar\n`);
 toon('erbij, mét statblok uit de SRD', nieuwVol);
+toon('erbij, mét de meegeleverde cijfers', nieuwCijfers);
 toon('erbij, kaart om zelf te vullen', nieuwLeeg);
 toon('stonden er al — alleen de herkomst aangevuld', bijgewerkt);
 toon('stonden er al, niets te doen', ongemoeid);

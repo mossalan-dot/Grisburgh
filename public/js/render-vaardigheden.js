@@ -3835,6 +3835,44 @@ const _LEGE_ZIN = new Set(['een worp', 'sense', 'proficiency met ?', 'resistance
   'advantage op d20 tests', 'lichaam', '?']);
 const _rijDicht = (d, sleutel) => !_geeftOpen.has(String(sleutel)) && _rijZegtIets(d);
 
+// **Wat de keuzelijst tóónt, moet ook in de data staan.** Een `<select>` zonder
+// lege eerste optie laat zijn eerste waarde zien, maar `_edit` draagt niets tot
+// je hem aanraakt — en dan weigert de route de hele regel, stil, want een
+// geweigerde benefit geeft geen melding.
+//
+// Dit is nu **vijf keer** misgegaan, en vier keer is het opgelost door er een
+// regel bij te zetten: eerst `ability`, toen `proficiency`, toen `beweging`,
+// toen `advantage` (*Brave* van een Halfling), en nu `lichaam` — *Slaapt niet*
+// is de eerste stand in de lijst, dus wie hem kiest raakt nooit het veld aan en
+// slaat niets op. Het commentaar bij `geeftSoort` beweerde intussen dat
+// `ADVANTAGE_WAAROP` de enige lijst zonder lege optie was; dat klopte niet meer
+// zodra `LICHAAM_WAT` erbij kwam.
+//
+// Daarom staat het nu **hier**, naast de lijsten zelf, en op één plek: de
+// featurerij én de rij binnen een vorm lazen allebei hun eigen overgetikte
+// kopie. Komt er een soort bij met een keuzelijst die niet leeg begint, dan
+// hoort hij hier — bewaakt door `tests/geeft-standaard.test.js`, dat elke soort
+// zelf rendert en kijkt of wat er geselecteerd staat ook opgeslagen wordt.
+const _GEEFT_STAND = {
+  ability:     { ab: 'str' },
+  proficiency: { wat: 'skill' },
+  beweging:    { wat: 'Climb' },
+  advantage:   { waarop: ADVANTAGE_WAAROP[0].v },
+  lichaam:     { wat: LICHAAM_WAT[0].v },
+  // Deze zou het zonder redden: `worpWatVan(d)` valt aan **beide** kanten op
+  // *schade* terug — in de rij die hem tekent én in de sanitiser op de server,
+  // want het oude vinkje `heelt: true` moet daar nog gelezen worden. Hij staat
+  // hier toch, omdat een uitzondering die alleen klopt zolang twee functies het
+  // eens blijven geen uitzondering is maar een afhankelijkheid.
+  worp:        { wat: 'schade' },
+};
+// Alleen aanvullen: wat de DM al koos blijft staan.
+const _geeftStand = (soort, d) => {
+  for (const [k, v] of Object.entries(_GEEFT_STAND[soort] || {})) if (d[k] === undefined || d[k] === '') d[k] = v;
+  if (d.plus === 'mod' && !d.ab) d.ab = 'str';
+  return d;
+};
+
 // **Open en dicht is één knop.** De eerste versie kon alleen openen: je klapte
 // een rij uit, vulde hem in, en hij bleef de rest van je bewerkbeurt open
 // staan. Elke ándere rij vatte zichzelf samen in een zin, deze ene niet — en
@@ -6687,7 +6725,7 @@ window.vaardigheden = {
     // De verse rij staat open: je drukte net op *+ Benefit*, dus je gaat hem
     // invullen. Zonder dit klapte hij meteen dicht als "Strength +1".
     _geeftOpen.add(String(l.length));
-    _edit.geeft = [...l, { soort: 'ability', ab: 'str', bedrag: 1 }];
+    _edit.geeft = [...l, _geeftStand('ability', { soort: 'ability', bedrag: 1 })];
     _editorHerteken();
   },
   geeftWeg(i) {
@@ -6706,22 +6744,9 @@ window.vaardigheden = {
     const oud = l[i], nieuw = { soort };
     for (const k of houd) if (oud[k] !== undefined && oud[k] !== '') nieuw[k] = oud[k];
     if (oud.mits) nieuw.mits = oud.mits;
-    // **Wat de keuzelijst tóónt, moet ook in de data staan.** Een `<select>`
-    // zonder lege eerste optie laat zijn eerste waarde zien, maar `_edit`
-    // draagt niets tot je hem aanraakt — en dan weigert de route de hele
-    // regel. Bij *Advantage* was dat precies wat er gebeurde: je koos de
-    // soort, zag "Saving throws" staan, sloeg op, en de benefit was weg.
-    // Stil, want een geweigerde regel geeft geen melding. Zo werd het gemeld
-    // bij Brave van een Halfling.
-    //
-    // `ADVANTAGE_WAAROP` is de enige lijst in deze rij zonder lege optie — de
-    // andere drie (terug, formule, beweging) beginnen met "niet genoemd" en
-    // hebben dit niet nodig. Bewaakt door `tests/feature-worp.test.js`.
-    if (soort === 'ability' && !nieuw.ab) nieuw.ab = 'str';
-    if (soort === 'proficiency' && !nieuw.wat) nieuw.wat = 'skill';
-    if (soort === 'beweging' && !nieuw.wat) nieuw.wat = 'Climb';
-    if (soort === 'advantage' && !nieuw.waarop) nieuw.waarop = ADVANTAGE_WAAROP[0].v;
-    if (nieuw.plus === 'mod' && !nieuw.ab) nieuw.ab = 'str';
+    // Wat de keuzelijst toont hoort ook in de data te staan; die standen
+    // staan bij `_GEEFT_STAND`, op één plek voor allebei de rijen.
+    _geeftStand(soort, nieuw);
     l[i] = nieuw; _edit.geeft = l; _editorHerteken();
   },
   spreukExtraToggle(i) {
@@ -6989,11 +7014,7 @@ window.vaardigheden = {
     for (const k of houd) if (r.d[k] !== undefined && r.d[k] !== '') nieuw[k] = r.d[k];
     if (r.d.mits) nieuw.mits = r.d.mits;
     if (r.d.level) nieuw.level = r.d.level;
-    if (soort === 'ability' && !nieuw.ab) nieuw.ab = 'str';
-    if (soort === 'proficiency' && !nieuw.wat) nieuw.wat = 'skill';
-    if (soort === 'beweging' && !nieuw.wat) nieuw.wat = 'Climb';
-    if (soort === 'advantage' && !nieuw.waarop) nieuw.waarop = ADVANTAGE_WAAROP[0].v;
-    if (nieuw.plus === 'mod' && !nieuw.ab) nieuw.ab = 'str';
+    _geeftStand(soort, nieuw);
     r.v.geeft[gi] = nieuw;
     _edit.keuze = r.l; _editorHerteken();
   },

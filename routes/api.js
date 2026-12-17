@@ -6231,6 +6231,18 @@ function _wezenOpNaam(naam) {
       return { naam: m.name, statblock: sb };
     }
   } catch { /* geen eigen monsters */ }
+  // **En de meegeleverde cijfers van wat je oproept.** De spirits en de
+  // companions staan in geen enkele SRD-bron, dus zonder dit bestand zei het
+  // oproepvenster bij een verse campagne van elk van hen dat zijn statblok
+  // onbekend was — juist bij de groep die haar AC en HP uit je slotniveau
+  // rekent. Bewust als **laatste**: wat de DM zelf in zijn bestiarium zette
+  // wint altijd van wat de app meebrengt.
+  try {
+    for (const m of (bronnen.lees('oproep-wezens')?.wezens || [])) {
+      if (String(m.name).toLowerCase() !== zoek) continue;
+      return { naam: m.name, statblock: { ...m.statblock, maxHp: m.maxHp ?? m.statblock?.maxHp } };
+    }
+  } catch { /* geen oproepbron */ }
   return null;
 }
 

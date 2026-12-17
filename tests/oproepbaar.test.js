@@ -69,19 +69,41 @@ describe('Oproepbare wezens in het bestiarium', () => {
     assert.ok(uil.oproep.every(o => o.soort && o.geeft));
   });
 
-  // De achttien *Spirits* hangen aan het slotniveau en vier staan in een boek
-  // dat we niet mogen meeleveren. Ze krijgen tóch een kaart: dat is precies de
-  // kaart die de DM wil invullen, en hem weglaten laat hem juist zoeken.
-  it('geeft een wezen zonder statblok een kaart met de reden erop', () => {
+  // **De spirits krijgen hun cijfers wél mee** (17 dec 2026). Ze stonden hier
+  // als lege kaart met de reden erop, want hun statblok staat in Tasha's. Maar
+  // de *getallen* mogen wel: `bronnen/oproep-wezens.json` draagt maat, type,
+  // snelheid en de AC- en HP-regel van de negentien die in geen SRD-dataset
+  // staan. Juist bij hen zijn dat formules ("11 + the spell's level"), en dat
+  // is precies wat de speler in het oproepvenster moet overnemen — dus een lege
+  // kaart liet hem daar zoeken in plaats van kiezen.
+  it('geeft een spirit zijn cijfers, maar niet zijn tekst', () => {
     const { dir, pad } = proef([]);
     draai(dir, ['--schrijf']);
     const na = lees(pad);
     const geest = na.find(m => norm(m.name) === 'bestial spirit');
     assert.ok(geest, 'Bestial Spirit ontbreekt');
-    assert.deepEqual(geest.statblock, {}, 'hier hoort geen verzonnen statblok te staan');
-    assert.match(geest.description, /slotniveau/i, 'er staat niet waaróm hij leeg is');
-    // En niets verzonnen: geen AC, geen HP.
-    assert.ok(!geest.maxHp, 'een verzonnen HP');
+    assert.match(String(geest.statblock?.ac || ''), /spell/i,
+      `de AC-formule ontbreekt (${geest.statblock?.ac})`);
+    assert.ok(String(geest.statblock?.hp || '').trim(), 'de HP-regel ontbreekt');
+    // En de tekst niet: die staat in het boek.
+    for (const veld of ['traits', 'actions', 'reactions']) {
+      assert.ok(!String(geest.statblock?.[veld] || '').trim(), `${veld} is meegeleverd`);
+    }
+    assert.match(geest.description, /traits en actions/i,
+      'er staat niet waarom de kaart verder leeg is');
+  });
+
+  // Wat nergens staat krijgt nog steeds een kaart met de reden erop — hem
+  // weglaten laat de DM juist zoeken.
+  it('geeft een wezen dat we niet kennen een kaart met de reden erop', () => {
+    const { dir, pad } = proef([]);
+    draai(dir, ['--schrijf']);
+    const na = lees(pad);
+    const leeg = na.find(m => norm(m.name) === 'dragon companion');
+    assert.ok(leeg, 'Dragon Companion ontbreekt');
+    assert.deepEqual(leeg.statblock, {}, 'hier hoort geen verzonnen statblok te staan');
+    assert.match(leeg.description, /slotniveau|mag hier niet/i, 'er staat niet waaróm hij leeg is');
+    assert.ok(!leeg.maxHp, 'een verzonnen HP');
   });
 
   it('laat staan wat er al stond en vult alleen de herkomst aan', () => {

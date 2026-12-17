@@ -497,31 +497,87 @@ describe('Een keuzelijst liegt niet over wat er opgeslagen wordt', () => {
     const rij = rv.slice(i, rv.indexOf('const teken = GEEFT_SOORTEN', i));
     const velden = [...new Set([...rij.matchAll(/kies\('(\w+)'/g)].map(m => m[1]))];
     assert.ok(velden.length >= 5, `maar ${velden.length} keuzelijsten gevonden — leest deze toets nog wel de rij?`);
+    // `wat` hangt aan de soort: bij een proficiency is het een eigen lijstje,
+    // bij `lichaam` is het LICHAAM_WAT en bij een worp WORP_WAT. De strengste
+    // telt — anders valt een lijst zonder lege optie hier stil doorheen, en dat
+    // is precies hoe *Slaapt niet* erdoor glipte.
     const lijsten = { waarop: G.ADVANTAGE_WAAROP, terug: G.TERUG_OPTIES, formule: G.USES_FORMULES,
                       plus: G.WORP_PLUS, ab: Object.keys(G.AB_NAAM).map(v => ({ v })),
-                      wat: [{ v: 'skill' }] };
-    const zaai = rv.slice(rv.indexOf('  geeftSoort(i, soort) {'))
-      .slice(0, 4000);   // geeftSoort én geeftVeld staan vlak na elkaar
+                      wie: G.ADVANTAGE_WIE, wat: [{ v: 'skill' }] };
+    // **De zaai staat op één plek, en dat is zelf een reparatie.** Hij stond
+    // overgetikt in `geeftSoort` én in `variantGeeftSoort`, en juist daardoor
+    // liep er een achter: `lichaam` kreeg hem alleen in de eerste, zodat
+    // *Slaapt niet* — de éérste stand van die lijst, dus degene waarbij er
+    // nooit een change afgaat — nergens werd opgeslagen. Zo werd het gemeld.
+    // `_GEEFT_STAND` is nu de lijst; `geeftVeld` zaait daarnaast wat pas
+    // verschijnt doordat je iets ánders koos (plus → een ability modifier).
+    // De drie plekken waar gezaaid wordt, elk bij naam opgezocht — niet "de
+    // eerste 4000 tekens na geeftSoort", want dat venster viel net vóór
+    // `geeftVeld` en meldde toen een zaai als ontbrekend die er wél stond.
+    const brok = (van, tot) => {
+      const i = rv.indexOf(van);
+      assert.notStrictEqual(i, -1, `${van} is hernoemd — deze toets leest de verkeerde code`);
+      return rv.slice(i, rv.indexOf(tot, i));
+    };
+    const zaai = brok('const _GEEFT_STAND = {', '\n  return d;\n};')
+      + brok('  geeftSoort(i, soort) {', '\n  },')
+      + brok('  geeftVeld(i, sleutel, waarde) {', '\n  },');
     for (const veld of velden) {
       const lijst = lijsten[veld];
       if (!lijst) continue;                      // geen lijst bekend: niets te toetsen
       if (lijst[0]?.v === '') continue;          // lege eerste optie = veilig
-      assert.match(zaai, new RegExp(`\\.${veld} = `),
+      // Twee schrijfwijzen: een regel in `_GEEFT_STAND` (`wat: …`) of een
+      // toekenning (`l[i].ab = …`) waar de lijst pas bij een andere keuze
+      // verschijnt.
+      assert.match(zaai, new RegExp(`(\\.${veld} = |\\b${veld}:\\s)`),
         `de lijst voor "${veld}" begint met "${lijst[0]?.v}" en wordt nergens gezaaid — `
         + 'dan toont het formulier iets anders dan het opslaat');
     }
 
-    // **Eén zaai is niet genoeg als een lijst op meer plekken verschijnt.**
-    // `ab` komt drie keer: bij *Ability Score* (altijd), bij een teller met
-    // *een ability modifier*, en bij een worp met *een ability modifier*. Er
-    // stond één zaai — die van de eerste — en dus kwam Hooves als "+ABI" op
-    // zijn kaartje. Een telling die alleen "ab wordt érgens gezaaid" eist,
-    // blijft daar groen bij; dit is precies zo'n toets die niets toetst.
-    const abPlekken = (rij.match(/kies\('ab'/g) || []).length;
-    const abZaai = (zaai.match(/\.ab = '/g) || []).length;
-    assert.ok(abZaai >= abPlekken,
-      `de ability-lijst verschijnt op ${abPlekken} plekken en wordt ${abZaai}× gezaaid — `
-      + 'bij de plek die ontbreekt staat er straks "+ABI" op het kaartje');
+    // **Eén zaai is niet genoeg als een lijst in meer standen verschijnt.**
+    // De ability-lijst komt in drie: bij *Ability Score* (altijd), bij een
+    // teller met *een ability modifier* en bij een worp met *een ability
+    // modifier*. Er stond één zaai — die van de eerste — en dus kwam Hooves als
+    // "+ABI" op zijn kaartje.
+    //
+    // Dit stónd hier als een **telling**: aantal `kies('ab')` in de rij tegen
+    // aantal zaaiingen. Die werd vacuüm zodra de rij die drie standen in één
+    // `if (f === 'ab')` samenvatte — één rendersite, één zaai, altijd groen,
+    // ook met de zaaiingen eruit. Gemeten met een kanarie (17 dec 2026). Nu de
+    // drie **standen** bij naam, want dat is wat er echt moet kloppen.
+    // **Vier momenten, niet drie.** Een stand kan op twee manieren ontstaan:
+    // je zet `plus` op *een ability modifier* (een veldwissel, `geeftVeld`), of
+    // je wisselt van soort terwijl hij dat al stond (`_geeftStand`). Een
+    // patroon dat allebei dekt is er één te weinig — gemeten met een kanarie:
+    // met de zaai in `geeftVeld` eruit bleef de toets groen omdat de regel in
+    // `_geeftStand` hem alsnog matchte.
+    for (const [moment, pat] of [
+      ['de soort *Ability Score*',                /ability:\s*\{[^}]*\bab: 'str'/],
+      ['een worp die op een ability modifier gezet wordt',   /sleutel === 'plus'[^\n]*\bab = 'str'/],
+      ['een teller die op een ability modifier gezet wordt', /sleutel === 'formule'[^\n]*\bab = 'str'/],
+      ['een soortwissel terwijl hij al op een modifier staat', /d\.plus === 'mod'[^\n]*\bab = 'str'/],
+    ]) {
+      assert.match(zaai, pat,
+        `bij ${moment} verschijnt de ability-lijst en wordt er niets gezaaid — `
+        + 'dan staat er straks "+ABI" op het kaartje');
+    }
+  });
+
+  it('slaat Slaapt niet op — de eerste stand van zijn eigen lijst', () => {
+    // De melding die de vijfde ronde opleverde. *Slaapt niet* staat vooraan in
+    // LICHAAM_WAT, dus wie hem kiest raakt het veld nooit aan.
+    assert.match(rv, /lichaam:\s*\{\s*wat:\s*LICHAAM_WAT\[0\]\.v\s*\}/,
+      'de stand is overgetikt in plaats van uit de lijst gelezen');
+    assert.strictEqual(G.LICHAAM_WAT[0].v, 'slaap', 'de lijst begint niet meer met Slaapt niet');
+    // En de route moet hem aannemen, anders valt de benefit daar alsnog weg.
+    const i = api2.indexOf("case 'lichaam': {");
+    assert.ok(api2.slice(i, i + 400).includes("'slaap'"), 'de route weigert slaap');
+  });
+
+  it('laat staan wat de DM zelf koos', () => {
+    const i = rv.indexOf('const _geeftStand = (soort, d) =>');
+    assert.match(rv.slice(i, rv.indexOf('\n};', i)), /d\[k\] === undefined \|\| d\[k\] === ''/,
+      'de helper overschrijft een gekozen waarde');
   });
 
   it('en de route weigert hem nog steeds als hij echt ontbreekt', () => {
@@ -586,11 +642,13 @@ describe('Een vorm met benefits', () => {
   it('zaait ook hier de advantage-keuzelijst', () => {
     // Dezelfde val als op een feature: de lijst toont "Saving throws" en de
     // data draagt niets, dus weigert de route de regel.
+    // **Dezelfde helper, niet een tweede kopie.** Die kopie was er, en liep
+    // achter: `lichaam` zat alleen in de featurerij.
     const i = rv.indexOf('  variantGeeftSoort(');
-    assert.match(rv.slice(i, rv.indexOf('\n  },', i)), /waarop = ADVANTAGE_WAAROP\[0\]\.v/,
-      'een advantage op een vorm verdwijnt bij het opslaan');
-    assert.match(rv.slice(i, rv.indexOf('\n  },', i)), /nieuw\.plus === 'mod' && !nieuw\.ab/,
-      'een ability modifier op een vorm wordt niet gezaaid');
+    assert.match(rv.slice(i, rv.indexOf('\n  },', i)), /_geeftStand\(soort, nieuw\)/,
+      'een vorm zaait zijn keuzelijsten niet — of doet het met een eigen kopie');
+    assert.ok(!/soort === 'advantage' && !nieuw\.waarop/.test(rv),
+      'de overgetikte lijst staat er nog, en dan loopt er weer een achter');
   });
 
   it('beschrijft een vorm die alleen geeft met zijn benefits', () => {
