@@ -15,17 +15,17 @@
  */
 
 import { api } from './api.js?v=332';
-import { naslagBron } from './render-progressie.js?v=147';
+import { naslagBron } from './render-progressie.js?v=148';
 // De condities staan op één plek, en dat is dit bestand — zie de kop daar.
 import { CONDITIONS, COND_ICON, condGroep, isEigenConditie, isAangepasteConditie } from './conditions.js?v=8';
 // Eén renderer voor elk statblok in de app — zie render-statblock.js.
 import { renderStatblock } from './render-statblock.js?v=10';
-import { GEEFT_SOORTEN, TERUG_OPTIES, ADVANTAGE_WAAROP, ADVANTAGE_WIE, ACTIE_SOORTEN, USES_FORMULES, usesTekst, deelTekst as geeftDeelTekst, geeftTekst, voorstelVoorBlad,
+import { GEEFT_SOORTEN, TAGS, tagsVan, tagIcoon, tagLabel, TERUG_OPTIES, ADVANTAGE_WAAROP, ADVANTAGE_WIE, ACTIE_SOORTEN, USES_FORMULES, usesTekst, deelTekst as geeftDeelTekst, geeftTekst, voorstelVoorBlad,
          SKILLS, SCHADESOORTEN, ZINTUIGEN, BEWEGING, BEWEGING_FORMULES, HARNASSEN,
          WAPEN_PROFS, WORP_WAT, worpWatVan, worpWatIcoon, worpGroepen, LICHAAM_WAT, keuzeWoord,
          worpTrappen, worpTekst, worpenUitTekst, worpFormule, WORP_PLUS,
          SPREUK_VOORWAARDEN, voorwaardenTekst, watIcoon, actieWatLijst, actiesVan, actieTitel,
-         landtOpBlad, isVoorwaardelijk } from './geeft.js?v=47';
+         landtOpBlad, isVoorwaardelijk } from './geeft.js?v=48';
 import { eisenUit, eisenStand, groepStand, groepTekst, eisenTekst, kennisVan,
          EIS_SOORTEN, AB_NAAM, stilAlsGehaald, isHerhaalbaar, TRAINING } from './eisen.js?v=9';
 
@@ -423,6 +423,7 @@ async function _load() {
     // "niet gezet" stilzwijgend "nee" worden, en dan overschrijft de eerste
     // opslagbeurt de afleiding uit de tekst.
     ...(Array.isArray(f.acties) ? { acties: f.acties } : {}),
+    ...(Array.isArray(f.tags) ? { tags: f.tags } : {}),
     ...(f.elkLevel ? { elkLevel: true } : {}),
     ...(typeof f.herhaalbaar === 'boolean' ? { herhaalbaar: f.herhaalbaar } : {}),
   });
@@ -1346,6 +1347,32 @@ function _eisStand(it) {
 // zou niemand het ooit met de hand invullen.
 //
 // Een feature kan er meer dan één hebben (Rage: Bonus Action; sommige
+// **Wat deze feature je geeft, als tekens.** Vijftien tags, aan te klikken —
+// geen bedragen, geen voorwaarden, geen lijsten. Dat stond allemaal in de
+// benefits, en die machinerie gaat de ijskast in: 1048 benefits over 583 van
+// de 2085 features is 28%, en de resterende 72% kon er niet eens bij.
+//
+// Een tag kan dat wél, omdat hij niets hoeft te kloppen. Hij zegt "hier zit
+// een Sense in" en de speler leest zelf welke. Daarmee is 100% dekking geen
+// illusie meer maar een kwestie van aantikken terwijl je er toch langsloopt.
+//
+// Dezelfde chips als bij *Soort Action* hieronder — het is dezelfde handeling,
+// en twee vormen voor één handeling leren twee keer aan.
+function _tagVelden(e) {
+  const aan = new Set(tagsVan(e));
+  return `
+    <div class="dm-form-row vd-tag-rij">
+      <label class="dm-form-label">Wat het geeft</label>
+      <div class="vd-tags-blok">
+        ${TAGS.map(t => `
+          <button type="button" class="vd-lijst-chip${aan.has(t.v) ? ' is-aan' : ''}"
+            title="${esc(t.label)}"
+            onclick="window.vaardigheden.tagToggle('${escArg(t.v)}')"
+            >${icon(t.icon)} ${esc(t.label)}</button>`).join('')}
+      </div>
+    </div>`;
+}
+
 // subclassfeatures een Magic action én een Bonus Action), dus het is een rij.
 // De tooltip zegt waar hij vandaan komt: het is een lezing van de tekst, geen
 // vastgelegd gegeven.
@@ -1461,6 +1488,20 @@ function _worpGroepHtml(it, alleTrappen, alles) {
   }).join('')}</span>`;
 }
 
+// **De tags op het kaartje: alleen het teken.** Geen naam erbij, anders is
+// het een tweede zinnenrij naast de tekst die er al staat — en op een tegel
+// van 150 px passen er dan twee. Wat het teken betekent staat in de tooltip,
+// en op het open kaartje leest de speler het gewoon in de beschrijving.
+//
+// Een feature zonder tags krijgt niets: een lege strook zou zeggen dat er iets
+// ontbreekt, en bij 72% van de features is er simpelweg nog niets aangetikt.
+function _tagPillenHtml(it) {
+  const tags = tagsVan(it);
+  if (!tags.length) return '';
+  return `<span class="vaardig-card-tags">${tags.map(v => `<span class="vaardig-tag"
+    title="${esc(tagLabel(v))}">${icon(tagIcoon(v))}</span>`).join('')}</span>`;
+}
+
 function _actiePillenHtml(it) {
   const acties = actiesVan({ ...it, desc: _tekst(it) });
   if (!acties.length) return '';
@@ -1473,15 +1514,30 @@ function _actiePillenHtml(it) {
   // "⚡ REACTION" en zegt het teken het al — de tooltip doet de rest. Op het
   // open kaartje is er ruimte, dus daar blijft hij staan. Eén renderer, het
   // verschil staat in de CSS.
+  // **Eén pil per ding, en de kleur draagt de kost.** Hier stonden er twee:
+  // de kost ("Action") én wélke action het is ("Dodge"), naast elkaar, met de
+  // tweede in een eigen neutrale kleur. Dat is dubbelop — Dodge *is* een
+  // Action — en op een tegel van 150 px vraten die twee pillen de hele regel.
+  // Zo werd het gemeld.
+  //
+  // Dus: koos de DM wélke action het is, dan ís dat de pil, in de kleur van
+  // zijn kost (blauw Action, groen Bonus Action, rood Reaction, paars Ability
+  // Check — die kleuren stonden er al). Koos hij niets, dan blijft de kale
+  // kost staan; "alleen een Bonus Action" is een volwaardig antwoord.
+  // De kost blijft in de tooltip, want een kleur lees je pas als je hem kent.
   return `<span class="vaardig-card-acties">${acties.map(a => {
     const o = ACTIE_SOORTEN.find(x => x.v === a.kost);
     const waar = Array.isArray(it.acties) ? '' : ' — gelezen uit de tekst van deze feature';
-    const soorten = (a.wat || []).map(w => `<span class="vaardig-actie-pil vaardig-actie-pil--wat"
-      title="${esc(o.label + ': ' + w)}">${watIcoon(w) ? icon(watIcoon(w)) : ''}<span class="vaardig-actie-naam">${esc(w)}</span></span>`).join('');
-    return `<span class="vaardig-actie-groep">
-      <span class="vaardig-actie-pil vaardig-actie-pil--${a.kost}"
-        title="${esc(o.label + waar)}">${icon(o.icon)}<span class="vaardig-actie-naam">${esc(o.label)}</span></span>${soorten}
-    </span>`;
+    const lijst = (a.wat || []).length ? a.wat : [null];
+    return `<span class="vaardig-actie-groep">${lijst.map((w) => {
+      const naam  = w || o.label;
+      // Elk van de twaalf actions heeft een eigen teken; valt er toch een
+      // buiten (een ability bij een check), dan staat dat van de kost er.
+      const teken = (w && watIcoon(w)) || o.icon;
+      const titel = w ? `${o.label}: ${w}${waar}` : `${o.label}${waar}`;
+      return `<span class="vaardig-actie-pil vaardig-actie-pil--${a.kost}"
+        title="${esc(titel)}">${icon(teken)}<span class="vaardig-actie-naam">${esc(naam)}</span></span>`;
+    }).join('')}</span>`;
   }).join('')}</span>`;
 }
 
@@ -1630,6 +1686,7 @@ function _card(it) {
              waar je ze scant. Open lees je de tekst. -->
         ${_nivPenningenHtml(it)}
         ${_actiePillenHtml(it)}
+        ${_tagPillenHtml(it)}
         ${_worpPillenHtml(it, { alles: true })}
         ${(() => {
           // **Met de terugvalketen, net als op het dichte kaartje.** Het eerste
@@ -1688,6 +1745,7 @@ function _card(it) {
            (Geen backticks in commentaar hierbinnen.) -->
       ${it.pill ? '' : _nivPenningenHtml(it)}
       ${it.pill ? '' : _actiePillenHtml(it)}
+      ${it.pill ? '' : _tagPillenHtml(it)}
       ${it.pill ? '' : _worpPillenHtml(it)}
       ${link ? `<a class="vaardig-tegel-naslag" href="${esc(link)}" target="_blank" rel="noopener"
         onclick="event.stopPropagation()" title="De beschrijving staat hier niet — zoek hem elders op">${icon('book-open')}</a>` : ''}
@@ -6324,6 +6382,7 @@ function _editorHtml() {
            feature; zo werd het ook gemeld. Zelfde verhuizing als het
            benefitblok eronder.
            (Geen backticks in commentaar hierbinnen: template literal.) -->
+      ${!houder ? _tagVelden(e) : ''}
       ${!houder ? _actieVelden(e) : ''}
       <!-- **Een feature die elk level iets laat wisselen.** Replicate Magic
            Item geeft niets nieuws maar zegt "whenever you gain an Artificer
@@ -6439,9 +6498,13 @@ function _editorOpen(it) {
         // **ontbrekende** `acties` betekent "volg de tekst" en een lege lijst
         // betekent "deze kost niets". Dat zijn twee dingen.
         ...(Array.isArray(it.acties) ? { acties: JSON.parse(JSON.stringify(it.acties)) } : {}),
+        // **De derde plek.** Een veld toevoegen is het formulier, de route, en
+        // de lezer die het formulier vult — vergeet je deze, dan staat de rij
+        // leeg bij het openen en wist de eerste opslagbeurt wat er stond.
+        tags: tagsVan(it),
         ...(it.elkLevel ? { elkLevel: true } : {}) }
     : { oud: null, maaksel: 'feat', soort: 'feat', bron: 'Feats', sub: '', level: 1, naam: '', desc: '', herkomst: 'zelfbedacht', bron_: '', img: '', imgFocus: '',
-        sluitAan: [], vereist: '', geeftSpreuk: [], categorie: '', vereistLevel: 0,
+        sluitAan: [], vereist: '', geeftSpreuk: [], categorie: '', vereistLevel: 0, tags: [],
         eisen: [], geeft: [], keuze: [] };
   // Bij bewerken weten we welk soort het is; dat is altijd een regel binnen
   // iets, nooit een houder.
@@ -6786,6 +6849,15 @@ window.vaardigheden = {
   // volgt het kaartje de tekst; zodra de DM een vinkje zet staat zijn keuze in
   // de data — mét wat de app al gelezen had, anders zou aanvinken van één soort
   // de andere twee stilletjes weghalen.
+  // Een tag is aan of uit. De lijst blijft in de volgorde van `TAGS`, zodat
+  // twee kaartjes met dezelfde tags er hetzelfde uitzien.
+  tagToggle(v) {
+    _editorLees();
+    const aan = new Set(tagsVan(_edit));
+    if (aan.has(v)) aan.delete(v); else aan.add(v);
+    _edit.tags = TAGS.filter(t => aan.has(t.v)).map(t => t.v);
+    _editorHerteken();
+  },
   actieKost(kost, aan) {
     _editorLees();
     const nu = actiesVan(_edit).slice();
@@ -7444,6 +7516,10 @@ window.vaardigheden = {
         // blijft het kaartje de tekst volgen; `null` haalt een eerdere keuze
         // er weer af (de knop *Volg de tekst*).
         acties: Array.isArray(_edit.acties) ? _edit.acties : null,
+        // **Altijd meesturen, ook leeg.** Anders dan bij `acties` leidt de app
+        // een tag nergens uit af, dus een lege lijst is een echte keuze van de
+        // DM ("haal ze er allemaal af") en geen "weet ik niet".
+        tags: tagsVan(_edit),
         // `null` haalt hem er weer af; zie de route.
         elkLevel: _edit.elkLevel ? true : null,
         // Een lege spreukregel is een rij waar je nog niets in getypt hebt.

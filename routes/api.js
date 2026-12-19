@@ -14874,6 +14874,22 @@ const _actieWatVoor = (kost) =>
 const _SPREUK_VOORWAARDEN = ['geenslot', 'atwill', 'ritual', 'onvoorbereid',
                              'geenm', 'geens', 'geenv', 'eigenlijst'];
 const _BEWEGING_FORMULES = ['speed', 'speed2'];
+// **De tagvolgorde komt uit `public/js/geeft.js`.** Daar staat `TAGS`, en een
+// tweede lijst hier zou er vroeg of laat naast gaan liggen — dezelfde reden
+// waarom `_GEEFT_SOORTEN` hieronder bewaakt wordt door een toets. Lui geladen,
+// want het is een browsermodule: `await import()` kan niet in een route die
+// synchroon draait, dus hij wordt bij de eerste aanroep gelezen en bewaard.
+let _tagVolgordeCache = null;
+const _TAG_VOLGORDE_LEES = () => {
+  if (_tagVolgordeCache) return _tagVolgordeCache;
+  try {
+    const bron = require('fs').readFileSync(require('path').join(__dirname, '..', 'public', 'js', 'geeft.js'), 'utf8');
+    const blok = bron.slice(bron.indexOf('export const TAGS = ['), bron.indexOf('\n];', bron.indexOf('export const TAGS = [')));
+    _tagVolgordeCache = [...blok.matchAll(/\{\s*v:\s*'([a-z]+)'/g)].map(m => m[1]);
+  } catch { _tagVolgordeCache = []; }
+  return _tagVolgordeCache;
+};
+
 const _GEEFT_SOORTEN = ['ability', 'proficiency', 'expertise', 'taal', 'snelheid', 'lichaam', 'oproep',
   'beweging', 'zintuig', 'resistance', 'immunity', 'conditie', 'advantage', 'hp',
   'spreuk', 'bron', 'attunement', 'worp', 'tekst'];
@@ -15424,6 +15440,19 @@ router.post('/progression/feature', requireDM, (req, res) => {
         .filter((a, i, l) => l.findIndex(x => x.kost === a.kost) === i);
       regel.acties = schoon;
     }
+  }
+  // **De tags: wat deze feature je geeft, als teken.** Vijftien waarden, en
+  // alleen die vijftien — een onbekende tag zou als leeg vakje op het kaartje
+  // komen. Een **lege lijst** is hier een echte keuze ("haal ze er allemaal
+  // af") en geen "weet ik niet", dus die wordt bewaard als het veld meekomt;
+  // ontbreekt het veld, dan blijft staan wat er stond.
+  //
+  // De volgorde is die van `TAGS` en niet die van de aanroeper: twee features
+  // met dezelfde tags horen er hetzelfde uit te zien. Dubbele vallen weg.
+  if ('tags' in b) {
+    const rauw = (Array.isArray(b.tags) ? b.tags : []).map(x => String(x || ''));
+    const schoon = _TAG_VOLGORDE_LEES().filter(v => rauw.includes(v));
+    if (schoon.length) regel.tags = schoon; else delete regel.tags;
   }
   // **En wat hij oplevert.** Een platte lijst, geen OF-groepen: krijgen is
   // geen keuze. Zie `public/js/geeft.js`; hier wordt hij net als de eis

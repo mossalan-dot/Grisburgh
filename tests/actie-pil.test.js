@@ -161,7 +161,7 @@ describe('De pil op het kaartje', () => {
   // wél ruimte, dus daar blijft de naam staan — en dát verschil moet blijven,
   // anders is de pil op het open kaartje een raadseltje.
   it('toont op de tegel alleen zijn teken, en op het open kaartje zijn naam', () => {
-    assert.match(rv, /<span class="vaardig-actie-naam">\$\{esc\(o\.label\)\}<\/span>/,
+    assert.match(rv, /<span class="vaardig-actie-naam">\$\{esc\(naam\)\}<\/span>/,
       'de naam zit niet in een eigen span — dan valt hij niet apart te verbergen');
     const css = fs.readFileSync(path.join(W, 'public/css/theme.css'), 'utf8');
     assert.match(css, /\.vaardig-card\.tegel \.vaardig-actie-naam \{ display: none; \}/,
@@ -176,7 +176,11 @@ describe('De pil op het kaartje', () => {
     // een losse bewerking hierop sloeg altijd aan — dat liet de kanarie zien.
     const pil = rv.match(/function _actiePillenHtml\(it\) \{[\s\S]*?\n\}/);
     assert.ok(pil, '_actiePillenHtml staat er niet');
-    assert.match(pil[0], /title="\$\{esc\(o\.label \+ waar\)\}"/, 'de kostpil heeft geen tooltip');
+    // De tooltip wordt nu per pil opgebouwd (`titel`), want hij zegt ook
+    // wélke soort het is; `waar` erin houdt vast dat een afgeleide pil blijft
+    // vertellen dat hij uit de tekst gelezen is.
+    assert.match(pil[0], /title="\$\{esc\(titel\)\}"/, 'de pil heeft geen tooltip');
+    assert.match(pil[0], /\$\{o\.label\}\$\{waar\}/, 'de tooltip zegt niet meer dat hij afgeleid is');
   });
 
   it('herhaalt niet in woorden wat de knop al zegt', () => {
@@ -188,22 +192,51 @@ describe('De pil op het kaartje', () => {
     assert.ok(!/\.vd-actie-hint/.test(css), 'de opmaak ervoor staat er nog');
   });
 
-  // **Eerst wat het kost, dan wélke action dat is — twee pillen naast
-  // elkaar.** Ze zaten even samen in één pil (het teken van de soort in
-  // plaats van dat van de kost), maar dat liep stuk op features die er meer
-  // dan één hebben: Cunning Action is Dash, Disengage *of* Hide, en dan dekt
-  // geen enkel teken de lading. `actieIcoon` is daarmee vervallen.
-  it('zet de soort als eigen pil naast de kost', () => {
+  // **Eén pil per ding, en de kleur draagt de kost.**
+  //
+  // Dit is de derde vorm, en de twee ervoor staan hier omdat ze alle twee om
+  // een reden sneuvelden. Eerst één pil met één teken (dat van de soort in
+  // plaats van dat van de kost): stuk op features met méér dan één soort —
+  // Cunning Action is Dash, Disengage *of* Hide, en dan dekt geen enkel teken
+  // de lading. Toen twee pillen naast elkaar, kost plus soort: dubbelop, want
+  // Dodge *is* een Action, en op een tegel van 150 px vraten ze de hele regel.
+  //
+  // Nu: één pil per **soort** (dus drie bij Cunning Action, elk met zijn eigen
+  // teken — daar ging vorm één op stuk), in de **kleur** van de kost, en de
+  // kost in de tooltip. Koos de DM geen soort, dan blijft de kale kostpil
+  // staan; "alleen een Bonus Action" is een volwaardig antwoord. Gemeten over
+  // de campagne: 56 acties zonder soort, 91 met precies één, 20 met meer.
+  it('zet één pil neer per ding, in de kleur van de kost', () => {
     assert.ok(!/actieIcoon/.test(rv), 'de pil kiest nog één teken voor allebei');
     const pil = rv.match(/function _actiePillenHtml\(it\) \{[\s\S]*?\n\}/);
     assert.ok(pil, '_actiePillenHtml staat er niet');
-    assert.match(pil[0], /class="vaardig-actie-groep"/,
-      'de kost en zijn soorten staan niet als groep bij elkaar');
-    assert.match(pil[0], /vaardig-actie-pil--wat/, 'een soort krijgt geen eigen pil');
-    assert.match(pil[0], /\$\{icon\(o\.icon\)\}/, 'de kostpil draagt niet zijn eigen teken');
-    // De tooltip van de soortpil moet zeggen waar hij bij hoort, anders
-    // zweeft "Help" los naast "Action".
-    assert.match(pil[0], /esc\(o\.label \+ ': ' \+ w\)/, 'de soortpil zegt niet bij welke kost hij hoort');
+    assert.ok(!/vaardig-actie-pil--wat/.test(pil[0]),
+      'de soort krijgt nog een eigen pil naast de kost — dat is de dubbeling');
+    // De kleur komt van de kost, ook op een pil die een soort toont.
+    assert.match(pil[0], /vaardig-actie-pil--\$\{a\.kost\}/,
+      'de pil draagt de kleur van zijn kost niet');
+    // Eén per soort, niet één voor alle soorten samen: anders valt vorm één
+    // terug en dekt één teken drie actions.
+    assert.match(pil[0], /\(a\.wat \|\| \[\]\)\.length \? a\.wat : \[null\]/,
+      'de pillen worden niet per soort gemaakt');
+    // Zonder soort blijft de kale kost staan.
+    assert.match(pil[0], /const naam\s*=\s*w \|\| o\.label/,
+      'een actie zonder soort verliest zijn label');
+    // En de kost moet in de tooltip, want een kleur lees je pas als je hem kent.
+    assert.match(pil[0], /\$\{o\.label\}: \$\{w\}/,
+      'de tooltip zegt niet bij welke kost deze soort hoort');
+  });
+
+  it('heeft voor elke kost een eigen kleur', () => {
+    // De kleur ís nu het enige dat de kost nog zegt op de pil zelf, dus hij
+    // moet er voor alle vier zijn. Ze stonden er al; dit legt vast dat ze
+    // blijven staan.
+    const css = fs.readFileSync(path.join(W, 'public/css/theme.css'), 'utf8')
+      .replace(/\/\*[\s\S]*?\*\//g, '');
+    for (const k of ['actie', 'bonus', 'reactie', 'check']) {
+      assert.match(css, new RegExp(`\\.vaardig-actie-pil--${k}\\s*\\{[^}]*color:`),
+        `de kost "${k}" heeft geen eigen kleur`);
+    }
   });
 
   it('geeft elke soort action zijn eigen teken', async () => {

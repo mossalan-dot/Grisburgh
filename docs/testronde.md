@@ -4650,3 +4650,7 @@ benefits, waaronder een voorwaardelijke en een zonder vakje op het blad.
 - Verse campagne, Heldenboek → een feature met een **Body**-benefit: kies *Slaapt niet* (de eerste stand) zonder iets anders aan te raken en sla op; de benefit staat er na het herladen nog, met de zin "slaapt niet" op de dichtgeklapte rij.
 - Verse campagne, speler met Summon Beast in zijn boek → *Oproepen*: het venster toont **AC 11 + the spell's level** en de HP-regel boven de invulvakjes, ook al staat er geen enkel wezen in het bestiarium.
 - `node scripts/oproepbaren-naar-bestiarium.js <campagne> --schrijf` in een verse campagne: 49 van de 52 oproepbare wezens komen binnen mét cijfers (30 uit de SRD, 19 uit `oproep-wezens.json`); alleen Dragon Companion en de twee Demon-regels blijven een kaart om zelf te vullen.
+
+- Heldenboek → een feature bewerken: onder *Wat het geeft* staan vijftien aanklikbare tekens. Tik er twee aan, sla op, open opnieuw — ze staan er nog, en op het kaartje staan dezelfde twee tekens (zonder naam; de naam staat in de tooltip).
+- Een feature met een gekozen Action-soort (bv. Cunning Action) toont op zijn kaartje **één** pil per soort in de kleur van de kost — geen aparte "Action"-pil ernaast. Een feature zonder gekozen soort houdt wél de kale kostpil.
+- `node scripts/feature-tags.js <campagne>` zonder `--schrijf`: meldt hoeveel features tags krijgen en laat het bestand ongemoeid. Met `--schrijf` draait hij idempotent — een tweede ronde laat alles wat al tags heeft met rust.

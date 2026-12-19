@@ -1,0 +1,178 @@
+const { describe, it, before, after } = require('node:test');
+const assert = require('node:assert');
+const http = require('http');
+const os   = require('os');
+const path = require('path');
+const fs   = require('fs');
+
+const W = path.join(__dirname, '..');
+const lees = (p) => fs.readFileSync(path.join(W, p), 'utf8');
+const kaal = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/[^\n]*$/gm, '');
+
+// **Wat een feature je geeft, als teken.**
+//
+// De benefitmodule gaat de ijskast in: 1048 benefits over 583 van de 2085
+// features is 28%, en de andere 72% kon er niet eens bij — de editor waarmee
+// je het zou invullen was juist het dure deel. Een tag kan dat wél, omdat hij
+// niets hoeft te kloppen: hij zegt "hier zit een Sense in" en verder niets.
+//
+// Vijftien tekens, aan te klikken, eenmalig gezaaid uit de benefits die er al
+// staan (`scripts/feature-tags.js`).
+describe('De tags van een feature', () => {
+  const gf = lees('public/js/geeft.js');
+  const rv = lees('public/js/render-vaardigheden.js');
+  const api = kaal(lees('routes/api.js'));
+  const sprite = lees('public/img/icons.svg');
+
+  const TAGS = [...gf.slice(gf.indexOf('export const TAGS = ['), gf.indexOf('\n];', gf.indexOf('export const TAGS = [')))
+    .matchAll(/\{\s*v:\s*'([a-z]+)',\s*label:\s*'([^']+)',\s*icon:\s*'([a-z-]+)'/g)]
+    .map(m => ({ v: m[1], label: m[2], icon: m[3] }));
+
+  it('zijn er vijftien, en elk teken bestaat', () => {
+    assert.strictEqual(TAGS.length, 15, `${TAGS.length} tags`);
+    for (const t of TAGS) {
+      assert.ok(sprite.includes(`id="icon-${t.icon}"`), `${t.v}: ${t.icon} staat niet in de sprite`);
+    }
+  });
+
+  it('geeft elk teken één betekenis', () => {
+    // De huisregel. Drie tekens zijn hiervoor verruild: advantage droeg
+    // `dices` naast de `dice` van schade (twee bijna gelijke dobbelstenen, op
+    // 5 kaartjes naast elkaar), speed droeg `fast-forward` — het teken van
+    // Bonus Action — en attunement droeg `link`, dat hier al *koppeling*
+    // betekent.
+    const dubbel = TAGS.map(t => t.icon).filter((x, i, l) => l.indexOf(x) !== i);
+    assert.deepStrictEqual(dubbel, [], 'twee tags delen een teken');
+    // En niet botsen met de actiepillen, want die staan op hetzelfde kaartje.
+    const acties = [...gf.slice(gf.indexOf('export const ACTIE_SOORTEN = ['), gf.indexOf('\n];', gf.indexOf('export const ACTIE_SOORTEN = [')))
+      .matchAll(/icon:\s*'([a-z-]+)'/g)].map(m => m[1]);
+    const botst = TAGS.filter(t => acties.includes(t.icon)).map(t => `${t.v}=${t.icon}`);
+    assert.deepStrictEqual(botst, [], 'een tag draagt het teken van een actiekost');
+    assert.ok(!TAGS.some(t => t.icon === 'dices'), 'advantage draagt nog de tweede dobbelsteen');
+    assert.ok(!TAGS.some(t => t.icon === 'link'), 'attunement draagt nog het koppelteken');
+  });
+
+  it('vertaalt elke benefitsoort op één na', () => {
+    const naar = Object.fromEntries([...gf.slice(gf.indexOf('export const SOORT_NAAR_TAG = {'), gf.indexOf('\n};', gf.indexOf('export const SOORT_NAAR_TAG = {')))
+      .matchAll(/(\w+):\s*'([a-z]+)'/g)].map(m => [m[1], m[2]]));
+    const soorten = [...gf.slice(gf.indexOf('export const GEEFT_SOORTEN = ['), gf.indexOf('\n];', gf.indexOf('export const GEEFT_SOORTEN = [')))
+      .matchAll(/\{\s*v:\s*'([a-z]+)'/g)].map(m => m[1]);
+    assert.ok(soorten.length > 15, 'de soortenlijst is niet gevonden');
+    const mist = soorten.filter(s => s !== 'tekst' && !naar[s]);
+    assert.deepStrictEqual(mist, [], 'deze benefitsoorten leveren geen tag op');
+    // `tekst` bewust niet: 28 vrije zinnen, en een zin vang je niet in een teken.
+    assert.ok(!naar.tekst, 'een vrije tekst krijgt een teken, en dat kan niet kloppen');
+    const namen = new Set(TAGS.map(t => t.v));
+    const wees = Object.entries(naar).filter(([, v]) => !namen.has(v)).map(([k, v]) => `${k}→${v}`);
+    assert.deepStrictEqual(wees, [], 'een vertaling wijst naar een tag die niet bestaat');
+  });
+
+  // **Een veld toevoegen is drie plekken**: het formulier, de route, en de
+  // lezer die het formulier vult. Dat is hier vier keer misgegaan bij andere
+  // velden, dus het staat als bewering in plaats van als goede bedoeling.
+  it('staat op alle plekken die een veld nodig heeft', () => {
+    assert.match(rv, /function _tagVelden\(e\)/, 'geen rij in het formulier');
+    assert.match(rv, /\$\{!houder \? _tagVelden\(e\) : ''\}/, 'de rij wordt niet getekend');
+    assert.match(rv, /tagToggle\(v\) \{/, 'geen handler');
+    assert.match(rv, /_edit\.tags = TAGS\.filter/, 'de handler schrijft niets weg');
+    assert.match(rv, /tags: tagsVan\(_edit\)/, 'de tags gaan niet mee in de payload');
+    assert.match(rv, /tags: tagsVan\(it\)/, 'het formulier wordt niet gevuld bij het openen');
+    assert.match(rv, /function _tagPillenHtml\(it\)/, 'het kaartje toont ze niet');
+    assert.strictEqual((rv.match(/_tagPillenHtml\(it\)\}/g) || []).length, 2,
+      'de tegel of het open kaartje mist de tekens');
+    assert.match(api, /if \('tags' in b\) \{/, 'de route neemt ze niet aan');
+  });
+
+  it('leest de volgorde uit één bron', () => {
+    // Een tweede lijst in de route zou er vroeg of laat naast gaan liggen.
+    assert.match(api, /_TAG_VOLGORDE_LEES/, 'de route houdt een eigen lijst bij');
+    assert.ok(!/const _TAGS = \[/.test(api), 'de route heeft een eigen tagcatalogus');
+  });
+});
+
+// **En de bedrading.** Een sanitiser die klopt zegt niets over de route die
+// hem aanroept; dat is hier drie keer de les geweest. Dus een echte campagne,
+// een echt verzoek, en terugkijken wat er in het bestand staat.
+describe('De route bewaart tags zoals ze bedoeld zijn', () => {
+  const DATA_DIR = path.join(os.tmpdir(), `grisburgh-tags-${Date.now()}-${Math.random().toString(36).slice(2)}`);
+  let server, io, storage, dm;
+
+  const req = (method, p, body, cookie) => new Promise((resolve, reject) => {
+    const url = new URL(p, `http://localhost:${server.address().port}`);
+    const opts = { method, hostname: url.hostname, port: url.port, path: url.pathname + url.search, headers: {} };
+    let json;
+    if (body) {
+      json = JSON.stringify(body);
+      opts.headers['Content-Type'] = 'application/json';
+      opts.headers['Content-Length'] = Buffer.byteLength(json);
+    }
+    if (cookie) opts.headers['Cookie'] = cookie;
+    const r = http.request(opts, (res) => {
+      let d = '';
+      res.on('data', c => d += c);
+      res.on('end', () => {
+        const sc = res.headers['set-cookie'];
+        let b; try { b = JSON.parse(d); } catch { b = d; }
+        resolve({ status: res.statusCode, body: b, cookie: sc ? sc[0].split(';')[0] : cookie });
+      });
+    });
+    r.on('error', reject);
+    if (json) r.write(json);
+    r.end();
+  });
+
+  const feature = () => {
+    const prog = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'campaigns', 'veerhuis', 'progression.json'), 'utf8'));
+    return (prog.classes?.Barbarian?.levels?.['3'] || []).find(f => f.name === 'Tekenproef');
+  };
+
+  before(async () => {
+    process.env.GRISBURGH_DATA_DIR = DATA_DIR;
+    if (fs.existsSync(DATA_DIR)) fs.rmSync(DATA_DIR, { recursive: true, force: true });
+    for (const m of ['../server', '../lib/storage', '../routes/api', '../routes/auth']) delete require.cache[require.resolve(m)];
+    const mod = require('../server');
+    server = mod.server; io = mod.io;
+    storage = require('../lib/storage');
+    await new Promise(r => server.listen(0, r));
+    storage.createCampaign('veerhuis', { appTitle: 'Het Veerhuis' });
+    fs.writeFileSync(path.join(DATA_DIR, 'campaigns', 'veerhuis', 'dm-state.json'),
+      JSON.stringify({ dmPassword: 'veerhuis-dm', groups: {} }, null, 2));
+    dm = (await req('POST', '/api/auth/login', { campagne: 'veerhuis', password: 'veerhuis-dm' })).cookie;
+    assert.ok(dm);
+  });
+
+  after(async () => {
+    await io.close();
+    await new Promise(r => server.close(r));
+    fs.rmSync(DATA_DIR, { recursive: true, force: true });
+  });
+
+  it('zet ze in de volgorde van de catalogus en gooit onzin eruit', async () => {
+    const r = await req('POST', '/api/progression/feature?campagne=veerhuis', {
+      soort: 'class', bron: 'Barbarian', level: 3, naam: 'Tekenproef',
+      // Opzettelijk door elkaar, met een dubbele en iets dat niet bestaat.
+      tags: ['sense', 'spell', 'ditbestaatniet', 'sense', 'uses'],
+    }, dm);
+    assert.strictEqual(r.status, 200, JSON.stringify(r.body));
+    assert.deepStrictEqual(feature()?.tags, ['spell', 'uses', 'sense'],
+      'de volgorde van de catalogus wordt niet aangehouden, of onzin blijft staan');
+  });
+
+  it('laat een lege lijst het veld weghalen — dat is een echte keuze', async () => {
+    const r = await req('POST', '/api/progression/feature?campagne=veerhuis', {
+      soort: 'class', bron: 'Barbarian', level: 3, naam: 'Tekenproef', tags: [],
+    }, dm);
+    assert.strictEqual(r.status, 200);
+    assert.ok(!('tags' in (feature() || {})), 'een leeggemaakte rij blijft staan');
+  });
+
+  it('laat staan wat er stond als het veld niet meekomt', async () => {
+    await req('POST', '/api/progression/feature?campagne=veerhuis', {
+      soort: 'class', bron: 'Barbarian', level: 3, naam: 'Tekenproef', tags: ['body'],
+    }, dm);
+    await req('POST', '/api/progression/feature?campagne=veerhuis', {
+      soort: 'class', bron: 'Barbarian', level: 3, naam: 'Tekenproef', desc: 'Iets anders.',
+    }, dm);
+    assert.deepStrictEqual(feature()?.tags, ['body'], 'een bewerking elders wist de tags');
+  });
+});

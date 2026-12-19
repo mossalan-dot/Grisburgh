@@ -142,6 +142,75 @@ const TERUG_KIES = { lang: 'kies opnieuw na een Long Rest', kort: 'kies opnieuw 
 // gemaakt wordt, en dus is wat hij gaf niet blijvend.
 export const kiesTerugZin = (terug) => TERUG_KIES[String(terug || '')] || '';
 
+// ── Wat een feature je geeft, als teken ──────────────────────────────────────
+//
+// **Eén tag is een teken op het kaartje, meer niet.** Geen bedrag, geen
+// voorwaarde, geen lijst — die stonden in de benefits, en die machinerie gaat
+// de ijskast in: 1048 benefits over 583 van de 2085 features is 28%, en 100%
+// dekking was een illusie. Wat een speler aan een kaartje heeft is zien wát
+// voor ding het is; de rest schrijft hij er zelf bij.
+//
+// **Waarom een eigen lijst en niet `GEEFT_SOORTEN`.** Die lijst is de
+// vocabulaire van de bevroren module, en ze is te fijn: negentien soorten
+// waarvan er zes samen vijftien keer voorkomen. Hier zijn het er vijftien,
+// met de families samengevoegd zoals ze op een kaartje gelezen worden —
+// resistance en immunity zijn één teken, proficiency en expertise ook.
+//
+// De tekens komen uit `GEEFT_SOORTEN`, op drie na die daar tegen de
+// huisregel *één teken, één betekenis* in gingen:
+//   · advantage droeg `dices` naast schade's `dice` — twee bijna gelijke
+//     dobbelstenen voor twee losse dingen, en op 5 kaartjes naast elkaar.
+//   · speed droeg `fast-forward`, en dat ís het teken van Bonus Action.
+//   · attunement droeg `link`, en dat betekent hier al *koppeling* (12×).
+//
+// Geteld over de campagne op 20 dec 2026; de aantallen staan erbij zodat een
+// volgende verbouwing ziet wat elk teken draagt.
+export const TAGS = [
+  { v: 'spell',       label: 'Spell',        icon: 'sparkles',     n: 323 },
+  { v: 'uses',        label: 'Uses',         icon: 'hourglass',    n: 176 },
+  { v: 'roll',        label: 'Roll',         icon: 'dice',         n: 138 },
+  { v: 'advantage',   label: 'Advantage',    icon: 'chevrons-up',  n: 124 },
+  { v: 'resistance',  label: 'Resistance',   icon: 'shield-check', n:  59 },
+  { v: 'language',    label: 'Language',     icon: 'message-circle', n: 46 },
+  { v: 'sense',       label: 'Sense',        icon: 'eye',          n:  45 },
+  { v: 'body',        label: 'Body',         icon: 'bed',          n:  31 },
+  { v: 'proficiency', label: 'Proficiency',  icon: 'check-circle', n:  29 },
+  { v: 'ability',     label: 'Ability Score', icon: 'hexagon',     n:  18 },
+  { v: 'speed',       label: 'Speed',        icon: 'wind',         n:  13 },
+  { v: 'condition',   label: 'Condition',    icon: 'ban',          n:  10 },
+  { v: 'attunement',  label: 'Attunement',   icon: 'gem',          n:   4 },
+  { v: 'hp',          label: 'Hit Points',   icon: 'heart',        n:   3 },
+  { v: 'summon',      label: 'Summon',       icon: 'paw-print',    n:   1 },
+];
+
+const _TAG = new Map(TAGS.map(t => [t.v, t]));
+export const tagIcoon = (v) => _TAG.get(v)?.icon || '';
+export const tagLabel = (v) => _TAG.get(v)?.label || v;
+// Alleen wat de lijst kent, in de volgorde van de lijst: twee kaartjes met
+// dezelfde tags horen er hetzelfde uit te zien.
+export const tagsVan = (it) => {
+  const rauw = Array.isArray(it?.tags) ? it.tags.map(String) : [];
+  return TAGS.filter(t => rauw.includes(t.v)).map(t => t.v);
+};
+
+// **Van een benefit naar een tag.** De zaailijn: 583 features dragen samen
+// 1048 benefits, en die zeggen al wát voor ding ze zijn. Het migratiescript
+// (`scripts/feature-tags.js`) leest ze hier doorheen, zodat de vertaling op
+// één plek staat en een tweede ronde dezelfde uitkomst geeft.
+//
+// `tekst` staat er bewust **niet** in: dat zijn 28 vrije zinnen, en een zin
+// valt niet in een teken te vangen. `expertise` gaat met proficiency mee en
+// `immunity` met resistance — op een kaartje is dat dezelfde mededeling.
+export const SOORT_NAAR_TAG = {
+  spreuk: 'spell',        bron: 'uses',          worp: 'roll',
+  advantage: 'advantage', resistance: 'resistance', immunity: 'resistance',
+  taal: 'language',       zintuig: 'sense',      lichaam: 'body',
+  proficiency: 'proficiency', expertise: 'proficiency',
+  ability: 'ability',     snelheid: 'speed',     beweging: 'speed',
+  conditie: 'condition',  attunement: 'attunement', hp: 'hp',
+  oproep: 'summon',
+};
+
 export const GEEFT_SOORTEN = [
   // **Op volgorde van hoe vaak ze gebruikt worden.** Deze lijst stond zo'n
   // beetje omgekeerd: *Ability Score* bovenaan met zeventien vermeldingen, en
@@ -184,7 +253,7 @@ export const GEEFT_SOORTEN = [
   // (28), initiative (4) en D20 Test (5). Waaróp is dus een keuzelijst; waar
   // het precies over gaat ("Strength", "Stealth", "tegen Poisoned") blijft een
   // tekstveld, want dat is per zin anders.
-  { v: 'advantage',   label: 'Advantage',          icon: 'dices',         hint: 'bv. Dexterity, of tegen Poisoned' },
+  { v: 'advantage',   label: 'Advantage',          icon: 'chevrons-up',   hint: 'bv. Dexterity, of tegen Poisoned' },
   { v: 'resistance',  label: 'Resistance',         icon: 'shield-check',  hint: 'bv. Fire' },
   { v: 'taal',        label: 'Language',           icon: 'message-circle', hint: 'bv. Druidic' },
   { v: 'zintuig',     label: 'Sense',              icon: 'eye',           hint: 'bv. Darkvision 60' },
@@ -197,7 +266,7 @@ export const GEEFT_SOORTEN = [
   // Negen features in Grisburgh geven er een (Aura of Courage, Nature's Ward,
   // Form of Dread…), dus het verdient een eigen soort met een eigen vakje.
   { v: 'conditie',    label: 'Condition Immunity', icon: 'ban',           hint: 'bv. Charmed' },
-  { v: 'snelheid',    label: 'Speed',              icon: 'fast-forward',  hint: 'erbij, bv. +10 ft' },
+  { v: 'snelheid',    label: 'Speed',              icon: 'wind',          hint: 'erbij, bv. +10 ft' },
   { v: 'beweging',    label: 'Climb / Swim / Fly Speed', icon: 'footprints', hint: 'Climb · Swim · Fly · Burrow' },
   // **Hoeveel magische voorwerpen je tegelijk kunt dragen.** Vier features
   // veranderen dat getal — Magic Item Adept (Artificer 10), Advanced Artifice
@@ -205,7 +274,7 @@ export const GEEFT_SOORTEN = [
   // het alle vier als een **totaal**: "you can attune to up to five magic
   // items". Dus geen "+1" maar het getal zelf, en van twee features wint de
   // hoogste. Optellen zou van een Artificer van 18 een zeventien maken.
-  { v: 'attunement',  label: 'Attunement',         icon: 'link',          hint: 'tot hoeveel items, bv. 5' },
+  { v: 'attunement',  label: 'Attunement',         icon: 'gem',           hint: 'tot hoeveel items, bv. 5' },
   { v: 'hp',          label: 'Hit Point Maximum',  icon: 'heart',         hint: 'bv. 1 per level' },
   // **Immunity stond er niet**, terwijl 22 teksten hem noemen — en anders dan
   // Resistance gaat hij net zo vaak over een **conditie** als over schade:

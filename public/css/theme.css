@@ -36432,12 +36432,8 @@ body:has(#sb-overlay.sb-open) .spreuk-detail-overlay { z-index: 9200; }
    regel, zodat Action en Bonus Action onder elkaar staan. */
 .vaardig-actie-groep { display: inline-flex; align-items: center; gap: 3px; min-width: 0; }
 .vaardig-card.tegel .vaardig-card-acties { gap: 4px; }
-/* De soortpil is lichter dan de kostpil: de kost is de vraag die je stelt, de
-   soort het antwoord erachter. */
-.vaardig-actie-pil--wat {
-  border-color: rgba(122, 96, 64, .3);
-  color: #7a6040;
-}
+/* Hier stond `.vaardig-actie-pil--wat`, de lichtere pil naast de kostpil. Die
+   is vervallen: er is nog maar één pil, en de kost zit nu in zijn kleur. */
 .vaardig-actie-pil--check { border-color: rgba(122, 76, 140, .45); color: #6b3f8a; }
 
 /* ── De extra's bij een spreukregel, en twee eenheden ───────────────────────
@@ -36857,3 +36853,43 @@ body:has(#sb-overlay.sb-open) .spreuk-detail-overlay { z-index: 9200; }
 }
 .summon-sb-cijfers { margin: 0; color: #3a2410; font-weight: 600; }
 .summon-sb-regels { margin: 2px 0 0; color: #7a6040; font-size: .85rem; }
+
+/* **Een rij in de gavenlijst mag krimpen.** `.vd-eis-rijen` is een grid, en een
+   grid-item staat standaard op `min-width: auto`: het weigert smaller te worden
+   dan zijn inhoud. Dat is nu twee keer gemeld, allebei met een lange zin erin —
+   eerst bij een dichte benefitrij (die kreeg zijn eigen `min-width: 0`), en nu
+   bij een vrije tekst in een vorm: die zit een laag dieper, in een
+   `.vd-keuze-rij`, en díé is het grid-item. Gemeten in de editor van Totem
+   Spirit: het vormblok liep 132 px buiten het venster, terwijl de zin zelf
+   netjes afgeknipt werd — hij werd gewoon meegesleept.
+
+   Daarom op de **kinderen van het grid** en niet op die ene rij: dan valt de
+   volgende soort rij er vanzelf onder, in plaats van dat hij een derde melding
+   wordt. Bewaakt door `tests/benefitrij-dicht.test.js`. */
+.vd-eis-rijen > * { min-width: 0; }
+
+/* ── De tags van een feature: wat hij je geeft, als teken ────────────────────
+   Vijftien tekens, aanklikbaar in de editor en alleen als teken op het
+   kaartje. Bewust géén naam ernaast zoals bij de actiepil: een actie is één
+   ding en een feature kan vier tags dragen — met tekst erbij is dat een tweede
+   zinnenrij naast de beschrijving die er al staat.
+
+   Ze staan in de kleur van perkament-inkt en niet in een eigen accent: het is
+   een inhoudsopgave, geen waarschuwing. */
+.vaardig-card-tags { display: inline-flex; flex-wrap: wrap; gap: 3px; align-items: center; min-width: 0; }
+.vaardig-tag {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 19px; height: 19px; border-radius: 5px;
+  border: 1px solid rgba(196, 168, 122, .45);
+  background: rgba(242, 232, 210, .45);
+  color: #6b5433;
+}
+.vaardig-tag svg { width: 11px; height: 11px; }
+/* Op de tegel is er minder ruimte en zijn ze juist het meest waard: daar is
+   het teken het enige wat er staat. Iets groter, zodat het leesbaar blijft. */
+.vaardig-card.tegel .vaardig-tag { width: 22px; height: 22px; }
+.vaardig-card.tegel .vaardig-tag svg { width: 13px; height: 13px; }
+
+/* De rij in de editor: dezelfde chips als bij Soort Action, want het is
+   dezelfde handeling. */
+.vd-tags-blok { display: flex; flex-wrap: wrap; gap: 5px; min-width: 0; }

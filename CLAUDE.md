@@ -2525,6 +2525,48 @@ in `_load()` (`render-spreuken.js`), ontdubbeld op `index`:
 > die groep hing (`_tegelBeeld`). Er is geen apart "beeld per class"-veld; hoe
 > meer de DM er plaatst, hoe rijker dit scherm vanzelf wordt.
 
+> **De benefits gaan de ijskast in; er komen tags voor terug** (20 dec 2026).
+> Gemeten: **1048 benefits over 583 van de 2085 features — 28%**, en de staart
+> is dun (zeven soorten dragen 941, de overige twaalf samen 107, waarvan
+> `immunity` 1 en `oproep` 1). Elke soort kost een tak in de editor, in de
+> sanitiser en in de renderer, en 100% dekking was een illusie. De conclusie
+> van de DM: hiermee bouwden we onbewust D&D Beyond na.
+> **Bevriezen is niet verwijderen.** Niets is weggegooid: de 1048 benefits
+> staan er nog, de renderers lezen ze nog, de editor werkt nog. Wat stopt is
+> het *uitbreiden* ervan.
+> **Wat ervoor in de plaats komt: `tags`.** Vijftien tekens op een feature
+> (`TAGS` in `public/js/geeft.js`), aan te klikken in de editor onder *Wat het
+> geeft*. Een tag hoeft niets te kloppen — hij zegt "hier zit een Sense in" en
+> de speler leest zelf welke. Daarmee is volledige dekking geen illusie meer
+> maar een kwestie van aantikken.
+> - **Eén teken, één betekenis.** Drie zijn daarvoor verruild: advantage
+>   `dices` → `chevrons-up` (stond naast de `dice` van schade, op 5 kaartjes
+>   naast elkaar), speed `fast-forward` → `wind` (dat ís Bonus Action), en
+>   attunement `link` → `gem` (dat betekent hier al *koppeling*).
+> - **De benefits zijn de zaailing, geen verlies.**
+>   `node scripts/feature-tags.js <campagne> --schrijf` oogst ze één keer via
+>   `SOORT_NAAR_TAG`; gedraaid op grisburgh (581 features, 699 tekens). Hij is
+>   **idempotent**: wat al tags draagt blijft met rust, dus handwerk wint.
+>   Hij leest ook de benefits *binnen een vorm* — bij 19 features hangen ze
+>   daar (Totem Spirit geeft zijn resistance via *Bear*). Let op: `keuze` staat
+>   als **object** én als lijst in de data; `arr()` erop geeft bij een object
+>   zijn waarden en dus nul varianten.
+> - **`tekst` levert geen tag op**: 28 vrije zinnen, en een zin vang je niet in
+>   een teken.
+> - Wat blijft werken: de **prerequisites** op een feat (195 features), de
+>   Options voor **ASI en Epic Boon**, en de **oproepknop** met zijn koppeling
+>   naar het bestiarium.
+> Bewaakt door `tests/feature-tags.test.js` (8, met een echte route-rondgang).
+>
+> **De actiepil toont nog één ding per pil** (20 dec 2026). Er stonden er twee:
+> de kost ("Action") én wélke action het is ("Dodge") — dubbelop, want Dodge
+> *is* een Action. Nu één pil per soort, in de **kleur** van de kost, met de
+> kost in de tooltip; koos de DM geen soort, dan blijft de kale kostpil staan.
+> Gemeten: 56 acties zonder soort, 91 met precies één (dat was de dubbeling),
+> 20 met meer. Dit is de derde vorm — de eerste propte alles in één pil met één
+> teken en strandde op Cunning Action (Dash *of* Disengage *of* Hide); dat staat
+> als waarschuwing in `tests/actie-pil.test.js`.
+
 > **Vaardigheden: de bibliotheek naast de tijdlijn.** De Progressie-tab toont class
 > features, traits en feats langs de tijdlijn van één personage — je ziet er dus
 > pas iets als jouw level het ontsluit. De archieftab **Vaardigheden**
