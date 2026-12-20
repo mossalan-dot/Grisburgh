@@ -96,7 +96,12 @@ describe('De tags van een feature', () => {
     // tweede onderwerp. Zo werd het gemeld.
     assert.match(rv, /class="vd-tags-blok"/, 'geen rij in het formulier');
     const soort = rv.slice(rv.indexOf('function _actieVelden(e)'), rv.indexOf('function _merkenStrookHtml'));
-    assert.match(soort, /vd-tags-blok/, 'de tags staan niet onder Soort');
+    assert.match(soort, /vd-tags-blok/, 'de tags staan niet onder Icoon');
+    // **Onder *Anders*, niet altijd.** Achttien knoppen onder elk formulier
+    // is te veel voor een rij die je bij de meeste features één keer
+    // aanraakt; zo werd het ook gemeld. Wat al aangetikt is blijft staan.
+    assert.match(soort, /\$\{\(\(eigen && !nu\.length\) \|\| aanTags\.size\) \? `/,
+      'de tekenrij staat er ook zonder Anders en zonder aangetikte tekens');
     assert.ok(!/function _tagVelden/.test(rv), 'de losse tagrij staat er nog naast');
     assert.match(rv, /tagToggle\(v\) \{/, 'geen handler');
     assert.match(rv, /_edit\.tags = TAGS\.filter/, 'de handler schrijft niets weg');

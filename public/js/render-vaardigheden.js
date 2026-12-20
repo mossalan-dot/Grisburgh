@@ -1453,13 +1453,22 @@ function _actieVelden(e) {
         <datalist id="vd-oproep-dl">${_wezenNamen().map(n =>
           `<option value="${esc(n)}"></option>`).join('')}</datalist>
       </div>` : ''}
+      <!-- **De tekens hangen onder *Anders*.** Ze stonden altijd uitgestald —
+           achttien knoppen onder elk formulier — en dat is te veel voor een
+           rij die je bij de meeste features één keer aanraakt. *Anders* zegt
+           "het kost geen action, het is iets anders", en dan is de volgende
+           vraag wát. Staat er al een teken, dan blijft de rij staan: een
+           ingevulde waarde verbergen is erger dan een rij tonen, en zo werkt
+           het oproepveld hierboven ook.
+           (Geen backticks in commentaar hierbinnen: template literal.) -->
+      ${((eigen && !nu.length) || aanTags.size) ? `
       <div class="vd-tags-blok">
         ${TAGS.map(t => `
           <button type="button" class="vd-lijst-chip vd-tagchip--${t.v}${aanTags.has(t.v) ? ' is-aan' : ''}"
             title="${esc(t.label)}"
             onclick="window.vaardigheden.tagToggle('${escArg(t.v)}')"
             >${icon(t.icon)} ${esc(t.label)}</button>`).join('')}
-      </div>
+      </div>` : ''}
     </div>`;
 }
 

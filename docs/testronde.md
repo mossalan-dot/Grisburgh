@@ -4678,7 +4678,7 @@ benefits, waaronder een voorwaardelijke en een zonder vakje op het blad.
 - Instellingen → Campagnes: elke campagne behalve de beheercampagne heeft een **prullenbak**. Klikken toont wat erin zit (kaartjes, spelers, party's, bestanden) en vraagt de naam over te typen; de knop blijft grijs tot hij klopt. Na weghalen staat de campagne niet meer in de lijst en is de map verplaatst naar `data/verwijderd/`.
 - Probeer dezelfde DELETE met een verkeerde naam of als DM van een andere campagne: allebei geweigerd.
 
-- Feature-editor → *Icoon*: het veld **Roept op** staat er alleen als je het teken **Summon** aantikt. Vul je er een wezen in, dan gaat dat teken vanzelf aan; haal je Summon weg terwijl er een naam staat, dan blijft het veld zichtbaar (anders verberg je ingevulde data).
+- Feature-editor → *Icoon*: de rij met tekens staat er alleen als je **Anders** aanvinkt, of als er al een teken aan staat. Het veld **Roept op** staat er alleen als je het teken **Summon** aantikt. Vul je er een wezen in, dan gaat dat teken vanzelf aan; haal je Summon weg terwijl er een naam staat, dan blijft het veld zichtbaar (anders verberg je ingevulde data).
 - Op een kaartje zijn de tekens even dekkend als de actiepil ernaast — niet lichter.
 
 - Een feature met een schadeworp draagt het teken **Damage**, een genezing **Healing**, Temporary HP en Damage Reduction hun eigen teken — niet meer één vaag *Roll*. Het rode worp-pilletje staat niet meer op het Heldenboek-kaartje; op de tijdlijn (jouw blad) staat hij wél, mét je level erin.
