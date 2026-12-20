@@ -25,8 +25,8 @@ describe('De tags van een feature', () => {
   const sprite = lees('public/img/icons.svg');
 
   const TAGS = [...gf.slice(gf.indexOf('export const TAGS = ['), gf.indexOf('\n];', gf.indexOf('export const TAGS = [')))
-    .matchAll(/\{\s*v:\s*'([a-z]+)',\s*label:\s*'([^']+)',\s*icon:\s*'([a-z-]+)'/g)]
-    .map(m => ({ v: m[1], label: m[2], icon: m[3] }));
+    .matchAll(/\{\s*v:\s*'([a-z]+)',\s*label:\s*'([^']+)',\s*icon:\s*'([a-z-]+)',\s*n:\s*(\d+)/g)]
+    .map(m => ({ v: m[1], label: m[2], icon: m[3], n: Number(m[4]) }));
 
   it('heeft voor elk teken een bestaand symbool, en geen twee hetzelfde', () => {
     // 32. Zeventien komen uit de benefits (waarvan Roll in vieren gesplitst —
@@ -109,11 +109,23 @@ describe('De tags van een feature', () => {
     assert.match(rv, /class="vd-tags-blok"/, 'geen rij in het formulier');
     const soort = rv.slice(rv.indexOf('function _actieVelden(e)'), rv.indexOf('function _merkenStrookHtml'));
     assert.match(soort, /vd-tags-blok/, 'de tags staan niet onder Icoon');
-    // **Onder *Anders*, niet altijd.** Achttien knoppen onder elk formulier
-    // is te veel voor een rij die je bij de meeste features één keer
-    // aanraakt; zo werd het ook gemeld. Wat al aangetikt is blijft staan.
-    assert.match(soort, /\$\{\(\(eigen && !nu\.length\) \|\| aanTags\.size\) \? `/,
-      'de tekenrij staat er ook zonder Anders en zonder aangetikte tekens');
+    // **De tekenrij heeft een eigen knop en hangt niet aan *Anders*.**
+    // Dat was één vinkje met twee betekenissen, en die sloten elkaar uit:
+    // *Anders* wist `acties` ("kost geen action") en was tegelijk de enige
+    // weg naar de tekenrij, dus wie Action had aangevinkt en er een teken bij
+    // wilde, raakte zijn Action kwijt. Zo werd het gemeld.
+    assert.ok(!/\(\(eigen && !nu\.length\) \|\| aanTags\.size\) \? `/.test(soort),
+      'de tekenrij hangt weer aan Anders — dan wist het vinkje je actiekosten');
+    assert.match(soort, /_tagRijUit \? TAGS : aan/,
+      'dicht hoort hij alleen de aangetikte tekens te tonen');
+    assert.match(soort, /vaardigheden\.tagRij\(/, 'de rij heeft geen eigen opener');
+    assert.match(rv, /tagRij\(aan\) \{/, 'geen handler voor de opener');
+    // En hij begint dicht bij het volgende kaartje, net als `_geeftOpen`.
+    assert.match(rv, /_spreukExtraOpen\.clear\(\); _tagRijUit = false;/,
+      'de rij blijft openstaan bij het volgende kaartje');
+    // *Anders* gaat alleen nog over de kost en laat de tekens met rust.
+    const anders = rv.slice(rv.indexOf('actieAnders(aan) {'), rv.indexOf('tagRij(aan) {'));
+    assert.ok(!/tags/.test(anders), 'actieAnders komt aan de tekens');
     assert.ok(!/function _tagVelden/.test(rv), 'de losse tagrij staat er nog naast');
     assert.match(rv, /tagToggle\(v\) \{/, 'geen handler');
     assert.match(rv, /_edit\.tags = TAGS\.filter/, 'de handler schrijft niets weg');
@@ -161,6 +173,22 @@ describe('De tags van een feature', () => {
     const h = rv.slice(rv.indexOf('oproepZet(naam) {'), rv.indexOf('oproepZet(naam) {') + 800);
     assert.match(h, /tagsVan\(_edit\)\.includes\('summon'\)/,
       'een ingevuld wezen zet de tag Summon niet');
+  });
+
+  it('staat op alfabet, op label', () => {
+    // Niet cosmetisch: deze volgorde is óók die van de knoppenrij in de editor
+    // en van de pillen op het kaartje. Hij stond op aantal, en met
+    // tweeëndertig knoppen zoek je een teken op zijn naam. Zonder bewaker
+    // glijdt de volgende tag er onderaan in — precies hoe de lijst eerder
+    // uit de pas liep.
+    const labels = TAGS.map(t => t.label);
+    assert.deepStrictEqual(labels, [...labels].sort((a, b) => a.localeCompare(b, 'en')),
+      'de tags staan niet op alfabet');
+    // De frequentie is niet verdwenen maar verhuisd naar `n`; blijft die leeg,
+    // dan is de meting weg en staat er een schatting in de plaats.
+    for (const t of TAGS) {
+      assert.ok(Number.isFinite(t.n), `${t.v} draagt geen gemeten aantal`);
+    }
   });
 
   it('leest de volgorde uit één bron', () => {
@@ -234,7 +262,8 @@ describe('De route bewaart tags zoals ze bedoeld zijn', () => {
       tags: ['sense', 'spell', 'ditbestaatniet', 'sense', 'damage'],
     }, dm);
     assert.strictEqual(r.status, 200, JSON.stringify(r.body));
-    assert.deepStrictEqual(feature()?.tags, ['spell', 'damage', 'sense'],
+    // Alfabetisch op label sinds 20 dec 2026: Damage · Sense · Spell.
+    assert.deepStrictEqual(feature()?.tags, ['damage', 'sense', 'spell'],
       'de volgorde van de catalogus wordt niet aangehouden, of onzin blijft staan');
   });
 

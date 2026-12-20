@@ -37131,3 +37131,19 @@ body:has(#sb-overlay.sb-open) .spreuk-detail-overlay { z-index: 9200; }
     position: static; animation: none; opacity: 1;
   }
 }
+
+/* ── De opener van de tekenrij ───────────────────────────────────────────────
+   De rij hing aan het vinkje *Anders*, en dat was één vinkje met twee
+   betekenissen: *Anders* wist de actiekosten ("deze feature kost er geen") én
+   was de enige weg naar de tekens. Wie Action had aangevinkt en er een teken
+   bij wilde, raakte zijn Action kwijt. Nu twee vragen, twee ingangen — en deze
+   knop staat in dezelfde rij als de chips, dus hij moet er níét als chip
+   uitzien: een haarlijn, geen vulling, en hij wijkt een halve regel terug.
+   (Onderaan de stylesheet, want `.dm-btn-ghost` staat rond regel 5600 en zou
+   anders op volgorde winnen.) */
+.vd-tags-blok .vd-tags-meer.vd-tags-meer {
+  flex: 0 0 auto;
+  border-style: dashed;
+  opacity: 0.8;
+}
+.vd-tags-blok .vd-tags-meer.vd-tags-meer:hover { opacity: 1; }

@@ -15610,9 +15610,9 @@ router.post('/progression/feature', requireDM, (req, res) => {
       regel.acties = schoon;
     }
   }
-  // **De tags: wat deze feature je geeft, als teken.** Vijftien waarden, en
-  // alleen die vijftien — een onbekende tag zou als leeg vakje op het kaartje
-  // komen. Een **lege lijst** is hier een echte keuze ("haal ze er allemaal
+  // **De tags: wat deze feature je geeft, als teken.** Tweeëndertig waarden,
+  // en alleen die tweeëndertig — een onbekende tag zou als leeg vakje op het
+  // kaartje komen. Een **lege lijst** is hier een echte keuze ("haal ze er allemaal
   // af") en geen "weet ik niet", dus die wordt bewaard als het veld meekomt;
   // ontbreekt het veld, dan blijft staan wat er stond.
   //

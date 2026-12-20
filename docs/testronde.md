@@ -4663,6 +4663,7 @@ benefits, waaronder een voorwaardelijke en een zonder vakje op het blad.
 - Heldenboek → Conditions: de filterchips heten **Condition · Situational · Class Effect** (geen Nederlands ertussen).
 - *Nieuwe condition* (niet "conditie"): de icoonkiezer staat dicht met jouw teken erop; openklappen toont de rij, en kiezen klapt hem dicht met het nieuwe teken. Een gekozen teken is duidelijk donkerder dan de rest.
 - In de editor van een feature heet de tekenrij **Icoon** en de kiezer bovenaan **Soort** — nergens twee keer hetzelfde kopje, en geen vraag als kopje.
+- De tekenrij onder *Icoon* staat **op alfabet**: Ability Score · Advantage · Armor Class · Attunement · Body · Class Resource · Climb … · Teleport · Temporary Hit Points. Zoek *Cover* op: hij staat tussen Condition en Critical Hit, en niet ergens halverwege op frequentie. Dezelfde volgorde geldt voor de pillen op het kaartje — open *Twilight Shroud* (Cover naast Advantage) en kijk of ze er bij elke feature met dezelfde tekens hetzelfde uitzien.
 
 - Nieuwe campagne → Heldenboek: de classes tonen hun **subclasses met features én beschrijvingen** (135 subclasses, ~700 features), niet alleen namen. Species en feats idem.
 - Nieuwe campagne → Instellingen: *Heldenboek-beelden meeleveren* zegt hoeveel er te halen is; na één klik staan de platen op de kaartjes. De knop voor **teksten** verschijnt níét meer — die zitten al in de seed.
@@ -4678,7 +4679,8 @@ benefits, waaronder een voorwaardelijke en een zonder vakje op het blad.
 - Instellingen → Campagnes: elke campagne behalve de beheercampagne heeft een **prullenbak**. Klikken toont wat erin zit (kaartjes, spelers, party's, bestanden) en vraagt de naam over te typen; de knop blijft grijs tot hij klopt. Na weghalen staat de campagne niet meer in de lijst en is de map verplaatst naar `data/verwijderd/`.
 - Probeer dezelfde DELETE met een verkeerde naam of als DM van een andere campagne: allebei geweigerd.
 
-- Feature-editor → *Icoon*: de rij met tekens staat er alleen als je **Anders** aanvinkt, of als er al een teken aan staat. Het veld **Roept op** staat er alleen als je het teken **Summon** aantikt. Vul je er een wezen in, dan gaat dat teken vanzelf aan; haal je Summon weg terwijl er een naam staat, dan blijft het veld zichtbaar (anders verberg je ingevulde data).
+- Feature-editor → *Icoon*: je ziet alleen de tekens die **aanstaan**, plus een gestippelde knop **+ Teken** die de volle rij van tweeëndertig openklapt (*Minder* klapt hem dicht). Bij het volgende kaartje staat hij weer dicht.
+- **En *Anders* raakt je vinkjes niet meer.** Vink *Action* aan en klik dan op *Anders*: je Action verdwijnt — dat hoort, want *Anders* betekent "deze feature kost geen action". Maar je hoeft er niet meer op te klikken om bij de tekens te komen, en dát was de bug: één vinkje met twee betekenissen die elkaar uitsloten. Zo werd het gemeld. Het veld **Roept op** staat er alleen als je het teken **Summon** aantikt. Vul je er een wezen in, dan gaat dat teken vanzelf aan; haal je Summon weg terwijl er een naam staat, dan blijft het veld zichtbaar (anders verberg je ingevulde data).
 - Op een kaartje zijn de tekens even dekkend als de actiepil ernaast — niet lichter.
 
 - Een feature met een schadeworp draagt het teken **Damage**, een genezing **Healing**, Temporary HP en Damage Reduction hun eigen teken — niet meer één vaag *Roll*. Het rode worp-pilletje staat niet meer op het Heldenboek-kaartje; op de tijdlijn (jouw blad) staat hij wél, mét je level erin.

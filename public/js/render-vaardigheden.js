@@ -15,7 +15,7 @@
  */
 
 import { api } from './api.js?v=334';
-import { naslagBron } from './render-progressie.js?v=155';
+import { naslagBron } from './render-progressie.js?v=156';
 // De condities staan op één plek, en dat is dit bestand — zie de kop daar.
 import { CONDITIONS, COND_ICON, condGroep, isEigenConditie, isAangepasteConditie } from './conditions.js?v=8';
 // Eén renderer voor elk statblok in de app — zie render-statblock.js.
@@ -25,7 +25,7 @@ import { GEEFT_SOORTEN, TAGS, tagsVan, tagIcoon, tagLabel, TERUG_OPTIES, ADVANTA
          WAPEN_PROFS, WORP_WAT, worpWatVan, worpWatIcoon, worpGroepen, LICHAAM_WAT, keuzeWoord,
          worpTrappen, worpTekst, worpenUitTekst, worpFormule, WORP_PLUS,
          SPREUK_VOORWAARDEN, voorwaardenTekst, watIcoon, actieWatLijst, actiesVan, actieTitel,
-         landtOpBlad, isVoorwaardelijk } from './geeft.js?v=53';
+         landtOpBlad, isVoorwaardelijk } from './geeft.js?v=54';
 import { eisenUit, eisenStand, groepStand, groepTekst, eisenTekst, kennisVan,
          EIS_SOORTEN, AB_NAAM, stilAlsGehaald, isHerhaalbaar, TRAINING } from './eisen.js?v=9';
 
@@ -1453,22 +1453,36 @@ function _actieVelden(e) {
         <datalist id="vd-oproep-dl">${_wezenNamen().map(n =>
           `<option value="${esc(n)}"></option>`).join('')}</datalist>
       </div>` : ''}
-      <!-- **De tekens hangen onder *Anders*.** Ze stonden altijd uitgestald —
-           achttien knoppen onder elk formulier — en dat is te veel voor een
-           rij die je bij de meeste features één keer aanraakt. *Anders* zegt
-           "het kost geen action, het is iets anders", en dan is de volgende
-           vraag wát. Staat er al een teken, dan blijft de rij staan: een
-           ingevulde waarde verbergen is erger dan een rij tonen, en zo werkt
-           het oproepveld hierboven ook.
-           (Geen backticks in commentaar hierbinnen: template literal.) -->
-      ${((eigen && !nu.length) || aanTags.size) ? `
-      <div class="vd-tags-blok">
-        ${TAGS.map(t => `
+      <!-- De tekenrij staat hieronder; waarom hij een eigen knop heeft en
+           niet meer aan *Anders* hangt, staat daar. -->
+      ${(() => {
+        // **De tekens hangen niet meer aan *Anders*.** Dat was één vinkje met
+        // twee betekenissen, en die sloten elkaar uit: *Anders* zegt "deze
+        // feature kost geen action" en wist dus `acties`, terwijl het óók de
+        // enige manier was om bij de tekenrij te komen. Wie Action had
+        // aangevinkt en er een teken bij wilde, moest Anders aanzetten — en
+        // raakte daarmee zijn Action kwijt. Zo is het ook gemeld.
+        //
+        // Nu zijn het twee vragen met twee ingangen: de **aangetikte** tekens
+        // staan er altijd (een ingevulde waarde verberg je niet), en de volle
+        // rij van tweeëndertig zit achter één knop. Dat is ook wat er eerder
+        // gevraagd werd: niet standaard uitgestald.
+        const aan = TAGS.filter(t => aanTags.has(t.v));
+        const toon = _tagRijUit ? TAGS : aan;
+        const chip = (t) => `
           <button type="button" class="vd-lijst-chip vd-tagchip--${t.v}${aanTags.has(t.v) ? ' is-aan' : ''}"
             title="${esc(t.label)}"
             onclick="window.vaardigheden.tagToggle('${escArg(t.v)}')"
-            >${icon(t.icon)} ${esc(t.label)}</button>`).join('')}
-      </div>` : ''}
+            >${icon(t.icon)} ${esc(t.label)}</button>`;
+        return `
+      <div class="vd-tags-blok">
+        ${toon.map(chip).join('')}
+        <button type="button" class="dm-btn dm-btn-ghost dm-btn-sm vd-tags-meer"
+          title="${_tagRijUit ? 'Alleen de tekens die aanstaan' : 'Alle tekens die een feature kan dragen'}"
+          onclick="window.vaardigheden.tagRij(${_tagRijUit ? 'false' : 'true'})"
+          >${icon(_tagRijUit ? 'minimize-2' : 'plus')} ${_tagRijUit ? 'Minder' : 'Teken'}</button>
+      </div>`;
+      })()}
     </div>`;
 }
 
@@ -6257,6 +6271,9 @@ function _variantNaamHint(v) {
 
 
 let _edit = null;    // { oud, soort, bron, sub, level, naam, desc, herkomst, img, keuze }
+// Staat de volle tekenrij open? Per bewerkmoment, net als `_geeftOpen` —
+// bij het volgende kaartje begin je weer dicht.
+let _tagRijUit = false;
 
 // Wat kun je hier maken? Twee heel verschillende dingen, en die zaten door
 // elkaar: een **houder** (een class, een species) is een ding op zichzelf, een
@@ -6537,7 +6554,7 @@ function _editorOpen(it) {
   if (it?.bg) { alert('Een background bewerk je in de progressie-editor — dit kaartje is de samenvatting van zijn onderdelen.'); return; }
   // De drie beeldstanden horen bij één bewerkmoment, niet bij de editor. Zonder
   // dit stond bij het volgende kaartje rij 2 open omdat je hem hier opende.
-  _geeftOpen.clear(); _mitsOpen.clear(); _spreukExtraOpen.clear();
+  _geeftOpen.clear(); _mitsOpen.clear(); _spreukExtraOpen.clear(); _tagRijUit = false;
   const eersteKlasse = Object.keys(_bron?.prog?.classes || {})[0] || '';
   _edit = it
     ? { oud: { soort: it.soort, bron: it.bron, sub: it.sub, level: it.level, naam: it.naam },
@@ -6949,6 +6966,14 @@ window.vaardigheden = {
     _editorLees();
     if (aan) _edit.acties = [];
     else delete _edit.acties;
+    _editorHerteken();
+  },
+  // De volle tekenrij open of dicht. `_editorLees()` eerst, anders gaat wat je
+  // net typte verloren bij het hertekenen — zelfde reden als bij elke andere
+  // handler hier.
+  tagRij(aan) {
+    _editorLees();
+    _tagRijUit = !!aan;
     _editorHerteken();
   },
   actieKost(kost, aan) {

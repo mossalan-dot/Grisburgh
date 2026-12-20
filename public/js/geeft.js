@@ -170,99 +170,108 @@ export const kiesTerugZin = (terug) => TERUG_KIES[String(terug || '')] || '';
 // dat het teken geen onderscheid meer maakt. En sinds de speler zijn eigen
 // bolletjes op de kaart zet, stáát het er al — twee keer hetzelfde, waarvan
 // één keer zonder getal. Zo werd het ook gemeld.
+// **De lijst staat op alfabet, op label.** Hij stond op aantal — de meest
+// voorkomende tag vooraan — en dat las als een rangorde die nergens voor
+// nodig is: met tweeëndertig knoppen onder elkaar zoek je *Cover*, en dan wil
+// je weten waar de C's staan. De frequentie is niet verdwenen, die staat in
+// `n` (gemeten op de campagne, geen schatting).
+//
+// **Deze volgorde bestuurt drie dingen tegelijk**, dus hij is geen opmaak:
+// de knoppenrij in de editor, wat `_edit.tags` bij het opslaan wegschrijft,
+// en — via `_TAG_VOLGORDE_LEES()` in `routes/api.js` — de volgorde van de
+// pillen op het kaartje. Dat laatste is de reden dat de route de lijst
+// hiervandaan leest en niet van de aanroeper: twee features met dezelfde
+// tags horen er hetzelfde uit te zien.
+//
+// **Drie verhalen gaan over een groepje en niet over één teken**, en die
+// stonden tot nu toe boven dat groepje in de lijst. Op alfabet liggen die
+// groepjes uit elkaar (Damage op 12 en Temporary Hit Points op 32), dus ze
+// staan hier:
+//
+// 1. **Roll is in vieren gesplitst** — *Damage*, *Healing*, *Temporary Hit
+//    Points* en *Damage Reduction*. Eén teken voor vier mededelingen zei te
+//    weinig. Gemeten: schade 106, genezing 23, verlaging 6, Temporary HP 3.
+//    De tekens zijn die van de worp-standen zelf (`WORP_WAT`), want daar
+//    betekenen ze dit al.
+// 2. **Beweging staat niet onder één noemer** — *Fly*, *Swim*, *Climb* en
+//    *Jump* zaten onder *Speed*, en *Sleep* onder *Body*. Aan tafel is een
+//    Fly Speed iets heel anders dan tien voet erbij. Gemeten: 34 · 15 · 8 · 9
+//    · 9.
+// 3. **Veertien komen alléén uit de tekst** en hebben geen benefitsoort:
+//    Class Resource, Initiative, Heroic Inspiration, Fly, Swim, Climb, Jump,
+//    Sleep, Reroll, Opportunity Attack, Teleport, Concentration, Cover,
+//    Critical Hit en Armor Class. Ze worden geoogst door `UIT_TEKST` in
+//    `scripts/feature-tags.js`, en die zeven moeten **smal**: het kale woord
+//    pakt net zo vaak het tegenovergestelde (*Rage* noemt Concentration
+//    omdat hij hem verbreekt). Bewaakt door `tests/feature-tags.test.js`.
 export const TAGS = [
-  { v: 'spell',       label: 'Spell',        icon: 'sparkles',     n: 323 },
-  // **Vier in plaats van één.** *Roll* was te vaag: hij dekte schade,
-  // genezing, Temporary HP en schadeverlaging tegelijk, en dat zijn vier
-  // verschillende mededelingen. Gemeten over de campagne: schade 106,
-  // genezing 23, verlaging 6, Temporary HP 3. De tekens zijn die van de
-  // worp-standen zelf (`WORP_WAT`), want daar betekenen ze dit al.
-  { v: 'damage',      label: 'Damage',               icon: 'dice',         n: 106 },
-  { v: 'healing',     label: 'Healing',              icon: 'heart',        n:  23 },
-  { v: 'thp',         label: 'Temporary Hit Points', icon: 'shield-plus',  n:   3 },
-  { v: 'reduction',   label: 'Damage Reduction',     icon: 'brick-wall',   n:   6 },
-  { v: 'advantage',   label: 'Advantage',    icon: 'chevrons-up',  n: 124 },
-  { v: 'resistance',  label: 'Resistance',   icon: 'shield-check', n:  59 },
-  { v: 'language',    label: 'Language',     icon: 'message-circle', n: 46 },
-  { v: 'sense',       label: 'Sense',        icon: 'eye',          n:  45 },
-  { v: 'body',        label: 'Body',         icon: 'bed',          n:  31 },
-  { v: 'proficiency', label: 'Proficiency',  icon: 'check-circle', n:  29 },
-  { v: 'ability',     label: 'Ability Score', icon: 'hexagon',     n:  18 },
-  { v: 'speed',       label: 'Speed',        icon: 'wind',         n:  13 },
-  // **Vliegen en zwemmen krijgen hun eigen teken.** Gevraagd, en terecht: ze
-  // zaten onder *Speed* samen met Climb en Burrow, terwijl een Fly Speed aan
-  // tafel iets heel anders betekent dan tien voet erbij. Gemeten: 34 features
-  // noemen vliegen, 15 zwemmen. De tekens betekenen dat in deze app al — een
-  // vogel staat op de token van wie vliegt, golven zijn water.
-  { v: 'fly',         label: 'Fly',          icon: 'bird',         n:  34 },
-  { v: 'swim',        label: 'Swim',         icon: 'waves',        n:  15 },
-  // **Climb, Jump en Sleep.** Gevraagd, en ze zaten alle drie onder iets
-  // breders: klimmen onder *Speed*, springen nergens, slapen onder *Body*.
-  // Gemeten: 8 · 9 · 9. Ze komen alleen uit de tekst.
-  { v: 'climb',       label: 'Climb',        icon: 'mountain',     n:   8 },
-  { v: 'jump',        label: 'Jump',         icon: 'rabbit',       n:   9 },
-  // De maan en niet het bed: een bed is waar je lichaam rust, en dat blijft
-  // *Body* — dit gaat over slaap zelf (een Elf trancet, een Warforged slaapt
-  // niet, magie krijgt je niet onder zeil).
-  { v: 'sleep',       label: 'Sleep',        icon: 'moon',         n:   9 },
-  { v: 'condition',   label: 'Condition',    icon: 'ban',          n:  10 },
-  { v: 'attunement',  label: 'Attunement',   icon: 'gem',          n:   4 },
-  // `heart` is sinds de splitsing van Roll het teken van Healing; dit is iets
-  // anders — je maximum gaat omhoog — en krijgt daarom zijn eigen hartslag.
-  { v: 'hp',          label: 'Hit Point Maximum', icon: 'heart-pulse', n:   3 },
-  { v: 'summon',      label: 'Summon',       icon: 'paw-print',    n:   1 },
-  // **Wanneer je aan de beurt komt.** Gevraagd, en het is een eigen vraag:
-  // niet "wat krijg je" maar "wanneer begin je". Gemeten: 31 features doen er
-  // iets mee — Advantage erop, iets dat afgaat zodra je hem rolt, of een
-  // plek in de volgorde. Het teken was vrij sinds *Uses* verviel, en een
-  // zandloper leest hier als volgorde en niet als een teller.
-  { v: 'initiative',  label: 'Initiative',   icon: 'hourglass',    n:  31 },
-  // **Heroic Inspiration** — gevraagd, en het is een eigen ding: geen bron met
-  // een teller maar een herkansing die je krijgt of weggeeft. Tien features
-  // doen er iets mee. Een klavertje, want dat ís wat het is: je mag een d20
-  // overdoen. Dat teken was nergens in gebruik.
-  { v: 'inspiration', label: 'Heroic Inspiration', icon: 'clover',  n:  10 },
+  { v: 'ability',     label: 'Ability Score',        icon: 'hexagon',      n:  18 },
+  { v: 'advantage',   label: 'Advantage',            icon: 'chevrons-up',  n: 124 },
+  // `brick-wall` is Damage Reduction, `shield-check` Resistance en
+  // `shield-plus` Temporary HP — het kale schild was nog vrij, en het is
+  // hier het meest directe teken.
+  { v: 'ac',          label: 'Armor Class',          icon: 'shield',       n:  11 },
+  // `gem` en niet `link`: dat laatste betekent in deze app al *koppeling*.
+  { v: 'attunement',  label: 'Attunement',           icon: 'gem',          n:   4 },
+  // Het bed blijft hier: dit gaat over wat je lichaam nodig heeft. Slaap zelf
+  // is *Sleep* en draagt de maan.
+  { v: 'body',        label: 'Body',                 icon: 'bed',          n:  31 },
   // **Raakt de eigen motor van je class.** Rage, Bardic Inspiration, Channel
   // Divinity, Focus Points, Sneak Attack — features die daaraan haken zijn
   // iets anders dan features die hun eigen teller hebben, en juist die wil je
   // herkennen: ze veranderen wat je al de hele avond doet. Gemeten: **177 van
   // de 957 class features**, netjes verdeeld over alle veertien classes
-  // (Monk 27, Bard 21, Cleric 18, Sorcerer 18, Barbarian 17…).
-  //
-  // Hij komt niet uit een benefitsoort maar uit de **tekst**: welke bron een
-  // class heeft staat in `KLASSE_BRONNEN` hieronder, en het migratiescript
-  // kijkt of een feature die van zijn éígen class noemt. "Class Resource" is
-  // het woord dat het geprinte blad ook gebruikt.
-  { v: 'resource',    label: 'Class Resource', icon: 'flame-kindling', n: 177 },
-  // **Zeven uit de tekst, gevraagd na een rondgang langs wat er nog meer in
-  // de features zit.** Alle zeven zijn *tekst-only*: er is geen benefitsoort
-  // die ze oplevert, dus ze komen uitsluitend uit `UIT_TEKST` in
-  // `scripts/feature-tags.js`.
-  //
-  // De zeven zeven zijn met opzet smal. Een eerste ronde met het kale woord
-  // gaf vier valse vangsten die er precies hetzelfde uitzagen: *Rage* vangt
-  // "Concentration" omdat hij hem juist **verbreekt**, *Storm Aura* noemt
-  // total cover als uitzondering, "take damage" is geen schade die jij doet.
-  // De zeef moet dus zien dat de feature het ding **geeft of doet**, niet dat
-  // hij erover praat. Gemeten na het aanscherpen: 24 · 18 · 41 · 19 · 7 · 14
-  // · 11, allemaal nagelopen op een steekproef van acht met hun zinsdeel.
-  { v: 'reroll',      label: 'Reroll',       icon: 'refresh-cw',   n:  24 },
-  { v: 'opportunity', label: 'Opportunity Attack', icon: 'crossed-swords', n: 18 },
-  // `waypoints` en niet `orbit`: dat laatste is het teken van een species
-  // (Plasmoid), en punt-naar-punt zegt precies wat teleporteren is.
-  { v: 'teleport',    label: 'Teleport',     icon: 'waypoints',    n:  41 },
+  // (Monk 27, Bard 21, Cleric 18, Sorcerer 18, Barbarian 17…). Welke bron een
+  // class heeft staat in `KLASSE_BRONNEN` hieronder; het migratiescript kijkt
+  // of een feature die van zijn éígen class noemt. "Class Resource" is het
+  // woord dat het geprinte blad ook gebruikt.
+  { v: 'resource',    label: 'Class Resource',       icon: 'flame-kindling', n: 177 },
+  { v: 'climb',       label: 'Climb',                icon: 'mountain',     n:   8 },
   // Hetzelfde teken als de conditie *Concentration* in `COND_ICON` — zelfde
   // betekenis, dus geen botsing maar juist herkenning.
-  { v: 'concentration', label: 'Concentration', icon: 'brain',     n:  19 },
-  // **Niet `columns-4`** (dat betekent hier al *gevangenen*) en niet
+  { v: 'concentration', label: 'Concentration',      icon: 'brain',        n:  19 },
+  { v: 'condition',   label: 'Condition',            icon: 'ban',          n:  10 },
+  // **Niet `columns-4`** (dat zijn hier de tralies van een gevangene) en niet
   // `shield-half` (dat is de Dodge-action, die als pil op hetzelfde kaartje
   // kan staan). Een hek is wat Half Cover in de praktijk ís.
-  { v: 'cover',       label: 'Cover',        icon: 'fence',        n:   7 },
-  { v: 'critical',    label: 'Critical Hit', icon: 'crosshair',    n:  14 },
-  // **Armor Class** sluit de rij schadekant af: `brick-wall` is Damage
-  // Reduction, `shield-check` Resistance, `shield-plus` Temporary HP — het
-  // kale schild was nog vrij en is hier het meest directe teken.
-  { v: 'ac',          label: 'Armor Class',  icon: 'shield',       n:  11 },
+  { v: 'cover',       label: 'Cover',                icon: 'fence',        n:   7 },
+  { v: 'critical',    label: 'Critical Hit',         icon: 'crosshair',    n:  14 },
+  { v: 'damage',      label: 'Damage',               icon: 'dice',         n: 106 },
+  { v: 'reduction',   label: 'Damage Reduction',     icon: 'brick-wall',   n:   6 },
+  // Een vogel staat in deze app al op de token van wie vliegt.
+  { v: 'fly',         label: 'Fly',                  icon: 'bird',         n:  34 },
+  { v: 'healing',     label: 'Healing',              icon: 'heart',        n:  23 },
+  // Een klavertje, want dat ís wat het is: je mag een d20 overdoen. Op de
+  // hele term zoeken, want "Inspiration" alleen is ook Bardic Inspiration —
+  // en die hoort bij Class Resource, niet hier.
+  { v: 'inspiration', label: 'Heroic Inspiration',   icon: 'clover',       n:  10 },
+  // `heart` is sinds de splitsing van Roll het teken van Healing; dit is iets
+  // anders — je maximum gaat omhoog — en krijgt daarom zijn eigen hartslag.
+  { v: 'hp',          label: 'Hit Point Maximum',    icon: 'heart-pulse',  n:   3 },
+  // **Wanneer je aan de beurt komt**: niet "wat krijg je" maar "wanneer begin
+  // je". Het teken was vrij sinds *Uses* verviel, en een zandloper leest hier
+  // als volgorde en niet als een teller.
+  { v: 'initiative',  label: 'Initiative',           icon: 'hourglass',    n:  31 },
+  { v: 'jump',        label: 'Jump',                 icon: 'rabbit',       n:   9 },
+  { v: 'language',    label: 'Language',             icon: 'message-circle', n: 46 },
+  { v: 'opportunity', label: 'Opportunity Attack',   icon: 'crossed-swords', n: 18 },
+  { v: 'proficiency', label: 'Proficiency',          icon: 'check-circle', n:  29 },
+  { v: 'reroll',      label: 'Reroll',               icon: 'refresh-cw',   n:  24 },
+  { v: 'resistance',  label: 'Resistance',           icon: 'shield-check', n:  59 },
+  { v: 'sense',       label: 'Sense',                icon: 'eye',          n:  45 },
+  // De maan en niet het bed: een bed is waar je lichaam rust, en dat blijft
+  // *Body* — dit gaat over slaap zelf (een Elf trancet, een Warforged slaapt
+  // niet, magie krijgt je niet onder zeil).
+  { v: 'sleep',       label: 'Sleep',                icon: 'moon',         n:   9 },
+  // `wind` en niet `fast-forward`: dat laatste ís Bonus Action.
+  { v: 'speed',       label: 'Speed',                icon: 'wind',         n:  13 },
+  { v: 'spell',       label: 'Spell',                icon: 'sparkles',     n: 323 },
+  { v: 'summon',      label: 'Summon',               icon: 'paw-print',    n:   1 },
+  { v: 'swim',        label: 'Swim',                 icon: 'waves',        n:  15 },
+  // `waypoints` en niet `orbit`: dat laatste is het teken van een species
+  // (Plasmoid), en punt-naar-punt zegt precies wat teleporteren is.
+  { v: 'teleport',    label: 'Teleport',             icon: 'waypoints',    n:  41 },
+  { v: 'thp',         label: 'Temporary Hit Points', icon: 'shield-plus',  n:   3 },
 ];
 
 // Wat elke class aan eigen brandstof heeft. Alleen de naam waaronder andere

@@ -2552,7 +2552,17 @@ in `_load()` (`render-spreuken.js`), ontdubbeld op `index`:
 > er gaat niets verloren.
 > **Wat ervoor in de plaats komt: `tags`.** **Tweeëndertig** tekens op een
 > feature (`TAGS` in `public/js/geeft.js`), aan te klikken in de editor onder
-> *Wat het geeft*. Een tag hoeft niets te kloppen — hij zegt "hier zit een Sense in" en
+> *Wat het geeft*. **De lijst staat op alfabet, op label** (20 dec 2026): hij
+> stond op aantal, en met tweeëndertig knoppen onder elkaar zoek je een teken
+> op zijn naam, niet op zijn frequentie — die staat nu in `n`. Dat is geen
+> opmaak: dezelfde volgorde bestuurt de knoppenrij in de editor, wat
+> `_edit.tags` wegschrijft, én de pillen op het kaartje. Een migratie was niet
+> nodig omdat `tagsVan()` al bij het **tónen** sorteert
+> (`TAGS.filter(t => rauw.includes(t.v))`), dus de 969 features die al tags
+> dragen schoven vanzelf mee. Drie groepsverhalen (Roll in vieren, beweging
+> los van Speed, de veertien die alleen uit de tekst komen) stonden boven hun
+> groepje en zijn naar een kopblok verhuisd — op alfabet liggen die groepjes
+> uit elkaar. Bewaakt door *staat op alfabet, op label*. Een tag hoeft niets te kloppen — hij zegt "hier zit een Sense in" en
 > de speler leest zelf welke. Daarmee is volledige dekking geen illusie meer
 > maar een kwestie van aantikken.
 > - **Eén teken, één betekenis.** Drie zijn daarvoor verruild: advantage
