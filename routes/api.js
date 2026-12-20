@@ -19636,6 +19636,56 @@ router.get('/campaigns', requireBeheerder, (req, res) => {
 // Het DM-wachtwoord van een ándere campagne zetten. Nodig omdat het veld bij
 // Instellingen alleen over de campagne gaat waar je in zit: een campagne zonder
 // wachtwoord kun je niet openen, dus zou je er ook nooit een kunnen zetten.
+// **Een campagne weghalen.** Het meest destructieve dat deze app kan: een hele
+// wereld, zijn spelers, hun bezit en al hun beelden. Vier sloten:
+//
+//  1. Alleen de **beheerder** — zelfde grens als aanmaken.
+//  2. Nooit de **beheercampagne** zelf: daar hangt het beheer aan, en wie hem
+//     weghaalt kan er daarna niet meer bij om hem terug te zetten.
+//  3. De naam moet **woordelijk meegetypt** worden. Dat slot staat hier en niet
+//     alleen in de browser: een `confirm()` beschermt tegen een verkeerde klik,
+//     niet tegen een script, een herhaald verzoek of een tweede tabblad.
+//  4. Het is **verplaatsen, niet wissen** — naar `data/verwijderd/`. De minst
+//     destructieve optie die het werk doet; terugzetten is één `mv`.
+//
+// Was het de standaardcampagne, dan verhuist die stand naar de beheercampagne:
+// anders wijst het kale domein naar iets wat er niet meer is.
+router.delete('/campaigns/:id', requireBeheerder, (req, res) => {
+  const id = String(req.params.id || '');
+  if (!storage.campagneBestaat(id)) return res.status(404).json({ error: 'Die campagne bestaat niet' });
+  if (id === config.beheerCampagne) {
+    return res.status(409).json({ error: 'De beheercampagne kan niet weg — daar hangt het beheer aan' });
+  }
+  const bevestig = String(req.body?.bevestig || '');
+  if (bevestig !== id) {
+    return res.status(400).json({ error: `Typ de naam van de campagne om te bevestigen: ${id}` });
+  }
+
+  // Wat er weggaat, vóórdat het weg is — zodat het antwoord het kan melden en
+  // het in de serverlog staat.
+  let telling = {};
+  try {
+    telling = storage.runInCampaign(id, () => {
+      const ent = storage.readJSON('entities.json') || {};
+      const dm  = storage.readJSON('dm-state.json') || {};
+      return {
+        kaartjes: Object.values(ent).filter(Array.isArray).reduce((n, l) => n + l.length, 0),
+        partys:   Object.keys(dm.groups || {}).length,
+        spelers:  Object.keys(dm.playerProfiles || {}).length,
+      };
+    });
+  } catch { /* een halve campagne mag ook weg */ }
+
+  const doel = storage.archiveerCampagne(id);
+  if (!doel) return res.status(500).json({ error: 'Weghalen lukte niet' });
+
+  if (storage.getActiveCampaignId() === id) {
+    try { storage.setCampaign(config.beheerCampagne); } catch { /* dan blijft hij staan */ }
+  }
+  console.log(`[campagne] ${id} gearchiveerd naar ${doel} (${telling.kaartjes || 0} kaartjes, ${telling.spelers || 0} spelers)`);
+  res.json({ ok: true, id, archief: require('path').basename(doel), ...telling });
+});
+
 router.put('/campaigns/:id/dm-wachtwoord', requireBeheerder, (req, res) => {
   if (!storage.campagneBestaat(req.params.id)) return res.status(404).json({ error: 'Campagne niet gevonden' });
   const wachtwoord = String(req.body?.wachtwoord || '');

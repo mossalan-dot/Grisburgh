@@ -406,6 +406,9 @@ export const api = {
   getUitnodigingen:    ()                   => request('/uitnodigingen'),
   maakUitnodiging:     (data)               => request('/uitnodigingen', { method: 'POST', body: JSON.stringify(data) }),
   trekUitnodigingIn:   (id)                 => request(`/uitnodigingen/${id}`, { method: 'DELETE' }),
+  // Weghalen is archiveren; de naam moet woordelijk mee als bevestiging.
+  verwijderCampagne:   (id, bevestig)       => request(`/campaigns/${encodeURIComponent(id)}`,
+                                                { method: 'DELETE', body: JSON.stringify({ bevestig }) }),
   wisselUitnodigingIn: (data)               => request('/uitnodiging/inwisselen', { method: 'POST', body: JSON.stringify(data) }),
   wisFout:             (id)                 => request(`/fouten/${id}`, { method: 'DELETE' }),
   getCompanionStatus:  (npcId)              => request(`/companions/status/${npcId}`),

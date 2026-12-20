@@ -1,4 +1,4 @@
-import { api, huidigeCampagne } from './api.js?v=333';
+import { api, huidigeCampagne } from './api.js?v=334';
 import { init as canvasInit, update as canvasUpdate, stop as canvasStop, acGetal } from './combat-canvas.js?v=46';
 import { renderStatblock } from './render-statblock.js?v=10';
 
@@ -734,6 +734,8 @@ export function initDmPanel() {
 
     // Campagnes
     campagneSwitchTo:  _campagneSwitchTo,
+    campagneWeg:       _campagneWeg,
+    campagneWegDoen:   _campagneWegDoen,
     campagneCreate:    _campagneCreate,
     campagneSubmit:    _campagneSubmit,
 
@@ -2935,7 +2937,7 @@ async function _ladeToggle() {
   _ladeIdx = _bwIdx >= 0 ? _bwIdx : Math.min(_ladePlekLees(), Math.max(0, _ladeSecties.length - 1));
   // De akte-module levert de renderer én de knoppen; die moet weten welke akte
   // er speelt, anders belandt een getoond beeld in de sessielog van niemand.
-  const mod = await import('./akte-schrijven.js?v=54');
+  const mod = await import('./akte-schrijven.js?v=55');
   mod.zetAkte(_rbChapter, _ladeTekst);
   window._akteRegieRender = mod.regieNaarHtml;
   let lade = document.getElementById('regie-lade');
@@ -2961,7 +2963,7 @@ window._ladeHerlaad = async () => {
     _ladeTekst = regie?.tekst || '';
     _ladeSecties = _splitsSecties(_ladeTekst);
     _ladeIdx = Math.min(_ladeIdx, Math.max(0, _ladeSecties.length - 1));
-    const mod = await import('./akte-schrijven.js?v=54');
+    const mod = await import('./akte-schrijven.js?v=55');
     mod.zetAkte(_rbChapter, _ladeTekst);
     _ladeRender();
   } catch { /* de lade blijft staan zoals hij stond */ }
@@ -6179,6 +6181,59 @@ function _geleden(iso) {
 // Let op: dit verhuist je niet. Elke campagne heeft haar eigen pad (/naam) en je
 // sessie hoort bij één campagne; "standaard" bepaalt alleen waar het kale domein
 // en een verzoek zónder sessie landen. Wil je erheen: de knop Openen.
+// **Een campagne weghalen.** Het meest destructieve dat deze app kan, dus geen
+// `confirm()`: dat is één klik, en daar glijd je overheen. De naam moet
+// woordelijk overgetypt worden — en dat slot staat ook op de server, want een
+// browservenster beschermt niet tegen een tweede tabblad of een herhaald
+// verzoek.
+//
+// Wat erin zit staat erbij. Niet als waarschuwing-in-het-algemeen maar als de
+// eigen cijfers van déze campagne: je weet pas wat je weggooit als je ziet
+// hoeveel het is.
+async function _campagneWeg(id) {
+  // De cijfers komen uit dezelfde bron als de kaartjes in de lijst
+  // (`GET /campaigns` levert ze mee) — geen tweede route voor hetzelfde.
+  let st = {};
+  try { st = (await api.getCampaigns())?.stand?.[id] || {}; } catch { /* dan zonder cijfers */ }
+  const regels = [
+    st.kaartjes != null && `${st.kaartjes} kaartjes`,
+    st.spelers  != null && `${st.spelers} spelers`,
+    st.partys   != null && `${st.partys} party${st.partys === 1 ? '' : "'s"}`,
+    st.bestanden && `${st.bestanden} bestanden`,
+  ].filter(Boolean).join(' · ');
+
+  window.app.openModal(`${esc(id)} weghalen`, '', `
+    <p class="dm-hint" style="margin-top:0">Hierin zit${regels ? `: <strong>${esc(regels)}</strong>` : ' je hele campagne'}.
+      Zijn spelers kunnen er daarna niet meer in.</p>
+    <p class="dm-hint">De bestanden worden niet gewist maar verplaatst naar
+      <code>data/verwijderd/</code> op de server. Terugzetten kan dus nog, maar niet vanuit de app.</p>
+    <div class="dm-form-row">
+      <label class="dm-form-label" for="camp-weg-naam">Typ <strong>${esc(id)}</strong> om te bevestigen</label>
+      <input id="camp-weg-naam" class="dm-input" autocomplete="off" placeholder="${esc(id)}"
+        oninput="document.getElementById('camp-weg-knop').disabled = this.value !== '${escArg(id)}'">
+    </div>
+    <div class="dm-form-row">
+      <button id="camp-weg-knop" class="dm-btn dm-btn-danger" disabled
+        onclick="window.dmPanel.campagneWegDoen('${escArg(id)}')">${icon('trash')} Weghalen</button>
+    </div>`);
+  setTimeout(() => document.getElementById('camp-weg-naam')?.focus(), 60);
+}
+
+async function _campagneWegDoen(id) {
+  const veld = document.getElementById('camp-weg-naam');
+  // De server controleert dit ook; hier staat het zodat de knop niet iets
+  // belooft wat daar alsnog afketst.
+  if (!veld || veld.value !== id) return;
+  try {
+    const r = await api.verwijderCampagne(id, veld.value);
+    window.app.closeModal();
+    window._showToast?.(`${icon('trash')} ${esc(id)} weggehaald — bewaard als ${esc(r.archief || 'archief')}.`);
+    await _renderInstellingen();
+  } catch (err) {
+    alert('Weghalen mislukt: ' + err.message);
+  }
+}
+
 async function _campagneSwitchTo(id) {
   if (!confirm(`"${id}" de standaardcampagne maken?\n\nDaar komt iemand voortaan uit die grisburgh.nl zonder pad opent. Je blijft zelf gewoon waar je bent.`)) return;
   try {
@@ -13564,6 +13619,13 @@ async function _renderInstellingen() {
             ? '<span class="campagne-active-badge" title="Hier landen het kale domein en verzoeken zonder sessie">Standaard</span>'
             : `<button class="dm-btn dm-btn-sm dm-btn-ghost" onclick="window.dmPanel.campagneSwitchTo('${escArg(c.id)}')"
                  title="Maak dit de standaardcampagne: waar grisburgh.nl naartoe stuurt">Als standaard</button>`}
+          <!-- De beheercampagne kan niet weg: daar hangt het beheer aan, en
+               wie hem weghaalt kan er daarna niet meer bij. De server weigert
+               het ook, maar een knop die niets kan doen hoort er niet te
+               staan. -->
+          ${c.id === beheerCamp ? '' : `<button class="dm-btn dm-btn-sm dm-btn-danger"
+            onclick="window.dmPanel.campagneWeg('${escArg(c.id)}')"
+            title="Deze campagne weghalen">${icon('trash')}</button>`}
         </div>
         <div class="dm-form-row campagne-card-pw">
           <label class="dm-form-label" for="cpw-${esc(c.id)}"

@@ -4674,3 +4674,6 @@ benefits, waaronder een voorwaardelijke en een zonder vakje op het blad.
 - Kaartje van een personage → het veld *Aantekeningen voor de DM* stelt "Traits, Ideals, Bonds, Flaws" voor, zonder ze als losse velden af te dwingen.
 
 - Instellingen → *Uitnodigen*: maak een link voor een nieuwe campagne, open hem in een privévenster. Je ziet **Welkom** met een wachtwoordveld (geen zwarte pagina), je kiest een wachtwoord en bent daarna DM van die campagne. De token staat niet meer in de adresbalk.
+
+- Instellingen → Campagnes: elke campagne behalve de beheercampagne heeft een **prullenbak**. Klikken toont wat erin zit (kaartjes, spelers, party's, bestanden) en vraagt de naam over te typen; de knop blijft grijs tot hij klopt. Na weghalen staat de campagne niet meer in de lijst en is de map verplaatst naar `data/verwijderd/`.
+- Probeer dezelfde DELETE met een verkeerde naam of als DM van een andere campagne: allebei geweigerd.
