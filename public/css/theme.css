@@ -37061,17 +37061,23 @@ body:has(#sb-overlay.sb-open) .spreuk-detail-overlay { z-index: 9200; }
 
    Ze liggen op elkaar in plaats van naast elkaar, anders springt de tegel bij
    elke wissel: de rij houdt de maat van één teken. */
-.vaardig-card.tegel:not(.tegel--open) .vaardig-card-tags[data-n]:not([data-n="1"]) {
-  position: relative; width: 22px; height: 22px;
+.vaardig-card.tegel:not(.tegel--open) .vaardig-card-tags[data-n]:not([data-n="1"]),
+.vaardig-card.tegel:not(.tegel--open) .vaardig-actie-groep[data-n]:not([data-n="1"]) {
+  position: relative;
 }
-.vaardig-card.tegel:not(.tegel--open) .vaardig-card-tags[data-n]:not([data-n="1"]) > .vaardig-tag {
+/* **Het eerste blijft in de flow, de rest ligt erop.** Zo houdt de rij de maat
+   van één teken zonder dat die maat hier hardgecodeerd staat — een actiepil is
+   breder dan een tag, en op de tegel is zijn naam verborgen. */
+.vaardig-card.tegel:not(.tegel--open) .vaardig-card-tags[data-n]:not([data-n="1"]) > .vaardig-tag:not(:first-child),
+.vaardig-card.tegel:not(.tegel--open) .vaardig-actie-groep[data-n]:not([data-n="1"]) > .vaardig-actie-pil:not(:first-child) {
   position: absolute; inset: 0;
 }
 @keyframes vd-tagwissel-2 {
   0%, 50.0% { opacity: 1; }
   50.1%, 100% { opacity: 0; }
 }
-.vaardig-card.tegel:not(.tegel--open) .vaardig-card-tags[data-n="2"] > .vaardig-tag {
+.vaardig-card.tegel:not(.tegel--open) .vaardig-card-tags[data-n="2"] > .vaardig-tag,
+.vaardig-card.tegel:not(.tegel--open) .vaardig-actie-groep[data-n="2"] > .vaardig-actie-pil {
   animation: vd-tagwissel-2 4s steps(1, end) infinite;
   animation-delay: calc(var(--tag-i) * -2s);
 }
@@ -37079,7 +37085,8 @@ body:has(#sb-overlay.sb-open) .spreuk-detail-overlay { z-index: 9200; }
   0%, 33.333% { opacity: 1; }
   33.433%, 100% { opacity: 0; }
 }
-.vaardig-card.tegel:not(.tegel--open) .vaardig-card-tags[data-n="3"] > .vaardig-tag {
+.vaardig-card.tegel:not(.tegel--open) .vaardig-card-tags[data-n="3"] > .vaardig-tag,
+.vaardig-card.tegel:not(.tegel--open) .vaardig-actie-groep[data-n="3"] > .vaardig-actie-pil {
   animation: vd-tagwissel-3 6s steps(1, end) infinite;
   animation-delay: calc(var(--tag-i) * -2s);
 }
@@ -37087,7 +37094,8 @@ body:has(#sb-overlay.sb-open) .spreuk-detail-overlay { z-index: 9200; }
   0%, 25.0% { opacity: 1; }
   25.1%, 100% { opacity: 0; }
 }
-.vaardig-card.tegel:not(.tegel--open) .vaardig-card-tags[data-n="4"] > .vaardig-tag {
+.vaardig-card.tegel:not(.tegel--open) .vaardig-card-tags[data-n="4"] > .vaardig-tag,
+.vaardig-card.tegel:not(.tegel--open) .vaardig-actie-groep[data-n="4"] > .vaardig-actie-pil {
   animation: vd-tagwissel-4 8s steps(1, end) infinite;
   animation-delay: calc(var(--tag-i) * -2s);
 }
@@ -37095,7 +37103,8 @@ body:has(#sb-overlay.sb-open) .spreuk-detail-overlay { z-index: 9200; }
   0%, 20.0% { opacity: 1; }
   20.1%, 100% { opacity: 0; }
 }
-.vaardig-card.tegel:not(.tegel--open) .vaardig-card-tags[data-n="5"] > .vaardig-tag {
+.vaardig-card.tegel:not(.tegel--open) .vaardig-card-tags[data-n="5"] > .vaardig-tag,
+.vaardig-card.tegel:not(.tegel--open) .vaardig-actie-groep[data-n="5"] > .vaardig-actie-pil {
   animation: vd-tagwissel-5 10s steps(1, end) infinite;
   animation-delay: calc(var(--tag-i) * -2s);
 }
@@ -37103,7 +37112,8 @@ body:has(#sb-overlay.sb-open) .spreuk-detail-overlay { z-index: 9200; }
   0%, 16.667% { opacity: 1; }
   16.767000000000003%, 100% { opacity: 0; }
 }
-.vaardig-card.tegel:not(.tegel--open) .vaardig-card-tags[data-n="6"] > .vaardig-tag {
+.vaardig-card.tegel:not(.tegel--open) .vaardig-card-tags[data-n="6"] > .vaardig-tag,
+.vaardig-card.tegel:not(.tegel--open) .vaardig-actie-groep[data-n="6"] > .vaardig-actie-pil {
   animation: vd-tagwissel-6 12s steps(1, end) infinite;
   animation-delay: calc(var(--tag-i) * -2s);
 }
@@ -37112,10 +37122,12 @@ body:has(#sb-overlay.sb-open) .spreuk-detail-overlay { z-index: 9200; }
    iets wat je ook in één oogopslag mag lezen; wegstoppen achter een animatie
    die niet speelt zou betekenen dat je er niet meer bij kunt. */
 @media (prefers-reduced-motion: reduce) {
-  .vaardig-card.tegel:not(.tegel--open) .vaardig-card-tags[data-n] {
+  .vaardig-card.tegel:not(.tegel--open) .vaardig-card-tags[data-n],
+  .vaardig-card.tegel:not(.tegel--open) .vaardig-actie-groep[data-n] {
     position: static; width: auto; height: auto;
   }
-  .vaardig-card.tegel:not(.tegel--open) .vaardig-card-tags[data-n] > .vaardig-tag {
+  .vaardig-card.tegel:not(.tegel--open) .vaardig-card-tags[data-n] > .vaardig-tag,
+  .vaardig-card.tegel:not(.tegel--open) .vaardig-actie-groep[data-n] > .vaardig-actie-pil {
     position: static; animation: none; opacity: 1;
   }
 }

@@ -117,6 +117,10 @@ const UIT_TEKST = {
   // heel anders dan tien voet erbij.
   fly:        /\b(?:Fly Speed|flying speed|you can fly\b|gain the ability to fly)/i,
   swim:       /\b(?:Swim Speed|swimming speed|you can breathe underwater)/i,
+  climb:      /\b(?:Climb Speed|climbing speed)/i,
+  jump:       /\b(?:jump distance|Long Jump|High Jump|your jump|you jump)/i,
+  // *Trance* is de Elf-feature die slaap vervangt; hij heet er ook naar.
+  sleep:      /\b(?:don't need to sleep|doesn't need to sleep|put you to sleep|magic can't put|Trance\b|instead of sleeping)/i,
   condition:  /\byou (?:can't|cannot) be (?:Frightened|Charmed|Poisoned|Blinded|Deafened|Paralyzed|Stunned)\b|\bimmune to the\b[^.]{0,30}\bcondition\b/i,
 };
 

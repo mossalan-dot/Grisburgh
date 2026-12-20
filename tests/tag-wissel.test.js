@@ -19,19 +19,29 @@ describe('De tekens wisselen op een kleine tegel', () => {
     assert.match(rv, /style="--tag-i:\$\{i\}"/, 'een teken kent zijn plek in de rij niet');
   });
 
-  it('wisselt alleen dicht, en alleen de horizontale rij', () => {
-    assert.match(css, /\.vaardig-card\.tegel:not\(\.tegel--open\) \.vaardig-card-tags\[data-n="3"\] > \.vaardig-tag \{[^}]*animation: vd-tagwissel-3/,
+  it('wisselt alleen dicht, en alleen wat horizontaal staat', () => {
+    assert.match(css, /\.vaardig-card\.tegel:not\(\.tegel--open\) \.vaardig-card-tags\[data-n="3"\] > \.vaardig-tag,/,
       'de wissel hangt niet aan de dichte tegel');
-    // De actiepillen staan in een kolom en horen niet te wisselen.
-    assert.ok(!/vaardig-actie-pil[^{]*\{[^}]*animation: vd-tagwissel/.test(css),
-      'de actiepillen wisselen mee — die staan verticaal');
+    // **Ook de rij bínnen één actiegroep.** Een Ability Check met History én
+    // Medicine (Arcane Undertaker) zet twee pillen naast elkaar; twintig
+    // acties in de campagne hebben er meer dan één. Zo werd het gemeld.
+    assert.match(css, /\.vaardig-actie-groep\[data-n="3"\] > \.vaardig-actie-pil \{\s*animation: vd-tagwissel-3/,
+      'de pillen binnen een actiegroep wisselen niet — die staan horizontaal');
+    assert.match(rv, /class="vaardig-actie-groep" data-n="\$\{lijst\.length\}"/,
+      'de actiegroep geeft zijn aantal niet mee');
+    // De kolom eromheen blijft staan: wat het kost wil je altijd zien.
+    assert.ok(!/vaardig-card-acties\[data-n/.test(css),
+      'de kolom met actiegroepen wisselt mee — die staat verticaal');
   });
 
   it('houdt de maat van één teken, zodat de tegel niet springt', () => {
-    assert.match(css, /\.vaardig-card-tags\[data-n\]:not\(\[data-n="1"\]\) \{\s*position: relative; width: 22px; height: 22px;/,
-      'de rij houdt haar volle breedte — dan springt de tegel bij elke wissel');
-    assert.match(css, /\.vaardig-card-tags\[data-n\]:not\(\[data-n="1"\]\) > \.vaardig-tag \{\s*position: absolute/,
-      'de tekens liggen niet op elkaar');
+    // **Het eerste blijft in de flow, de rest ligt erop.** Zo houdt de rij de
+    // maat van één teken zonder dat die maat hardgecodeerd staat — een
+    // actiepil is breder dan een tag.
+    assert.match(css, /\.vaardig-actie-groep\[data-n\]:not\(\[data-n="1"\]\) \{\s*position: relative;/,
+      'de rij is geen anker — dan springen de pillen naar de hoek van de tegel');
+    assert.match(css, /> \.vaardig-tag:not\(:first-child\),[\s\S]{0,160}position: absolute; inset: 0;/,
+      'de tekens liggen niet op elkaar, of het eerste ligt er ook op');
   });
 
   it('laat één teken tegelijk zien', () => {
@@ -52,7 +62,9 @@ describe('De tekens wisselen op een kleine tegel', () => {
     // Versiering bij iets wat je ook in één oogopslag mag lezen: dan staan ze
     // naast elkaar in plaats van verstopt achter een animatie die niet speelt.
     const rm = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'));
-    assert.match(rm, /\.vaardig-card-tags\[data-n\] > \.vaardig-tag \{\s*position: static; animation: none; opacity: 1;/,
+    assert.match(rm, /> \.vaardig-tag,[\s\S]{0,160}position: static; animation: none; opacity: 1;/,
       'met minder beweging blijft er één teken zichtbaar en zijn de rest weg');
+    assert.match(rm, /\.vaardig-actie-groep\[data-n\] > \.vaardig-actie-pil/,
+      'de actiepillen blijven bewegen met minder beweging aan');
   });
 });

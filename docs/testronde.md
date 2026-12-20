@@ -4691,3 +4691,5 @@ benefits, waaronder een voorwaardelijke en een zonder vakje op het blad.
 
 - Vijf tekens komen alleen uit de tekst en hebben geen benefitsoort: **Class Resource · Initiative · Heroic Inspiration · Fly · Swim**. Zoek in het Heldenboek op *Feral Instinct* (Initiative naast Advantage), *Resourceful* (Heroic Inspiration) en *Power of the Wilds* (Fly).
 - `--uittekst` **vult aan**: een feature die al een teken draagt krijgt het nieuwe erbij, en er gaat er nooit een af.
+
+- Op een dicht kaartje wisselt ook de rij **binnen één actiegroep**: *Arcane Undertaker* heeft een Ability Check met History én Medicine, en die twee pillen wisselen elkaar af. De kolom met actiegroepen eronder blijft staan.

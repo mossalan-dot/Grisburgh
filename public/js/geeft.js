@@ -196,6 +196,15 @@ export const TAGS = [
   // vogel staat op de token van wie vliegt, golven zijn water.
   { v: 'fly',         label: 'Fly',          icon: 'bird',         n:  34 },
   { v: 'swim',        label: 'Swim',         icon: 'waves',        n:  15 },
+  // **Climb, Jump en Sleep.** Gevraagd, en ze zaten alle drie onder iets
+  // breders: klimmen onder *Speed*, springen nergens, slapen onder *Body*.
+  // Gemeten: 8 · 9 · 9. Ze komen alleen uit de tekst.
+  { v: 'climb',       label: 'Climb',        icon: 'mountain',     n:   8 },
+  { v: 'jump',        label: 'Jump',         icon: 'rabbit',       n:   9 },
+  // De maan en niet het bed: een bed is waar je lichaam rust, en dat blijft
+  // *Body* — dit gaat over slaap zelf (een Elf trancet, een Warforged slaapt
+  // niet, magie krijgt je niet onder zeil).
+  { v: 'sleep',       label: 'Sleep',        icon: 'moon',         n:   9 },
   { v: 'condition',   label: 'Condition',    icon: 'ban',          n:  10 },
   { v: 'attunement',  label: 'Attunement',   icon: 'gem',          n:   4 },
   // `heart` is sinds de splitsing van Roll het teken van Healing; dit is iets

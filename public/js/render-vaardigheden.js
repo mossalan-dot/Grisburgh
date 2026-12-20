@@ -15,7 +15,7 @@
  */
 
 import { api } from './api.js?v=334';
-import { naslagBron } from './render-progressie.js?v=153';
+import { naslagBron } from './render-progressie.js?v=154';
 // De condities staan op één plek, en dat is dit bestand — zie de kop daar.
 import { CONDITIONS, COND_ICON, condGroep, isEigenConditie, isAangepasteConditie } from './conditions.js?v=8';
 // Eén renderer voor elk statblok in de app — zie render-statblock.js.
@@ -25,7 +25,7 @@ import { GEEFT_SOORTEN, TAGS, tagsVan, tagIcoon, tagLabel, TERUG_OPTIES, ADVANTA
          WAPEN_PROFS, WORP_WAT, worpWatVan, worpWatIcoon, worpGroepen, LICHAAM_WAT, keuzeWoord,
          worpTrappen, worpTekst, worpenUitTekst, worpFormule, WORP_PLUS,
          SPREUK_VOORWAARDEN, voorwaardenTekst, watIcoon, actieWatLijst, actiesVan, actieTitel,
-         landtOpBlad, isVoorwaardelijk } from './geeft.js?v=51';
+         landtOpBlad, isVoorwaardelijk } from './geeft.js?v=52';
 import { eisenUit, eisenStand, groepStand, groepTekst, eisenTekst, kennisVan,
          EIS_SOORTEN, AB_NAAM, stilAlsGehaald, isHerhaalbaar, TRAINING } from './eisen.js?v=9';
 
@@ -1610,13 +1610,18 @@ function _actiePillenHtml(it) {
     const o = ACTIE_SOORTEN.find(x => x.v === a.kost);
     const waar = Array.isArray(it.acties) ? '' : ' — gelezen uit de tekst van deze feature';
     const lijst = (a.wat || []).length ? a.wat : [null];
-    return `<span class="vaardig-actie-groep">${lijst.map((w) => {
+    // **Ook deze rij wisselt op een kleine tegel.** Een Ability Check met
+    // History én Medicine (Arcane Undertaker) zet twee pillen naast elkaar, en
+    // dat is dezelfde drukte als bij de tekens. Twintig acties in de campagne
+    // hebben er meer dan één. Het aantal en de plek gaan mee als CSS, net als
+    // daar — de kolom eromheen blijft staan.
+    return `<span class="vaardig-actie-groep" data-n="${lijst.length}">${lijst.map((w, wi) => {
       const naam  = w || o.label;
       // Elk van de twaalf actions heeft een eigen teken; valt er toch een
       // buiten (een ability bij een check), dan staat dat van de kost er.
       const teken = (w && watIcoon(w)) || o.icon;
       const titel = w ? `${o.label}: ${w}${waar}` : `${o.label}${waar}`;
-      return `<span class="vaardig-actie-pil vaardig-actie-pil--${a.kost}"
+      return `<span class="vaardig-actie-pil vaardig-actie-pil--${a.kost}" style="--tag-i:${wi}"
         title="${esc(titel)}">${icon(teken)}<span class="vaardig-actie-naam">${esc(naam)}</span></span>`;
     }).join('')}</span>`;
   }).join('')}</span>`;
