@@ -1,35 +1,35 @@
-import { api, campagneUitUrl, zetCampagne } from './api.js?v=332';
+import { api, campagneUitUrl, zetCampagne } from './api.js?v=333';
 import { keuzeWoord, SPREUK_VOORWAARDEN } from './geeft.js?v=48';
-import { initCampagne, renderArchiefDeuren, renderAvontuurDeuren, renderDienstenDeuren, renderPersonages, renderLocaties, renderOrganisaties, renderVoorwerpen, renderDocumenten, openEditor, WEAPON_PROPERTIES, PARAMETERIZABLE_PROPS } from "./render-campagne.js?v=617";
-import { initArchief, renderLogboek, openLogboekEditor } from "./render-archief.js?v=163";
-import { renderKaart, queueFlyTo, verversPins, nieuweKaart } from './render-kaart.js?v=47';
-import { renderDungeon } from './render-dungeon.js?v=88';
-import { renderRelatiemap } from './render-relatiemap.js?v=50';
-import { renderProgressie, levelupFeatures } from './render-progressie.js?v=148';
+import { initCampagne, renderArchiefDeuren, renderAvontuurDeuren, renderDienstenDeuren, renderPersonages, renderLocaties, renderOrganisaties, renderVoorwerpen, renderDocumenten, openEditor, WEAPON_PROPERTIES, PARAMETERIZABLE_PROPS } from "./render-campagne.js?v=618";
+import { initArchief, renderLogboek, openLogboekEditor } from "./render-archief.js?v=164";
+import { renderKaart, queueFlyTo, verversPins, nieuweKaart } from './render-kaart.js?v=48';
+import { renderDungeon } from './render-dungeon.js?v=89';
+import { renderRelatiemap } from './render-relatiemap.js?v=51';
+import { renderProgressie, levelupFeatures } from './render-progressie.js?v=149';
 import { acVan, AC_SOORT } from './ac-rekenen.js?v=1';
-import { renderBestiarium } from './render-bestiarium.js?v=55';
-import { renderSpreuken } from './render-spreuken.js?v=78';
+import { renderBestiarium } from './render-bestiarium.js?v=56';
+import { renderSpreuken } from './render-spreuken.js?v=79';
 import './render-handleiding.js?v=2';
 import './render-melding.js?v=4';
-import { renderVaardigheden, zoekVaardigheden, heldenboekTekst } from './render-vaardigheden.js?v=363';
+import { renderVaardigheden, zoekVaardigheden, heldenboekTekst } from './render-vaardigheden.js?v=364';
 import { renderStatblock } from './render-statblock.js?v=10';
-import { initSocket } from "./socket-client.js?v=119";
-import { initDmPanel } from "./dm-panel.js?v=456";
+import { initSocket } from "./socket-client.js?v=120";
+import { initDmPanel } from "./dm-panel.js?v=457";
 import { COND_INFO, COND_LABEL, COND_MET_PLAATJE, COND_ICON } from './conditions.js?v=8';
-import './media-picker.js?v=27';
+import './media-picker.js?v=28';
 // Sfeer bij het vergroten van een kaart; hangt zichzelf op aan window.
 import './kaartsfeer.js?v=5';
 // Wat je elke dag opnieuw kiest; hangt zichzelf op aan window.
-import './dagkeuze.js?v=13';
-import './wizard.js?v=23';
+import './dagkeuze.js?v=14';
+import './wizard.js?v=24';
 import './tafels.js?v=2';
-import './terugblik.js?v=15';
-import './rage.js?v=16';
-import './summons.js?v=14';
-import './klassekracht.js?v=20';
-import './bastion.js?v=16';
-import './stemronde.js?v=14';
-import './gevecht-regie.js?v=16';
+import './terugblik.js?v=16';
+import './rage.js?v=17';
+import './summons.js?v=15';
+import './klassekracht.js?v=21';
+import './bastion.js?v=17';
+import './stemronde.js?v=15';
+import './gevecht-regie.js?v=17';
 
 // De labels bij de voorwaarden op een gekregen spreuk ("Eén keer per Long Rest
 // zonder slot"). Uit geeft.js, want daar staat de lijst — overtypen zou een
@@ -1901,7 +1901,7 @@ async function _landingNieuwTegel() {
   if (!host || !_groepsWachtwoord || document.getElementById('landing-nieuw')) return;
   let stand = null;
   try {
-    await import('./personage-maken.js?v=224');
+    await import('./personage-maken.js?v=225');
     stand = await window.personageMaken.stand();
   } catch { return; }
   if (stand?.instellingen && stand.instellingen.aan === false) return;
@@ -1923,7 +1923,7 @@ async function _landingNieuwTegel() {
 
 async function _landingNieuw() {
   try {
-    await import('./personage-maken.js?v=224');
+    await import('./personage-maken.js?v=225');
     const stand = await window.personageMaken.stand();
     // Ook als hij al bij de DM ligt: dan zie je dat, en kun je hem nog
     // terughalen om iets te veranderen.
@@ -3982,7 +3982,7 @@ function _kaartCard(type, m, dm, verdiepingen = null) {
 // eerste bestaande kaart: je drukte op + en keek naar Dreghaven.
 window._kaartNieuw = async function (type) {
   if (type === 'wereld') return nieuweKaart();
-  const { nieuweDungeon } = await import('./render-dungeon.js?v=88');
+  const { nieuweDungeon } = await import('./render-dungeon.js?v=89');
   nieuweDungeon();
 };
 
@@ -11158,6 +11158,96 @@ async function renderMijnKarakter(opts = {}) {
     </div>`;
   window._traitNoteBlokHtml = (traitId, note) =>
     `<div class="trait-note-section" data-trait-id="${traitId}">${_traitNoteSectionHtml(traitId, note)}</div>`;
+  // ── Bijhouden op een featurekaart ──────────────────────────────────────
+  //
+  // **Dit bestond al en niemand vond het.** De bolletjes, de aantekening en de
+  // recharge zaten er allemaal in, maar alleen op een feature die je eerst had
+  // *vastgezet* — en die knop zat in een zoeklijstje elders. Gemeten op
+  // 20 dec 2026: 122 trait-regels over 11 spelers, 12 met bolletjes, **nul**
+  // met een aantekening en **nul** met een moment. Niet omdat niemand het wil,
+  // maar omdat de weg erheen onvindbaar was.
+  //
+  // Daarom staat het blok nu op élke featurekaart, ook als er nog niets is. De
+  // regel wordt pas aangemaakt zodra je iets aanraakt (`_traitStart`), dus er
+  // komt geen bak vol lege regels van features waar je langs scrolde.
+  const _gekozenLijst = (t) => (Array.isArray(t?.gekozen) ? t.gekozen
+    : (String(t?.gekozen || '').trim() ? [String(t.gekozen).trim()] : []));
+  window._traitGekozenLijst = _gekozenLijst;
+
+  // De momenten. Dezelfde vijf als bij een benefit, plus "een bepaald level" —
+  // die versmalt het nieuwe level tot er één. `turn` staat er niet bij: de app
+  // kent geen beurtwissel buiten een gevecht, dus daar zou niets gebeuren.
+  const _TRAIT_MOMENTEN = [
+    ['',          'eenmalig'],
+    ['lang',      'na een Long Rest'],
+    ['kort',      'na een Short or Long Rest'],
+    ['kort-een',  'één na een Short Rest, alles na een Long Rest'],
+    ['dag',       'elke dag'],
+    ['level',     'bij een nieuw level'],
+  ];
+
+  window._bijhoudenBlokHtml = (naam, meta, t) => {
+    const id  = t?.id || '';
+    const max = parseInt(t?.maxUses, 10) || 0;
+    const cur = parseInt(t?.currentUses, 10) || 0;
+    const opties = Array.isArray(t?.opties) ? t.opties : [];
+    const gekozen = new Set(_gekozenLijst(t));
+    const aantal = Math.max(1, parseInt(t?.kiesAantal, 10) || 1);
+    const start = `window._traitStart('${escArg(naam)}','${escArg(meta || '')}')`;
+    // Nog geen regel: één knop, en pas dán verschijnt de rest.
+    if (!t) return `
+      <div class="prog-detail-bijhouden">
+        <button type="button" class="dm-btn dm-btn-ghost dm-btn-sm" onclick="${start}">
+          ${icon('plus')} Zelf bijhouden</button>
+      </div>`;
+    return `
+      <div class="prog-detail-bijhouden" data-trait-id="${esc(id)}">
+        <div class="bijhouden-kop">
+          <span class="bijhouden-titel">Jouw aantekeningen</span>
+          <label class="bijhouden-vink" title="Aangevinkt betekent: ik heb dit op mijn blad gezet.">
+            <input type="checkbox" ${t.verwerkt ? 'checked' : ''}
+              onchange="window._traitVerwerkt('${escArg(id)}', this.checked)">
+            <span>Verwerkt op mijn blad</span>
+          </label>
+        </div>
+        ${max > 0 ? `<div class="prog-detail-dots">${window._traitDotsHtml(id, max, cur)}</div>` : ''}
+        ${window._traitUsesRowHtml(id, max)}
+        <div class="bijhouden-moment">
+          <label class="bijhouden-label">Komt terug</label>
+          <select class="dm-input dm-input-sm" onchange="window._traitMoment('${escArg(id)}', this.value)">
+            ${_TRAIT_MOMENTEN.map(([v, l]) => `<option value="${v}"${(t.terug || '') === v ? ' selected' : ''}>${esc(l)}</option>`).join('')}
+          </select>
+          ${t.terug === 'level' ? `<label class="bijhouden-label">alleen op level</label>
+            <input class="dm-input dm-input-sm bijhouden-lvl" type="number" min="1" max="20"
+              value="${esc(String(t.terugLevel || ''))}" placeholder="elk"
+              onchange="window._traitMomentLevel('${escArg(id)}', this.value)">` : ''}
+        </div>
+        <div class="bijhouden-keuze">
+          <label class="bijhouden-label">Jouw keuzelijst</label>
+          ${opties.length ? `<div class="bijhouden-opties">
+            ${opties.map(o => `<button type="button" class="vd-lijst-chip${gekozen.has(o) ? ' is-aan' : ''}"
+              onclick="window._traitKies('${escArg(id)}','${escArg(o)}')"
+              title="${gekozen.has(o) ? 'Gekozen — klik om los te laten' : 'Kies deze'}">${esc(o)}</button>`).join('')}
+          </div>
+          <div class="bijhouden-hoeveel">
+            <span class="bijhouden-label">hiervan kies je er</span>
+            <input class="dm-input dm-input-sm bijhouden-lvl" type="number" min="1" max="20" value="${aantal}"
+              onchange="window._traitKiesAantal('${escArg(id)}', this.value)">
+            ${t.kiesOpen ? '<em class="bijhouden-open">nog te kiezen</em>' : ''}
+          </div>` : ''}
+          <div class="bijhouden-optie-nieuw">
+            <input class="dm-input dm-input-sm" placeholder="Bear, Eagle, Wolf…"
+              onkeydown="if(event.key==='Enter'){event.preventDefault();window._traitOptieErbij('${escArg(id)}', this)}">
+            <button type="button" class="dm-btn dm-btn-ghost dm-btn-sm"
+              onclick="window._traitOptieErbij('${escArg(id)}', this.previousElementSibling)">${icon('plus')} Optie</button>
+            ${opties.length ? `<button type="button" class="dm-btn dm-btn-ghost dm-btn-sm"
+              onclick="window._traitOptiesWeg('${escArg(id)}')" title="De hele lijst weghalen">${icon('trash')}</button>` : ''}
+          </div>
+        </div>
+        ${window._traitNoteBlokHtml(id, t.note || '')}
+      </div>`;
+  };
+
   window._traitDotsHtml = (traitId, maxUses, curUses) => maxUses > 0 ? `
     <span class="trait-uses-dots">
       ${Array.from({ length: maxUses }, (_, i) => `<button type="button" class="spell-slot-dot ${i < curUses ? 'used' : 'free'}"
@@ -11188,6 +11278,69 @@ async function renderMijnKarakter(opts = {}) {
       t.currentUses = newCur;
       _updateTraitDotsDOM(traitId, newMax, newCur);
     } catch { /* ok */ }
+  };
+
+  // ── Bijhouden: de handlers ─────────────────────────────────────────────
+  //
+  // Allemaal dezelfde vorm: schrijf het weg, houd de lokale lijst bij, en
+  // teken de kaart opnieuw. Hertekenen gaat via `window._progDetailHerteken`
+  // — het blok verandert van vorm (een keuzelijst verschijnt, het levelvakje
+  // komt erbij), dus een losse DOM-bewerking zou per veld anders zijn.
+  async function _traitPatch(traitId, body) {
+    const t = pinnedTraits.find(x => x.id === traitId);
+    if (!t) return null;
+    try {
+      const uit = await api.patchPlayerTrait(charId, traitId, body);
+      Object.assign(t, uit && typeof uit === 'object' ? uit : body);
+      // Een veld dat de server wegliet, hoort hier ook weg.
+      for (const k of ['opties', 'gekozen', 'terug', 'terugLevel', 'kiesOpen']) {
+        if (uit && typeof uit === 'object' && !(k in uit)) delete t[k];
+      }
+      window._progDetailHerteken?.();
+      return t;
+    } catch (e) { window._showToast?.(e?.message || 'Dat lukte niet'); return null; }
+  }
+
+  // **De regel ontstaat pas bij de eerste aanraking.** Anders staat er na een
+  // avond scrollen een bak vol lege regels van features waar je langs kwam.
+  window._traitStart = async function(naam, meta) {
+    try {
+      const r = await api.addPlayerTrait(charId, { name: naam, meta, source: 'feature' });
+      const id = r?.id || r?.trait?.id;
+      if (!id) return;
+      if (!pinnedTraits.some(x => x.id === id)) pinnedTraits.push(r.trait || { id, name: naam, meta });
+      window._progDetailHerteken?.();
+    } catch (e) { window._showToast?.(e?.message || 'Dat lukte niet'); }
+  };
+
+  window._traitVerwerkt    = (id, aan)  => _traitPatch(id, { verwerkt: !!aan });
+  window._traitMoment      = (id, w)    => _traitPatch(id, { terug: w });
+  window._traitMomentLevel = (id, n)    => _traitPatch(id, { terugLevel: parseInt(n, 10) || 0 });
+  window._traitKiesAantal  = (id, n)    => _traitPatch(id, { kiesAantal: parseInt(n, 10) || 1 });
+  window._traitOptiesWeg   = (id)       => _traitPatch(id, { opties: [] });
+
+  window._traitOptieErbij = async function(traitId, veld) {
+    const tekst = String(veld?.value || '').trim();
+    if (!tekst) return;
+    const t = pinnedTraits.find(x => x.id === traitId);
+    if (!t) return;
+    veld.value = '';
+    await _traitPatch(traitId, { opties: [...(t.opties || []), tekst] });
+  };
+
+  // **Kiezen is aan of uit.** Bij één keuze vervangt een nieuwe de oude —
+  // anders moet je eerst loslaten en dan kiezen, en dat is een klik te veel
+  // voor het gewone geval (Totem Spirit kiest er één uit vijf).
+  window._traitKies = async function(traitId, optie) {
+    const t = pinnedTraits.find(x => x.id === traitId);
+    if (!t) return;
+    const nu = new Set(_gekozenLijst(t));
+    const max = Math.max(1, parseInt(t.kiesAantal, 10) || 1);
+    if (nu.has(optie)) nu.delete(optie);
+    else if (max === 1) { nu.clear(); nu.add(optie); }
+    else if (nu.size < max) nu.add(optie);
+    else { window._showToast?.(`Je kiest er hier ${max}`); return; }
+    await _traitPatch(traitId, { gekozen: [...nu] });
   };
 
   // ── Kenmerk: persoonlijke opmerking ──

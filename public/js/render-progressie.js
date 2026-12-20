@@ -2,7 +2,7 @@
  * render-progressie.js — Skill trees / klasse-progressie op het personagetabblad
  */
 
-import { api } from './api.js?v=332';
+import { api } from './api.js?v=333';
 import { groeiVan } from './feature-groei.js?v=1';
 import { eisenUit, eisenStand, groepTekst, kennisVan, stilAlsGehaald, momentVan } from './eisen.js?v=9';
 import { geeftTekst, voorstelVoorBlad, deelTekst as geeftDeelTekst, landtOpBlad, isVoorwaardelijk, keuzeWoord, kiesTerugZin, worpVoorLevel, worpTekst, worpFormule, worpWatVan, worpWatIcoon, worpGroepen } from './geeft.js?v=48';
@@ -2001,19 +2001,25 @@ window.progressie = {
             // en een aantekening. Dat stond in een tweede lijst op het
             // personageblad met exact dezelfde namen erin. Nu hangt het hier,
             // aan de kaart van die feature zelf.
-            const t = window._traitBlokVoor?.(f.name);
-            if (!t) return '';
-            const max = t.maxUses || 0, cur = t.currentUses || 0;
-            return `
-              <div class="prog-detail-bijhouden">
-                ${max > 0 ? `<div class="prog-detail-dots">${window._traitDotsHtml?.(t.id, max, cur) || ''}</div>` : ''}
-                ${window._traitUsesRowHtml?.(t.id, max) || ''}
-                ${window._traitNoteBlokHtml?.(t.id, t.note || '') || ''}
-              </div>`;
+            //
+            // **En het staat er altijd, ook als er nog niets is.** Hier stond
+            // `if (!t) return ''`, waardoor je het blok pas zag nadat je de
+            // feature elders had vastgezet — een knop in een zoeklijstje dat
+            // niemand vond. Gemeten: 122 regels, 12 met bolletjes, nul met een
+            // aantekening. Niet omdat niemand het wil; omdat het onvindbaar
+            // was. De regel ontstaat nu bij de eerste aanraking.
+            if (!charId) return '';   // de DM kijkt naar de bibliotheek
+            return window._bijhoudenBlokHtml?.(f.name, f.meta || '',
+              window._traitBlokVoor?.(f.name)) || '';
           })()}
         </div>
       </div>`);
     _applyGlossaryToModal();
+    // **Zodat een handler de kaart opnieuw kan tekenen.** Het bijhoudenblok
+    // verandert van vórm als je iets aanraakt (een keuzelijst verschijnt, het
+    // levelvakje komt erbij), dus een losse DOM-bewerking zou per veld anders
+    // zijn. Eén haak, en hij wijst altijd naar de kaart die openstaat.
+    window._progDetailHerteken = () => this.openFeature(fi);
   },
 
   async toggleFav(fi) {

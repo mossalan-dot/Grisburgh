@@ -1,4 +1,4 @@
-import { api } from './api.js?v=332';
+import { api } from './api.js?v=333';
 
 const ENTITY_TYPES = ['personages', 'locaties', 'organisaties', 'voorwerpen'];
 const TYPE_META = {

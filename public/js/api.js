@@ -459,6 +459,8 @@ export const api = {
   bestiarium:         ()                   => request('/bestiarium'),
   setBestiarium:      (monsterId, niveau, groep) => request(`/bestiarium/${monsterId}`, { method: 'PUT', body: JSON.stringify({ niveau, groep }) }),
   getPlayerTraits:    (charId)             => request(`/player-traits/${charId}`),
+  // Wie houdt deze feature bij? (DM) Zelfde vraag als itemBezit en spellWie.
+  featureWie:         (naam)               => request(`/features/wie?naam=${encodeURIComponent(naam)}`),
   addPlayerTrait:     (charId, data)       => request(`/player-traits/${charId}`, { method: 'POST', body: JSON.stringify(data) }),
   patchPlayerTrait:   (charId, traitId, data) => request(`/player-traits/${charId}/${traitId}`, { method: 'PATCH', body: JSON.stringify(data) }),
   deletePlayerTrait:  (charId, traitId)    => request(`/player-traits/${charId}/${traitId}`, { method: 'DELETE' }),

@@ -36893,3 +36893,50 @@ body:has(#sb-overlay.sb-open) .spreuk-detail-overlay { z-index: 9200; }
 /* De rij in de editor: dezelfde chips als bij Soort Action, want het is
    dezelfde handeling. */
 .vd-tags-blok { display: flex; flex-wrap: wrap; gap: 5px; min-width: 0; }
+
+/* ── Zelf bijhouden op een featurekaart ──────────────────────────────────────
+   Bolletjes, een eigen keuzelijst, een moment waarop het terugkomt, een vinkje
+   en een aantekening. Dit bestond al maar stond alleen op een feature die je
+   eerst elders had vastgezet — gemeten: 122 regels, nul aantekeningen. Nu
+   staat het op elke kaart, en ontstaat de regel bij de eerste aanraking. */
+.bijhouden-kop {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 8px; flex-wrap: wrap; margin-bottom: 6px;
+}
+.bijhouden-titel {
+  font-family: 'Cinzel', serif; font-size: .78rem; letter-spacing: .04em;
+  text-transform: uppercase; color: #7a6040;
+}
+/* Het vinkje zegt "ik heb dit op mijn blad gezet". Staat er een moment bij,
+   dan valt hij daar vanzelf weer om — dus is het geen afvinklijstje maar een
+   stand die mee-ademt met het spel. */
+.bijhouden-vink { display: inline-flex; align-items: center; gap: 5px; font-size: .82rem; color: #3a2410; cursor: pointer; }
+.bijhouden-moment, .bijhouden-hoeveel, .bijhouden-optie-nieuw {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 6px; min-width: 0;
+}
+.bijhouden-label { font-size: .78rem; color: #7a6040; }
+.bijhouden-lvl { max-width: 72px; }
+.bijhouden-keuze { margin-top: 8px; }
+.bijhouden-opties { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; min-width: 0; }
+/* Nog niet (genoeg) gekozen: een zachte herinnering, geen waarschuwing. Het
+   hoort bij het moment waarop je kiest, niet bij een fout. */
+.bijhouden-open {
+  font-family: 'IM Fell English', serif; font-size: .8rem; color: #8c6b2f;
+}
+.bijhouden-optie-nieuw > input { flex: 1 1 160px; min-width: 0; }
+
+/* Wie houdt deze feature bij — het DM-tabblad op een featurekaart. */
+.vd-wie-rij {
+  padding: 7px 9px; border-radius: 6px; margin-bottom: 5px;
+  background: rgba(196, 168, 122, .09);
+  border: 1px solid rgba(196, 168, 122, .3);
+}
+.vd-wie-naam { font-family: 'Cinzel', serif; color: #3a2410; }
+.vd-wie-groep { font-size: .78rem; color: #7a6040; margin-left: 6px; }
+.vd-wie-stand { display: block; font-size: .82rem; color: #5a4832; margin-top: 2px; }
+/* De aantekening van de speler, in zijn eigen hand — dat is niet de stem van
+   de app, dus het schrift van een notitie. */
+.vd-wie-notitie {
+  font-family: 'IM Fell English', serif; font-size: .88rem; color: #5a4832;
+  margin: 4px 0 0; white-space: pre-wrap;
+}

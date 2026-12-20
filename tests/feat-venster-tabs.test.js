@@ -82,7 +82,7 @@ describe('Het venster achter een feat', () => {
   // ── De tabbalk ───────────────────────────────────────────────────────────
   // De keuze zelf: welke panelen een tabblad krijgen, welke er open staat, en
   // dat er bij één paneel helemaal geen balk komt.
-  function tabs({ body = '', vereisten = '', abilities = '', haalt = undefined }) {
+  function tabs({ body = '', vereisten = '', abilities = '', haalt = undefined, dm = false, naam = 'Proef' }) {
     const bron = src();
     const van = bron.indexOf('  const eisStand = _eisStand(it);');
     const tot = bron.indexOf('  window.app.openModal(it.naam', van);
@@ -92,12 +92,25 @@ describe('Het venster achter een feat', () => {
       _vereistenHtml: () => vereisten, _abilitiesHtml: () => abilities,
       // Geen stand betekent: de DM kijkt, of de feat vraagt niets.
       _eisStand: () => (haalt === undefined ? null : { haalt }),
-      it: {},
+      // **Het tabblad *Spelers* is van de DM.** Wie houdt deze feature zelf
+      // bij — met zijn bolletjes, zijn keuze en zijn aantekening. Een speler
+      // hoort dat niet te zien: het gaat over de anderen aan tafel.
+      isDM: () => dm,
+      it: { naam },
     };
     vm.runInNewContext(bron.slice(van, tot)
       + '\nthis.html = tabsHtml; this.tabs = metTabs; this.n = panelen.length;', zand);
     return zand;
   }
+
+  it('geeft de DM een tabblad Spelers, en de speler niet', () => {
+    const vanDM = tabs({ body: '<p>tekst</p>', dm: true });
+    assert.match(vanDM.html, /data-dtab="spelers"/, 'de DM ziet niet wie dit bijhoudt');
+    assert.match(vanDM.html, /class="vd-wie"/, 'er is geen vak om het in te laden');
+    const speler = tabs({ body: '<p>tekst</p>', dm: false });
+    assert.ok(!/data-dtab="spelers"/.test(speler.html),
+      'een speler ziet wat de anderen aan tafel bijhouden');
+  });
 
   it('zet geen tabbalk neer als alleen de beschrijving iets zegt', () => {
     const t = tabs({ body: '<p>De tekst</p>' });

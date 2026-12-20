@@ -4654,3 +4654,8 @@ benefits, waaronder een voorwaardelijke en een zonder vakje op het blad.
 - Heldenboek → een feature bewerken: onder *Wat het geeft* staan vijftien aanklikbare tekens. Tik er twee aan, sla op, open opnieuw — ze staan er nog, en op het kaartje staan dezelfde twee tekens (zonder naam; de naam staat in de tooltip).
 - Een feature met een gekozen Action-soort (bv. Cunning Action) toont op zijn kaartje **één** pil per soort in de kleur van de kost — geen aparte "Action"-pil ernaast. Een feature zonder gekozen soort houdt wél de kale kostpil.
 - `node scripts/feature-tags.js <campagne>` zonder `--schrijf`: meldt hoeveel features tags krijgen en laat het bestand ongemoeid. Met `--schrijf` draait hij idempotent — een tweede ronde laat alles wat al tags heeft met rust.
+
+- Progressie → open een feature die je nog nooit aanraakte: er staat **Zelf bijhouden**. Eén klik en het blok verschijnt — bolletjes, *Komt terug*, een eigen keuzelijst, het vinkje *Verwerkt op mijn blad* en een aantekening.
+- Zet bij een feature een keuzelijst (Bear/Eagle/Wolf), zet *hiervan kies je er* op 2 en kies er één: er staat **nog te kiezen**. Kies de tweede en dat verdwijnt.
+- Vink *Verwerkt op mijn blad* aan met *Komt terug: na een Long Rest*, en laat de party rusten: het vinkje staat uit en de keuze staat weer open. Met *eenmalig* blijft het vinkje staan.
+- DM → Heldenboek → dezelfde feature: tabblad **Spelers** toont wie hem bijhoudt, met zijn stand, zijn keuze en zijn aantekening. Een speler ziet dat tabblad niet.

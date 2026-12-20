@@ -194,7 +194,9 @@ describe('De bolletjes die een feature geeft komen ook terug', () => {
   const api = fs.readFileSync(path.join(W, 'routes/api.js'), 'utf8');
 
   it('vult een trait met `terug` bij, naast de oude trackers', () => {
-    assert.match(api, /function _traitsBijvullen\(dmState, spelerIds, soort\)/,
+    // Het vierde argument is het **nieuwe level**: een herinnering kan op één
+    // level slaan ("bij level 11") en moet dan niet bij elk ander afgaan.
+    assert.match(api, /function _traitsBijvullen\(dmState, spelerIds, soort, level = 0\)/,
       'er is geen bijvulling voor de bak die de speler ziet');
     for (const soort of ['lang', 'kort']) {
       const re = new RegExp(`_traitsBijvullen\\(dmState, spelers\\.map\\(e => e\\.id\\), '${soort}'\\)`);

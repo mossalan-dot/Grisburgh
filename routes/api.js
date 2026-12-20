@@ -9560,8 +9560,11 @@ router.post('/characters/:characterId/level-up', attachRole, (req, res) => {
   // met `terug: 'level'` zetten hier dus hun keuze weer open, en dat komt als
   // gewone keuze in de omslag te staan — zelfde rij als een cantrip of een
   // feat, want voor de speler is het dezelfde vraag.
-  for (const k of _traitsBijvullen(dmState, [characterId], 'level')) {
+  // Het nieuwe level gaat mee: een herinnering kan op één level slaan
+  // ("bij level 11") en moet dan niet bij elk ander level afgaan.
+  for (const k of _traitsBijvullen(dmState, [characterId], 'level', nieuwLevel)) {
     if (k.keuze) kiezen.push({ soort: 'herkiezen', naam: k.naam, opties: k.opties, gekozen: k.gekozen });
+    else if (k.verwerkt) kiezen.push({ soort: 'opnieuw-verwerken', naam: k.naam });
   }
   regel.kiezen = kiezen;      // bewaren, anders is de knop in de omslag eenmalig
 
@@ -11701,6 +11704,47 @@ router.post('/characters/:characterId/oproepen', attachRole, (req, res) => {
 // kaartje (GET /items/:id/bezit), en dezelfde reden: de administratie staat per
 // speler, dus zonder deze route moet de DM elf spelersboeken langslopen. Kijkt
 // over álle party's heen — een spreuk hoort bij een personage, niet bij een groep.
+// **Wie houdt deze feature bij?** Dezelfde vraag als bij een voorwerp
+// (`/items/:id/bezit`) en een spreuk (`/spells/:index/wie`), en om dezelfde
+// reden: de administratie staat per speler, dus zonder deze route moet de DM
+// elf spelersbladen los openen om te zien of iemand zijn Rage bijhoudt.
+//
+// Op naam en niet op een id: een trait-regel hangt aan de naam van de feature
+// (zo vindt `_traitBlokVoor` hem ook) en een feature heeft geen eigen id dat
+// een speler deelt.
+router.get('/features/wie', requireDM, (req, res) => {
+  const naam = String(req.query.naam || '').trim().toLowerCase();
+  if (!naam) return res.status(400).json({ error: 'naam vereist' });
+  const dmState  = readDmState();
+  const entities = storage.readJSON('entities.json');
+  const groepVan = {};
+  for (const [gid, g] of Object.entries(dmState.groups || {})) groepVan[gid] = g.name || gid;
+
+  const uit = [];
+  for (const [charId, lijst] of Object.entries(dmState.playerTraits || {})) {
+    const t = (lijst || []).find(x => String(x.name || '').toLowerCase() === naam);
+    if (!t) continue;
+    const ent = (entities.personages || []).find(e => e.id === charId);
+    uit.push({
+      characterId: charId,
+      naam:  ent?.name || 'Onbekend personage',
+      groep: groepVan[ent?.data?.groep] || '',
+      max:   parseInt(t.maxUses, 10) || 0,
+      over:  Math.max(0, (parseInt(t.maxUses, 10) || 0) - (parseInt(t.currentUses, 10) || 0)),
+      terug: t.terug || '',
+      terugLevel: t.terugLevel || 0,
+      gekozen: _gekozenLijst(t),
+      kiesOpen: !!t.kiesOpen,
+      verwerkt: !!t.verwerkt,
+      // De aantekening gaat mee: de DM ziet hem toch al op het geprinte blad,
+      // en juist daar staat waarom iemand iets anders speelt dan het boek zegt.
+      note: String(t.note || ''),
+    });
+  }
+  uit.sort((a, b) => a.naam.localeCompare(b.naam));
+  res.json({ naam: String(req.query.naam || ''), spelers: uit });
+});
+
 router.get('/spells/:index/wie', requireDM, (req, res) => {
   const index    = String(req.params.index);
   const dmState  = readDmState();
@@ -12100,32 +12144,63 @@ function _trackersBijvullen(dmState, spelerIds, soort) {
 // keuzemoment open (`kiesOpen`) en blijft staan wát je koos, tot je opnieuw
 // kiest. Dat laatste is met opzet — anders staat er na elke rust niets op je
 // blad terwijl je wel iets bent.
-function _traitsBijvullen(dmState, spelerIds, soort) {
+function _traitsBijvullen(dmState, spelerIds, soort, level = 0) {
   const vol = soort === 'lang' ? ['lang', 'kort', 'dag', 'kort-een'] : soort === 'kort' ? ['kort'] : [];
   const uit = [];
   for (const id of spelerIds) {
     for (const t of ((dmState.playerTraits || {})[id] || [])) {
       if (!t.terug) continue;
-      const raakt = soort === 'level' ? t.terug === 'level' : vol.includes(t.terug);
+      // **Een moment kan op één level slaan.** "Herinner me bij level 11" is
+      // iets anders dan "bij elk nieuw level": Reliable Talent komt één keer.
+      // `terugLevel` versmalt `terug: 'level'` tot dat ene level; staat hij er
+      // niet, dan geldt elk level zoals eerst.
+      const alleenDitLevel = soort === 'level' && t.terug === 'level'
+        && Number(t.terugLevel) > 0 && Number(t.terugLevel) !== Number(level);
+      const raakt = (soort === 'level' ? t.terug === 'level' : vol.includes(t.terug)) && !alleenDitLevel;
       const eenTerug = soort === 'kort' && t.terug === 'kort-een';
+      if (!raakt && !eenTerug) continue;
+
+      // **Eén moment doet alles wat op deze kaart openstaat.** Hiervoor stapte
+      // de lus na de keuze uit met een `continue`, dus een feature met én een
+      // keuze én bolletjes kreeg zijn bolletjes nooit terug. Dat is dezelfde
+      // rust; er is geen reden om te kiezen welke helft meedoet.
+      const regel = { characterId: id, naam: t.name };
+
+      // 1. De bolletjes.
+      if (t.currentUses) {
+        if (raakt) { regel.was = t.currentUses; regel.naar = 0; regel.vol = true; t.currentUses = 0; }
+        else {
+          const naar = Math.max(0, t.currentUses - 1);
+          regel.was = t.currentUses; regel.naar = naar; regel.vol = naar === 0;
+          t.currentUses = naar;
+        }
+      }
+      // 2. De keuze gaat weer open.
       if ((t.opties || []).length) {
-        if (!raakt && !eenTerug) continue;
         t.kiesOpen = true;
-        uit.push({ characterId: id, naam: t.name, keuze: true, gekozen: t.gekozen || '', opties: t.opties });
-        continue;
+        regel.keuze = true;
+        regel.opties = t.opties;
+        regel.gekozen = _gekozenLijst(t);
       }
-      if (!t.currentUses) continue;
-      if (raakt) {
-        uit.push({ characterId: id, naam: t.name, was: t.currentUses, naar: 0, vol: true });
-        t.currentUses = 0;
-      } else if (eenTerug) {
-        const naar = Math.max(0, t.currentUses - 1);
-        uit.push({ characterId: id, naam: t.name, was: t.currentUses, naar, vol: naar === 0 });
-        t.currentUses = naar;
-      }
+      // 3. En het vinkje valt om. Dat vinkje zegt "ik heb dit op mijn blad
+      //    gezet"; komt de feature op dit moment terug, dan klopt dat niet
+      //    meer en hoort de speler het opnieuw te verwerken.
+      if (t.verwerkt) { t.verwerkt = false; regel.verwerkt = true; }
+
+      if (regel.was !== undefined || regel.keuze || regel.verwerkt) uit.push(regel);
     }
   }
   return uit;
+}
+
+// **Wat er gekozen is, altijd als lijst.** Een keuze was één naam (`gekozen`
+// als string); sinds een speler zijn eigen lijst mag maken kan het er meer
+// dan één zijn — Expertise kiest er twee, Bonus Proficiencies drie. De oude
+// vorm blijft gelezen worden, want die staat in de data.
+function _gekozenLijst(t) {
+  if (Array.isArray(t?.gekozen)) return t.gekozen.map(String).filter(Boolean);
+  const een = String(t?.gekozen || '').trim();
+  return een ? [een] : [];
 }
 
 // ── Speler vastgezette kenmerken ──
@@ -12212,14 +12287,59 @@ router.patch('/player-traits/:characterId/:traitId', attachRole, (req, res) => {
   if (req.body.maxUses     !== undefined) trait.maxUses     = Math.max(0, parseInt(req.body.maxUses)     || 0);
   if (req.body.currentUses !== undefined) trait.currentUses = Math.max(0, parseInt(req.body.currentUses) || 0);
   if (req.body.note        !== undefined) trait.note        = String(req.body.note || '').slice(0, 2000);
+  // **Wanneer dit terugkomt.** Eén veld, drie gevolgen: het vult de bolletjes,
+  // het zet de keuze weer open en het haalt het vinkje eraf. Leeg = eenmalig.
+  if (req.body.terug !== undefined) {
+    const w = String(req.body.terug || '');
+    if (!w) { delete trait.terug; delete trait.terugLevel; }
+    else if (_GEEFT_TERUG.includes(w)) trait.terug = w;
+    else return res.status(400).json({ error: 'Onbekend moment' });
+  }
+  // Alleen bij "een nieuw level": dan versmalt dit het tot dat ene level.
+  if (req.body.terugLevel !== undefined) {
+    const n = parseInt(req.body.terugLevel, 10);
+    if (Number.isFinite(n) && n >= 1 && n <= 20) trait.terugLevel = n; else delete trait.terugLevel;
+  }
+  // **De eigen keuzelijst van de speler.** Hij maakt hem zelf: Totem Spirit
+  // kiest uit Bear/Eagle/Tiger/Wolf/Elk, en dat staat nergens waar hij bij kan
+  // sinds de benefits bevroren zijn. `kiesAantal` zegt er hoeveel mogen —
+  // dezelfde vocabulaire als `keuze.aantal`, want 30 Options in de campagne
+  // laten er al twee of drie kiezen (Expertise, Bonus Proficiencies).
+  if (req.body.opties !== undefined) {
+    const l = (Array.isArray(req.body.opties) ? req.body.opties : [])
+      .map(x => String(x || '').trim().slice(0, 60)).filter(Boolean);
+    const schoon = [...new Set(l)].slice(0, 20);
+    if (schoon.length) trait.opties = schoon; else { delete trait.opties; delete trait.kiesOpen; }
+    // Wat gekozen was maar niet meer bestaat, wijst nergens naar.
+    const over = _gekozenLijst(trait).filter(g => schoon.includes(g));
+    if (over.length) trait.gekozen = over; else delete trait.gekozen;
+  }
+  if (req.body.kiesAantal !== undefined) {
+    const n = parseInt(req.body.kiesAantal, 10);
+    trait.kiesAantal = Number.isFinite(n) && n > 1 ? Math.min(20, n) : 1;
+  }
+  // **Het vinkje: verwerkt op mijn blad.** Eenmalig als er geen moment staat;
+  // staat er wel een, dan valt hij daar vanzelf weer om.
+  if (req.body.verwerkt !== undefined) trait.verwerkt = !!req.body.verwerkt;
   // **De gekozen stand.** Alleen een naam die in zijn eigen lijst staat — een
   // keuze die nergens naar wijst is erger dan geen keuze. Kiezen sluit het
   // keuzemoment: daarna staat er weer gewoon wat je bent.
+  // **Gekozen is een lijst geworden.** Eén naam kon al; Expertise kiest er
+  // twee en Bonus Proficiencies drie. Een losse string blijft aanvaard, want
+  // zo staat het in de data van voor deze ronde.
   if (req.body.gekozen !== undefined) {
-    const g = String(req.body.gekozen || '').trim();
-    if (!g) { delete trait.gekozen; trait.kiesOpen = true; }
-    else if ((trait.opties || []).includes(g)) { trait.gekozen = g; delete trait.kiesOpen; }
-    else return res.status(409).json({ error: 'Die keuze staat niet in zijn lijst' });
+    const g = (Array.isArray(req.body.gekozen) ? req.body.gekozen : [req.body.gekozen])
+      .map(x => String(x || '').trim()).filter(Boolean);
+    const mag = trait.opties || [];
+    const buiten = g.filter(x => !mag.includes(x));
+    if (buiten.length) return res.status(409).json({ error: `Staat niet in zijn lijst: ${buiten.join(', ')}` });
+    const max = Math.max(1, parseInt(trait.kiesAantal, 10) || 1);
+    if (g.length > max) return res.status(409).json({ error: `Hier kies je er ${max}` });
+    if (!g.length) { delete trait.gekozen; trait.kiesOpen = true; }
+    // **Pas dicht als het er genoeg zijn.** Kiest Expertise er twee en zet de
+    // speler er één, dan staat het moment nog open — anders is zijn tweede
+    // keuze weg zodra het scherm hertekent.
+    else { trait.gekozen = [...new Set(g)]; if (trait.gekozen.length >= max) delete trait.kiesOpen; else trait.kiesOpen = true; }
   }
   storage.writeJSON('dm-state.json', dmState);
   res.json(trait);

@@ -14,8 +14,8 @@
  * zelf schreef, dan de SRD, en anders een verwijzing naar buiten.
  */
 
-import { api } from './api.js?v=332';
-import { naslagBron } from './render-progressie.js?v=148';
+import { api } from './api.js?v=333';
+import { naslagBron } from './render-progressie.js?v=149';
 // De condities staan op één plek, en dat is dit bestand — zie de kop daar.
 import { CONDITIONS, COND_ICON, condGroep, isEigenConditie, isAangepasteConditie } from './conditions.js?v=8';
 // Eén renderer voor elk statblok in de app — zie render-statblock.js.
@@ -4439,6 +4439,47 @@ function _featSpreukRij(it) {
 // **Eén manier waarop een tabblad in een venster werkt.** Dit stond als losse
 // lus in het houder-venster; nu heeft het feat-venster hem ook, en twee
 // kopieën van dezelfde vier regels lopen vroeg of laat uiteen.
+// **Wie houdt deze feature bij?** Lui geladen nadat het venster openstaat:
+// het is een vraag die de DM stelt, geen gegeven dat bij een beschrijving
+// hoort. Zelfde vorm als het tabblad *Bezit* bij een voorwerp.
+//
+// De aantekening van de speler gaat mee. Dat is bewust: hij staat toch al op
+// het geprinte blad, en juist daar lees je waarom iemand iets anders speelt
+// dan het boek zegt.
+const _MOMENT_WOORD = {
+  lang: 'na een Long Rest', kort: 'na een Short or Long Rest',
+  'kort-een': 'één na een Short Rest', dag: 'elke dag',
+  turn: 'elke turn', level: 'bij een nieuw level',
+};
+async function _wieLaden(naam) {
+  const vak = document.querySelector('#modal-overlay .vd-wie');
+  if (!vak || !naam) return;
+  let data;
+  try { data = await api.featureWie(naam); } catch { vak.innerHTML = '<p class="dm-hint">Dat lukte niet.</p>'; return; }
+  // Staat het venster er nog, en gaat het nog over dezelfde feature?
+  if (!document.body.contains(vak) || vak.dataset.naam !== naam) return;
+  const l = data?.spelers || [];
+  if (!l.length) { vak.innerHTML = '<p class="dm-hint">Niemand houdt dit zelf bij.</p>'; return; }
+  vak.innerHTML = l.map(p => {
+    const moment = p.terug
+      ? (p.terug === 'level' && p.terugLevel ? `op level ${p.terugLevel}` : (_MOMENT_WOORD[p.terug] || p.terug))
+      : '';
+    const stukjes = [
+      p.max ? `${p.over}/${p.max} over` : '',
+      p.gekozen?.length ? `koos ${p.gekozen.join(', ')}` : '',
+      p.kiesOpen ? 'moet nog kiezen' : '',
+      moment,
+      p.verwerkt ? 'verwerkt op zijn blad' : '',
+    ].filter(Boolean);
+    return `<div class="vd-wie-rij">
+      <span class="vd-wie-naam">${esc(p.naam)}</span>
+      ${p.groep ? `<span class="vd-wie-groep">${esc(p.groep)}</span>` : ''}
+      ${stukjes.length ? `<span class="vd-wie-stand">${esc(stukjes.join(' · '))}</span>` : ''}
+      ${p.note ? `<p class="vd-wie-notitie">${esc(p.note)}</p>` : ''}
+    </div>`;
+  }).join('');
+}
+
 function _tabsBinden(vak, sleutels) {
   if (!vak) return;
   vak.querySelectorAll('.detail-tab').forEach(btn => btn.addEventListener('click', () => {
@@ -5426,6 +5467,14 @@ function _open(key, vanWaar = null) {
     ['verhaal',   'Beschrijving', body],
     ['vereisten', 'Vereisten',    _vereistenHtml(it), eisMerk],
     ['abilities', 'Abilities',    _abilitiesHtml(it)],
+    // **Wie houdt dit bij?** Alleen voor de DM, en alleen bij een echte
+    // feature: de administratie staat per speler, dus zonder dit tabblad moet
+    // hij elf spelersbladen los openen om te zien of iemand zijn Rage
+    // bijhoudt. Zelfde vraag als het tabblad *Bezit* bij een voorwerp.
+    // Hij laadt lui — het is een vraag die je stelt, niet iets wat er hoort te
+    // staan bij het lezen van een beschrijving.
+    ...(isDM() && it.naam ? [['spelers', 'Spelers',
+      `<div class="vd-wie" data-naam="${esc(it.naam)}"><p class="dm-hint">Kijken wie dit bijhoudt…</p></div>`]] : []),
   ].filter(([, , html]) => String(html || '').trim());
   const metTabs = panelen.length > 1;
   const tabsHtml = !metTabs ? panelen.map(([, , html]) => html).join('') : `
@@ -5452,6 +5501,7 @@ function _open(key, vanWaar = null) {
     </div>`);
   if (metTabs) _tabsBinden(document.querySelector('#modal-overlay .prog-detail-body'),
                            panelen.map(([id]) => id));
+  _wieLaden(it.naam);
   // De gedeelde focuskiezer schrijft naar déze vaardigheid tot een ander blok
   // hem claimt (zelfde afspraak als in het spreukdetail).
   window._fpOnChange = isDM() && it.img ? (v => _zetBeeldFocus(it, v)) : null;
