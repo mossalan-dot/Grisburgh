@@ -1439,7 +1439,7 @@ function _actieVelden(e) {
       </div>
       <div class="vd-tags-blok">
         ${TAGS.map(t => `
-          <button type="button" class="vd-lijst-chip${aanTags.has(t.v) ? ' is-aan' : ''}"
+          <button type="button" class="vd-lijst-chip vd-tagchip--${t.v}${aanTags.has(t.v) ? ' is-aan' : ''}"
             title="${esc(t.label)}"
             onclick="window.vaardigheden.tagToggle('${escArg(t.v)}')"
             >${icon(t.icon)} ${esc(t.label)}</button>`).join('')}
@@ -1539,7 +1539,7 @@ function _merkenStrookHtml(it) {
 function _tagPillenHtml(it) {
   const tags = tagsVan(it);
   if (!tags.length) return '';
-  return `<span class="vaardig-card-tags">${tags.map(v => `<span class="vaardig-tag"
+  return `<span class="vaardig-card-tags">${tags.map(v => `<span class="vaardig-tag vaardig-tag--${v}"
     title="${esc(tagLabel(v))}">${icon(tagIcoon(v))}</span>`).join('')}</span>`;
 }
 
@@ -4288,69 +4288,14 @@ function _spreukenInTekst(desc) {
   return uit;
 }
 
-function _geeftEditorHtml(e) {
-  const gaven = _geeftLijst();
-  const keuzes = _keuzeLijst();
-  // **Een uitklap**, zoals in de Meesterkamer. Er zijn twaalf soorten gaven,
-  // drie onderdelen en per rij vijf velden; uitgeklapt vult dat het halve
-  // formulier terwijl je er bij de meeste features niets in hoeft. Dicht
-  // staat er wát erin zit, zodat je niet hoeft te openen om dat te weten.
-  // **De benefits zijn de ijskast in** (20 dec 2026). Gemeten: 1048 benefits
-  // over 583 van de 2085 features — 28%, en de resterende 72% kon er niet eens
-  // bij. Wat ze zeiden staat nu als **tag** op de feature (een teken, aan te
-  // klikken) en wat een speler bijhoudt staat op zijn eigen kaart.
-  //
-  // **Niets is weggegooid.** `_edit.geeft` wordt gewoon meegenomen in de
-  // payload, de kaartjes tonen hun pillen nog en `scripts/feature-tags.js`
-  // oogst eruit. Alleen het bewerken is eruit: de rijen, *+ Benefit* en
-  // *+ Spell*. Wat blijft is de **Option** — ASI en Epic Boon zijn er een, en
-  // de personagemaker draait erop — en de **oproepkoppeling**, die hierboven
-  // zijn eigen veld kreeg.
-  const telling = keuzes.length ? `${keuzes.length} option${keuzes.length === 1 ? '' : 's'}` : '';
-  return `
-      <div class="dm-form-row vd-eis-blok vd-geeft-blok">
-      <!-- **Eén lijst, drie knoppen.** Een gave, een keuze en een spell
-           stonden als drie secties onder elkaar, elk met een eigen kopje en
-           een eigen knop — terwijl het alle drie een regel is die zegt wat
-           deze feat oplevert. Nu staan ze in dezelfde lijst, elk met hun
-           eigen kleur en teken, en kies je onderaan wat je erbij zet. -->
-      <div class="vd-eis-rijen vd-gavenlijst">
-        <!-- **Twee argumenten, niet drie.** Array.map geeft er drie mee
-             (element, index, de hele array), en de rijbouwer kreeg op 13 dec
-             een derde parameter: het adres van een benefit op een vorm. Een
-             kale map schoof die array dus in dat adres, en daarmee dacht élke
-             rij dat hij een vorm was — de handlers werden aangeroepen met
-             undefined en geen enkele keuzelijst deed nog iets. Zo werd het
-             gemeld: "dat is overigens bij alles".
-             (Geen backticks in commentaar hierbinnen: template literal.) -->
-        ${keuzes.map((k, i) => _keuzeRijHtml(k, i)).join('')}
-        ${!keuzes.length ? '<p class="dm-hint vd-eis-leeg">Nog niets ingevuld.</p>' : ''}
-      </div>
-      <datalist id="vd-spreuk-dl">${(_spreukNamen || []).map(n =>
-        `<option value="${esc(n)}"></option>`).join('')}</datalist>
-      <div class="vd-eis-knoppen">
-        <button type="button" class="dm-btn dm-btn-ghost dm-btn-sm"
-          onclick="window.vaardigheden.keuzeErbij()">${icon('plus')} Option</button>
-        <!-- **Overnemen is kopiëren, niet koppelen.** Twee kaartjes die
-             hetzelfde moeten blijven zeggen koppel je met een naam: een
-             Uses-teller op zijn naam, een Option op zijn label. Maar vaak wil
-             je "zoiets als dat andere" en daarna je eigen gang gaan — en dan
-             is een koppeling juist in de weg. Deze knop haalt de benefits,
-             options en spells van een ander kaartje op en zet ze erbij; daarna
-             staan ze los.
-             (Geen backticks in commentaar hierbinnen: template literal.) -->
-        <button type="button" class="dm-btn dm-btn-ghost dm-btn-sm${_overnemenOpen ? ' is-aan' : ''}"
-          title="De options van een ander kaartje erbij zetten — als kopie"
-          onclick="window.vaardigheden.overnemenOpen()">${icon('clipboard-list')} Overnemen</button>
-      </div>
-      ${_overnemenOpen ? _overnemenRijHtml() : ''}
-      <!-- Hier stonden *Worpen uit de tekst* en *Spells uit de tekst*. Die
-           maakten benefits, en benefits worden hier niet meer bewerkt. De
-           lezers zelf blijven bestaan: het migratiescript feature-tags.js
-           gebruikt dezelfde zeef om er tags van te maken.
-           (Geen backticks in commentaar hierbinnen: template literal.) -->
-      </div>`;
-}
+// **Hier stond `_geeftEditorHtml`**: de lijst met benefits, options en spells
+// plus hun plusknoppen. De benefits gingen op 20 dec 2026 de ijskast in en de
+// Options volgden kort daarna — ASI en Epic Boon blijven achter de schermen
+// gekoppeld, maar je bewerkt ze niet meer in dit formulier. Daarmee had het
+// blok geen inhoud meer en is het weg. De data en de renderers zijn ongemoeid;
+// de enige koppeling die hier echt thuishoort (een wezen uit het bestiarium)
+// staat nu als eigen veld bij Soort.
+
 
 // **Eén venster, twee tabjes.** Wat een feat vraagt en wat hij oplevert zijn
 // twee kanten van dezelfde vraag, en ze zijn allebei lang: twaalf soorten
@@ -4380,15 +4325,18 @@ function _featTabsHtml(e, metEisen = true) {
   const nEis = metEisen ? (Array.isArray(_edit.eisen) ? _edit.eisen : []).length : 0;
   // Alleen de Options tellen nog: de benefits zijn de ijskast in en worden
   // hier niet meer bewerkt. Ze staan nog wél in de data en op het kaartje.
-  const nGeeft = _keuzeLijst().length;
-  const telling = [nEis && `${nEis} eis${nEis === 1 ? '' : 'en'}`,
-                   nGeeft && `${nGeeft} option${nGeeft === 1 ? '' : 's'}`].filter(Boolean).join(' · ');
-  const tab = (id, label, n) => `<button type="button"
-    class="dm-subtab-btn${_featTab === id ? ' active' : ''}"
-    onclick="window.vaardigheden.featTab('${id}')">${esc(label)}${n ? ` <span class="vd-tabtelling">${n}</span>` : ''}</button>`;
+  const telling = nEis ? `${nEis} eis${nEis === 1 ? '' : 'en'}` : '';
   // Zonder eisen is er niets te wisselen: dan geen tabbalk en geen kop die
   // iets belooft wat er niet staat.
-  const kop = metEisen ? 'Prerequisites &amp; Options' : 'Options';
+  // **Alleen de prerequisites nog.** De Options zijn mee de ijskast in: ASI en
+  // Epic Boon blijven achter de schermen gekoppeld (ze staan in de data en de
+  // personagemaker leest ze), maar je bewerkt ze hier niet meer. Wat wél in de
+  // editor hoort is de koppeling met een wezen uit het bestiarium, en die
+  // staat hierboven bij Soort.
+  //
+  // Zonder eisen valt er dus niets meer te tonen: dan geen uitklap.
+  if (!metEisen) return '';
+  const kop = 'Prerequisites';
   return `
     <details class="vd-uitklap vd-feattabs"${(_featTabsOpen === null ? !!telling : _featTabsOpen) ? ' open' : ''}
       ontoggle="window.vaardigheden.featTabsToggle(this.open)">
@@ -4397,11 +4345,7 @@ function _featTabsHtml(e, metEisen = true) {
            "You gain the following benefits". Bewust niet "abilities": dat is
            in D&D de ability score, en die staat hier al als soort. -->
       <summary>${kop}${telling ? ` · ${esc(telling)}` : ''}</summary>
-      ${metEisen ? `<div class="dm-subtab-nav">
-        ${tab('eis', 'Wat is vereist?', nEis)}
-        ${tab('geeft', 'Wat laat het kiezen?', nGeeft)}
-      </div>` : ''}
-      ${(metEisen && _featTab !== 'geeft') ? _eisEditorHtml(e) : _geeftEditorHtml(e)}
+      ${_eisEditorHtml(e)}
     </details>`;
 }
 
@@ -6320,7 +6264,12 @@ function _editorHtml() {
   return `
     <div class="dm-feature-section" style="margin:0">
       <div class="dm-form-row">
-        <label class="dm-form-label">Soort</label>
+        <!-- **Niet "Soort".** Dat woord staat nu ook boven de kosten en de
+             tags, en twee keer hetzelfde kopje in één formulier laat je raden
+             welke je bedoelt — dezelfde reden waarom het veld eronder *Soort
+             feat* heet. Hier gaat het om wát je maakt, en dat is de vraag die
+             je als eerste beantwoordt. -->
+        <label class="dm-form-label">Wat maak je?</label>
         <select class="dm-input" id="vd-soort" onchange="window.vaardigheden.veld('maaksel',this.value)">
           <optgroup label="Een regel binnen iets">
             ${_MAAKSELS.filter(m => !m.houder).map(m => `<option value="${m.id}"${e.maaksel === m.id ? ' selected' : ''}>${esc(m.label)}</option>`).join('')}
@@ -6671,15 +6620,13 @@ function _editorLees() {
   if (rijen.length) {
     const was = _keuzeLijst();
     _edit.keuze = [...rijen].map((rij, i) => _keuzeUitDom(rij, i, was[i] || {}));
-  } else if (document.querySelector('#m-body .vd-geeft-blok')
-             && document.getElementById('vd-naam') && !_MAAKSEL(_edit.maaksel).houder) {
-    // **Geen rijen betekent alleen "alles weggehaald" als je er ook naar
-    // kijkt.** De twee tabbladen staan niet samen in de DOM — er is er maar
-    // één getekend — dus op *Wat is vereist?* staan er nooit keuzerijen. Zonder
-    // deze voorwaarde wiste elke bewerking aan een eis stilletjes alle Options
-    // die je net had ingevuld; zo werd het ook gemeld.
-    _edit.keuze = [];
   }
+  // **Hier stond een tak die `_edit.keuze` leegde** zodra er geen keuzerijen in
+  // de DOM stonden. Dat moest zolang die rijen getekend wérden, want dan
+  // betekende hun afwezigheid "alles weggehaald". Sinds de Options uit de
+  // editor zijn (20 dec 2026) worden ze nooit meer getekend, en zou diezelfde
+  // tak bij élke bewerking stilzwijgend de Options van ASI en Epic Boon wissen
+  // — precies wat achter de schermen gekoppeld moet blijven. Weg dus.
   // De focuskiezer staat buiten de gewone velden; zijn waarde leest hij zelf uit.
   const fp = window._fpWaarde?.();
   if (fp && document.querySelector('#m-body .fp-blok')) _edit.imgFocus = fp;

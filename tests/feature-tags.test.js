@@ -94,6 +94,25 @@ describe('De tags van een feature', () => {
     assert.match(api, /if \('tags' in b\) \{/, 'de route neemt ze niet aan');
   });
 
+  // **Class Resource valt op.** Hij zegt iets anders dan de rest: niet "deze
+  // feature geeft je X" maar "deze grijpt in op de motor die je de hele avond
+  // al gebruikt". Dat is de tag waar je op scant in je eigen class, dus krijgt
+  // hij als enige een eigen tint — gevraagd, en zonder die tint is hij een van
+  // vijftien identieke vakjes.
+  it('geeft Class Resource een eigen kleur, op het kaartje en in de editor', () => {
+    assert.match(rv, /vaardig-tag vaardig-tag--\$\{v\}/,
+      'een tag draagt zijn naam niet, dus hij valt niet apart op te maken');
+    assert.match(rv, /vd-tagchip--\$\{t\.v\}/, 'de chip in de editor draagt zijn naam niet');
+    const schoon = lees('public/css/theme.css').replace(/\/\*[\s\S]*?\*\//g, '');
+    assert.match(schoon, /\.vaardig-tag--resource\s*\{[^}]*color:/,
+      'Class Resource heeft geen eigen kleur op het kaartje');
+    assert.match(schoon, /\.vd-tagchip--resource\.is-aan\s*\{[^}]*background:/,
+      'een aangevinkte Class Resource is niet van de rest te onderscheiden');
+    // En hij is de enige: twee gekleurde tags zouden de nadruk weer wegnemen.
+    const gekleurd = [...schoon.matchAll(/\.vaardig-tag--([a-z]+)\s*\{/g)].map(m => m[1]);
+    assert.deepStrictEqual(gekleurd, ['resource'], 'er is een tweede tag met een eigen kleur');
+  });
+
   it('leest de volgorde uit één bron', () => {
     // Een tweede lijst in de route zou er vroeg of laat naast gaan liggen.
     assert.match(api, /_TAG_VOLGORDE_LEES/, 'de route houdt een eigen lijst bij');

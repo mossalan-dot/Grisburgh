@@ -36955,3 +36955,21 @@ body:has(#sb-overlay.sb-open) .spreuk-detail-overlay { z-index: 9200; }
    oplevert, dus het houdt een eigen plek in het formulier. */
 .vd-oproep-rij { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 6px; min-width: 0; }
 .vd-oproep-rij > input { flex: 1 1 220px; min-width: 0; max-width: 320px; }
+
+/* **Class Resource valt op.** Hij zegt iets anders dan de rest: niet "deze
+   feature geeft je X" maar "deze grijpt in op de motor die je de hele avond al
+   gebruikt" — je Rage, je Bardic Inspiration, je Channel Divinity. Dat is de
+   tag waar je op scant als je je eigen class leest, dus krijgt hij als enige
+   een warme tint in plaats van de inkt van de rest. Eén uitzondering, want
+   twee gekleurde tags nemen elkaars nadruk weg. */
+.vaardig-tag--resource {
+  border-color: rgba(176, 92, 38, .55);
+  background: rgba(214, 138, 74, .22);
+  color: #a4521f;
+}
+.vd-tagchip--resource { border-color: rgba(176, 92, 38, .5); color: #a4521f; }
+.vd-tagchip--resource.is-aan {
+  background: rgba(214, 138, 74, .3);
+  border-color: rgba(176, 92, 38, .8);
+  color: #7d3a12;
+}

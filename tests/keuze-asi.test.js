@@ -105,23 +105,34 @@ describe('De vormen van een keuze', () => {
   });
 
   // **"Als ik de eisen verander nadat ik 'wat geeft het' heb ingevuld,
-  // verdwijnen er dingen."** De twee tabbladen staan niet samen in de DOM —
-  // er wordt er één getekend — dus op *Wat is vereist?* vindt de lezer nooit
-  // keuzerijen. Dat las hij als "de DM heeft ze allemaal weggehaald", en dus
-  // wiste elke bewerking aan een eis stilletjes de Options.
-  it('wist de keuzes niet terwijl je op het andere tabblad kijkt', () => {
+  // verdwijnen er dingen."** De twee tabbladen stonden niet samen in de DOM,
+  // dus op *Wat is vereist?* vond de lezer nooit keuzerijen. Dat las hij als
+  // "de DM heeft ze allemaal weggehaald", en dus wiste elke bewerking aan een
+  // eis stilletjes de Options.
+  //
+  // **Sinds 20 dec 2026 is die tak helemaal weg**, en dat is de sterkere
+  // garantie: de Options staan niet meer in de editor (ASI en Epic Boon
+  // blijven achter de schermen gekoppeld), dus er worden nóóit keuzerijen
+  // getekend. Een lezer die uit hun afwezigheid iets afleidt zou nu bij élke
+  // bewerking alles wissen.
+  it('kan de keuzes helemaal niet meer wissen', () => {
     const s = RV();
-    // Eén paneel tegelijk — dat is de opzet, dus daar mag de lezer niet op
-    // vertrouwen.
-    // De voorwaarde kreeg er een deel bij toen het benefitpaneel ook zonder
-    // eisen-tab moest kunnen staan (een class feature heeft geen
-    // prerequisite). Wat telt blijft hetzelfde: er staat er één tegelijk.
-    assert.match(s, /\$\{\(metEisen && _featTab !== 'geeft'\) \? _eisEditorHtml\(e\) : _geeftEditorHtml\(e\)\}/,
-      'de tabbladen staan niet meer los van elkaar — dan klopt deze toets niet meer');
-    assert.match(s, /class="dm-form-row vd-eis-blok vd-geeft-blok"/,
-      'het benefitpaneel is niet te herkennen');
-    assert.match(s, /\} else if \(document\.querySelector\('#m-body \.vd-geeft-blok'\)[\s\S]{0,700}_edit\.keuze = \[\];/,
-      'de keuzes worden gewist zonder te kijken of het paneel er staat');
+    const i = s.indexOf('function _editorLees');
+    assert.ok(i > 0, '_editorLees staat er niet meer');
+    const blok = s.slice(i, s.indexOf('\nfunction _editorHerteken', i));
+    assert.ok(!/_edit\.keuze = \[\];/.test(blok),
+      'er is weer een tak die de Options leegt — die wist nu bij elke bewerking alles');
+    // En er wordt ook niet meer naar het verdwenen paneel gekeken.
+    assert.ok(!/vd-geeft-blok/.test(s), 'het Options-paneel staat er weer');
+    assert.ok(!/function _geeftEditorHtml/.test(s), 'de Options-editor staat er weer');
+  });
+
+  it('houdt de Options wél in de data en in de payload', () => {
+    const s = RV();
+    // Achter de schermen gekoppeld: ze gaan mee bij het opslaan, anders was
+    // "niet bewerken" alsnog "weggooien".
+    assert.match(s, /keuze: \(\(\) => \{ const l = _keuzeLijst\(\);/,
+      'de Options gaan niet mee in de payload');
   });
 
   it('leest een vorm met dezelfde lezer als een gewone rij', () => {

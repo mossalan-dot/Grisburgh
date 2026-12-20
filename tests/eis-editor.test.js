@@ -184,22 +184,19 @@ describe('Het bewerkformulier voor een prerequisite', () => {
   // spreuk* en *Wat laat deze feature kiezen?* — en dat maakte er drie
   // onderwerpen van. Een spreuk is een gave; een keuze is een gave waarvan je
   // de smaak kiest.
-  it('zet wat je kiest onder één kop', () => {
-    // **De benefits zijn hier weg** (20 dec 2026): ze gingen de ijskast in,
-    // dus van de drie soorten regels blijft alleen de Option over — ASI en
-    // Epic Boon zijn er een, en de personagemaker draait erop.
-    assert.match(rv, /'Wat laat het kiezen\?'/, 'het tabje ontbreekt');
-    assert.match(rv, /'Wat is vereist\?'/, 'het andere tabje ontbreekt');
-    assert.match(rv, /class="vd-uitklap vd-feattabs"/, 'het is geen uitklap');
-    assert.match(rv, /vd-gavenlijst/, 'er is geen lijst');
-    assert.ok(!/gaven\.map\(/.test(rv), 'de benefitrijen worden nog getekend');
+  // **Het hele blok is weg** (20 dec 2026). Eerst gingen de benefits de
+  // ijskast in, daarna de Options: ASI en Epic Boon blijven achter de schermen
+  // gekoppeld maar worden hier niet meer bewerkt. Wat overblijft in deze
+  // uitklap zijn de prerequisites, en de enige koppeling die in de editor
+  // thuishoort — een wezen uit het bestiarium — staat bij Soort.
+  it('heeft geen gavenlijst meer, alleen prerequisites', () => {
+    assert.ok(!/vd-gavenlijst/.test(rv), 'de gezamenlijke lijst staat er weer');
     assert.ok(!/vaardigheden\.geeftErbij\(\)/.test(rv), 'de knop + Benefit staat er nog');
-    assert.ok(!/vd-geeft-sub">Je mag kiezen/.test(rv), 'de losse kopjes staan er weer');
-    // De oude losse koppen horen weg te zijn.
-    assert.ok(!/<label class="dm-form-label" for="vd-geeft">Geeft spreuk<\/label>/.test(rv),
-      'het losse spreukveld staat er weer');
-    assert.ok(!/Wat laat deze feature kiezen\?/.test(rv), 'het losse keuzeblok staat er weer');
-    assert.ok(!/_keuzeBlokkenHtml/.test(rv), 'de oude keuzeblok-functie staat er nog');
+    assert.ok(!/vaardigheden\.keuzeErbij\(\)/.test(rv), 'de knop + Option staat er nog');
+    assert.ok(!/vaardigheden\.spreukRijErbij\(\)/.test(rv), 'de knop + Spell staat er nog');
+    assert.match(rv, /'Wat is vereist\?'|const kop = 'Prerequisites'/, 'de prerequisites zijn ook weg');
+    // En de koppeling die wél moest blijven.
+    assert.match(rv, /vaardigheden\.oproepZet\(/, 'de oproepkoppeling is verdwenen');
   });
 
   // Een skill tik je niet in: zo ontstaat "Percepton", en een gave die naar
@@ -282,26 +279,17 @@ describe('Het bewerkformulier voor een prerequisite', () => {
   // **Elke knop onder zijn eigen rijen.** Ze stonden samen onderaan, ná "Je
   // mag kiezen", en lazen daardoor als twee knoppen van dát kopje — terwijl
   // "Gave erbij" bij de rij bovenaan hoort.
-  it('zet elke plusknop onder de rijen waar hij bij hoort', () => {
-    const a = rv.indexOf('function _geeftEditorHtml');
-    assert.ok(a > 0, 'het gaveblok staat niet meer waar het stond');
-    const blok = rv.slice(a, rv.indexOf('\n}', a));
-    // **Er is er nog één van de drie.** Benefit en Spell maakten allebei een
-    // benefit, en die gaan niet meer via dit formulier.
-    const rijen = [...blok.matchAll(/gaven\.map|keuzes\.map|geeftSpreuk \|\| \[\]\)\.map/g)].map(m => m[0]);
-    assert.deepEqual(rijen, ['keuzes.map'], 'er worden nog benefit- of spellrijen getekend');
-    assert.match(blok, /\} Option<\/button>/, 'de knop Option ontbreekt');
-    for (const woord of ['Benefit', 'Spell']) {
-      assert.ok(!new RegExp(`\\} ${woord}</button>`).test(blok), `de knop ${woord} staat er nog`);
-    }
-    const knoppen = [...blok.matchAll(/(geeftErbij|keuzeErbij|spreukRijErbij)\(\)/g)].map(m => m[1]);
-    assert.deepEqual(knoppen, ['keuzeErbij'], 'er staat nog een knop die een benefit maakt');
-  });
 
   // Twee keer "Soort" in één formulier laat je raden welke je bedoelt: het
   // eerste is wát je maakt, het tweede wát voor feat het is.
-  it('noemt de twee soort-velden verschillend', () => {
+  it('noemt de drie soort-velden verschillend', () => {
+    // Er zijn er nu drie die "soort" konden heten: wát je maakt, wat voor feat
+    // het is, en wat het kost plus geeft. Het laatste heet *Soort* (gevraagd),
+    // dus de andere twee moeten zich onderscheiden.
     assert.match(rv, /for="vd-categorie">Soort feat</, 'het tweede soort-veld heet nog gewoon Soort');
+    assert.match(rv, /dm-form-label">Wat maak je\?</, 'de maaksel-kiezer heet ook Soort');
+    assert.strictEqual((rv.match(/dm-form-label">Soort</g) || []).length, 1,
+      'er staan twee kopjes Soort in hetzelfde formulier');
     assert.ok(!/dm-form-label">Prerequisite</.test(rv), 'de oude kop staat er weer');
   });
 
