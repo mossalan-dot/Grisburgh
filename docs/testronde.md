@@ -4683,3 +4683,5 @@ benefits, waaronder een voorwaardelijke en een zonder vakje op het blad.
 
 - Een feature met een schadeworp draagt het teken **Damage**, een genezing **Healing**, Temporary HP en Damage Reduction hun eigen teken — niet meer één vaag *Roll*. Het rode worp-pilletje staat niet meer op het Heldenboek-kaartje; op de tijdlijn (jouw blad) staat hij wél, mét je level erin.
 - De feature-editor heeft geen vinkje *Elk level* meer: dat zet een speler zelf als herinnering op zijn eigen kaart.
+
+- `node scripts/feature-tags.js <campagne> --uittekst` leest tekens uit de beschrijving van features die er nog geen hebben. Hij laat alles met een eigen teken met rust, en meldt per teken hoeveel hij erbij zette. Nalopen loont: het is een lezing van proza, geen gegeven.

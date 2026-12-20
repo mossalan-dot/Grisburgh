@@ -68,6 +68,45 @@ const worpTag = (d) => {
   return d.heelt ? WORP_TAG.heelt : WORP_TAG.schade;
 };
 
+// ── Tekens uit de tekst ──────────────────────────────────────────────────────
+//
+// De benefits dekken 600 van de 2085 features. De rest moest de DM zelf
+// aantikken — en bij 1514 kaartjes is dat een avond werk. Een deel is af te
+// leiden uit de beschrijving, en dat deel is hier gemeten en nagelezen.
+//
+// **Precisie boven dekking.** Een verkeerd teken is erger dan geen teken: het
+// staat op het kaartje en niemand controleert het meer. Elke regel hieronder
+// is op de echte teksten geprobeerd en met voorbeelden nagekeken; wat te vaak
+// miszat is aangescherpt of geschrapt:
+//
+//   · *proficiency* ving eerst ook "...are recommended **if you have
+//     proficiency** in them" (Expertise) — dat is een voorwaarde, geen gave.
+//     Nu alleen "you gain proficiency".
+//   · *healing* ving "a number of **Temporary Hit Points** equal to..." —
+//     dat is thp, niet genezing. Nu alleen "regains ... Hit Points".
+//   · *damage* ving "when you **take damage** from a creature" (Retaliation)
+//     — een trigger, niet wat de feature doet. Nu alleen "deals ... damage".
+//   · *spell* ving "you know the location of any **spell** or magic item"
+//     (Magic Awareness). Nu moet de spreuknaam een hoofdletter hebben.
+//
+// Gemeten over Grisburgh: 285 van de 1514 krijgen zo minstens één teken. De
+// rest blijft voor de DM — dat is de afspraak, de app rekent voor.
+const UIT_TEKST = {
+  advantage:  /\byou (?:have|gain) Advantage\b/i,
+  resistance: /\byou (?:have|gain) Resistance to\b/i,
+  sense:      /\byou (?:have|gain) (?:Darkvision|Blindsight|Truesight|Tremorsense)\b/i,
+  language:   /\byou (?:can speak, read, and write|know|learn)[^.]{0,40}\blanguages?\b/i,
+  speed:      /\byour Speed increases\b|\byou (?:have|gain) a (?:Climb|Swim|Fly|Burrow) Speed\b/i,
+  proficiency:/\byou gain proficiency\b|\byou (?:also )?gain (?:proficiency|training)\b/i,
+  ability:    /\bincrease (?:one|your) Ability Score\b/i,
+  thp:        /\bTemporary Hit Points\b/i,
+  healing:    /\bregains? [^.]{0,30}Hit Points\b/i,
+  damage:     /\bdeals? (?:an )?(?:extra |additional )?\d*d?\d*[^.]{0,24}\bdamage\b/i,
+  spell:      /\byou (?:always )?have [^.]{0,40}\bprepared\b|\byou (?:learn|know) the [A-Z][\w' ]{2,30} spell\b|\byou can cast (?:the )?\[\[|\byou can cast [A-Z][\w' ]{2,30}\b/,
+  body:       /\byou (?:don't|do not) need to (?:sleep|eat|breathe|drink)\b|\byou can breathe (?:air and water|underwater)\b|\bmagic can't put you to sleep\b/i,
+  condition:  /\byou (?:can't|cannot) be (?:Frightened|Charmed|Poisoned|Blinded|Deafened|Paralyzed|Stunned)\b|\bimmune to the\b[^.]{0,30}\bcondition\b/i,
+};
+
 const arr = (x) => (Array.isArray(x) ? x : (x && typeof x === 'object' ? Object.values(x) : []));
 // **`keuze` staat in twee vormen in de data**: als los object bij één keuze en
 // als lijst bij meer. `arr()` erop loslaten geeft bij een object zijn *waarden*
@@ -75,7 +114,11 @@ const arr = (x) => (Array.isArray(x) ? x : (x && typeof x === 'object' ? Object.
 // meting 1 feature waar er 19 waren. Vandaar een eigen lezer.
 const keuzes = (k) => (!k ? [] : (Array.isArray(k) ? k : [k]));
 
-const HERZIE = args.includes('--herzie');
+const HERZIE   = args.includes('--herzie');
+// Een losse vlag, want dit is een lezing van proza: je draait hem één keer en
+// kijkt het na. `--herzie` gaat over de vocabulaire, dit over de tekst.
+const UITTEKST = args.includes('--uittekst');
+const perTekst = {};
 let features = 0, metBenefits = 0, gezet = 0, alEigen = 0, tagsTotaal = 0, uitTekst = 0;
 const onbekend = new Map();
 const perTag = {};
@@ -100,7 +143,7 @@ function doe(f, klasse) {
     ...keuzes(f.keuze).flatMap(k => (Array.isArray(k?.varianten) ? k.varianten : [])
       .flatMap(v => (Array.isArray(v?.geeft) ? v.geeft : []))).filter(Boolean),
   ];
-  if (!benefits.length && !raaktBron) return;
+  if (!benefits.length && !raaktBron && !UITTEKST) return;
   if (benefits.length) metBenefits++;
   // **Handwerk wint, altijd** — behalve bij `--herzie`, en dat is dan ook een
   // aparte vlag: die herleidt alles opnieuw en overschrijft wat er staat. Je
@@ -110,6 +153,13 @@ function doe(f, klasse) {
 
   const uit = new Set();
   if (raaktBron) { uit.add('resource'); uitTekst++; }
+  // **En wat de beschrijving zegt.** Alleen met `--uittekst`, want dit is een
+  // lezing en geen gegeven: hij hoort één keer te draaien en daarna door de
+  // DM nagekeken te worden.
+  if (UITTEKST) {
+    const t = String(f.desc || '');
+    for (const [tag, re] of Object.entries(UIT_TEKST)) if (re.test(t)) { uit.add(tag); perTekst[tag] = (perTekst[tag] || 0) + 1; }
+  }
   for (const d of benefits) {
     const soort = String(d.soort || '');
     if (soort === 'tekst') continue;          // een zin is geen teken
@@ -144,6 +194,7 @@ for (const soort of Object.keys(prog.feats || {})) for (const f of arr(prog.feat
 console.log(`${campagne}: ${features} features, ${metBenefits} met benefits`);
 console.log(`  krijgen tags: ${gezet} (${tagsTotaal} tekens, gemiddeld ${(tagsTotaal / (gezet || 1)).toFixed(1)} per feature)`);
 console.log(`  waarvan uit de tekst (Class Resource): ${uitTekst}`);
+if (UITTEKST) console.log(`  uit de beschrijving: ${Object.entries(perTekst).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(' · ')}`);
 console.log(`  hadden er al eigen: ${alEigen}${HERZIE ? ' (genegeerd: --herzie)' : ''}`);
 console.log(`  nog zonder: ${features - gezet - alEigen}  — die tikt de DM zelf aan`);
 if (onbekend.size) console.log(`  soorten zonder vertaling: ${[...onbekend].map(([k, v]) => `${k} ${v}`).join(' · ')}`);
