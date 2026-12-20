@@ -29,17 +29,21 @@ describe('De tags van een feature', () => {
     .map(m => ({ v: m[1], label: m[2], icon: m[3] }));
 
   it('heeft voor elk teken een bestaand symbool, en geen twee hetzelfde', () => {
-    // 25. Zeventien komen uit de benefits (waarvan Roll in vieren gesplitst —
+    // 32. Zeventien komen uit de benefits (waarvan Roll in vieren gesplitst —
     // Damage, Healing, Temporary Hit Points, Damage Reduction, want één teken
-    // voor vier mededelingen zei te weinig), en acht komen alleen uit de
-    // tekst: Class Resource, Initiative, Heroic Inspiration, Fly, Swim,
-    // Climb, Jump en Sleep.
-    assert.strictEqual(TAGS.length, 25, `${TAGS.length} tags`);
-    // Die vijf hebben geen benefitsoort — ze staan dus niet in SOORT_NAAR_TAG
-    // en komen alleen uit `UIT_TEKST` in het migratiescript.
+    // voor vier mededelingen zei te weinig); de overige vijftien komen
+    // **alleen uit de tekst** en staan hieronder bij naam.
+    assert.strictEqual(TAGS.length, 32, `${TAGS.length} tags`);
+    // Die vijftien hebben geen benefitsoort — ze staan dus niet in
+    // SOORT_NAAR_TAG en komen alleen uit `UIT_TEKST` in het migratiescript.
+    // Staat er één niet in, dan is hij aan te klikken maar oogst hij nooit
+    // iets: de kanarie hierop is een tag zonder zeef.
+    const TEKST_ONLY = ['initiative', 'inspiration', 'fly', 'swim', 'climb', 'jump', 'sleep',
+      'reroll', 'opportunity', 'teleport', 'concentration', 'cover', 'critical', 'ac'];
     const script = lees('scripts/feature-tags.js');
-    for (const v of ['initiative', 'inspiration', 'fly', 'swim', 'climb', 'jump', 'sleep']) {
+    for (const v of TEKST_ONLY) {
       assert.match(script, new RegExp(`${v}:\\s*/`), `${v} wordt nergens uit de tekst gelezen`);
+      assert.ok(TAGS.some(t => t.v === v), `${v} heeft een zeef maar geen tag`);
     }
     for (const t of TAGS) {
       assert.ok(sprite.includes(`id="icon-${t.icon}"`), `${t.v}: ${t.icon} staat niet in de sprite`);

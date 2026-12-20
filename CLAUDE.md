@@ -700,6 +700,16 @@ dm-panel.js : akte-schrijven.js?v=48  api.js?v=328  combat-canvas.js?v=45
 > fout **onmiskenbaar** verschillen — hier: een vage party op 90%, die een
 > rustige zin hoort te krijgen in plaats van "wankelt".
 >
+> **En de kanarie zelf kan óók vacuüs zijn.** Op 20 dec 2026 meldden vijf
+> kanaries achter elkaar "gaat af" terwijl het script
+> `node --test … | grep -q '^# fail 0'` deed — deze runner schrijft `ℹ fail 0`,
+> dus die grep matchte **nooit** en de `else`-tak vuurde altijd. Vijf groene
+> vinkjes die niets gemeten hadden. Twee regels daartegen, allebei goedkoop:
+> **laat de exit-code het zeggen** (`node --test <file> >/dev/null 2>&1`, 0 is
+> groen) in plaats van een tekst uit de uitvoer te vissen, en **begin met een
+> nulmeting** — de ongeschonden toets moet aantoonbaar slagen voordat je gaat
+> saboteren. Gaat de nulmeting al "af", dan meet je je eigen script.
+>
 > **Wat je op een canvas tekent, kun je niet opzoeken.** De regel van de
 > verteller onder *RONDE N* staat in geen enkele DOM en is drie seconden
 > zichtbaar, terwijl een browser zeventien seconden nodig heeft om op te starten
@@ -2540,9 +2550,9 @@ in `_load()` (`render-spreuken.js`), ontdubbeld op `index`:
 > erop) en de **oproepkoppeling**, die een eigen veld kreeg omdat hij als enige
 > een echte knop oplevert. `_edit.geeft` gaat nog gewoon mee in de payload, dus
 > er gaat niets verloren.
-> **Wat ervoor in de plaats komt: `tags`.** Vijftien tekens op een feature
-> (`TAGS` in `public/js/geeft.js`), aan te klikken in de editor onder *Wat het
-> geeft*. Een tag hoeft niets te kloppen — hij zegt "hier zit een Sense in" en
+> **Wat ervoor in de plaats komt: `tags`.** **Tweeëndertig** tekens op een
+> feature (`TAGS` in `public/js/geeft.js`), aan te klikken in de editor onder
+> *Wat het geeft*. Een tag hoeft niets te kloppen — hij zegt "hier zit een Sense in" en
 > de speler leest zelf welke. Daarmee is volledige dekking geen illusie meer
 > maar een kwestie van aantikken.
 > - **Eén teken, één betekenis.** Drie zijn daarvoor verruild: advantage
@@ -2557,6 +2567,25 @@ in `_load()` (`render-spreuken.js`), ontdubbeld op `index`:
 >   daar (Totem Spirit geeft zijn resistance via *Bear*). Let op: `keuze` staat
 >   als **object** én als lijst in de data; `arr()` erop geeft bij een object
 >   zijn waarden en dus nul varianten.
+> - **Veertien van de tweeëndertig komen alléén uit de tekst** en hebben geen
+>   benefitsoort: Class Resource, Initiative, Heroic Inspiration, Fly, Swim,
+>   Climb, Jump, Sleep, en de laatste zeven uit de rondgang van 20 dec —
+>   **Reroll** (24), **Opportunity Attack** (18), **Teleport** (41),
+>   **Concentration** (19), **Cover** (7), **Critical Hit** (14) en
+>   **Armor Class** (11). Prone en Stealth/Hide zijn bewust overgeslagen.
+>   **Een zeef op het kale woord pakt net zo vaak het tegenovergestelde**, en
+>   dat zie je er niet aan af: *Rage* noemt Concentration omdat hij hem
+>   **verbreekt**, *Storm Aura* noemt total cover als uitzondering, en *Circle
+>   Forms* draagt "Armor Class" als kopregel van een statblok dat het meelevert.
+>   De zeef moet dus zien dat de feature het ding **geeft of doet**. Het
+>   aanscherpen scheelde 29→24, 34→18, 57→41, 33→19, 24→7 en 15→14; elke zeef
+>   is nagelopen op een steekproef van acht mét hun zinsdeel. Dezelfde les als
+>   bij de vier eerdere valse zeven (proficiency op "if you have proficiency",
+>   healing op "Temporary Hit Points").
+> - **Twee tekens moesten erbij** (`waypoints`, `fence`, sprite v=33), want wat
+>   voor de hand lag was bezet met een ándere betekenis: `orbit` is een species
+>   (Plasmoid), `columns-4` zijn de tralies van een gevangene, en `shield-half`
+>   is de Dodge-action — die staat als pil op hetzelfde kaartje.
 > - **`tekst` en `bron` leveren geen tag op.** Een vrije zin vang je niet in
 >   een teken; en *Uses* was met 157 features de grootste van allemaal en zei
 >   juist daarom niets — zoveel features hebben een teller. Sinds de speler
@@ -3398,6 +3427,9 @@ sprite v=22): `orbit` `cog` `squirrel` `bug` `puzzle` `droplets`
 **Toegevoegd voor de spreuktegels** (Lucide, ISC, 5 nov 2026, sprite v=29): `chevrons-up` (At Higher Levels)
 **Toegevoegd voor de gevangenen** (Lucide, ISC, 6 nov 2026, sprite v=30): `columns-4` (tralies)
 **Toegevoegd voor de stemronde** (Lucide, ISC, 6 nov 2026, sprite v=31): `vote` `trophy`
+**Toegevoegd voor de laatste twee feature-tags** (Lucide, ISC, 20 dec 2026, sprite v=33):
+`waypoints` (Teleport — punt naar punt; `orbit` is al een species) `fence` (Cover — wat Half
+Cover in de praktijk ís; `columns-4` zijn tralies en `shield-half` is de Dodge-action)
 
 **Toegevoegd voor de species-iconen** (Lucide, ISC, 18 okt 2026, sprite v=20): `clover`
 `axe` `footprints` `scan-face` `gem` `hard-hat` `sunset` `leaf` `flower` `flower-2`

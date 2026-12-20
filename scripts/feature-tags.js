@@ -122,6 +122,24 @@ const UIT_TEKST = {
   // *Trance* is de Elf-feature die slaap vervangt; hij heet er ook naar.
   sleep:      /\b(?:don't need to sleep|doesn't need to sleep|put you to sleep|magic can't put|Trance\b|instead of sleeping)/i,
   condition:  /\byou (?:can't|cannot) be (?:Frightened|Charmed|Poisoned|Blinded|Deafened|Paralyzed|Stunned)\b|\bimmune to the\b[^.]{0,30}\bcondition\b/i,
+  // **De laatste zeven, en ze moesten alle zeven smaller.** Het kale woord
+  // vangt namelijk net zo vaak het tegenovergestelde: *Rage* noemt
+  // Concentration omdat hij hem **verbreekt**, *Storm Aura* noemt total cover
+  // als uitzondering ("creatures with total cover are unaffected"), en
+  // "Armor Class" staat ook gewoon als kopregel in een statblok. De zeef moet
+  // dus zien dat de feature het ding **geeft of doet**. Gemeten vóór en ná:
+  // 29→24, 34→18, 57→41, 33→19, 24→7, 15→14; AC bleef 11 nadat "base Armor
+  // Class of 13 +" en "bonus to the creature's Armor Class" erbij kwamen.
+  reroll:     /\b(?:you can reroll|can reroll|must reroll|reroll the die|reroll it|reroll that|reroll any|reroll the d20|roll (?:it|the die|that die) again)\b/i,
+  opportunity:/\b(?:make an Opportunity Attack|Opportunity Attack against|provoke (?:an )?Opportunity Attack|don't provoke|doesn't provoke|can't make Opportunity Attacks|Opportunity Attacks against you)/i,
+  teleport:   /\b(?:you teleport|can teleport|teleport (?:up to|to an|yourself|instead)|teleports? (?:up to|to a|to an)|magically teleport)/i,
+  concentration:/\b(?:requires? Concentration|as if concentrating|Concentration, up to|concentrate on (?:it|this|the)|without (?:requiring )?Concentration|maintain Concentration|while concentrating on)/i,
+  cover:      /\b(?:(?:have|has|gain|gains|grants?|provides?|give[sn]?) (?:them |you |it )?(?:Half|Three-Quarters|Total) Cover|treated as if (?:you|it) had [^.]{0,20}Cover|benefit from (?:Half|Three-Quarters|Total) Cover)/i,
+  critical:   /\b(?:score (?:a|an) Critical Hit|Critical Hit (?:against|on)|scoring a Critical Hit|Critical Hit,? you|deal(?:s)? (?:an )?extra [^.]{0,30}Critical Hit)/i,
+  // Niet op het kale "Armor Class": dat staat ook als kopregel in een
+  // statblok dat een feature meelevert (*Circle Forms* draagt "***Armor
+  // Class***" en hoort hier niet).
+  ac:         /\b(?:base Armor Class|bonus to (?:your|the|that|its) [^.]{0,30}Armor Class|Armor Class (?:equals|increases|becomes)|\+\s?\d+ bonus to [^.]{0,20}Armor Class)/i,
 };
 
 const arr = (x) => (Array.isArray(x) ? x : (x && typeof x === 'object' ? Object.values(x) : []));

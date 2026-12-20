@@ -234,6 +234,35 @@ export const TAGS = [
   // kijkt of een feature die van zijn éígen class noemt. "Class Resource" is
   // het woord dat het geprinte blad ook gebruikt.
   { v: 'resource',    label: 'Class Resource', icon: 'flame-kindling', n: 177 },
+  // **Zeven uit de tekst, gevraagd na een rondgang langs wat er nog meer in
+  // de features zit.** Alle zeven zijn *tekst-only*: er is geen benefitsoort
+  // die ze oplevert, dus ze komen uitsluitend uit `UIT_TEKST` in
+  // `scripts/feature-tags.js`.
+  //
+  // De zeven zeven zijn met opzet smal. Een eerste ronde met het kale woord
+  // gaf vier valse vangsten die er precies hetzelfde uitzagen: *Rage* vangt
+  // "Concentration" omdat hij hem juist **verbreekt**, *Storm Aura* noemt
+  // total cover als uitzondering, "take damage" is geen schade die jij doet.
+  // De zeef moet dus zien dat de feature het ding **geeft of doet**, niet dat
+  // hij erover praat. Gemeten na het aanscherpen: 24 · 18 · 41 · 19 · 7 · 14
+  // · 11, allemaal nagelopen op een steekproef van acht met hun zinsdeel.
+  { v: 'reroll',      label: 'Reroll',       icon: 'refresh-cw',   n:  24 },
+  { v: 'opportunity', label: 'Opportunity Attack', icon: 'crossed-swords', n: 18 },
+  // `waypoints` en niet `orbit`: dat laatste is het teken van een species
+  // (Plasmoid), en punt-naar-punt zegt precies wat teleporteren is.
+  { v: 'teleport',    label: 'Teleport',     icon: 'waypoints',    n:  41 },
+  // Hetzelfde teken als de conditie *Concentration* in `COND_ICON` — zelfde
+  // betekenis, dus geen botsing maar juist herkenning.
+  { v: 'concentration', label: 'Concentration', icon: 'brain',     n:  19 },
+  // **Niet `columns-4`** (dat betekent hier al *gevangenen*) en niet
+  // `shield-half` (dat is de Dodge-action, die als pil op hetzelfde kaartje
+  // kan staan). Een hek is wat Half Cover in de praktijk ís.
+  { v: 'cover',       label: 'Cover',        icon: 'fence',        n:   7 },
+  { v: 'critical',    label: 'Critical Hit', icon: 'crosshair',    n:  14 },
+  // **Armor Class** sluit de rij schadekant af: `brick-wall` is Damage
+  // Reduction, `shield-check` Resistance, `shield-plus` Temporary HP — het
+  // kale schild was nog vrij en is hier het meest directe teken.
+  { v: 'ac',          label: 'Armor Class',  icon: 'shield',       n:  11 },
 ];
 
 // Wat elke class aan eigen brandstof heeft. Alleen de naam waaronder andere
