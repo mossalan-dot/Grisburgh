@@ -14044,7 +14044,18 @@ function _heldenboekBeeldenVan(campagne) {
       regels.set(sleutel, { img: r.img, imgFocus: r.imgFocus || '' });
       ids.add(r.img);
     }
-    return { kaarten, regels, ids };
+    // **En de platen uit het bestiarium.** Een verse campagne krijgt sinds
+    // 20 dec 2026 de 52 oproepbare wezens mee, maar zonder gezicht — en juist
+    // die kaartjes komen in beeld zodra een speler iets oproept. Op naam, want
+    // het id van een wezen verschilt per campagne.
+    const wezens = new Map();
+    for (const m of (storage.readJSON('monsters.json')?.monsters || [])) {
+      const beeld = m.imageId || m.beeldId;
+      if (!beeld || !m.name) continue;
+      wezens.set(String(m.name).toLowerCase(), beeld);
+      ids.add(beeld);
+    }
+    return { kaarten, regels, wezens, ids };
   });
 }
 
@@ -14129,9 +14140,23 @@ router.post('/bron/heldenboekbeelden', requireDM, (req, res) => {
     if (features) storage.writeJSON('progression.json', { ...prog, bron: prog.bron || 'Aangepast door de DM' });
   }
 
+  // En de wezens. Op naam, en alleen waar er nog geen plaat staat.
+  let wezens = 0;
+  if (bron.wezens?.size) {
+    const data = storage.readJSON('monsters.json') || { monsters: [] };
+    for (const m of (data.monsters || [])) {
+      if (m.imageId || m.beeldId || !m.name) continue;
+      const beeld = bron.wezens.get(String(m.name).toLowerCase());
+      if (!beeld) continue;
+      m.imageId = beeld; wezens++;
+    }
+    if (wezens) storage.writeJSON('monsters.json', data);
+  }
+
   req.app.get('io').to(_campagneRoom(req)).emit('meta:updated');
   if (features) req.app.get('io').to(_campagneRoom(req)).emit('progression:updated', {});
-  res.json({ gekopieerd, overgeslagen, kaarten, features });
+  if (wezens) req.app.get('io').to(_campagneRoom(req)).emit('monsters:updated');
+  res.json({ gekopieerd, overgeslagen, kaarten, features, wezens });
 });
 
 // ── Heldenboek-teksten meeleveren ──────────────────────────────────────────

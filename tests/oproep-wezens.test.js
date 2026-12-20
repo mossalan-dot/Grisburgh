@@ -137,9 +137,26 @@ describe('Een verse campagne kent de cijfers ook', () => {
     fs.rmSync(DATA_DIR, { recursive: true, force: true });
   });
 
-  it('heeft een leeg bestiarium — dat is het hele punt', () => {
+  // **Het bestiarium is niet meer leeg** (20 dec 2026). Deze toets eiste dat
+  // wél: een verse campagne begon zonder wezens, en dit bestand bewees dat de
+  // cijfers dan tóch in het oproepvenster kwamen. Sindsdien krijgt een nieuwe
+  // campagne de 52 oproepbare wezens bij het aanmaken mee — gevraagd, want een
+  // aparte knop is er een te veel. De vraag is dus omgedraaid: staan ze er, en
+  // dragen ze hun cijfers?
+  it('krijgt de oproepbare wezens meteen mee', () => {
     const m = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'campaigns', 'veerhuis', 'monsters.json'), 'utf8'));
-    assert.deepStrictEqual(m.monsters || [], []);
+    const l = m.monsters || [];
+    assert.ok(l.length >= 50, `maar ${l.length} wezens in een verse campagne`);
+    assert.ok(l.every(x => (x.oproep || []).length), 'een wezen zonder herkomst hoort hier niet');
+    const metCijfers = l.filter(x => Object.keys(x.statblock || {}).length);
+    assert.ok(metCijfers.length >= 45, `maar ${metCijfers.length} met cijfers`);
+    const spirit = l.find(x => x.name === 'Aberrant Spirit');
+    assert.ok(spirit, 'de Aberrant Spirit komt niet mee');
+    assert.match(String(spirit.statblock?.ac || ''), /spell/i, 'zonder zijn AC-formule');
+    // En geen boektekst: die staat in Tasha's.
+    for (const veld of ['traits', 'actions']) {
+      assert.ok(!String(spirit.statblock?.[veld] || '').trim(), `${veld} is meegeleverd`);
+    }
   });
 
   it('levert de bron compleet uit, ook buiten de beheercampagne', async () => {

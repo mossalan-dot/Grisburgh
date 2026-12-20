@@ -71,6 +71,24 @@ describe('Wat een tweede DM meekrijgt', () => {
     assert.match(api, /router\.get\('\/bron\/heldenboekbeelden'/, 'er is geen stand om te tonen');
   });
 
+  // **Ook de gezichten van de wezens.** Een verse campagne krijgt de 52
+  // oproepbare wezens mee maar zonder plaat, en juist die kaartjes komen in
+  // beeld zodra een speler iets oproept. Op naam gekoppeld, want het id van
+  // een wezen verschilt per campagne.
+  it('kopieert ook de platen uit het bestiarium', () => {
+    const api = fs.readFileSync(path.join(W, 'routes/api.js'), 'utf8');
+    const verzamel = api.slice(api.indexOf('function _heldenboekBeeldenVan'),
+                               api.indexOf('function _bestandsIndex'));
+    assert.match(verzamel, /monsters\.json/, 'de verzamelaar kijkt niet in het bestiarium');
+    assert.match(verzamel, /wezens\.set\(String\(m\.name\)\.toLowerCase\(\)/,
+      'de koppeling gaat niet op naam');
+    const post = api.slice(api.indexOf("router.post('/bron/heldenboekbeelden'"),
+                           api.indexOf("router.post('/bron/heldenboekbeelden'") + 3000);
+    assert.match(post, /m\.imageId = beeld/, 'de plaat wordt nergens op het wezen gezet');
+    assert.match(post, /if \(m\.imageId \|\| m\.beeldId \|\| !m\.name\) continue;/,
+      'een wezen dat al een plaat heeft wordt overschreven');
+  });
+
   // **En de wegwijzers kloppen weer.** `features-elders.json` noemt wat de app
   // *niet* meebrengt; sinds de seed 73 subclasses erbij kreeg waren 119 van
   // die namen een onwaarheid. Twee toetsen vingen dat, en dit legt vast dat

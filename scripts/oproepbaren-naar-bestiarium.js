@@ -32,8 +32,14 @@
 //
 //   node scripts/oproepbaren-naar-bestiarium.js <campagne>
 //   node scripts/oproepbaren-naar-bestiarium.js <campagne> --schrijf
+//
+// **De afleiding staat in `lib/oproepbestiarium.js`.** Hij stond hier, maar
+// sinds een verse campagne de wezens bij het aanmaken meekrijgt zijn er twee
+// aanroepers — en twee kopieën van dezelfde afleiding lopen uiteen. Dit script
+// is er nog voor een campagne die al bestond.
 const fs   = require('fs');
 const path = require('path');
+const { oproepbareWezens } = require('../lib/oproepbestiarium');
 
 const args     = process.argv.slice(2);
 const campagne = args.find(a => !a.startsWith('--'));
@@ -44,122 +50,41 @@ const WORTEL = process.env.GRISBURGH_DATA_DIR || path.join(__dirname, '..', 'dat
 const PAD    = path.join(WORTEL, 'campaigns', campagne, 'monsters.json');
 if (!fs.existsSync(PAD)) { console.error(`Niet gevonden: ${PAD}`); process.exit(1); }
 
-const lees = (p) => JSON.parse(fs.readFileSync(path.join(__dirname, '..', p), 'utf8'));
-const MG  = lees('bronnen/metgezellen.json').metgezellen || [];
-const SRD = (() => { const d = lees('bronnen/srd-monsters.json'); return d.monsters || d; })();
-// De cijfers van wat de SRD niet heeft: de spirits, de companions, Deinonychus.
-const OPR = lees('bronnen/oproep-wezens.json').wezens || [];
-
 const norm = (s) => String(s || '').trim().toLowerCase();
-const srdIndex = new Map(SRD.map(m => [norm(m.name || m.naam), m]));
-const oprIndex = new Map(OPR.map(m => [norm(m.name), m]));
-
-// ── Wie kan er opgeroepen worden, en waardoor? ─────────────────────────────
-// Een metgezel zónder gedaantes ís zelf het wezen; één mét gedaantes levert er
-// een per gedaante op. De bron blijft eraan hangen.
-//
-// **Behalve bij een variant.** Een Familiar wordt een Bat of een Cat, en dat
-// zijn eigen wezens met een eigen statblok — daar hoort per gedaante een kaart.
-// Een spirit blijft hetzelfde wezen: Air, Land en Water veranderen een regel in
-// zíjn statblok. Een kaart "Air" in het bestiarium zou een wezen beloven dat
-// niet bestaat, en de kaart die de DM wél wil (*Bestial Spirit*, met de reden
-// dat zijn cijfers aan het slotniveau hangen) zou juist verdwijnen. Dat gebeurde
-// ook, zodra die gedaantes uit de statblokteksten waren afgeleid: `vormSoort`
-// is het veld dat de twee soorten uit elkaar houdt.
-const oproepbaar = new Map();   // naam → [{soort, geeft, bron}]
-const zet = (naam, m) => {
-  const sleutel = norm(naam);
-  if (!sleutel) return;
-  const rij = oproepbaar.get(sleutel) || { naam: String(naam).trim(), bronnen: [] };
-  const bron = { soort: m.soort || 'spreuk', geeft: m.geeft || m.naam, boek: m.boek || '' };
-  if (!rij.bronnen.some(b => b.soort === bron.soort && b.geeft === bron.geeft)) rij.bronnen.push(bron);
-  oproepbaar.set(sleutel, rij);
-};
-for (const m of MG) {
-  const vormen = m.vormSoort === 'variant' ? [] : (m.vormen || []);
-  if (!vormen.length) { zet(m.naam, m); continue; }
-  for (const v of vormen) zet(typeof v === 'string' ? v : (v.naam || v.name), m);
-}
-
-// ── Wat staat er al? ───────────────────────────────────────────────────────
 const data = JSON.parse(fs.readFileSync(PAD, 'utf8'));
 const monsters = data.monsters || [];
-const bestaand = new Map(monsters.map(m => [norm(m.name), m]));
 
-const nieuwVol = [], nieuwCijfers = [], nieuwLeeg = [], bijgewerkt = [], ongemoeid = [];
-let volgnr = Date.now();
+// ── Wat er bijkomt ─────────────────────────────────────────────────────────
+const erbij = oproepbareWezens({ bestaand: monsters });
 
-for (const [sleutel, rij] of oproepbaar) {
-  const al = bestaand.get(sleutel);
-  if (al) {
-    // **Niets overschrijven.** Alleen de herkomst aanvullen, want dat is wat
-    // het bestiarium nodig heeft om hem onder de juiste groep te zetten.
-    const had = JSON.stringify(al.oproep || []);
-    const samen = [...(al.oproep || [])];
-    for (const b of rij.bronnen) {
-      if (!samen.some(x => x.soort === b.soort && x.geeft === b.geeft)) samen.push(b);
-    }
-    if (JSON.stringify(samen) !== had) { al._nieuweOproep = samen; bijgewerkt.push(rij.naam); }
-    else ongemoeid.push(rij.naam);
-    continue;
+// ── En wat er al staat: alleen de herkomst aanvullen ───────────────────────
+// Niets overschrijven. `oproep` is wat het bestiarium nodig heeft om een wezen
+// onder de juiste groep te zetten; de rest is van de DM.
+const alle = oproepbareWezens({ bestaand: [] });
+const opNaam = new Map(alle.map(m => [norm(m.name), m]));
+const bijgewerkt = [];
+for (const m of monsters) {
+  const bron = opNaam.get(norm(m.name));
+  if (!bron) continue;
+  const had = JSON.stringify(m.oproep || []);
+  const samen = [...(m.oproep || [])];
+  for (const b of (bron.oproep || [])) {
+    if (!samen.some(x => x.soort === b.soort && x.geeft === b.geeft)) samen.push(b);
   }
-  const srd = srdIndex.get(sleutel);
-  const entry = {
-    id: `mon_oproep_${(volgnr++).toString(36)}`,
-    name: rij.naam,
-    oproep: rij.bronnen,
-  };
-  if (srd) {
-    entry.statblock = { ...(srd.statblock || srd) };
-    delete entry.statblock.name; delete entry.statblock.naam;
-    if (srd.maxHp) entry.maxHp = srd.maxHp;
-    if (srd.roddel) entry.roddel = srd.roddel;
-    nieuwVol.push(rij.naam);
-  } else if (oprIndex.get(sleutel)) {
-    // **Wat de SRD niet heeft, hebben we zelf.** De spirits en de companions
-    // staan in geen enkele SRD-dataset, en juist bij hen zijn de cijfers geen
-    // cijfers maar formules — precies wat de speler in het oproepvenster moet
-    // overnemen. Namen en getallen mogen mee; de traits en actions niet, dus
-    // de reden waarom het kaartje verder leeg blijft staat er alsnog bij.
-    const o = oprIndex.get(sleutel);
-    entry.statblock = { ...o.statblock };
-    if (o.maxHp) entry.maxHp = o.maxHp;
-    entry.description = `Zijn cijfers staan erbij; zijn traits en actions staan in ${rij.bronnen[0]?.boek || 'het boek'} en mogen hier niet meegeleverd worden.`;
-    nieuwCijfers.push(rij.naam);
-  } else {
-    // Geen statblok dat we mogen of kunnen leveren. Wél een kaart, met de
-    // reden erop — anders staat de DM straks te zoeken waarom hij leeg is.
-    const spirit = /spirit|companion|demons?|defender|servant/i.test(rij.naam);
-    entry.statblock = {};
-    entry.description = spirit
-      ? `Zijn cijfers hangen af van het slotniveau waarop je hem oproept en staan in ${rij.bronnen[0]?.boek || 'het boek'}. Vul ze hier in zoals jij ze aan tafel gebruikt.`
-      : `Zijn statblok staat in ${rij.bronnen[0]?.boek || 'het boek'} en mag hier niet meegeleverd worden. Vul het hier in.`;
-    nieuwLeeg.push(rij.naam);
-  }
-  monsters.push(entry);
+  if (JSON.stringify(samen) !== had) { m._nieuweOproep = samen; bijgewerkt.push(m.name); }
 }
 
-// ── Rapport ────────────────────────────────────────────────────────────────
-const toon = (kop, lijst) => {
-  if (!lijst.length) return;
-  console.log(`\n── ${kop} (${lijst.length}) ──`);
-  console.log('  ' + lijst.sort().join(', '));
-};
-console.log(`\n${campagne}: ${bestaand.size} wezens in het bestiarium, ${oproepbaar.size} oproepbaar\n`);
-toon('erbij, mét statblok uit de SRD', nieuwVol);
-toon('erbij, mét de meegeleverde cijfers', nieuwCijfers);
-toon('erbij, kaart om zelf te vullen', nieuwLeeg);
-toon('stonden er al — alleen de herkomst aangevuld', bijgewerkt);
-toon('stonden er al, niets te doen', ongemoeid);
+const metCijfers = erbij.filter(m => Object.keys(m.statblock || {}).length);
+console.log(`\n${campagne}: ${monsters.length} wezens in het bestiarium, ${alle.length} oproepbaar\n`);
+console.log(`  erbij:               ${erbij.length}  (${metCijfers.length} met cijfers, ${erbij.length - metCijfers.length} als kaart om zelf te vullen)`);
+console.log(`  herkomst aangevuld:  ${bijgewerkt.length}`);
+if (erbij.length) console.log(`\n  ${erbij.map(m => m.name).sort().join(', ')}`);
 
-const totaal = nieuwVol.length + nieuwLeeg.length;
-console.log(`\n${totaal} wezens erbij, ${bijgewerkt.length} bijgewerkt. Daarna: ${monsters.length} in het bestiarium.`);
 if (!schrijf) { console.log('\nProefronde — draai opnieuw met --schrijf.'); process.exit(0); }
-if (!totaal && !bijgewerkt.length) { console.log('\nNiets te doen.'); process.exit(0); }
 
 for (const m of monsters) { if (m._nieuweOproep) { m.oproep = m._nieuweOproep; delete m._nieuweOproep; } }
-data.monsters = monsters;
-const stempel = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '');
+data.monsters = [...monsters, ...erbij];
+const stempel = new Date().toISOString().slice(0, 19).replace(/[-:T]/g, '').slice(0, 14);
 fs.copyFileSync(PAD, PAD.replace(/\.json$/, `.voor-oproepbaren.${stempel}.json`));
-fs.writeFileSync(PAD, JSON.stringify(data, null, 2));
-console.log(`\nGeschreven. Kopie ernaast gezet als monsters.voor-oproepbaren.${stempel}.json`);
+fs.writeFileSync(PAD, `${JSON.stringify(data, null, 2)}\n`);
+console.log(`\nGeschreven. Kopie ernaast als monsters.voor-oproepbaren.${stempel}.json`);

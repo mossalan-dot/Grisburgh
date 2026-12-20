@@ -4666,3 +4666,5 @@ benefits, waaronder een voorwaardelijke en een zonder vakje op het blad.
 
 - Nieuwe campagne → Heldenboek: de classes tonen hun **subclasses met features én beschrijvingen** (135 subclasses, ~700 features), niet alleen namen. Species en feats idem.
 - Nieuwe campagne → Instellingen: *Heldenboek-beelden meeleveren* zegt hoeveel er te halen is; na één klik staan de platen op de kaartjes. De knop voor **teksten** verschijnt níét meer — die zitten al in de seed.
+
+- Nieuwe campagne → Bestiarium: de **52 oproepbare wezens** staan er meteen in (49 met cijfers), zonder dat je een script of knop hoeft te draaien. Na *Heldenboek-beelden meeleveren* dragen ze ook hun plaat.
