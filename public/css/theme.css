@@ -37008,3 +37008,17 @@ body:has(#sb-overlay.sb-open) .spreuk-detail-overlay { z-index: 9200; }
    onder de scheidingslijn juist ruimte zat. Onderaan de stylesheet, want
    `.modal-head` staat op regel 505 en wint anders op volgorde. */
 .modal-head { padding-top: 22px; }
+
+/* Hoe je eruitziet: acht korte velden naast elkaar. Twee kolommen op een
+   telefoon, vier op een scherm — het zijn losse woorden, geen zinnen, dus ze
+   horen niet elk een eigen regel te krijgen. */
+.ps-uiterlijk {
+  display: grid; gap: 10px 14px;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  min-width: 0;
+}
+.ps-uit-veld { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.ps-uit-veld > span {
+  font-family: 'Cinzel', serif; font-size: .74rem; letter-spacing: .04em;
+  text-transform: uppercase; color: #7a6040;
+}

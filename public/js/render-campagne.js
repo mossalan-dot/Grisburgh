@@ -564,7 +564,8 @@ const SCHEMA = {
       { key: 'gecodeerd', label: 'Gecodeerd — de tekens staan door elkaar', type: 'checkbox', dmOnly: true },
       { key: 'flavours', label: 'Roddels', type: 'lijst-tekst', enkelvoud: 'flavour' },
       { key: 'geheimen', label: 'Geheimen', type: 'lijst-tekst', enkelvoud: 'geheim' },
-      { key: 'persoonlijkheid', label: 'Aantekeningen voor de DM', type: 'textarea', dmOnly: true },
+      { key: 'persoonlijkheid', label: 'Aantekeningen voor de DM', type: 'textarea', dmOnly: true,
+        hint: 'Traits, Ideals, Bonds, Flaws — of gewoon hoe je hem speelt' },
     ],
   },
   personages: {
@@ -587,6 +588,19 @@ const SCHEMA = {
       { key: 'domein', label: 'Domein', type: 'text', alleenBij: ['god'], hint: 'Kennis en uitvinding' },
       { key: 'symbool', label: 'Heilig symbool', type: 'text', alleenBij: ['god'], hint: 'Een purperen waterrad' },
       { key: 'alignment', label: 'Alignment', type: 'lijst', lijst: 'alignments' },
+      // **Hoe hij eruitziet.** Hetzelfde blok dat de personagemaker vraagt —
+      // de sleutels komen daarvandaan (zie UITERLIJK in
+      // lib/personage-concept.js), zodat wat een speler invulde hier verder
+      // bij te werken is en niet in het concept blijft hangen. Allemaal vrije
+      // tekst: "lengte" is aan de ene tafel 1,78 m en aan de andere 5'10".
+      { key: 'voornaamwoorden', label: 'Voornaamwoorden', type: 'text', hint: 'zij/haar', nietBij: ['god', 'dier'] },
+      { key: 'leeftijd', label: 'Leeftijd', type: 'text', hint: '27', nietBij: ['dier'] },
+      { key: 'lengte',   label: 'Lengte',   type: 'text', hint: '1,78 m', nietBij: ['god'] },
+      { key: 'gewicht',  label: 'Gewicht',  type: 'text', hint: '72 kg', nietBij: ['god'] },
+      { key: 'ogen',     label: 'Ogen',     type: 'text', hint: 'Grijsgroen' },
+      { key: 'haar',     label: 'Haar',     type: 'text', hint: 'Zwart, kortgeknipt', nietBij: ['dier'] },
+      { key: 'huid',     label: 'Huid',     type: 'text', hint: 'Gebruind', nietBij: ['dier'] },
+      { key: 'geloof',   label: 'Geloof',   type: 'text', hint: 'Ursun', nietBij: ['god', 'dier'] },
       { key: 'tags', label: 'Rollen', type: 'rollen' },
       // ── Houding ──
       // Hoe staat hij tegenover de avonturiers? Eén waarde, en op het kaartje
@@ -604,7 +618,8 @@ const SCHEMA = {
       { key: 'aliasMoment', label: 'Wanneer vallen ze samen', type: 'select', dmOnly: true,
         options: ALIAS_MOMENTEN, showWhen: { key: 'aliasVan', values: '*' } },
       { key: 'geheimen', label: 'Geheimen', type: 'lijst-tekst', enkelvoud: 'geheim' },
-      { key: 'persoonlijkheid', label: 'Aantekeningen voor de DM', type: 'textarea', dmOnly: true },
+      { key: 'persoonlijkheid', label: 'Aantekeningen voor de DM', type: 'textarea', dmOnly: true,
+        hint: 'Traits, Ideals, Bonds, Flaws — of gewoon hoe je hem speelt' },
     ],
   },
   locaties: {
@@ -637,7 +652,8 @@ const SCHEMA = {
       { key: 'betrokkenen', label: 'Wie hoort hier bij?', type: 'betrokkenen' },
       // Zelfde veld en zelfde plek als bij een personage: het detailvenster
       // toont dit vak voor élk kaartje, dus hoort het ook overal in de editor.
-      { key: 'persoonlijkheid', label: 'Aantekeningen voor de DM', type: 'textarea', dmOnly: true },
+      { key: 'persoonlijkheid', label: 'Aantekeningen voor de DM', type: 'textarea', dmOnly: true,
+        hint: 'Traits, Ideals, Bonds, Flaws — of gewoon hoe je hem speelt' },
     ],
   },
   organisaties: {
@@ -679,7 +695,8 @@ const SCHEMA = {
       // Het type heet `orgrollen` en niet `rollen`: dat laatste bestaat al en
       // is iets anders — de chips verkoper/antagonist op een personage.
       { key: 'rollen', label: 'Rollen binnen deze organisatie', type: 'orgrollen' },
-      { key: 'persoonlijkheid', label: 'Aantekeningen voor de DM', type: 'textarea', dmOnly: true },
+      { key: 'persoonlijkheid', label: 'Aantekeningen voor de DM', type: 'textarea', dmOnly: true,
+        hint: 'Traits, Ideals, Bonds, Flaws — of gewoon hoe je hem speelt' },
     ],
   },
   voorwerpen: {
@@ -817,7 +834,8 @@ const SCHEMA = {
       // regel te onthullen. De oude losse tekst blijft de eerste regel.
       { key: 'flavours', label: 'Roddels', type: 'lijst-tekst', enkelvoud: 'flavour' },
       { key: 'geheimen', label: 'Geheimen', type: 'lijst-tekst', enkelvoud: 'geheim' },
-      { key: 'persoonlijkheid', label: 'Aantekeningen voor de DM', type: 'textarea', dmOnly: true },
+      { key: 'persoonlijkheid', label: 'Aantekeningen voor de DM', type: 'textarea', dmOnly: true,
+        hint: 'Traits, Ideals, Bonds, Flaws — of gewoon hoe je hem speelt' },
     ],
   },
 };
@@ -5993,7 +6011,7 @@ window._makerVoorDm = async () => {
     gid = keuze;
   }
   try {
-    await import('./personage-maken.js?v=230');
+    await import('./personage-maken.js?v=231');
     // Zodra de maker dichtgaat staat het kaartje er; het raster erachter weet
     // dat nog niet. Hetzelfde als na het opslaan van een nieuw kaartje: open
     // en in beeld.

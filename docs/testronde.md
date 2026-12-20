@@ -4668,3 +4668,7 @@ benefits, waaronder een voorwaardelijke en een zonder vakje op het blad.
 - Nieuwe campagne → Instellingen: *Heldenboek-beelden meeleveren* zegt hoeveel er te halen is; na één klik staan de platen op de kaartjes. De knop voor **teksten** verschijnt níét meer — die zitten al in de seed.
 
 - Nieuwe campagne → Bestiarium: de **52 oproepbare wezens** staan er meteen in (49 met cijfers), zonder dat je een script of knop hoeft te draaien. Na *Heldenboek-beelden meeleveren* dragen ze ook hun plaat.
+
+- Personage maken → stap **Hoe zie je eruit?** (optioneel): voornaamwoorden, leeftijd, lengte, gewicht, ogen, haar, huid, geloof. Vul er twee in, maak het personage af, en ze staan op zijn kaartje én op het printbare blad in de strook onder de klasseregel.
+- Een veld dat je leeg liet staat **niet** op het blad — daar komen geen lege vakjes om met pen in te vullen.
+- Kaartje van een personage → het veld *Aantekeningen voor de DM* stelt "Traits, Ideals, Bonds, Flaws" voor, zonder ze als losse velden af te dwingen.

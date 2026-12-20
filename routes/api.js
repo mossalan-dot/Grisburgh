@@ -8490,6 +8490,9 @@ function _maakBronnen() {
     feats: personageConcept.featLijst(prog).filter(f => magBoek(f.boek || f.bron)),
     // De alignments die aan deze tafel gekozen mogen worden.
     alignments: personageConcept.alignmentsVoor(instB),
+    // De uiterlijkvelden komen van de server, zodat de maker, de route en het
+    // kaartje dezelfde lijst gebruiken in plaats van elk een eigen kopie.
+    uiterlijk: personageConcept.UITERLIJK,
     // Het embleem van de campagne, voor de drempel. Dat staat al op de
     // landingspagina, dus het is geen geheim.
     embleem: meta.embleem || '',
@@ -8814,6 +8817,11 @@ router.patch('/personage-concept/:id', (req, res) => {
   // de vorm die `data.geheimen` op het kaartje heeft: dan kan de DM het later
   // per regel onthullen zonder dat er iets omgezet hoeft te worden.
   if (b.verhaal !== undefined) c.verhaal = String(b.verhaal ?? '').slice(0, 6000);
+  // Hoe hij eruitziet. Allemaal vrije tekst — zie `UITERLIJK` in
+  // lib/personage-concept.js voor waarom er geen eenheid of keuzelijst staat.
+  for (const veld of personageConcept.UITERLIJK_KEYS) {
+    if (b[veld] !== undefined) c[veld] = tekst(b[veld], 60);
+  }
   if (Array.isArray(b.geheimen)) {
     c.geheimen = b.geheimen.slice(0, 10)
       .map(g => ({ id: tekst(g?.id, 40) || `g_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
@@ -9122,6 +9130,10 @@ router.post('/personage-concept/:id/:besluit', requireDM, (req, res) => {
       ras: c.species || '', klasse: c.klasse || '', groep: c.groep || '',
       alignment: c.alignment || '',
       desc: String(c.verhaal || '').trim(),
+      // Wat hij over zichzelf invulde hoort op zijn kaartje, niet alleen in
+      // het concept — anders is het weg zodra het personage bestaat.
+      ...Object.fromEntries(personageConcept.UITERLIJK_KEYS
+        .map(k => [k, String(c[k] || '').trim()]).filter(([, v]) => v)),
       ...((c.geheimen || []).length ? { geheimen: JSON.stringify(c.geheimen.map(g => ({ id: g.id, tekst: g.tekst }))) } : {}),
     },
     links: { personages: [], locaties: [], organisaties: [], voorwerpen: [], archief: [] },
@@ -16160,6 +16172,15 @@ function _sheetPersonage(entity, dmState, prog, meta, personages) {
     naam:      entity.name,
     campagne:  meta.appTitle || '',
     groepNaam: groep?.name || '',
+    // **Wie hij is, niet wat hij kan.** Leeftijd, lengte, ogen — het enige
+    // blok van het officiële blad dat hier helemaal ontbrak. Alignment stond
+    // al wél in de maker maar kwam nergens op papier.
+    uiterlijk: [
+      ...(entity.data?.alignment ? [{ label: 'Alignment', waarde: String(entity.data.alignment) }] : []),
+      ...personageConcept.UITERLIJK
+        .map(v => ({ label: v.label, waarde: String(entity.data?.[v.key] || '').trim() }))
+        .filter(v => v.waarde),
+    ],
     party:     _sheetParty(dmState, entity, personages),
     profiel,
     hp:        (dmState.playerHp || {})[id] || {},

@@ -378,6 +378,36 @@ const STAPPEN = [
     },
   },
 
+  // **Hoe zie je eruit?** Het enige blok van het officiële blad dat de app
+  // helemaal miste: van de elf spelers in Grisburgh had er geen één een
+  // leeftijd, een lengte of een oogkleur. Optioneel, zoals *Je verhaal* en
+  // *Je stem* — een personage is speelbaar zonder, en niemand hoort hierop
+  // vast te lopen.
+  //
+  // De velden komen van de server (`P.bronnen.uiterlijk`), zodat de maker, de
+  // route en het kaartje dezelfde lijst gebruiken.
+  {
+    id: 'uiterlijk', boven: 'Hoe je eruitziet', kop: 'Hoe zie je eruit?', optioneel: true,
+    // **Een getter, geen lijst.** `velden` wordt bij het bewaren uitgelezen,
+    // maar de stappen worden gedefinieerd vóórdat de bronnen binnen zijn — een
+    // kale array zou hier voor altijd leeg blijven en dus niets opslaan.
+    get velden() { return (P.bronnen?.uiterlijk || []).map(v => v.key); },
+    html() {
+      const velden = P.bronnen?.uiterlijk || [];
+      if (!velden.length) return '<p class="ps-lead">Geen velden beschikbaar.</p>';
+      return `
+        <p class="ps-lead">Wat iemand ziet als jij de kamer binnenkomt. Alles mag leeg blijven.</p>
+        <div class="ps-uiterlijk">
+          ${velden.map(v => `
+            <label class="ps-uit-veld">
+              <span>${esc(v.label)}</span>
+              <input class="ps-veld" data-veld="${esc(v.key)}" maxlength="60"
+                placeholder="${esc(v.hint || '')}" value="${esc(P.c[v.key] || '')}">
+            </label>`).join('')}
+        </div>`;
+    },
+  },
+
   {
     id: 'stem', boven: 'Je stem', kop: 'Hoe klink je?', optioneel: true,
     velden: ['emotes'],
