@@ -283,11 +283,13 @@ describe('Het bewerkformulier voor een prerequisite', () => {
   // Twee keer "Soort" in één formulier laat je raden welke je bedoelt: het
   // eerste is wát je maakt, het tweede wát voor feat het is.
   it('noemt de drie soort-velden verschillend', () => {
-    // Er zijn er nu drie die "soort" konden heten: wát je maakt, wat voor feat
-    // het is, en wat het kost plus geeft. Het laatste heet *Soort* (gevraagd),
-    // dus de andere twee moeten zich onderscheiden.
+    // Drie velden konden "soort" heten: wát je maakt, wat voor feat het is, en
+    // de tekens. Het eerste houdt *Soort*, het tweede heet *Soort feat*, en de
+    // tekenrij heet *Icoon* — dat is ook letterlijk wat er staat. Geen vraag
+    // als kopje, en geen twee keer hetzelfde woord.
     assert.match(rv, /for="vd-categorie">Soort feat</, 'het tweede soort-veld heet nog gewoon Soort');
-    assert.match(rv, /dm-form-label">Wat maak je\?</, 'de maaksel-kiezer heet ook Soort');
+    assert.match(rv, /dm-form-label">Icoon</, 'de tekenrij heet geen Icoon');
+    assert.ok(!/dm-form-label">Wat maak je\?</.test(rv), 'er staat een vraag als kopje');
     assert.strictEqual((rv.match(/dm-form-label">Soort</g) || []).length, 1,
       'er staan twee kopjes Soort in hetzelfde formulier');
     assert.ok(!/dm-form-label">Prerequisite</.test(rv), 'de oude kop staat er weer');

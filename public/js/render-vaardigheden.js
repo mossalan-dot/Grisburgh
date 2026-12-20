@@ -64,8 +64,13 @@ const SOORTEN = {
   // zoals hij op een token kleurt. Elk kaartje houdt daarnaast zijn eigen
   // kleur en icoon uit die ene bron.
   conditie:   { label: 'Condition', icon: 'shield-half',    c1: '#3a0e0e', c2: '#8a2a2a' },
-  situatie:   { label: 'Situatie',  icon: 'mouse-pointer-2',c1: '#0e2438', c2: '#2a5a7a' },
-  klassestaat:{ label: 'Lopend effect', icon: 'sparkle',    c1: '#302000', c2: '#8a6a10' },
+  // **Engels, zoals elke andere D&D-term hier.** De filterbalk stond half in
+  // het Nederlands ("Condition · Situatie · Lopend effect"), en dat las als
+  // drie dingen uit drie verschillende werelden. Een Condition is een
+  // PHB-term; de andere twee zijn het soort ding ernaast, en die horen dan in
+  // dezelfde taal te staan.
+  situatie:   { label: 'Situational', icon: 'mouse-pointer-2', c1: '#0e2438', c2: '#2a5a7a' },
+  klassestaat:{ label: 'Class Effect', icon: 'sparkle',    c1: '#302000', c2: '#8a6a10' },
   // **Een beest is geen vaardigheid, maar wel iets wat een speler krijgt.** Een
   // Druid wordt er een, een Ranger krijgt er een als metgezel, en een Wizard
   // roept er een op. Tot nu toe stond die lijst alleen binnen de Wild
@@ -1376,7 +1381,11 @@ function _actieVelden(e) {
   const heeft = (k) => nu.find(a => a.kost === k);
   return `
     <div class="dm-form-row vd-actie-rij">
-      <label class="dm-form-label">Soort</label>
+      <!-- **Icoon, niet Soort.** Dat woord is al van de kiezer bovenaan (wát
+           maak je), en twee keer hetzelfde kopje laat je raden welke je
+           bedoelt. Wat hier staat is ook letterlijk één ding: de tekens die op
+           het kaartje komen — wat het kost, en wat het geeft. -->
+      <label class="dm-form-label">Icoon</label>
       <div class="vd-acties-blok">
         ${ACTIE_SOORTEN.map(o => {
           const a = heeft(o.v);
@@ -6264,12 +6273,7 @@ function _editorHtml() {
   return `
     <div class="dm-feature-section" style="margin:0">
       <div class="dm-form-row">
-        <!-- **Niet "Soort".** Dat woord staat nu ook boven de kosten en de
-             tags, en twee keer hetzelfde kopje in één formulier laat je raden
-             welke je bedoelt — dezelfde reden waarom het veld eronder *Soort
-             feat* heet. Hier gaat het om wát je maakt, en dat is de vraag die
-             je als eerste beantwoordt. -->
-        <label class="dm-form-label">Wat maak je?</label>
+        <label class="dm-form-label">Soort</label>
         <select class="dm-input" id="vd-soort" onchange="window.vaardigheden.veld('maaksel',this.value)">
           <optgroup label="Een regel binnen iets">
             ${_MAAKSELS.filter(m => !m.houder).map(m => `<option value="${m.id}"${e.maaksel === m.id ? ' selected' : ''}>${esc(m.label)}</option>`).join('')}
@@ -7186,10 +7190,11 @@ window.vaardigheden = {
     const cond = it?.condId
       ? (window.app?.state?.meta?.condities || []).find(c => c.id === it.condId) || null : null;
     const bak = it ? (window.app?.state?.meta?.naslagkaarten || {})[_bakSleutel(it)] || {} : {};
-    const groepen = [['conditie', 'Condition'], ['situatie', 'Situatie'], ['klasse', 'Lopend effect']];
+    const groepen = [['conditie', 'Condition'], ['situatie', 'Situational'], ['klasse', 'Class Effect']];
     const eigen = !!it?.eigenConditie;
     const uitBoek = isCond && it && !eigen;
-    const kop = it ? `${it.naam} bewerken` : 'Nieuwe conditie';
+    // "Condition" is de PHB-term en staat overal elders in de app ook zo.
+    const kop = it ? `${it.naam} bewerken` : 'Nieuwe condition';
     const plaat = it?.img || bak.beeld || '';
     const sl = it ? `'${escA(soort)}','${escA(_bakNaam(it))}'` : null;
 
@@ -7201,7 +7206,7 @@ window.vaardigheden = {
       <div class="dm-form-row">
         <label class="dm-form-label" for="cond-label">Naam</label>
         <input class="dm-input" id="cond-label" maxlength="60" value="${esc(cond?.label || (uitBoek ? '' : it?.naam || ''))}"
-          placeholder="${uitBoek ? esc(it.naam) : 'Zoals hij op een token staat — bijv. Mistbann'}">
+          placeholder="${uitBoek ? esc(it.naam) : 'Zoals hij op een token staat'}">
       </div>
       ${eigen || !it ? `<div class="dm-form-row">
         <label class="dm-form-label" for="cond-groep">Soort</label>
@@ -7217,15 +7222,26 @@ window.vaardigheden = {
              daarvoor al een rij knoppen met de tekening erop — het icoonveld
              op een kaartje, zie _kaartIcoonKies in render-campagne.js.
              Dezelfde rij, dezelfde klasse, dezelfde knop. -->
-        <div class="kaart-icoon-picker">
-          <input type="hidden" id="cond-icoon" value="${esc(cond?.icoon || (uitBoek ? '' : 'sparkle'))}">
-          ${uitBoek ? `<button type="button" class="kaart-icoon-btn${!cond?.icoon ? ' kaart-icoon-btn--actief' : ''}"
-            title="Hou het teken uit het boek${it?.icoon ? ` (${esc(it.icoon)})` : ''}"
-            onclick="window.vaardigheden.condIcoon('',this)">${icon('x')}</button>` : ''}
-          ${_COND_ICOONKEUZE.map(n => `
-            <button type="button" class="kaart-icoon-btn${(cond?.icoon || (uitBoek ? '' : 'sparkle')) === n ? ' kaart-icoon-btn--actief' : ''}"
-              title="${esc(n)}" onclick="window.vaardigheden.condIcoon('${escA(n)}',this)">${icon(n)}</button>`).join('')}
-        </div>
+        <!-- **Dicht, met het gekozen teken erop.** Veertig knoppen in twee
+             rijen vulden het halve venster, en bij een licht verschil tussen
+             aan en uit zag je bovendien niet wélke je had. Nu is het een
+             uitklapper: dicht staat jouw teken er groot op, open staat de rij.
+             (Geen backticks in commentaar hierbinnen: template literal.) -->
+        <details class="cond-icoonkiezer">
+          <summary>
+            <span class="cond-icoon-nu">${icon(cond?.icoon || (uitBoek ? (it?.icoon || 'x') : 'sparkle'))}</span>
+            <span class="cond-icoon-woord">${esc(cond?.icoon || (uitBoek ? 'uit het boek' : 'sparkle'))}</span>
+          </summary>
+          <div class="kaart-icoon-picker">
+            <input type="hidden" id="cond-icoon" value="${esc(cond?.icoon || (uitBoek ? '' : 'sparkle'))}">
+            ${uitBoek ? `<button type="button" class="kaart-icoon-btn${!cond?.icoon ? ' kaart-icoon-btn--actief' : ''}"
+              title="Hou het teken uit het boek${it?.icoon ? ` (${esc(it.icoon)})` : ''}"
+              onclick="window.vaardigheden.condIcoon('',this)">${icon('x')}</button>` : ''}
+            ${_COND_ICOONKEUZE.map(n => `
+              <button type="button" class="kaart-icoon-btn${(cond?.icoon || (uitBoek ? '' : 'sparkle')) === n ? ' kaart-icoon-btn--actief' : ''}"
+                title="${esc(n)}" onclick="window.vaardigheden.condIcoon('${escA(n)}',this)">${icon(n)}</button>`).join('')}
+          </div>
+        </details>
       </div>` : ''}
       <div class="dm-form-row">
         <label class="dm-form-label" for="cond-desc">Beschrijving</label>
@@ -7279,6 +7295,17 @@ window.vaardigheden = {
     knop.closest('.kaart-icoon-picker')?.querySelectorAll('.kaart-icoon-btn')
       .forEach(b => b.classList.remove('kaart-icoon-btn--actief'));
     knop.classList.add('kaart-icoon-btn--actief');
+    // **En de uitklapper gaat dicht met jouw teken erop.** Anders blijft de
+    // hele rij staan en zie je nog steeds niet wat je koos — precies de
+    // klacht waar deze kiezer voor veranderde.
+    const kiezer = knop.closest('.cond-icoonkiezer');
+    if (kiezer) {
+      const teken = kiezer.querySelector('.cond-icoon-nu');
+      const woord = kiezer.querySelector('.cond-icoon-woord');
+      if (teken) teken.innerHTML = knop.innerHTML;
+      if (woord) woord.textContent = naam || 'uit het boek';
+      kiezer.open = false;
+    }
   },
 
   // Nieuwe conditie: hetzelfde venster, zonder kaartje erachter.

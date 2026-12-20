@@ -4659,3 +4659,7 @@ benefits, waaronder een voorwaardelijke en een zonder vakje op het blad.
 - Zet bij een feature een keuzelijst (Bear/Eagle/Wolf), zet *hiervan kies je er* op 2 en kies er één: er staat **nog te kiezen**. Kies de tweede en dat verdwijnt.
 - Vink *Verwerkt op mijn blad* aan met *Komt terug: na een Long Rest*, en laat de party rusten: het vinkje staat uit en de keuze staat weer open. Met *eenmalig* blijft het vinkje staan.
 - DM → Heldenboek → dezelfde feature: tabblad **Spelers** toont wie hem bijhoudt, met zijn stand, zijn keuze en zijn aantekening. Een speler ziet dat tabblad niet.
+
+- Heldenboek → Conditions: de filterchips heten **Condition · Situational · Class Effect** (geen Nederlands ertussen).
+- *Nieuwe condition* (niet "conditie"): de icoonkiezer staat dicht met jouw teken erop; openklappen toont de rij, en kiezen klapt hem dicht met het nieuwe teken. Een gekozen teken is duidelijk donkerder dan de rest.
+- In de editor van een feature heet de tekenrij **Icoon** en de kiezer bovenaan **Soort** — nergens twee keer hetzelfde kopje, en geen vraag als kopje.
