@@ -189,12 +189,30 @@ export const TAGS = [
   { v: 'proficiency', label: 'Proficiency',  icon: 'check-circle', n:  29 },
   { v: 'ability',     label: 'Ability Score', icon: 'hexagon',     n:  18 },
   { v: 'speed',       label: 'Speed',        icon: 'wind',         n:  13 },
+  // **Vliegen en zwemmen krijgen hun eigen teken.** Gevraagd, en terecht: ze
+  // zaten onder *Speed* samen met Climb en Burrow, terwijl een Fly Speed aan
+  // tafel iets heel anders betekent dan tien voet erbij. Gemeten: 34 features
+  // noemen vliegen, 15 zwemmen. De tekens betekenen dat in deze app al — een
+  // vogel staat op de token van wie vliegt, golven zijn water.
+  { v: 'fly',         label: 'Fly',          icon: 'bird',         n:  34 },
+  { v: 'swim',        label: 'Swim',         icon: 'waves',        n:  15 },
   { v: 'condition',   label: 'Condition',    icon: 'ban',          n:  10 },
   { v: 'attunement',  label: 'Attunement',   icon: 'gem',          n:   4 },
   // `heart` is sinds de splitsing van Roll het teken van Healing; dit is iets
   // anders — je maximum gaat omhoog — en krijgt daarom zijn eigen hartslag.
   { v: 'hp',          label: 'Hit Point Maximum', icon: 'heart-pulse', n:   3 },
   { v: 'summon',      label: 'Summon',       icon: 'paw-print',    n:   1 },
+  // **Wanneer je aan de beurt komt.** Gevraagd, en het is een eigen vraag:
+  // niet "wat krijg je" maar "wanneer begin je". Gemeten: 31 features doen er
+  // iets mee — Advantage erop, iets dat afgaat zodra je hem rolt, of een
+  // plek in de volgorde. Het teken was vrij sinds *Uses* verviel, en een
+  // zandloper leest hier als volgorde en niet als een teller.
+  { v: 'initiative',  label: 'Initiative',   icon: 'hourglass',    n:  31 },
+  // **Heroic Inspiration** — gevraagd, en het is een eigen ding: geen bron met
+  // een teller maar een herkansing die je krijgt of weggeeft. Tien features
+  // doen er iets mee. Een klavertje, want dat ís wat het is: je mag een d20
+  // overdoen. Dat teken was nergens in gebruik.
+  { v: 'inspiration', label: 'Heroic Inspiration', icon: 'clover',  n:  10 },
   // **Raakt de eigen motor van je class.** Rage, Bardic Inspiration, Channel
   // Divinity, Focus Points, Sneak Attack — features die daaraan haken zijn
   // iets anders dan features die hun eigen teller hebben, en juist die wil je

@@ -77,7 +77,14 @@ describe('De tekens die uit een beschrijving komen', () => {
     // gaat over de vocabulaire, dit over de tekst.
     assert.match(bron, /const UITTEKST = args\.includes\('--uittekst'\)/,
       'de tekstlezing zit niet achter een eigen vlag');
-    assert.match(bron, /if \(!HERZIE && Array\.isArray\(f\.tags\) && f\.tags\.length\)/,
-      'hij overschrijft wat de DM zelf aantikte');
+    // **De tekstronde vult aan, de gewone ronde slaat over.** Die wacht
+    // beschermt het handwerk van de DM tegen de gewone ronde; bij een
+    // tekstronde gaat het juist om een teken dat er nog niet is — *Feral
+    // Instinct* draagt al *advantage* en moet er *initiative* bij. Weghalen
+    // doet hij nooit.
+    assert.match(bron, /if \(!HERZIE && !UITTEKST && alTags\.length\)/,
+      'de tekstronde slaat alles over dat al een teken draagt, of overschrijft juist');
+    assert.match(bron, /const uit = new Set\(UITTEKST \? alTags : \[\]\);/,
+      'de tekstronde begint niet bij wat er al staat — dan verdwijnt het');
   });
 });

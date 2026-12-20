@@ -28,11 +28,18 @@ describe('De tags van een feature', () => {
     .matchAll(/\{\s*v:\s*'([a-z]+)',\s*label:\s*'([^']+)',\s*icon:\s*'([a-z-]+)'/g)]
     .map(m => ({ v: m[1], label: m[2], icon: m[3] }));
 
-  it('zijn er vijftien, en elk teken bestaat', () => {
-    // 18: zeventien uit de benefits (waarvan Roll in vieren gesplitst —
+  it('heeft voor elk teken een bestaand symbool, en geen twee hetzelfde', () => {
+    // 22. Zeventien komen uit de benefits (waarvan Roll in vieren gesplitst —
     // Damage, Healing, Temporary Hit Points, Damage Reduction, want één teken
-    // voor vier verschillende mededelingen zei te weinig) plus Class Resource.
-    assert.strictEqual(TAGS.length, 18, `${TAGS.length} tags`);
+    // voor vier mededelingen zei te weinig), en vijf komen alleen uit de
+    // tekst: Class Resource, Initiative, Heroic Inspiration, Fly en Swim.
+    assert.strictEqual(TAGS.length, 22, `${TAGS.length} tags`);
+    // Die vijf hebben geen benefitsoort — ze staan dus niet in SOORT_NAAR_TAG
+    // en komen alleen uit `UIT_TEKST` in het migratiescript.
+    const script = lees('scripts/feature-tags.js');
+    for (const v of ['initiative', 'inspiration', 'fly', 'swim']) {
+      assert.match(script, new RegExp(`${v}:\\s*/`), `${v} wordt nergens uit de tekst gelezen`);
+    }
     for (const t of TAGS) {
       assert.ok(sprite.includes(`id="icon-${t.icon}"`), `${t.v}: ${t.icon} staat niet in de sprite`);
     }

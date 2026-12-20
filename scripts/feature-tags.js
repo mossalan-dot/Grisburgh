@@ -104,6 +104,19 @@ const UIT_TEKST = {
   damage:     /\bdeals? (?:an )?(?:extra |additional )?\d*d?\d*[^.]{0,24}\bdamage\b/i,
   spell:      /\byou (?:always )?have [^.]{0,40}\bprepared\b|\byou (?:learn|know) the [A-Z][\w' ]{2,30} spell\b|\byou can cast (?:the )?\[\[|\byou can cast [A-Z][\w' ]{2,30}\b/,
   body:       /\byou (?:don't|do not) need to (?:sleep|eat|breathe|drink)\b|\byou can breathe (?:air and water|underwater)\b|\bmagic can't put you to sleep\b/i,
+  // **Initiative is een eigen vraag**: niet wat je krijgt maar wanneer je
+  // begint. Bewust niet op het kale woord: "the item **shares your initiative
+  // count**" gaat over een summon die meelift, niet over iets dat met de
+  // volgorde doet. Vier van die vijf vielen zo af; *Thief's Reflexes* ("at
+  // your normal Initiative") hoorde er juist wél bij en staat daarom apart.
+  initiative: /\bAdvantage on Initiative\b|\byou roll Initiative\b|\bInitiative rolls?\b|\bto your Initiative\b|\bat your [\w ]{0,10}Initiative\b/i,
+  // Op de hele term, want "Inspiration" alleen is ook Bardic Inspiration — en
+  // die hoort bij Class Resource, niet hier.
+  inspiration:/\bHeroic Inspiration\b/,
+  // Vliegen en zwemmen staan los van *Speed*: aan tafel is een Fly Speed iets
+  // heel anders dan tien voet erbij.
+  fly:        /\b(?:Fly Speed|flying speed|you can fly\b|gain the ability to fly)/i,
+  swim:       /\b(?:Swim Speed|swimming speed|you can breathe underwater)/i,
   condition:  /\byou (?:can't|cannot) be (?:Frightened|Charmed|Poisoned|Blinded|Deafened|Paralyzed|Stunned)\b|\bimmune to the\b[^.]{0,30}\bcondition\b/i,
 };
 
@@ -149,9 +162,18 @@ function doe(f, klasse) {
   // aparte vlag: die herleidt alles opnieuw en overschrijft wat er staat. Je
   // draait hem als de vocabulaire zelf verandert (een tag erbij, een tag
   // eruit), niet als gewone herhaling.
-  if (!HERZIE && Array.isArray(f.tags) && f.tags.length) { alEigen++; return; }
+  // **Een tekstronde vult aan.** De wacht hieronder beschermt het handwerk van
+  // de DM tegen de gewone ronde, en dat hoort zo. Maar bij `--uittekst` gaat
+  // het om een teken dat er nog níét is — en dan is overslaan juist fout:
+  // *Feral Instinct* draagt al *advantage* en moet er *initiative* bij.
+  // Gemeten toen Initiative erbij kwam: 13 features konden het krijgen en 18
+  // werden overgeslagen omdat ze toevallig al iets anders droegen.
+  //
+  // Dus: aanvullen, nooit weghalen. Wat de DM zelf aantikte blijft staan.
+  const alTags = Array.isArray(f.tags) ? f.tags.filter(Boolean) : [];
+  if (!HERZIE && !UITTEKST && alTags.length) { alEigen++; return; }
 
-  const uit = new Set();
+  const uit = new Set(UITTEKST ? alTags : []);
   if (raaktBron) { uit.add('resource'); uitTekst++; }
   // **En wat de beschrijving zegt.** Alleen met `--uittekst`, want dit is een
   // lezing en geen gegeven: hij hoort één keer te draaien en daarna door de
@@ -173,6 +195,8 @@ function doe(f, klasse) {
   // 99 features hun oude teken na de herziening; zo werd het ook gemeten.
   if (!uit.size) { if (HERZIE && Array.isArray(f.tags)) f._nieuweTags = []; return; }
   const lijst = VOLGORDE.filter(v => uit.has(v));
+  // Niets veranderd? Dan is er niets te melden ook.
+  if (UITTEKST && lijst.length === alTags.length && lijst.every(v => alTags.includes(v))) { alEigen++; return; }
   f._nieuweTags = lijst;
   gezet++; tagsTotaal += lijst.length;
   for (const v of lijst) perTag[v] = (perTag[v] || 0) + 1;

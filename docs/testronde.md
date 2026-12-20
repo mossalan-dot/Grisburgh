@@ -4688,3 +4688,6 @@ benefits, waaronder een voorwaardelijke en een zonder vakje op het blad.
 
 - Heldenboek → een feature met drie of meer tekens: op het **dichte** kaartje staat er één tegelijk, dat elke twee seconden wisselt; de tegel springt niet. Klap hem open en ze staan er alle drie naast elkaar. De actiepil eronder blijft staan — die staat verticaal.
 - Met *minder beweging* aan in je systeeminstellingen staan ze stil naast elkaar.
+
+- Vijf tekens komen alleen uit de tekst en hebben geen benefitsoort: **Class Resource · Initiative · Heroic Inspiration · Fly · Swim**. Zoek in het Heldenboek op *Feral Instinct* (Initiative naast Advantage), *Resourceful* (Heroic Inspiration) en *Power of the Wilds* (Fly).
+- `--uittekst` **vult aan**: een feature die al een teken draagt krijgt het nieuwe erbij, en er gaat er nooit een af.
