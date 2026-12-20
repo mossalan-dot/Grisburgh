@@ -85,13 +85,18 @@ describe('De pil op het kaartje', () => {
   const rv = fs.readFileSync(path.join(W, 'public/js/render-vaardigheden.js'), 'utf8');
 
   it('staat op het open én het dichte kaartje', () => {
-    // De definitie telt niet mee, dus één aftrekken. De twee aanroepen staan
-    // in verschillende vormen (de ene kaal, de andere in een ternair), dus
-    // tellen is hier eerlijker dan op één patroon matchen.
-    const alle = (rv.match(/_actiePillenHtml\(it\)/g) || []).length;
-    assert.equal(alle - 1, 2, 'de pil staat niet op allebei de kaartjes');
-    assert.match(rv, /\$\{_actiePillenHtml\(it\)\}/, 'het open kaartje mist de pil');
-    assert.match(rv, /\$\{it\.pill \? '' : _actiePillenHtml\(it\)\}/, 'het dichte kaartje mist de pil');
+    // **Via de merkenstrook.** De pil stond los in de kaart met zijn eigen
+    // anker; sinds de tags erbij kwamen dragen ze samen één kolom — en dat
+    // moest wel, want de tags bleven anders static en verdwenen achter de
+    // plaat. De definitie telt niet mee, dus één aftrekken.
+    const alle = (rv.match(/_merkenStrookHtml\(it\)/g) || []).length;
+    assert.equal(alle - 1, 2, 'de strook staat niet op allebei de kaartjes');
+    assert.match(rv, /\$\{_merkenStrookHtml\(it\)\}/, 'het open kaartje mist de strook');
+    assert.match(rv, /\$\{it\.pill \? '' : _merkenStrookHtml\(it\)\}/, 'het dichte kaartje mist de strook');
+    // En de strook draagt allebei, anders is er niets gewonnen.
+    const fn = rv.slice(rv.indexOf('function _merkenStrookHtml'), rv.indexOf('function _tagPillenHtml'));
+    assert.match(fn, /_actiePillenHtml\(it\)/, 'de kost zit niet in de strook');
+    assert.match(fn, /_tagPillenHtml\(it\)/, 'de tags zitten niet in de strook');
   });
 
   // **Op 2 dec 2026 is de pil van een afleiding een afleiding mét afdruk

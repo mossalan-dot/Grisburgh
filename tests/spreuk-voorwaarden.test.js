@@ -150,10 +150,16 @@ describe('Een spreukkeuze mag uit meer dan één school komen', () => {
   });
 });
 
-describe('De actiepil ligt niet meer onder de plaat', () => {
+describe('De merken liggen niet onder de plaat', () => {
+  // **Deze toets bewaakte de actiepil, en precies dezelfde fout kwam terug bij
+  // de tags** (20 dec 2026): die stonden static met z-index auto, onder een
+  // plaat die absoluut staat met z-index 3. In de DOM waren ze er wél — zo is
+  // het ook bijna doorgeglipt. Sindsdien dragen de kost en de tags samen één
+  // strook, en die strook heeft het anker; dan kan er geen derde pil bijkomen
+  // die het opnieuw vergeet.
   it('staat op de tegel in een hoek, boven het beeld', () => {
     const css = lees('public/css/theme.css');
-    const m = css.match(/\.vaardig-card\.tegel \.vaardig-card-acties \{([\s\S]*?)\}/);
+    const m = css.match(/\.vaardig-card\.tegel \.vaardig-merken \{([\s\S]*?)\}/);
     assert.ok(m, 'de tegelregel staat er niet');
     assert.match(m[1], /position: absolute/, 'hij staat nog in de flow');
     // `.tegel-img` is absoluut met z-index 1; alles eronder valt weg.

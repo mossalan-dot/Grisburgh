@@ -165,9 +165,13 @@ export const kiesTerugZin = (terug) => TERUG_KIES[String(terug || '')] || '';
 //
 // Geteld over de campagne op 20 dec 2026; de aantallen staan erbij zodat een
 // volgende verbouwing ziet wat elk teken draagt.
+// **Uses staat er bewust niet bij.** Hij was met 157 features de grootste van
+// allemaal, en juist daarom zei hij niets: zoveel features hebben een teller
+// dat het teken geen onderscheid meer maakt. En sinds de speler zijn eigen
+// bolletjes op de kaart zet, stáát het er al — twee keer hetzelfde, waarvan
+// één keer zonder getal. Zo werd het ook gemeld.
 export const TAGS = [
   { v: 'spell',       label: 'Spell',        icon: 'sparkles',     n: 323 },
-  { v: 'uses',        label: 'Uses',         icon: 'hourglass',    n: 176 },
   { v: 'roll',        label: 'Roll',         icon: 'dice',         n: 138 },
   { v: 'advantage',   label: 'Advantage',    icon: 'chevrons-up',  n: 124 },
   { v: 'resistance',  label: 'Resistance',   icon: 'shield-check', n:  59 },
@@ -181,7 +185,38 @@ export const TAGS = [
   { v: 'attunement',  label: 'Attunement',   icon: 'gem',          n:   4 },
   { v: 'hp',          label: 'Hit Points',   icon: 'heart',        n:   3 },
   { v: 'summon',      label: 'Summon',       icon: 'paw-print',    n:   1 },
+  // **Raakt de eigen motor van je class.** Rage, Bardic Inspiration, Channel
+  // Divinity, Focus Points, Sneak Attack — features die daaraan haken zijn
+  // iets anders dan features die hun eigen teller hebben, en juist die wil je
+  // herkennen: ze veranderen wat je al de hele avond doet. Gemeten: **177 van
+  // de 957 class features**, netjes verdeeld over alle veertien classes
+  // (Monk 27, Bard 21, Cleric 18, Sorcerer 18, Barbarian 17…).
+  //
+  // Hij komt niet uit een benefitsoort maar uit de **tekst**: welke bron een
+  // class heeft staat in `KLASSE_BRONNEN` hieronder, en het migratiescript
+  // kijkt of een feature die van zijn éígen class noemt. "Class Resource" is
+  // het woord dat het geprinte blad ook gebruikt.
+  { v: 'resource',    label: 'Class Resource', icon: 'flame-kindling', n: 177 },
 ];
+
+// Wat elke class aan eigen brandstof heeft. Alleen de naam waaronder andere
+// features eraan refereren — geen regels, geen aantallen.
+export const KLASSE_BRONNEN = {
+  Barbarian: ['Rage', 'Raging'],
+  Bard: ['Bardic Inspiration'],
+  Cleric: ['Channel Divinity'],
+  Druid: ['Wild Shape'],
+  Fighter: ['Second Wind', 'Action Surge'],
+  Monk: ['Focus Point', 'Martial Arts', 'Flurry of Blows'],
+  Paladin: ['Channel Divinity', 'Lay on Hands', 'Divine Smite'],
+  Ranger: ["Hunter's Mark", 'Favored Enemy'],
+  Rogue: ['Sneak Attack', 'Cunning Action'],
+  Sorcerer: ['Sorcery Point', 'Font of Magic', 'Metamagic'],
+  Warlock: ['Eldritch Invocation', 'Pact Magic', 'Mystic Arcanum'],
+  Wizard: ['Arcane Recovery', 'Spellbook'],
+  Artificer: ['Infusion', 'Magical Tinkering'],
+  'Blood Hunter': ['Blood Curse', 'Crimson Rite'],
+};
 
 const _TAG = new Map(TAGS.map(t => [t.v, t]));
 export const tagIcoon = (v) => _TAG.get(v)?.icon || '';
@@ -202,7 +237,8 @@ export const tagsVan = (it) => {
 // valt niet in een teken te vangen. `expertise` gaat met proficiency mee en
 // `immunity` met resistance — op een kaartje is dat dezelfde mededeling.
 export const SOORT_NAAR_TAG = {
-  spreuk: 'spell',        bron: 'uses',          worp: 'roll',
+  // `bron` (de uses) levert geen tag op: zie de opmerking bij TAGS.
+  spreuk: 'spell',        worp: 'roll',
   advantage: 'advantage', resistance: 'resistance', immunity: 'resistance',
   taal: 'language',       zintuig: 'sense',      lichaam: 'body',
   proficiency: 'proficiency', expertise: 'proficiency',

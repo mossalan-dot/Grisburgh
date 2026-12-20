@@ -43,6 +43,18 @@ const knip = (van, tot) => {
   return GEEFT.slice(i, GEEFT.indexOf(tot, i));
 };
 const VOLGORDE = [...knip('export const TAGS = [', '\n];').matchAll(/\{\s*v:\s*'([a-z]+)'/g)].map(m => m[1]);
+// **De class-bronnen komen uit dezelfde vocabulaire.** Welke features aan de
+// motor van hun class haken staat niet in een benefit maar in hun tekst: "while
+// you're Raging", "expend a use of your Bardic Inspiration". Eén lijst, in
+// geeft.js, zodat de editor en dit script hetzelfde bedoelen.
+const BRONNEN = (() => {
+  const blok = knip('export const KLASSE_BRONNEN = {', '\n};');
+  const uit = {};
+  for (const m of blok.matchAll(/^\s*'?([A-Za-z ]+?)'?:\s*\[([^\]]*)\]/gm)) {
+    uit[m[1].trim()] = [...m[2].matchAll(/["']([^"']+)["']/g)].map(x => x[1]);
+  }
+  return uit;
+})();
 const NAAR_TAG = Object.fromEntries(
   [...knip('export const SOORT_NAAR_TAG = {', '\n};').matchAll(/(\w+):\s*'([a-z]+)'/g)].map(m => [m[1], m[2]]));
 
@@ -53,28 +65,41 @@ const arr = (x) => (Array.isArray(x) ? x : (x && typeof x === 'object' ? Object.
 // meting 1 feature waar er 19 waren. Vandaar een eigen lezer.
 const keuzes = (k) => (!k ? [] : (Array.isArray(k) ? k : [k]));
 
-let features = 0, metBenefits = 0, gezet = 0, alEigen = 0, tagsTotaal = 0;
+const HERZIE = args.includes('--herzie');
+let features = 0, metBenefits = 0, gezet = 0, alEigen = 0, tagsTotaal = 0, uitTekst = 0;
 const onbekend = new Map();
 const perTag = {};
 
-function doe(f) {
+function doe(f, klasse) {
   if (!f || typeof f !== 'object') return;
   features++;
   // **Ook de benefits binnen een vorm.** Bij 19 features hangen ze niet aan de
   // feature zelf maar aan de vormen van zijn Option — Totem Spirit geeft zijn
   // resistance via *Bear*, niet rechtstreeks. Samen 103 benefits, en zonder
   // deze lus zei zo'n kaartje niets terwijl er genoeg over bekend is.
+  // **Raakt hij de eigen bron van zijn class?** Dat staat in de tekst en niet
+  // in een benefit. De feature die de bron zélf ís telt niet mee: die heet er
+  // ook naar, en "Rage draagt de tag Rage" zegt niets.
+  const bronWoorden = BRONNEN[klasse] || [];
+  const raaktBron = bronWoorden.length
+    && !bronWoorden.some(w => f.name === w)
+    && bronWoorden.some(w => String(f.desc || '').includes(w));
+
   const benefits = [
     ...arr(f.geeft).filter(Boolean),
     ...keuzes(f.keuze).flatMap(k => (Array.isArray(k?.varianten) ? k.varianten : [])
       .flatMap(v => (Array.isArray(v?.geeft) ? v.geeft : []))).filter(Boolean),
   ];
-  if (!benefits.length) return;
-  metBenefits++;
-  // Handwerk wint, altijd.
-  if (Array.isArray(f.tags) && f.tags.length) { alEigen++; return; }
+  if (!benefits.length && !raaktBron) return;
+  if (benefits.length) metBenefits++;
+  // **Handwerk wint, altijd** — behalve bij `--herzie`, en dat is dan ook een
+  // aparte vlag: die herleidt alles opnieuw en overschrijft wat er staat. Je
+  // draait hem als de vocabulaire zelf verandert (een tag erbij, een tag
+  // eruit), niet als gewone herhaling.
+  if (!HERZIE && Array.isArray(f.tags) && f.tags.length) { alEigen++; return; }
 
   const uit = new Set();
+  if (raaktBron) { uit.add('resource'); uitTekst++; }
   for (const d of benefits) {
     const soort = String(d.soort || '');
     if (soort === 'tekst') continue;          // een zin is geen teken
@@ -82,7 +107,11 @@ function doe(f) {
     if (!tag) { onbekend.set(soort, (onbekend.get(soort) || 0) + 1); continue; }
     uit.add(tag);
   }
-  if (!uit.size) return;
+  // **Leeg is bij een herziening ook een uitkomst.** Haalt de vocabulaire een
+  // tag weg (zoals `uses`), dan levert deze feature niets meer op — en dan
+  // hoort wat er stond eráf, niet te blijven staan. Zonder deze regel hielden
+  // 99 features hun oude teken na de herziening; zo werd het ook gemeten.
+  if (!uit.size) { if (HERZIE && Array.isArray(f.tags)) f._nieuweTags = []; return; }
   const lijst = VOLGORDE.filter(v => uit.has(v));
   f._nieuweTags = lijst;
   gezet++; tagsTotaal += lijst.length;
@@ -90,18 +119,22 @@ function doe(f) {
 }
 
 const prog = JSON.parse(fs.readFileSync(PAD, 'utf8'));
-const scan = (obj) => {
-  for (const def of Object.values(obj || {})) {
-    for (const l of Object.values(def.levels || {})) for (const f of arr(l)) doe(f);
-    for (const s of Object.values(def.subclasses || {})) for (const l of Object.values(s.levels || {})) for (const f of arr(l)) doe(f);
+const scan = (obj, metKlasse) => {
+  for (const [naam, def] of Object.entries(obj || {})) {
+    const k = metKlasse ? naam : '';
+    for (const l of Object.values(def.levels || {})) for (const f of arr(l)) doe(f, k);
+    // Een subclass erft de bron van zijn class: Path of the Totem Warrior
+    // raakt Rage, al heet de class daar niet meer zo.
+    for (const s of Object.values(def.subclasses || {})) for (const l of Object.values(s.levels || {})) for (const f of arr(l)) doe(f, k);
   }
 };
-scan(prog.classes); scan(prog.species); scan(prog.backgrounds);
-for (const soort of Object.keys(prog.feats || {})) for (const f of arr(prog.feats[soort])) doe(f);
+scan(prog.classes, true); scan(prog.species, false); scan(prog.backgrounds, false);
+for (const soort of Object.keys(prog.feats || {})) for (const f of arr(prog.feats[soort])) doe(f, '');
 
 console.log(`${campagne}: ${features} features, ${metBenefits} met benefits`);
 console.log(`  krijgen tags: ${gezet} (${tagsTotaal} tekens, gemiddeld ${(tagsTotaal / (gezet || 1)).toFixed(1)} per feature)`);
-console.log(`  hadden er al eigen: ${alEigen}`);
+console.log(`  waarvan uit de tekst (Class Resource): ${uitTekst}`);
+console.log(`  hadden er al eigen: ${alEigen}${HERZIE ? ' (genegeerd: --herzie)' : ''}`);
 console.log(`  nog zonder: ${features - gezet - alEigen}  — die tikt de DM zelf aan`);
 if (onbekend.size) console.log(`  soorten zonder vertaling: ${[...onbekend].map(([k, v]) => `${k} ${v}`).join(' · ')}`);
 console.log('\nper teken:');
@@ -111,7 +144,11 @@ if (!schrijf) { console.log('\nProefronde — draai opnieuw met --schrijf.'); pr
 
 const stempel = new Date().toISOString().slice(0, 19).replace(/[-:T]/g, '').slice(0, 14);
 fs.copyFileSync(PAD, PAD.replace(/\.json$/, `.voor-tags.${stempel}.json`));
-const zet = (f) => { if (f?._nieuweTags) { f.tags = f._nieuweTags; delete f._nieuweTags; } };
+const zet = (f) => {
+  if (!f?._nieuweTags) return;
+  if (f._nieuweTags.length) f.tags = f._nieuweTags; else delete f.tags;
+  delete f._nieuweTags;
+};
 const scan2 = (obj) => {
   for (const def of Object.values(obj || {})) {
     for (const l of Object.values(def.levels || {})) for (const f of arr(l)) zet(f);

@@ -15,7 +15,7 @@
  */
 
 import { api } from './api.js?v=333';
-import { naslagBron } from './render-progressie.js?v=149';
+import { naslagBron } from './render-progressie.js?v=150';
 // De condities staan op één plek, en dat is dit bestand — zie de kop daar.
 import { CONDITIONS, COND_ICON, condGroep, isEigenConditie, isAangepasteConditie } from './conditions.js?v=8';
 // Eén renderer voor elk statblok in de app — zie render-statblock.js.
@@ -25,7 +25,7 @@ import { GEEFT_SOORTEN, TAGS, tagsVan, tagIcoon, tagLabel, TERUG_OPTIES, ADVANTA
          WAPEN_PROFS, WORP_WAT, worpWatVan, worpWatIcoon, worpGroepen, LICHAAM_WAT, keuzeWoord,
          worpTrappen, worpTekst, worpenUitTekst, worpFormule, WORP_PLUS,
          SPREUK_VOORWAARDEN, voorwaardenTekst, watIcoon, actieWatLijst, actiesVan, actieTitel,
-         landtOpBlad, isVoorwaardelijk } from './geeft.js?v=48';
+         landtOpBlad, isVoorwaardelijk } from './geeft.js?v=49';
 import { eisenUit, eisenStand, groepStand, groepTekst, eisenTekst, kennisVan,
          EIS_SOORTEN, AB_NAAM, stilAlsGehaald, isHerhaalbaar, TRAINING } from './eisen.js?v=9';
 
@@ -1347,31 +1347,6 @@ function _eisStand(it) {
 // zou niemand het ooit met de hand invullen.
 //
 // Een feature kan er meer dan één hebben (Rage: Bonus Action; sommige
-// **Wat deze feature je geeft, als tekens.** Vijftien tags, aan te klikken —
-// geen bedragen, geen voorwaarden, geen lijsten. Dat stond allemaal in de
-// benefits, en die machinerie gaat de ijskast in: 1048 benefits over 583 van
-// de 2085 features is 28%, en de resterende 72% kon er niet eens bij.
-//
-// Een tag kan dat wél, omdat hij niets hoeft te kloppen. Hij zegt "hier zit
-// een Sense in" en de speler leest zelf welke. Daarmee is 100% dekking geen
-// illusie meer maar een kwestie van aantikken terwijl je er toch langsloopt.
-//
-// Dezelfde chips als bij *Soort Action* hieronder — het is dezelfde handeling,
-// en twee vormen voor één handeling leren twee keer aan.
-function _tagVelden(e) {
-  const aan = new Set(tagsVan(e));
-  return `
-    <div class="dm-form-row vd-tag-rij">
-      <label class="dm-form-label">Wat het geeft</label>
-      <div class="vd-tags-blok">
-        ${TAGS.map(t => `
-          <button type="button" class="vd-lijst-chip${aan.has(t.v) ? ' is-aan' : ''}"
-            title="${esc(t.label)}"
-            onclick="window.vaardigheden.tagToggle('${escArg(t.v)}')"
-            >${icon(t.icon)} ${esc(t.label)}</button>`).join('')}
-      </div>
-    </div>`;
-}
 
 // subclassfeatures een Magic action én een Bonus Action), dus het is een rij.
 // De tooltip zegt waar hij vandaan komt: het is een lezing van de tekst, geen
@@ -1385,13 +1360,23 @@ function _tagVelden(e) {
 // Zodra de DM iets aanraakt staat `acties` in de data en wint die; zolang het
 // veld er niet is blijft de afleiding meelopen, zodat een betere lezing later
 // vanzelf meekomt. Zelfde afweging als bij `verbruikt` op een voorwerp.
+// **Eén benefit die wél bewerkbaar blijft.** De rest van de soorten is de
+// ijskast in, maar `oproep` levert een echte knop op het kaartje op. Hij
+// staat nog gewoon als benefit in de data — dus geen migratie, alleen een
+// eigen veld eromheen.
+const _oproepNaam = (e) => {
+  const d = (Array.isArray(e?.geeft) ? e.geeft : []).find(x => x?.soort === 'oproep');
+  return String(d?.naam || '');
+};
+
 function _actieVelden(e) {
   const nu = actiesVan(e);
+  const aanTags = new Set(tagsVan(e));
   const eigen = Array.isArray(e.acties);
   const heeft = (k) => nu.find(a => a.kost === k);
   return `
     <div class="dm-form-row vd-actie-rij">
-      <label class="dm-form-label">Soort Action</label>
+      <label class="dm-form-label">Soort</label>
       <div class="vd-acties-blok">
         ${ACTIE_SOORTEN.map(o => {
           const a = heeft(o.v);
@@ -1415,12 +1400,49 @@ function _actieVelden(e) {
                 >${watIcoon(w) ? icon(watIcoon(w)) : ''} ${esc(w)}</button>`).join('')}</span>`;
           })()}`;
         }).join('')}
+        <!-- **Anders: hij kost niets.** Niets aanvinken was dubbelzinnig —
+             dat betekende "volg de tekst", en dus kon je niet zeggen dat een
+             feature géén action kost. Dat kon de data al wel: een **lege**
+             actielijst is iets anders dan een ontbrekende. Dit vinkje is die
+             lege lijst, en daarmee is de vraag compleet.
+             (Geen backticks in commentaar hierbinnen: die sluiten de
+             template literal. Dat ging hier meteen weer mis.) -->
+        <label class="vd-vink" title="Deze feature kost geen action — hij werkt vanzelf, of op een ander moment.">
+          <input type="checkbox" ${eigen && !nu.length ? 'checked' : ''}
+            onchange="window.vaardigheden.actieAnders(this.checked)">
+          <span>${icon('circle-dashed')} Anders</span>
+        </label>
         <!-- Staat er geen knop, dan volgt het kaartje de beschrijving. Daar
              stond een cursieve regel bij die dat herhaalde; de knop is al het
              signaal, want hij verschijnt pas zodra je zelf iets koos. -->
         ${eigen ? `<button type="button" class="dm-btn dm-btn-ghost dm-btn-sm vd-actie-terug"
           title="Terug naar wat de app uit de tekst leest"
           onclick="window.vaardigheden.actieTerug()">${icon('refresh-cw')} Volg de tekst</button>` : ''}
+      </div>
+      <!-- **En wat hij je geeft, in dezelfde vraag.** Dit stond als eigen rij
+           *Wat het geeft* erboven, en dat las als een tweede onderwerp terwijl
+           het dezelfde vraag beantwoordt: wat voor ding is dit? -->
+      <!-- **De oproepkoppeling blijft.** Die hing aan een benefitrij, en die
+           rijen zijn weg; dit is het enige stuk van de bevroren module dat
+           echt iets dóét — er komt een knop van op het kaartje waarmee een
+           speler het wezen in een gevecht zet. Dus een eigen veld, met de
+           namen uit het bestiarium eronder.
+           (Geen backticks in commentaar hierbinnen: template literal.) -->
+      <div class="vd-oproep-rij">
+        <label class="bijhouden-label">Roept op</label>
+        <input class="dm-input dm-input-sm" list="vd-oproep-dl" autocomplete="off"
+          placeholder="een wezen uit het bestiarium" value="${esc(_oproepNaam(e))}"
+          title="Vul een wezen in en er komt een oproepknop op het kaartje."
+          onchange="window.vaardigheden.oproepZet(this.value)">
+        <datalist id="vd-oproep-dl">${_wezenNamen().map(n =>
+          `<option value="${esc(n)}"></option>`).join('')}</datalist>
+      </div>
+      <div class="vd-tags-blok">
+        ${TAGS.map(t => `
+          <button type="button" class="vd-lijst-chip${aanTags.has(t.v) ? ' is-aan' : ''}"
+            title="${esc(t.label)}"
+            onclick="window.vaardigheden.tagToggle('${escArg(t.v)}')"
+            >${icon(t.icon)} ${esc(t.label)}</button>`).join('')}
       </div>
     </div>`;
 }
@@ -1495,6 +1517,25 @@ function _worpGroepHtml(it, alleTrappen, alles) {
 //
 // Een feature zonder tags krijgt niets: een lege strook zou zeggen dat er iets
 // ontbreekt, en bij 72% van de features is er simpelweg nog niets aangetikt.
+// **De merken linksboven: de kost en de tags onder elkaar.**
+//
+// Ze stonden als twee losse elementen in de kaart, en alleen de actiestrook
+// had een plek: `position: absolute` met z-index 5. De tags bleven `static`
+// met z-index auto en verdwenen dus **achter de plaat**, die op een tegel
+// absoluut staat met z-index 3. In de DOM stonden ze er wél — daar heb ik ze
+// ook gezien, en dat is precies de les: aanwezig in de DOM is niet zichtbaar
+// op het scherm. Zo werd het gemeld ("plus ik zie de icoontjes niet").
+//
+// Nu één kolom die allebei draagt. Dat is ook inhoudelijk juist: de kost en de
+// tags beantwoorden dezelfde vraag, en ze horen onder elkaar in dezelfde hoek
+// in plaats van elk een eigen anker te zoeken.
+function _merkenStrookHtml(it) {
+  const acties = _actiePillenHtml(it);
+  const tags   = _tagPillenHtml(it);
+  if (!acties && !tags) return '';
+  return `<span class="vaardig-merken">${acties}${tags}</span>`;
+}
+
 function _tagPillenHtml(it) {
   const tags = tagsVan(it);
   if (!tags.length) return '';
@@ -1685,8 +1726,7 @@ function _card(it) {
              dus niet. Dat is geen verlies: dicht staan ze er wel, en dicht is
              waar je ze scant. Open lees je de tekst. -->
         ${_nivPenningenHtml(it)}
-        ${_actiePillenHtml(it)}
-        ${_tagPillenHtml(it)}
+        ${_merkenStrookHtml(it)}
         ${_worpPillenHtml(it, { alles: true })}
         ${(() => {
           // **Met de terugvalketen, net als op het dichte kaartje.** Het eerste
@@ -1744,8 +1784,7 @@ function _card(it) {
            twee naast elkaar hangen die allebei iets anders zeggen.
            (Geen backticks in commentaar hierbinnen.) -->
       ${it.pill ? '' : _nivPenningenHtml(it)}
-      ${it.pill ? '' : _actiePillenHtml(it)}
-      ${it.pill ? '' : _tagPillenHtml(it)}
+      ${it.pill ? '' : _merkenStrookHtml(it)}
       ${it.pill ? '' : _worpPillenHtml(it)}
       ${link ? `<a class="vaardig-tegel-naslag" href="${esc(link)}" target="_blank" rel="noopener"
         onclick="event.stopPropagation()" title="De beschrijving staat hier niet — zoek hem elders op">${icon('book-open')}</a>` : ''}
@@ -4256,11 +4295,18 @@ function _geeftEditorHtml(e) {
   // drie onderdelen en per rij vijf velden; uitgeklapt vult dat het halve
   // formulier terwijl je er bij de meeste features niets in hoeft. Dicht
   // staat er wát erin zit, zodat je niet hoeft te openen om dat te weten.
-  const telling = [
-    gaven.length && `${gaven.length} benefit${gaven.length === 1 ? '' : 's'}`,
-    (e.geeftSpreuk || []).length && `${(e.geeftSpreuk || []).length} spreuk${(e.geeftSpreuk || []).length === 1 ? '' : 'en'}`,
-    keuzes.length && `${keuzes.length} option${keuzes.length === 1 ? '' : 's'}`,
-  ].filter(Boolean).join(' · ');
+  // **De benefits zijn de ijskast in** (20 dec 2026). Gemeten: 1048 benefits
+  // over 583 van de 2085 features — 28%, en de resterende 72% kon er niet eens
+  // bij. Wat ze zeiden staat nu als **tag** op de feature (een teken, aan te
+  // klikken) en wat een speler bijhoudt staat op zijn eigen kaart.
+  //
+  // **Niets is weggegooid.** `_edit.geeft` wordt gewoon meegenomen in de
+  // payload, de kaartjes tonen hun pillen nog en `scripts/feature-tags.js`
+  // oogst eruit. Alleen het bewerken is eruit: de rijen, *+ Benefit* en
+  // *+ Spell*. Wat blijft is de **Option** — ASI en Epic Boon zijn er een, en
+  // de personagemaker draait erop — en de **oproepkoppeling**, die hierboven
+  // zijn eigen veld kreeg.
+  const telling = keuzes.length ? `${keuzes.length} option${keuzes.length === 1 ? '' : 's'}` : '';
   return `
       <div class="dm-form-row vd-eis-blok vd-geeft-blok">
       <!-- **Eén lijst, drie knoppen.** Een gave, een keuze en een spell
@@ -4277,21 +4323,14 @@ function _geeftEditorHtml(e) {
              undefined en geen enkele keuzelijst deed nog iets. Zo werd het
              gemeld: "dat is overigens bij alles".
              (Geen backticks in commentaar hierbinnen: template literal.) -->
-        ${gaven.map((d, gi) => _geeftRijHtml(d, gi)).join('')}
         ${keuzes.map((k, i) => _keuzeRijHtml(k, i)).join('')}
-        ${(e.geeftSpreuk || []).map((n, si) => _spreukRijHtml(n, si)).join('')}
-        ${!gaven.length && !keuzes.length && !(e.geeftSpreuk || []).length
-          ? '<p class="dm-hint vd-eis-leeg">Nog niets ingevuld.</p>' : ''}
+        ${!keuzes.length ? '<p class="dm-hint vd-eis-leeg">Nog niets ingevuld.</p>' : ''}
       </div>
       <datalist id="vd-spreuk-dl">${(_spreukNamen || []).map(n =>
         `<option value="${esc(n)}"></option>`).join('')}</datalist>
       <div class="vd-eis-knoppen">
         <button type="button" class="dm-btn dm-btn-ghost dm-btn-sm"
-          onclick="window.vaardigheden.geeftErbij()">${icon('plus')} Benefit</button>
-        <button type="button" class="dm-btn dm-btn-ghost dm-btn-sm"
           onclick="window.vaardigheden.keuzeErbij()">${icon('plus')} Option</button>
-        <button type="button" class="dm-btn dm-btn-ghost dm-btn-sm"
-          onclick="window.vaardigheden.spreukRijErbij()">${icon('plus')} Spell</button>
         <!-- **Overnemen is kopiëren, niet koppelen.** Twee kaartjes die
              hetzelfde moeten blijven zeggen koppel je met een naam: een
              Uses-teller op zijn naam, een Option op zijn label. Maar vaak wil
@@ -4301,18 +4340,15 @@ function _geeftEditorHtml(e) {
              staan ze los.
              (Geen backticks in commentaar hierbinnen: template literal.) -->
         <button type="button" class="dm-btn dm-btn-ghost dm-btn-sm${_overnemenOpen ? ' is-aan' : ''}"
-          title="De benefits, options en spells van een ander kaartje erbij zetten — als kopie"
+          title="De options van een ander kaartje erbij zetten — als kopie"
           onclick="window.vaardigheden.overnemenOpen()">${icon('clipboard-list')} Overnemen</button>
       </div>
       ${_overnemenOpen ? _overnemenRijHtml() : ''}
-      <div class="vd-eis-knoppen">
-        ${worpenUitTekst(e.desc).length ? `<button type="button" class="dm-btn dm-btn-ghost dm-btn-sm"
-          title="De beschrijving noemt een dobbelworp met schade of genezing erbij; die lees ik eruit"
-          onclick="window.vaardigheden.worpenUitTekst()">${icon('dice')} Worpen uit de tekst</button>` : ''}
-        ${_spreukenInTekst(e.desc).length ? `<button type="button" class="dm-btn dm-btn-ghost dm-btn-sm"
-          title="De beschrijving noemt spells tussen dubbele haken; die zet ik erbij"
-          onclick="window.vaardigheden.spreukenUitTekst()">${icon('scroll-text')} Spells uit de tekst</button>` : ''}
-      </div>
+      <!-- Hier stonden *Worpen uit de tekst* en *Spells uit de tekst*. Die
+           maakten benefits, en benefits worden hier niet meer bewerkt. De
+           lezers zelf blijven bestaan: het migratiescript feature-tags.js
+           gebruikt dezelfde zeef om er tags van te maken.
+           (Geen backticks in commentaar hierbinnen: template literal.) -->
       </div>`;
 }
 
@@ -4342,15 +4378,17 @@ let _featTabsOpen = null;
 // om dat te zeggen loopt vroeg of laat uit de pas.
 function _featTabsHtml(e, metEisen = true) {
   const nEis = metEisen ? (Array.isArray(_edit.eisen) ? _edit.eisen : []).length : 0;
-  const nGeeft = _geeftLijst().length + (e.geeftSpreuk || []).length + _keuzeLijst().length;
+  // Alleen de Options tellen nog: de benefits zijn de ijskast in en worden
+  // hier niet meer bewerkt. Ze staan nog wél in de data en op het kaartje.
+  const nGeeft = _keuzeLijst().length;
   const telling = [nEis && `${nEis} eis${nEis === 1 ? '' : 'en'}`,
-                   nGeeft && `${nGeeft} benefit${nGeeft === 1 ? '' : 's'}`].filter(Boolean).join(' · ');
+                   nGeeft && `${nGeeft} option${nGeeft === 1 ? '' : 's'}`].filter(Boolean).join(' · ');
   const tab = (id, label, n) => `<button type="button"
     class="dm-subtab-btn${_featTab === id ? ' active' : ''}"
     onclick="window.vaardigheden.featTab('${id}')">${esc(label)}${n ? ` <span class="vd-tabtelling">${n}</span>` : ''}</button>`;
   // Zonder eisen is er niets te wisselen: dan geen tabbalk en geen kop die
   // iets belooft wat er niet staat.
-  const kop = metEisen ? 'Prerequisites &amp; Benefits' : 'Benefits';
+  const kop = metEisen ? 'Prerequisites &amp; Options' : 'Options';
   return `
     <details class="vd-uitklap vd-feattabs"${(_featTabsOpen === null ? !!telling : _featTabsOpen) ? ' open' : ''}
       ontoggle="window.vaardigheden.featTabsToggle(this.open)">
@@ -4361,7 +4399,7 @@ function _featTabsHtml(e, metEisen = true) {
       <summary>${kop}${telling ? ` · ${esc(telling)}` : ''}</summary>
       ${metEisen ? `<div class="dm-subtab-nav">
         ${tab('eis', 'Wat is vereist?', nEis)}
-        ${tab('geeft', 'Wat geeft het?', nGeeft)}
+        ${tab('geeft', 'Wat laat het kiezen?', nGeeft)}
       </div>` : ''}
       ${(metEisen && _featTab !== 'geeft') ? _eisEditorHtml(e) : _geeftEditorHtml(e)}
     </details>`;
@@ -6432,7 +6470,6 @@ function _editorHtml() {
            feature; zo werd het ook gemeld. Zelfde verhuizing als het
            benefitblok eronder.
            (Geen backticks in commentaar hierbinnen: template literal.) -->
-      ${!houder ? _tagVelden(e) : ''}
       ${!houder ? _actieVelden(e) : ''}
       <!-- **Een feature die elk level iets laat wisselen.** Replicate Magic
            Item geeft niets nieuws maar zegt "whenever you gain an Artificer
@@ -6906,6 +6943,22 @@ window.vaardigheden = {
     const aan = new Set(tagsVan(_edit));
     if (aan.has(v)) aan.delete(v); else aan.add(v);
     _edit.tags = TAGS.filter(t => aan.has(t.v)).map(t => t.v);
+    _editorHerteken();
+  },
+  // **Anders = hij kost niets.** Een lege `acties` zegt dat met zoveel
+  // woorden; uitvinken laat het kaartje de tekst weer volgen.
+  // Eén wezen per kaartje; leeg haalt de koppeling eraf.
+  oproepZet(naam) {
+    _editorLees();
+    const schoon = String(naam || '').trim();
+    const rest = _geeftLijst().filter(d => d?.soort !== 'oproep');
+    _edit.geeft = schoon ? [...rest, { soort: 'oproep', naam: schoon }] : rest;
+    _editorHerteken();
+  },
+  actieAnders(aan) {
+    _editorLees();
+    if (aan) _edit.acties = [];
+    else delete _edit.acties;
     _editorHerteken();
   },
   actieKost(kost, aan) {

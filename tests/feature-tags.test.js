@@ -29,7 +29,7 @@ describe('De tags van een feature', () => {
     .map(m => ({ v: m[1], label: m[2], icon: m[3] }));
 
   it('zijn er vijftien, en elk teken bestaat', () => {
-    assert.strictEqual(TAGS.length, 15, `${TAGS.length} tags`);
+    assert.strictEqual(TAGS.length, 15, `${TAGS.length} tags`);   // 14 uit de benefits + Class Resource
     for (const t of TAGS) {
       assert.ok(sprite.includes(`id="icon-${t.icon}"`), `${t.v}: ${t.icon} staat niet in de sprite`);
     }
@@ -52,16 +52,21 @@ describe('De tags van een feature', () => {
     assert.ok(!TAGS.some(t => t.icon === 'link'), 'attunement draagt nog het koppelteken');
   });
 
-  it('vertaalt elke benefitsoort op één na', () => {
+  it('vertaalt elke benefitsoort op twee na', () => {
     const naar = Object.fromEntries([...gf.slice(gf.indexOf('export const SOORT_NAAR_TAG = {'), gf.indexOf('\n};', gf.indexOf('export const SOORT_NAAR_TAG = {')))
       .matchAll(/(\w+):\s*'([a-z]+)'/g)].map(m => [m[1], m[2]]));
     const soorten = [...gf.slice(gf.indexOf('export const GEEFT_SOORTEN = ['), gf.indexOf('\n];', gf.indexOf('export const GEEFT_SOORTEN = [')))
       .matchAll(/\{\s*v:\s*'([a-z]+)'/g)].map(m => m[1]);
     assert.ok(soorten.length > 15, 'de soortenlijst is niet gevonden');
-    const mist = soorten.filter(s => s !== 'tekst' && !naar[s]);
+    // Twee leveren bewust niets op. `tekst`: 28 vrije zinnen, en een zin vang
+    // je niet in een teken. `bron` (de uses): met 157 features de grootste van
+    // allemaal, en juist daarom zonder onderscheidend vermogen — en sinds de
+    // speler zijn eigen bolletjes op de kaart zet staat het er al.
+    const mist = soorten.filter(s => !['tekst', 'bron'].includes(s) && !naar[s]);
     assert.deepStrictEqual(mist, [], 'deze benefitsoorten leveren geen tag op');
-    // `tekst` bewust niet: 28 vrije zinnen, en een zin vang je niet in een teken.
     assert.ok(!naar.tekst, 'een vrije tekst krijgt een teken, en dat kan niet kloppen');
+    assert.ok(!naar.bron, 'de uses krijgen weer een teken naast de bolletjes');
+    assert.ok(!TAGS.some(t => t.v === 'uses'), 'de tag Uses staat er weer');
     const namen = new Set(TAGS.map(t => t.v));
     const wees = Object.entries(naar).filter(([, v]) => !namen.has(v)).map(([k, v]) => `${k}→${v}`);
     assert.deepStrictEqual(wees, [], 'een vertaling wijst naar een tag die niet bestaat');
@@ -71,15 +76,21 @@ describe('De tags van een feature', () => {
   // lezer die het formulier vult. Dat is hier vier keer misgegaan bij andere
   // velden, dus het staat als bewering in plaats van als goede bedoeling.
   it('staat op alle plekken die een veld nodig heeft', () => {
-    assert.match(rv, /function _tagVelden\(e\)/, 'geen rij in het formulier');
-    assert.match(rv, /\$\{!houder \? _tagVelden\(e\) : ''\}/, 'de rij wordt niet getekend');
+    // De tagrij zit in de soortsectie: wat het kost en wat het geeft zijn
+    // dezelfde vraag, en als eigen kopje *Wat het geeft* las het als een
+    // tweede onderwerp. Zo werd het gemeld.
+    assert.match(rv, /class="vd-tags-blok"/, 'geen rij in het formulier');
+    const soort = rv.slice(rv.indexOf('function _actieVelden(e)'), rv.indexOf('function _merkenStrookHtml'));
+    assert.match(soort, /vd-tags-blok/, 'de tags staan niet onder Soort');
+    assert.ok(!/function _tagVelden/.test(rv), 'de losse tagrij staat er nog naast');
     assert.match(rv, /tagToggle\(v\) \{/, 'geen handler');
     assert.match(rv, /_edit\.tags = TAGS\.filter/, 'de handler schrijft niets weg');
     assert.match(rv, /tags: tagsVan\(_edit\)/, 'de tags gaan niet mee in de payload');
     assert.match(rv, /tags: tagsVan\(it\)/, 'het formulier wordt niet gevuld bij het openen');
     assert.match(rv, /function _tagPillenHtml\(it\)/, 'het kaartje toont ze niet');
-    assert.strictEqual((rv.match(/_tagPillenHtml\(it\)\}/g) || []).length, 2,
-      'de tegel of het open kaartje mist de tekens');
+    // Via de merkenstrook, die op allebei de kaartjes staat.
+    assert.strictEqual((rv.match(/_merkenStrookHtml\(it\)/g) || []).length, 3,
+      'de tegel of het open kaartje mist de strook');
     assert.match(api, /if \('tags' in b\) \{/, 'de route neemt ze niet aan');
   });
 
@@ -151,10 +162,10 @@ describe('De route bewaart tags zoals ze bedoeld zijn', () => {
     const r = await req('POST', '/api/progression/feature?campagne=veerhuis', {
       soort: 'class', bron: 'Barbarian', level: 3, naam: 'Tekenproef',
       // Opzettelijk door elkaar, met een dubbele en iets dat niet bestaat.
-      tags: ['sense', 'spell', 'ditbestaatniet', 'sense', 'uses'],
+      tags: ['sense', 'spell', 'ditbestaatniet', 'sense', 'roll'],
     }, dm);
     assert.strictEqual(r.status, 200, JSON.stringify(r.body));
-    assert.deepStrictEqual(feature()?.tags, ['spell', 'uses', 'sense'],
+    assert.deepStrictEqual(feature()?.tags, ['spell', 'roll', 'sense'],
       'de volgorde van de catalogus wordt niet aangehouden, of onzin blijft staan');
   });
 

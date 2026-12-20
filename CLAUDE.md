@@ -2534,6 +2534,12 @@ in `_load()` (`render-spreuken.js`), ontdubbeld op `index`:
 > **Bevriezen is niet verwijderen.** Niets is weggegooid: de 1048 benefits
 > staan er nog, de renderers lezen ze nog, de editor werkt nog. Wat stopt is
 > het *uitbreiden* ervan.
+> **De editor bewerkt ze niet meer** (20 dec 2026). De benefitrijen, *+
+> Benefit*, *+ Spell* en de twee *uit de tekst*-knoppen zijn uit het formulier;
+> wat blijft is de **Option** (ASI, Epic Boon, en de personagemaker draait
+> erop) en de **oproepkoppeling**, die een eigen veld kreeg omdat hij als enige
+> een echte knop oplevert. `_edit.geeft` gaat nog gewoon mee in de payload, dus
+> er gaat niets verloren.
 > **Wat ervoor in de plaats komt: `tags`.** Vijftien tekens op een feature
 > (`TAGS` in `public/js/geeft.js`), aan te klikken in de editor onder *Wat het
 > geeft*. Een tag hoeft niets te kloppen — hij zegt "hier zit een Sense in" en
@@ -2551,8 +2557,21 @@ in `_load()` (`render-spreuken.js`), ontdubbeld op `index`:
 >   daar (Totem Spirit geeft zijn resistance via *Bear*). Let op: `keuze` staat
 >   als **object** én als lijst in de data; `arr()` erop geeft bij een object
 >   zijn waarden en dus nul varianten.
-> - **`tekst` levert geen tag op**: 28 vrije zinnen, en een zin vang je niet in
->   een teken.
+> - **`tekst` en `bron` leveren geen tag op.** Een vrije zin vang je niet in
+>   een teken; en *Uses* was met 157 features de grootste van allemaal en zei
+>   juist daarom niets — zoveel features hebben een teller. Sinds de speler
+>   zijn eigen bolletjes op de kaart zet, staat het er bovendien al.
+> - **`resource` komt uit de tekst, niet uit een benefit.** Features die aan de
+>   eigen motor van hun class haken (Rage, Bardic Inspiration, Channel
+>   Divinity, Focus Points) zijn iets anders dan features met een eigen teller.
+>   `KLASSE_BRONNEN` in `geeft.js` zegt welke woorden dat zijn; een subclass
+>   erft ze van zijn class, en de feature die de bron zélf ís telt niet mee.
+>   Gemeten: 234 features.
+> - De tags en de actiepillen delen één strook (`_merkenStrookHtml`), en díé
+>   draagt het anker. Zonder dat stonden de tags `static` onder een plaat die
+>   absoluut staat met z-index 3 — in de DOM wél aanwezig, op het scherm niet.
+>   Precies de fout die `tests/spreuk-voorwaarden.test.js` al voor de actiepil
+>   bewaakte.
 > - Wat blijft werken: de **prerequisites** op een feat (195 features), de
 >   Options voor **ASI en Epic Boon**, en de **oproepknop** met zijn koppeling
 >   naar het bestiarium.

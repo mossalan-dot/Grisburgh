@@ -36376,10 +36376,12 @@ body:has(#sb-overlay.sb-open) .spreuk-detail-overlay { z-index: 9200; }
    Linksboven, want rechtsboven hangen de levelpenningen en onderin loopt de
    naamband. Onderaan de stylesheet omdat `.vaardig-card-acties` hierboven al
    staat en bij gelijke specificiteit de laatste regel wint. */
+/* **De hoek is van de strook, niet van één van de twee.** Hier stond het
+   anker op de actiepillen; de tags die er later bij kwamen bleven `static` en
+   verdwenen achter de plaat (die op een tegel absoluut staat met z-index 3).
+   Nu draagt `.vaardig-merken` de plek en staan allebei erin. */
 .vaardig-card.tegel .vaardig-card-acties {
-  position: absolute; left: 7px; top: 7px; z-index: 5;
   flex-direction: column; align-items: flex-start; gap: 3px;
-  max-width: calc(100% - 52px);
 }
 /* Op een plaat moet hij los staan van wat eronder ligt. */
 .vaardig-card.tegel .vaardig-actie-pil {
@@ -36940,3 +36942,16 @@ body:has(#sb-overlay.sb-open) .spreuk-detail-overlay { z-index: 9200; }
   font-family: 'IM Fell English', serif; font-size: .88rem; color: #5a4832;
   margin: 4px 0 0; white-space: pre-wrap;
 }
+
+/* De merken linksboven op een featurekaart: wat het kost, en wat het geeft.
+   Eén kolom voor allebei — zie `_merkenStrookHtml`. */
+.vaardig-merken { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
+.vaardig-card.tegel .vaardig-merken {
+  position: absolute; left: 7px; top: 7px; z-index: 5;
+  max-width: calc(100% - 52px);
+}
+
+/* Het oproepveld: het enige stuk van de bevroren benefitmodule dat een knop
+   oplevert, dus het houdt een eigen plek in het formulier. */
+.vd-oproep-rij { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 6px; min-width: 0; }
+.vd-oproep-rij > input { flex: 1 1 220px; min-width: 0; max-width: 320px; }

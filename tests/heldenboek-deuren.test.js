@@ -73,7 +73,7 @@ describe('Benefits horen bij elke feature, eisen alleen bij een feat', () => {
     const s = rv();
     // Wanneer je een class feature krijgt staat in de tijdlijn; een tweede
     // plek om dat te zeggen loopt uit de pas.
-    assert.match(s, /const kop = metEisen \? 'Prerequisites &amp; Benefits' : 'Benefits';/);
+    assert.match(s, /const kop = metEisen \? 'Prerequisites &amp; Options' : 'Options';/);
     assert.match(s, /\$\{metEisen \? `<div class="dm-subtab-nav">/,
       'de tabbalk staat er ook zonder eisen');
     assert.match(s, /const nEis = metEisen \? /,

@@ -184,17 +184,16 @@ describe('Het bewerkformulier voor een prerequisite', () => {
   // spreuk* en *Wat laat deze feature kiezen?* — en dat maakte er drie
   // onderwerpen van. Een spreuk is een gave; een keuze is een gave waarvan je
   // de smaak kiest.
-  it('zet gaven, spreuken en keuzes onder één kop', () => {
-    // De kop is een tabje geworden: wat een feat vraagt en wat hij oplevert
-    // zitten in één uitklap met twee tabjes.
-    assert.match(rv, /'Wat geeft het\?'/, 'het tabje ontbreekt');
+  it('zet wat je kiest onder één kop', () => {
+    // **De benefits zijn hier weg** (20 dec 2026): ze gingen de ijskast in,
+    // dus van de drie soorten regels blijft alleen de Option over — ASI en
+    // Epic Boon zijn er een, en de personagemaker draait erop.
+    assert.match(rv, /'Wat laat het kiezen\?'/, 'het tabje ontbreekt');
     assert.match(rv, /'Wat is vereist\?'/, 'het andere tabje ontbreekt');
     assert.match(rv, /class="vd-uitklap vd-feattabs"/, 'het is geen uitklap');
-    // De drie kopjes zijn drie knoppen geworden: een benefit, een keuze en
-    // een spell zijn alle drie een regel die zegt wat deze feat oplevert, en
-    // ze staan nu in dezelfde lijst.
-    assert.match(rv, /vd-gavenlijst/, 'er is geen gezamenlijke lijst');
-    assert.match(rv, /_spreukRijHtml/, 'een spell is geen regel in die lijst');
+    assert.match(rv, /vd-gavenlijst/, 'er is geen lijst');
+    assert.ok(!/gaven\.map\(/.test(rv), 'de benefitrijen worden nog getekend');
+    assert.ok(!/vaardigheden\.geeftErbij\(\)/.test(rv), 'de knop + Benefit staat er nog');
     assert.ok(!/vd-geeft-sub">Je mag kiezen/.test(rv), 'de losse kopjes staan er weer');
     // De oude losse koppen horen weg te zijn.
     assert.ok(!/<label class="dm-form-label" for="vd-geeft">Geeft spreuk<\/label>/.test(rv),
@@ -287,19 +286,16 @@ describe('Het bewerkformulier voor een prerequisite', () => {
     const a = rv.indexOf('function _geeftEditorHtml');
     assert.ok(a > 0, 'het gaveblok staat niet meer waar het stond');
     const blok = rv.slice(a, rv.indexOf('\n}', a));
-    // Volgorde van de rijen: benefit, keuze, spell — de twee hoofdvormen
-    // eerst, en een spell is een bijzonder geval daarvan. En de knoppen staan
-    // in diezelfde volgorde onder de lijst.
+    // **Er is er nog één van de drie.** Benefit en Spell maakten allebei een
+    // benefit, en die gaan niet meer via dit formulier.
     const rijen = [...blok.matchAll(/gaven\.map|keuzes\.map|geeftSpreuk \|\| \[\]\)\.map/g)].map(m => m[0]);
-    assert.deepEqual(rijen, ['gaven.map', 'keuzes.map', 'geeftSpreuk || []).map'],
-      'de rijen staan niet in de volgorde benefit, keuze, spell');
-    // De drie woorden horen bij elkaar te passen: Benefit · Option · Spell.
-    for (const woord of ['Benefit', 'Option', 'Spell']) {
-      assert.match(blok, new RegExp(`\\} ${woord}</button>`), `de knop ${woord} ontbreekt`);
+    assert.deepEqual(rijen, ['keuzes.map'], 'er worden nog benefit- of spellrijen getekend');
+    assert.match(blok, /\} Option<\/button>/, 'de knop Option ontbreekt');
+    for (const woord of ['Benefit', 'Spell']) {
+      assert.ok(!new RegExp(`\\} ${woord}</button>`).test(blok), `de knop ${woord} staat er nog`);
     }
     const knoppen = [...blok.matchAll(/(geeftErbij|keuzeErbij|spreukRijErbij)\(\)/g)].map(m => m[1]);
-    assert.deepEqual(knoppen, ['geeftErbij', 'keuzeErbij', 'spreukRijErbij'],
-      'de drie knoppen staan niet in dezelfde volgorde als de rijen');
+    assert.deepEqual(knoppen, ['keuzeErbij'], 'er staat nog een knop die een benefit maakt');
   });
 
   // Twee keer "Soort" in één formulier laat je raden welke je bedoelt: het

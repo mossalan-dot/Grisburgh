@@ -318,9 +318,11 @@ describe('De pil op de kaart', () => {
   it('staat niet op dezelfde plek als de actiepillen', () => {
     // Die liggen linksboven; twee absolute blokken op één coördinaat is
     // precies hoe de actiepil eerder onder de plaat verdween.
-    const acties = css.match(/\.vaardig-card\.tegel \.vaardig-card-acties \{[^}]*\}/);
+    const acties = css.match(/\.vaardig-card\.tegel \.vaardig-merken \{[^}]*\}/);
     const worpen = css.match(/\.vaardig-card\.tegel \.vaardig-card-worpen \{[^}]*\}/);
     assert.ok(acties && worpen, 'een van de twee blokken is niet opgemaakt');
+    // Het anker zit op de strook en niet op één van de twee pillen: de tags
+    // bleven anders static en verdwenen achter de plaat.
     assert.match(acties[0], /top: 7px/);
     assert.match(worpen[0], /bottom: 46px/, 'de worp ligt over de actiepillen');
     // En boven de plaat, anders schildert die eroverheen. Dezelfde laag als
@@ -844,8 +846,11 @@ describe('Een rijbouwer wordt nooit kaal aan map gegeven', () => {
     }
   });
 
-  it('en geeft de benefitrij precies twee argumenten', () => {
-    assert.match(rv, /gaven\.map\(\(d, gi\) => _geeftRijHtml\(d, gi\)\)/,
-      'de benefits van een feature krijgen een adres mee alsof ze op een vorm staan');
+  it('tekent helemaal geen benefitrijen meer in de editor', () => {
+    // Deze toets ging erover dat een benefitrij twee argumenten kreeg en niet
+    // drie (een kale map gaf de hele array door als vorm-adres). Sinds de
+    // module de ijskast in is, tekent de editor die rijen niet meer — dus is
+    // de vraag niet "met hoeveel argumenten" maar "helemaal niet".
+    assert.ok(!/gaven\.map\(/.test(rv), 'de benefitrijen staan er weer');
   });
 });
