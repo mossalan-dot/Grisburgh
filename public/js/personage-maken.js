@@ -378,7 +378,7 @@ const STAPPEN = [
     },
   },
 
-  // **Hoe zie je eruit?** Het enige blok van het officiële blad dat de app
+  // **Uiterlijk.** Het enige blok van het officiële blad dat de app
   // helemaal miste: van de elf spelers in Grisburgh had er geen één een
   // leeftijd, een lengte of een oogkleur. Optioneel, zoals *Je verhaal* en
   // *Je stem* — een personage is speelbaar zonder, en niemand hoort hierop
@@ -387,7 +387,7 @@ const STAPPEN = [
   // De velden komen van de server (`P.bronnen.uiterlijk`), zodat de maker, de
   // route en het kaartje dezelfde lijst gebruiken.
   {
-    id: 'uiterlijk', boven: 'Hoe je eruitziet', kop: 'Hoe zie je eruit?', optioneel: true,
+    id: 'uiterlijk', boven: 'Uiterlijk', kop: 'Uiterlijk', optioneel: true,
     // **Een getter, geen lijst.** `velden` wordt bij het bewaren uitgelezen,
     // maar de stappen worden gedefinieerd vóórdat de bronnen binnen zijn — een
     // kale array zou hier voor altijd leeg blijven en dus niets opslaan.

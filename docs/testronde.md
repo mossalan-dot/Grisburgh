@@ -4669,6 +4669,8 @@ benefits, waaronder een voorwaardelijke en een zonder vakje op het blad.
 
 - Nieuwe campagne → Bestiarium: de **52 oproepbare wezens** staan er meteen in (49 met cijfers), zonder dat je een script of knop hoeft te draaien. Na *Heldenboek-beelden meeleveren* dragen ze ook hun plaat.
 
-- Personage maken → stap **Hoe zie je eruit?** (optioneel): voornaamwoorden, leeftijd, lengte, gewicht, ogen, haar, huid, geloof. Vul er twee in, maak het personage af, en ze staan op zijn kaartje én op het printbare blad in de strook onder de klasseregel.
+- Personage maken → stap **Uiterlijk** (optioneel): voornaamwoorden, leeftijd, lengte, gewicht, ogen, haar, huid, geloof. Vul er twee in, maak het personage af, en ze staan op zijn kaartje én op het printbare blad in de strook onder de klasseregel.
 - Een veld dat je leeg liet staat **niet** op het blad — daar komen geen lege vakjes om met pen in te vullen.
 - Kaartje van een personage → het veld *Aantekeningen voor de DM* stelt "Traits, Ideals, Bonds, Flaws" voor, zonder ze als losse velden af te dwingen.
+
+- Instellingen → *Uitnodigen*: maak een link voor een nieuwe campagne, open hem in een privévenster. Je ziet **Welkom** met een wachtwoordveld (geen zwarte pagina), je kiest een wachtwoord en bent daarna DM van die campagne. De token staat niet meer in de adresbalk.

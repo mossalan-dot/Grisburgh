@@ -6,7 +6,7 @@ const path = require('path');
 const W = path.join(__dirname, '..');
 const lees = (p) => fs.readFileSync(path.join(W, p), 'utf8');
 
-// **Hoe zie je eruit?**
+// **Uiterlijk.**
 //
 // Het enige blok van het officiële blad dat de app helemaal miste. Gemeten op
 // 20 dec 2026: van de elf spelers in Grisburgh had er geen één een leeftijd,
@@ -18,7 +18,7 @@ const lees = (p) => fs.readFileSync(path.join(W, p), 'utf8');
 // kaartje bewerkt ze en het blad drukt ze af. Vier kopieën van dezelfde
 // opsomming lopen uiteen, dus die lijst staat in `lib/personage-concept.js`
 // en de maker krijgt hem over de lijn — net als de alignments.
-describe('Hoe je eruitziet', () => {
+describe('Uiterlijk', () => {
   const concept = require('../lib/personage-concept.js');
   const api = lees('routes/api.js');
   const pm  = lees('public/js/personage-maken.js');

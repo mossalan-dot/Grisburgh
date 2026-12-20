@@ -1,6 +1,6 @@
 import { api, campagneUitUrl, zetCampagne } from './api.js?v=333';
 import { keuzeWoord, SPREUK_VOORWAARDEN } from './geeft.js?v=49';
-import { initCampagne, renderArchiefDeuren, renderAvontuurDeuren, renderDienstenDeuren, renderPersonages, renderLocaties, renderOrganisaties, renderVoorwerpen, renderDocumenten, openEditor, WEAPON_PROPERTIES, PARAMETERIZABLE_PROPS } from "./render-campagne.js?v=624";
+import { initCampagne, renderArchiefDeuren, renderAvontuurDeuren, renderDienstenDeuren, renderPersonages, renderLocaties, renderOrganisaties, renderVoorwerpen, renderDocumenten, openEditor, WEAPON_PROPERTIES, PARAMETERIZABLE_PROPS } from "./render-campagne.js?v=625";
 import { initArchief, renderLogboek, openLogboekEditor } from "./render-archief.js?v=164";
 import { renderKaart, queueFlyTo, verversPins, nieuweKaart } from './render-kaart.js?v=48';
 import { renderDungeon } from './render-dungeon.js?v=89';
@@ -1901,7 +1901,7 @@ async function _landingNieuwTegel() {
   if (!host || !_groepsWachtwoord || document.getElementById('landing-nieuw')) return;
   let stand = null;
   try {
-    await import('./personage-maken.js?v=231');
+    await import('./personage-maken.js?v=232');
     stand = await window.personageMaken.stand();
   } catch { return; }
   if (stand?.instellingen && stand.instellingen.aan === false) return;
@@ -1923,7 +1923,7 @@ async function _landingNieuwTegel() {
 
 async function _landingNieuw() {
   try {
-    await import('./personage-maken.js?v=231');
+    await import('./personage-maken.js?v=232');
     const stand = await window.personageMaken.stand();
     // Ook als hij al bij de DM ligt: dan zie je dat, en kun je hem nog
     // terughalen om iets te veranderen.
@@ -13463,6 +13463,13 @@ async function _uitnodigingAfhandelen() {
 
   document.body.classList.add('landing-open');
   const vak = document.createElement('div');
+  // **De id telt, niet de klasse.** `body.landing-open` zet alles op
+  // `visibility: hidden` behálve een handvol elementen, en die uitzondering
+  // gaat op id. Zonder deze regel verborg de code zichzelf: twee regels
+  // hierboven zet hij `landing-open`, en daarmee was de uitnodiging een zwarte
+  // pagina. Zo werd het ook gemeld — de hele DM-uitnodiging heeft nooit
+  // gewerkt. Zelfde val als bij `#pm-overlay`, die daarom zo heet.
+  vak.id = 'uitnodiging-overlay';
   vak.className = 'uitnodiging-overlay';
   vak.innerHTML = `
     <div class="uitnodiging-blad">
