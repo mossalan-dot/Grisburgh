@@ -4685,3 +4685,6 @@ benefits, waaronder een voorwaardelijke en een zonder vakje op het blad.
 - De feature-editor heeft geen vinkje *Elk level* meer: dat zet een speler zelf als herinnering op zijn eigen kaart.
 
 - `node scripts/feature-tags.js <campagne> --uittekst` leest tekens uit de beschrijving van features die er nog geen hebben. Hij laat alles met een eigen teken met rust, en meldt per teken hoeveel hij erbij zette. Nalopen loont: het is een lezing van proza, geen gegeven.
+
+- Heldenboek → een feature met drie of meer tekens: op het **dichte** kaartje staat er één tegelijk, dat elke twee seconden wisselt; de tegel springt niet. Klap hem open en ze staan er alle drie naast elkaar. De actiepil eronder blijft staan — die staat verticaal.
+- Met *minder beweging* aan in je systeeminstellingen staan ze stil naast elkaar.

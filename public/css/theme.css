@@ -37044,3 +37044,78 @@ body:has(#sb-overlay.sb-open) .spreuk-detail-overlay { z-index: 9200; }
   background: rgba(228, 170, 118, .85);
   color: #8a3f12;
 }
+
+
+/* ── De tekens wisselen elkaar af op een kleine tegel ────────────────────────
+   Vier tekens naast elkaar onder de actiepil maken een tegel van 150 px druk.
+   Opengeklapt is er ruimte en staan ze er alle vier; dicht wisselt er elke
+   twee seconden één.
+
+   **Alleen de horizontale rij.** De actiepillen staan eronder in een kolom en
+   die blijven staan: wat het kost wil je altijd zien, en een kolom kost geen
+   breedte.
+
+   **Geen timer in JS.** Honderden tegels zijn honderden timers; dit is één
+   animatie per teken, met zijn plek in de rij als vertraging. Het aantal komt
+   als `data-n` mee, want een keyframe kan niet rekenen met een variabele.
+
+   Ze liggen op elkaar in plaats van naast elkaar, anders springt de tegel bij
+   elke wissel: de rij houdt de maat van één teken. */
+.vaardig-card.tegel:not(.tegel--open) .vaardig-card-tags[data-n]:not([data-n="1"]) {
+  position: relative; width: 22px; height: 22px;
+}
+.vaardig-card.tegel:not(.tegel--open) .vaardig-card-tags[data-n]:not([data-n="1"]) > .vaardig-tag {
+  position: absolute; inset: 0;
+}
+@keyframes vd-tagwissel-2 {
+  0%, 50.0% { opacity: 1; }
+  50.1%, 100% { opacity: 0; }
+}
+.vaardig-card.tegel:not(.tegel--open) .vaardig-card-tags[data-n="2"] > .vaardig-tag {
+  animation: vd-tagwissel-2 4s steps(1, end) infinite;
+  animation-delay: calc(var(--tag-i) * -2s);
+}
+@keyframes vd-tagwissel-3 {
+  0%, 33.333% { opacity: 1; }
+  33.433%, 100% { opacity: 0; }
+}
+.vaardig-card.tegel:not(.tegel--open) .vaardig-card-tags[data-n="3"] > .vaardig-tag {
+  animation: vd-tagwissel-3 6s steps(1, end) infinite;
+  animation-delay: calc(var(--tag-i) * -2s);
+}
+@keyframes vd-tagwissel-4 {
+  0%, 25.0% { opacity: 1; }
+  25.1%, 100% { opacity: 0; }
+}
+.vaardig-card.tegel:not(.tegel--open) .vaardig-card-tags[data-n="4"] > .vaardig-tag {
+  animation: vd-tagwissel-4 8s steps(1, end) infinite;
+  animation-delay: calc(var(--tag-i) * -2s);
+}
+@keyframes vd-tagwissel-5 {
+  0%, 20.0% { opacity: 1; }
+  20.1%, 100% { opacity: 0; }
+}
+.vaardig-card.tegel:not(.tegel--open) .vaardig-card-tags[data-n="5"] > .vaardig-tag {
+  animation: vd-tagwissel-5 10s steps(1, end) infinite;
+  animation-delay: calc(var(--tag-i) * -2s);
+}
+@keyframes vd-tagwissel-6 {
+  0%, 16.667% { opacity: 1; }
+  16.767000000000003%, 100% { opacity: 0; }
+}
+.vaardig-card.tegel:not(.tegel--open) .vaardig-card-tags[data-n="6"] > .vaardig-tag {
+  animation: vd-tagwissel-6 12s steps(1, end) infinite;
+  animation-delay: calc(var(--tag-i) * -2s);
+}
+
+/* **Minder beweging: dan staan ze gewoon naast elkaar.** Dit is versiering bij
+   iets wat je ook in één oogopslag mag lezen; wegstoppen achter een animatie
+   die niet speelt zou betekenen dat je er niet meer bij kunt. */
+@media (prefers-reduced-motion: reduce) {
+  .vaardig-card.tegel:not(.tegel--open) .vaardig-card-tags[data-n] {
+    position: static; width: auto; height: auto;
+  }
+  .vaardig-card.tegel:not(.tegel--open) .vaardig-card-tags[data-n] > .vaardig-tag {
+    position: static; animation: none; opacity: 1;
+  }
+}

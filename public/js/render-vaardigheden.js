@@ -1573,7 +1573,13 @@ function _merkenStrookHtml(it) {
 function _tagPillenHtml(it) {
   const tags = tagsVan(it);
   if (!tags.length) return '';
-  return `<span class="vaardig-card-tags">${tags.map(v => `<span class="vaardig-tag vaardig-tag--${v}"
+  // **Op de kleine tegel wisselen ze elkaar af.** Vier tekens naast elkaar
+  // onder de actiepil maakten een tegel van 150 px druk; opengeklapt is er
+  // ruimte en staan ze alle vier. Het aantal en de plek gaan als CSS-variabele
+  // mee, zodat de beweging in de stylesheet staat en er geen timer per kaartje
+  // in JS loopt — honderden tegels zijn honderden timers.
+  return `<span class="vaardig-card-tags" data-n="${tags.length}">${tags.map((v, i) => `<span
+    class="vaardig-tag vaardig-tag--${v}" style="--tag-i:${i}"
     title="${esc(tagLabel(v))}">${icon(tagIcoon(v))}</span>`).join('')}</span>`;
 }
 
