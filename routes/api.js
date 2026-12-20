@@ -14558,9 +14558,21 @@ router.get('/progression', attachRole, (req, res) => {
       base.classes = classes;
     }
   }
-  // Wat de DM zelf heeft geschreven blijft staan; de meegeleverde seed gaat
-  // kaal de deur uit als deze campagne de brontekst niet mag zien.
-  res.json((eigen || _magBronTeksten(req)) ? base : bronnen.kaleProgressie(base));
+  // **De seed draagt zijn teksten nu zelf** (20 dec 2026). Hier stond
+  // `kaleProgressie(base)` voor een campagne die de brontekst niet mag zien:
+  // alles buiten de SRD 5.2 ging leeg de deur uit met een verwijzing naar
+  // buiten. Dat hoorde bij de afspraak dat shipped bronnen namen en nummers
+  // dragen en geen proza.
+  //
+  // Die afspraak is voor dít bestand bewust omgezet. De classes, subclasses,
+  // species en feats van Grisburgh zijn helemaal nagelopen en staan nu compleet
+  // in `bronnen/class-progression.json` — mét tekst. Wat we meeleveren mag de
+  // ontvanger dan ook lezen; hem alsnog leegmaken zou betekenen dat de seed
+  // tekst draagt die niemand ooit ziet.
+  //
+  // `kaleProgressie()` blijft staan: dat is de machinerie om dit terug te
+  // draaien, en hij is in één regel weer aan te zetten.
+  res.json(base);
 });
 
 router.put('/progression', requireDM, (req, res) => {

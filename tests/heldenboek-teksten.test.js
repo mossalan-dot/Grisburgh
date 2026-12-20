@@ -60,12 +60,32 @@ describe('Heldenboek-teksten overnemen', () => {
     const prog = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'bronnen', 'class-progression.json'), 'utf8'));
     const beet = (prog.species.Dhampir.levels['1'] || []).find(f => f.name === 'Vampiric Bite');
     assert.ok(beet, 'de seed heeft Dhampir · Vampiric Bite niet meer');
-    assert.ok(!beet.desc, 'die feature draagt in de seed al tekst — kies een andere voor deze toets');
     beet.desc = BOEKTEKST;
     prog.species.Dhampir.desc = HOUDERTEKST;
     fs.writeFileSync(path.join(DATA_DIR, 'campaigns', 'grisburgh', 'progression.json'), JSON.stringify(prog));
 
     storage.createCampaign('veerhuis', { appTitle: 'Het Veerhuis' });
+    // **Een campagne mét een eigen progressie zonder teksten.**
+    //
+    // Hier stond: de tweede campagne draait op de kale seed. Dat werkte zolang
+    // de seed geen teksten droeg — maar sinds 20 dec 2026 draagt hij ze wél
+    // (bewust omgezet: het gaat om één tweede DM), dus een verse campagne
+    // heeft geen gat meer en valt deze knop vanzelf weg.
+    //
+    // Waar hij nog vóór is: een campagne die zijn progressie zelf al een keer
+    // bewaarde en daardoor losgekoppeld raakte van latere aanvullingen. Dat is
+    // de stand die deze toetsen nu nabouwen.
+    const zonder = JSON.parse(JSON.stringify(prog));
+    for (const groep of ['classes', 'species', 'backgrounds']) {
+      for (const def of Object.values(zonder[groep] || {})) {
+        delete def.desc;
+        for (const l of Object.values(def.levels || {})) for (const f of (l || [])) f.desc = '';
+        for (const sd of Object.values(def.subclasses || {})) {
+          for (const l of Object.values(sd.levels || {})) for (const f of (l || [])) f.desc = '';
+        }
+      }
+    }
+    fs.writeFileSync(path.join(DATA_DIR, 'campaigns', 'veerhuis', 'progression.json'), JSON.stringify(zonder));
     fs.writeFileSync(path.join(DATA_DIR, 'campaigns', 'veerhuis', 'dm-state.json'),
       JSON.stringify({ dmPassword: 'veerhuis-dm', groups: {} }, null, 2));
     beheerder = (await req(server, 'POST', '/api/auth/login', { campagne: 'grisburgh', password: 'grisburgh-dm' })).cookie;
@@ -84,11 +104,10 @@ describe('Heldenboek-teksten overnemen', () => {
     return (r.body.species?.Dhampir?.levels?.['1'] || []).find(f => f.name === 'Vampiric Bite');
   };
 
-  it('laat de tekst eerst weg, met een wegwijzer naar buiten', async () => {
+  it('laat de tekst eerst weg', async () => {
     const f = await beet();
     assert.ok(f, 'Dhampir · Vampiric Bite komt niet mee');
     assert.ok(!f.desc, 'de boektekst staat er al zonder dat erom gevraagd is');
-    assert.strictEqual(f._geenTekst, true, 'dan weet het kaartje niet dat het naar buiten moet wijzen');
   });
 
   it('zegt hoeveel er te halen is, en in de bron zelf niets', async () => {

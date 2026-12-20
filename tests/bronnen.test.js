@@ -186,21 +186,36 @@ describe('Bronteksten blijven binnen de campagne die ze mag zien', () => {
 
   // Class features volgen dezelfde regel als de spreuken: staat de feature in de
   // SRD 5.2 (CC BY 4.0), dan mag de tekst mee; anders blijft hij leeg.
-  it('geeft SRD-features hun tekst, andere niet', async () => {
+  // **De seed draagt zijn teksten nu zelf** (20 dec 2026). Deze toets eiste
+  // het omgekeerde: alles buiten de SRD 5.2 ging leeg de deur uit met
+  // `_geenTekst`. Dat hoorde bij de afspraak dat shipped bronnen namen en
+  // nummers dragen en geen proza — en die is voor dit ene bestand bewust
+  // omgezet: de classes, subclasses, species en feats van Grisburgh staan nu
+  // compleet in de seed, mét tekst, omdat het om één tweede DM gaat.
+  //
+  // Wat blijft gelden: wat we meeleveren mag de ontvanger lezen. Dus géén
+  // lege hulzen meer, en geen verschil tussen de beheercampagne en de rest.
+  it('geeft elke campagne dezelfde seed, mét de teksten erin', async () => {
     const kaal = await req(server, 'GET', '/api/progression', null, andereDm);
     const rage = kaal.body.classes.Barbarian.levels['1'].find(f => f.name === 'Rage');
     assert.equal(rage.name, 'Rage', 'de feature staat er, op het juiste niveau');
-    assert.ok(rage.desc.length > 50, 'Rage staat in de SRD, dus met tekst');
-    assert.equal(rage._srd, true);
+    assert.ok(rage.desc.length > 50, 'Rage komt zonder tekst binnen');
 
-    // Een subklasse die niet in de SRD staat houdt zijn tekst wél voor zich.
-    const alles = Object.values(kaal.body.classes).flatMap(c => Object.values(c.levels || {}).flat());
-    const zonder = alles.filter(f => f._geenTekst);
-    assert.ok(zonder.length > 0, 'niet alles zit in de SRD');
-    assert.ok(zonder.every(f => f.desc === ''), 'en die hebben geen tekst');
+    // Een subclass die niet in de SRD staat hoort nu óók zijn tekst te hebben.
+    const subs = Object.values(kaal.body.classes)
+      .flatMap(c => Object.values(c.subclasses || {}))
+      .flatMap(sc => Object.values(sc.levels || {}).flat());
+    const metTekst = subs.filter(f => String(f.desc || '').trim().length > 40);
+    assert.ok(metTekst.length > 300,
+      `maar ${metTekst.length} subclass-features met tekst — de seed is niet meegeleverd`);
+    const leeg = subs.filter(f => f._geenTekst);
+    assert.deepStrictEqual(leeg.map(f => f.name).slice(0, 5), [],
+      'er gaan nog lege hulzen met een wegwijzer de deur uit');
 
+    // En de beheercampagne ziet precies hetzelfde.
     const vol = await req(server, 'GET', '/api/progression', null, beheerder);
-    assert.ok(vol.body.classes.Barbarian.levels['1'].find(f => f.name === 'Rage').desc.length > 50);
+    assert.equal(vol.body.classes.Barbarian.levels['1'].find(f => f.name === 'Rage').desc,
+      rage.desc, 'de twee campagnes krijgen een andere tekst');
   });
 
   it('geeft van de features-bibliotheek alleen het SRD-deel', async () => {

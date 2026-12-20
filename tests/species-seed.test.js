@@ -72,16 +72,22 @@ describe('De speciessectie van de seed', () => {
     assert.deepStrictEqual(met, [], 'deze regels dragen een beeld-id dat elders nergens bestaat');
   });
 
-  it('zet er geen brontekst bij die de SRD niet heeft', () => {
-    // De SRD 5.2 staat onder CC BY 4.0 en mag mee; de rest is tekst uit een
-    // boek en hoort niet in een meegeleverd bestand — daar staat de verwijzing
-    // naar buiten voor in de plaats (`window.app.bronLink`).
-    const srdTeksten = new Set(Object.values(SRD));
-    const vreemd = [...features()]
-      .filter(([, f]) => f.desc && !srdTeksten.has(f.desc))
-      .map(([waar, f]) => `${waar}|${f.name}`)
-      .filter(s => !OUDE_TEKST.has(s));
-    assert.deepStrictEqual(vreemd, [], 'hier staat brontekst die niet onder de SRD valt');
+  // **De brontekst gaat nu wél mee** (20 dec 2026). Deze toets eiste het
+  // omgekeerde: alleen wat onder de SRD 5.2 valt (CC BY 4.0) mocht in een
+  // meegeleverd bestand staan, de rest kreeg een verwijzing naar buiten.
+  //
+  // Die afspraak is bewust omgezet voor de progressie: Grisburgh heeft zijn
+  // species, classes en feats helemaal nagelopen, het gaat om één tweede DM en
+  // niet om brede verspreiding. Wat blíjft gelden is de andere helft — geen
+  // beeld-ids, want die wijzen in een verse campagne nergens heen.
+  it('draagt zijn teksten, maar geen beeld-ids', () => {
+    const metTekst = [...features()].filter(([, f]) => String(f.desc || '').trim());
+    assert.ok(metTekst.length > 200,
+      `maar ${metTekst.length} species-features met tekst — de teksten zijn niet meegeleverd`);
+    const beeld = [...features()]
+      .filter(([, f]) => f.img || f.imgFocus)
+      .map(([waar, f]) => `${waar}|${f.name}`);
+    assert.deepStrictEqual(beeld, [], 'een beeld-id wijst in een verse campagne nergens heen');
   });
 
   it('noemt alleen benefits die de app kent — en die een opslagbeurt overleven', async () => {
@@ -137,7 +143,7 @@ describe('Een verse campagne krijgt de species mét hun benefits', () => {
     fs.rmSync(DATA_DIR, { recursive: true, force: true });
   });
 
-  it('levert de hele lijst, met benefits en zonder brontekst', async () => {
+  it('levert de hele lijst, met benefits én met tekst', async () => {
     const r = await req(server, 'GET', '/api/progression?campagne=veerhuis', null, dm);
     assert.strictEqual(r.status, 200);
     const sp = r.body.species || {};
@@ -149,7 +155,9 @@ describe('Een verse campagne krijgt de species mét hun benefits', () => {
     assert.ok(bite, 'Dhampir komt mee');
     assert.ok((bite.geeft || []).some(g => g.soort === 'worp' && g.worp === '1d4' && g.plus === 'mod'),
       'en zijn schadeworp met de modifier erbij');
-    assert.ok(!bite.desc, 'maar niet de tekst uit het boek');
-    assert.ok(!bite.img, 'en geen beeld-id');
+    // De tekst gaat sinds 20 dec 2026 mee; het beeld-id niet, want dat wijst
+    // in een verse campagne nergens heen.
+    assert.ok(String(bite.desc || '').trim().length > 40, 'maar zonder zijn beschrijving');
+    assert.ok(!bite.img, 'en mét een beeld-id, dat hier nergens heen wijst');
   });
 });

@@ -73,9 +73,12 @@ describe('Eigen class, species of background', () => {
   });
 
   it('legt een subclass aan onder een bestaande class', async () => {
-    const r = await voeg({ soort: 'subclass', bron: 'Artificer', sub: 'Armorer', level: 3, naam: 'Arcane Armor', desc: '' });
+    // **Een verzonnen naam, geen echte.** De seed draagt sinds 20 dec 2026 de
+    // hele classes-sectie van Grisburgh — 135 subclasses — dus elke bestaande
+    // naam botst met wat er al staat en toetst dan iets anders.
+    const r = await voeg({ soort: 'subclass', bron: 'Artificer', sub: 'Leemsmid', level: 3, naam: 'Kleiharnas', desc: '' });
     assert.equal(r.status, 200, JSON.stringify(r.body));
-    assert.equal(prog().classes.Artificer.subclasses.Armorer.levels['3'][0].name, 'Arcane Armor');
+    assert.equal(prog().classes.Artificer.subclasses.Leemsmid.levels['3'][0].name, 'Kleiharnas');
   });
 
   it('legt een species en een background aan', async () => {
@@ -107,10 +110,10 @@ describe('Eigen class, species of background', () => {
   // boek iets kwijt kan — alleen de naam van dat boek, nooit zijn tekst.
   it('legt een houder aan met zijn uitleg en het boek erbij', async () => {
     const r = await req(server, 'POST', '/api/progression/houder',
-      { soort: 'subclass', bron: 'Barbarian', naam: 'Path of the Totem Warrior',
+      { soort: 'subclass', bron: 'Barbarian', naam: 'Path of the Leemstorm',
         boek: "Player's Handbook (2014)", herkomst: 'overgenomen' }, dm);
     assert.equal(r.status, 200, JSON.stringify(r.body));
-    const sub = prog().classes.Barbarian.subclasses['Path of the Totem Warrior'];
+    const sub = prog().classes.Barbarian.subclasses['Path of the Leemstorm'];
     assert.ok(sub, 'de subclass staat erin');
     assert.deepEqual(sub.levels, {}, 'zonder features: die staan in het boek');
     assert.equal(sub.boek, "Player's Handbook (2014)");

@@ -27,9 +27,14 @@ describe('De meegeleverde featlijst', () => {
   // Dit bestand komt **niet** langs `kaleProgressie()` — het gaat ongefilterd
   // naar elke campagne. Er hoort dus geen letter boektekst in; de beschrijving
   // komt uit srd-features.json, mét de CC-BY-vermelding.
-  it('draagt geen beschrijving en geen beeld-ids', () => {
-    const tekst = alle().filter(f => String(f.desc || '').trim()).map(f => f.name);
-    assert.deepStrictEqual(tekst, [], 'hier staat brontekst in een bestand dat ongefilterd de deur uit gaat');
+  // **De tekst gaat nu wél mee** (20 dec 2026), bewust omgezet: het gaat om
+  // één tweede DM en niet om brede verspreiding. Het beeld níét — dat is een
+  // verwijzing naar een bestand in de beheercampagne, en in een verse campagne
+  // zie je er gebroken plaatjes van. Die komen langs de kopieerknop.
+  it('draagt zijn teksten, maar geen beeld-ids', () => {
+    const metTekst = alle().filter(f => String(f.desc || '').trim());
+    assert.ok(metTekst.length > 150,
+      `maar ${metTekst.length} feats met tekst — de teksten zijn niet meegeleverd`);
     const beeld = alle().filter(f => f.img || f.imgFocus).map(f => f.name);
     assert.deepStrictEqual(beeld, [], 'een beeld-id wijst in een verse campagne nergens heen');
   });
@@ -145,7 +150,7 @@ describe('Een verse campagne krijgt de feats mét hun structuur', () => {
     fs.rmSync(DATA_DIR, { recursive: true, force: true });
   });
 
-  it('levert de lijst compleet, zonder tekst', async () => {
+  it('levert de lijst compleet, mét tekst', async () => {
     const r = await req('GET', '/api/bron/feats-2024?campagne=veerhuis', null, dm);
     assert.strictEqual(r.status, 200);
     assert.ok((r.body.general || []).length > 150, 'de lijst komt niet binnen');
@@ -153,6 +158,9 @@ describe('Een verse campagne krijgt de feats mét hun structuur', () => {
     assert.ok(athlete, 'Athlete komt niet mee');
     assert.ok((athlete.eisen || []).length, 'zonder zijn prerequisites');
     assert.ok((athlete.geeft || []).length, 'zonder zijn benefits');
-    assert.ok(!athlete.desc, 'mét boektekst, en dat gaat hier ongefilterd de deur uit');
+    // De tekst gaat sinds 20 dec 2026 mee — bewust omgezet, zie de toets
+    // hierboven. Een feat zonder beschrijving is voor een tweede DM een naam
+    // zonder inhoud.
+    assert.ok(String(athlete.desc || '').trim().length > 40, 'zonder zijn beschrijving');
   });
 });

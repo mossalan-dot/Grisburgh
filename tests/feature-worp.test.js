@@ -420,10 +420,20 @@ describe('De opties van Inner Magic zijn geen eigen features', () => {
   });
 
   it('en de lijst is verder heel gebleven', () => {
+    // **De lijst is op 20 dec 2026 flink geslonken, en dat hoort zo.** Hij
+    // noemt wat de app *niet* meebrengt; sinds de classes-seed 73 subclasses
+    // erbij zette zijn 119 van die wegwijzers een onwaarheid geworden en eruit
+    // gehaald. Wat overblijft is species en varianten, plus een handvol
+    // subclasses die Grisburgh ook niet heeft.
     const e = require('../bronnen/features-elders.json');
-    const n = ['classes', 'subclasses', 'species', 'varianten']
-      .reduce((t, g) => t + Object.values(e[g] || {}).reduce((s, l) => s + l.length, 0), 0);
-    assert.ok(n > 950, `nog maar ${n} namen — er is meer weggevallen dan bedoeld`);
+    const per = Object.fromEntries(['classes', 'subclasses', 'species', 'varianten']
+      .map(g => [g, Object.values(e[g] || {}).reduce((s, l) => s + l.length, 0)]));
+    const n = Object.values(per).reduce((a, b) => a + b, 0);
+    assert.ok(n > 300, `nog maar ${n} namen — er is meer weggevallen dan bedoeld`);
+    // Species en varianten horen er nog volledig in te staan: die brengt de
+    // app niet mee, dus daar is de wegwijzer nog waar.
+    assert.ok(per.species > 200, `species gekrompen naar ${per.species}`);
+    assert.ok(per.varianten > 80, `varianten gekrompen naar ${per.varianten}`);
   });
 });
 

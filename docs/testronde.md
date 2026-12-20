@@ -4663,3 +4663,6 @@ benefits, waaronder een voorwaardelijke en een zonder vakje op het blad.
 - Heldenboek → Conditions: de filterchips heten **Condition · Situational · Class Effect** (geen Nederlands ertussen).
 - *Nieuwe condition* (niet "conditie"): de icoonkiezer staat dicht met jouw teken erop; openklappen toont de rij, en kiezen klapt hem dicht met het nieuwe teken. Een gekozen teken is duidelijk donkerder dan de rest.
 - In de editor van een feature heet de tekenrij **Icoon** en de kiezer bovenaan **Soort** — nergens twee keer hetzelfde kopje, en geen vraag als kopje.
+
+- Nieuwe campagne → Heldenboek: de classes tonen hun **subclasses met features én beschrijvingen** (135 subclasses, ~700 features), niet alleen namen. Species en feats idem.
+- Nieuwe campagne → Instellingen: *Heldenboek-beelden meeleveren* zegt hoeveel er te halen is; na één klik staan de platen op de kaartjes. De knop voor **teksten** verschijnt níét meer — die zitten al in de seed.
