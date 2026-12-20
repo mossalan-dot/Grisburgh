@@ -256,22 +256,23 @@ describe('De pil op de kaart', () => {
       'een schadesoort lekt in een stand waar hij niet bestaat');
   });
 
-  it('toont in de bibliotheek alle trappen en op de tijdlijn die van je level', () => {
-    // De bibliotheek kiest niet op level — daar hangt geen personage onder —
-    // maar toont wél niet alles tegelijk op de dichte tegel: vier pillen onder
-    // elkaar lopen daar over de naamband. Eén pil met de rest in zijn tooltip;
-    // opengeklapt en in het venster staan ze alle vier.
-    // Sinds 15 dec per **groep**: twee worpen zijn alleen trappen van elkaar
-    // als ze hetzelfde doen onder dezelfde voorwaarde. Zie de toets hieronder.
-    assert.match(rv, /const groepen = worpGroepen\(it\?\.geeft\)/,
-      'het Heldenboek leest de trappen niet uit de benefits');
-    assert.match(rv, /const trappen = alles \? alleTrappen : alleTrappen\.slice\(0, 1\)/,
-      'de dichte tegel toont alle trappen — die lopen over de naamband');
-    assert.match(rv, /_worpPillenHtml\(it, \{ alles: true \}\)/,
-      'de open tegel toont er ook maar één');
-    assert.match(rv, /groeit naar \$\{alleTrappen/,
-      'wat je niet ziet staat nergens — ook niet in de tooltip');
+  // **De worp-pil staat niet meer op het Heldenboek-kaartje** (20 dec 2026).
+  // Hij las zijn getallen uit `geeft`, en die module is de ijskast in: wat een
+  // feature doet zegt nu het teken *Roll*, en met welk getal schrijft de
+  // speler op zijn eigen kaart. Twee kaartjes naast elkaar waarvan er één nog
+  // een rood 2d8 droeg las als een fout; zo werd het gemeld.
+  //
+  // Wat bleef: de **tijdlijn** heeft zijn eigen pil, en die rekent wél met je
+  // level en je modifier — dat is jouw blad, niet de bibliotheek.
+  it('laat de worp aan de tijdlijn, niet aan de bibliotheek', () => {
+    const kaart = rv.slice(rv.indexOf('function _merkenStrookHtml'), rv.indexOf('function _nivPenningenHtml'));
+    assert.ok(!/_worpPillenHtml\(it/.test(kaart), 'het kaartje tekent de worp weer');
+    assert.ok(!/\$\{it\.pill \? '' : _worpPillenHtml/.test(rv), 'de dichte tegel tekent hem weer');
+    assert.ok(!/\$\{_worpPillenHtml\(it, \{ alles: true \}\)\}/.test(rv), 'de open tegel tekent hem weer');
+    // En de tijdlijn houdt de zijne, mét het level erin.
     assert.match(rp, /worpVoorLevel\(geeft, level\)/, 'de tijdlijn toont niet de worp van dit level');
+    assert.match(rp, /_worpPilHtml\(f, window\._lastPlayerProfile\?\.level \?\? 20\)/,
+      'de tijdlijn leest het level niet van het blad');
   });
 
   // **Niet elke tweede worp is een trap van de eerste.** Battlerager Armor

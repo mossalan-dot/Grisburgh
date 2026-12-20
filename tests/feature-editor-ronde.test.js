@@ -88,14 +88,17 @@ describe('Uses heeft een ondergrens', () => {
 });
 
 describe('Een feature kan elk level om aandacht vragen', () => {
-  it('is een vinkje op de feature, niet een veld op een benefit', () => {
-    // Replicate Magic Item geeft niets nieuws; er ís geen regel om het op te
-    // hangen.
-    assert.match(rv(), /id="vd-elklevel"/, 'het vinkje staat er niet');
-    assert.match(rv(), /if \(elk\.checked\) _edit\.elkLevel = true; else delete _edit\.elkLevel;/,
-      'uitvinken haalt hem niet weg');
+  // **Het vinkje is uit de editor** (20 dec 2026). Het was van de DM: zet het
+  // aan en élke speler van die class krijgt de feature bij elke level-up onder
+  // de aandacht. Sinds de spelerslaag hoort dat bij de speler zelf — hij zet
+  // op zijn eigen kaart een herinnering met het moment *bij een nieuw level*,
+  // en dan geldt hij voor hém.
+  //
+  // Het veld blijft in de data en in de route: wat er staat blijft werken.
+  it('is geen vinkje meer in de editor, maar blijft wel bestaan', () => {
+    assert.ok(!/id="vd-elklevel"/.test(rv()), 'het vinkje staat er weer');
     assert.match(lees('routes/api.js'), /if \(b\.elkLevel === true\) regel\.elkLevel = true; else delete regel\.elkLevel;/,
-      'de server bewaart hem niet, of kan hem niet weghalen');
+      'de server kan hem niet meer bewaren of weghalen');
   });
 
   it('noemt hem bij elke level-up', () => {

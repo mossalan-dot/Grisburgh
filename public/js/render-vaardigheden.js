@@ -15,7 +15,7 @@
  */
 
 import { api } from './api.js?v=334';
-import { naslagBron } from './render-progressie.js?v=151';
+import { naslagBron } from './render-progressie.js?v=152';
 // De condities staan op één plek, en dat is dit bestand — zie de kop daar.
 import { CONDITIONS, COND_ICON, condGroep, isEigenConditie, isAangepasteConditie } from './conditions.js?v=8';
 // Eén renderer voor elk statblok in de app — zie render-statblock.js.
@@ -25,7 +25,7 @@ import { GEEFT_SOORTEN, TAGS, tagsVan, tagIcoon, tagLabel, TERUG_OPTIES, ADVANTA
          WAPEN_PROFS, WORP_WAT, worpWatVan, worpWatIcoon, worpGroepen, LICHAAM_WAT, keuzeWoord,
          worpTrappen, worpTekst, worpenUitTekst, worpFormule, WORP_PLUS,
          SPREUK_VOORWAARDEN, voorwaardenTekst, watIcoon, actieWatLijst, actiesVan, actieTitel,
-         landtOpBlad, isVoorwaardelijk } from './geeft.js?v=49';
+         landtOpBlad, isVoorwaardelijk } from './geeft.js?v=50';
 import { eisenUit, eisenStand, groepStand, groepTekst, eisenTekst, kennisVan,
          EIS_SOORTEN, AB_NAAM, stilAlsGehaald, isHerhaalbaar, TRAINING } from './eisen.js?v=9';
 
@@ -1436,7 +1436,14 @@ function _actieVelden(e) {
            echt iets dóét — er komt een knop van op het kaartje waarmee een
            speler het wezen in een gevecht zet. Dus een eigen veld, met de
            namen uit het bestiarium eronder.
+
+           **Maar alleen als je Summon aantikt.** Hij stond altijd uitgestald
+           terwijl één feature van de 2085 er iets in heeft staan; dat is een
+           veld dat bij vrijwel iedereen niets doet. Het hangt nu aan zijn
+           eigen teken — en aan een naam die er al staat, want een ingevulde
+           waarde verbergen is erger dan een leeg veld tonen.
            (Geen backticks in commentaar hierbinnen: template literal.) -->
+      ${(aanTags.has('summon') || _oproepNaam(e)) ? `
       <div class="vd-oproep-rij">
         <label class="bijhouden-label">Roept op</label>
         <input class="dm-input dm-input-sm" list="vd-oproep-dl" autocomplete="off"
@@ -1445,7 +1452,7 @@ function _actieVelden(e) {
           onchange="window.vaardigheden.oproepZet(this.value)">
         <datalist id="vd-oproep-dl">${_wezenNamen().map(n =>
           `<option value="${esc(n)}"></option>`).join('')}</datalist>
-      </div>
+      </div>` : ''}
       <div class="vd-tags-blok">
         ${TAGS.map(t => `
           <button type="button" class="vd-lijst-chip vd-tagchip--${t.v}${aanTags.has(t.v) ? ' is-aan' : ''}"
@@ -1471,6 +1478,15 @@ function _actieVelden(e) {
 // naamband heen — gemeten, niet geschat. Daar staat dus de eerste, met de hele
 // trap in zijn tooltip; opengeklapt en in het venster staan ze alle vier. Een
 // voorwerp doet het net zo: één schadepil op het kaartje.
+// **Stond op het Heldenboek-kaartje, en staat er niet meer** (20 dec 2026).
+// De pil las zijn getallen uit `geeft`, en die module is de ijskast in: wat
+// een feature doet zegt nu het teken *Roll*, en met welk getal schrijft de
+// speler zelf op zijn eigen kaart. Twee kaartjes naast elkaar waarvan er één
+// nog een rood 2d8 droeg las als een fout — zo werd het ook gemeld.
+//
+// De functie blijft staan, want de **tijdlijn** heeft zijn eigen pil
+// (`_worpPilHtml` in render-progressie.js) die wél met je modifier rekent;
+// dit is de bibliotheekkant, en daar staat geen personage achter.
 function _worpPillenHtml(it, { alles = false } = {}) {
   // **Per groep één reeks.** Twee worpen zijn alleen trappen van elkaar als ze
   // hetzelfde doen onder dezelfde voorwaarde; Battlerager Armor heeft er twee
@@ -1736,7 +1752,6 @@ function _card(it) {
              waar je ze scant. Open lees je de tekst. -->
         ${_nivPenningenHtml(it)}
         ${_merkenStrookHtml(it)}
-        ${_worpPillenHtml(it, { alles: true })}
         ${(() => {
           // **Met de terugvalketen, net als op het dichte kaartje.** Het eerste
           // id is vaak dood (een feature draagt het beeld van zijn class, en dat
@@ -1794,7 +1809,6 @@ function _card(it) {
            (Geen backticks in commentaar hierbinnen.) -->
       ${it.pill ? '' : _nivPenningenHtml(it)}
       ${it.pill ? '' : _merkenStrookHtml(it)}
-      ${it.pill ? '' : _worpPillenHtml(it)}
       ${link ? `<a class="vaardig-tegel-naslag" href="${esc(link)}" target="_blank" rel="noopener"
         onclick="event.stopPropagation()" title="De beschrijving staat hier niet — zoek hem elders op">${icon('book-open')}</a>` : ''}
       <!-- Alleen de naam, zoals op een archieftegel. De class en het level
@@ -6430,14 +6444,14 @@ function _editorHtml() {
            level en aan geen enkele benefit, dus het is geen veld op een regel
            maar een eigenschap van de feature zelf.
            (Geen backticks in commentaar hierbinnen: template literal.) -->
-      ${!houder ? `
-      <div class="dm-form-row">
-        <label class="dm-form-label">Elk level</label>
-        <label class="vd-vink" title="Bij elke level-up noemt het venster deze feature, zodat de speler eraan denkt iets te wisselen.">
-          <input type="checkbox" id="vd-elklevel" ${e.elkLevel ? 'checked' : ''}>
-          <span>Bij elk nieuw level onder de aandacht brengen</span>
-        </label>
-      </div>` : ''}
+      <!-- **Hier stond *Elk level*.** Een vinkje waarmee de DM een feature bij
+           elke level-up onder de aandacht liet brengen. Dat is sinds de
+           spelerslaag niet meer van hem: een speler zet op zijn eigen kaart
+           een herinnering met het moment *bij een nieuw level*, en dan geldt
+           hij voor hém en niet voor iedereen die die class speelt.
+           Het veld blijft in de data en in de route — wat er staat blijft
+           werken — alleen is het hier niet meer te zetten.
+           (Geen backticks in commentaar hierbinnen: template literal.) -->
       ${!houder ? _featTabsHtml(e, toonKoppeling) : ''}
       ${houder && (maaksel.soort === 'subclass' || maaksel.soort === 'variant') ? `
       <!-- Dezelfde vraag als in het bewerkvenster, en om dezelfde reden: vink
@@ -6904,6 +6918,11 @@ window.vaardigheden = {
     const schoon = String(naam || '').trim();
     const rest = _geeftLijst().filter(d => d?.soort !== 'oproep');
     _edit.geeft = schoon ? [...rest, { soort: 'oproep', naam: schoon }] : rest;
+    // Vul je een wezen in, dan hoort het teken erbij — anders staat er een
+    // oproepknop op een kaartje dat nergens zegt dat hij iets oproept.
+    if (schoon && !tagsVan(_edit).includes('summon')) {
+      _edit.tags = TAGS.filter(t => t.v === 'summon' || tagsVan(_edit).includes(t.v)).map(t => t.v);
+    }
     _editorHerteken();
   },
   actieAnders(aan) {

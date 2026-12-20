@@ -29,7 +29,10 @@ describe('De tags van een feature', () => {
     .map(m => ({ v: m[1], label: m[2], icon: m[3] }));
 
   it('zijn er vijftien, en elk teken bestaat', () => {
-    assert.strictEqual(TAGS.length, 15, `${TAGS.length} tags`);   // 14 uit de benefits + Class Resource
+    // 18: zeventien uit de benefits (waarvan Roll in vieren gesplitst —
+    // Damage, Healing, Temporary Hit Points, Damage Reduction, want één teken
+    // voor vier verschillende mededelingen zei te weinig) plus Class Resource.
+    assert.strictEqual(TAGS.length, 18, `${TAGS.length} tags`);
     for (const t of TAGS) {
       assert.ok(sprite.includes(`id="icon-${t.icon}"`), `${t.v}: ${t.icon} staat niet in de sprite`);
     }
@@ -52,7 +55,7 @@ describe('De tags van een feature', () => {
     assert.ok(!TAGS.some(t => t.icon === 'link'), 'attunement draagt nog het koppelteken');
   });
 
-  it('vertaalt elke benefitsoort op twee na', () => {
+  it('vertaalt elke benefitsoort op drie na', () => {
     const naar = Object.fromEntries([...gf.slice(gf.indexOf('export const SOORT_NAAR_TAG = {'), gf.indexOf('\n};', gf.indexOf('export const SOORT_NAAR_TAG = {')))
       .matchAll(/(\w+):\s*'([a-z]+)'/g)].map(m => [m[1], m[2]]));
     const soorten = [...gf.slice(gf.indexOf('export const GEEFT_SOORTEN = ['), gf.indexOf('\n];', gf.indexOf('export const GEEFT_SOORTEN = [')))
@@ -62,11 +65,23 @@ describe('De tags van een feature', () => {
     // je niet in een teken. `bron` (de uses): met 157 features de grootste van
     // allemaal, en juist daarom zonder onderscheidend vermogen — en sinds de
     // speler zijn eigen bolletjes op de kaart zet staat het er al.
-    const mist = soorten.filter(s => !['tekst', 'bron'].includes(s) && !naar[s]);
+    // `worp` staat niet in deze lijst: welke tag het wordt hangt af van wát de
+    // worp doet, en dat staat in WORP_NAAR_TAG.
+    const mist = soorten.filter(s => !['tekst', 'bron', 'worp'].includes(s) && !naar[s]);
     assert.deepStrictEqual(mist, [], 'deze benefitsoorten leveren geen tag op');
     assert.ok(!naar.tekst, 'een vrije tekst krijgt een teken, en dat kan niet kloppen');
     assert.ok(!naar.bron, 'de uses krijgen weer een teken naast de bolletjes');
     assert.ok(!TAGS.some(t => t.v === 'uses'), 'de tag Uses staat er weer');
+    assert.ok(!TAGS.some(t => t.v === 'roll'), 'de vage tag Roll staat er weer');
+    // De vier waar hij in uiteenviel, elk met een eigen teken.
+    const vier = new Set(TAGS.map(t => t.v));
+    for (const v of ['damage', 'healing', 'thp', 'reduction']) {
+      assert.ok(vier.has(v), `de tag ${v} ontbreekt`);
+    }
+    const worp = Object.fromEntries([...gf.slice(gf.indexOf('export const WORP_NAAR_TAG = {'), gf.indexOf('\n};', gf.indexOf('export const WORP_NAAR_TAG = {')))
+      .matchAll(/(\w+):\s*'([a-z]+)'/g)].map(m => [m[1], m[2]]));
+    assert.deepStrictEqual(Object.keys(worp).sort(), ['heelt', 'minder', 'schade', 'thp'],
+      'de worp-standen vertalen niet alle vier');
     const namen = new Set(TAGS.map(t => t.v));
     const wees = Object.entries(naar).filter(([, v]) => !namen.has(v)).map(([k, v]) => `${k}→${v}`);
     assert.deepStrictEqual(wees, [], 'een vertaling wijst naar een tag die niet bestaat');
@@ -109,8 +124,26 @@ describe('De tags van een feature', () => {
     assert.match(schoon, /\.vd-tagchip--resource\.is-aan\s*\{[^}]*background:/,
       'een aangevinkte Class Resource is niet van de rest te onderscheiden');
     // En hij is de enige: twee gekleurde tags zouden de nadruk weer wegnemen.
-    const gekleurd = [...schoon.matchAll(/\.vaardig-tag--([a-z]+)\s*\{/g)].map(m => m[1]);
+    // Ontdubbeld: één tag mag meer dan één regel hebben (een tweede regel met
+    // dezelfde klasse twee keer is hoe je hier van de basisregel wint zonder
+    // `!important`). Wat telt is dat er maar één tag een eigen kleur heeft.
+    const gekleurd = [...new Set([...schoon.matchAll(/\.vaardig-tag--([a-z]+)[.\s{]/g)].map(m => m[1]))];
     assert.deepStrictEqual(gekleurd, ['resource'], 'er is een tweede tag met een eigen kleur');
+  });
+
+  // **Het oproepveld hangt aan zijn eigen teken.** Het stond altijd uitgestald
+  // terwijl één feature van de 2085 er iets in heeft staan — een veld dat bij
+  // vrijwel iedereen niets doet. Nu verschijnt het zodra je *Summon* aantikt,
+  // en het blijft staan zodra er een naam in staat: een ingevulde waarde
+  // verbergen is erger dan een leeg veld tonen.
+  it('toont het oproepveld alleen bij Summon of een ingevulde naam', () => {
+    assert.match(rv, /\$\{\(aanTags\.has\('summon'\) \|\| _oproepNaam\(e\)\) \? `/,
+      'het oproepveld staat er altijd, of juist nooit');
+    // En andersom: wie een wezen invult krijgt het teken erbij, anders staat
+    // er een oproepknop op een kaartje dat dat nergens zegt.
+    const h = rv.slice(rv.indexOf('oproepZet(naam) {'), rv.indexOf('oproepZet(naam) {') + 800);
+    assert.match(h, /tagsVan\(_edit\)\.includes\('summon'\)/,
+      'een ingevuld wezen zet de tag Summon niet');
   });
 
   it('leest de volgorde uit één bron', () => {
@@ -181,10 +214,10 @@ describe('De route bewaart tags zoals ze bedoeld zijn', () => {
     const r = await req('POST', '/api/progression/feature?campagne=veerhuis', {
       soort: 'class', bron: 'Barbarian', level: 3, naam: 'Tekenproef',
       // Opzettelijk door elkaar, met een dubbele en iets dat niet bestaat.
-      tags: ['sense', 'spell', 'ditbestaatniet', 'sense', 'roll'],
+      tags: ['sense', 'spell', 'ditbestaatniet', 'sense', 'damage'],
     }, dm);
     assert.strictEqual(r.status, 200, JSON.stringify(r.body));
-    assert.deepStrictEqual(feature()?.tags, ['spell', 'roll', 'sense'],
+    assert.deepStrictEqual(feature()?.tags, ['spell', 'damage', 'sense'],
       'de volgorde van de catalogus wordt niet aangehouden, of onzin blijft staan');
   });
 

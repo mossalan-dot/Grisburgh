@@ -37026,3 +37026,21 @@ body:has(#sb-overlay.sb-open) .spreuk-detail-overlay { z-index: 9200; }
   font-family: 'Cinzel', serif; font-size: .74rem; letter-spacing: .04em;
   text-transform: uppercase; color: #7a6040;
 }
+
+/* **De tags stonden doorzichtiger dan de actiepil ernaast.** Hun vulling was
+   0.45 tegen 0.85, en op een donkere plaat spoelt dat weg — twee tekens in
+   dezelfde hoek die er niet hetzelfde uitzien lezen als een fout. Nu dezelfde
+   vulling en dezelfde randkleur als `.vaardig-actie-pil`; ze zeggen immers
+   allebei "wat voor ding is dit". Onderaan de stylesheet, want de basisregel
+   staat hoger en wint anders op volgorde. */
+.vaardig-tag.vaardig-tag {
+  border-color: rgba(122, 96, 64, .4);
+  background: rgba(246, 238, 220, .85);
+  color: #6b5330;
+}
+/* De eigen tint van Class Resource blijft, maar wel even dekkend als de rest. */
+.vaardig-tag--resource.vaardig-tag--resource {
+  border-color: rgba(176, 92, 38, .55);
+  background: rgba(228, 170, 118, .85);
+  color: #8a3f12;
+}

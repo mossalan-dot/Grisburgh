@@ -172,7 +172,15 @@ export const kiesTerugZin = (terug) => TERUG_KIES[String(terug || '')] || '';
 // één keer zonder getal. Zo werd het ook gemeld.
 export const TAGS = [
   { v: 'spell',       label: 'Spell',        icon: 'sparkles',     n: 323 },
-  { v: 'roll',        label: 'Roll',         icon: 'dice',         n: 138 },
+  // **Vier in plaats van één.** *Roll* was te vaag: hij dekte schade,
+  // genezing, Temporary HP en schadeverlaging tegelijk, en dat zijn vier
+  // verschillende mededelingen. Gemeten over de campagne: schade 106,
+  // genezing 23, verlaging 6, Temporary HP 3. De tekens zijn die van de
+  // worp-standen zelf (`WORP_WAT`), want daar betekenen ze dit al.
+  { v: 'damage',      label: 'Damage',               icon: 'dice',         n: 106 },
+  { v: 'healing',     label: 'Healing',              icon: 'heart',        n:  23 },
+  { v: 'thp',         label: 'Temporary Hit Points', icon: 'shield-plus',  n:   3 },
+  { v: 'reduction',   label: 'Damage Reduction',     icon: 'brick-wall',   n:   6 },
   { v: 'advantage',   label: 'Advantage',    icon: 'chevrons-up',  n: 124 },
   { v: 'resistance',  label: 'Resistance',   icon: 'shield-check', n:  59 },
   { v: 'language',    label: 'Language',     icon: 'message-circle', n: 46 },
@@ -183,7 +191,9 @@ export const TAGS = [
   { v: 'speed',       label: 'Speed',        icon: 'wind',         n:  13 },
   { v: 'condition',   label: 'Condition',    icon: 'ban',          n:  10 },
   { v: 'attunement',  label: 'Attunement',   icon: 'gem',          n:   4 },
-  { v: 'hp',          label: 'Hit Points',   icon: 'heart',        n:   3 },
+  // `heart` is sinds de splitsing van Roll het teken van Healing; dit is iets
+  // anders — je maximum gaat omhoog — en krijgt daarom zijn eigen hartslag.
+  { v: 'hp',          label: 'Hit Point Maximum', icon: 'heart-pulse', n:   3 },
   { v: 'summon',      label: 'Summon',       icon: 'paw-print',    n:   1 },
   // **Raakt de eigen motor van je class.** Rage, Bardic Inspiration, Channel
   // Divinity, Focus Points, Sneak Attack — features die daaraan haken zijn
@@ -236,9 +246,18 @@ export const tagsVan = (it) => {
 // `tekst` staat er bewust **niet** in: dat zijn 28 vrije zinnen, en een zin
 // valt niet in een teken te vangen. `expertise` gaat met proficiency mee en
 // `immunity` met resistance — op een kaartje is dat dezelfde mededeling.
+// Een worp levert vier verschillende tags op, afhankelijk van zijn stand.
+// Dezelfde sleutels als `WORP_WAT`, en `worpWatVan()` leest de oude vorm
+// (het vinkje `heelt: true`) nog mee.
+export const WORP_NAAR_TAG = {
+  schade: 'damage', heelt: 'healing', thp: 'thp', minder: 'reduction',
+};
+
 export const SOORT_NAAR_TAG = {
-  // `bron` (de uses) levert geen tag op: zie de opmerking bij TAGS.
-  spreuk: 'spell',        worp: 'roll',
+  // `bron` (de uses) levert geen tag op: zie de opmerking bij TAGS. En `worp`
+  // staat hier niet, want welke tag het wordt hangt af van wát de worp doet —
+  // zie WORP_NAAR_TAG hieronder.
+  spreuk: 'spell',
   advantage: 'advantage', resistance: 'resistance', immunity: 'resistance',
   taal: 'language',       zintuig: 'sense',      lichaam: 'body',
   proficiency: 'proficiency', expertise: 'proficiency',

@@ -57,6 +57,16 @@ const BRONNEN = (() => {
 })();
 const NAAR_TAG = Object.fromEntries(
   [...knip('export const SOORT_NAAR_TAG = {', '\n};').matchAll(/(\w+):\s*'([a-z]+)'/g)].map(m => [m[1], m[2]]));
+// **Een worp hangt af van wát hij doet**, niet van zijn soort: schade,
+// genezing, Temporary HP of schadeverlaging. De oude vorm (het vinkje
+// `heelt: true` zonder `wat`) telt mee, net als in `worpWatVan()`.
+const WORP_TAG = Object.fromEntries(
+  [...knip('export const WORP_NAAR_TAG = {', '\n};').matchAll(/(\w+):\s*'([a-z]+)'/g)].map(m => [m[1], m[2]]));
+const worpTag = (d) => {
+  const w = String(d.wat || '');
+  if (WORP_TAG[w]) return WORP_TAG[w];
+  return d.heelt ? WORP_TAG.heelt : WORP_TAG.schade;
+};
 
 const arr = (x) => (Array.isArray(x) ? x : (x && typeof x === 'object' ? Object.values(x) : []));
 // **`keuze` staat in twee vormen in de data**: als los object bij één keuze en
@@ -103,7 +113,7 @@ function doe(f, klasse) {
   for (const d of benefits) {
     const soort = String(d.soort || '');
     if (soort === 'tekst') continue;          // een zin is geen teken
-    const tag = NAAR_TAG[soort];
+    const tag = soort === 'worp' ? worpTag(d) : NAAR_TAG[soort];
     if (!tag) { onbekend.set(soort, (onbekend.get(soort) || 0) + 1); continue; }
     uit.add(tag);
   }
