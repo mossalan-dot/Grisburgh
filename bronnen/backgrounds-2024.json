@@ -24,7 +24,8 @@
         }
       ]
     },
-    "boek": "Eberron: Forge of the Artificer"
+    "boek": "Eberron: Forge of the Artificer",
+    "desc": "Your aberrant dragonmark has made life challenging since it manifested. You might have hidden it successfully for most of your life or managed to avoid notice. Alternatively, you might have encountered suspicion and fear, perhaps coupled with the outright antagonism of one or more dragonmarked houses. You might have formed an association with the House Tarkanan criminal organization (named for one of the most notorious leaders of the aberrant dragonmarked in the War of the Mark twenty-five centuries ago). Or you might struggle to find your own way in the world, relying on your wits and the power of your mark."
   },
   "Acolyte": {
     "levels": {
@@ -51,7 +52,8 @@
         }
       ]
     },
-    "boek": "Player's Handbook (2024)"
+    "boek": "Player's Handbook (2024)",
+    "desc": "You devoted yourself to service in a temple, either nestled in a town or secluded in a sacred grove. There you performed rites in honor of a god or pantheon. You served under a priest and studied religion. Thanks to your priest's instruction and your own devotion, you also learned how to channel a modicum of divine power in service to your place of worship and the people who prayed there."
   },
   "Agent of the Ninth Quill": {
     "levels": {
@@ -78,7 +80,8 @@
         }
       ]
     },
-    "boek": "Arcana Unleashed"
+    "boek": "Arcana Unleashed",
+    "desc": "Your sharp mind and keen burgling skills led you to fall in with the Ninth Quill, a collective of thieves, saboteurs, and spies who steal magical lore and relics from others. Through your escapades—from purloining magic items and arcane tomes to sabotaging groups of mages—you've developed cunning skills and magical tricks to further your spy craft."
   },
   "Anthropologist": {
     "levels": {
@@ -97,11 +100,12 @@
         },
         {
           "name": "Adept Linguist",
-          "desc": ""
+          "desc": "You can communicate with humanoids who don't speak any language you know. You must observe the humanoids interacting with one another for at least 1 day, after which you learn a handful of important words, expressions, and gestures - enough to communicate on a rudimentary level."
         }
       ]
     },
-    "boek": "Tomb of Annihilation"
+    "boek": "Tomb of Annihilation",
+    "desc": "You have always been fascinated by other cultures, from the most ancient and primeval lost lands to the most modern civilizations. By studying other cultures' customs, philosophies, laws, rituals, religious beliefs, languages, and art, you have learned how tribes, empires, and all forms of society in between craft their own destinies and doom. This knowledge came to you not only through books and scrolls, but also through firsthand observation—by visiting far-flung settlements and exploring local histories and customs.\n\n***Cultural Chameleon***\nBefore becoming an adventurer, you spent much of your adult life away from your homeland, living among people different from your kin. You came to understand these foreign cultures and the ways of their people, who eventually treated you as one of their own. One culture had more of an influence on you than any other, shaping your beliefs and customs. Choose a race whose culture you've adopted, or roll on the Adopted Culture table.\n\n| d8 |\tCulture |\n| 1 |\tAarakocra |\n| 2 |\tDwarf |\n| 3 |\tElf |\n| 4 |\tGoblin |\n| 5 |\tHalfling |\n| 6 |\tHuman |\n| 7 |\tLizardfolk |\n| 8 |\tOrc |"
   },
   "Archaeologist": {
     "levels": {
@@ -128,7 +132,8 @@
         }
       ]
     },
-    "boek": "Eberron: Forge of the Artificer"
+    "boek": "Eberron: Forge of the Artificer",
+    "desc": "You've made a lifelong study of the lost and fallen cultures of the past, visiting their ruins, deciphering their written records, and examining their surviving masterworks. Perhaps you studied at Morgrave University or a similar institution, supplementing your time in the library with fieldwork amid ancient ruins in remote locations. Some archaeologists plunder the treasures of the past in search of wealth or fame, but most consider it their calling to learn from the past. In any case, the archaeologists of Eberron combine the qualities of learned historians with the grit of treasure hunters."
   },
   "Artisan": {
     "levels": {
@@ -155,7 +160,8 @@
         }
       ]
     },
-    "boek": "Player's Handbook (2024)"
+    "boek": "Player's Handbook (2024)",
+    "desc": "You began mopping floors and scrubbing counters in an artisan’s workshop for a few coppers per day as soon as you were strong enough to carry a bucket. When you were old enough to apprentice, you learned to create basic crafts of your own, as well as how to sweet-talk the occasional demanding customer. Your trade has also given you a keen eye for detail."
   },
   "Astral Drifter": {
     "levels": {
@@ -166,11 +172,11 @@
         },
         {
           "name": "Languages",
-          "desc": "any 2 languages"
+          "desc": "any 2 languages (Celestial or Gith recommended)"
         },
         {
           "name": "Feat",
-          "desc": "Magic Initiate"
+          "desc": "Magic Initiate (Cleric)"
         },
         {
           "name": "Equipment",
@@ -178,11 +184,12 @@
         },
         {
           "name": "Divine Contact",
-          "desc": ""
+          "desc": "You gain the Magic Initiate feat from the Player's Handbook and must choose cleric for the feat.\nIn the Astral Sea, you crossed paths with a wandering deity. The encounter was brief and nonviolent, yet it made a lasting impression on you. This deity saw fit to share one secret or obscure bit of cosmic lore with you. Work with your DM to determine the details of this knowledge and its impact on the campaign.\nRoll on the Divine Contact table to determine which deity you encountered, or work with your DM to identify a more suitable choice."
         }
       ]
     },
-    "boek": "Astral Adventurer's Guide"
+    "boek": "Astral Adventurer's Guide",
+    "desc": "For longer than you can remember, you have traversed the Astral Sea. There, you experienced firsthand the wonders of the Silver Void: you stopped aging and no longer felt hunger or thirst. Driven by wanderlust, you drifted from one part of the Astral Sea to another, like a mote of dust on the wind. You have lost count of the decades that have passed since you arrived here.\n\nIn your travels, you have camped on the petrified hulks of dead gods and narrowly escaped the psychic winds that sweep across the Astral Sea while also avoiding prolonged contact with the plane's most dangerous denizens.\n\nDivine Contact\n| d10 |\tWandering Deity |\n| 1 |\tCorellon, god of art and magic (chaotic good) |\n| 2 |\tTymora, god of good fortune (chaotic good) |\n| 3 |\tFharlanghn, god of horizons and travel (neutral good) |\n| 4 |\tIstus, god of fate and destiny (neutral) |\n| 5 |\tNuada, god of war and warriors (neutral) |\n| 6 |\tZivilyn, god of wisdom (neutral) |\n| 7 |\tArawn, god of life and death (neutral evil) |\n| 8 |\tHecate, god of magic and moons (chaotic evil) |\n| 9 |\tCelestian, god of stars and wanderers (neutral) |\n| 10 |\tPtah, god of knowledge and secrets (lawful neutral) |"
   },
   "Athlete": {
     "levels": {
@@ -193,7 +200,7 @@
         },
         {
           "name": "Tool Proficiencies",
-          "desc": "Vehicles (land)"
+          "desc": "Vehicles (Land)"
         },
         {
           "name": "Languages",
@@ -205,11 +212,12 @@
         },
         {
           "name": "Echoes of Victory",
-          "desc": ""
+          "desc": "You have attracted admiration among spectators, fellow athletes, and trainers in the region that hosted your past athletic victories. When visiting any settlement within 100 miles of where you grew up, there is a 50 percent chance you can find someone there who admires you and is willing to provide information or temporary shelter.\nBetween adventures, you might compete in athletic events sufficient enough to maintain a comfortable lifestyle, as per the \"Practicing a Profession\" downtime activity in chapter 8 of the Player's Handbook."
         }
       ]
     },
-    "boek": "Mythic Odysseys of Theros"
+    "boek": "Mythic Odysseys of Theros",
+    "desc": "You strive to perfect yourself physically and in execution of everything you do. The thrill of competition lights fire in your blood, and the roar of the crowd drives you forward. Tales of your exploits precede you and might open doors or loosen tongues.\n\nWhether in one of the poleis, between them, or among the nonhuman peoples of Theros, physical contests and those who pursue them command respect bordering on reverence. Athletes arise from all walks of life and all cultures and quite often cross paths with one another.\n\n***Favored Event***\nWhile many athletes practice various games and events, most excel at a single form of competition. Roll or choose from the options in the Favored Event table to determine the athletic event in which you excel.\n\nFavored Event\n| d8\t| Favored Event |\n| 1 |\tMarathon |\n| 2 |\tLong-distance running |\n| 3 |\tWrestling |\n| 4 |\tBoxing |\n| 5 |\tChariot or horse race |\n| 6 |\tPankration (mixed unarmed combat) |\n| 7 |\tHoplite race (racing in full armor with a unit) |\n| 8 |\tPentathlon (running, long jump, discus, javelin, wrestling) |"
   },
   "Azorius Functionary": {
     "levels": {
@@ -228,11 +236,12 @@
         },
         {
           "name": "Legal Authority",
-          "desc": ""
+          "desc": "You have the authority to enforce the laws of Ravnica, and that status inspires a certain amount of respect and even fear in the populace. People mind their manners in your presence and avoid drawing your attention; they assume you have the right to be wherever you are. Showing your Azorius insignia gets you an audience with anyone you want to talk to (though it might cause more problems than it solves when you're dealing with incorrigible lawbreakers). If you abuse this privilege, though, you can get in serious trouble with your superiors and even be stripped of your position."
         }
       ]
     },
-    "boek": "Guildmasters' Guide to Ravnica"
+    "boek": "Guildmasters' Guide to Ravnica",
+    "desc": "The brutes are at the gate, chaos is looming, and the only thing standing in the way of disaster is the foundation of law and order—as embodied in the Azorius Senate. You're a proud member of the Azorius guild, which both enacts and enforces the laws that make Ravnican society function smoothly and safely."
   },
   "Bejeweled Conclave Spy": {
     "levels": {
@@ -259,7 +268,8 @@
         }
       ]
     },
-    "boek": "Arcana Unleashed"
+    "boek": "Arcana Unleashed",
+    "desc": "Publicly, you're a courtier, a mediator, or an entertainer. But behind that glamorous visage is a mind honed for gathering secrets. Trained by the enchanters of the Bejeweled Conclave, you know how to use your charm and wit (plus a little magic) to infiltrate organizations, uncover information, and broker deals."
   },
   "Boros Legionnaire": {
     "levels": {
@@ -278,11 +288,12 @@
         },
         {
           "name": "Legion Station",
-          "desc": ""
+          "desc": "You have an established place in the hierarchy of the Boros Legion. You can requisition simple equipment for temporary use, and you can gain access to any Boros garrison in Ravnica, where you can rest in safety and receive the attention of medics. You are also paid a salary of 1 gp (a Boros-minted 1-zino coin) per week, which (combined with free lodging in your garrison) enables you to maintain a poor lifestyle between adventures."
         }
       ]
     },
-    "boek": "Guildmasters' Guide to Ravnica"
+    "boek": "Guildmasters' Guide to Ravnica",
+    "desc": "As a member of the Boros Legion, your life is devoted to the service of angels and consecrated to the work of establishing justice and peace on the streets of Ravnica. You might be a true believer, inspired by the example of the angels, moved by the plight of the downtrodden, and devoted to the cause of justice. Or you could be a cynic in the ranks, perhaps because you reluctantly followed in the footsteps of a Boros parent, succumbed to the persuasion of a charismatic recruiter's lofty promises, or were drawn in by the prospect of a life of action."
   },
   "Carouser": {
     "levels": {
@@ -309,7 +320,8 @@
         }
       ]
     },
-    "boek": "Astarion's Book of Hungers"
+    "boek": "Astarion's Book of Hungers",
+    "desc": "You grew to adulthood in the beating heart of a large city, such as Baldur's Gate. You spent countless evenings in taverns, playhouses, parlors, and gambling dens, savoring all the city had to offer. You're a natural at interacting with people to learn their secrets, whether over a high-stakes game or at a high-class soiree. You might have been thrown out of an establishment or ten, but only by people who don't know how to party."
   },
   "Celebrity Adventurer's Scion": {
     "levels": {
@@ -332,11 +344,12 @@
         },
         {
           "name": "Name Dropping",
-          "desc": ""
+          "desc": "You know and have met any number of powerful people across the land—and some of them might even remember you. You might be able to wrangle minor assistance from a major figure in the campaign, at the DM's discretion. Additionally, the common folk treat you with deference, and your heritage and the stories you tell might be good for a free meal or a place to sleep."
         }
       ]
     },
-    "boek": "Acquisitions Incorporated"
+    "boek": "Acquisitions Incorporated",
+    "desc": "Your family name strikes fear and admiration in the hearts of the common folk—but that's got nothing to do with you. Songs and stories celebrating the adventuring exploits of your famous parent are widely known. Kids across the land grew up wishing they were you. But being the child of a famous adventurer wasn't all hugs and kisses.\n\nYou seldom saw your celebrity-adventurer parent, and when they were around, it was all about them and tales of slaying this demon or vanquishing that dragon. All too often, you'd be woken out of a sound sleep by someone standing outside your home screaming about the latest threat to the town, the region, or the world.\n\nIn the end, all you have to show for your lineage is your name. Most of the family's money went for consumables, from potions of healing and spell scrolls to copious amounts of dwarven ale. And everyone expects you to swing a sword or sling spells like your famous forebear, making it doubly hard for you to prove yourself."
   },
   "Charlatan": {
     "levels": {
@@ -363,7 +376,8 @@
         }
       ]
     },
-    "boek": "Player's Handbook (2024)"
+    "boek": "Player's Handbook (2024)",
+    "desc": "Once you were old enough to order an ale, you soon had a favorite stool in every tavern within ten miles of where you were born. As you traveled the circuit from public house to watering hole, you learned to prey on unfortunates who were in the market for a comforting lie or two—perhaps a sham potion or forged ancestry records."
   },
   "Chondathan Freebooter": {
     "levels": {
@@ -390,7 +404,8 @@
         }
       ]
     },
-    "boek": "Forgotten Realms: Heroes of Faerûn"
+    "boek": "Forgotten Realms: Heroes of Faerûn",
+    "desc": "Though most youths in Chondath accept their four-year term of compulsory military service, you bristled at that authoritarian attempt to control your life. You forsook your nationhood, discarded your given name, and worked as a freebooter with the first ship that would have you. Since then, you've traveled the Vilhon Reach. Though you've never sailed more than a few dozen leagues from land, you make up for it with deep local connections and the breadth of your experiences."
   },
   "City Watch": {
     "levels": {
@@ -409,11 +424,12 @@
         },
         {
           "name": "Watcher's Eye",
-          "desc": ""
+          "desc": "Your experience in enforcing the law, and dealing with lawbreakers, gives you a feel for local laws and criminals. You can easily find the local outpost of the watch or a similar organization, and just as easily pick out the dens of criminal activity in a community, although you're more likely to be welcome in the former locations rather than the latter."
         }
       ]
     },
-    "boek": "Sword Coast Adventurer's Guide"
+    "boek": "Sword Coast Adventurer's Guide",
+    "desc": "You have served the community where you grew up, standing as its first line of defense against crime. You aren't a soldier, directing your gaze outward at possible enemies. Instead, your service to your hometown was to help police its populace, protecting the citizenry from lawbreakers and malefactors of every stripe.\n\nYou might have been part of the City Watch of Waterdeep, the baton-wielding police force of the City of Splendors, protecting the common folk from thieves and rowdy nobility alike. Or you might have been one of the valiant defenders of Silverymoon, a member of the Silverwatch or even one of the magic-wielding Spellguard.\n\nPerhaps you hail from Neverwinter and have served as one of its Wintershield watchmen, the newly founded branch of guards who vow to keep safe the City of Skilled Hands."
   },
   "Clan Crafter": {
     "levels": {
@@ -436,11 +452,12 @@
         },
         {
           "name": "Respect of the Stout Folk",
-          "desc": ""
+          "desc": "As well respected as clan crafters are among outsiders, no one esteems them quite so highly as dwarves do. You always have free room and board in any place where shield dwarves or gold dwarves dwell, and the individuals in such a settlement might vie among themselves to determine who can offer you (and possibly your companions) the finest accommodations and assistance."
         }
       ]
     },
-    "boek": "Sword Coast Adventurer's Guide"
+    "boek": "Sword Coast Adventurer's Guide",
+    "desc": "The Stout Folk are well known for their artisanship and the worth of their handiworks, and you have been trained in that ancient tradition. For years you labored under a dwarf master of the craft, enduring long hours and dismissive, sour-tempered treatment in order to gain the fine skills you possess today.\n\nYou are most likely a dwarf, but not necessarily—particularly in the North, the shield dwarf clans learned long ago that only proud fools who are more concerned for their egos than their craft turn away promising apprentices, even those of other races. If you aren't a dwarf, however, you have taken a solemn oath never to take on an apprentice in the craft: it is not for non-dwarves to pass on the skills of Moradin's favored children. You would have no difficulty, however, finding a dwarf master who was willing to receive potential apprentices who came with your recommendation."
   },
   "Cloistered Scholar": {
     "levels": {
@@ -459,11 +476,12 @@
         },
         {
           "name": "Library Access",
-          "desc": ""
+          "desc": "Though others must often endure extensive interviews and significant fees to gain access to even the most common archives in your library, you have free and easy access to the majority of the library, though it might also have repositories of lore that are too valuable, magical, or secret to permit anyone immediate access.\n\nYou have a working knowledge of your cloister's personnel and bureaucracy, and you know how to navigate those connections with some ease.\n\nAdditionally, you are likely to gain preferential treatment at other libraries across the Realms, as professional courtesy to a fellow scholar."
         }
       ]
     },
-    "boek": "Sword Coast Adventurer's Guide"
+    "boek": "Sword Coast Adventurer's Guide",
+    "desc": "As a child, you were inquisitive when your playmates were possessive or raucous. In your formative years, you found your way to one of Faerûn's great institutes of learning, where you were apprenticed and taught that knowledge is a more valuable treasure than gold or gems. Now you are ready to leave your home—not to abandon it, but to quest for new lore to add to its storehouse of knowledge.\n\nThe most well known of Faerûn's fonts of knowledge is Candlekeep. The great library is always in need of workers and attendants, some of whom rise through the ranks to assume roles of greater responsibility and prominence. You might be one of Candlekeep's own, dedicated to the curatorship of what is likely the most complete body of lore and history in all the world.\n\nPerhaps instead you were taken in by the scholars of the Vault of the Sages or the Map House in Silverymoon, and now you have struck out to increase your knowledge and to make yourself available to help those in other places who seek your expertise. You might be one of the few who aid Herald's Holdfast, helping to catalogue and maintain records of the information that arrives daily from across Faerûn."
   },
   "Cosmic Dawn Experiment": {
     "levels": {
@@ -490,7 +508,8 @@
         }
       ]
     },
-    "boek": "Arcana Unleashed"
+    "boek": "Arcana Unleashed",
+    "desc": "Your body has been warped by the transmutation practices of the Bringers of the Cosmic Dawn. Perhaps you were inadvertently caught up in one of the organization's experiments, or maybe you were a member of the organization and sought to improve your physical form through magical might. Whatever the case, you use your strange anatomy to your benefit."
   },
   "Courtier": {
     "levels": {
@@ -509,11 +528,12 @@
         },
         {
           "name": "Court Functionary",
-          "desc": ""
+          "desc": "Your knowledge of how bureaucracies function lets you gain access to the records and inner workings of any noble court or government you encounter. You know who the movers and shakers are, whom to go to for the favors you seek, and what the current intrigues of interest in the group are."
         }
       ]
     },
-    "boek": "Sword Coast Adventurer's Guide"
+    "boek": "Sword Coast Adventurer's Guide",
+    "desc": "In your earlier days, you were a personage of some significance in a noble court or a bureaucratic organization. You might or might not come from an upper-class family; your talents, rather than the circumstances of your birth, could have secured you this position.\n\nYou might have been one of the many functionaries, attendants, and other hangers-on in the Court of Silverymoon, or perhaps you traveled in Waterdeep's baroque and sometimes cutthroat conglomeration of guilds, nobles, adventurers, and secret societies. You might have been one of the behind-the-scenes law-keepers or functionaries in Baldur's Gate or Neverwinter, or you might have grown up in and around the castle of Daggerford.\n\nEven if you are no longer a full-fledged member of the group that gave you your start in life, your relationships with your former fellows can be an advantage for you and your adventuring comrades. You might undertake missions with your new companions that further the interest of the organization that gave you your start in life. In any event, the abilities that you honed while serving as a courtier will stand you in good stead as an adventurer."
   },
   "Covenant of the Grave Recruit": {
     "levels": {
@@ -540,7 +560,8 @@
         }
       ]
     },
-    "boek": "Arcana Unleashed"
+    "boek": "Arcana Unleashed",
+    "desc": "Death has always fascinated you. You've studied that morbid topic alongside members of the Covenant of the Grave, analyzing the macabre with scientific precision. Through these studies, you've amassed knowledge of medication, necromancy, and history."
   },
   "Criminal": {
     "levels": {
@@ -567,7 +588,8 @@
         }
       ]
     },
-    "boek": "Player's Handbook (2024)"
+    "boek": "Player's Handbook (2024)",
+    "desc": "You eked out a living in dark alleyways, cutting purses or burgling shops. Perhaps you were part of a small gang of like-minded wrongdoers who looked out for each other. Or maybe you were a lone wolf, fending for yourself against the local thieves' guild and more fearsome lawbreakers."
   },
   "Crucible Storm Chaser": {
     "levels": {
@@ -594,7 +616,8 @@
         }
       ]
     },
-    "boek": "Arcana Unleashed"
+    "boek": "Arcana Unleashed",
+    "desc": "Your daredevil tendencies and thirst for excitement led you to the Crucible Keepers, an organization dedicated to studying natural and magical catastrophes. From playing with molten glass to charging into a hurricane's eye, you thrive when disaster is mere steps away."
   },
   "Dead Magic Dweller": {
     "levels": {
@@ -621,7 +644,8 @@
         }
       ]
     },
-    "boek": "Forgotten Realms: Heroes of Faerûn"
+    "boek": "Forgotten Realms: Heroes of Faerûn",
+    "desc": "The dead magic zones of the Anauroch desert are anathema to spellcasters and monsters that rely on magic—which is exactly why you made your life there. Perhaps you're on the run from Red Wizards, or you ran afoul of a powerful djinni in Calimshan. Whatever the case, you decided that living in Anauroch was your best option. After long months or years, you're stronger, wiser, and armed with hard-earned knowledge of desert medicine and wasteland survival."
   },
   "Dimir Operative": {
     "levels": {
@@ -644,11 +668,12 @@
         },
         {
           "name": "False Identity",
-          "desc": ""
+          "desc": "You have more than one identity. The one you wear most of the time makes you appear to be a member of a guild other than House Dimir. You have documentation, established acquaintances, and disguises that allow you to assume that persona and fit into the secondary guild.\n\nWhenever you choose, you can drop this identity and blend into the guildless masses of the city.\nConsider why you're embedded in the secondary guild. Create a story with your DM, inspired by rolling on the \nfollowing table or choosing a reason that suits you.\n\n| d8\tReason for Infiltration\n| 1 | My parents belong to this guild, and I let them think I'm following in their footsteps. |\n| 2 |\tI've been assigned to track this guild's activities. |\n| 3 |\tI've been assigned to get close to an individual in this guild and learn their secrets. |\n| 4 |\tI've been assigned to recruit a new Dimir spy from the ranks of this guild. |\n| 5 |\tI was a member of this guild before the Dimir recruited me. |\n| 6 |\tI don't like what this guild stands for and want to destroy it from within. |\n| 7 |\tI secretly wish I could leave the Dimir and join this guild, but there is no escaping the Dimir. |\n| 8 |\tI chose this guild at random or on a lark. |"
         }
       ]
     },
-    "boek": "Guildmasters' Guide to Ravnica"
+    "boek": "Guildmasters' Guide to Ravnica",
+    "desc": "You're a spy. Secrets and misinformation are your stock in trade. You skulk in the shadows, infiltrate other guilds, and steal the most precious secrets, whether they're written in locked journals or hidden away in someone's mind. Even you might not be aware of all the reasons behind the missions you carry out. Sometimes a mission's sole purpose is to conceal the motivation behind another strike performed in a different part of the city, or simply to spread fear.\n\nAs part of your covert work for House Dimir, you maintain a false identity as a member of another guild. You can choose your secondary guild or roll to determine it randomly. This secondary guild membership determines a portion of your starting equipment and is also where most of your contacts come from. You infiltrate your secondary guild to learn its secrets, keep tabs on its activities, or perhaps undermine it from within."
   },
   "Dragon Cultist": {
     "levels": {
@@ -675,7 +700,8 @@
         }
       ]
     },
-    "boek": "Forgotten Realms: Heroes of Faerûn"
+    "boek": "Forgotten Realms: Heroes of Faerûn",
+    "desc": "You are an initiate of the Cult of the Dragon. You discovered or were brought to a cell cult, where you exemplified the values honored by dragon cultists: duplicity, secrecy, and determination. In exchange for your oath to serve the cult, the cult offered you the company of fellow dragon worshipers, plus access to resources that might help further your studies in the realms of arcana and occultism."
   },
   "Emerald Enclave Caretaker": {
     "levels": {
@@ -702,7 +728,8 @@
         }
       ]
     },
-    "boek": "Forgotten Realms: Heroes of Faerûn"
+    "boek": "Forgotten Realms: Heroes of Faerûn",
+    "desc": "As a Caretaker with the Emerald Enclave, you take care of those who care for the world. Either alongside your fellow Emerald Enclave members or by yourself, you've learned essential skills for living with the land: how to track game, where to forage for useful herbs, and even how to forecast the weather. You use these talents to maintain the balance between civilization and the wilds and to rid the world of unnatural creatures."
   },
   "Entertainer": {
     "levels": {
@@ -729,7 +756,8 @@
         }
       ]
     },
-    "boek": "Player's Handbook (2024)"
+    "boek": "Player's Handbook (2024)",
+    "desc": "You spent much of your youth following roving fairs and carnivals, performing odd jobs for musicians and acrobats in exchange for lessons. You may have learned how to walk a tightrope, how to play a lute in a distinct style, or how to recite poetry with impeccable diction. To this day, you thrive on applause and long for the stage."
   },
   "Faceless": {
     "levels": {
@@ -752,11 +780,12 @@
         },
         {
           "name": "Dual Personalities",
-          "desc": ""
+          "desc": "Most of your fellow adventurers and the world know you as your persona. Those who seek to learn more about you—your weaknesses, your origins, your purpose—find themselves stymied by your disguise. Upon donning a disguise and behaving as your persona, you are unidentifiable as your true self. By removing your disguise and revealing your true face, you are no longer identifiable as your persona. This allows you to change appearances between your two personalities as often as you wish, using one to hide the other or serve as convenient camouflage. However, should someone realize the connection between your persona and your true self, your deception might lose its effectiveness."
         }
       ]
     },
-    "boek": "Baldur's Gate: Descent Into Avernus"
+    "boek": "Baldur's Gate: Descent Into Avernus",
+    "desc": "Being who you are, you could never be a hero. Whether due to your class, your people, your family, or your sins, something about you prevents you from effectively pursuing the path you've chosen. Even so, that doesn't stop you. You've left your old face behind, taking on a new persona, becoming something more.\n\nCharacters with the faceless background don a disguise—literally or otherwise—as they adventure. This persona might be dramatic or subtle. In a way, though, many characters have such larger than life personalities. Therefore, this background largely focuses on detailing the hero behind the mask.\n\n***Faceless Persona***\nA faceless character adventures behind the mask of a public persona. This persona is as natural to them as their hidden, true face, but it disguises their identity. Roll on the Faceless Persona table to determine your persona, or work with the DM to create a persona that's unique to your character and suits the tone of your game.\n\nd10 |\tFaceless Persona |\n| 1 |\tA flamboyant spy or brigand |\n| 2 |\tThe incarnation of a nation or people |\n| 3 |\tA scoundrel with a masked guise |\n| 4 |\tA vengeful spirit |\n| 5 |\tThe manifestation of a deity or your faith |\n| 6 |\tOne whose beauty is greatly accented using makeup |\n| 7 |\tAn impersonation of another hero |\n| 8 |\tThe embodiment of a school of magic |\n| 9 |\tA warrior with distinctive armor |\n| 10 |\tA disguise with animalistic or monstrous characteristics, meant to inspire fear |"
   },
   "Faction Agent": {
     "levels": {
@@ -775,11 +804,12 @@
         },
         {
           "name": "Safe Haven",
-          "desc": ""
+          "desc": "As a faction agent, you have access to a secret network of supporters and operatives who can provide assistance on your adventures. You know a set of secret signs and passwords you can use to identify such operatives, who can provide you with access to a hidden safe house, free room and board, or assistance in finding information. These agents never risk their lives for you or risk revealing their true identities."
         }
       ]
     },
-    "boek": "Sword Coast Adventurer's Guide"
+    "boek": "Sword Coast Adventurer's Guide",
+    "desc": "Many organizations active in the North and across the face of Faerûn aren't bound by strictures of geography. These factions pursue their agendas without regard for political boundaries, and their members operate anywhere the organization deems necessary. These groups employ listeners, rumormongers, smugglers, sellswords, cache-holders (people who guard caches of wealth or magic for use by the faction's operatives), haven keepers, and message drop minders, to name a few. At the core of every faction are those who don't merely fulfill a small function for that organization, but who serve as its hands, head, and heart.\n\nAs a prelude to your adventuring career (and in preparation for it), you served as an agent of a particular faction in Faerûn. You might have operated openly or secretly, depending on the faction and its goals, as well as how those goals mesh with your own. Becoming an adventurer doesn't necessarily require you to relinquish membership in your faction (though you can choose to do so), and it might enhance your status in the faction.\n\n***Factions of the Sword Coast***. The lack of large, centralized governments in the North and along the Sword Coast is likely directly responsible for the proliferation of secret societies and conspiracies in those lands. If your background is as an agent for one of the main factions of the North and Sword Coast, here are some possibilities.\n\n***The Harpers***. Founded more than a millennium ago, disbanded and reorganized several times, the Harpers remain a powerful, behind-the-scenes agency, which acts to thwart evil and promote fairness through knowledge, rather than brute force. Harper agents are often proficient in Investigation, enabling them to be adept at snooping and spying. They often seek aid from other Harpers, sympathetic bards and innkeepers, rangers, and the clergy of gods that are aligned with the Harpers' ideals.\n\n***The Order of the Gauntlet***. One of the newest power groups in Faerûn, the Order of the Gauntlet has an agenda similar to that of the Harpers. Its methods are vastly different, however: bearers of the gauntlet are holy warriors on a righteous quest to crush evil and promote justice, and they never hide in the shadows. Order agents tend to be proficient in Religion, and frequently seek aid from law enforcement friendly to the order's ideals, and the clergy of the order's patron gods.\n\n***The Emerald Enclave***. Maintaining balance in the natural order and combating the forces that threaten that balance is the twofold goal of the Emerald Enclave. Those who serve the faction are masters of survival and living off the land. They are often proficient in Nature, and can seek assistance from woodsmen, hunters, rangers, barbarian tribes, druid circles, and priests who revere the gods of nature.\n\n***The Lords' Alliance***. On one level, the agents of the Lords' Alliance are representatives of the cities and other governments that constitute the alliance. But, as a faction with interests and concerns that transcend local politics and geography, the Alliance has its own cadre of individuals who work on behalf of the organizations, wider agenda. Alliance agents are required to be knowledgeable in History, and can always rely on the aid of the governments that are part of the Alliance, plus other leaders and groups who uphold the Alliance's ideals.\n\n***The Zhentarim***. In recent years, the Zhentarim have become more visible in the world at large, as the group works to improve its reputation among the common people. The faction draws employees and associates from many walks of life, setting them to tasks that serve the goals of the Black Network but aren't necessarily criminal in nature. Agents of the Black Network must often work in secret, and are frequently proficient in Deception. They seek aid from the wizards, mercenaries, merchants and priesthoods allied with the Zhentarim."
   },
   "Failed Merchant": {
     "levels": {
@@ -802,11 +832,12 @@
         },
         {
           "name": "Supply Chain",
-          "desc": ""
+          "desc": "From your time as a merchant, you retain connections with wholesalers, suppliers, and other merchants and entrepreneurs. You can call upon these connections when looking for items or information."
         }
       ]
     },
-    "boek": "Acquisitions Incorporated"
+    "boek": "Acquisitions Incorporated",
+    "desc": "Maybe you come from a long line of merchants. Perhaps you were an entrepreneur. Regardless, your ventures ended poorly. Whether it was because of outside influences, bad luck, or simply because your business acumen was weak, you lost everything.\n\nWith failure, however, comes experience. You're free of that old life, having made some connections and learned your lessons. Prepared to pursue the life of an adventurer, your insight into the world of commerce brought you into the sphere of Acquisitions Incorporated—and a franchise just might be in your future."
   },
   "Familiar Trainer": {
     "levels": {
@@ -833,7 +864,8 @@
         }
       ]
     },
-    "boek": "Arcana Unleashed"
+    "boek": "Arcana Unleashed",
+    "desc": "A magical familiar bonded with you when you were young, accompanying you throughout your adolescence. Now, you can't imagine life without your furry—or feathery, scaly, or slimy—friend at your side. You've learned to work in tandem with your familiar, and when adventure presents its challenges, your familiar is quick to remind you of the small joys in life."
   },
   "Far Traveler": {
     "levels": {
@@ -856,11 +888,12 @@
         },
         {
           "name": "All Eyes on You",
-          "desc": ""
+          "desc": "Your accent, mannerisms, figures of speech, and perhaps even your appearance all mark you as foreign. Curious glances are directed your way wherever you go, which can be a nuisance, but you also gain the friendly interest of scholars and others intrigued by far-off lands, to say nothing of everyday folk who are eager to hear stories of your homeland.\n\nYou can parley this attention into access to people and places you might not otherwise have, for you and your traveling companions. Noble lords, scholars, and merchant princes, to name a few, might be interested in hearing about your distant homeland and people."
         }
       ]
     },
-    "boek": "Sword Coast Adventurer's Guide"
+    "boek": "Sword Coast Adventurer's Guide",
+    "desc": "Almost all of the common people and other folk that one might encounter along the Sword Coast or in the North have one thing in common: they live out their lives without ever traveling more than a few miles from where they were born.\n\nYou aren't one of those folk.\n\nYou are from a distant place, one so remote that few of the common folk in the North realize that it exists, and chances are good that even if some people you meet have heard of your homeland, they know merely the name and perhaps a few outrageous stories. You have come to this part of Faerûn for your own reasons, which you might or might not choose to share.\n\nAlthough you will undoubtedly find some of this land's ways to be strange and discomfiting, you can also be sure that some things its people take for granted will be to you new wonders that you've never laid eyes on before. By the same token, you're a person of interest, for good or ill, to those around you almost anywhere you go.\n\n***Where Are You From?*** The most important decision in creating a far traveler background is determining your homeland. The places discussed here are all sufficiently distant from the North and the Sword Coast to justify the use of this background.\n\n***Evermeet***. The fabled elven islands far to the west are home to elves who have never been to Faerûn. They often find it a harsher place than they expected when they do make the trip. If you are an elf, Evermeet is a logical (though not mandatory) choice for your homeland.\n\nMost of those who emigrate from Evermeet are either exiles, forced out for committing some infraction of elven law, or emissaries who come to Faerûn for a purpose that benefits elven culture or society.\n\n***Halruaa***. Located on the southern edges of the Shining South, and hemmed in by mountains all around, the magocracy of Halruaa is a bizarre land to most in Faerûn who know about it. Many folk have heard of the strange skyships the Halruaans sail, and a few know of the tales that even the least of their people can work magic.\nHalruaans usually make their journeys into Faerûn for personal reasons, since their government has a strict stance against unauthorized involvement with other nations and organizations. You might have been exiled for breaking one of Halruaa's many byzantine laws, or you could be a pilgrim who seeks the shrines of the gods of magic.\n\n***Kara-Tur***. The continent of Kara-Tur, far to the east of Faerûn, is home to people whose customs are unfamiliar to the folk of the Sword Coast. If you come from Kara-Tur, the people of Faerûn likely refer to you as Shou, even if that isn't your true ethnicity, because that's the blanket term they use for everyone who shares your origin.\nThe folk of Kara-Tur occasionally travel to Faerûn as diplomats or to forge trade relations with prosperous merchant cartels. You might have come here as part of some such delegation, then decided to stay when the mission was over.\n\n***Mulhorand***. From the terrain to the architecture to the god-kings who rule over these lands, nearly everything about Mulhorand is alien to someone from the Sword Coast. You likely experienced the same sort of culture shock when you left your desert home and traveled to the unfamiliar climes of northern Faerûn. Recent events in your homeland have led to the abolition of slavery, and a corresponding increase in the traffic between Mulhorand and the distant parts of Faerûn.\n\nThose who leave behind Mulhorand's sweltering deserts and ancient pyramids for a glimpse at a different life do so for many reasons. You might be in the North simply to see the strangeness this wet land has to offer, or because you have made too many enemies among the desert communities of your home.\n\n***Sossal***. Few have heard of your homeland, but many have questions about it upon seeing you. Humans from Sossal seem crafted from snow, with alabaster skin and white hair, and typically dressed in white.\nSossal exists far to the northeast, hard up against the endless ic"
   },
   "Farmer": {
     "levels": {
@@ -883,11 +916,12 @@
         },
         {
           "name": "Equipment",
-          "desc": "Choose A or B: (A) Sickle, Carpenter's Tools, Healer's Kit, Iron Pot, Shovel, Traveler's Clothes, 30 GP; or (B) 50 GP"
+          "desc": "Choose A or B: (A) Sickle, Carpenter's Tools, Healer's Kit, Iron Pot, Shovel, 30 GP; or (B) 50 GP"
         }
       ]
     },
-    "boek": "Player's Handbook (2024)"
+    "boek": "Player's Handbook (2024)",
+    "desc": "You grew up close to the land. Years tending animals and cultivating the earth rewarded you with patience and good health. You have a keen appreciation for nature’s bounty alongside a healthy respect for nature's wrath."
   },
   "Feylost": {
     "levels": {
@@ -906,11 +940,12 @@
         },
         {
           "name": "Feywild Connection",
-          "desc": ""
+          "desc": "Your mannerisms and knowledge of fey customs are recognized by natives of the Feywild, who see you as one of their own. Because of this, friendly Fey creatures are inclined to come to your aid if you are lost or need help in the Feywild."
         }
       ]
     },
-    "boek": "The Wild Beyond the Witchlight"
+    "boek": "The Wild Beyond the Witchlight",
+    "desc": "You grew up in the Feywild after disappearing from your home plane as a child. Perhaps you were spirited away by kindly Fey who thought you were destined for great things. Perhaps you stumbled through a fey crossing by chance during a twilight stroll in the woods. Perhaps you were kidnapped by evil Fey but escaped from their clutches. Whatever the manner of your disappearance, you gradually fell under the Feywild's spell and learned a little about the nature of the mercurial tricksters that dwell there.\n\nWhen you finally returned to your home plane, you did not come back unchanged. You are haunted by the fact that the Feywild—a mirror world hidden behind a mere twist of perception—is only a hair's breadth away. Although your memories of the Feywild grow fainter with each passing day, your heart swells with a mixture of fear and joy at the prospect of one day venturing back to the Plane of Faerie—your home away from home."
   },
   "Fisher": {
     "levels": {
@@ -929,11 +964,12 @@
         },
         {
           "name": "Harvest the Water",
-          "desc": ""
+          "desc": "You gain advantage on ability checks made using fishing tackle. If you have access to a body of water that sustains marine life, you can maintain a moderate lifestyle while working as a fisher, and you can catch enough food to feed yourself and up to ten other people each day."
         }
       ]
     },
-    "boek": "Ghosts of Saltmarsh"
+    "boek": "Ghosts of Saltmarsh",
+    "desc": "You have spent your life aboard fishing vessels or combing the shallows for the bounty of the ocean. Perhaps you were born into a family of fisher folk, working with your kin to feed your village. Maybe the job was a means to an end—a way out of an undesirable circumstance that forced you to take up life aboard a ship. Regardless of how you began, you soon fell in love with the sea, the art of fishing, and the promise of the eternal horizon."
   },
   "Flaming Fist Mercenary": {
     "levels": {
@@ -960,7 +996,8 @@
         }
       ]
     },
-    "boek": "Forgotten Realms: Heroes of Faerûn"
+    "boek": "Forgotten Realms: Heroes of Faerûn",
+    "desc": "The chief law enforcement branch of Baldur's Gate is the Flaming Fist, a brawny mercenary guild led by the city's grand duke. You once served as a Flaming Fist, where you learned how to preempt trouble with your intimidating stare and, when necessary, absorb deadly blows. Flaming Fist mercenaries, active or retired, are known as some of the toughest, most resilient warriors along the Sword Coast, and you seek to maintain that reputation."
   },
   "Folk Hero": {
     "levels": {
@@ -971,7 +1008,7 @@
         },
         {
           "name": "Tool Proficiencies",
-          "desc": "Vehicles (land), any 1 artisan's tools"
+          "desc": "Vehicles (Land), any 1 artisan's tools"
         },
         {
           "name": "Equipment",
@@ -979,11 +1016,12 @@
         },
         {
           "name": "Rustic Hospitality",
-          "desc": ""
+          "desc": "Since you come from the ranks of the common folk, you fit in among them with ease. You can find a place to hide, rest, or recuperate among other commoners, unless you have shown yourself to be a danger to them. They will shield you from the law or anyone else searching for you, though they will not risk their lives for you."
         }
       ]
     },
-    "boek": "Player's Handbook (2014)"
+    "boek": "Player's Handbook (2014)",
+    "desc": "You come from a humble social rank, but you are destined for so much more. Already the people of your home village regard you as their champion, and your destiny calls you to stand against the tyrants and monsters that threaten the common folk everywhere."
   },
   "Gambler": {
     "levels": {
@@ -1002,11 +1040,12 @@
         },
         {
           "name": "Never Tell Me the Odds",
-          "desc": ""
+          "desc": "Odds and probability are your bread and butter. During downtime activities that involve games of chance or figuring odds on the best plan, you can get a solid sense of which choice is likely the best one and which opportunities seem too good to be true, at the DM's determination."
         }
       ]
     },
-    "boek": "Acquisitions Incorporated"
+    "boek": "Acquisitions Incorporated",
+    "desc": "All you need to make a lot of gold is a little gold. Except at those times when all you need to have no gold at all is a little gold. Whether you're a good gambler or a bad one rarely matters, because no one can divine the whims of Lady Luck. Sometimes you're up, sometimes you're down. But the thing about gambling is that someone is always willing to take a bet."
   },
   "Gate Warden": {
     "levels": {
@@ -1033,11 +1072,12 @@
         },
         {
           "name": "Planar Infusion",
-          "desc": ""
+          "desc": "Living in a gate-town or a similar location steeped you in planar energy. You gain the [[Scion of the Outer Planes]] feat. In addition, you know where to find free, modest lodging and food in the community you grew up in."
         }
       ]
     },
-    "boek": "Sigil and the Outlands"
+    "boek": "Sigil and the Outlands",
+    "desc": "You spent a significant amount of time somewhere influenced by intense planar forces or a portal to another plane of existence, such as one of the gatetowns in the Outlands. You're accustomed to experiences that would leave others reeling in terror or enraptured by otherworldly beauty, and you're as comfortable dealing with Celestials and Fiends as you are with the vendors in town (who might be one and the same)."
   },
   "Genie Touched": {
     "levels": {
@@ -1064,7 +1104,8 @@
         }
       ]
     },
-    "boek": "Forgotten Realms: Heroes of Faerûn"
+    "boek": "Forgotten Realms: Heroes of Faerûn",
+    "desc": "Although genies no longer rule Calimshan, genie magic is still common in your homeland. Perhaps you inadvertently summoned a djinni from a magic lamp, or maybe you came upon an oasis guarded by a marid. A dao might have saved you from a landslide, or you bargained with an efreeti for fleeting wealth. However your fate intersected with that of a genie, the experience left you with a keen eye, a silver tongue, and more than a touch of magic."
   },
   "Giant Foundling": {
     "levels": {
@@ -1087,11 +1128,12 @@
         },
         {
           "name": "Strike of the Giants",
-          "desc": ""
+          "desc": "You gain the [[Strike of the Giants]] feat."
         }
       ]
     },
-    "boek": "Bigby Presents: Glory of the Giants"
+    "boek": "Bigby Presents: Glory of the Giants",
+    "desc": "Though you aren't a Giant, you grew up among giants. Maybe you were an orphan taken in by a sympathetic family of stone giants who raised you as one of their own. Or perhaps you lived in a lost prehistoric pocket of the world, surrounded by giants and fearsome behemoths or hulking dinosaurs.\n\nSomething about your environment—perhaps the food or water that sustained you, elemental magic inherent in the site of your home, or some verdant blessing of growth placed on you—caused you to grow to a remarkable size for your kind. With the aid of this magic, you have learned how to embody the might of giants. You are used to moving through a world much bigger than you, and that is reflected in your skills, attitude, and perspective on life."
   },
   "Golgari Agent": {
     "levels": {
@@ -1114,11 +1156,12 @@
         },
         {
           "name": "Undercity Paths",
-          "desc": ""
+          "desc": "You know hidden, underground pathways that you can use to bypass crowds, obstacles, and observation as you move through the city. When you aren't in combat, you and companions you lead can travel between any two locations in the city twice as fast as your speed would normally allow. The paths of the undercity are haunted by dangers that rarely brave the light of the surface world, so your journey isn't guaranteed to be safe."
         }
       ]
     },
-    "boek": "Guildmasters' Guide to Ravnica"
+    "boek": "Guildmasters' Guide to Ravnica",
+    "desc": "You are a member of a teeming horde—one small part of a sprawling organism. Just as you are part of the swarm, the swarm is part of a larger ecosystem, a never-ending cycle of life, death, rot, and rebirth. You have spent your life in the slow churn of that ecosystem, in the dark places of the city where the messy parts of existence are on display. There is little squeamishness among the Golgari, no fear of death or taboo about the dead, just a fierce affirmation of the cycle."
   },
   "Grinner": {
     "levels": {
@@ -1137,11 +1180,12 @@
         },
         {
           "name": "Ballad of the Grinning Fool",
-          "desc": ""
+          "desc": "Like every Grinner, you know how to find a hideout. In any city of 10,000 people or more on the Menagerie Coast or in the lands of the Dwendalian Empire, you can play the \"Ballad of the Grinning Fool\" in a major tavern or inn. A member of the Golden Grin will find you and give shelter to you and any companions you vouch for. This shelter might be discontinued if it becomes too dangerous to hide you, at the DM's discretion.\n\nThis feature must be used with caution, for not all who know the ballad are your friends. Some are traitors, counterspies, or agents of tyranny."
         }
       ]
     },
-    "boek": "Explorer's Guide to Wildemount"
+    "boek": "Explorer's Guide to Wildemount",
+    "desc": "The Golden Grin began in the far-off land of Tal'Dorei, trading secret messages through a network of bards and minstrels to undermine an iron-fisted king's authoritarian rule. Today, Tal'Dorei is a relatively peaceful republic, and some Grinners have grown restless while waiting for tyranny to raise its ugly head again. A contingent of such Grinners traveled to the Menagerie Coast and set up a network of secret bases in the cities of the Clovis Concord, from which they are presently working their way into the highest echelons of the Dwendalian Empire.\n\nYou are a Grinner. Your goals are to spread freedom and inspire hope—or, in time, revolution—in the hearts of the oppressed.\n\n***Favorite Code-Song***. All members of the Golden Grin have learned a handful of folk songs in their travels, and use those songs to send secret codes and alert fellow Grinners to danger. Choose a favorite song or roll on the Favorite Code-\n\nSongs table.\n| d6 |\tFavorite Code-Song |\n| 1 |\tZan's Comin' Back. This hopeful Tal'Dorei folk song declares the inevitable return of a just ruler. Use it to seek out potential allies. |\n| 2 |\tBlow Fire Down the Coast. A rowdy fighting song from the Clovis Concord, this ditty talks of blasting up pirate ships. Use it to encourage battle. |\n| 3 |\tHush! Onward Come the Dragons. This Tal'Dorei folk song recounts the terror in the days after the invasion of the red dragon called the Cinder King. Use it to encourage caution in speech and deed. |\n| 4 |\tLet the Sword Grow Rust. An antiwar anthem from Marquet, this song has uncertain origins. Use it to help quell violent encounters. |\n| 5 | Drink Deep, Li'l Hummingbird. A drinking rondo from the Menagerie Coast, this song tells the tale of a young person who drinks so heavily that they awaken to find they've stowed away on a ship. Use it to encourage alertness in social situations. |\n| 6 |\tDirge for the Emerald Fire. This elven song supposedly has thousands of obscure verses. Use the first two verses to spread news of death or defeat. |"
   },
   "Gruul Anarch": {
     "levels": {
@@ -1164,11 +1208,12 @@
         },
         {
           "name": "Rubblebelt Refuge",
-          "desc": ""
+          "desc": "You are intimately familiar with areas of the city that most people shun: ruined neighborhoods where wurms rampaged, overgrown parks that no hand has tended in decades, and the vast, sprawling rubblebelts of broken terrain that civilized folk have long abandoned. You can find a suitable place for you and your allies to hide or rest in these areas. In addition, you can find food and fresh water in these areas for yourself and up to five other people each day."
         }
       ]
     },
-    "boek": "Guildmasters' Guide to Ravnica"
+    "boek": "Guildmasters' Guide to Ravnica",
+    "desc": "The entire world of Ravnica is a sprawling metropolis, but you are a native of the wild areas that still exist—the abandoned districts, the rubblebelts, the overgrown parks, and the crumbling ruins. You are part of a savage society that clings desperately to the Old Ways—attuned to nature, full of primal rage, and given short shrift by a world consumed with continuing civilization's march of progress."
   },
   "Guard": {
     "levels": {
@@ -1195,7 +1240,8 @@
         }
       ]
     },
-    "boek": "Player's Handbook (2024)"
+    "boek": "Player's Handbook (2024)",
+    "desc": "Your feet ache when you remember the countless hours you spent at your post in the tower. You were trained to keep one eye looking outside the wall, watching for marauders sweeping from the nearby forest, and your other eye looking inside the wall, searching for cutpurses and troublemakers."
   },
   "Guide": {
     "levels": {
@@ -1222,7 +1268,8 @@
         }
       ]
     },
-    "boek": "Player's Handbook (2024)"
+    "boek": "Player's Handbook (2024)",
+    "desc": "You came of age outdoors, far from settled lands. Your home was anywhere you chose to spread your bedroll. There are wonders in the wilderness— strange monsters, pristine forests and streams, overgrown ruins of great halls once trod by giants— and you learned to fend for yourself as you explored them. From time to time, you guided friendly nature priests who instructed you in the fundamentals of channeling the magic of the wild."
   },
   "Guild Artisan": {
     "levels": {
@@ -1245,11 +1292,12 @@
         },
         {
           "name": "Guild Membership",
-          "desc": ""
+          "desc": "As an established and respected member of a guild, you can rely on certain benefits that membership provides. Your fellow guild members will provide you with lodging and food if necessary, and pay for your funeral if needed. In some cities and towns, a guildhall offers a central place to meet other members of your profession, which can be a good place to meet potential patrons, allies, or hirelings.\nGuilds often wield tremendous political power. If you are accused of a crime, your guild will support you if a good case can be made for your innocence or the crime is justifiable. You can also gain access to powerful political figures through the guild, if you are a member in good standing. Such connections might require the donation of money or magic items to the guild's coffers.\n\nYou must pay dues of 5 gp per month to the guild. If you miss payments, you must make up back dues to remain in the guild's good graces."
         }
       ]
     },
-    "boek": "Player's Handbook (2014)"
+    "boek": "Player's Handbook (2014)",
+    "desc": "You are a member of an artisan's guild, skilled in a particular field and closely associated with other artisans. You are a well-established part of the mercantile world, freed by talent and wealth from the constraints of a feudal social order. You learned your skills as an apprentice to a master artisan, under the sponsorship of your guild, until you became a master in your own right."
   },
   "Harper": {
     "levels": {
@@ -1276,7 +1324,8 @@
         }
       ]
     },
-    "boek": "Forgotten Realms: Heroes of Faerûn"
+    "boek": "Forgotten Realms: Heroes of Faerûn",
+    "desc": "You accepted an invitation to join the Harpers, pledging an oath to uphold the Harper code and act in service to the common good. Like all Harpers, you understand the value of teamwork as well as when it's best to go it alone. Harper veterans have taught you the order's secrets—magical melodies, special watchwords, and legerdemain—and have entrusted you to use such knowledge to surveil and undermine the forces of evil."
   },
   "Haunted One": {
     "levels": {
@@ -1303,7 +1352,8 @@
         }
       ]
     },
-    "boek": "Ravenloft: The Horrors Within"
+    "boek": "Ravenloft: The Horrors Within",
+    "desc": "You are haunted by the events of your past. Whether it was a lone terrible incident or an accumulation of painful moments, you bear the unshakable weight of what happened to you. You've tried to bury it and run away from it, to no avail; it can't be slain with a sword or banished via magic. Nevertheless, you persist."
   },
   "Hermit": {
     "levels": {
@@ -1330,7 +1380,8 @@
         }
       ]
     },
-    "boek": "Player's Handbook (2024)"
+    "boek": "Player's Handbook (2024)",
+    "desc": "You spent your early years secluded in a hut or monastery located well beyond the outskirts of the nearest settlement. In those days, your only companions were the creatures of the forest and those who would occasionally visit to bring news of the outside world and supplies. The solitude allowed you to spend many hours pondering the mysteries of creation."
   },
   "Horizon Weaver Initiate": {
     "levels": {
@@ -1357,7 +1408,8 @@
         }
       ]
     },
-    "boek": "Arcana Unleashed"
+    "boek": "Arcana Unleashed",
+    "desc": "Your adolescence was marked by unquenchable wanderlust. You left home and began your travels as soon as you were able. Along the way, you encountered the adventurous conjurers of the Horizon Weavers, who taught you some of their teleportation magic to further your explorations."
   },
   "House Agent": {
     "levels": {
@@ -1384,7 +1436,8 @@
         }
       ]
     },
-    "boek": "Eberron: Forge of the Artificer"
+    "boek": "Eberron: Forge of the Artificer",
+    "desc": "You are connected to one of the dragonmarked houses, but you haven't (yet) manifested a dragonmark. You might be a member of the family by birth or an employee of the house with no familial connection. You've earned your living by doing the business of the house, serving as the hands, feet, and eyes of house leadership in the world. You might have many old friends, mentors, and rivals in the house you serve, plus allies or enemies in other houses."
   },
   "House Cannith Heir": {
     "levels": {
@@ -1411,7 +1464,8 @@
         }
       ]
     },
-    "boek": "Eberron: Forge of the Artificer"
+    "boek": "Eberron: Forge of the Artificer",
+    "desc": "As a scion of House Cannith, you carry a proud legacy. Cannith creates wonders of the modern world, and you're expected to contribute to the ongoing success of the house through invention, scholarship, business, or diplomacy. The only thing that can stand in your way is the deep rift within your own house. The sooner the three barons sort out which of them is the true head of the house (and you, no doubt, have your preference), the sooner House Cannith can claim its rightful position of leadership among all the dragonmarked houses."
   },
   "House Deneith Heir": {
     "levels": {
@@ -1438,7 +1492,8 @@
         }
       ]
     },
-    "boek": "Eberron: Forge of the Artificer"
+    "boek": "Eberron: Forge of the Artificer",
+    "desc": "As an heir of House Deneith, you've been trained for combat—not to seek it out, but not to shy from it either. You've learned the importance of duty, honor, and the laws used to govern society when duty and honor fail. As you established your name in the house, you might have worked as a bodyguard for some minor dignitary, as a mercenary, or as a marshal hunting fugitives. Now you're prepared to claim your rightful standing in the mightiest of the dragonmarked houses."
   },
   "House Ghallanda Heir": {
     "levels": {
@@ -1465,7 +1520,8 @@
         }
       ]
     },
-    "boek": "Eberron: Forge of the Artificer"
+    "boek": "Eberron: Forge of the Artificer",
+    "desc": "Thanks to your connections to House Ghallanda, you grew up accustomed to creature comforts, lively conversation, good drink, and delicious food. You might be a charming and witty scion of the house who loves nothing more than a pleasant evening beside a warm hearth. Or you could be a schemer who exploits bonds of trust and friendship to bend others to your will. You might pursue an adventuring career to master the cuisines of other cultures and ages, expand your network of useful contacts, or earn enough money to open your own inn."
   },
   "House Jorasco Heir": {
     "levels": {
@@ -1492,7 +1548,8 @@
         }
       ]
     },
-    "boek": "Eberron: Forge of the Artificer"
+    "boek": "Eberron: Forge of the Artificer",
+    "desc": "House Jorasco teaches that illness and injury stalk the living like ghosts, robbing people of health and longevity. You've been taught ways to combat these scourges, both magically and medically. You're trained to use those skills in the service of others—and to ascertain that you are always appropriately compensated for this service, ensuring the health and longevity of House Jorasco. You might be a kindly healer with no stomach for combat or a dispassionate specialist who knows exactly how to incapacitate or kill an enemy with precise strikes."
   },
   "House Kundarak Heir": {
     "levels": {
@@ -1519,7 +1576,8 @@
         }
       ]
     },
-    "boek": "Eberron: Forge of the Artificer"
+    "boek": "Eberron: Forge of the Artificer",
+    "desc": "As an heir of House Kundarak, you take great pride in your family and its work of safeguarding the valuables of Khorvaire. Your house has always been a leader among the clans of the Mror Holds. Though it has never held the crown, it has a reputation for professionalism, honor, and order. You might strive to uphold that reputation, you might place your own sense of honor over your family's, or you could rebel against the house's expectations and fl out the demands of honor."
   },
   "House Lyrandar Heir": {
     "levels": {
@@ -1546,7 +1604,8 @@
         }
       ]
     },
-    "boek": "Eberron: Forge of the Artificer"
+    "boek": "Eberron: Forge of the Artificer",
+    "desc": "As an heir of House Lyrandar, the wind is your ally, the sea and sky your dominion. Despite the devastation of the Last War, your house is on the ascendancy, buoyed by its mastery of the new airship technology. You might have spent your early career on the sea as a sailor or navigator; as a shipwright; or as a member of the Raincallers' Guild, manipulating the weather and assisting with irrigation and similar public works. Or you might have been among the first in your house to take to the skies as part of an airship crew. Service to the house might call you to hunt pirates in the Lhazaar Sea, to explore ancient ruins in search of magical technology to bind elemental forces, or to salvage a wrecked airship in the Mournland."
   },
   "House Medani Heir": {
     "levels": {
@@ -1573,7 +1632,8 @@
         }
       ]
     },
-    "boek": "Eberron: Forge of the Artificer"
+    "boek": "Eberron: Forge of the Artificer",
+    "desc": "As a member of House Medani, your life revolves around subterfuge—not engaging in it, but preventing others from doing so. You see the world around you as an intricate web of schemes, plots, and counterplots. Assessing the range of possibilities, you use instinct to predict threats to your clients and defend against them well before those threats can turn into danger. Defending against an assassin's blade is a job any Deneith sellsword or Tharashk enforcer can do—making sure no one ever draws that blade is the Medani way."
   },
   "House Orien Heir": {
     "levels": {
@@ -1600,7 +1660,8 @@
         }
       ]
     },
-    "boek": "Eberron: Forge of the Artificer"
+    "boek": "Eberron: Forge of the Artificer",
+    "desc": "Before the Last War, Orien's influence covered Khorvaire, and its trade roads and lightning rails were the lifeblood of a vibrant kingdom. But the war cut those arteries, leaving Galifar dead and House Orien bloodied. While the house's couriers and shippers still keep goods moving on both sides of the continent, finding a way to reestablish routes across the Mournland remains the house's top priority. In the meantime, Orien adventurers can serve their house by investigating missing couriers, recovering goods stolen from caravans, and troubleshooting disruptions to the lightning rail."
   },
   "House Phiarlan Heir": {
     "levels": {
@@ -1627,7 +1688,8 @@
         }
       ]
     },
-    "boek": "Eberron: Forge of the Artificer"
+    "boek": "Eberron: Forge of the Artificer",
+    "desc": "Though you have seen wealth, fame, and beauty as a child of House Phiarlan, you consider knowledge (and the power it brings) the greatest treasure of all. You might pursue that power as an artist or performer, always alert for secrets even as you regale the world with story, song, acrobatics, or art. Or you might foster ties to the secretive espionage arm of your house: the Serpentine Table."
   },
   "House Sivis Heir": {
     "levels": {
@@ -1654,7 +1716,8 @@
         }
       ]
     },
-    "boek": "Eberron: Forge of the Artificer"
+    "boek": "Eberron: Forge of the Artificer",
+    "desc": "For nearly thirty centuries, your family has worked to maintain order. Communication is the cord that binds civilization together, and your ancestors settled the disputes of sovereigns and helped the dragonmarked houses find a place in the world. Few people realize the influence House Sivis has had on the shape of the modern age—just as few know how often a royal adviser holds more power than the actual ruler. While the other dragonmarked houses fight for fame and recognition, House Sivis plays a long game of subtle influence behind the scenes, keeping order amid the chaos of unending intrigue."
   },
   "House Tharashk Heir": {
     "levels": {
@@ -1681,7 +1744,8 @@
         }
       ]
     },
-    "boek": "Eberron: Forge of the Artificer"
+    "boek": "Eberron: Forge of the Artificer",
+    "desc": "Heirs of other houses lead lives of luxury, but in House Tharashk you learned self-reliance from an early age. What your young house lacks in resources, it makes up for in spirit and determination. Tharashk has a destiny to fulfill, and you have a part in it. Whether in combat or in social interaction, you have learned to play the role of the hunter: study your enemies, exploit their weaknesses, and do whatever it takes to achieve victory."
   },
   "House Thuranni Heir": {
     "levels": {
@@ -1708,7 +1772,8 @@
         }
       ]
     },
-    "boek": "Eberron: Forge of the Artificer"
+    "boek": "Eberron: Forge of the Artificer",
+    "desc": "Given House Thuranni's short history and focus on espionage, its leaders expect you to further the interests of the house at every opportunity. During the house's formative years as an independent entity, every move you make has been watched closely. This isn't to say that every Thuranni heir must actively spy at the behest of house elders. But even the house's most insular artists and artisans must keep up with current political events and pass on or collect information when asked."
   },
   "House Vadalis Heir": {
     "levels": {
@@ -1735,7 +1800,8 @@
         }
       ]
     },
-    "boek": "Eberron: Forge of the Artificer"
+    "boek": "Eberron: Forge of the Artificer",
+    "desc": "You have grown up with respect for both family and nature. You understand the culture of the Five Nations, but you don't get drawn into the games of ambition and status that others play. You know the beauty and power inherent in life, the mysteries of birth and death, and the miracles that happen in between. Your insights into the natural world allow you to see through the lies and deception of city folk—and never let on how much of their subterfuge you recognize."
   },
   "Ice Fisher": {
     "levels": {
@@ -1762,7 +1828,8 @@
         }
       ]
     },
-    "boek": "Forgotten Realms: Heroes of Faerûn"
+    "boek": "Forgotten Realms: Heroes of Faerûn",
+    "desc": "You come from a proud line of ice fishers out of Ten-Towns in Icewind Dale. Catching knucklehead trout isn't the most glorious trade in the North, but it's an honest living. You've trained your senses for the slightest tug on the line, wrestled big trout out of ice-covered lakes, and gutted enough knucklehead trout to feed your village many times over. These experiences have toughened your body and mind for a life of adventuring."
   },
   "Inheritor": {
     "levels": {
@@ -1785,11 +1852,12 @@
         },
         {
           "name": "Inheritance",
-          "desc": ""
+          "desc": "Choose or randomly determine your inheritance from the possibilities in the table below. Work with your Dungeon Master to come up with details: Why is your inheritance so important, and what is its full story? You might prefer for the DM to invent these details as part of the game, allowing you to learn more about your inheritance as your character does.\nThe Dungeon Master is free to use your inheritance as a story hook, sending you on quests to learn more about its history or true nature, or confronting you with foes who want to claim it for themselves or prevent you from learning what you seek. The DM also determines the properties of your inheritance and how they figure into the item's history and importance. For instance, the object might be a minor magic item, or one that begins with a modest ability and increases in potency with the passage of time. Or, the true nature of your inheritance might not be apparent at first and is revealed only when certain conditions are met.\n\nWhen you begin your adventuring career, you can decide whether to tell your companions about your inheritance right away. Rather than attracting attention to yourself, you might want to keep your inheritance a secret until you learn more about what it means to you and what it can do for you.\n\n| d8\t| Object or item: |\n| 1 |\tA document such as a map, a letter, or a journal |\n| 2-3 |\ta trinket (see \"Trinkets\" in chapter 5 of the Player's Handbook) |\n| 4 |\tan article of clothing |\n| 5 |\ta piece of jewelry |\n| 6 |\tan arcane book or formulary |\n| 7 |\ta written story, song, poem, or secret |\n| 8 |\ta tattoo or other body marking |"
         }
       ]
     },
-    "boek": "Sword Coast Adventurer's Guide"
+    "boek": "Sword Coast Adventurer's Guide",
+    "desc": "You are the heir to something of great value—not mere coin or wealth, but an object that has been entrusted to you and you alone. Your inheritance might have come directly to you from a member of your family, by right of birth, or it could have been left to you by a friend, a mentor, a teacher, or someone else important in your life. The revelation of your inheritance changed your life, and might have set you on the path to adventure, but it could also come with many dangers, including those who covet your gift and want to take it from you—by force, if need be."
   },
   "Inquisitive": {
     "levels": {
@@ -1816,7 +1884,8 @@
         }
       ]
     },
-    "boek": "Eberron: Forge of the Artificer"
+    "boek": "Eberron: Forge of the Artificer",
+    "desc": "You have honed your talents of investigation and deduction—fueled by a boundless curiosity—to explore mysteries, find missing people, recover stolen goods, unearth corruption and conspiracies, and solve crimes. As an inquisitive, you might have pursued freelance work, signed on with an inquisitive agency (perhaps one licensed by a dragonmarked house such as Medani or Tharashk), reported for a broadsheet, or worked for a police force."
   },
   "Investigator": {
     "levels": {
@@ -1843,7 +1912,8 @@
         }
       ]
     },
-    "boek": "Ravenloft: The Horrors Within"
+    "boek": "Ravenloft: The Horrors Within",
+    "desc": "You relentlessly seek the truth. Perhaps you witnessed something remarkable or terrible and now desire to unravel its mystery, or maybe you're motivated by universal justice and honesty. Whether the cases you're embroiled in are local crimes or eldritch conspiracies, you're driven to reveal what others would keep hidden."
   },
   "Izzet Engineer": {
     "levels": {
@@ -1866,11 +1936,12 @@
         },
         {
           "name": "Urban Infrastructure",
-          "desc": ""
+          "desc": "The popular conception of the Izzet League is based on mad inventions, dangerous experiments, and explosive blasts. Much of that perception is accurate, but the league is also involved with mundane tasks of construction and architecture—primarily in crafting the infrastructure that allows Ravnicans to enjoy running water, levitating platforms, and other magical and technological wonders.\n\nYou have a basic knowledge of the structure of buildings, including the stuff behind the walls. You can also find blueprints of a specific building in order to learn the details of its construction. Such blueprints might provide knowledge of entry points, structural weaknesses, or secret spaces. Your access to such information isn't unlimited. If obtaining or using the information gets you in trouble with the law, the guild can't shield you from the repercussions."
         }
       ]
     },
-    "boek": "Guildmasters' Guide to Ravnica"
+    "boek": "Guildmasters' Guide to Ravnica",
+    "desc": "Armed with an inventive intellect, a love of magical technology, and an unquenchable energy, you are an enthusiastic participant in the research work of the Izzet League. Though you're likely to begin your career as a mere attendant, you can aspire to become a skilled mage or alchemist, a laboratory supervisor, or even a flamethrower-wielding scorchbringer tasked with defending Izzet laboratories. The Izzet are obsessive, brilliant, inspired, and an unpredictable force of chaos in Ravnica, and you epitomize all of those qualities."
   },
   "Knight of the Gauntlet": {
     "levels": {
@@ -1897,7 +1968,8 @@
         }
       ]
     },
-    "boek": "Forgotten Realms: Heroes of Faerûn"
+    "boek": "Forgotten Realms: Heroes of Faerûn",
+    "desc": "Not all who answer the call of a higher power are content to pore over scripture in a stuffy temple apse. You chose the path of the holy warrior by joining the Order of the Gauntlet. As a knight of the Gauntlet, you exercise righteous scorn for the forces of evil, unswerving camaraderie for your siblings in arms, and heartfelt compassion for the survivors of war. With weapon and holy symbol in hand, you've sworn not to rest until the light of justice has vanquished the shadow of chaos across Faerûn."
   },
   "Knight of the Order": {
     "levels": {
@@ -1920,11 +1992,12 @@
         },
         {
           "name": "Knightly Regard",
-          "desc": ""
+          "desc": "You receive shelter and succor from members of your knightly order and those who are sympathetic to its aims. If your order is a religious one, you can gain aid from temples and other religious communities of your deity. Knights of civic orders can get help from the community—whether a lone settlement or a great nation—that they serve, and knights of philosophical orders can find help from those they have aided in pursuit of their ideals, and those who share their ideals.\n\nThis help comes in the form of shelter and meals, and healing when appropriate, as well as occasionally risky assistance, such as a band of local citizens rallying to aid a sorely pressed knight, or those who support the order helping to smuggle a knight out of town when he or she is being hunted unjustly."
         }
       ]
     },
-    "boek": "Sword Coast Adventurer's Guide"
+    "boek": "Sword Coast Adventurer's Guide",
+    "desc": "You belong to an order of knights who have sworn oaths to achieve a certain goal. The nature of this goal depends on the order you serve, but in your eyes it is without question a vital and honorable endeavor. Faerûn has a wide variety of knightly orders, all of which have a similar outlook concerning their actions and responsibilities.\n\nThough the term \"knight\" conjures ideas of mounted, heavily armored warriors of noble blood, most knightly orders in Faerûn don't restrict their membership to such individuals. The goals and philosophies of the order are more important than the gear and fighting style of its members, and so most of these orders aren't limited to fighting types, but are open to all sorts of folk who are willing to battle and die for the order's cause.\n\nThe \"Knightly Orders of Faerûn\" sidebar details several of the orders that are active at present and is designed to help inform your decision about which group you owe allegiance to.\n\n**Knightly Orders of Faerûn**\nMany who rightfully call themselves \"knight\" earn that title as part of an order in service to a deity, such as Kelemvor's Eternal Order or Mystra's Knights of the Mystic Fire. Other knightly orders serve a government, royal family, or are the elite military of a feudal state, such as the brutal Warlock Knights of Vaasa. Other knighthoods are secular and nongovernmental organizations of warriors who follow a particular philosophy, or consider themselves a kind of extended family, similar to an order of monks. Although there are organizations, such as the Knights of the Shield, that use the trappings of knighthood without necessarily being warriors, most folk of Faerûn who hear the word \"knight\" think of a mounted warrior in armor beholden to a code. Below are a few knightly organizations.\n\n***Knights of the Unicorn***. The Knights of the Unicorn began as a fad of romantically minded sons and daughters of patriar families in Baldur's Gate. On a lark, they took the unicorn goddess Lurue as their mascot and went on various adventures for fun. The reality of the dangers they faced eventually sank in, as did Lurue's tenets. Over time the small group grew and spread, gaining a following in places as far as Cormyr. The Knights of the Unicorn are chivalric adventurers who follow romantic ideals: life is to be relished and lived with laughter, quests should be taken on a dare, impossible dreams should be pursued for the sheer wonder of their completion, and everyone should be praised for their strengths and comforted in their weaknesses.\n\n***Knights of Myth Drannor***. Long ago, the Knights of Myth Drannor were a famous adventuring band, and Dove Falconhand, one of the famous Seven Sisters, was one of them. The band took its name to honor the great but fallen city, just as the new Knights of Myth Drannor do today. With the city once again in ruins, Dove Falconhand decided to reform the group with the primary goal of building alliances and friendship between the civilized races of the world and goodly people in order to combat evil. The Knights of Myth Drannor once again ride the roads of the Dalelands, and they've begun to spread to the lands beyond. Their members, each accepted by Dove herself, are above all valiant and honest.\n\n***Knights of the Silver Chalice***. The Knights of the Silver Chalice was formed by edict of the demigod Siamorphe in Waterdeep a century ago. Siamorphe's ethos is the nobility's right and responsibility to rule, and the demigod is incarnated as a different noble mortal in each generation. By the decree of the Siamorphe at that time, the Knights of the Silver Chalice took it upon themselves to put a proper heir on the throne of Tethyr and reestablish order in that kingdom. Since then they have grown to be the most popular knighthood in Tethyr, a nation that has hosted many knighthoods in fealty to the crown."
   },
   "Lords' Alliance Vassal": {
     "levels": {
@@ -1951,7 +2024,8 @@
         }
       ]
     },
-    "boek": "Forgotten Realms: Heroes of Faerûn"
+    "boek": "Forgotten Realms: Heroes of Faerûn",
+    "desc": "You've pledged your loyalty to a member-city of the Lords' Alliance. As an Alliance agent, you must uphold the tenets of the Alliance and seek to increase safety and prosperity along the Sword Coast. You're sworn to bring honor and glory to your lord's house, whether that means securing trade roads for a merchant-lord of Waterdeep or vanquishing monsters upriver of Daggerford. You've trained in the arts of swordplay and statecraft and are as deft with a blade as you are with a quill."
   },
   "Lorehold Student": {
     "levels": {
@@ -1974,11 +2048,12 @@
         },
         {
           "name": "Lorehold Initiate",
-          "desc": ""
+          "desc": "You gain the [[Strixhaven Initiate]] feat and must choose Lorehold within it.\n\nIn addition, if you have the Spellcasting or Pact Magic feature, the spells on the Lorehold Spells table are added to the spell list of your spellcasting class. (If you are a multiclass character with multiple spell lists, these spells are added to all of them.)\n\nLorehold Spells\n| Spell Level\tSpells\n| 1st |\t[[Comprehend Languages]], [[Identify]] |\n| 2nd |\t[[Borrowed Knowledge]], [[Locate Object]] |\n| 3rd |\t[[Speak with Dead]], [[Spirit Guardians]] |\n| 4th |\t[[Arcane Eye]], [[Stone Shape]] |\n| 5th |\t[[Flame Strike]], [[Legend Lore]] |\n\nConsider customizing how your spells look when you cast them. Your Lorehold spells might create displays of golden light. You might use a tome or a scroll as a spellcasting focus, and your spell effects might reflect the appearance of the reference books you study."
         }
       ]
     },
-    "boek": "Strixhaven: A Curriculum of Chaos"
+    "boek": "Strixhaven: A Curriculum of Chaos",
+    "desc": "You have spent your youth preparing to be a student of Lorehold College, reading every book on the college's recommended reading list for prospective students. Your academic passions are in the broad field of history. You might dream of using magic to contact great historical figures or your own ancestors or of recreating the mighty magic of a distant age."
   },
   "Marine": {
     "levels": {
@@ -1989,7 +2064,7 @@
         },
         {
           "name": "Tool Proficiencies",
-          "desc": "Vehicles (water), Vehicles (land)"
+          "desc": "Vehicles (Water), Vehicles (Land)"
         },
         {
           "name": "Equipment",
@@ -1997,11 +2072,12 @@
         },
         {
           "name": "Steady",
-          "desc": ""
+          "desc": "You can move twice the normal amount of time (up to 16 hours) each day before being subject to the effect of a forced march (see \"Travel Pace\" in chapter 8 of the Player's Handbook). Additionally, you can automatically find a safe route to land a boat on shore, provided such a route exists."
         }
       ]
     },
-    "boek": "Ghosts of Saltmarsh"
+    "boek": "Ghosts of Saltmarsh",
+    "desc": "You were trained for battle on sandy beaches and rocky shores. You have launched midnight raids from swift ships whose names evoke terror in the hearts of your adversaries. The water is your second home, the rain your shelter, and the crashing waves your battle cry."
   },
   "Mercenary Veteran": {
     "levels": {
@@ -2012,7 +2088,7 @@
         },
         {
           "name": "Tool Proficiencies",
-          "desc": "Vehicles (land)"
+          "desc": "Vehicles (Land)"
         },
         {
           "name": "Equipment",
@@ -2020,11 +2096,12 @@
         },
         {
           "name": "Mercenary Life",
-          "desc": ""
+          "desc": "You know the mercenary life as only someone who has experienced it can. You are able to identify mercenary companies by their emblems, and you know a little about any such company, including who has hired them recently. You can find the taverns and festhalls where mercenaries abide in any area, as long as you speak the language. You can find mercenary work between adventures sufficient to maintain a comfortable lifestyle (see \"Practicing a Profession\" under \"Downtime Activities\" in chapter 8 of the Player's Handbook)."
         }
       ]
     },
-    "boek": "Sword Coast Adventurer's Guide"
+    "boek": "Sword Coast Adventurer's Guide",
+    "desc": "As a sell-sword who fought battles for coin, you're well acquainted with risking life and limb for a chance at a share of treasure. Now, you look forward to fighting foes and reaping even greater rewards as an adventurer. Your experience makes you familiar with the ins and outs of mercenary life, and you likely have harrowing stories of events on the battlefield. You might have served with a large outfit such as the Zhentarim or the soldiers of Mintarn, or a smaller band of sell-swords, maybe even more than one. (See the \"Mercenaries of the North\" sidebar for a collection of possibilities.)\n\nNow you're looking for something else, perhaps greater reward for the risks you take, or the freedom to choose your own activities. For whatever reason, you're leaving behind the life of a soldier for hire, but your skills are undeniably suited for battle, so now you fight on in a different way.\n\n**Mercenaries of the North**\nCountless mercenary companies operate up and down the Sword Coast and throughout the North. Most are small-scale operations that employ a dozen to a hundred folk who offer security services, hunt monsters and brigands, or go to war in exchange for gold. Some organizations, such as the Zhentarim, Flaming Fist, and the nation of Mintarn have hundreds or thousands of members and can provide private armies to those with enough funds. A few organizations operating in the North are described below.\n\n***The Chill***. The cold and mysterious Lurkwood serves as the home of numerous groups of goblinoids that have banded together into one tribe called the Chill. Unlike most of their kind, the Chill refrains from raiding the people of the North and maintains relatively good relations so that they can hire themselves out as warriors. Few city-states in the North are willing to field an army alongside the Chill, but several are happy to quietly pay the Chill to battle the Uthgardt, orcs, trolls of the Evermoors, and other threats to civilization.\n\n***Silent Rain***. Consisting solely of elves, Silent Rain is a legendary mercenary company operating out of Evereska. Caring little for gold or fame, Silent Rain agrees only to jobs that either promote elven causes or involve destroying orcs, gnolls, and the like. Prospective employers must leave written word (in Elvish) near Evereska, and the Silent Rain sends a representative if interested.\n\n***The Bloodaxes***. Founded in Sundabar nearly two centuries ago, the Bloodaxes were originally a group of dwarves outcast from their clans for crimes against the teachings of Moradin Soulforger. They began hiring out as mercenaries to whoever in the North would pay them. Since then the mercenary company has broadened its membership to other races, but every member is an exile, criminal, or misfit of some sort looking for a fresh start and a new family among the bold Bloodaxes."
   },
   "Merchant": {
     "levels": {
@@ -2051,7 +2128,8 @@
         }
       ]
     },
-    "boek": "Player's Handbook (2024)"
+    "boek": "Player's Handbook (2024)",
+    "desc": "You were apprenticed to a trader, caravan master, or shopkeeper, learning the fundamentals of commerce. You traveled broadly, and you earned a living by buying and selling the raw materials artisans need to practice their craft or finished works from such crafters. You might have transported goods from one place to another (by ship, wagon, or caravan) or bought them from traveling traders and sold them in your own shop."
   },
   "Mist Wanderer": {
     "levels": {
@@ -2078,7 +2156,8 @@
         }
       ]
     },
-    "boek": "Ravenloft: The Horrors Within"
+    "boek": "Ravenloft: The Horrors Within",
+    "desc": "You once knew your home. But one day, the Mists rose and drew you into a Domain of Dread. Ever since, you have wandered between domains, braving the mercurial Mists as you search for a way home. Your time in these cursed realms has changed you, yet you find solace in communities of fellow wanderers throughout the Mists."
   },
   "Moonwell Pilgrim": {
     "levels": {
@@ -2105,7 +2184,8 @@
         }
       ]
     },
-    "boek": "Forgotten Realms: Heroes of Faerûn"
+    "boek": "Forgotten Realms: Heroes of Faerûn",
+    "desc": "Like many who hail from the Moonshae Isles, you grew up revering the blessed land, its unique gods, and the mysterious shrines called the moonwells. As a moonwell pilgrim, you undertook a quest to visit and commune with every moonwell on (or off) the map. Along your idyllic journeys, you collected a repertoire of Moonshavian folk songs, painted landscapes of enchanting vistas, and even learned how to wield a bit of primal magic."
   },
   "Mulhorandi Tomb Raider": {
     "levels": {
@@ -2132,7 +2212,8 @@
         }
       ]
     },
-    "boek": "Forgotten Realms: Heroes of Faerûn"
+    "boek": "Forgotten Realms: Heroes of Faerûn",
+    "desc": "You grew up in a land of living god-kings, and as a child you were told countless stories of ancient empires and buried cities. In these tales, Mulhorand was a land overflowing with forgotten riches—priceless treasures awaiting anyone cunning and brave enough to seek them out. You've taken it upon yourself to explore your homeland's crypts, tombs, and pyramids to reclaim your people's relics."
   },
   "Mythalkeeper": {
     "levels": {
@@ -2159,7 +2240,8 @@
         }
       ]
     },
-    "boek": "Forgotten Realms: Heroes of Faerûn"
+    "boek": "Forgotten Realms: Heroes of Faerûn",
+    "desc": "Mythals are sources of great magical power that can alter the Weave or even the very nature of reality. Most were constructed in antiquity, and many have since been damaged or gone dormant. As a mythalkeeper from the Dalelands, your first experience with a mythal was likely in the ruins of Myth Drannor. You roam Faerûn in search of other ruined places of power, hoping to learn more about the history and powers of mythals—or even restore a malfunctioning one."
   },
   "Noble": {
     "levels": {
@@ -2186,7 +2268,8 @@
         }
       ]
     },
-    "boek": "Player's Handbook (2024)"
+    "boek": "Player's Handbook (2024)",
+    "desc": "You were raised in a castle, surrounded by wealth, power, and privilege. Your family of minor aristocrats ensured that you received a first-class education, some of which you appreciated and some of which you resented. Your time in the castle, especially the many hours you spent observing your family at court, also taught you a great deal about leadership."
   },
   "Orzhov Representative": {
     "levels": {
@@ -2205,11 +2288,12 @@
         },
         {
           "name": "Leverage",
-          "desc": ""
+          "desc": "You can exert leverage over one or more individuals below you in the guild's hierarchy and demand their help as needs warrant. For example, you can have a message carried across a neighborhood, procure a short carriage ride without paying, or have others clean up a bloody mess you left in an alley. The DM decides if your demands are reasonable and if there are subordinates available to fulfill them. As your status in the guild improves, you gain influence over more people, including ones in greater positions of power."
         }
       ]
     },
-    "boek": "Guildmasters' Guide to Ravnica"
+    "boek": "Guildmasters' Guide to Ravnica",
+    "desc": "The prospect of immense wealth is the promise of membership in the Orzhov Syndicate. All of the guild's endeavors channel wealth from Ravnican society into the ranks of the Orzhov—and concentrates the spoils at the top of the hierarchy. As a functionary in that system, your best hope is to claim as much as possible of the money that passes through your hands on its way up, so that you can work your way into a more prominent position.\nRegardless of your past and the wealth of your family, your initial status with the guild is near the bottom, until you have proven your value."
   },
   "Outlander": {
     "levels": {
@@ -2228,11 +2312,12 @@
         },
         {
           "name": "Wanderer",
-          "desc": ""
+          "desc": "You have an excellent memory for maps and geography, and you can always recall the general layout of terrain, settlements, and other features around you. In addition, you can find food and fresh water for yourself and up to five other people each day, provided that the land offers berries, small game, water, and so forth."
         }
       ]
     },
-    "boek": "Player's Handbook (2014)"
+    "boek": "Player's Handbook (2014)",
+    "desc": "You grew up in the wilds, far from civilization and the comforts of town and technology. You've witnessed the migration of herds larger than forests, survived weather more extreme than any city-dweller could comprehend, and enjoyed the solitude of being the only thinking creature for miles in any direction. The wilds are in your blood, whether you were a nomad, an explorer, a recluse, a hunter-gatherer, or even a marauder. Even in places where you don't know the specific features of the terrain, you know the ways of the wild."
   },
   "Phantasmic Circus Trouper": {
     "levels": {
@@ -2259,7 +2344,8 @@
         }
       ]
     },
-    "boek": "Arcana Unleashed"
+    "boek": "Arcana Unleashed",
+    "desc": "Whether as a performer or a circus hand, you found a home among the members of the Phantasmic Circus. As you traveled across the world bringing magic and wonder to excited audiences, you learned some illusion magic and honed your talents for performance and misdirection."
   },
   "Plaintiff": {
     "levels": {
@@ -2282,11 +2368,12 @@
         },
         {
           "name": "Legalese",
-          "desc": ""
+          "desc": "Your experience with your local legal system has given you a firm knowledge of the ins and outs of that system. Even when the law is not on your side, you can use complex terms like ex injuria jus non oritur and cogitationis poenam nemo patitur to frighten people into thinking you know what you're talking about. With common folks who don't know any better, you might be able to intimidate or deceive to get favors or special treatment."
         }
       ]
     },
-    "boek": "Acquisitions Incorporated"
+    "boek": "Acquisitions Incorporated",
+    "desc": "Sure, accidents happen. But they seem to happen an awful lot when Acquisitions Incorporated operatives are on the scene. Naturally, nothing ever happens when there are no witnesses left behind. But sometimes one casualty is left a little less than dead, just waiting to discover what a lucky break that accident actually was.\n\nYou were a victim of a legal incident that was ostensibly the fault of Acquisitions Incorporated. At least that's what the local magistrate said. But before a final ruling could be handed down, Acquisitions Incorporated offered you a job! Don't know how to swing a sword? They promised to teach you! Think you have what it takes to sling spells? They've got masters who'll have you throwing fire in no time!\n\nWith the promise of untold treasures and realms of magic and mystery just a dungeon away, you left your old life behind. Now a world of adventure is yours. Just initial here and sign here and here. Absolve Acq Inc of all former claims, and acknowledge you understand past outcomes don't guarantee future results."
   },
   "Planar Philosopher": {
     "levels": {
@@ -2313,11 +2400,12 @@
         },
         {
           "name": "Conviction",
-          "desc": ""
+          "desc": "You gain the Scion of the Outer Planes feat. In addition, members of your organization provide you free, modest lodging and food at any of their holdings or the homes of other faction members."
         }
       ]
     },
-    "boek": "Sigil and the Outlands"
+    "boek": "Sigil and the Outlands",
+    "desc": "You subscribe to a philosophy that seeks to understand the nature of the planes or some hidden truth of the multiverse. You draw strength from your conviction and, perhaps, a network of like-minded thinkers, such as the factions of Sigil (summarized below). In your travels, you explore the depths of your understanding and spread your philosophy wherever you go."
   },
   "Prismari Student": {
     "levels": {
@@ -2344,11 +2432,12 @@
         },
         {
           "name": "Prismari Initiate",
-          "desc": ""
+          "desc": "You gain the Strixhaven Initiate feat and must choose Prismari within it.\n\nIn addition, if you have the Spellcasting or Pact Magic feature, the spells on the Prismari Spells table are added to the spell list of your spellcasting class. (If you are a multiclass character with multiple spell lists, these spells are added to all of them.)\n\nPrismari Spells\n| Spell Level\t| Spells |\n| 1st |\t[[Chromatic Orb]], [[Thunderwave]] |\n| 2nd |\t[[Flaming Sphere]], [[Kinetic Jaunt]] |\n| 3rd |\t[[Haste]], [[Water Walk]] |\n| 4th |\t[[Freedom of Movement]], [[Wall of Fire]] |\n| 5th |\t[[Cone of Cold]], [[Conjure Elemental]] |\nConsider customizing how your spells look when you cast them. You might wield your Prismari spells with dynamic, gestural movement—as much dance as somatic component. Even a blast of fire in your hands is a sculpted work of art; elemental forces make grand designs as you hurl spells. These forces might linger on your body or in your clothes as decorative elements after your spells are dissipated, as sparks dance in your hair and your touch leaves tracings of frost on whatever you touch."
         }
       ]
     },
-    "boek": "Strixhaven: A Curriculum of Chaos"
+    "boek": "Strixhaven: A Curriculum of Chaos",
+    "desc": "You are an artist, and you have been preparing to hone your craft according to the traditions of Prismari College. Whatever your medium—sculpture, dance, paint, music, drama, architecture, or any other field—you have grand visions of bringing your art to life in a fusion of magic and creativity."
   },
   "Purple Dragon Squire": {
     "levels": {
@@ -2375,7 +2464,8 @@
         }
       ]
     },
-    "boek": "Forgotten Realms: Heroes of Faerûn"
+    "boek": "Forgotten Realms: Heroes of Faerûn",
+    "desc": "You've pledged your life to the safety of Cormyr and sought admission to that realm's order of elite warriors: the Purple Dragon Knights. But before you have the chance to join the ranks officially, you must first serve as a knight's squire. You've found a liege willing to take you on and teach you the order's ways. Will you uphold the Purple Dragon Knights' ideals of glory, honor, and strength and prove yourself worthy of knighthood?"
   },
   "Quandrix Student": {
     "levels": {
@@ -2402,11 +2492,12 @@
         },
         {
           "name": "Quandrix Initiate",
-          "desc": ""
+          "desc": "You gain the Strixhaven Initiate feat and must choose Quandrix within it.\n\nIn addition, if you have the Spellcasting or Pact Magic feature, the spells on the Quandrix Spells table are added to the spell list of your spellcasting class. (If you are a multiclass character with multiple spell lists, these spells are added to all of them.)\n\nQuandrix Spells\n| Spell Level\tSpells\n| 1st |\t[[Entangle]], [[Guiding Bolt]] |\n| 2nd |\t[[Enlarge/Reduce]], [[Vortex Warp]] |\n| 3rd |\t[[Aura of Vitality]], [[Haste]] |\n| 4th |\t[[Control Water]], [[Freedom of Movement]] |\n| 5th |\t[[Circle of Power]], [[Passwall]] |\nConsider customizing how your spells look when you cast them. Your Quandrix spells might manifest amid kaleidoscopic swirls of fractal patterns, amplifying the tiniest movements of your somatic components. When your magic creates or alters creatures, it might briefly surround the targets with shimmering fractal designs or tessellated patterns."
         }
       ]
     },
-    "boek": "Strixhaven: A Curriculum of Chaos"
+    "boek": "Strixhaven: A Curriculum of Chaos",
+    "desc": "In preparation to become a student of Quandrix College, you have spent years working through the college's math problems for prospective students. Your interests concentrate on the mathematical principles and patterns found in the natural world. You might lean more toward mathematics or physics, or you delve into more abstract studies of metaphysics, arcana, or logic."
   },
   "Rakdos Cultist": {
     "levels": {
@@ -2425,11 +2516,12 @@
         },
         {
           "name": "Fearsome Reputation",
-          "desc": ""
+          "desc": "People recognize you as a member of the Cult of Rakdos, and they're careful not to draw your anger or ridicule. You can get away with minor criminal offenses, such as refusing to pay for food at a restaurant or breaking down a door at a local shop, if no legal authorities witness the crime. Most people are too daunted by you to report your wrongdoing to the Azorius."
         }
       ]
     },
-    "boek": "Guildmasters' Guide to Ravnica"
+    "boek": "Guildmasters' Guide to Ravnica",
+    "desc": "You're an entertainer at heart, a performer with a flair for the dramatic and a love of the spotlight. You've spent years honing your craft, mastering a demanding set of skills so you can perform them with panache and make them look easy. The wild applause, the screams of the crowds, the mayhem and terror spreading into the streets—this is what you live for.\nYou're also a member of a cult devoted to an ancient demon who delights in violence and chaos. It just so happens that Rakdos loves a good show, and your highest aspiration is to please the Defiler, the Lord of Riots, with your own performance."
   },
   "Rashemi Wanderer": {
     "levels": {
@@ -2456,7 +2548,8 @@
         }
       ]
     },
-    "boek": "Forgotten Realms: Heroes of Faerûn"
+    "boek": "Forgotten Realms: Heroes of Faerûn",
+    "desc": "You spent years wandering the highlands of Rashemen, a dangerous windswept heath that's dotted with ancient obelisks enchanted to imprison Fiends and home to dragons, gnolls, and other deadly creatures. Friendships are hard to find in such an isolated land, and you've learned to keep strangers at a distance."
   },
   "Rewarded": {
     "levels": {
@@ -2479,7 +2572,8 @@
         }
       ]
     },
-    "boek": "The Book of Many Things"
+    "boek": "The Book of Many Things",
+    "desc": "You were living a difficult life before your destiny suddenly changed through a miraculous turn of good fortune. Perhaps a benevolent deity gave you precisely what you most desired. You might have stumbled across a Deck of Many Things and drawn a card with a potent, positive effect. Or maybe you inherited a modest fortune from a distant relative you didn't know you had.\n\nRegardless, you left the daily miseries of your old life behind in favor of a life of adventure and excitement. Your old debts have been paid, responsibilities you thought inescapable are behind you, or you suddenly possess rare and unusual skills unknown to ordinary folk."
   },
   "Rival Intern": {
     "levels": {
@@ -2502,11 +2596,12 @@
         },
         {
           "name": "Inside Informant",
-          "desc": ""
+          "desc": "You have connections to your previous employer or other groups you dealt with during your previous employment. You can communicate with your contacts, gaining information at the DM's discretion."
         }
       ]
     },
-    "boek": "Acquisitions Incorporated"
+    "boek": "Acquisitions Incorporated",
+    "desc": "You were an intern at a rival of Acquisitions Incorporated, and you gained a healthy respect for not just the job and the franchising opportunities, but for the ruthless and efficient way Acquisitions Incorporated goes about its business. Why deal with the rest, when you can work for the best?\n\nPerhaps the rival did not treat you as well as you were hoping, or you washed out of that organization. Maybe you hope to leverage the knowledge you gained there for an advantage at Acquisitions Incorporated. Either way, you're now bringing your talents to the company, ready to put your skills to use."
   },
   "Ruined": {
     "levels": {
@@ -2529,7 +2624,8 @@
         }
       ]
     },
-    "boek": "The Book of Many Things"
+    "boek": "The Book of Many Things",
+    "desc": "Everything was going so well! You had a life of luxury, love, and comfort when you suddenly lost it all. Perhaps you were framed for crimes you didn't commit and lost your reputation, fortune, and career. Maybe a rampaging dragon or another monster wiped out everything you had in a single calamitous afternoon. Or you might have sought out a Deck of Many Things, hoping to make your successful life even more glorious—only to draw a destructive card that changed your destiny forever.\n\nYour desperation has driven you to the career of adventurer. You don't seek out dark dungeons and their monstrous inhabitants for excitement and glory; you do it because every other path is closed to you. But you have risen high on fortune's wheel once before, and with luck and fortitude, you could do so again."
   },
   "Rune Carver": {
     "levels": {
@@ -2556,11 +2652,12 @@
         },
         {
           "name": "Rune Shaper",
-          "desc": ""
+          "desc": "You gain the Rune Shaper feat."
         }
       ]
     },
-    "boek": "Bigby Presents: Glory of the Giants"
+    "boek": "Bigby Presents: Glory of the Giants",
+    "desc": "You've dedicated your life to studying runecraft. Whether you were taught by a master rune carver or learned by poring over ancient engravings, you can tap into the supernatural power held within runes.\n\nThe art of runecraft was initially created by giants, but over time, the practice has been adopted by many peoples. As such, though Giant runes are the most commonly used, many rune carvers incorporate symbols from their native languages into the craft."
   },
   "Sage": {
     "levels": {
@@ -2587,7 +2684,8 @@
         }
       ]
     },
-    "boek": "Player's Handbook (2024)"
+    "boek": "Player's Handbook (2024)",
+    "desc": "You spent your formative years traveling between manors and monasteries, performing various odd jobs and services in exchange for access to their libraries. You whiled away many a long evening studying books and scrolls, learning the lore of the multiverse - even the rudiments of magic - and your mind yearns for more."
   },
   "Sailor": {
     "levels": {
@@ -2614,7 +2712,8 @@
         }
       ]
     },
-    "boek": "Player's Handbook (2024)"
+    "boek": "Player's Handbook (2024)",
+    "desc": "You lived as a seafarer, wind at your back and decks swaying beneath your feet. You've perched on barstools in more ports of call than you can remember, faced mighty storms, and swapped stories with folk who live beneath the waves."
   },
   "Scribe": {
     "levels": {
@@ -2641,7 +2740,8 @@
         }
       ]
     },
-    "boek": "Player's Handbook (2024)"
+    "boek": "Player's Handbook (2024)",
+    "desc": "You spent formative years in a scriptorium, a monastery dedicated to the preservation of knowledge, or a government agency, where you learned to write with a clear hand and produce finely written texts. Perhaps you scribed government documents or copied tomes of literature. You might have some skill as a writer of poetry, narrative, or scholarly research. Above all, you have a careful attention to detail, helping you avoid introducing mistakes to the documents you copy and create."
   },
   "Seer Apprentice": {
     "levels": {
@@ -2668,7 +2768,8 @@
         }
       ]
     },
-    "boek": "Arcana Unleashed"
+    "boek": "Arcana Unleashed",
+    "desc": "As an apprentice among the Seers of Sea and Sky, you learned to interpret minor omens from the clouds above and the fathoms below. The organization's rich network of libraries furthered your education, and you now travel across the world, imparting advice and aid to others."
   },
   "Selesnya Initiate": {
     "levels": {
@@ -2691,11 +2792,12 @@
         },
         {
           "name": "Conclave's Shelter",
-          "desc": ""
+          "desc": "As a member of the Selesnya Conclave, you can count on your guild mates to provide shelter and aid. You and your companions can find a place to hide or rest in any Selesnya enclave in the city, unless you have proven to be a danger to them. The members of the enclave will shield you from the law or anyone else searching for you, though they will not risk their lives in this effort.\n\nIn addition, as a guild member you can receive free healing and care at a Selesnya enclave, though you must provide any material components needed for spells."
         }
       ]
     },
-    "boek": "Guildmasters' Guide to Ravnica"
+    "boek": "Guildmasters' Guide to Ravnica",
+    "desc": "You are a member of a blessed community, built on the ideals of harmony. Here, nature and civilization coexist peacefully, living and growing in accordance with the will of the Worldsoul, Mat'Selesnya. As a member of the Selesnya Conclave, you are surrounded by people and other creatures who share your worldview and your longing for deeper spiritual communion with the world, and you have a fervent desire to share the joy you have experienced with Ravnica. Along with the rest of the conclave, you are committed to resisting the ambitions of the other guilds—with military force if necessary."
   },
   "Shadowmasters Exile": {
     "levels": {
@@ -2722,7 +2824,8 @@
         }
       ]
     },
-    "boek": "Forgotten Realms: Heroes of Faerûn"
+    "boek": "Forgotten Realms: Heroes of Faerûn",
+    "desc": "You trained your whole life to become a member of the Shadowmasters, the mysterious thieves' guild that controls the realm of Thesk from behind the scenes. Stealth and quick reflexes were just the start of your Shadowmaster education; you also needed to hone your ruthlessness to ensure the safety of the guild's secrets. But one wrong move led to your expulsion from the order. Now you must walk your own path."
   },
   "Shipwright": {
     "levels": {
@@ -2733,7 +2836,7 @@
         },
         {
           "name": "Tool Proficiencies",
-          "desc": "Carpenter's Tools, Vehicles (water)"
+          "desc": "Carpenter'S Tools, Vehicles (Water)"
         },
         {
           "name": "Equipment",
@@ -2741,11 +2844,12 @@
         },
         {
           "name": "I'll Patch It!",
-          "desc": ""
+          "desc": "Provided you have carpenter's tools and wood, you can perform repairs on a water vehicle. When you use this ability, you restore a number of hit points to the hull of a water vehicle equal to 5 × your proficiency modifier. A vehicle cannot be patched by you in this way again until after it has been pulled ashore and fully repaired."
         }
       ]
     },
-    "boek": "Ghosts of Saltmarsh"
+    "boek": "Ghosts of Saltmarsh",
+    "desc": "You have sailed into war on the decks of great ships, patching their hulls with soup bowls and prayers. You once helped build a fishing vessel that single-handedly saved a town from starvation. You have seen a majestic prow in your dreams that you have not been able to replicate in wood. Since childhood, you have loved the water and have been captivated by the many vessels that travel on it."
   },
   "Silverquill Student": {
     "levels": {
@@ -2768,11 +2872,12 @@
         },
         {
           "name": "Silverquill Initiate",
-          "desc": ""
+          "desc": "You gain the Strixhaven Initiate feat and must choose Silverquill within it.\n\nIn addition, if you have the Spellcasting or Pact Magic feature, the spells on the Silverquill Spells table are added to the spell list of your spellcasting class. (If you are a multiclass character with multiple spell lists, these spells are added to all of them.)\n\nSilverquill Spells\n| Spell Level |\tSpells |\n| 1st |\t[[Dissonant Whispers]], [[Silvery Barbs]] |\n| 2nd |\t[[Calm Emotions]], [[Darkness]] |\n| 3rd |\t[[Beacon of Hope]], [[Daylight]] |\n| 4th |\t[[Compulsion]], [[Confusion]] |\n| 5th |\t[[Dominate Person]], [[Rary's Telepathic Bond]] |\n\nConsider customizing how your spells look when you cast them. Your Silverquill spells might be accompanied by visual effects resembling splotches of ink or radiating ripples of golden light. Any auditory effects of your spells often sound like amplified echoes of your own voice speaking the spells' verbal components—even amid the crash of lightning or a fiery eruption."
         }
       ]
     },
-    "boek": "Strixhaven: A Curriculum of Chaos"
+    "boek": "Strixhaven: A Curriculum of Chaos",
+    "desc": "You have spent years practicing your writing and oration in the hope of becoming a student of Silverquill College. Your studies focus on language, literature, and the power of words, both magical and otherwise. The metaphorical power of words to illuminate or conceal is joined with the literal ability of magic to do the same in your academic pursuits."
   },
   "Simic Scientist": {
     "levels": {
@@ -2791,11 +2896,12 @@
         },
         {
           "name": "Researcher",
-          "desc": ""
+          "desc": "When you attempt to learn or recall a magical or scientific fact, if you don't know that information, you know where and from whom you can obtain it. Usually, this information comes from a Simic laboratory, or sometimes from an Izzet facility, a library, a university, or an independent scholar or other learned person or creature. Knowing where the information can be found doesn't automatically enable you to learn it; you might need to offer bribes, favors, or other incentives to induce people to reveal their secrets.\n\nYour DM might rule that the knowledge you seek is secreted away in an inaccessible place, or that it simply can't be found. Unearthing the deepest secrets of the multiverse can require an adventure or even a whole campaign."
         }
       ]
     },
-    "boek": "Guildmasters' Guide to Ravnica"
+    "boek": "Guildmasters' Guide to Ravnica",
+    "desc": "Imagine a perfect world: one in which nature and civilization exist in harmony, adapted to each other; one in which life is shaped to match its environment and the environment is shaped to match life. That's the world you have been trying to grow in the laboratories of the Simic Combine. Nature is all about adaptation, evolution, and balance—but for it to keep up with the pace of advancing civilization, nature needs some help from biomancers and terraformers. If, along the way, you happen to create super-soldiers and mutant monsters that can bolster the combine's defenses against the schemes and ambitions of the other guilds, so much the better."
   },
   "Smuggler": {
     "levels": {
@@ -2806,7 +2912,7 @@
         },
         {
           "name": "Tool Proficiencies",
-          "desc": "Vehicles (water)"
+          "desc": "Vehicles (Water)"
         },
         {
           "name": "Equipment",
@@ -2814,11 +2920,12 @@
         },
         {
           "name": "Down Low",
-          "desc": ""
+          "desc": "You are acquainted with a network of smugglers who are willing to help you out of tight situations. While in a particular town, city, or other similarly sized community (DM's discretion), you and your companions can stay for free in safe houses. Safe houses provide a poor lifestyle. While staying at a safe house, you can choose to keep your presence (and that of your companions) a secret."
         }
       ]
     },
-    "boek": "Ghosts of Saltmarsh"
+    "boek": "Ghosts of Saltmarsh",
+    "desc": "On a rickety barge, you carried a hundred longswords in fish barrels right past the dock master's oblivious lackeys. You have paddled a riverboat filled with stolen elven wine under the gaze of the moon and sold it for twice its value in the morning. In your more charitable times, you have transported innocents out of war zones or helped guide herd animals to safety on the banks of a burning river."
   },
   "Soldier": {
     "levels": {
@@ -2845,7 +2952,8 @@
         }
       ]
     },
-    "boek": "Player's Handbook (2024)"
+    "boek": "Player's Handbook (2024)",
+    "desc": "You began training for war as soon as you reached adulthood and carry precious few memories of life before you took up arms. Battle is in your blood. Sometimes you catch yourself reflexively performing the basic fighting exercises you learned first. Eventually, you put that training to use on the battlefield, protecting the realm by waging war."
   },
   "Spellfire Initiate": {
     "levels": {
@@ -2872,7 +2980,8 @@
         }
       ]
     },
-    "boek": "Forgotten Realms: Heroes of Faerûn"
+    "boek": "Forgotten Realms: Heroes of Faerûn",
+    "desc": "You bear the gift of spellfire: a rare form of magic that channels the raw power of the Weave. Wielding spellfire takes a heavy toll on the body. You've trained both mind and body to efficiently wield this sacred power."
   },
   "Spirit Medium": {
     "levels": {
@@ -2899,14 +3008,15 @@
         }
       ]
     },
-    "boek": "Ravenloft: The Horrors Within"
+    "boek": "Ravenloft: The Horrors Within",
+    "desc": "Through strange rituals and fateful encounters, you've discovered that you bear a unique connection to the spirits of the dead and damned. Your body is a conduit for such spirits, granting you prescient insight from beyond. But these spirits' intentions aren't always innocent, and their gifts come at a haunting cost."
   },
   "Urban Bounty Hunter": {
     "levels": {
       "1": [
         {
           "name": "Skill Proficiencies",
-          "desc": "choose one: Deception, Insight, Persuasion, Stealth"
+          "desc": "choose two: Deception, Insight, Persuasion, Stealth"
         },
         {
           "name": "Tool Proficiencies",
@@ -2918,18 +3028,19 @@
         },
         {
           "name": "Ear to the Ground",
-          "desc": ""
+          "desc": "You are in frequent contact with people in the segment of society that your chosen quarries move through. These people might be associated with the criminal underworld, the rough-and-tumble folk of the streets, or members of high society. This connection comes in the form of a contact in any city you visit, a person who provides information about the people and places of the local area."
         }
       ]
     },
-    "boek": "Sword Coast Adventurer's Guide"
+    "boek": "Sword Coast Adventurer's Guide",
+    "desc": "Before you became an adventurer, your life was already full of conflict and excitement, because you made a living tracking down people for pay. Unlike some people who collect bounties, though, you aren't a savage who follows quarry into or through the wilderness. You're involved in a lucrative trade, in the place where you live, that routinely tests your skills and survival instincts. What's more, you aren't alone, as a bounty hunter in the wild would be: you routinely interact with both the criminal subculture and other bounty hunters, maintaining contacts in both areas to help you succeed.\n\nYou might be a cunning thief-catcher, prowling the rooftops to catch one of the myriad burglars of the city. Perhaps you are someone who has your ear to the street, aware of the doings of thieves' guilds and street gangs. You might be a \"velvet mask\" bounty hunter, one who blends in with high society and noble circles in order to catch the criminals that prey on the rich, whether pickpockets or con artists. The community where you plied your trade might have been one of Faerûn's great metropolises, such as Waterdeep or Baldur's Gate, or a less populous location, perhaps Luskan or Yartar—any place that's large enough to have a steady supply of potential quarries.\n\nAs a member of an adventuring party, you might find it more difficult to pursue a personal agenda that doesn't fit with the group's objectives—but on the other hand, you can take down much more formidable targets with the help of your companions."
   },
   "Urchin": {
     "levels": {
       "1": [
         {
           "name": "Skill Proficiencies",
-          "desc": "Sleight of Hand, Stealth"
+          "desc": "Sleight Of Hand, Stealth"
         },
         {
           "name": "Tool Proficiencies",
@@ -2941,11 +3052,12 @@
         },
         {
           "name": "City Secrets",
-          "desc": ""
+          "desc": "You know the secret patterns and flow to cities and can find passages through the urban sprawl that others would miss. When you are not in combat, you (and companions you lead) can travel between any two locations in the city twice as fast as your speed would normally allow."
         }
       ]
     },
-    "boek": "Player's Handbook (2014)"
+    "boek": "Player's Handbook (2014)",
+    "desc": "You grew up on the streets alone, orphaned, and poor. You had no one to watch over you or to provide for you, so you learned to provide for yourself. You fought fiercely over food and kept a constant watch out for other desperate souls who might steal from you. You slept on rooftops and in alleyways, exposed to the elements, and endured sickness without the advantage of medicine or a place to recuperate. You've survived despite all odds, and did so through cunning, strength, speed, or some combination of each.\nYou begin your adventuring career with enough money to live modestly but securely for at least ten days. How did you come by that money? What allowed you to break free of your desperate circumstances and embark on a better life?"
   },
   "Uthgardt Tribe Member": {
     "levels": {
@@ -2968,11 +3080,12 @@
         },
         {
           "name": "Uthgardt Heritage",
-          "desc": ""
+          "desc": "You have an excellent knowledge of not only your tribe's territory, but also the terrain and natural resources of the rest of the North. You are familiar enough with any wilderness area that you can find twice as much food and water as you normally would when you forage there.\nAdditionally, you can call upon the hospitality of your people, and those allied with your tribe, often including members of the druid circles, tribes of nomadic elves, the Harpers, and the priesthoods devoted to the gods of the First Circle."
         }
       ]
     },
-    "boek": "Sword Coast Adventurer's Guide"
+    "boek": "Sword Coast Adventurer's Guide",
+    "desc": "Though you might have only recently arrived in civilized lands, you are no stranger to the values of cooperation and group effort when striving for supremacy. You learned these principles, and much more, as a member of an Uthgardt tribe.\nYour people have always tried to hold to the old ways. Tradition and taboo have kept the Uthgardt strong while the kingdoms of others have collapsed into chaos and ruin. But for the last few generations, some bands among the tribes were tempted to settle, make peace, trade, and even to build towns. Perhaps this is why Uthgar chose to raise up the totems among the people as living embodiments of his power. Perhaps they needed a reminder of who they were and from whence they came. The Chosen of Uthgar led bands back to the old ways, and most of your people abandoned the soft ways of civilization.\nYou might have grown up in one of the tribes that had decided to settle down, and now that they have abandoned that path, you find yourself adrift. Or you might come from a segment of the Uthgardt that adheres to tradition, but you seek to bring glory to your tribe by achieving great things as a formidable adventurer.\nSee the \"Uthgardt Lands\" section of chapter 2 for details on each tribe's territory and its activities that will help you choose your affiliation."
   },
   "Vampire Devotee": {
     "levels": {
@@ -2999,7 +3112,8 @@
         }
       ]
     },
-    "boek": "Astarion's Book of Hungers"
+    "boek": "Astarion's Book of Hungers",
+    "desc": "You were in service to a vampire or a small group of vampires lairing together. The Undead drank your blood more times than you can count. You might have served willingly, perhaps with aspirations of one day becoming a vampire yourself. Or you might have been magically charmed and retain only a few muddled memories of your time as a vampire familiar. In either case, your time in the vampire den is over."
   },
   "Vampire Survivor": {
     "levels": {
@@ -3026,7 +3140,8 @@
         }
       ]
     },
-    "boek": "Astarion's Book of Hungers"
+    "boek": "Astarion's Book of Hungers",
+    "desc": "You witnessed or survived a vampire attack. You might have been directly involved in this confrontation, or perhaps you were frozen in terror by what you saw. Regardless, you remain vigilant for monster attacks and pride yourself on being ready for anything. No vampire will catch you or your allies by surprise again."
   },
   "Variant City Watch (Investigator)": {
     "levels": {
@@ -3045,11 +3160,12 @@
         },
         {
           "name": "Watcher's Eye",
-          "desc": ""
+          "desc": "Your experience in enforcing the law, and dealing with lawbreakers, gives you a feel for local laws and criminals. You can easily find the local outpost of the watch or a similar organization, and just as easily pick out the dens of criminal activity in a community, although you're more likely to be welcome in the former locations rather than the latter."
         }
       ]
     },
-    "boek": "Sword Coast Adventurer's Guide"
+    "boek": "Sword Coast Adventurer's Guide",
+    "desc": "Rarer than watch or patrol members are a community's investigators, who are responsible for solving crimes after the fact. Though such folk are seldom found in rural areas, nearly every settlement of decent size has at least one or two watch members who have the skill to investigate crime scenes and track down criminals. If your prior experience is as an investigator, you have proficiency in Investigation rather than Athletics."
   },
   "Volstrucker Agent": {
     "levels": {
@@ -3060,7 +3176,7 @@
         },
         {
           "name": "Tool Proficiencies",
-          "desc": "Poisoner's Kit"
+          "desc": "Poisoner'S Kit"
         },
         {
           "name": "Languages",
@@ -3072,11 +3188,12 @@
         },
         {
           "name": "Shadow Network",
-          "desc": ""
+          "desc": "You have access to the Volstrucker shadow network, which allows you to communicate with other members of the order over long distances. If you write a letter in a special arcane ink, address it to a member of the Volstrucker, and cast it into a fire, the letter will burn to cinders and materialize whole again on the person of the agent you addressed it to.\n\nThe ink used to send a letter across the shadow network is the same as that used by a wizard to scribe spells in a spellbook. Writing a letter in this ink costs 10 gp per page."
         }
       ]
     },
-    "boek": "Explorer's Guide to Wildemount"
+    "boek": "Explorer's Guide to Wildemount",
+    "desc": "The Volstrucker are a clandestine organization of arcane assassins and enforcers in the service of the Cerberus Assembly. Their operatives bear no official title, but are referred to in hushed tones as \"scourgers\" by residents of large Dwendalian cities such as Zadash and Rexxentrum.\n\nYou are a Volstrucker agent. Your duty is to silence dissidents who would undermine the will of King Dwendal—and more importantly, the will of the Assembly.\n\n***Tragedy***. Happy people aren't selected to join the Volstrucker. The Cerberus Assembly preys upon talented individuals who have been broken by tragedy—in some cases, tragedy that the Volstrucker has arranged for. A slightly broken mind is more easily reshaped and reeducated. Choose the tragedy that set you on this path, or roll on the \n\nTragedies table.\n| d6 |\tTragedy |\n| 1 |\tFamilicide. Through deceit or manipulation, the Volstrucker convinced you to slaughter your own family. |\n| 2 |\tAmnesia. You were forced to study magic so potent that it strained your mind beyond mortal limits, stealing away the memories of your past. |\n| 3 |\tCapture. You were captured and tortured by agents of the Kryn Dynasty, and barely escaped. |\n| 4 |\tStarvation. A terrible blight afflicted your rural village, and many of your friends and family members starved to death. You survived, but only barely. |\n| 5 |\tDisfigurement. One of your arcane experiments went wrong and scarred or dismembered you so gravely that others now shun you. Only the Volstrucker showed you kindness after that day. |\n| 6\t| Vicissitude. You were once the scion of a wealthy family who lost their entire fortune in the blink of an eye. |"
   },
   "Ward of the Sheltering Hands": {
     "levels": {
@@ -3103,7 +3220,8 @@
         }
       ]
     },
-    "boek": "Arcana Unleashed"
+    "boek": "Arcana Unleashed",
+    "desc": "A turn of ill luck led you to the Sheltering Hands, an altruistic organization dedicated to defending the downtrodden. The organization helped you regain your footing and taught you some of its protective magic—in the hope that one day you too would shelter the less fortunate in their time of need."
   },
   "Waterdhavian Noble": {
     "levels": {
@@ -3126,11 +3244,12 @@
         },
         {
           "name": "Kept in Style",
-          "desc": ""
+          "desc": "While you are in Waterdeep or elsewhere in the North, your house sees to your everyday needs. Your name and signet are sufficient to cover most of your expenses; the inns, taverns, and festhalls you frequent are glad to record your debt and send an accounting to your family's estate in Waterdeep to settle what you owe.\nThis advantage enables you to live a comfortable lifestyle without having to pay 2 gp a day for it, or reduces the cost of a wealthy or aristocratic lifestyle by that amount. You may not maintain a less affluent lifestyle and use the difference as income—the benefit is a line of credit, not an actual monetary reward."
         }
       ]
     },
-    "boek": "Sword Coast Adventurer's Guide"
+    "boek": "Sword Coast Adventurer's Guide",
+    "desc": "You are a scion of one of the great noble families of Waterdeep. Human families who jealously guard their privilege and place in the City of Splendors, Waterdhavian nobles have a reputation across Faerûn for being eccentric, spoiled, venal, and, above all else, rich.\nWhether you are a shining example of the reason for this reputation or one who proves the rule by being an exception, people expect things of you when they know your surname and what it means. Your reasons for taking up adventuring likely involve your family in some way: Are you the family rebel, who prefers delving in filthy dungeons to sipping zzar at a ball? Or have you taken up sword or spell on your family's behalf, ensuring that they have someone of renown to see to their legacy?\nWork with your DM to come up with the family you are part of—there are around seventy-five lineages in Waterdeep, each with its own financial interests, specialties, and schemes. You might be part of the main line of your family, possibly in line to become its leader one day. Or you might be one of any number of cousins, with less prestige but also less responsibility."
   },
   "Wayfarer": {
     "levels": {
@@ -3157,7 +3276,8 @@
         }
       ]
     },
-    "boek": "Player's Handbook (2024)"
+    "boek": "Player's Handbook (2024)",
+    "desc": "You grew up on the streets surrounded by similarly ill-fated castoffs, a few of them friends and a few of them rivals. You slept where you could and did odd jobs for food. At times, when the hunger became unbearable, you resorted to theft. Still, you never lost your pride and never abandoned hope. Fate is not yet finished with you."
   },
   "Wildspacer": {
     "levels": {
@@ -3168,7 +3288,7 @@
         },
         {
           "name": "Tool Proficiencies",
-          "desc": "Navigator's Tools, Vehicles (space)"
+          "desc": "Navigator'S Tools, Vehicles (Space)"
         },
         {
           "name": "Feat",
@@ -3180,18 +3300,19 @@
         },
         {
           "name": "Wildspace Adaptation",
-          "desc": ""
+          "desc": "You gain the Tough feat from the Player's Handbook. In addition, you learned how to adapt to zero gravity. Being weightless doesn't give you disadvantage on any of your melee attack rolls (see \"Weightlessness\" in chapter 2)."
         }
       ]
     },
-    "boek": "Astral Adventurer's Guide"
+    "boek": "Astral Adventurer's Guide",
+    "desc": "You were raised in the void of Wildspace—home to asteroid miners, moon farmers, and other hardy folk. Perhaps you grew up in a far-flung settlement such as the Rock of Bral (described in chapter 3), or you spent your early years on the crew of a spelljamming ship, performing helpful chores such as swabbing the deck, loading and offloading cargo, and scraping barnacles off the hull.\nWhatever your history, life in Wildspace has toughened you so well that you are as brave as a miniature giant space hamster when it comes to facing the terrors and other challenges of the airless night."
   },
   "Witchlight Hand": {
     "levels": {
       "1": [
         {
           "name": "Skill Proficiencies",
-          "desc": "Performance, Sleight of Hand"
+          "desc": "Performance, Sleight Of Hand"
         },
         {
           "name": "Tool Proficiencies",
@@ -3207,11 +3328,12 @@
         },
         {
           "name": "Carnival Fixture",
-          "desc": ""
+          "desc": "The Witchlight Carnival provides you with free, modest lodging and food. In addition, you may wander about the carnival and partake of its many wonders at no cost to you, provided you don't disrupt its shows or cause any other trouble."
         }
       ]
     },
-    "boek": "The Wild Beyond the Witchlight"
+    "boek": "The Wild Beyond the Witchlight",
+    "desc": "You crept into the Witchlight Carnival as a child or youth and never looked back, earning a place among those who work behind the scenes to keep the carnival in business. As a hand, you work hard and party hard. The carnival has borne you to many fantastic worlds, circling back around to your home world once every eight years, but you know almost nothing about these worlds because you spend all your time in the carnival. You know the other hands well, but the carnival's owners—Mister Witch and Mister Light—remain mysterious to you even after all these years.\n\nMaybe you joined the carnival to escape a dismal life at home, or maybe you were enchanted by the idea of visiting new places or the dream of becoming one of the carnival's star attractions. Now that you're older, carnival life has lost some of its appeal. The daily routine has grown tedious, the cyclical nature of the carnival's journey monotonous. The carnival no longer fills your heart with a sense of wonder. Perhaps greater adventures await you beyond the carnival's gates."
   },
   "Witherbloom Student": {
     "levels": {
@@ -3238,11 +3360,12 @@
         },
         {
           "name": "Witherbloom Initiate",
-          "desc": ""
+          "desc": "You gain the Strixhaven Initiate feat and must choose Witherbloom within it.\n\nIn addition, if you have the Spellcasting or Pact Magic feature, the spells on the Witherbloom Spells table are added to the spell list of your spellcasting class. (If you are a multiclass character with multiple spell lists, these spells are added to all of them.)\n\nWitherbloom Spells\n| Spell Level | \tSpells |\n| 1st |\t[[Cure Wounds]], [[Inflict Wounds]] |\n| 2nd |\t[[Lesser Restoration]], [[Wither and Bloom]] |\n| 3rd |\t[[Revivify]], [[Vampiric Touch]] |\n| 4th |\t[[Blight]], [[Death Ward]] |\n|5th |\t[[Antilife Shell]], [[Greater Restoration]] |\n\nConsider customizing how your spells look when you cast them. Your Witherbloom spells might rely on material components or a spellcasting focus drawn from the swamp environment of Witherbloom, and your spells might take on an appearance suggesting those natural elements. Spectral shapes of swamp animals or plants might form amid your spell effects."
         }
       ]
     },
-    "boek": "Strixhaven: A Curriculum of Chaos"
+    "boek": "Strixhaven: A Curriculum of Chaos",
+    "desc": "You filled your childhood with rudimentary alchemical experiments, all in the hope of becoming a student of Witherbloom College. The life sciences are the focus of your reading, which include biology and necromancy. Brewing strange concoctions with medicinal properties, exploring the anatomies of monsters, and cataloging swamp flora are the kinds of studies you might pursue at Witherbloom College."
   },
   "Zhentarim Mercenary": {
     "levels": {
@@ -3269,6 +3392,7 @@
         }
       ]
     },
-    "boek": "Forgotten Realms: Heroes of Faerûn"
+    "boek": "Forgotten Realms: Heroes of Faerûn",
+    "desc": "Maybe you needed the money. Maybe you longed for a family, no matter how dubious. Or maybe you're just good at getting the job done by any means necessary. Whatever your reason, you enlisted with the Zhentarim, the most notorious mercenary guild in the Realms. Though the Zhentarim's leaders insist the organization is more like a family than a shadowy syndicate, few families exhibit as much dishonesty, nepotism, and corruption as this one. You've honed your cunning, reflexes, and blade to climb the guild's ranks."
   }
 }

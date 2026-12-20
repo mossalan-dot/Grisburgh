@@ -28,6 +28,10 @@ const path = require('path');
 const WORTEL = path.join(__dirname, '..');
 const SEED   = path.join(WORTEL, 'bronnen', 'class-progression.json');
 const FEATS  = path.join(WORTEL, 'bronnen', 'feats-2024.json');
+// **De backgrounds staan in een eigen bestand**, niet in de progressie-seed.
+// Gemeten op een verse campagne: na de eerste ronde bood de kopieerknop nog
+// 255 regels aan, en dat waren precies de 124 backgrounds met hun onderdelen.
+const BG     = path.join(WORTEL, 'bronnen', 'backgrounds-2024.json');
 
 const args    = process.argv.slice(2);
 const schrijf = args.includes('--schrijf');
@@ -56,9 +60,36 @@ for (const [soort, groep] of [['class', bron.classes], ['species', bron.species]
     for (const [sub, sd] of Object.entries(def.subclasses || {})) {
       for (const l of Object.values(sd.levels || {})) for (const f of lijst(l)) vul(soort, houder, sub, f);
     }
+    // **En de varianten.** Een species kan varianten hebben met hun eigen
+    // features — 94 stuks in Grisburgh, en die vielen hier buiten omdat ze
+    // niet onder `subclasses` maar onder `varianten` hangen. De kopieerknop
+    // telde ze wél, en meldde daardoor nog 77 regels werk.
+    for (const [va, vd] of Object.entries(def.varianten || {})) {
+      for (const l of Object.values(vd.levels || {})) for (const f of lijst(l)) vul(soort, houder, va, f);
+    }
   }
 }
 for (const soort of Object.keys(bron.feats || {})) for (const f of lijst(bron.feats[soort])) vul('feat', '', '', f);
+
+// **En de houders zelf.** Een class, een subclass, een species, een variant en
+// een background hebben hun eigen beschrijving — "wat is een Bladesinger?" —
+// en die staat niet op een feature. Gemeten op een verse campagne: 358 van de
+// 489 regels die de kopieerknop nog aanbood waren houders. Zonder deze lus
+// krijgt een tweede DM 135 subclasskaartjes zonder één woord uitleg.
+const houders = new Map();
+const vulHouder = (sleutel, d) => {
+  const t = String(d?.desc || '').trim();
+  if (t) houders.set(sleutel, t);
+};
+for (const [c, d] of Object.entries(bron.classes || {})) {
+  vulHouder(`class|${kaal(c)}`, d);
+  for (const [sub, sd] of Object.entries(d.subclasses || {})) vulHouder(`subclass|${kaal(c)}|${kaal(sub)}`, sd);
+}
+for (const [v, d] of Object.entries(bron.species || {})) {
+  vulHouder(`species|${kaal(v)}`, d);
+  for (const [va, vd] of Object.entries(d.varianten || {})) vulHouder(`variant|${kaal(v)}|${kaal(va)}`, vd);
+}
+for (const [b, d] of Object.entries(bron.backgrounds || {})) vulHouder(`background|${kaal(b)}`, d);
 
 // ── En die teksten in de seed zetten ────────────────────────────────────────
 let gezet = 0, alGelijk = 0, geenBron = 0, hield = 0;
@@ -78,10 +109,36 @@ for (const [soort, groep] of [['class', seed.classes], ['species', seed.species]
     for (const [sub, sd] of Object.entries(def.subclasses || {})) {
       for (const l of Object.values(sd.levels || {})) for (const f of lijst(l)) zet(soort, houder, sub, f);
     }
+    for (const [va, vd] of Object.entries(def.varianten || {})) {
+      for (const l of Object.values(vd.levels || {})) for (const f of lijst(l)) zet(soort, houder, va, f);
+    }
   }
 }
 const feats = JSON.parse(fs.readFileSync(FEATS, 'utf8'));
 for (const soort of Object.keys(feats)) for (const f of lijst(feats[soort])) zet('feat', '', '', f);
+
+const bg = JSON.parse(fs.readFileSync(BG, 'utf8'));
+for (const [naam, def] of Object.entries(bg)) {
+  for (const l of Object.values(def.levels || {})) for (const f of lijst(l)) zet('background', naam, '', f);
+}
+
+let houdersGezet = 0;
+const zetHouder = (sleutel, d) => {
+  const nieuw = houders.get(sleutel);
+  if (!nieuw || String(d?.desc || '').trim() === nieuw) return;
+  if (schrijf) d.desc = nieuw;
+  houdersGezet++;
+};
+for (const [c, d] of Object.entries(seed.classes || {})) {
+  zetHouder(`class|${kaal(c)}`, d);
+  for (const [sub, sd] of Object.entries(d.subclasses || {})) zetHouder(`subclass|${kaal(c)}|${kaal(sub)}`, sd);
+}
+for (const [v, d] of Object.entries(seed.species || {})) {
+  zetHouder(`species|${kaal(v)}`, d);
+  for (const [va, vd] of Object.entries(d.varianten || {})) zetHouder(`variant|${kaal(v)}|${kaal(va)}`, vd);
+}
+for (const [b, d] of Object.entries(seed.backgrounds || {})) zetHouder(`background|${kaal(b)}`, d);
+for (const [b, d] of Object.entries(bg)) zetHouder(`background|${kaal(b)}`, d);
 
 const kB = (o) => Math.round(Buffer.byteLength(JSON.stringify(o)) / 1024);
 console.log(`Campagne: ${uitCampagne.size} features en feats met tekst`);
@@ -89,8 +146,10 @@ console.log(`  nieuw of bijgewerkt in de seed: ${gezet}`);
 console.log(`  stond er al woordelijk zo:      ${alGelijk}`);
 console.log(`  seed houdt zijn eigen tekst:    ${hield}  (de campagne heeft die regel niet)`);
 console.log(`  blijft leeg:                    ${geenBron}`);
+console.log(`  houders met een beschrijving:   ${houdersGezet} van de ${houders.size}`);
 if (!schrijf) { console.log('\nProefronde — draai opnieuw met --schrijf.'); process.exit(0); }
 
 fs.writeFileSync(SEED,  `${JSON.stringify(seed,  null, 2)}\n`);
 fs.writeFileSync(FEATS, `${JSON.stringify(feats, null, 2)}\n`);
-console.log(`\nGeschreven. class-progression.json ${kB(seed)} kB · feats-2024.json ${kB(feats)} kB`);
+fs.writeFileSync(BG,    `${JSON.stringify(bg,    null, 2)}\n`);
+console.log(`\nGeschreven. class-progression ${kB(seed)} kB · feats-2024 ${kB(feats)} kB · backgrounds-2024 ${kB(bg)} kB`);
