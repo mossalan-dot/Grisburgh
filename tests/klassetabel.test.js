@@ -157,7 +157,12 @@ describe('En hij staat op het klassekaartje', () => {
       'de route geeft hem niet vrij — dan blijft de tabel leeg');
     // Lui laden zou betekenen dat de tabel er pas ná een hertekening in
     // springt; hij hoort er te staan zodra je het eerste kaartje opent.
-    assert.match(rv(), /haal\('klassetabel'\)\]\);/, 'hij gaat niet mee met de andere bronnen');
+    // Niet meer op "laatste in de rij" toetsen: sinds de klassekeuzes erbij
+    // kwamen staat er iets ná hem, en dan zou deze bewering omvallen op een
+    // wijziging die niets met de tabel te maken heeft. Waar het om gaat is dat
+    // hij **in** die `Promise.all` staat en niet in een losse `.then`.
+    const promise = rv().slice(rv().indexOf('await Promise.all(['), rv().indexOf('_klasseTabel = tabel'));
+    assert.match(promise, /haal\('klassetabel'\)/, 'hij gaat niet mee met de andere bronnen');
     assert.match(rv(), /_klasseTabel = tabel\?\.klassen \? tabel : \{ klassen: \{\} \};/);
   });
 

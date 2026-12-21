@@ -57,6 +57,20 @@ const SOORTEN = {
   feat:       { label: 'Feat',      icon: 'zap',            c1: '#0c2248', c2: '#1e4a8a' },
   boon:       { label: 'Epic Boon', icon: 'sparkles',       c1: '#301800', c2: '#7a4a08' },
   background: { label: 'Background',icon: 'scroll-text',    c1: '#4a082e', c2: '#962058' },
+  // **Waaruit een class je laat kiezen**, los van je levels: Blood Curses,
+  // en straks Eldritch Invocations, Metamagic, Maneuvers, Infusions. Ze
+  // stonden nergens — de feature die ze geeft wél, en dan zegt *Blood
+  // Maledict* dat je een curse kiest zonder te zeggen welke er zijn.
+  //
+  // **Een eigen soort, en niet `keuze`.** Die naam is verbrand: er was eerder
+  // een laag die van elke optie van een subclass-feature een kaartje maakte
+  // (maneuvers, totems, Starry Forms), en die is verworpen omdat zo'n optie
+  // geen kaartje is — zij staan in de tekst van hun feature. Hier gaat het om
+  // iets anders: een lijst die **nergens** staat. Ze krijgen hun eigen rij
+  // onder de features met de naam van de lijst erboven, zodat je ziet dat het
+  // een ander soort ding is; dat kopje is het onderscheid, en verder zien ze
+  // eruit als elk kaartje — je moet er een plaat aan kunnen hangen.
+  keuzeoptie: { label: 'Option',    icon: 'clipboard-list', c1: '#3a2410', c2: '#8a5a18' },
   // **Condities zijn drie soorten, niet één.** Dat onderscheid bestond al — in
   // de kleur van het icoon in `conditions.js` — maar nergens als lijst. Door
   // er drie soorten van te maken krijgt de deur Conditions zijn chips gratis
@@ -189,7 +203,7 @@ const _COND_BRON = { conditie: 'Conditions', situatie: 'Situaties', klasse: 'Van
 //
 
 const SOORT_VOLGORDE = ['class', 'subclass', 'species', 'variant', 'feat', 'boon', 'background',
-  'conditie', 'situatie', 'klassestaat'];
+  'conditie', 'situatie', 'klassestaat', 'keuzeoptie'];
 
 // **Welke kaartjes niet uit de progressie komen.** Een conditie staat in
 // `conditions.js`, een beest en een metgezel in `bronnen/`, een maneuver in
@@ -197,7 +211,11 @@ const SOORT_VOLGORDE = ['class', 'subclass', 'species', 'variant', 'feat', 'boon
 // feature-editor kan er niet bij. Wat de DM er zelf aan hangt (een plaat, zijn
 // eigen woorden) gaat naar één bak: `meta.naslagkaarten['<soort>:<naam>']`.
 // Zie de route `PUT /meta/naslagkaart`.
-const _EIGEN_BAK = new Set(['conditie', 'situatie', 'klassestaat']);
+// `keuzeoptie` hoort hier: de namen komen uit `bronnen/klassekeuzes.json` en
+// hun tekst staat in een boek, maar een DM wil er zijn eigen plaat en zijn
+// eigen omschrijving aan hangen. Dat is precies waar een naslagkaart voor is —
+// de bron blijft de bron, wat de campagne schrijft wint bij het tónen.
+const _EIGEN_BAK = new Set(['conditie', 'situatie', 'klassestaat', 'keuzeoptie']);
 // **De sleutel hangt aan de naam uit de bron, niet aan die van de DM.**
 // Hernoemt hij een familiar, dan houdt `it.naam` zijn eigen naam en bewaart
 // `it.bronNaam` waar het kaartje vandaan komt. Zou de sleutel meeverhuizen,
@@ -386,6 +404,18 @@ function _voegLevelsSamen(lijst) {
 async function _load() {
   if (_all) return _all;
   _bron = await naslagBron();
+  // **Hier ophalen en niet in `_klasseExtra()`.** De lus die er kaartjes van
+  // maakt staat verderop in déze functie, en `_klasseExtra()` is een andere —
+  // die draait los. De eerste versie zette `_klassekeuzes` daar, en dan draaide
+  // de lus met een lege lijst: de bron kwam netjes binnen (gemeten: 12 opties)
+  // en er stond geen enkele curse in het raster. Geen foutmelding, want een
+  // lege lijst is een geldige lijst.
+  if (!_klassekeuzes.length) {
+    try {
+      const d = await api.get('/bron/klassekeuzes');
+      _klassekeuzes = Array.isArray(d?.lijsten) ? d.lijsten : [];
+    } catch { _klassekeuzes = []; }
+  }
   const prog = _bron.prog || {};
   const uit  = [];
   // **De subclass hoort in de sleutel.** Hij stond er niet in, en daardoor
@@ -573,6 +603,30 @@ async function _load() {
   // dezelfde die het canvas, het spelerstabblad en de picker lezen. De groep
   // komt daar ook uit (`condGroep`, afgeleid uit de kleur), dus er is hier geen
   // tweede indeling die kan verlopen.
+  // ── Waaruit een class laat kiezen ────────────────────────────────────────
+  // Blood Curses nu; Eldritch Invocations, Metamagic, Maneuvers en Infusions
+  // hebben hetzelfde gat en passen in dezelfde bron. **Alleen de namen** komen
+  // mee — Blood Hunter is materiaal van Matt Mercer en geen SRD, dus hun tekst
+  // staat in een boek en niet hier; het kaartje verwijst erheen. Hangt de DM
+  // er in zijn eigen campagne een plaat of een omschrijving aan, dan staat dát
+  // in `meta.naslagkaarten` en wint het bij het tónen (zie `_EIGEN_BAK`).
+  //
+  // Ze dragen hun lijstnaam als `sectie`, zodat het raster er een kop boven
+  // zet: dát kopje is het onderscheid met een gewone feature, en verder zijn
+  // het gewone kaartjes — je moet er een plaat aan kunnen hangen.
+  for (const l of (Array.isArray(_klassekeuzes) ? _klassekeuzes : [])) {
+    for (const o of (l.opties || [])) {
+      zet({
+        soort: 'keuzeoptie', bron: l.klasse, level: o.level || 0,
+        naam: o.naam, desc: '', img: '', imgFocus: '',
+        sectie: l.label, bijFeature: l.bij,
+        // Zonder eigen tekst wijst het kaartje naar buiten, net als een
+        // feature die we alleen bij naam kennen.
+        elders: true,
+      });
+    }
+  }
+
   for (const c of CONDITIONS) {
     const groep = condGroep(c.id);
     const [ico, kleur] = COND_ICON[c.id] || ['circle-dashed', '#7a6040'];
@@ -751,7 +805,15 @@ function _filtered(opties = {}) {
   }
   // Level 0 (een feat, een Epic Boon) heeft geen plek in die ladder en gaat
   // daarom vooraan; binnen hetzelfde level houden we de oude volgorde aan.
+  //
+  // **Een keuzeoptie staat altijd onderaan**, ongeacht zijn level. Hij hoort
+  // niet in de ladder van "wat krijg je wanneer" — je kiest hem, en de lijst
+  // waaruit je kiest hoort ónder de features te staan met een eigen kop. Zo
+  // werd het ook gevraagd. Zonder deze regel zou een curse met prerequisite 15
+  // tussen de features van level 15 belanden.
+  const optie = (x) => (x.soort === 'keuzeoptie' ? 1 : 0);
   return lijst.sort((a, b) =>
+    optie(a) - optie(b) ||
     (a.level || 0) - (b.level || 0) ||
     SOORT_VOLGORDE.indexOf(a.soort) - SOORT_VOLGORDE.indexOf(b.soort) ||
     a.bron.localeCompare(b.bron) || a.naam.localeCompare(b.naam));
@@ -1195,7 +1257,7 @@ function _toolNamen(groep = '') {
 let _klasseTabel = null;
 // De klassekeuzes van een class (Blood Curses en straks meer) — `null` is
 // "nog niet opgehaald", `undefined` is "wordt opgehaald", een lijst is klaar.
-let _klassekeuzes = null;
+let _klassekeuzes = [];
 async function _klasseTabelLaden() {
   if (_klasseTabel) return _klasseTabel;
   try { _klasseTabel = await fetch('/api/bron/klassetabel').then(r => r.json()); }
@@ -2085,17 +2147,7 @@ async function _klasseExtra() {
     // betekenen dat de tabel er pas ná een hertekening in springt.
     haal('klassetabel')]);
   _klasseTabel = tabel?.klassen ? tabel : { klassen: {} };
-  // **Waaruit een class laat kiezen**, los van zijn levels: Blood Curses,
-  // en straks Eldritch Invocations, Metamagic en Maneuvers. Die lijsten
-  // stonden nergens — de feature die ze geeft wél, en dan zegt *Blood
-  // Maledict* dat je een curse kiest zonder te zeggen welke er zijn.
-  // Lui geladen: hij hangt achter een knop en niet elk kaartje heeft er een.
-  if (_klassekeuzes === null) {
-    _klassekeuzes = undefined;    // één keer tegelijk
-    api.get('/bron/klassekeuzes')
-      .then(d => { _klassekeuzes = Array.isArray(d?.lijsten) ? d.lijsten : []; })
-      .catch(() => { _klassekeuzes = []; });
-  }
+
   _volkBasis = volkBasis?.species || {};
   _boeken = boeken?.boeken || [];
   _alleVolken = [...(volken?.volkenGangbaar || []), ...(volken?.volkenOverig || [])];
@@ -2885,7 +2937,7 @@ const _DEUREN = [
   // geen kaartje, net zoals Dreadnaught, Guardian en Infiltrator van *Armor
   // Model* er geen zijn. Wat je kunt kiezen staat in de tekst van de feature en
   // in het keuzelijstje waarmee je het gebruikt.
-  { id: 'class',      label: 'Classes',            soorten: ['class', 'subclass'], icoon: 'swords', kleur: '#a03810' },
+  { id: 'class',      label: 'Classes',            soorten: ['class', 'subclass', 'keuzeoptie'], icoon: 'swords', kleur: '#a03810' },
   // **`variant` hoort erbij.** De tweede laag van een species kwam later dan
   // deze regel, en zonder hem viel elk traitkaartje van een subspecies al bij
   // de deur af: je kon er een maken, hij stond in het bestand, en je zag hem
@@ -2949,7 +3001,10 @@ try { if (localStorage.getItem('vdVolgorde') === 'sectie') _volgorde = 'sectie';
 
 // Onder welke kop valt dit kaartje? Een subclass-feature onder zijn subclass,
 // al het andere onder de class zelf.
-const _sectieVan = (it) => ((it.soort === 'subclass' || it.soort === 'variant') && it.sub) ? it.sub : '';
+// Een keuzeoptie draagt de naam van zijn lijst ("Blood Curses"): die wordt de
+// kop boven zijn eigen rij, en dát kopje is het onderscheid met een feature.
+const _sectieVan = (it) => (it.soort === 'keuzeoptie' && it.sectie) ? it.sectie
+  : (((it.soort === 'subclass' || it.soort === 'variant') && it.sub) ? it.sub : '');
 
 // De knop heeft alleen zin als de lijst écht gemengd is: binnen één class, met
 // minstens één subclass aangevinkt. Daarbuiten zou hij een keuze aanbieden die
@@ -3708,14 +3763,22 @@ function _paint() {
       if (sec !== huidig) {
         huidig = sec;
         const n = lijst.filter(x => _sectieVan(x) === sec).length;
-        uit.push(`<h3 class="vd-sectiekop">${esc(sec || _filters.bron)}
+        // Zonder sectie is het de class zelf; binnen een class waar ook
+        // keuzeopties liggen heet die groep "Class features", anders zou er
+        // twee keer de classnaam staan (in de band én hier).
+        const kop = sec || (lijst.some(x => x.soort === 'keuzeoptie') && _filters.bron
+          ? 'Class features' : _filters.bron);
+        uit.push(`<h3 class="vd-sectiekop">${esc(kop)}
           <span class="vd-sectiekop-n">${n}</span></h3>`);
       }
       uit.push(_card(it));
     }
     return uit.join('');
   };
-  const secties = _volgorde === 'sectie' && _volgordeKeuzeZinvol();
+  // Koppen staan er ook buiten de sectie-stand zodra er keuzeopties in beeld
+  // zijn: die horen juist ónder een kop, anders lijken het features.
+  const secties = (_volgorde === 'sectie' && _volgordeKeuzeZinvol())
+    || lijst.some(x => x.soort === 'keuzeoptie');
   // **`dense` moet uit zodra er koppen staan.** Het raster pakt normaal dicht
   // (`grid-auto-flow: row dense`) om de gaten te vullen die een opengeklapte
   // tegel van 2×2 achterlaat. Een kop over de volle breedte laat óók gaten

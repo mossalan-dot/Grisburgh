@@ -16761,7 +16761,12 @@ const _DEURSLEUTEL = /^(archief|naslag|avontuur|diensten):[a-z0-9-]{1,40}$/;
 // Een **conditie** gaat er maar half langs: zijn naam, icoon en beschrijving
 // horen bij `meta.condities`, want die leest het gevechtscanvas en het
 // spelerstabblad ook. Hier staat alleen zijn plaat — die hangt nergens anders.
-const _NASLAGSOORTEN = ['conditie', 'situatie', 'klassestaat', 'beest', 'metgezel', 'keuze'];
+// `keuze` is de soort van de verworpen keuzelijst-laag en staat hier nog voor
+// campagnes die er een plaat aan hingen; `keuzeoptie` is de nieuwe (Blood
+// Curses en wat erop volgt). Die laatste staat hier omdat de namen uit een
+// bron komen maar de **plaat en de omschrijving van de DM zijn** — precies
+// waar een naslagkaart voor is.
+const _NASLAGSOORTEN = ['conditie', 'situatie', 'klassestaat', 'beest', 'metgezel', 'keuze', 'keuzeoptie'];
 
 router.put('/meta/naslagkaart', requireDM, (req, res) => {
   const soort = String(req.body?.soort || '');

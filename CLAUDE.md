@@ -2727,6 +2727,29 @@ in `_load()` (`render-spreuken.js`), ontdubbeld op `index`:
 > sleutel in plaats van een lege lijst achter te laten.
 > Bewaakt door `tests/feature-tags.test.js`.
 
+> **Waaruit een class laat kiezen: eigen kaartjes, eigen rij** (21 dec 2026).
+> Gevraagd: kaartjes bij de class features, met een visueel onderscheid. Dat
+> onderscheid is de **kop boven hun eigen rij** ("Blood Curses") en níét een
+> andere vorm — er moet een plaat aan kunnen hangen, dus het zijn gewone
+> kaartjes. Ze staan altijd ónder de features, ongeacht hun prerequisite-level.
+> - **Soort `keuzeoptie`, en met opzet niet `keuze`.** Die naam is verbrand:
+>   er was een laag die van elke optie van een bestaande feature een kaartje
+>   maakte (totems, maneuvers, Starry Forms) en die is verworpen — zulke opties
+>   staan in de tekst van hun eigen feature. Hier gaat het om een lijst die
+>   **nergens** staat. `tests/heldenboek-deuren.test.js` bewaakt dat verschil.
+> - **Plaat en eigen tekst via `meta.naslagkaarten`**, precies zoals bij een
+>   conditie of een metgezel: de bron levert de naam, de campagne legt er haar
+>   eigen beeld en omschrijving overheen. Daarvoor staat `keuzeoptie` in
+>   `_EIGEN_BAK` (client) én in `_NASLAGSOORTEN` (route) — allebei, anders
+>   geeft de route een 400 en verdwijnt de plaat stil.
+> - **Valkuil die twee keer toesloeg: wáár je de bron ophaalt.** De lus die er
+>   kaartjes van maakt staat in `_load()`. Een eerste versie laadde de bron lui
+>   met een losse `.then`, een tweede in `_klasseExtra()` — een ándere functie
+>   die los draait. Allebei leverden ze een bron die netjes binnenkwam (gemeten
+>   in de browser: 12 opties) en **nul** kaartjes op het scherm, zonder
+>   foutmelding: een lege lijst is een geldige lijst. Hij wordt nu in `_load()`
+>   zelf opgehaald, vóór de lus die hem leest.
+>
 > **Waaruit een class laat kiezen** (21 dec 2026). Een class heeft soms een
 > lijst die niet aan een level hangt — Blood Curses, en straks Eldritch
 > Invocations, Metamagic, Maneuvers, Infusions. Die stonden nergens: *Blood

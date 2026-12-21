@@ -51,7 +51,19 @@ describe('De klassekeuzes van een class', () => {
     // Een bron die niet op de whitelist staat geeft een 403 en de knop blijft
     // stil weg — zonder foutmelding, want de fetch vangt hem af.
     assert.match(lees('lib/bronnen.js'), /'klassekeuzes'/, 'niet op de whitelist');
-    assert.match(rv, /api\.get\('\/bron\/klassekeuzes'\)/, 'de frontend haalt hem nergens op');
+    // **Mee in de Promise.all, niet lui.** `_load()` bouwt `_all` meteen
+    // daarna, en wat er dan nog niet is komt er nooit meer in. Een eerste
+    // versie laadde hem met een losse `.then` en gaf op productie **nul**
+    // curses in het raster — zonder foutmelding, want de lijst was gewoon
+    // leeg. Zelfde reden als bij de klassetabel ernaast.
+    // **In `_load()` zelf, vóór de lus die hem gebruikt.** Twee eerdere
+    // versies gingen hierop mis: eerst een losse `.then` (te laat), daarna in
+    // `_klasseExtra()` — een ándere functie, die los draait. Allebei leverden
+    // ze een bron die netjes binnenkwam (12 opties) en **nul** curses op het
+    // scherm, zonder foutmelding: een lege lijst is een geldige lijst.
+    const load = rv.slice(rv.indexOf('async function _load()'), rv.indexOf("soort: 'keuzeoptie'"));
+    assert.match(load, /await api\.get\('\/bron\/klassekeuzes'\)/,
+      'de bron wordt niet in _load opgehaald vóór de lus die hem leest');
     assert.match(rv, /function _klassekeuzesVan\(klasse\)/, 'geen lezer');
     assert.match(rv, /function _klassekeuzeHtml\(klasse\)/, 'geen renderer');
     assert.match(rv, /klassekeuze\(klasse\) \{/, 'geen handler');
@@ -60,6 +72,34 @@ describe('De klassekeuzes van een class', () => {
     assert.match(kaart, /vaardigheden\.klassekeuze\(/, 'de knop staat niet op het klassekaartje');
     assert.ok(kaart.indexOf('vaardigheden.klassekeuze') > kaart.indexOf('vaardigheden.klasseTabel'),
       'de knop staat niet naast de class table');
+  });
+
+  it('wordt een kaartje in een eigen rij, met een plaat die de DM mag hangen', () => {
+    // **Gevraagd**: kaartjes bij de class features, met een visueel
+    // onderscheid — en dat onderscheid is de **kop** boven hun eigen rij, niet
+    // een andere vorm: er moet een plaat aan kunnen hangen, dus het zijn
+    // gewone kaartjes.
+    assert.match(rv, /soort: 'keuzeoptie'/, 'er worden geen kaartjes van gemaakt');
+    assert.match(rv, /keuzeoptie: \{ label: 'Option'/, 'de soort staat niet in de catalogus');
+    // Ze staan altijd ónder de features, ongeacht hun prerequisite-level —
+    // anders belandt een curse met level 15 tussen de features van level 15.
+    assert.match(rv, /const optie = \(x\) => \(x\.soort === 'keuzeoptie' \? 1 : 0\)/,
+      'een keuzeoptie zakt niet naar onderen');
+    // De kop is de naam van de lijst ("Blood Curses").
+    assert.match(rv, /it\.soort === 'keuzeoptie' && it\.sectie/, 'de kop is niet de naam van de lijst');
+    // **Op de `secties`-regel zelf**, en niet ergens anders in het bestand:
+    // dezelfde uitdrukking staat ook in de kop-bepaling, en een assertie die
+    // alleen op die tekst zoekt blijft groen als je hem hier weghaalt. Zo ging
+    // het bij het schrijven van deze toets ook echt mis — de kanarie zweeg.
+    const sectieRegel = rv.slice(rv.indexOf('const secties = '), rv.indexOf('grid.classList.toggle'));
+    assert.match(sectieRegel, /lijst\.some\(x => x\.soort === 'keuzeoptie'\)/,
+      'de koppen verschijnen alleen in de sectie-stand');
+    // **De plaat en de eigen tekst van de DM**: dat is een naslagkaart, en die
+    // soort moet aan beide kanten bestaan — anders geeft de route een 400 en
+    // verdwijnt het beeld stil.
+    assert.match(rv, /_EIGEN_BAK = new Set\(\[[^\]]*'keuzeoptie'/, 'geen eigen plaat of tekst mogelijk');
+    assert.match(lees('routes/api.js'), /_NASLAGSOORTEN = \[[^\]]*'keuzeoptie'\]/,
+      'de route weigert een naslagkaart voor een keuzeoptie');
   });
 
   it('toont de namen met een wegwijzer naar buiten', () => {

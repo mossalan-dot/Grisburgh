@@ -30,7 +30,23 @@ describe('Een keuzelijst van een subclass krijgt geen eigen kaartjes', () => {
 
   it('kent de soort `keuze` niet meer', () => {
     const d = deuren();
-    assert.deepEqual(d.class, ['class', 'subclass'], 'de deur Classes kent nog een derde soort');
+    // **`keuzeoptie` is iets anders dan het verworpen `keuze`**, en dat
+    // verschil is de hele reden dat die eerste er wél mag staan (21 dec 2026):
+    //
+    //  · `keuze` maakte een kaartje van elke **optie van een feature die de
+    //    app al heeft** — de vijf totems van Totem Spirit, de drie vormen van
+    //    Armor Model. Die staan in de tekst van hun eigen feature, dus het
+    //    kaartje was een tweede plek voor hetzelfde en het raster liep vol.
+    //  · `keuzeoptie` is een lijst die **nergens** staat: Blood Curses, en
+    //    straks Eldritch Invocations, Metamagic, Maneuvers. *Blood Maledict*
+    //    zegt dat je een curse kiest zonder te zeggen welke er zijn, en dát
+    //    gat vult dit. Ze staan in een eigen rij onder de features met de naam
+    //    van de lijst erboven, niet ertussen.
+    //
+    // Wat deze toets bewaakt blijft dus overeind: géén kaartje per optie van
+    // een bestaande feature.
+    assert.deepEqual(d.class, ['class', 'subclass', 'keuzeoptie'],
+      'de deur Classes kent een soort die hier niet besproken is');
     assert.deepEqual(d.feats, ['feat', 'boon']);
     for (const [id, soorten] of Object.entries(d)) {
       assert.ok(!soorten.includes('keuze'), `de soort keuze hangt nog aan de deur ${id}`);
