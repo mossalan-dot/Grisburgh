@@ -37180,7 +37180,12 @@ body:has(#sb-overlay.sb-open) .spreuk-detail-overlay { z-index: 9200; }
    als je hem opent, anders springt alles eronder weg onder je hand vandaan. */
 .vaardig-tekens-lijst {
   position: absolute; z-index: 40; top: calc(100% + 5px); left: 0;
-  min-width: 212px; max-height: 50vh; overflow-y: auto;
+  /* **Nooit breder dan het scherm.** `min-width` alleen is een belofte die
+     een smal venster niet kan waarmaken: het paneel liep er dan uit en duwde
+     de pagina opzij. De bovengrens wint van de ondergrens, dus bij heel smal
+     krimpt hij mee in plaats van te duwen. */
+  min-width: 212px; max-width: calc(100vw - 28px);
+  max-height: 50vh; overflow-y: auto; overscroll-behavior: contain;
   display: flex; flex-direction: column; gap: 1px;
   padding: 6px; border-radius: 9px;
   border: 1px solid rgba(196, 168, 122, .75);
@@ -37206,9 +37211,9 @@ body:has(#sb-overlay.sb-open) .spreuk-detail-overlay { z-index: 9200; }
 .vaardig-tekens-wis:hover { color: #2a1a08; border-color: #9a7008; }
 .vaardig-tekens-wis svg { width: 12px; height: 12px; }
 
-/* Op een smal scherm past 212px naast de andere knoppen niet meer; dan hangt
-   het paneel aan de rechterkant uit in plaats van buiten beeld te vallen. */
-@media (max-width: 560px) {
+/* Op een smal scherm hangt het paneel aan de rechterkant uit in plaats van
+   buiten beeld te vallen — ook waar de knop wél links staat (de filterbalk). */
+@media (max-width: 760px) {
   .vaardig-tekens-lijst { left: auto; right: 0; }
 }
 
@@ -37266,7 +37271,10 @@ body:has(#sb-overlay.sb-open) .spreuk-detail-overlay { z-index: 9200; }
    daar staan de bedieningen voor "wat zie ik". Hij lijnt links uit met de rij
    erboven en houdt dezelfde ademruimte. */
 .vd-subkolom .vaardig-tekens { align-self: flex-start; margin-top: 2px; }
-.vd-subkolom .vaardig-tekens-lijst { left: 0; right: auto; }
+/* **Rechts uitlijnen, want deze kolom stáát rechts.** Hij stond op `left: 0`
+   en klapte dus naar rechts open — bij een smaller venster liep het paneel
+   het scherm uit, en dan duwde het de pagina opzij. Zo werd het gemeld. */
+.vd-subkolom .vaardig-tekens-lijst { left: auto; right: 0; }
 
 /* ── Waaruit een class laat kiezen ───────────────────────────────────────────
    Blood Curses (en straks Eldritch Invocations, Metamagic, Maneuvers): twaalf

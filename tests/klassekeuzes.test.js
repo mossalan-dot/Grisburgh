@@ -165,6 +165,20 @@ describe('De klassekeuzes van een class', () => {
       'wat de DM toevoegt komt niet in het raster');
   });
 
+  it('houdt de tekenkiezer binnen het scherm', () => {
+    // De kiezer stond in de subclass-kolom op `left: 0` en klapte dus naar
+    // **rechts** open — terwijl die kolom zelf al tegen de rechterrand staat.
+    // Bij een smaller venster liep het paneel het scherm uit en duwde het de
+    // pagina opzij. Zo werd het gemeld.
+    const css = lees('public/css/theme.css');
+    assert.match(css, /\.vd-subkolom \.vaardig-tekens-lijst \{ left: auto; right: 0; \}/,
+      'het paneel klapt in de rechterkolom weer naar rechts open');
+    // En een harde grens, want `min-width` alleen is een belofte die een smal
+    // venster niet kan waarmaken.
+    const blok = css.slice(css.indexOf('.vaardig-tekens-lijst {'), css.indexOf('.vaardig-tekens-regel {'));
+    assert.match(blok, /max-width: calc\(100vw - 28px\)/, 'het paneel kan breder worden dan het scherm');
+  });
+
   it('toont de namen met een wegwijzer naar buiten', () => {
     // Zelfde rij als bij een feature die we alleen bij naam kennen: het is
     // dezelfde mededeling ("dit bestaat, de tekst staat elders").
