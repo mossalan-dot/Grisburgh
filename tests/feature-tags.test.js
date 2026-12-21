@@ -29,20 +29,21 @@ describe('De tags van een feature', () => {
     .map(m => ({ v: m[1], label: m[2], icon: m[3], n: Number(m[4]) }));
 
   it('heeft voor elk teken een bestaand symbool, en geen twee hetzelfde', () => {
-    // 33. Zeventien komen uit de benefits (waarvan Roll in vieren gesplitst —
+    // 34. Zeventien komen uit de benefits (waarvan Roll in vieren gesplitst —
     // Damage, Healing, Temporary Hit Points, Damage Reduction, want één teken
     // voor vier mededelingen zei te weinig); de overige vijftien komen
     // **alleen uit de tekst** en staan hieronder bij naam.
-    assert.strictEqual(TAGS.length, 33, `${TAGS.length} tags`);
-    // Die zestien hebben geen benefitsoort — ze staan dus niet in
+    assert.strictEqual(TAGS.length, 34, `${TAGS.length} tags`);
+    // Die zeventien hebben geen benefitsoort — ze staan dus niet in
     // SOORT_NAAR_TAG en komen alleen uit `UIT_TEKST` in het migratiescript.
     // Staat er één niet in, dan is hij aan te klikken maar oogst hij nooit
     // iets: de kanarie hierop is een tag zonder zeef.
     const TEKST_ONLY = ['initiative', 'inspiration', 'fly', 'swim', 'climb', 'jump', 'sleep',
-      'reroll', 'opportunity', 'teleport', 'concentration', 'cover', 'critical', 'ac', 'size'];
+      'reroll', 'opportunity', 'teleport', 'concentration', 'cover', 'critical', 'ac', 'size',
+      'disadvantage'];
     const script = lees('scripts/feature-tags.js');
     for (const v of TEKST_ONLY) {
-      assert.match(script, new RegExp(`${v}:\\s*/`), `${v} wordt nergens uit de tekst gelezen`);
+      assert.match(script, new RegExp(`${v}:\\s*[/{]`), `${v} wordt nergens uit de tekst gelezen`);
       assert.ok(TAGS.some(t => t.v === v), `${v} heeft een zeef maar geen tag`);
     }
     for (const t of TAGS) {
@@ -67,7 +68,7 @@ describe('De tags van een feature', () => {
     assert.ok(!TAGS.some(t => t.icon === 'link'), 'attunement draagt nog het koppelteken');
   });
 
-  it('vertaalt elke benefitsoort op drie na', () => {
+  it('vertaalt elke benefitsoort op vier na', () => {
     const naar = Object.fromEntries([...gf.slice(gf.indexOf('export const SOORT_NAAR_TAG = {'), gf.indexOf('\n};', gf.indexOf('export const SOORT_NAAR_TAG = {')))
       .matchAll(/(\w+):\s*'([a-z]+)'/g)].map(m => [m[1], m[2]]));
     const soorten = [...gf.slice(gf.indexOf('export const GEEFT_SOORTEN = ['), gf.indexOf('\n];', gf.indexOf('export const GEEFT_SOORTEN = [')))
@@ -77,9 +78,12 @@ describe('De tags van een feature', () => {
     // je niet in een teken. `bron` (de uses): met 157 features de grootste van
     // allemaal, en juist daarom zonder onderscheidend vermogen — en sinds de
     // speler zijn eigen bolletjes op de kaart zet staat het er al.
-    // `worp` staat niet in deze lijst: welke tag het wordt hangt af van wát de
-    // worp doet, en dat staat in WORP_NAAR_TAG.
-    const mist = soorten.filter(s => !['tekst', 'bron', 'worp'].includes(s) && !naar[s]);
+    // `worp` en `lichaam` staan niet in deze lijst: welke tag die worden hangt
+    // af van hun **stand**, en dat staat in WORP_NAAR_TAG en LICHAAM_NAAR_TAG.
+    // Bij `lichaam` is dat op 21 dec 2026 zo geworden omdat hij platweg naar
+    // `body` vertaalde terwijl 22 van zijn 32 standen over slaap gaan — en
+    // daarmee kwam de dubbeling met Sleep na elke scriptronde terug.
+    const mist = soorten.filter(s => !['tekst', 'bron', 'worp', 'lichaam'].includes(s) && !naar[s]);
     assert.deepStrictEqual(mist, [], 'deze benefitsoorten leveren geen tag op');
     assert.ok(!naar.tekst, 'een vrije tekst krijgt een teken, en dat kan niet kloppen');
     assert.ok(!naar.bron, 'de uses krijgen weer een teken naast de bolletjes');
@@ -94,6 +98,7 @@ describe('De tags van een feature', () => {
       .matchAll(/(\w+):\s*'([a-z]+)'/g)].map(m => [m[1], m[2]]));
     assert.deepStrictEqual(Object.keys(worp).sort(), ['heelt', 'minder', 'schade', 'thp'],
       'de worp-standen vertalen niet alle vier');
+    assert.ok(!naar.lichaam, 'lichaam vertaalt weer platweg, buiten zijn standen om');
     const namen = new Set(TAGS.map(t => t.v));
     const wees = Object.entries(naar).filter(([, v]) => !namen.has(v)).map(([k, v]) => `${k}→${v}`);
     assert.deepStrictEqual(wees, [], 'een vertaling wijst naar een tag die niet bestaat');
@@ -173,6 +178,67 @@ describe('De tags van een feature', () => {
     const h = rv.slice(rv.indexOf('oproepZet(naam) {'), rv.indexOf('oproepZet(naam) {') + 800);
     assert.match(h, /tagsVan\(_edit\)\.includes\('summon'\)/,
       'een ingevuld wezen zet de tag Summon niet');
+  });
+
+  it('houdt Body en Sleep uit elkaar', () => {
+    // Bij het splitsen kreeg *Sleep* een eigen maan, maar bleef de body-zeef
+    // slaaptermen bevatten: gemeten droegen **9 van de 10** Sleep-features óók
+    // Body, en dan staan er twee tekens op een kaart die hetzelfde zeggen. Zo
+    // werd het ook gemeld — "het icoon voor body is een bed, terwijl we sleep
+    // al hebben gesplitst". Body gaat sindsdien over levensbehoeften (niet
+    // hoeven eten, drinken of ademen) en draagt daarom geen bed meer.
+    const script = lees('scripts/feature-tags.js');
+    const zeef = script.slice(script.indexOf('  body:'), script.indexOf('\n', script.indexOf('  body:')));
+    assert.ok(!/sleep/i.test(zeef), 'de body-zeef vangt weer op slaap — dan dubbelt hij met Sleep');
+    assert.match(zeef, /eat|breathe|drink/, 'de body-zeef gaat niet meer over levensbehoeften');
+    // En de twee tekens mogen niet hetzelfde beeld dragen.
+    const body = TAGS.find(t => t.v === 'body');
+    const slaap = TAGS.find(t => t.v === 'sleep');
+    assert.strictEqual(slaap.icon, 'moon', 'Sleep hoort de maan te dragen');
+    assert.notStrictEqual(body.icon, 'bed', 'Body draagt weer het bed van vóór de splitsing');
+    assert.notStrictEqual(body.icon, slaap.icon, 'Body en Sleep delen een teken');
+    // **En de benefitkant telt net zo zwaar.** De eerste reparatie versmalde
+    // alleen de tekstzeef, en de volgende scriptronde draaide hem meteen terug:
+    // `lichaam` vertaalde platweg naar `body`, dus een Trance kreeg hem uit zijn
+    // benefits. Van de 32 standen op 16 features gaan er 22 over slaap.
+    assert.ok(!/lichaam: 'body'/.test(gf),
+      'de soort lichaam vertaalt weer platweg naar body — dan dubbelt hij met Sleep');
+    const naar = Object.fromEntries([...gf.slice(gf.indexOf('export const LICHAAM_NAAR_TAG = {'),
+      gf.indexOf('\n};', gf.indexOf('export const LICHAAM_NAAR_TAG = {')))
+      .matchAll(/(\w+):\s*'([a-z]+)'/g)].map(m => [m[1], m[2]]));
+    // Elke stand moet vertaald zijn: eentje vergeten betekent een benefit die
+    // stil geen teken oplevert.
+    const standen = [...gf.slice(gf.indexOf('export const LICHAAM_WAT = ['),
+      gf.indexOf('\n];', gf.indexOf('export const LICHAAM_WAT = [')))
+      .matchAll(/\{\s*v:\s*'(\w+)'/g)].map(m => m[1]);
+    assert.deepStrictEqual(standen.filter(v => !naar[v]), [], 'een lichaam-stand heeft geen tag');
+    for (const v of ['slaap', 'slaapmagie', 'rust']) {
+      assert.strictEqual(naar[v], 'sleep', `${v} hoort naar Sleep te gaan, niet naar Body`);
+    }
+    for (const v of ['eten', 'adem', 'water', 'ademinhouden', 'uitputting']) {
+      assert.strictEqual(naar[v], 'body', `${v} hoort naar Body te gaan`);
+    }
+    // En het script moet die vertaling ook echt gebruiken.
+    assert.match(script, /soort === 'lichaam' \? lichaamTag\(d\)/,
+      'het script vertaalt lichaam niet via zijn stand');
+  });
+
+  it('knipt bij Give Disadvantage eerst het tegendeel weg', () => {
+    // De enige zeef in twee stappen, en met reden: het woord staat in 69
+    // features in drie betekenissen. Nagemeten 48 mét en 57 zónder de
+    // `niet`-stap — de negen die erbij komen zeggen juist het tegendeel
+    // ("dim light doesn't impose disadvantage", "you don't have Disadvantage").
+    // Bij `size` bleek zo'n uitsluiting dode code en is hij weggelaten; hier
+    // doet hij werk, en dat verschil hoort vastgelegd te staan.
+    const script = lees('scripts/feature-tags.js');
+    const blok = script.slice(script.indexOf('disadvantage: {'), script.indexOf('// **Size:'));
+    assert.match(blok, /niet:\s*\/.+\/gi,/, 'de niet-stap ontbreekt of mist de g-vlag');
+    assert.match(blok, /doesn't impose disadvantage/, 'de gemeten valse vangst staat er niet in');
+    assert.match(blok, /don't have Disadvantage/, 'de gemeten valse vangst staat er niet in');
+    // En de lus moet die vorm kúnnen lezen; anders is de zeef er wel maar doet
+    // hij niets — een tag die stil nooit geoogst wordt.
+    assert.match(script, /zeef instanceof RegExp \? zeef : zeef\.re/, 'de lus leest de twee-staps-vorm niet');
+    assert.match(script, /t\.replace\(zeef\.niet, ' '\)/, 'de lus past de niet-stap niet toe');
   });
 
   it('staat op alfabet, op label', () => {

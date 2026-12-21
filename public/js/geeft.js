@@ -213,9 +213,12 @@ export const TAGS = [
   { v: 'ac',          label: 'Armor Class',          icon: 'shield',       n:  11 },
   // `gem` en niet `link`: dat laatste betekent in deze app al *koppeling*.
   { v: 'attunement',  label: 'Attunement',           icon: 'gem',          n:   4 },
-  // Het bed blijft hier: dit gaat over wat je lichaam nodig heeft. Slaap zelf
-  // is *Sleep* en draagt de maan.
-  { v: 'body',        label: 'Body',                 icon: 'bed',          n:  31 },
+  // **Niet langer het bed.** Dat was het teken van vóór de splitsing, en zodra
+  // *Sleep* er een eigen maan bij kreeg beloofde een bed iets wat het niet meer
+  // was — zo werd het ook gemeld. Wat hier overblijft zijn **levensbehoeften**:
+  // niet hoeven eten, drinken of ademen, onder water ademen, geen Exhaustion
+  // van ontbering. Vandaar een lichaam.
+  { v: 'body',        label: 'Body',                 icon: 'person-standing', n: 25 },
   // **Raakt de eigen motor van je class.** Rage, Bardic Inspiration, Channel
   // Divinity, Focus Points, Sneak Attack — features die daaraan haken zijn
   // iets anders dan features die hun eigen teller hebben, en juist die wil je
@@ -240,6 +243,14 @@ export const TAGS = [
   { v: 'reduction',   label: 'Damage Reduction',     icon: 'brick-wall',   n:   6 },
   // Een vogel staat in deze app al op de token van wie vliegt.
   { v: 'fly',         label: 'Fly',                  icon: 'bird',         n:  34 },
+  // **Wat jij een ánder aandoet** — het spiegelbeeld van *Advantage*, en
+  // daarom `chevrons-down` naast zijn `chevrons-up`: één betekenis, twee
+  // richtingen. Dat onderscheid is precies wat telt aan tafel, want het woord
+  // staat in 69 features in drie betekenissen: jij geeft het (48), jij hébt
+  // het zelf (5 — Shell Defense, Pull of the Grave; dat is een prijs, geen
+  // wapen) en jij hebt het juist **niet** (3 — Sneak Attack, Rakish Audacity;
+  // dat is winst). Vandaar *Give* in het label.
+  { v: 'disadvantage', label: 'Give Disadvantage',   icon: 'chevrons-down', n: 47 },
   { v: 'healing',     label: 'Healing',              icon: 'heart',        n:  23 },
   // Een klavertje, want dat ís wat het is: je mag een d20 overdoen. Op de
   // hele term zoeken, want "Inspiration" alleen is ook Bardic Inspiration —
@@ -273,7 +284,7 @@ export const TAGS = [
   // De maan en niet het bed: een bed is waar je lichaam rust, en dat blijft
   // *Body* — dit gaat over slaap zelf (een Elf trancet, een Warforged slaapt
   // niet, magie krijgt je niet onder zeil).
-  { v: 'sleep',       label: 'Sleep',                icon: 'moon',         n:   9 },
+  { v: 'sleep',       label: 'Sleep',                icon: 'moon',         n:  11 },
   // `wind` en niet `fast-forward`: dat laatste ís Bonus Action.
   { v: 'speed',       label: 'Speed',                icon: 'wind',         n:  13 },
   { v: 'spell',       label: 'Spell',                icon: 'sparkles',     n: 323 },
@@ -329,13 +340,27 @@ export const WORP_NAAR_TAG = {
   schade: 'damage', heelt: 'healing', thp: 'thp', minder: 'reduction',
 };
 
+// **En een lichaam-benefit net zo.** Hij vertaalde platweg naar `body`, en
+// daardoor kwam de dubbeling met *Sleep* terug zodra het script weer draaide:
+// van de 32 standen op 16 features gaan er **22 over slaap** (slaap 10,
+// slaapmagie 9, rust 3) en maar 10 over levensbehoeften (water 4, eten 2,
+// adem 2, uitputting 2). Een Trance kreeg dus `body` uit zijn benefits, hoe
+// smal de tekstzeef ook stond — en dat was precies de meetfout achter de
+// eerste reparatie van 21 dec.
+//
+// `rust` hoort bij slaap: "Long Rest in 4 hours" is een kortere **nachtrust**.
+export const LICHAAM_NAAR_TAG = {
+  slaap: 'sleep', slaapmagie: 'sleep', rust: 'sleep',
+  eten: 'body', adem: 'body', water: 'body', ademinhouden: 'body', uitputting: 'body',
+};
+
 export const SOORT_NAAR_TAG = {
   // `bron` (de uses) levert geen tag op: zie de opmerking bij TAGS. En `worp`
-  // staat hier niet, want welke tag het wordt hangt af van wát de worp doet —
-  // zie WORP_NAAR_TAG hieronder.
+  // en `lichaam` staan hier niet, want welke tag die worden hangt af van hun
+  // **stand** — zie WORP_NAAR_TAG en LICHAAM_NAAR_TAG hieronder.
   spreuk: 'spell',
   advantage: 'advantage', resistance: 'resistance', immunity: 'resistance',
-  taal: 'language',       zintuig: 'sense',      lichaam: 'body',
+  taal: 'language',       zintuig: 'sense',
   proficiency: 'proficiency', expertise: 'proficiency',
   ability: 'ability',     snelheid: 'speed',     beweging: 'speed',
   conditie: 'condition',  attunement: 'attunement', hp: 'hp',
@@ -439,7 +464,7 @@ export const GEEFT_SOORTEN = [
   // naam wijst naar een wezen in het bestiarium. Werkt voor een spreuk, een
   // feature én een feat, want het is gewoon een benefit.
   { v: 'oproep',      label: 'Roept op',           icon: 'paw-print',     hint: 'een wezen uit het bestiarium' },
-  { v: 'lichaam',     label: 'Body',               icon: 'bed',           hint: 'slaap, eten, adem' },
+  { v: 'lichaam',     label: 'Body',               icon: 'person-standing', hint: 'slaap, eten, adem' },
   { v: 'tekst',       label: 'Iets anders',        icon: 'scroll-text',   hint: 'wat niet op het blad past' },
 ];
 

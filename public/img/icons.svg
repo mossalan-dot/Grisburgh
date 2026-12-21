@@ -1225,4 +1225,14 @@
     <path d="M12 9v11" />
     <path d="M2 9h13a2 2 0 0 1 2 2v9" />
   </symbol>
+  <symbol id="icon-chevrons-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="m7 6 5 5 5-5" />
+    <path d="m7 13 5 5 5-5" />
+  </symbol>
+  <symbol id="icon-person-standing" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 8v6" />
+    <path d="m16 21-.59-1.27A32.6 32.6 0 0 0 12 14a32.6 32.6 0 0 0-3.41 5.73L8 21" />
+    <path d="M5 6s3.5 2 7 2 7-2 7-2" />
+    <circle cx="12" cy="4" r="1" fill="currentColor" />
+  </symbol>
 </svg>

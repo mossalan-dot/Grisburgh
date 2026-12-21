@@ -2550,7 +2550,7 @@ in `_load()` (`render-spreuken.js`), ontdubbeld op `index`:
 > erop) en de **oproepkoppeling**, die een eigen veld kreeg omdat hij als enige
 > een echte knop oplevert. `_edit.geeft` gaat nog gewoon mee in de payload, dus
 > er gaat niets verloren.
-> **Wat ervoor in de plaats komt: `tags`.** **Drieëndertig** tekens op een
+> **Wat ervoor in de plaats komt: `tags`.** **Vierendertig** tekens op een
 > feature (`TAGS` in `public/js/geeft.js`), aan te klikken in de editor onder
 > *Wat het geeft*. **De lijst staat op alfabet, op label** (20 dec 2026): hij
 > stond op aantal, en met tweeëndertig knoppen onder elkaar zoek je een teken
@@ -2577,13 +2577,13 @@ in `_load()` (`render-spreuken.js`), ontdubbeld op `index`:
 >   daar (Totem Spirit geeft zijn resistance via *Bear*). Let op: `keuze` staat
 >   als **object** én als lijst in de data; `arr()` erop geeft bij een object
 >   zijn waarden en dus nul varianten.
-> - **Vijftien van de drieëndertig komen alléén uit de tekst** en hebben geen
+> - **Zestien van de vierendertig komen alléén uit de tekst** en hebben geen
 >   benefitsoort: Class Resource, Initiative, Heroic Inspiration, Fly, Swim,
 >   Climb, Jump, Sleep, en de laatste zeven uit de rondgang van 20 dec —
 >   **Reroll** (24), **Opportunity Attack** (18), **Teleport** (41),
 >   **Concentration** (19), **Cover** (7), **Critical Hit** (14) en
->   **Armor Class** (11), en sinds 21 dec **Size** (31). Prone en Stealth/Hide
->   zijn bewust overgeslagen.
+>   **Armor Class** (11), en sinds 21 dec **Size** (31) en **Give
+>   Disadvantage** (48). Prone en Stealth/Hide zijn bewust overgeslagen.
 >   **Size laat drie kwart van zijn treffers liggen, met reden.** Op het kale
 >   woord zijn het er 79: 25 daarvan beperken alleen een **doelwit** ("a Large
 >   or smaller creature"), en dat is een routinevoorwaarde die niets zegt —
@@ -2594,6 +2594,16 @@ in `_load()` (`render-spreuken.js`), ontdubbeld op `index`:
 >   wordt **niet** met een uitsluitlijst geweerd maar door de zeef zelf smal te
 >   houden — nagemeten geeft hij mét en zónder zo'n lijst exact 31, dus de
 >   lijst zou dode code zijn die suggereert dat ze nodig is.
+>   **Bij *Give Disadvantage* ligt dat precies andersom**, en dat verschil is
+>   gemeten: het woord staat in 69 features in drie betekenissen — jij geeft het
+>   (48), jij hébt het zelf (5: Shell Defense, Pull of the Grave — een prijs,
+>   geen wapen) en jij hebt het juist **niet** (3: Sneak Attack, Rakish
+>   Audacity — winst). Zonder uitsluiting vangt de zeef er 57 in plaats van 48,
+>   en die negen zeggen stuk voor stuk het tegendeel ("dim light **doesn't
+>   impose** disadvantage"). Dit is daarom de **enige** zeef in twee stappen:
+>   `UIT_TEKST` neemt naast een kale regex ook `{niet, re}`, waarbij `niet`
+>   eerst uit de tekst geknipt wordt. Houd dat de uitzondering — een zeef die
+>   smal genoeg is, heeft hem niet nodig.
 >   **Een zeef op het kale woord pakt net zo vaak het tegenovergestelde**, en
 >   dat zie je er niet aan af: *Rage* noemt Concentration omdat hij hem
 >   **verbreekt**, *Storm Aura* noemt total cover als uitzondering, en *Circle
@@ -2607,6 +2617,38 @@ in `_load()` (`render-spreuken.js`), ontdubbeld op `index`:
 >   voor de hand lag was bezet met een ándere betekenis: `orbit` is een species
 >   (Plasmoid), `columns-4` zijn de tralies van een gevangene, en `shield-half`
 >   is de Dodge-action — die staat als pil op hetzelfde kaartje.
+> - **Body en Sleep liepen na de splitsing nog door elkaar** (21 dec 2026).
+>   *Sleep* kreeg een eigen maan, maar de body-zeef bleef slaaptermen bevatten:
+>   gemeten droegen **9 van de 10** Sleep-features óók Body, en dan staan er
+>   twee tekens op één kaart die hetzelfde zeggen. Zo werd het ook gemeld — het
+>   bed viel op. Body gaat nu alleen over **levensbehoeften** (niet hoeven eten,
+>   drinken of ademen, onder water ademen, geen Exhaustion van ontbering) en
+>   draagt `person-standing`. Twee van de negen houden hem terecht: *Everlasting*
+>   en *Grave Touched* gaan wél over voeding en lucht, alleen anders gezegd
+>   ("dehydration, malnutrition, or suffocation" — die formulering moest juist
+>   aan de zeef worden toegevoegd). De zeven onterechte zijn uit de data gehaald
+>   met een gerichte opruiming (kopie ernaast). Bewaakt door *houdt Body en
+>   Sleep uit elkaar*.
+>   **De eerste reparatie was onvolledig, en de scriptronde erna draaide hem
+>   terug.** Ik had alleen de tekstzeef versmald, maar `body` komt óók uit de
+>   **benefitsoort** `lichaam` — en die vertaalde platweg. Gemeten: van de 32
+>   standen op 16 features gaan er **22 over slaap** (slaap 10, slaapmagie 9,
+>   rust 3) en maar 10 over levensbehoeften. Een Trance kreeg `body` dus uit
+>   zijn benefits, hoe smal de zeef ook stond. Nu hangt de vertaling aan de
+>   **stand**, net als bij `worp`: `LICHAAM_NAAR_TAG` in `geeft.js`, en
+>   `lichaam` staat daarom niet meer in `SOORT_NAAR_TAG`. `rust` ("Long Rest in
+>   4 hours") telt als slaap — dat is een kortere nachtrust.
+>   **En de opruiming moest kleiner dan ik eerst dacht.** Een proefronde haalde
+>   `body` ook weg bij *Hold Breath* en *Unending Breath* (die gáán over ademen,
+>   maar hebben hun benefit als vrije `tekst` staan) en bij *Appearance*,
+>   *Secondary Arms* en *Aberrant Anatomy* — features over je lichaam in bredere
+>   zin. Die dragen geen Sleep en zijn dus geen dubbeling: wat daar staat blijft
+>   staan. Alleen wie **beide** droeg en zijn Body nergens anders aan ontleent
+>   raakte hem kwijt: acht features (Trance ×4, Sentry's Rest ×2, Sleepless,
+>   Astral Trance), plus één die juist Sleep miste (*Undying Nature*). Eind:
+>   body 25, sleep 11, en drie die terecht beide dragen. Les, voor de zoveelste
+>   keer: **een tag heeft twee bronnen — de tekst én de benefits — en een
+>   reparatie aan één kant wordt door de andere teruggedraaid.**
 > - **`tekst` en `bron` leveren geen tag op.** Een vrije zin vang je niet in
 >   een teken; en *Uses* was met 157 features de grootste van allemaal en zei
 >   juist daarom niets — zoveel features hebben een teller. Sinds de speler
@@ -3448,6 +3490,12 @@ sprite v=22): `orbit` `cog` `squirrel` `bug` `puzzle` `droplets`
 **Toegevoegd voor de spreuktegels** (Lucide, ISC, 5 nov 2026, sprite v=29): `chevrons-up` (At Higher Levels)
 **Toegevoegd voor de gevangenen** (Lucide, ISC, 6 nov 2026, sprite v=30): `columns-4` (tralies)
 **Toegevoegd voor de stemronde** (Lucide, ISC, 6 nov 2026, sprite v=31): `vote` `trophy`
+**Toegevoegd voor Body** (Lucide, ISC, 21 dec 2026, sprite v=35): `person-standing` — het bed
+dat Body droeg was het teken van vóór de splitsing met *Sleep*, en beloofde daarna iets wat het
+niet meer was.
+**Toegevoegd voor Give Disadvantage** (Lucide, ISC, 21 dec 2026, sprite v=35):
+`chevrons-down` — het exacte spiegelbeeld van de `chevrons-up` van *Advantage*: één betekenis,
+twee richtingen.
 **Toegevoegd voor de Size-tag** (Lucide, ISC, 21 dec 2026, sprite v=34):
 `proportions` (één vlak met een deellijn: een grote maat en een kleine; niet `maximize`, dat ligt
 te dicht bij de vergrootknop van een tegel). `ruler` is dezelfde ronde opgehaald en weer verwijderd

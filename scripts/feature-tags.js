@@ -68,6 +68,14 @@ const worpTag = (d) => {
   return d.heelt ? WORP_TAG.heelt : WORP_TAG.schade;
 };
 
+// **Een lichaam-benefit hangt net zo aan zijn stand.** Hij vertaalde platweg
+// naar `body`, en daarmee kwam de dubbeling met *Sleep* terug zodra dit script
+// weer draaide — ook nadat de tekstzeef al versmald was. Gemeten: 22 van de 32
+// standen gaan over slaap.
+const LICHAAM_TAG = Object.fromEntries(
+  [...knip('export const LICHAAM_NAAR_TAG = {', '\n};').matchAll(/(\w+):\s*'([a-z]+)'/g)].map(m => [m[1], m[2]]));
+const lichaamTag = (d) => LICHAAM_TAG[String(d.wat || '')] || null;
+
 // ── Tekens uit de tekst ──────────────────────────────────────────────────────
 //
 // De benefits dekken 600 van de 2085 features. De rest moest de DM zelf
@@ -103,7 +111,16 @@ const UIT_TEKST = {
   healing:    /\bregains? [^.]{0,30}Hit Points\b/i,
   damage:     /\bdeals? (?:an )?(?:extra |additional )?\d*d?\d*[^.]{0,24}\bdamage\b/i,
   spell:      /\byou (?:always )?have [^.]{0,40}\bprepared\b|\byou (?:learn|know) the [A-Z][\w' ]{2,30} spell\b|\byou can cast (?:the )?\[\[|\byou can cast [A-Z][\w' ]{2,30}\b/,
-  body:       /\byou (?:don't|do not) need to (?:sleep|eat|breathe|drink)\b|\byou can breathe (?:air and water|underwater)\b|\bmagic can't put you to sleep\b/i,
+  // **Body gaat over levensbehoeften, niet over slaap.** Hij dekte allebei, en
+  // sinds *Sleep* een eigen teken heeft was dat dubbelop: gemeten droegen
+  // **9 van de 10** Sleep-features óók Body, en op de kaart stonden dan twee
+  // tekens die hetzelfde zeiden. De slaaptermen zijn eruit; wat erbij moest is
+  // de formulering van *Everlasting*, die wél over voeding en lucht gaat maar
+  // het anders zegt ("dehydration, malnutrition, or suffocation").
+  // "hold your breath" hoort er ook bij: de benefitstand `ademinhouden`
+  // vertaalt al naar body, en dan moet de tekst hetzelfde zeggen. Vier
+  // features zeggen het alleen in woorden (*Unending Breath*, *Hold Breath*).
+  body:       /\byou (?:don't|do not) need to (?:eat|breathe|drink)\b|\byou can breathe (?:air and water|underwater)\b|\b(?:dehydration|malnutrition|suffocation)\b|\bhold (?:your|its) breath\b|\brequire (?:food|air)\b/i,
   // **Initiative is een eigen vraag**: niet wat je krijgt maar wanneer je
   // begint. Bewust niet op het kale woord: "the item **shares your initiative
   // count**" gaat over een summon die meelift, niet over iets dat met de
@@ -136,6 +153,22 @@ const UIT_TEKST = {
   concentration:/\b(?:requires? Concentration|as if concentrating|Concentration, up to|concentrate on (?:it|this|the)|without (?:requiring )?Concentration|maintain Concentration|while concentrating on)/i,
   cover:      /\b(?:(?:have|has|gain|gains|grants?|provides?|give[sn]?) (?:them |you |it )?(?:Half|Three-Quarters|Total) Cover|treated as if (?:you|it) had [^.]{0,20}Cover|benefit from (?:Half|Three-Quarters|Total) Cover)/i,
   critical:   /\b(?:score (?:a|an) Critical Hit|Critical Hit (?:against|on)|scoring a Critical Hit|Critical Hit,? you|deal(?:s)? (?:an )?extra [^.]{0,30}Critical Hit)/i,
+  // **Give Disadvantage: alleen wat jij een ánder aandoet.** Het woord staat
+  // in 69 features, maar in drie betekenissen die aan tafel niets met elkaar
+  // te maken hebben: jij geeft het (48), jij hébt het zelf (5) en jij hebt het
+  // juist níét (3). Die laatste twee horen hier niet — "you don't have
+  // Disadvantage" is winst, geen wapen.
+  //
+  // **Anders dan bij `size` is de uitsluiting hier geen dode code**, en dat is
+  // nagemeten: 48 mét, 57 zónder. De negen die erbij komen zijn stuk voor stuk
+  // het tegendeel — *Aspect of the Beast* ("dim light **doesn't impose**
+  // disadvantage"), *Sneak Attack*, *Rakish Audacity*, *Brutal Strike*
+  // ("mustn't have Disadvantage"). Vandaar dat hij als enige zeef in twee
+  // stappen werkt: eerst het tegendeel wegknippen, dan pas zoeken.
+  disadvantage: {
+    niet: /\b(?:don't have Disadvantage|doesn't have Disadvantage|doesn't impose disadvantage|don't impose disadvantage|ignore[s]? Disadvantage|without Disadvantage|no longer have Disadvantage|negate[s]? Disadvantage|mustn't have Disadvantage)/gi,
+    re: /(?:(?:has|have|gains?|suffers?) Disadvantage[^.]{0,70}against|impose[s]? Disadvantage|give[s]? (?:one )?(?:target|creature|it|them)[^.]{0,30}Disadvantage|(?:target|creature|enemy|enemies|it|they|other creatures)[^.]{0,30}(?:has|have) Disadvantage|Disadvantage on (?:its|their|the target's)|or (?:have|has) Disadvantage on)/i,
+  },
   // **Size: alleen wat jóúw maat raakt.** Op het kale woord zijn het er 79, en
   // daar zit zes keer **Medium armor** in (armour training, geen grootte),
   // plus "die size" en de maat van een voorwerp dat je maakt. Die ruis vangen
@@ -211,12 +244,19 @@ function doe(f, klasse) {
   // DM nagekeken te worden.
   if (UITTEKST) {
     const t = String(f.desc || '');
-    for (const [tag, re] of Object.entries(UIT_TEKST)) if (re.test(t)) { uit.add(tag); perTekst[tag] = (perTekst[tag] || 0) + 1; }
+    for (const [tag, zeef] of Object.entries(UIT_TEKST)) {
+      // Een zeef is meestal één regex. Draagt hij een `niet`, dan wordt dat
+      // eerst uit de tekst geknipt — zie `disadvantage` hierboven voor waarom
+      // dat één keer nodig was en waarom het geen standaard is.
+      const re = zeef instanceof RegExp ? zeef : zeef.re;
+      const bron = zeef instanceof RegExp ? t : t.replace(zeef.niet, ' ');
+      if (re.test(bron)) { uit.add(tag); perTekst[tag] = (perTekst[tag] || 0) + 1; }
+    }
   }
   for (const d of benefits) {
     const soort = String(d.soort || '');
     if (soort === 'tekst') continue;          // een zin is geen teken
-    const tag = soort === 'worp' ? worpTag(d) : NAAR_TAG[soort];
+    const tag = soort === 'worp' ? worpTag(d) : soort === 'lichaam' ? lichaamTag(d) : NAAR_TAG[soort];
     if (!tag) { onbekend.set(soort, (onbekend.get(soort) || 0) + 1); continue; }
     uit.add(tag);
   }
