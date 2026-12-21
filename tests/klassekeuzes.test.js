@@ -102,6 +102,36 @@ describe('De klassekeuzes van een class', () => {
       'de route weigert een naslagkaart voor een keuzeoptie');
   });
 
+  it('bewerkt met dezelfde balk en dezelfde tekens als een class feature', () => {
+    // **Gevraagd**: het naslagvenster miste de opmaakbalk (vet, cursief,
+    // Ctrl+B) die elk ander tekstveld in de app wél heeft, en de tekenrij.
+    // Allebei hergebruikt, niet nagebouwd — een tweede versie van dat blok
+    // gaat uit de pas lopen.
+    assert.match(rv, /window\._fmtToolbarHtml\?\.\('cond-desc'\)/, 'geen opmaakbalk in het naslagvenster');
+    assert.match(rv, /onkeydown="window\._fmtKey\?\.\(event,'cond-desc'\)"/, 'Ctrl+B doet daar niets');
+    assert.match(rv, /\$\{_actieVelden\(_edit \|\| \{\}\)\}/, 'geen tekenrij in het naslagvenster');
+    // Het venster moet zichzelf kunnen hertekenen, anders doet een klik op een
+    // teken niets zichtbaars — of erger: hij tekent de féature-editor eroverheen.
+    assert.match(rv, /function _naslagBodyHtml\(\)/, 'het venster kan niet hertekenen');
+    assert.match(rv, /_edit\?\.naslag \? _naslagBodyHtml\(\) : _editorHtml\(\)/,
+      'een hertekening kiest het verkeerde venster');
+    // En wat je aantikt wordt bewaard — op het kaartje én door de route.
+    // **Twee takken, dus tellen.** Het venster slaat langs twee wegen op: een
+    // naslagkaartje (een Blood Curse) en een conditie. Een assertie die alleen
+    // zoekt óf die regel ergens staat blijft groen als je er één weghaalt —
+    // dat gebeurde bij het schrijven van deze toets ook echt, de kanarie zweeg.
+    assert.strictEqual((rv.match(/tags: tagsVan\(_edit \|\| \{\}\)/g) || []).length, 2,
+      'niet beide opslagwegen nemen de tekens mee');
+    assert.match(rv, /if \(Array\.isArray\(e\.tags\) && e\.tags\.length\) it\.tags/,
+      'de bewaarde tekens komen niet op het kaartje terug');
+    const api = lees('routes/api.js');
+    assert.match(api, /if \(req\.body\.tags !== undefined\) \{/, 'de route bewaart de tekens niet');
+    // Eén snoeier voor de actiekost, gedeeld met de feature-route.
+    assert.match(api, /function _actiesSchoon\(rauw\)/, 'geen gedeelde snoeier');
+    assert.strictEqual((api.match(/_actiesSchoon\(/g) || []).length, 3,
+      'de snoeier wordt niet door beide routes gebruikt');
+  });
+
   it('toont de namen met een wegwijzer naar buiten', () => {
     // Zelfde rij als bij een feature die we alleen bij naam kennen: het is
     // dezelfde mededeling ("dit bestaat, de tekst staat elders").

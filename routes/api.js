@@ -15595,20 +15595,7 @@ router.post('/progression/feature', requireDM, (req, res) => {
   // rij** is iets anders: dat is "deze kost niets", tegen de tekst in.
   if ('acties' in b) {
     if (b.acties === null || b.acties === undefined) delete regel.acties;
-    else {
-      const schoon = (Array.isArray(b.acties) ? b.acties : [])
-        .map(a => {
-          const kost = String(a?.kost || '');
-          if (!_ACTIE_KOST.includes(kost)) return null;
-          const mag = _actieWatVoor(kost);
-          const wat = (Array.isArray(a?.wat) ? a.wat : [])
-            .map(x => String(x || '')).filter(x => mag.includes(x));
-          return { kost, ...(wat.length ? { wat: [...new Set(wat)] } : {}) };
-        })
-        .filter(Boolean)
-        .filter((a, i, l) => l.findIndex(x => x.kost === a.kost) === i);
-      regel.acties = schoon;
-    }
+    else regel.acties = _actiesSchoon(b.acties);
   }
   // **De tags: wat deze feature je geeft, als teken.** Tweeëndertig waarden,
   // en alleen die tweeëndertig — een onbekende tag zou als leeg vakje op het
@@ -16766,6 +16753,25 @@ const _DEURSLEUTEL = /^(archief|naslag|avontuur|diensten):[a-z0-9-]{1,40}$/;
 // Curses en wat erop volgt). Die laatste staat hier omdat de namen uit een
 // bron komen maar de **plaat en de omschrijving van de DM zijn** — precies
 // waar een naslagkaart voor is.
+// **Eén snoeier voor de actiekost**, want hij staat nu op twee plekken: op een
+// feature in de progressie en op een naslagkaartje (een Blood Curse kost een
+// Bonus Action). Twee kopieën van dezelfde controle lopen uit elkaar.
+// Alleen bekende kosten, per kost alleen wat daar mag staan, en geen twee
+// regels voor dezelfde kost.
+function _actiesSchoon(rauw) {
+  return (Array.isArray(rauw) ? rauw : [])
+    .map(a => {
+      const kost = String(a?.kost || '');
+      if (!_ACTIE_KOST.includes(kost)) return null;
+      const mag = _actieWatVoor(kost);
+      const wat = (Array.isArray(a?.wat) ? a.wat : [])
+        .map(x => String(x || '')).filter(x => mag.includes(x));
+      return { kost, ...(wat.length ? { wat: [...new Set(wat)] } : {}) };
+    })
+    .filter(Boolean)
+    .filter((a, i, l) => l.findIndex(x => x.kost === a.kost) === i);
+}
+
 const _NASLAGSOORTEN = ['conditie', 'situatie', 'klassestaat', 'beest', 'metgezel', 'keuze', 'keuzeoptie'];
 
 router.put('/meta/naslagkaart', requireDM, (req, res) => {
@@ -16790,6 +16796,20 @@ router.put('/meta/naslagkaart', requireDM, (req, res) => {
   if (req.body.tekst !== undefined) {
     const t = String(req.body.tekst || '').trim().slice(0, 4000);
     if (t) rij.tekst = t; else delete rij.tekst;
+  }
+  // **De tekens en de actiekost van een naslagkaartje.** Ze stonden alleen op
+  // een feature in de progressie; een Blood Curse is geen feature maar draagt
+  // wel een Bonus Action en een Give Disadvantage. Zelfde snoeiwerk als bij
+  // een feature: alleen wat de catalogus kent, in haar volgorde, en een lege
+  // lijst is een echte keuze ("haal ze er allemaal af").
+  if (req.body.tags !== undefined) {
+    const rauw = (Array.isArray(req.body.tags) ? req.body.tags : []).map(x => String(x || ''));
+    const schoon = _TAG_VOLGORDE_LEES().filter(v => rauw.includes(v));
+    if (schoon.length) rij.tags = schoon; else delete rij.tags;
+  }
+  if (req.body.acties !== undefined) {
+    const schoon = _actiesSchoon(req.body.acties);
+    if (schoon && schoon.length) rij.acties = schoon; else delete rij.acties;
   }
   // **De naam zoals hij in déze wereld heet.** Let op: `naam` is hierboven al
   // de sleutel van het kaartje. Een overschrijving van de naam heet daarom

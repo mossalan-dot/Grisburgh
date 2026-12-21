@@ -2727,6 +2727,23 @@ in `_load()` (`render-spreuken.js`), ontdubbeld op `index`:
 > sleutel in plaats van een lege lijst achter te laten.
 > Bewaakt door `tests/feature-tags.test.js`.
 
+> **Het naslagvenster bewerkt als elk ander veld** (21 dec 2026). Het miste de
+> opmaakbalk (vet, cursief, Ctrl+B) die elk ander tekstveld in de app wél
+> heeft, en de tekenrij. Allebei **hergebruikt, niet nagebouwd**: het is
+> letterlijk `window._fmtToolbarHtml()` en `_actieVelden()`, zodat er één blok
+> *Icoon* in de app staat en niet twee die uit elkaar gaan lopen.
+> - Daarvoor moest het venster zichzelf kunnen **hertekenen** — het droeg zijn
+>   HTML eerst één keer aan `openModal` en kon daarna niets meer. Nu
+>   `_naslagBodyHtml()` plus een `naslag`-vlag op `_edit`, zodat
+>   `_editorHerteken()` weet welk van de twee vensters het moet tekenen; zonder
+>   die tak tekende een klik op een teken de féature-editor eroverheen.
+> - `_edit` draagt de tekens en de kost, dus `tagToggle`, `actieKost` en
+>   `tagRij` werken daar ongewijzigd. Wat je typt overleeft een hertekening
+>   doordat `_editorLees()` ook `cond-desc` leest.
+> - Opslaan gaat langs `meta.naslagkaarten` (`tags`, `acties`); de route deelt
+>   zijn snoeier met de feature-route (`_actiesSchoon`) — twee kopieën van
+>   dezelfde controle lopen uit elkaar.
+>
 > **Waaruit een class laat kiezen: eigen kaartjes, eigen rij** (21 dec 2026).
 > Gevraagd: kaartjes bij de class features, met een visueel onderscheid. Dat
 > onderscheid is de **kop boven hun eigen rij** ("Blood Curses") en níét een
@@ -3203,7 +3220,9 @@ opgeslagen als JSON-string. Alles eromheen is afgeleid:
 > de literal. Dit is nu **vijf keer** gebeurd, steeds in een HTML-commentaar
 > (`<!-- … `oefen_` … -->`), en `node --check` ziet het niet: als CommonJS-script
 > parseert het bestand gewoon. `tests/frontend-imports.test.js` parseert elk
-> **Zeven keer** inmiddels, steeds dezelfde vorm: een `<!-- … -->` in een
+> **Tien keer** inmiddels (de laatste op 21 dec 2026, in het naslagvenster:
+> een commentaar dat de naam van een functie tussen backticks zette). Steeds
+> dezelfde vorm: een `<!-- … -->` in een
 > template literal waarin je een klasse of variabele tussen backticks noemt.
 > Sinds 6 okt 2026 wijst `tests/frontend-imports.test.js` het bestand én de
 > regel aan (*Commentaar in template literals*) in plaats van alleen te melden

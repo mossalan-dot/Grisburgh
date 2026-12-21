@@ -671,6 +671,11 @@ async function _load() {
     if (!e) continue;
     if (e.beeld) { it.img = e.beeld; it.imgFocus = e.focus || ''; }
     if (e.tekst) { it.desc = e.tekst; it.eigenTekst = true; }
+    // De tekens en de actiekost die de DM aan dit kaartje hing. Ze gaan op
+    // dezelfde velden staan als bij een feature, dus de tegel, de merkenstrook
+    // en het tekenfilter hoeven er niets van te weten.
+    if (Array.isArray(e.tags) && e.tags.length) it.tags = [...e.tags];
+    if (Array.isArray(e.acties)) it.acties = e.acties.map(a => ({ ...a, wat: [...(a.wat || [])] }));
     // **Sleutelen aan een familiar mag hier.** Dit is het naslagwerk van wat
     // je kunt oproepen, en de DM wil er zijn eigen wereld van maken: een
     // Familiar die in Grisburgh een Veenkat is, een Greater Steed die ook een
@@ -6872,6 +6877,9 @@ function _volgHerkomst({ alleenLeeg = false } = {}) {
 
 function _editorLees() {
   const v = id => document.getElementById(id)?.value;
+  // Het naslagvenster heeft eigen veld-ids; zonder deze regel was wat je net
+  // typte weg zodra je een teken aantikte (dat hertekent het venster).
+  if (v('cond-desc') !== undefined) _edit.desc = v('cond-desc');
   if (v('vd-naam') !== undefined) _edit.naam = v('vd-naam');
   if (v('vd-desc') !== undefined) _edit.desc = v('vd-desc');
   if (v('vd-herkomst') !== undefined) _edit.herkomst = v('vd-herkomst');
@@ -6928,7 +6936,11 @@ function _editorHerteken() {
   // Het gedeelde venster vult `#m-body`; de minimale hoogte die openModal
   // vastzet blijft staan, dus het venster springt niet bij het wisselen.
   const body = document.getElementById('m-body');
-  if (body) body.innerHTML = _editorHtml();
+  if (!body) return;
+  // **Twee vensters delen deze knoppen.** De tekenrij en de actievinkjes
+  // staan zowel in de feature-editor als in het naslagvenster; zonder deze
+  // tak tekende een klik daar de féature-editor over het naslagvenster heen.
+  body.innerHTML = _edit?.naslag ? _naslagBodyHtml() : _editorHtml();
 }
 
 // Escape sluit een opengeslagen kaartje — zelfde afspraak als bij de spreuken
@@ -6959,6 +6971,113 @@ document.addEventListener('keydown', (ev) => {
   const open = document.querySelector('.vaardig-tekens[open]');
   if (open) { open.open = false; ev.stopPropagation(); }
 });
+
+// **Het naslagvenster tekent zichzelf opnieuw.** Het droeg eerst één keer zijn
+// HTML aan `openModal` en kon daarna niet meer hertekenen — en dat moet wél,
+// want de tekenrij en de actievinkjes werken met knoppen die de stand
+// veranderen. `_naslagStand` houdt wat het venster nodig heeft; `_edit` draagt
+// de tekens en de kost, zodat `_actieVelden()` en zijn handlers hier
+// ongewijzigd werken. Zo staat er één blok *Icoon* in de app en niet twee.
+let _naslagStand = null;
+let _naslagKop = '';
+
+function _naslagBodyHtml() {
+  const st = _naslagStand;
+  if (!st) return '';
+  const { soort, it, cond, bak, groepen, eigen, uitBoek, isCond, plaat, sl } = st;
+  return `
+      ${uitBoek ? `<p class="dm-hint">${esc(it.naam)} komt uit het boek. Wat je hier invult komt daar
+        overheen — op dit kaartje, in de tooltip op een token en op het spelerstabblad. Leeg laten
+        betekent: hou wat de app meebrengt.</p>` : ''}
+      ${isCond ? `
+      <div class="dm-form-row">
+        <label class="dm-form-label" for="cond-label">Naam</label>
+        <input class="dm-input" id="cond-label" maxlength="60" value="${esc(cond?.label || (uitBoek ? '' : it?.naam || ''))}"
+          placeholder="${uitBoek ? esc(it.naam) : 'Zoals hij op een token staat'}">
+      </div>
+      ${eigen || !it ? `<div class="dm-form-row">
+        <label class="dm-form-label" for="cond-groep">Soort</label>
+        <select class="dm-input" id="cond-groep">
+          ${groepen.map(([v, l]) => `<option value="${v}"${(cond?.groep || 'conditie') === v ? ' selected' : ''}>${esc(l)}</option>`).join('')}
+        </select>
+      </div>` : ''}
+      <div class="dm-form-row">
+        <label class="dm-form-label">Icoon</label>
+        <!-- **Je kiest een teken, geen woord.** Dit was een invoerveld met een
+             datalist: je moest "shield-half" typen of uit een lijst namen
+             kiezen zonder te zien wat eruit kwam. Elders in de app staat
+             daarvoor al een rij knoppen met de tekening erop — het icoonveld
+             op een kaartje, zie _kaartIcoonKies in render-campagne.js.
+             Dezelfde rij, dezelfde klasse, dezelfde knop. -->
+        <!-- **Dicht, met het gekozen teken erop.** Veertig knoppen in twee
+             rijen vulden het halve venster, en bij een licht verschil tussen
+             aan en uit zag je bovendien niet wélke je had. Nu is het een
+             uitklapper: dicht staat jouw teken er groot op, open staat de rij.
+             (Geen backticks in commentaar hierbinnen: template literal.) -->
+        <details class="cond-icoonkiezer">
+          <summary>
+            <span class="cond-icoon-nu">${icon(cond?.icoon || (uitBoek ? (it?.icoon || 'x') : 'sparkle'))}</span>
+            <span class="cond-icoon-woord">${esc(cond?.icoon || (uitBoek ? 'uit het boek' : 'sparkle'))}</span>
+          </summary>
+          <div class="kaart-icoon-picker">
+            <input type="hidden" id="cond-icoon" value="${esc(cond?.icoon || (uitBoek ? '' : 'sparkle'))}">
+            ${uitBoek ? `<button type="button" class="kaart-icoon-btn${!cond?.icoon ? ' kaart-icoon-btn--actief' : ''}"
+              title="Hou het teken uit het boek${it?.icoon ? ` (${esc(it.icoon)})` : ''}"
+              onclick="window.vaardigheden.condIcoon('',this)">${icon('x')}</button>` : ''}
+            ${_COND_ICOONKEUZE.map(n => `
+              <button type="button" class="kaart-icoon-btn${(cond?.icoon || (uitBoek ? '' : 'sparkle')) === n ? ' kaart-icoon-btn--actief' : ''}"
+                title="${esc(n)}" onclick="window.vaardigheden.condIcoon('${escA(n)}',this)">${icon(n)}</button>`).join('')}
+          </div>
+        </details>
+      </div>` : ''}
+      <div class="dm-form-row">
+        <label class="dm-form-label" for="cond-desc">Beschrijving</label>
+        <!-- **Dezelfde opmaakbalk als elk ander tekstveld in de app**: vet,
+             cursief, Ctrl+B en het oogje dat het veld omklapt naar de
+             getoonde tekst. Hij ontbrak hier als enige, en dat viel op zodra
+             er echte beschrijvingen in dit venster getypt werden.
+             (Geen backticks in commentaar hierbinnen: template literal.) -->
+        ${window._fmtToolbarHtml?.('cond-desc') || ''}
+        <textarea class="dm-input" id="cond-desc" rows="6"
+          onkeydown="window._fmtKey?.(event,'cond-desc')"
+          placeholder="${isCond ? 'Wat het met je doet. Dit staat op het kaartje en in de tooltip op een token.'
+            : 'Wat jij hierover kwijt wil — een aantekening bij dit kaartje.'}">${esc(_edit?.desc ?? (isCond ? (cond?.desc || '') : (bak.tekst || '')))}</textarea>
+      </div>
+      <!-- **En dezelfde tekens als bij een class feature**, gevraagd en
+           terecht: een Blood Curse kost een Bonus Action en geeft Advantage of
+           Disadvantage, precies wat die rij zegt. Het is letterlijk hetzelfde
+           blok, dus er staat niet een tweede versie die uit de pas gaat lopen.
+           (Geen backticks in commentaar hierbinnen: die sluiten de template
+           literal. Dit ging hier meteen weer mis — de tiende keer.) -->
+      ${_actieVelden(_edit || {})}
+      ${it ? `
+      <div class="dm-form-row">
+        <label class="dm-form-label">Afbeelding</label>
+        <div class="spreuk-dm-knoppen">
+          <button class="dm-btn dm-btn-ghost" onclick="window.vaardigheden.naslagBeeld(${sl})">
+            ${icon('image')} ${plaat ? 'Andere afbeelding' : 'Afbeelding kiezen of uploaden'}</button>
+          ${plaat ? `<button class="dm-btn dm-btn-ghost" onclick="window.vaardigheden.naslagBeeldWeg(${sl})">
+            ${icon('trash')} Weghalen</button>` : ''}
+        </div>
+        ${plaat ? `<details class="spreuk-focus-blok">
+          <summary>${icon('image')} Focuspunt bijstellen</summary>
+          <div class="spreuk-focus-body">${window._fpBlokHtml?.({
+            src: `/api/files/${esc(plaat)}`, value: it.imgFocus || bak.focus || '50% 50%',
+            previews: [{ cls: 'fp-prev--tegel', label: 'Kaartje' }],
+          }) || ''}</div>
+        </details>` : ''}
+      </div>` : ''}
+      <div class="dm-feature-row" style="justify-content:flex-end">
+        ${eigen ? `<button class="dm-btn dm-btn-danger"
+          onclick="window.vaardigheden.conditieWeg('${escA(it.condId)}')">${icon('trash')} Verwijderen</button>` : ''}
+        ${uitBoek && cond ? `<button class="dm-btn dm-btn-ghost"
+          onclick="window.vaardigheden.conditieTerug('${escA(it.condId)}')">${icon('refresh-cw')} Terug naar het boek</button>` : ''}
+        <button class="dm-btn dm-btn-ghost" onclick="window.app.closeModal()">Annuleren</button>
+        <button class="dm-btn dm-btn-primary"
+          onclick="window.vaardigheden._naslagBewaar('${escA(soort)}',${it ? `'${escA(_bakNaam(it))}'` : "''"},${
+            it?.condId ? `'${escA(it.condId)}'` : 'null'})">${icon('save')} Opslaan</button>
+      </div>`;
+}
 
 // ── Publieke API ──────────────────────────────────────────────────
 window.vaardigheden = {
@@ -7520,84 +7639,19 @@ window.vaardigheden = {
     const plaat = it?.img || bak.beeld || '';
     const sl = it ? `'${escA(soort)}','${escA(_bakNaam(it))}'` : null;
 
-    window.app.openModal(kop, '', `
-      ${uitBoek ? `<p class="dm-hint">${esc(it.naam)} komt uit het boek. Wat je hier invult komt daar
-        overheen — op dit kaartje, in de tooltip op een token en op het spelerstabblad. Leeg laten
-        betekent: hou wat de app meebrengt.</p>` : ''}
-      ${isCond ? `
-      <div class="dm-form-row">
-        <label class="dm-form-label" for="cond-label">Naam</label>
-        <input class="dm-input" id="cond-label" maxlength="60" value="${esc(cond?.label || (uitBoek ? '' : it?.naam || ''))}"
-          placeholder="${uitBoek ? esc(it.naam) : 'Zoals hij op een token staat'}">
-      </div>
-      ${eigen || !it ? `<div class="dm-form-row">
-        <label class="dm-form-label" for="cond-groep">Soort</label>
-        <select class="dm-input" id="cond-groep">
-          ${groepen.map(([v, l]) => `<option value="${v}"${(cond?.groep || 'conditie') === v ? ' selected' : ''}>${esc(l)}</option>`).join('')}
-        </select>
-      </div>` : ''}
-      <div class="dm-form-row">
-        <label class="dm-form-label">Icoon</label>
-        <!-- **Je kiest een teken, geen woord.** Dit was een invoerveld met een
-             datalist: je moest "shield-half" typen of uit een lijst namen
-             kiezen zonder te zien wat eruit kwam. Elders in de app staat
-             daarvoor al een rij knoppen met de tekening erop — het icoonveld
-             op een kaartje, zie _kaartIcoonKies in render-campagne.js.
-             Dezelfde rij, dezelfde klasse, dezelfde knop. -->
-        <!-- **Dicht, met het gekozen teken erop.** Veertig knoppen in twee
-             rijen vulden het halve venster, en bij een licht verschil tussen
-             aan en uit zag je bovendien niet wélke je had. Nu is het een
-             uitklapper: dicht staat jouw teken er groot op, open staat de rij.
-             (Geen backticks in commentaar hierbinnen: template literal.) -->
-        <details class="cond-icoonkiezer">
-          <summary>
-            <span class="cond-icoon-nu">${icon(cond?.icoon || (uitBoek ? (it?.icoon || 'x') : 'sparkle'))}</span>
-            <span class="cond-icoon-woord">${esc(cond?.icoon || (uitBoek ? 'uit het boek' : 'sparkle'))}</span>
-          </summary>
-          <div class="kaart-icoon-picker">
-            <input type="hidden" id="cond-icoon" value="${esc(cond?.icoon || (uitBoek ? '' : 'sparkle'))}">
-            ${uitBoek ? `<button type="button" class="kaart-icoon-btn${!cond?.icoon ? ' kaart-icoon-btn--actief' : ''}"
-              title="Hou het teken uit het boek${it?.icoon ? ` (${esc(it.icoon)})` : ''}"
-              onclick="window.vaardigheden.condIcoon('',this)">${icon('x')}</button>` : ''}
-            ${_COND_ICOONKEUZE.map(n => `
-              <button type="button" class="kaart-icoon-btn${(cond?.icoon || (uitBoek ? '' : 'sparkle')) === n ? ' kaart-icoon-btn--actief' : ''}"
-                title="${esc(n)}" onclick="window.vaardigheden.condIcoon('${escA(n)}',this)">${icon(n)}</button>`).join('')}
-          </div>
-        </details>
-      </div>` : ''}
-      <div class="dm-form-row">
-        <label class="dm-form-label" for="cond-desc">Beschrijving</label>
-        <textarea class="dm-input" id="cond-desc" rows="6"
-          placeholder="${isCond ? 'Wat het met je doet. Dit staat op het kaartje en in de tooltip op een token.'
-            : 'Wat jij hierover kwijt wil — een aantekening bij dit kaartje.'}">${esc(isCond ? (cond?.desc || '') : (bak.tekst || ''))}</textarea>
-      </div>
-      ${it ? `
-      <div class="dm-form-row">
-        <label class="dm-form-label">Afbeelding</label>
-        <div class="spreuk-dm-knoppen">
-          <button class="dm-btn dm-btn-ghost" onclick="window.vaardigheden.naslagBeeld(${sl})">
-            ${icon('image')} ${plaat ? 'Andere afbeelding' : 'Afbeelding kiezen of uploaden'}</button>
-          ${plaat ? `<button class="dm-btn dm-btn-ghost" onclick="window.vaardigheden.naslagBeeldWeg(${sl})">
-            ${icon('trash')} Weghalen</button>` : ''}
-        </div>
-        ${plaat ? `<details class="spreuk-focus-blok">
-          <summary>${icon('image')} Focuspunt bijstellen</summary>
-          <div class="spreuk-focus-body">${window._fpBlokHtml?.({
-            src: `/api/files/${esc(plaat)}`, value: it.imgFocus || bak.focus || '50% 50%',
-            previews: [{ cls: 'fp-prev--tegel', label: 'Kaartje' }],
-          }) || ''}</div>
-        </details>` : ''}
-      </div>` : ''}
-      <div class="dm-feature-row" style="justify-content:flex-end">
-        ${eigen ? `<button class="dm-btn dm-btn-danger"
-          onclick="window.vaardigheden.conditieWeg('${escA(it.condId)}')">${icon('trash')} Verwijderen</button>` : ''}
-        ${uitBoek && cond ? `<button class="dm-btn dm-btn-ghost"
-          onclick="window.vaardigheden.conditieTerug('${escA(it.condId)}')">${icon('refresh-cw')} Terug naar het boek</button>` : ''}
-        <button class="dm-btn dm-btn-ghost" onclick="window.app.closeModal()">Annuleren</button>
-        <button class="dm-btn dm-btn-primary"
-          onclick="window.vaardigheden._naslagBewaar('${escA(soort)}',${it ? `'${escA(_bakNaam(it))}'` : "''"},${
-            it?.condId ? `'${escA(it.condId)}'` : 'null'})">${icon('save')} Opslaan</button>
-      </div>`);
+    _naslagStand = { soort, it, cond, bak, groepen, eigen, uitBoek, isCond, plaat, sl };
+    // **`_edit` draagt de tekens en de kost**, zodat `_actieVelden()` en zijn
+    // handlers (tagToggle, actieKost, tagRij) hier ongewijzigd werken — één
+    // blok *Icoon* in de app, niet twee die uit elkaar lopen. De `naslag`-vlag
+    // zegt tegen `_editorHerteken()` welk venster er hertekend moet worden.
+    _edit = {
+      naslag: true,
+      tags: Array.isArray(bak.tags) ? [...bak.tags] : (Array.isArray(it?.tags) ? [...it.tags] : []),
+      ...(Array.isArray(bak.acties) ? { acties: bak.acties.map(a => ({ ...a, wat: [...(a.wat || [])] })) } : {}),
+      desc: isCond ? (cond?.desc || '') : (bak.tekst || ''),
+    };
+    _naslagKop = kop;
+    window.app.openModal(kop, '', _naslagBodyHtml());
     // **Het focuspunt gaat mee met Opslaan.** Het spreukvenster bewaart hem
     // meteen, en dat leek hier ook te kunnen — maar `_fpOnChange` vuurt bij
     // élke sleepbeweging, en elke opslagbeurt gooit de lijst weg en laadt hem
@@ -7649,6 +7703,12 @@ window.vaardigheden = {
       if (!naam) return;
       await _naslagkaartBewaren(soort, naam, {
         tekst: v('cond-desc'),
+        // **De tekens en de kost gaan mee.** Ze staan in `_edit` omdat dit
+        // venster hetzelfde blok gebruikt als de feature-editor; hier worden
+        // ze pas vastgelegd, bij Opslaan — niet bij elke klik, want dan zou
+        // Annuleren niets meer annuleren.
+        tags: tagsVan(_edit || {}),
+        acties: Array.isArray(_edit?.acties) ? _edit.acties : null,
         ...(focus ? { focus } : {}),
       });
       return;
@@ -7663,6 +7723,12 @@ window.vaardigheden = {
     // conditie zelf. Eerst het focuspunt, want de tweede opslagbeurt sluit het
     // venster en hertekent.
     if (focus && naam) await _naslagkaartBewaren(soort, naam, { focus }, false);
+    // Ook een conditie mag tekens dragen: hetzelfde blok staat in hetzelfde
+    // venster, en een halve knop is erger dan geen knop.
+    if (naam) await _naslagkaartBewaren(soort, naam, {
+      tags: tagsVan(_edit || {}),
+      acties: Array.isArray(_edit?.acties) ? _edit.acties : null,
+    }, false);
     const velden = { label: label || naam || '', icoon: v('cond-icoon'), desc: v('cond-desc') };
     const groep = document.getElementById('cond-groep')?.value;
     if (groep) velden.groep = groep;
