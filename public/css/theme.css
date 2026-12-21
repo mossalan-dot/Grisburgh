@@ -37211,3 +37211,53 @@ body:has(#sb-overlay.sb-open) .spreuk-detail-overlay { z-index: 9200; }
 @media (max-width: 560px) {
   .vaardig-tekens-lijst { left: auto; right: 0; }
 }
+
+/* Binnen een class, species of background staat alleen de tekenkiezer in de
+   balk: de soortenrij stelde daar dezelfde vraag als de subclass-kolom
+   ernaast. Zonder deze regel houdt de lege balk zijn volle hoogte en staat de
+   knop midden in het niets. */
+.vaardig-filters--tekens {
+  justify-content: flex-start;
+  gap: 0;
+  min-height: 0;
+  padding-bottom: 2px;
+}
+
+/* **Een teken zonder actiepil erboven stond zeven pixels te laag.** De
+   tagstrook draagt `margin-top: 7px` om hem van de actiepillen te scheiden, en
+   die telde ook als er niets bóven stond: een kaartje met alleen *Advantage*
+   begon op 15 waar *Rage* zijn Action-pil op 8 zette. Gemeten op de
+   Barbarian-rij, en zo werd het ook gemeld. Is de strook het eerste in de
+   kolom, dan hoort die marge er niet.
+   Onderaan de stylesheet: `.vaardig-card-tags` staat op regel 25344 en 36885
+   en wint anders op volgorde. */
+.vaardig-merken > .vaardig-card-tags:first-child { margin-top: 0; }
+
+/* ── De levelpenningen staan onder elkaar ────────────────────────────────────
+   Ze braken af naar een **tweede kolom** zodra het er meer dan vier waren, en
+   dan stond de 20 van Storm Aura naast de 3 — alsof het twee rijtjes waren in
+   plaats van één oplopende reeks. Zo werd het ook gemeld.
+
+   De reden voor die wrap was echt: zeven penningen liepen tot over de titel.
+   Maar gemeten over de campagne heeft **één** kaartje er zes en **één** vijf
+   (allebei Ability Score Improvement); de rest heeft er vier of minder. Voor
+   twee uitzonderingen elke reeks in twee kolommen zetten is de verkeerde ruil.
+
+   Gemeten op een kaartje van 166×221: een penning is 24×24 met 3px ertussen en
+   de naamband begint op y=146 — er is dus 138px, en daar passen er **vijf**
+   onder elkaar. Vanaf zes krimpen ze mee in plaats van om te breken.
+   Onderaan de stylesheet, want `.vaardig-card-nivs` staat op regel 29634. */
+.vaardig-card-nivs.vaardig-card-nivs {
+  flex-wrap: nowrap;
+  max-height: none;
+}
+/* Zes of meer: 20px past precies (6 × 23 = 138). */
+.vaardig-card-nivs:has(> .vaardig-card-niv:nth-child(6)) > .vaardig-card-niv {
+  width: 20px; height: 20px; font-size: 10.5px;
+}
+/* Acht of meer: 17px (8 × 20 = 160 — dan loopt hij tot net onder de titel,
+   en dat is nog altijd leesbaarder dan twee kolommen). Komt in deze campagne
+   niet voor; staat er voor een campagne die het wél heeft. */
+.vaardig-card-nivs:has(> .vaardig-card-niv:nth-child(8)) > .vaardig-card-niv {
+  width: 17px; height: 17px; font-size: 9px;
+}

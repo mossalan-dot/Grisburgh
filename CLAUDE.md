@@ -2550,7 +2550,7 @@ in `_load()` (`render-spreuken.js`), ontdubbeld op `index`:
 > erop) en de **oproepkoppeling**, die een eigen veld kreeg omdat hij als enige
 > een echte knop oplevert. `_edit.geeft` gaat nog gewoon mee in de payload, dus
 > er gaat niets verloren.
-> **Wat ervoor in de plaats komt: `tags`.** **Vierendertig** tekens op een
+> **Wat ervoor in de plaats komt: `tags`.** **Vijfendertig** tekens op een
 > feature (`TAGS` in `public/js/geeft.js`), aan te klikken in de editor onder
 > *Wat het geeft*. **De lijst staat op alfabet, op label** (20 dec 2026): hij
 > stond op aantal, en met tweeëndertig knoppen onder elkaar zoek je een teken
@@ -2577,13 +2577,21 @@ in `_load()` (`render-spreuken.js`), ontdubbeld op `index`:
 >   daar (Totem Spirit geeft zijn resistance via *Bear*). Let op: `keuze` staat
 >   als **object** én als lijst in de data; `arr()` erop geeft bij een object
 >   zijn waarden en dus nul varianten.
-> - **Zestien van de vierendertig komen alléén uit de tekst** en hebben geen
+> - **Zeventien van de vijfendertig komen alléén uit de tekst** en hebben geen
 >   benefitsoort: Class Resource, Initiative, Heroic Inspiration, Fly, Swim,
 >   Climb, Jump, Sleep, en de laatste zeven uit de rondgang van 20 dec —
 >   **Reroll** (24), **Opportunity Attack** (18), **Teleport** (41),
 >   **Concentration** (19), **Cover** (7), **Critical Hit** (14) en
->   **Armor Class** (11), en sinds 21 dec **Size** (31) en **Give
->   Disadvantage** (48). Prone en Stealth/Hide zijn bewust overgeslagen.
+>   **Armor Class** (11), en sinds 21 dec **Size** (31), **Give Disadvantage**
+>   (47) en **Grapple and Push** (25). Prone en Stealth/Hide zijn bewust
+>   overgeslagen.
+>   **Grapple en Push zijn één teken**: 7 features grappelen en 18 duwen, maar
+>   aan tafel is het één mededeling ("hij pakt of verplaatst je"). Het draagt
+>   `grab`, in deze app al de conditie *Grappled* — zelfde betekenis, dus
+>   herkenning en geen botsing, net als `brain` bij Concentration.
+>   **En het label van Resistance noemt nu Immunity**, want de soort `immunity`
+>   vertaalt al naar dat teken: op een kaartje is "resistance tegen Fire" en
+>   "immune voor Fire" dezelfde mededeling.
 >   **Size laat drie kwart van zijn treffers liggen, met reden.** Op het kale
 >   woord zijn het er 79: 25 daarvan beperken alleen een **doelwit** ("a Large
 >   or smaller creature"), en dat is een routinevoorwaarde die niets zegt —
@@ -3521,6 +3529,12 @@ sprite v=22): `orbit` `cog` `squirrel` `bug` `puzzle` `droplets`
 **Toegevoegd voor de spreuktegels** (Lucide, ISC, 5 nov 2026, sprite v=29): `chevrons-up` (At Higher Levels)
 **Toegevoegd voor de gevangenen** (Lucide, ISC, 6 nov 2026, sprite v=30): `columns-4` (tralies)
 **Toegevoegd voor de stemronde** (Lucide, ISC, 6 nov 2026, sprite v=31): `vote` `trophy`
+**Toegevoegd voor Damage** (Lucide, ISC, 21 dec 2026, sprite v=36): `bomb` — de dobbelsteen was
+logisch toen dat teken nog *Roll* heette, maar zegt sinds de splitsing in vier alleen nog "er wordt
+gegooid" en niet wát. Bewust géén tweede zwaard (`crossed-swords` is Opportunity Attack) en géén
+derde hart (`heart` is Healing, `heart-pulse` het maximum): damage en healing staan op elf kaartjes
+samen, en twee bijna gelijke harten is precies de `dice`/`dices`-fout. `heart-crack` is dezelfde
+ronde opgehaald en om die reden weer verwijderd.
 **Toegevoegd voor Body** (Lucide, ISC, 21 dec 2026, sprite v=35): `person-standing` — het bed
 dat Body droeg was het teken van vóór de splitsing met *Sleep*, en beloofde daarna iets wat het
 niet meer was.

@@ -15,7 +15,7 @@
  */
 
 import { api } from './api.js?v=334';
-import { naslagBron } from './render-progressie.js?v=161';
+import { naslagBron } from './render-progressie.js?v=163';
 // De condities staan op één plek, en dat is dit bestand — zie de kop daar.
 import { CONDITIONS, COND_ICON, condGroep, isEigenConditie, isAangepasteConditie } from './conditions.js?v=8';
 // Eén renderer voor elk statblok in de app — zie render-statblock.js.
@@ -25,7 +25,7 @@ import { GEEFT_SOORTEN, TAGS, tagsVan, tagIcoon, tagLabel, TERUG_OPTIES, ADVANTA
          WAPEN_PROFS, WORP_WAT, worpWatVan, worpWatIcoon, worpGroepen, LICHAAM_WAT, keuzeWoord,
          worpTrappen, worpTekst, worpenUitTekst, worpFormule, WORP_PLUS,
          SPREUK_VOORWAARDEN, voorwaardenTekst, watIcoon, actieWatLijst, actiesVan, actieTitel,
-         landtOpBlad, isVoorwaardelijk } from './geeft.js?v=59';
+         landtOpBlad, isVoorwaardelijk } from './geeft.js?v=61';
 import { eisenUit, eisenStand, groepStand, groepTekst, eisenTekst, kennisVan,
          EIS_SOORTEN, AB_NAAM, stilAlsGehaald, isHerhaalbaar, TRAINING } from './eisen.js?v=9';
 
@@ -672,7 +672,11 @@ function _score(it, tokens) {
   return totaal;
 }
 
-function _filtered() {
+// `zonderTags` laat het tekenfilter buiten beschouwing. Dat is wat de
+// tekenkiezer zelf nodig heeft: zou hij zijn opties uit de **gefilterde** lijst
+// tellen, dan verdwijnen ze door hun eigen keuze en kun je het filter niet meer
+// uitzetten. Dezelfde fout stond al eens bij de bronchips.
+function _filtered(opties = {}) {
   const tokens = window._searchTokens?.(_filters.q) || [];
   const scores = new Map();
   const lijst = (_all || []).filter(it => {
@@ -717,7 +721,8 @@ function _filtered() {
     // dus elke *en*-combinatie is bijna leeg — Fly+Swim+Climb+Jump ("alles over
     // beweging", precies de combinatie die je wílt maken) geeft met *of* 61
     // features en met *en* nul.
-    if (_filters.tags.length && !tagsVan(it).some(v => _filters.tags.includes(v))) return false;
+    if (!opties.zonderTags && _filters.tags.length
+      && !tagsVan(it).some(v => _filters.tags.includes(v))) return false;
     return true;
   });
   // Zolang je zoekt is relevantie de volgorde; daarna soort → bron → level → naam.
@@ -3479,8 +3484,7 @@ function _filterBar() {
   // **De telling gaat over `zichtbaar`, dus vóór het tagfilter zelf.** Anders
   // verdwijnen de opties door hun eigen keuze en kun je het filter niet meer
   // uitzetten — exact de fout die hierboven bij de bronchips beschreven staat.
-  const tagTel = new Map();
-  for (const it of zichtbaar) for (const v of tagsVan(it)) tagTel.set(v, (tagTel.get(v) || 0) + 1);
+  const tagTel = _tekenTelling();
   const tagLijst = TAGS.filter(t => tagTel.has(t.v));
   const aanTags = TAGS.filter(t => _filters.tags.includes(t.v));
   // Minder dan twee tekens in beeld? Dan is de kiezer een mededeling en geen
@@ -3516,6 +3520,11 @@ function _filterBar() {
   // de brede uitklaprij eronder. De soortenrij droeg `.spreuk-scholen`, en die
   // claimt een hele regel — daardoor zakte de trechter naar de tweede regel en
   // stond hij bij de twee tabbladen op een andere plek.
+  // Binnen een class, species of background blijft alleen de tekenkiezer over
+  // — zie `_alleenTekens()` voor waarom de rest daar wegvalt.
+  if (_alleenTekens()) {
+    return `<div class="spreuk-filters vaardig-filters vaardig-filters--tekens">${tekens}</div>`;
+  }
   return `
     <div class="spreuk-filters vaardig-filters">
       <div class="vaardig-soorten">${soortRij}</div>
@@ -3534,6 +3543,30 @@ function _filterBar() {
 // zien. Twee bedieningen voor één keuze lopen uit elkaar, dus de rij verdwijnt
 // zodra je in een class, species of background staat. Bij de feats en bij een
 // zoekopdracht is er geen kolom en blijft hij staan.
+// Welke tekens liggen er in het huidige gezichtsveld, en hoeveel? Eén bron
+// voor de kiezer én voor de vraag of de balk moet verschijnen — anders zegt de
+// ene "er valt niets te filteren" terwijl de andere een rij opties tekent.
+function _tekenTelling() {
+  const tel = new Map();
+  for (const it of _filtered({ zonderTags: true })) {
+    for (const v of tagsVan(it)) tel.set(v, (tel.get(v) || 0) + 1);
+  }
+  return tel;
+}
+
+// Binnen een class, species of background toont de balk **alleen** de
+// tekenkiezer. De soortenrij en de leveltrechter stelden daar dezelfde vraag
+// als de subclass-kolom ernaast, en daarom verdween destijds de hele balk —
+// maar de tekenkiezer stelt een ándere vraag ("welke features geven mij
+// Advantage?") en is juist dáár het nuttigst: een Barbarian heeft 52 getagde
+// features over 27 verschillende tekens. Zo werd het ook gemeld: de knop stond
+// er niet terwijl er negentien kaartjes lagen.
+function _alleenTekens() {
+  if ((_filters.q || '').trim()) return false;
+  if (_ZONDER_TWEEDE_LAAG.has(_deur)) return false;
+  return !!_filters.bron;
+}
+
 function _toontFilters() {
   if (!_toontRaster()) return false;
   if ((_filters.q || '').trim()) return true;
@@ -3541,7 +3574,10 @@ function _toontFilters() {
   // chip in deze balk; hem verbergen zodra je gekozen hebt zou betekenen dat
   // je het filter niet meer kunt uitzetten.
   if (_ZONDER_TWEEDE_LAAG.has(_deur)) return true;
-  return !_filters.bron;
+  if (!_filters.bron) return true;
+  // Binnen een houder: alleen als de kiezer daar iets te kiezen heeft. Een
+  // lege balk is erger dan geen balk.
+  return _tekenTelling().size >= 2 || _filters.tags.length > 0;
 }
 
 function _toontRaster() {

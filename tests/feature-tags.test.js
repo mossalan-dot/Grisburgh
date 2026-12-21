@@ -29,18 +29,18 @@ describe('De tags van een feature', () => {
     .map(m => ({ v: m[1], label: m[2], icon: m[3], n: Number(m[4]) }));
 
   it('heeft voor elk teken een bestaand symbool, en geen twee hetzelfde', () => {
-    // 34. Zeventien komen uit de benefits (waarvan Roll in vieren gesplitst —
+    // 35. Zeventien komen uit de benefits (waarvan Roll in vieren gesplitst —
     // Damage, Healing, Temporary Hit Points, Damage Reduction, want één teken
     // voor vier mededelingen zei te weinig); de overige vijftien komen
     // **alleen uit de tekst** en staan hieronder bij naam.
-    assert.strictEqual(TAGS.length, 34, `${TAGS.length} tags`);
-    // Die zeventien hebben geen benefitsoort — ze staan dus niet in
+    assert.strictEqual(TAGS.length, 35, `${TAGS.length} tags`);
+    // Die achttien hebben geen benefitsoort — ze staan dus niet in
     // SOORT_NAAR_TAG en komen alleen uit `UIT_TEKST` in het migratiescript.
     // Staat er één niet in, dan is hij aan te klikken maar oogst hij nooit
     // iets: de kanarie hierop is een tag zonder zeef.
     const TEKST_ONLY = ['initiative', 'inspiration', 'fly', 'swim', 'climb', 'jump', 'sleep',
       'reroll', 'opportunity', 'teleport', 'concentration', 'cover', 'critical', 'ac', 'size',
-      'disadvantage'];
+      'disadvantage', 'grapple'];
     const script = lees('scripts/feature-tags.js');
     for (const v of TEKST_ONLY) {
       assert.match(script, new RegExp(`${v}:\\s*[/{]`), `${v} wordt nergens uit de tekst gelezen`);
@@ -89,6 +89,18 @@ describe('De tags van een feature', () => {
     assert.ok(!naar.bron, 'de uses krijgen weer een teken naast de bolletjes');
     assert.ok(!TAGS.some(t => t.v === 'uses'), 'de tag Uses staat er weer');
     assert.ok(!TAGS.some(t => t.v === 'roll'), 'de vage tag Roll staat er weer');
+    // **En Damage draagt geen dobbelsteen meer.** Die was logisch toen dit nog
+    // *Roll* heette; sinds de splitsing in vier zegt hij alleen "er wordt
+    // gegooid" en niet wát. Zo werd het gemeld.
+    assert.notStrictEqual(TAGS.find(t => t.v === 'damage').icon, 'dice',
+      'Damage draagt weer de dobbelsteen van toen het nog Roll heette');
+    // Geen derde hart erbij: Healing en Damage staan op elf kaartjes samen, en
+    // twee bijna gelijke harten is precies de `dice`/`dices`-fout.
+    const harten = TAGS.filter(t => t.icon.startsWith('heart')).map(t => t.v);
+    assert.deepStrictEqual(harten.sort(), ['healing', 'hp'], 'er is een derde hart bijgekomen');
+    // Het label van Resistance noemt Immunity, want die soort vertaalt hierheen.
+    const res = TAGS.find(t => t.v === 'resistance');
+    assert.match(res.label, /Immunity/, 'het label verzwijgt dat Immunity hier ook onder valt');
     // De vier waar hij in uiteenviel, elk met een eigen teken.
     const vier = new Set(TAGS.map(t => t.v));
     for (const v of ['damage', 'healing', 'thp', 'reduction']) {
@@ -269,13 +281,23 @@ describe('De tags van een feature', () => {
     assert.match(bar, /type="checkbox"/, 'de opties zijn niet aan te vinken');
     // **Of, niet en.** Gemeten: 681 van de 1148 getagde features dragen er
     // precies één, en Fly+Swim+Climb+Jump geeft met `en` nul treffers.
-    assert.match(rv, /_filters\.tags\.length && !tagsVan\(it\)\.some\(/,
+    assert.match(rv, /!tagsVan\(it\)\.some\(v => _filters\.tags\.includes\(v\)\)/,
       'het tekenfilter is geen of-filter (met `every` levert elke combinatie bijna niets op)');
     // **De telling mag niet door zijn eigen keuze verdwijnen** — precies de
     // fout die bij de bronchips in dit bestand beschreven staat: dan kun je het
     // filter niet meer uitzetten.
-    assert.match(bar, /for \(const it of zichtbaar\) for \(const v of tagsVan\(it\)\)/,
+    assert.match(bar, /const tagTel = _tekenTelling\(\)/, 'de kiezer telt niet via de gedeelde telling');
+    assert.match(rv, /_filtered\(\{ zonderTags: true \}\)/,
       'de tellingen lopen niet over de lijst vóór het tagfilter');
+    // **En binnen een class blijft hij staan.** De hele balk verdween daar,
+    // want de soortenrij stelde dezelfde vraag als de subclass-kolom ernaast.
+    // De tekenkiezer stelt een ándere vraag en is juist dáár het nuttigst — een
+    // Barbarian heeft 52 getagde features over 27 tekens. Zo werd het gemeld:
+    // de knop stond er niet terwijl er negentien kaartjes lagen.
+    assert.match(rv, /function _alleenTekens\(\)/, 'binnen een houder valt de balk weer helemaal weg');
+    const toont = rv.slice(rv.indexOf('function _toontFilters()'), rv.indexOf('function _toontRaster()'));
+    assert.match(toont, /_tekenTelling\(\)\.size >= 2 \|\| _filters\.tags\.length/,
+      'binnen een houder verschijnt de balk niet voor de tekenkiezer');
     // Een actief filter mag nooit onzichtbaar zijn, net als de levelrij.
     assert.match(bar, /tagLijst\.length < 2 && !aanTags\.length/,
       'de kiezer kan verdwijnen terwijl hij aanstaat');
@@ -316,6 +338,40 @@ describe('De tags van een feature', () => {
     const blok = rv.slice(rv.indexOf('const _SUB_SLEUTEL'), rv.indexOf('const _subBewaar') + 700);
     assert.strictEqual((blok.match(/catch/g) || []).length, 2,
       'lezen of schrijven staat niet in een try/catch');
+  });
+
+  it('zet een teken zonder actiepil niet lager dan een actiepil', () => {
+    // De tagstrook draagt `margin-top: 7px` om hem van de actiepillen te
+    // scheiden, en die telde ook als er niets bóven stond: gemeten op de
+    // Barbarian-rij begon *Rage* zijn Action-pil op 8 en *Unarmored Defense*
+    // zijn teken op 15. Zo werd het ook gemeld.
+    const css = lees('public/css/theme.css');
+    assert.match(css, /\.vaardig-merken > \.vaardig-card-tags:first-child \{ margin-top: 0; \}/,
+      'een teken zonder actiepil erboven zakt weer zeven pixels');
+    // En hij moet ná de basisregels staan, anders wint die op volgorde — de
+    // val die in dit bestand al vaker is opgeschreven.
+    assert.ok(css.lastIndexOf('.vaardig-merken > .vaardig-card-tags:first-child')
+      > css.lastIndexOf('.vaardig-card-tags { display: inline-flex'),
+      'de regel staat boven zijn basisregel en doet dus niets');
+  });
+
+  it('zet de levelpenningen onder elkaar, niet in twee kolommen', () => {
+    // Ze braken af naar een tweede kolom zodra het er meer dan vier waren, en
+    // dan stond de 20 van Storm Aura naast de 3 — alsof het twee rijtjes waren
+    // in plaats van één oplopende reeks. Zo werd het gemeld.
+    // De wrap bestond omdat zeven penningen tot over de titel liepen, maar
+    // gemeten heeft één kaartje er zes en één vijf; de rest vier of minder.
+    const css = lees('public/css/theme.css');
+    assert.match(css, /\.vaardig-card-nivs\.vaardig-card-nivs \{\s*flex-wrap: nowrap;/,
+      'de penningen breken weer af naar een tweede kolom');
+    // Het hoogteprobleem is niet verdwenen maar opgelost door te krimpen.
+    assert.match(css, /:has\(> \.vaardig-card-niv:nth-child\(6\)\)/,
+      'bij zes penningen krimpen ze niet — dan lopen ze over de titel');
+    // Dubbele klasse, want de basisregel staat hoger in het bestand en wint
+    // anders op volgorde: de val die hier al vaker is opgeschreven.
+    assert.ok(css.lastIndexOf('.vaardig-card-nivs.vaardig-card-nivs')
+      > css.indexOf('.vaardig-card-nivs {'),
+      'de regel staat boven zijn basisregel en doet dus niets');
   });
 
   it('leest de volgorde uit één bron', () => {

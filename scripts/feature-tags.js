@@ -169,6 +169,12 @@ const UIT_TEKST = {
     niet: /\b(?:don't have Disadvantage|doesn't have Disadvantage|doesn't impose disadvantage|don't impose disadvantage|ignore[s]? Disadvantage|without Disadvantage|no longer have Disadvantage|negate[s]? Disadvantage|mustn't have Disadvantage)/gi,
     re: /(?:(?:has|have|gains?|suffers?) Disadvantage[^.]{0,70}against|impose[s]? Disadvantage|give[s]? (?:one )?(?:target|creature|it|them)[^.]{0,30}Disadvantage|(?:target|creature|enemy|enemies|it|they|other creatures)[^.]{0,30}(?:has|have) Disadvantage|Disadvantage on (?:its|their|the target's)|or (?:have|has) Disadvantage on)/i,
   },
+  // **Grapple & Push: wat je een ander aandoet zonder hem te raken.** Zeven
+  // features grappelen, achttien duwen; samen 25. Bewust één teken, want aan
+  // tafel is het één mededeling. Niet op het kale "push": "push your limits"
+  // en "pushed to the ground" zijn iets anders — er moet een doelwit en een
+  // afstand bij staan, of het woord Shove.
+  grapple:    /\b(?:Grappled condition|you can Grapple|grapple (?:the|a|it|that)|push(?:es)? (?:it|the target|them|the creature|that creature)[^.]{0,20}(?:up to )?\d+ feet|pushed up to \d+ feet|\bShove\b)/i,
   // **Size: alleen wat jóúw maat raakt.** Op het kale woord zijn het er 79, en
   // daar zit zes keer **Medium armor** in (armour training, geen grootte),
   // plus "die size" en de maat van een voorwerp dat je maakt. Die ruis vangen

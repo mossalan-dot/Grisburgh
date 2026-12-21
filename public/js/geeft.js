@@ -205,20 +205,20 @@ export const kiesTerugZin = (terug) => TERUG_KIES[String(terug || '')] || '';
 //    pakt net zo vaak het tegenovergestelde (*Rage* noemt Concentration
 //    omdat hij hem verbreekt). Bewaakt door `tests/feature-tags.test.js`.
 export const TAGS = [
-  { v: 'ability',     label: 'Ability Score',        icon: 'hexagon',      n:  18 },
-  { v: 'advantage',   label: 'Advantage',            icon: 'chevrons-up',  n: 124 },
+  { v: 'ability',     label: 'Ability Score',        icon: 'hexagon',      n: 154 },
+  { v: 'advantage',   label: 'Advantage',            icon: 'chevrons-up',  n: 129 },
   // `brick-wall` is Damage Reduction, `shield-check` Resistance en
   // `shield-plus` Temporary HP — het kale schild was nog vrij, en het is
   // hier het meest directe teken.
-  { v: 'ac',          label: 'Armor Class',          icon: 'shield',       n:  11 },
+  { v: 'ac',          label: 'Armor Class',          icon: 'shield',       n: 23 },
   // `gem` en niet `link`: dat laatste betekent in deze app al *koppeling*.
-  { v: 'attunement',  label: 'Attunement',           icon: 'gem',          n:   4 },
+  { v: 'attunement',  label: 'Attunement',           icon: 'gem',          n: 5 },
   // **Niet langer het bed.** Dat was het teken van vóór de splitsing, en zodra
   // *Sleep* er een eigen maan bij kreeg beloofde een bed iets wat het niet meer
   // was — zo werd het ook gemeld. Wat hier overblijft zijn **levensbehoeften**:
   // niet hoeven eten, drinken of ademen, onder water ademen, geen Exhaustion
   // van ontbering. Vandaar een lichaam.
-  { v: 'body',        label: 'Body',                 icon: 'person-standing', n: 25 },
+  { v: 'body',        label: 'Body',                 icon: 'person-standing', n: 37 },
   // **Raakt de eigen motor van je class.** Rage, Bardic Inspiration, Channel
   // Divinity, Focus Points, Sneak Attack — features die daaraan haken zijn
   // iets anders dan features die hun eigen teller hebben, en juist die wil je
@@ -228,21 +228,27 @@ export const TAGS = [
   // class heeft staat in `KLASSE_BRONNEN` hieronder; het migratiescript kijkt
   // of een feature die van zijn éígen class noemt. "Class Resource" is het
   // woord dat het geprinte blad ook gebruikt.
-  { v: 'resource',    label: 'Class Resource',       icon: 'flame-kindling', n: 177 },
-  { v: 'climb',       label: 'Climb',                icon: 'mountain',     n:   8 },
+  { v: 'resource',    label: 'Class Resource',       icon: 'flame-kindling', n: 261 },
+  { v: 'climb',       label: 'Climb',                icon: 'mountain',     n: 9 },
   // Hetzelfde teken als de conditie *Concentration* in `COND_ICON` — zelfde
   // betekenis, dus geen botsing maar juist herkenning.
-  { v: 'concentration', label: 'Concentration',      icon: 'brain',        n:  19 },
-  { v: 'condition',   label: 'Condition',            icon: 'ban',          n:  10 },
+  { v: 'concentration', label: 'Concentration',      icon: 'brain',        n: 21 },
+  { v: 'condition',   label: 'Condition',            icon: 'ban',          n: 69 },
   // **Niet `columns-4`** (dat zijn hier de tralies van een gevangene) en niet
   // `shield-half` (dat is de Dodge-action, die als pil op hetzelfde kaartje
   // kan staan). Een hek is wat Half Cover in de praktijk ís.
-  { v: 'cover',       label: 'Cover',                icon: 'fence',        n:   7 },
-  { v: 'critical',    label: 'Critical Hit',         icon: 'crosshair',    n:  14 },
-  { v: 'damage',      label: 'Damage',               icon: 'dice',         n: 106 },
-  { v: 'reduction',   label: 'Damage Reduction',     icon: 'brick-wall',   n:   6 },
+  { v: 'cover',       label: 'Cover',                icon: 'fence',        n: 11 },
+  { v: 'critical',    label: 'Critical Hit',         icon: 'crosshair',    n: 14 },
+  // **Niet langer de dobbelsteen.** Die was logisch toen dit teken nog *Roll*
+  // heette — een worp — maar sinds de splitsing in vier zegt hij alleen nog
+  // "er wordt gegooid" en niet wát. Zo werd het ook gemeld. Geen tweede zwaard
+  // (`crossed-swords` is Opportunity Attack) en geen derde hart (`heart` is
+  // Healing, `heart-pulse` het maximum) — dat zou de `dice`/`dices`-fout
+  // herhalen, en damage en healing staan op elf kaartjes samen.
+  { v: 'damage',      label: 'Damage',               icon: 'bomb',         n: 208 },
+  { v: 'reduction',   label: 'Damage Reduction',     icon: 'brick-wall',   n: 9 },
   // Een vogel staat in deze app al op de token van wie vliegt.
-  { v: 'fly',         label: 'Fly',                  icon: 'bird',         n:  34 },
+  { v: 'fly',         label: 'Fly',                  icon: 'bird',         n: 37 },
   // **Wat jij een ánder aandoet** — het spiegelbeeld van *Advantage*, en
   // daarom `chevrons-down` naast zijn `chevrons-up`: één betekenis, twee
   // richtingen. Dat onderscheid is precies wat telt aan tafel, want het woord
@@ -250,26 +256,36 @@ export const TAGS = [
   // het zelf (5 — Shell Defense, Pull of the Grave; dat is een prijs, geen
   // wapen) en jij hebt het juist **niet** (3 — Sneak Attack, Rakish Audacity;
   // dat is winst). Vandaar *Give* in het label.
-  { v: 'disadvantage', label: 'Give Disadvantage',   icon: 'chevrons-down', n: 47 },
-  { v: 'healing',     label: 'Healing',              icon: 'heart',        n:  23 },
+  { v: 'disadvantage', label: 'Give Disadvantage',   icon: 'chevrons-down', n: 49 },
+  // **Wat je een ander aandoet zonder hem te raken**: vastpakken of wegduwen.
+  // Gemeten: 7 features grappelen, 18 duwen, samen 25 — en aan tafel is het één
+  // mededeling ("hij pakt of verplaatst je"), dus één teken. `grab` draagt in
+  // deze app al de conditie *Grappled*: zelfde betekenis, dus herkenning en
+  // geen botsing — net als `brain` bij Concentration.
+  { v: 'grapple',     label: 'Grapple and Push',     icon: 'grab',         n: 23 },
+  { v: 'healing',     label: 'Healing',              icon: 'heart',        n: 81 },
   // Een klavertje, want dat ís wat het is: je mag een d20 overdoen. Op de
   // hele term zoeken, want "Inspiration" alleen is ook Bardic Inspiration —
   // en die hoort bij Class Resource, niet hier.
-  { v: 'inspiration', label: 'Heroic Inspiration',   icon: 'clover',       n:  10 },
+  { v: 'inspiration', label: 'Heroic Inspiration',   icon: 'clover',       n: 10 },
   // `heart` is sinds de splitsing van Roll het teken van Healing; dit is iets
   // anders — je maximum gaat omhoog — en krijgt daarom zijn eigen hartslag.
-  { v: 'hp',          label: 'Hit Point Maximum',    icon: 'heart-pulse',  n:   3 },
+  { v: 'hp',          label: 'Hit Point Maximum',    icon: 'heart-pulse',  n: 4 },
   // **Wanneer je aan de beurt komt**: niet "wat krijg je" maar "wanneer begin
   // je". Het teken was vrij sinds *Uses* verviel, en een zandloper leest hier
   // als volgorde en niet als een teller.
-  { v: 'initiative',  label: 'Initiative',           icon: 'hourglass',    n:  31 },
-  { v: 'jump',        label: 'Jump',                 icon: 'rabbit',       n:   9 },
-  { v: 'language',    label: 'Language',             icon: 'message-circle', n: 46 },
-  { v: 'opportunity', label: 'Opportunity Attack',   icon: 'crossed-swords', n: 18 },
-  { v: 'proficiency', label: 'Proficiency',          icon: 'check-circle', n:  29 },
-  { v: 'reroll',      label: 'Reroll',               icon: 'refresh-cw',   n:  24 },
-  { v: 'resistance',  label: 'Resistance',           icon: 'shield-check', n:  59 },
-  { v: 'sense',       label: 'Sense',                icon: 'eye',          n:  45 },
+  { v: 'initiative',  label: 'Initiative',           icon: 'hourglass',    n: 31 },
+  { v: 'jump',        label: 'Jump',                 icon: 'rabbit',       n: 10 },
+  { v: 'language',    label: 'Language',             icon: 'message-circle', n: 78 },
+  { v: 'opportunity', label: 'Opportunity Attack',   icon: 'crossed-swords', n: 22 },
+  { v: 'proficiency', label: 'Proficiency',          icon: 'check-circle', n: 108 },
+  { v: 'reroll',      label: 'Reroll',               icon: 'refresh-cw',   n: 27 },
+  // **"and Immunity" hoort erbij en stond er niet.** De soort `immunity`
+  // vertaalt al naar dit teken — op een kaartje is "resistance tegen Fire" en
+  // "immune voor Fire" dezelfde mededeling — maar het label zei alleen het
+  // eerste. Zo werd het gemeld.
+  { v: 'resistance',  label: 'Resistance and Immunity', icon: 'shield-check', n: 109 },
+  { v: 'sense',       label: 'Sense',                icon: 'eye',          n: 54 },
   // **Alleen wat jóúw grootte raakt**, of die van je metgezel. 79 features
   // noemen een maat, en daar zit van alles doorheen: een doelwit dat "Large or
   // smaller" moet zijn (25×) is een routinevoorwaarde die niets zegt — zelfde
@@ -280,20 +296,20 @@ export const TAGS = [
   // vergelijken (Powerful Build, Giant's Might, Charger, Grappler).
   // `proportions` is één vlak met een deellijn: een grote maat en een kleine.
   // Niet `maximize`: dat ligt te dicht bij de vergrootknop van een tegel.
-  { v: 'size',        label: 'Size',                 icon: 'proportions',  n:  31 },
+  { v: 'size',        label: 'Size',                 icon: 'proportions',  n: 32 },
   // De maan en niet het bed: een bed is waar je lichaam rust, en dat blijft
   // *Body* — dit gaat over slaap zelf (een Elf trancet, een Warforged slaapt
   // niet, magie krijgt je niet onder zeil).
-  { v: 'sleep',       label: 'Sleep',                icon: 'moon',         n:  11 },
+  { v: 'sleep',       label: 'Sleep',                icon: 'moon',         n: 11 },
   // `wind` en niet `fast-forward`: dat laatste ís Bonus Action.
-  { v: 'speed',       label: 'Speed',                icon: 'wind',         n:  13 },
-  { v: 'spell',       label: 'Spell',                icon: 'sparkles',     n: 323 },
-  { v: 'summon',      label: 'Summon',               icon: 'paw-print',    n:   1 },
-  { v: 'swim',        label: 'Swim',                 icon: 'waves',        n:  15 },
+  { v: 'speed',       label: 'Speed',                icon: 'wind',         n: 69 },
+  { v: 'spell',       label: 'Spell',                icon: 'sparkles',     n: 161 },
+  { v: 'summon',      label: 'Summon',               icon: 'paw-print',    n: 2 },
+  { v: 'swim',        label: 'Swim',                 icon: 'waves',        n: 17 },
   // `waypoints` en niet `orbit`: dat laatste is het teken van een species
   // (Plasmoid), en punt-naar-punt zegt precies wat teleporteren is.
-  { v: 'teleport',    label: 'Teleport',             icon: 'waypoints',    n:  41 },
-  { v: 'thp',         label: 'Temporary Hit Points', icon: 'shield-plus',  n:   3 },
+  { v: 'teleport',    label: 'Teleport',             icon: 'waypoints',    n: 44 },
+  { v: 'thp',         label: 'Temporary Hit Points', icon: 'shield-plus',  n: 55 },
 ];
 
 // Wat elke class aan eigen brandstof heeft. Alleen de naam waaronder andere
