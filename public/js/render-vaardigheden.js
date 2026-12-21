@@ -1193,6 +1193,9 @@ function _toolNamen(groep = '') {
 // nergens in de app; `bronnen/klassetabel.json` heeft ze (zie
 // scripts/srd-2024/klassetabel.js), met alleen namen en getallen.
 let _klasseTabel = null;
+// De klassekeuzes van een class (Blood Curses en straks meer) — `null` is
+// "nog niet opgehaald", `undefined` is "wordt opgehaald", een lijst is klaar.
+let _klassekeuzes = null;
 async function _klasseTabelLaden() {
   if (_klasseTabel) return _klasseTabel;
   try { _klasseTabel = await fetch('/api/bron/klassetabel').then(r => r.json()); }
@@ -2082,6 +2085,17 @@ async function _klasseExtra() {
     // betekenen dat de tabel er pas ná een hertekening in springt.
     haal('klassetabel')]);
   _klasseTabel = tabel?.klassen ? tabel : { klassen: {} };
+  // **Waaruit een class laat kiezen**, los van zijn levels: Blood Curses,
+  // en straks Eldritch Invocations, Metamagic en Maneuvers. Die lijsten
+  // stonden nergens — de feature die ze geeft wél, en dan zegt *Blood
+  // Maledict* dat je een curse kiest zonder te zeggen welke er zijn.
+  // Lui geladen: hij hangt achter een knop en niet elk kaartje heeft er een.
+  if (_klassekeuzes === null) {
+    _klassekeuzes = undefined;    // één keer tegelijk
+    api.get('/bron/klassekeuzes')
+      .then(d => { _klassekeuzes = Array.isArray(d?.lijsten) ? d.lijsten : []; })
+      .catch(() => { _klassekeuzes = []; });
+  }
   _volkBasis = volkBasis?.species || {};
   _boeken = boeken?.boeken || [];
   _alleVolken = [...(volken?.volkenGangbaar || []), ...(volken?.volkenOverig || [])];
@@ -2478,6 +2492,40 @@ function _mcTrainingTekst(mc) {
 // De tabel als tabel, niet als rijtje feiten: je leest hem van boven naar
 // beneden om te zien wat er op jouw level staat. Hij leent `.akte-tabel` —
 // de enige tabelstijl die de app heeft — en schuift mee als hij te breed is.
+// Welke klassekeuzes heeft deze class? Leeg zolang de bron nog onderweg is —
+// de knop verschijnt dan bij de volgende hertekening, en dat is goed genoeg
+// voor iets dat achter een klik zit.
+function _klassekeuzesVan(klasse) {
+  return (Array.isArray(_klassekeuzes) ? _klassekeuzes : [])
+    .filter(l => String(l.klasse || '').toLowerCase() === String(klasse || '').toLowerCase());
+}
+
+// **Alleen de namen, met een wegwijzer naar buiten.** Wat een Blood Curse
+// dóét staat in zijn boek en mag hier niet staan; dit zegt dát hij bestaat,
+// zodat je weet waaruit je kiest. Dezelfde rij als bij een feature die we
+// alleen bij naam kennen (`_eldersFeaturesHtml`), dus ze zien er hetzelfde
+// uit — want het is hetzelfde soort mededeling.
+function _klassekeuzeHtml(klasse) {
+  const lijsten = _klassekeuzesVan(klasse);
+  if (!lijsten.length) return '';
+  return lijsten.map(l => `
+    <div class="vk-klassekeuze">
+      <p class="dm-hint vk-klassekeuze-kop">Hoort bij <strong>${esc(l.bij)}</strong>.${l.uitleg ? ` ${esc(l.uitleg)}` : ''}</p>
+      <div class="vd-subfeatures">
+        ${l.opties.map(o => {
+          const zoek = window.app?.bronLink?.(`${o.naam} ${klasse}`, 'feature') || '';
+          return `<a class="vd-subfeature vd-subfeature--elders" href="${esc(zoek)}" target="_blank" rel="noopener"
+            title="${esc(o.naam)} opzoeken — de tekst staat in het boek, niet in de app">
+            <span class="vd-subfeature-lvl">${o.level ? esc(String(o.level)) : icon('book-open')}</span>
+            <span class="vd-subfeature-naam">${esc(o.naam)}</span>
+            <span class="vd-subfeature-naslag">${icon('arrow-up-right')}</span>
+          </a>`;
+        }).join('')}
+      </div>
+      <p class="dm-hint vk-tabel-bron">Een getal is het level dat hij vraagt. De namen staan hier, hun tekst in het boek.</p>
+    </div>`).join('');
+}
+
 function _klasseTabelHtml(klasse, venster = false) {
   const t = _tabelVan(klasse);
   if (!t?.groepen?.length) return '';
@@ -2591,7 +2639,11 @@ function _klasseKaartHtml(klasse) {
       ${heeftSpreuken ? `
         <button class="vk-naar-spreuken" title="De spreuken die deze class kan leren"
           onclick="event.stopPropagation();window.vaardigheden.naarSpreuken('${escArg(klasse)}')">
-          ${icon('book-open')} Spell list</button>` : ''}`,
+          ${icon('book-open')} Spell list</button>` : ''}
+      ${_klassekeuzesVan(klasse).map(l => `
+        <button class="vk-naar-spreuken" title="Waaruit ${esc(l.bij)} je laat kiezen"
+          onclick="event.stopPropagation();window.vaardigheden.klassekeuze('${escArg(klasse)}')">
+          ${icon('clipboard-list')} ${esc(l.label)}</button>`).join('')}`,
   });
 }
 
@@ -2828,7 +2880,7 @@ function _achtergrondKaartHtml(naam) {
 // alles, ongeacht welke deur openstond. Zo hoeft de indeling nooit in de weg te
 // staan van "waar stond dat ook alweer".
 const _DEUREN = [
-  // **De keuzelijsten van een subclass stonden hier als `keuze`.** Eerst achter
+  // **De klassekeuzes van een subclass stonden hier als `keuze`.** Eerst achter
   // Feats, daarna hier — maar ze hoorden nergens: een optie van een feature is
   // geen kaartje, net zoals Dreadnaught, Guardian en Infiltrator van *Armor
   // Model* er geen zijn. Wat je kunt kiezen staat in de tekst van de feature en
@@ -4084,14 +4136,14 @@ const _overnemenLabel = (x) => [x.naam, x.sub || x.bron].filter(Boolean).join(' 
 const _keuzeBlokkenVan = (x) => (Array.isArray(x?.keuze) ? x.keuze : (x?.keuze ? [x.keuze] : [])).filter(Boolean);
 
 // **Een rij die af is, hoeft niet open te staan.** De editor is een lijst
-// keuzelijsten geworden: een feature met vier benefits is zestien velden, en
+// klassekeuzes geworden: een feature met vier benefits is zestien velden, en
 // dan lees je niet meer wát er staat. Een dichte rij toont de zin die
 // `deelTekst()` er zelf van maakt — "resistance tegen Fire, while Raging" —
 // en klapt open als je hem aanraakt.
 //
 // **Dicht is de standaard, open is de uitzondering.** Precies andersom dan je
 // zou bouwen, en met opzet: je opent dit venster veel vaker om te kíjken dan
-// om één veld te wijzigen, en zestien keuzelijsten zeggen minder dan vier
+// om één veld te wijzigen, en zestien klassekeuzes zeggen minder dan vier
 // zinnen. Wat je aanraakt gaat open; een verse rij staat al open, want die ga
 // je net invullen.
 //
@@ -5893,7 +5945,7 @@ const _KEUZE_UIT = [
   { v: 'class', label: 'De skills van deze class' },
 ];
 
-// **Niet elke vraag hoort bij elke soort.** Beide keuzelijsten stonden bij
+// **Niet elke vraag hoort bij elke soort.** Beide klassekeuzes stonden bij
 // álle soorten, en dan vraagt het formulier dingen die nergens op slaan: *"hoe
 // kun je proficiency in een spell hebben?"* — zo meldde de DM het, en hij had
 // gelijk. Een `+1` bij een taal is net zo min iets, en *"de skills van deze
@@ -7193,7 +7245,7 @@ window.vaardigheden = {
     // geen skills aangeboden te krijgen) en `formule` bepaalt of er nog een
     // cijfervakje bij staat en of er naar een ability gevraagd wordt. Zonder
     // hertekenen blijft de rij van de vórige stand staan.
-    // Alleen deze twee, want het zijn keuzelijsten — bij een tekstveld zou
+    // Alleen deze twee, want het zijn klassekeuzes — bij een tekstveld zou
     // hertekenen je de focus kosten midden in het typen.
     if (_HERTEKEN_BIJ.includes(sleutel)) _editorHerteken();
   },
@@ -8513,6 +8565,18 @@ window.vaardigheden = {
     const html = _klasseTabelHtml(klasse, true);
     if (!html) return;
     window.app.openModal(`${klasse} · per level`, '', html);
+  },
+  // **Waaruit een class laat kiezen.** Zelfde vorm als de class table: achter
+  // een knop, want het zijn twaalf regels die het kaartje anders uitrekken.
+  // De namen staan in `bronnen/klassekeuzes.json` en hun tekst nergens — die
+  // komt uit een boek. Zo werd het ook gevraagd: de Blood Curses ontbraken
+  // terwijl *Blood Maledict* er wel staat.
+  klassekeuze(klasse) {
+    const lijsten = _klassekeuzesVan(klasse);
+    if (!lijsten.length) return;
+    const html = _klassekeuzeHtml(klasse);
+    if (!html) return;
+    window.app.openModal(`${klasse} · ${lijsten[0].label}`, '', html);
   },
   naarSpreuken(klasse) {
     // Hij staat nu ook in het venster achter een kaartje; dat moet dicht, want

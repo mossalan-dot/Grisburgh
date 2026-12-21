@@ -20,10 +20,31 @@ const tabel = JSON.parse(fs.readFileSync(path.join(W, 'bronnen/klassetabel.json'
 const tellers = JSON.parse(fs.readFileSync(path.join(W, 'bronnen/srd-spreukentellers.json'), 'utf8'));
 
 describe('De bron zelf', () => {
-  it('dekt de dertien classes die 5etools kent', () => {
-    assert.equal(Object.keys(tabel.klassen).length, 13);
-    // Blood Hunter is geen 5etools-core en hoort hier dus niet te staan.
-    assert.ok(!tabel.klassen['Blood Hunter']);
+  it('dekt de dertien van 5etools plus wat met de hand kwam', () => {
+    // **Blood Hunter hoorde hier eerst niet in**, en dat klopte zolang dit
+    // bestand puur een 5etools-oogst was. Maar de app levert hem wel mee, en
+    // dan las zijn kaartje "geen class table" terwijl elke andere class er een
+    // had — zo werd het ook gemeld. Hij staat er nu bij, met zijn getallen van
+    // dnd5e.wikidot.com.
+    //
+    // **Niet alleen in het bestand maar ook in het script**: dat bouwt
+    // `uit.klassen` vanaf nul en schrijft het bestand over, dus handwerk dat
+    // alleen hier staat verdwijnt bij de volgende generatie.
+    assert.equal(Object.keys(tabel.klassen).length, 14);
+    assert.ok(tabel.klassen['Blood Hunter'], 'Blood Hunter heeft geen tabel');
+    assert.equal(tabel.klassen['Blood Hunter'].druk, 'BH');
+    const script = fs.readFileSync(path.join(W, 'scripts/srd-2024/klassetabel.js'), 'utf8');
+    assert.match(script, /const MET_DE_HAND = \{/, 'het script kent geen handmatige aanvulling');
+    assert.match(script, /'Blood Hunter': \{/, 'een regeneratie gooit Blood Hunter eruit');
+    // En de getallen in het script zijn dezelfde als in het bestand — anders
+    // zet de volgende generatie er stilzwijgend andere neer.
+    const m = script.match(/const MET_DE_HAND = \{[\s\S]*?\n\};/);
+    const vm = require('node:vm');
+    const c = {};
+    vm.runInNewContext(`${m[0]};out = MET_DE_HAND;`, c);
+    assert.deepEqual(c.out['Blood Hunter'].groepen[0].rijen['11'],
+      tabel.klassen['Blood Hunter'].groepen[0].rijen['11'],
+      'script en bestand zijn uit elkaar gelopen');
   });
 
   it('neemt per class de nieuwste druk', () => {

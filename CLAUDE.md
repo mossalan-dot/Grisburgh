@@ -2727,6 +2727,36 @@ in `_load()` (`render-spreuken.js`), ontdubbeld op `index`:
 > sleutel in plaats van een lege lijst achter te laten.
 > Bewaakt door `tests/feature-tags.test.js`.
 
+> **Waaruit een class laat kiezen** (21 dec 2026). Een class heeft soms een
+> lijst die niet aan een level hangt — Blood Curses, en straks Eldritch
+> Invocations, Metamagic, Maneuvers, Infusions. Die stonden nergens: *Blood
+> Maledict* zegt dat je een curse kiest, maar welke er zijn stond er niet bij.
+> Zo werd het ook gemeld.
+> `bronnen/klassekeuzes.json` draagt per lijst de **namen** en hun
+> prerequisite-level, en verder niets — Blood Hunter is materiaal van Matt
+> Mercer en geen SRD, dus hier geldt dezelfde grens als bij
+> `features-elders.json`: een naam is geen beschermd werk, een beschrijving
+> wél. Het venster hangt ze onder een knop naast *Class table*, met dezelfde
+> rij als een feature die we alleen bij naam kennen en een wegwijzer naar
+> buiten per naam.
+> **Let op de naam van het bestand.** Er was eerder een `keuzelijsten`-bron die
+> van elke optie een **kaartje** maakte (maneuvers, totems, Starry Forms); die
+> is verworpen — "een optie van een feature is geen kaartje" — en
+> `tests/heldenboek-deuren.test.js` bewaakt dat hij niet terugkomt, op de
+> string `bron/keuzelijsten`. Deze bron heet daarom `klassekeuzes` en maakt
+> geen kaartjes maar een lijst namen achter een knop.
+>
+> **En Blood Hunter heeft nu een class table.** Die ontbrak omdat
+> `bronnen/klassetabel.json` een oogst van 5etools is en dat alleen de core
+> classes kent — maar de app levert hem wel mee, en dan las zijn kaartje "geen
+> class table" terwijl elke andere class er een had. Zijn getallen (Hemocraft
+> Die, Blood Curses Known, Blood Maledict) komen van dnd5e.wikidot.com.
+> **Ze staan in het script en niet alleen in het bestand**:
+> `scripts/srd-2024/klassetabel.js` bouwt `uit.klassen` vanaf nul en schrijft
+> het bestand over, dus handwerk dat alleen in de JSON staat verdwijnt bij de
+> volgende generatie. Vandaar `MET_DE_HAND` daar, en een toets die controleert
+> dat script en bestand niet uit elkaar lopen.
+
 > **Vaardigheden: de bibliotheek naast de tijdlijn.** De Progressie-tab toont class
 > features, traits en feats langs de tijdlijn van één personage — je ziet er dus
 > pas iets als jouw level het ontsluit. De archieftab **Vaardigheden**

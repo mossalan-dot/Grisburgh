@@ -1,0 +1,30 @@
+{
+  "let_op": "Alleen namen en getallen — de tekst van een optie hoort hier niet. Wat een Blood Curse dóét staat in zijn boek; dit zegt alleen dát hij bestaat, zodat je weet waaruit je kiest. Zelfde afspraak als bij features-elders.json en subclasses-elders.json.",
+  "waarvoor": "Een class kan een lijst hebben waaruit je kiest, los van je level: Blood Curses, Eldritch Invocations, Metamagic, Maneuvers, Infusions. Die lijsten staan nergens in de app — de feature die ze geeft wél. Hier staan de namen, en het venster van de class hangt ze onder een uitklapper.",
+  "bronnen": {
+    "wikidot": "dnd5e.wikidot.com — opgehaald 21 december 2026"
+  },
+  "lijsten": [
+    {
+      "klasse": "Blood Hunter",
+      "bij": "Blood Maledict",
+      "label": "Blood Curses",
+      "uitleg": "Je kiest er één op level 1 en krijgt er meer naarmate je stijgt; de tabel zegt hoeveel.",
+      "bron": "wikidot",
+      "opties": [
+        { "naam": "Blood Curse of the Anxious" },
+        { "naam": "Blood Curse of Binding" },
+        { "naam": "Blood Curse of Bloated Agony" },
+        { "naam": "Blood Curse of Corrosion", "level": 15 },
+        { "naam": "Blood Curse of the Exorcist", "level": 15 },
+        { "naam": "Blood Curse of Exposure" },
+        { "naam": "Blood Curse of the Eyeless" },
+        { "naam": "Blood Curse of the Fallen Puppet" },
+        { "naam": "Blood Curse of the Howl", "level": 18 },
+        { "naam": "Blood Curse of the Marked" },
+        { "naam": "Blood Curse of the Muddled Mind" },
+        { "naam": "Blood Curse of the Soul Eater", "level": 18 }
+      ]
+    }
+  ]
+}

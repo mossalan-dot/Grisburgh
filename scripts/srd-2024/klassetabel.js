@@ -24,6 +24,41 @@ const path  = require('path');
 const https = require('https');
 
 const UIT = path.join(__dirname, '..', '..', 'bronnen', 'klassetabel.json');
+
+// **Classes die 5etools niet kent.** Blood Hunter is van Matt Mercer en geen
+// core class, maar de app levert hem wel mee — en dan hoort hij ook zijn tabel
+// te hebben. Opgehaald van dnd5e.wikidot.com (21 dec 2026); alleen de
+// getallen, want de tekst van een class hoort hier niet.
+const MET_DE_HAND = {
+  'Blood Hunter': {
+    druk: 'BH',
+    groepen: [{
+      kolommen: ['Hemocraft Die', 'Blood Curses Known', 'Blood Maledict'],
+      rijen: {
+       1: ['1d4', '1', '1'],
+       2: ['1d4', '1', '1'],
+       3: ['1d4', '1', '1'],
+       4: ['1d4', '1', '1'],
+       5: ['1d6', '1', '1'],
+       6: ['1d6', '2', '2'],
+       7: ['1d6', '2', '2'],
+       8: ['1d6', '2', '2'],
+       9: ['1d6', '2', '2'],
+      10: ['1d6', '3', '2'],
+      11: ['1d8', '3', '2'],
+      12: ['1d8', '3', '2'],
+      13: ['1d8', '3', '3'],
+      14: ['1d8', '4', '3'],
+      15: ['1d8', '4', '3'],
+      16: ['1d8', '4', '3'],
+      17: ['1d10', '4', '4'],
+      18: ['1d10', '5', '4'],
+      19: ['1d10', '5', '4'],
+      20: ['1d10', '5', '4'],
+      },
+    }],
+  },
+};
 const schrijf = process.argv.includes('--schrijf');
 const BASIS = 'https://raw.githubusercontent.com/5etools-mirror-3/5etools-src/main/data/class';
 
@@ -113,6 +148,17 @@ async function klasse(sleutel) {
     uit.klassen[r.naam] = { druk: r.druk, groepen: r.groepen };
     const kol = r.groepen.map(g => (g.kolommen.join(', ') || g.titel)).join(' | ');
     console.log(`${r.naam.padEnd(12)} ${r.druk.padEnd(5)} ${r.groepen.length} groep(en)  ${kol.slice(0, 80)}`);
+  }
+  // **Wat 5etools niet heeft, staat hier met de hand.** Blood Hunter is
+  // materiaal van Matt Mercer en geen core class, dus de spiegel kent hem
+  // niet — maar de app levert hem wel mee, en dan hoort hij ook zijn tabel te
+  // hebben. Zonder dit blok zou die tabel verdwijnen zodra dit script weer
+  // draait: het bouwt `uit.klassen` vanaf nul en schrijft het bestand over.
+  // Alleen getallen, zoals de regel bovenin zegt.
+  for (const [naam, tabel] of Object.entries(MET_DE_HAND)) {
+    if (uit.klassen[naam]) { console.log(`${naam.padEnd(12)} overgeslagen (5etools heeft hem nu wél)`); continue; }
+    uit.klassen[naam] = tabel;
+    console.log(`${naam.padEnd(12)} ${tabel.druk.padEnd(5)} met de hand`);
   }
   const n = Object.keys(uit.klassen).length;
   if (!schrijf) { console.log(`\n${n} classes. Proefronde — draai opnieuw met --schrijf.`); return; }

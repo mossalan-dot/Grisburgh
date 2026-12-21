@@ -1,6 +1,6 @@
 {
   "bron": "5etools-mirror-3/5etools-src — de klassetabel, nieuwste druk per class",
-  "let_op": "Alleen kolomnamen en getallen. De tekst van een class hoort hier niet.",
+  "let_op": "Alleen kolomnamen en getallen. De tekst van een class hoort hier niet. Blood Hunter komt niet van 5etools maar van dnd5e.wikidot.com; ook daar alleen de getallen.",
   "opgehaald": "2026-12-07",
   "klassen": {
     "Artificer": {
@@ -3145,6 +3145,120 @@
               "2",
               "1",
               "1"
+            ]
+          }
+        }
+      ]
+    },
+    "Blood Hunter": {
+      "druk": "BH",
+      "groepen": [
+        {
+          "kolommen": [
+            "Hemocraft Die",
+            "Blood Curses Known",
+            "Blood Maledict"
+          ],
+          "rijen": {
+            "1": [
+              "1d4",
+              "1",
+              "1"
+            ],
+            "2": [
+              "1d4",
+              "1",
+              "1"
+            ],
+            "3": [
+              "1d4",
+              "1",
+              "1"
+            ],
+            "4": [
+              "1d4",
+              "1",
+              "1"
+            ],
+            "5": [
+              "1d6",
+              "1",
+              "1"
+            ],
+            "6": [
+              "1d6",
+              "2",
+              "2"
+            ],
+            "7": [
+              "1d6",
+              "2",
+              "2"
+            ],
+            "8": [
+              "1d6",
+              "2",
+              "2"
+            ],
+            "9": [
+              "1d6",
+              "2",
+              "2"
+            ],
+            "10": [
+              "1d6",
+              "3",
+              "2"
+            ],
+            "11": [
+              "1d8",
+              "3",
+              "2"
+            ],
+            "12": [
+              "1d8",
+              "3",
+              "2"
+            ],
+            "13": [
+              "1d8",
+              "3",
+              "3"
+            ],
+            "14": [
+              "1d8",
+              "4",
+              "3"
+            ],
+            "15": [
+              "1d8",
+              "4",
+              "3"
+            ],
+            "16": [
+              "1d8",
+              "4",
+              "3"
+            ],
+            "17": [
+              "1d10",
+              "4",
+              "4"
+            ],
+            "18": [
+              "1d10",
+              "5",
+              "4"
+            ],
+            "19": [
+              "1d10",
+              "5",
+              "4"
+            ],
+            "20": [
+              "1d10",
+              "5",
+              "4"
             ]
           }
         }

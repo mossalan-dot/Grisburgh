@@ -37267,3 +37267,12 @@ body:has(#sb-overlay.sb-open) .spreuk-detail-overlay { z-index: 9200; }
    erboven en houdt dezelfde ademruimte. */
 .vd-subkolom .vaardig-tekens { align-self: flex-start; margin-top: 2px; }
 .vd-subkolom .vaardig-tekens-lijst { left: 0; right: auto; }
+
+/* ── Waaruit een class laat kiezen ───────────────────────────────────────────
+   Blood Curses (en straks Eldritch Invocations, Metamagic, Maneuvers): twaalf
+   namen achter een knop, in dezelfde rij als de class table. Alleen de namen —
+   hun tekst komt uit een boek en staat hier niet; de rijen zien er daarom uit
+   als elke andere feature die we alleen bij naam kennen. */
+.vk-klassekeuze { display: flex; flex-direction: column; gap: 7px; }
+.vk-klassekeuze-kop { margin: 0 0 2px; }
+.vk-klassekeuze .vd-subfeatures { display: flex; flex-direction: column; gap: 3px; }
