@@ -2687,10 +2687,20 @@ in `_load()` (`render-spreuken.js`), ontdubbeld op `index`:
 > als waarschuwing in `tests/actie-pil.test.js`.
 
 > **De tekens zijn ook een filter** (21 dec 2026). Gevraagd, met de vorm erbij:
-> geen knoppenrij maar een uitklapper met vinkjes. **Waar**: naast de
-> leveltrechter in `_filterBar()` — dezelfde soort vraag (eentje die je minder
-> vaak stelt maar die breed is), dus dezelfde plek; vierendertig tekens is te
-> breed voor een rij, de twintig levels zitten daarom al achter een trechter.
+> geen knoppenrij maar een uitklapper met vinkjes. **Waar**: binnen een class,
+> species of background **onder *Sorteer* in de subclass-kolom** — daar staan
+> de bedieningen voor "wat zie ik", en de sorteerknop stond er al met precies
+> die redenering ("daar ontstaat de vraag"). Is er geen kolom (achter Feats &
+> Epic Boons, bij een species zonder varianten, of tijdens zoeken), dan staat
+> hij in de filterbalk naast de leveltrechter. Eén renderer
+> (`_tekensKiezerHtml()`), twee ingangen, en `_heeftSubKolom()` beslist welke —
+> twee knoppen tegelijk is er één te veel. Vijfendertig tekens is te breed voor
+> een rij; de twintig levels zitten daarom al achter een trechter.
+> - **Hij sluit bij een klik ernaast en met Escape.** Een `<details>` doet dat
+>   niet uit zichzelf, en dan hangt er een paneel van vijfendertig regels over
+>   het raster waar je doorheen wilt klikken. Eén luisteraar op het document en
+>   niet één per hertekening: de kolom wordt bij elk vinkje opnieuw getekend,
+>   en dan stapelen ze zich op.
 > Gemeten per deur wat er te filteren valt: **Feats & Epic Boons 231/241
 > (96%)**, **Species 346/372 (93%)**, **Classes 573/957 (60%)**, **Backgrounds
 > 1/609 (0%)** — achter die laatste verschijnt de kiezer dus niet, en dat regelt
