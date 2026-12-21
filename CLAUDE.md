@@ -2678,6 +2678,37 @@ in `_load()` (`render-spreuken.js`), ontdubbeld op `index`:
 > teken en strandde op Cunning Action (Dash *of* Disengage *of* Hide); dat staat
 > als waarschuwing in `tests/actie-pil.test.js`.
 
+> **De tekens zijn ook een filter** (21 dec 2026). Gevraagd, met de vorm erbij:
+> geen knoppenrij maar een uitklapper met vinkjes. **Waar**: naast de
+> leveltrechter in `_filterBar()` — dezelfde soort vraag (eentje die je minder
+> vaak stelt maar die breed is), dus dezelfde plek; vierendertig tekens is te
+> breed voor een rij, de twintig levels zitten daarom al achter een trechter.
+> Gemeten per deur wat er te filteren valt: **Feats & Epic Boons 231/241
+> (96%)**, **Species 346/372 (93%)**, **Classes 573/957 (60%)**, **Backgrounds
+> 1/609 (0%)** — achter die laatste verschijnt de kiezer dus niet, en dat regelt
+> de telling vanzelf (minder dan twee tekens in beeld = een mededeling, geen
+> keuze; zelfde regel als bij de soortenrij).
+> - **Meerdere aangevinkt betekent *of*.** Gemeten: 681 van de 1148 getagde
+>   features dragen er precies één, en Fly+Swim+Climb+Jump — precies de
+>   combinatie die je wílt maken — geeft met *of* 61 features en met *en* nul.
+> - **De tellingen lopen over `zichtbaar`, dus vóór het tagfilter zelf**, anders
+>   verdwijnen de opties door hun eigen keuze en kun je het filter niet meer
+>   uitzetten. Dezelfde fout stond al eens bij de bronchips.
+> - `_tekensOpen` houdt de open-stand, want `_filterBar()` wordt bij elk vinkje
+>   opnieuw getekend — een kale `<details>` klapt dan dicht. Zelfde reden als
+>   `_levelsOpen`.
+>
+> **En een aangevinkte subclass blijft staan** (21 dec 2026). `_subAan` werd bij
+> elke `kies()` leeggemaakt: je vinkte twee paden aan om ze te vergelijken,
+> klikte door naar een feature en kwam terug bij de kale class. Het is een keuze
+> van de **kijker**, niet van de campagne — dus `localStorage` (`vdSub:<class>`,
+> `_subLaad`/`_subBewaar`), net als de volgorde op level of per sectie. **Per
+> class**, want wat je bij een Barbarian aanvinkt zegt niets over een Bard, en
+> op **allebei** de ingangen naar een class (`kies` én `bandKies`) — twee
+> ingangen die iets anders doen lopen uit elkaar. Niets aangevinkt verwijdert de
+> sleutel in plaats van een lege lijst achter te laten.
+> Bewaakt door `tests/feature-tags.test.js`.
+
 > **Vaardigheden: de bibliotheek naast de tijdlijn.** De Progressie-tab toont class
 > features, traits en feats langs de tijdlijn van één personage — je ziet er dus
 > pas iets als jouw level het ontsluit. De archieftab **Vaardigheden**

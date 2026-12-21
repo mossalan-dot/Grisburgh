@@ -213,9 +213,13 @@ let _bron       = null;   // wat naslagBron() teruggaf (srdDesc, md, …)
 let _container  = null;
 // `sub` is de subklasse waarop je bent ingezoomd; `bron` de klasse, het volk of
 // de achtergrond erboven. Samen vormen ze de keten die de band bovenaan toont.
-let _filters    = { q: '', soort: null, oproep: null, bron: null, sub: null, level: null };
+let _filters    = { q: '', soort: null, oproep: null, bron: null, sub: null, level: null, tags: [] };
 let _bronnen    = [];     // klassen, soorten en backgrounds die er zijn
 let _levelsOpen = false;  // staat de levelrij uitgeklapt?
+// Staat de tekenkiezer open? Eigen stand, want `_filterBar()` wordt bij elke
+// filterwijziging opnieuw getekend — een kale `<details>` zou dan bij het
+// eerste vinkje dichtklappen. Zelfde reden als bij `_levelsOpen`.
+let _tekensOpen = false;
 
 // ── Laden ─────────────────────────────────────────────────────────
 // Eén platte lijst: elk item weet zijn soort, waar het bij hoort en op welk
@@ -708,6 +712,12 @@ function _filtered() {
     // gaf alleen een class-feature wiens tekst toevallig meematchte.
     if (!tokens.length && (it.soort === 'subclass' || it.soort === 'variant') && !_subAan.has(it.sub)) return false;
     if (_filters.level !== null && !(it.levels || [it.level]).some(l => Number(l) === Number(_filters.level))) return false;
+    // **Tekens: meerdere aangevinkt betekent *of*, niet *en*.** Gemeten over de
+    // campagne: 681 van de 1148 features met een teken dragen er precies één,
+    // dus elke *en*-combinatie is bijna leeg — Fly+Swim+Climb+Jump ("alles over
+    // beweging", precies de combinatie die je wílt maken) geeft met *of* 61
+    // features en met *en* nul.
+    if (_filters.tags.length && !tagsVan(it).some(v => _filters.tags.includes(v))) return false;
     return true;
   });
   // Zolang je zoekt is relevantie de volgorde; daarna soort → bron → level → naam.
@@ -2893,6 +2903,29 @@ function _volgordeKeuzeZinvol() {
 }
 
 let _subAan = new Set();
+// **Wat je aanvinkt blijft staan.** Je vinkt twee subclasses aan om ze te
+// vergelijken, klikt door naar een feature en komt terug — en dan stond je
+// weer bij de kale class. Zo werd het ook gemeld. Het is een keuze van de
+// **kijker** en niet van de campagne (net als de volgorde op level of per
+// sectie en de uitgewaaierde favorietenstapel), dus `localStorage`, en **per
+// class**: wat je bij een Barbarian aanvinkt zegt niets over een Bard.
+const _SUB_SLEUTEL = (bron) => `vdSub:${String(bron || '').toLowerCase()}`;
+const _subLaad = (bron) => {
+  if (!bron) return new Set();
+  try {
+    const rauw = JSON.parse(localStorage.getItem(_SUB_SLEUTEL(bron)) || '[]');
+    return new Set(Array.isArray(rauw) ? rauw.filter(x => typeof x === 'string') : []);
+  } catch { return new Set(); }   // privémodus, of iets anders in die sleutel
+};
+const _subBewaar = (bron) => {
+  if (!bron) return;
+  try {
+    if (_subAan.size) localStorage.setItem(_SUB_SLEUTEL(bron), JSON.stringify([..._subAan]));
+    // Niets aangevinkt is ook een keuze — dan hoort de sleutel weg te zijn en
+    // niet als lege lijst te blijven liggen.
+    else localStorage.removeItem(_SUB_SLEUTEL(bron));
+  } catch { /* privémodus */ }
+};
 
 // **De plaat op een deur komt uit één bak**, voor alle voorpagina's dezelfde:
 // `meta.deurbeelden['naslag:<deur>']`. Wat er vóór die bak al stond
@@ -3426,6 +3459,58 @@ function _filterBar() {
     <button class="sf-toggle-btn${_filters.level !== null ? ' sf-toggle-btn--active' : ''}"
       onclick="window.vaardigheden.toggleLevels()" title="Filter op het level waarop iets komt"><svg width="13" height="11" viewBox="0 0 13 11" fill="currentColor"><polygon points="0,0 13,0 8,5.5 8,11 5,11 5,5.5"/></svg></button>` : '';
 
+  // ── De tekens als filter ───────────────────────────────────────────────────
+  //
+  // **Waar**: hier, naast de leveltrechter. Dit is dezelfde soort vraag als het
+  // level — eentje die je minder vaak stelt maar die breed is — en dus dezelfde
+  // plek. Gemeten per deur hoeveel er te filteren valt: **Feats & Epic Boons
+  // 231 van de 241 (96%)**, **Species 346 van de 372 (93%)**, **Classes 573 van
+  // de 957 (60%)**, en **Backgrounds 1 van de 609 (0%)**. Achter die laatste
+  // hoort hij dus niet te verschijnen, en dat regelt de telling vanzelf: staan
+  // er minder dan twee verschillende tekens in beeld, dan is de kiezer een
+  // mededeling in plaats van een keuze. Zelfde regel als bij de soortenrij.
+  //
+  // **Een uitklapper en geen knoppenrij**: vierendertig tekens is te breed voor
+  // een rij — de twintig levels zitten al achter een trechter. Gevraagd werd
+  // bovendien expliciet een lijst met vinkjes, en dat is precies wat *of* ook
+  // leesbaar maakt: je vinkt Fly, Swim, Climb en Jump aan en leest "alles over
+  // beweging".
+  //
+  // **De telling gaat over `zichtbaar`, dus vóór het tagfilter zelf.** Anders
+  // verdwijnen de opties door hun eigen keuze en kun je het filter niet meer
+  // uitzetten — exact de fout die hierboven bij de bronchips beschreven staat.
+  const tagTel = new Map();
+  for (const it of zichtbaar) for (const v of tagsVan(it)) tagTel.set(v, (tagTel.get(v) || 0) + 1);
+  const tagLijst = TAGS.filter(t => tagTel.has(t.v));
+  const aanTags = TAGS.filter(t => _filters.tags.includes(t.v));
+  // Minder dan twee tekens in beeld? Dan is de kiezer een mededeling en geen
+  // keuze — behalve als er iets áánstaat: een actief filter mag nooit
+  // onzichtbaar zijn, net zoals de levelrij vanzelf openklapt bij een gekozen
+  // level.
+  const tekens = (tagLijst.length < 2 && !aanTags.length) ? '' : `
+    <details class="vaardig-tekens"${_tekensOpen ? ' open' : ''}
+      ontoggle="window.vaardigheden.tekensOpen(this.open)">
+      <summary class="vaardig-tekens-knop${aanTags.length ? ' is-aan' : ''}"
+        title="Filter op wat een feature je geeft">
+        ${aanTags.length
+          ? `<span class="vaardig-tekens-nu">${aanTags.map(t => icon(t.icon)).join('')}</span>`
+          : icon('shapes')}
+        <span class="vaardig-tekens-woord">${aanTags.length ? `${aanTags.length} teken${aanTags.length > 1 ? 's' : ''}` : 'Tekens'}</span>
+      </summary>
+      <div class="vaardig-tekens-lijst">
+        ${aanTags.length ? `<button type="button" class="vaardig-tekens-wis"
+          onclick="window.vaardigheden.tagsWis()">${icon('x')} Alles weer tonen</button>` : ''}
+        ${tagLijst.map(t => `
+          <label class="vaardig-tekens-regel${_filters.tags.includes(t.v) ? ' is-aan' : ''}">
+            <input type="checkbox" ${_filters.tags.includes(t.v) ? 'checked' : ''}
+              onchange="window.vaardigheden.tagFilter('${escA(t.v)}')">
+            ${icon(t.icon)}
+            <span class="vaardig-tekens-label">${esc(t.label)}</span>
+            <span class="vaardig-telling">${tagTel.get(t.v)}</span>
+          </label>`).join('')}
+      </div>
+    </details>`;
+
   // Zelfde volgorde als bij de spreuken: wat altijd in beeld staat op de eerste
   // regel (daar niveau en klasse, hier soort en bron), de trechter erachter, en
   // de brede uitklaprij eronder. De soortenrij droeg `.spreuk-scholen`, en die
@@ -3436,6 +3521,7 @@ function _filterBar() {
       <div class="vaardig-soorten">${soortRij}</div>
       ${bronSelect}
       ${trechter}
+      ${tekens}
       ${heeftLevels ? `<div class="spreuk-levels vaardig-levels${dicht ? ' vaardig-levels--dicht' : ''}">${levels.join('')}</div>` : ''}
     </div>`;
 }
@@ -7730,6 +7816,20 @@ window.vaardigheden = {
     }
     _paint();
   },
+  // **De tekens als filter.** Aanvinken is *of*: gemeten dragen 681 van de 1148
+  // getagde features er precies één, dus *en* zou bijna altijd niets opleveren.
+  tagFilter(v) {
+    const nu = new Set(_filters.tags);
+    if (nu.has(v)) nu.delete(v); else nu.add(v);
+    // In de volgorde van de catalogus, zodat de knop zijn tekens altijd in
+    // dezelfde volgorde toont — die staat sinds 20 dec op alfabet.
+    _filters.tags = TAGS.filter(t => nu.has(t.v)).map(t => t.v);
+    _refreshFilterBar(); _paint();
+  },
+  tagsWis() { _filters.tags = []; _refreshFilterBar(); _paint(); },
+  // De uitklapper houdt zijn eigen stand, want de balk wordt bij elk vinkje
+  // opnieuw getekend. Zonder dit klapt hij dicht zodra je iets aanvinkt.
+  tekensOpen(aan) { _tekensOpen = !!aan; },
   setSoort(k) { _filters.soort = k || null; _filters.bron = null; _filters.level = null; _refreshFilterBar(); _paint(); },
   setOproep(k) { _filters.oproep = k || null; _filters.bron = null; _filters.level = null; _refreshFilterBar(); _paint(); },
   // Op level of per sectie. Alleen de kijker heeft hier iets over te zeggen,
@@ -7752,7 +7852,10 @@ window.vaardigheden = {
     if (d?.sectie) { window.app?.switchSection?.(d.sectie); return; }
     _deur = id || null;
     _filters.bron = null; _filters.sub = null; _filters.soort = null; _filters.oproep = null;
-    _filters.level = null; _filters.q = '';
+    // Een deurwissel is een andere wereld: achter Backgrounds dragen 1 van de
+    // 609 features een teken, dus een filter dat blijft staan geeft daar een
+    // lege lijst zonder te zeggen waarom.
+    _filters.level = null; _filters.q = ''; _filters.tags = []; _tekensOpen = false;
     _subAan = new Set(); _subKaart = null; _subPagina = 0;
     const zoek = document.querySelector('#section-vaardigheden .sbs-input');
     if (zoek) zoek.value = '';
@@ -7767,7 +7870,9 @@ window.vaardigheden = {
   kies(naam) {
     _filters.bron = naam || null;
     _filters.sub = null; _filters.level = null;
-    _subAan = new Set(); _subKaart = null; _subPagina = 0;
+    // Terug bij dezelfde class staat je selectie er weer; bij een andere die
+    // van díé class, of niets.
+    _subAan = _subLaad(naam); _subKaart = [..._subAan].pop() || null; _subPagina = 0;
     _bandHerteken(); _refreshFilterBar(); _paint();
     _cinematisch();
   },
@@ -7780,6 +7885,7 @@ window.vaardigheden = {
       _subAan.add(naam);
       _subKaart = naam;      // het kaartje naast de class volgt wat je net koos
     }
+    _subBewaar(_filters.bron);
     _bandHerteken(); _refreshFilterBar(); _paint();
   },
   // Bekijken: de subclass **zelf**. Dit opende zijn eerste feature — je klikte
@@ -8257,7 +8363,11 @@ window.vaardigheden = {
     if (!groep || !naam) { this.deur(null); return; }
     _deur = groep === 'background' ? 'background' : groep === 'species' ? 'species' : 'class';
     _filters.q = ''; _filters.soort = null; _filters.oproep = null; _filters.level = null;
-    _filters.bron = naam; _filters.sub = null;
+    _filters.bron = naam; _filters.sub = null; _filters.tags = []; _tekensOpen = false;
+    // Ook hier de bewaarde selectie: dit is de tweede weg naar een class (vanaf
+    // het spelersblad, de level-up-omslag), en twee ingangen die iets anders
+    // doen lopen uit elkaar.
+    _subAan = _subLaad(naam); _subKaart = [..._subAan].pop() || null; _subPagina = 0;
     const zoek = document.querySelector('#section-vaardigheden .sbs-input');
     if (zoek) zoek.value = '';
     _bandHerteken(); _refreshFilterBar(); _paint();

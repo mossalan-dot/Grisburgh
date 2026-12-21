@@ -257,6 +257,67 @@ describe('De tags van een feature', () => {
     }
   });
 
+  it('filtert het Heldenboek op tekens, met of en niet met en', () => {
+    // **Waar**: naast de leveltrechter in `_filterBar`. Dezelfde soort vraag —
+    // eentje die je minder vaak stelt maar die breed is — dus dezelfde plek.
+    // Gemeten per deur: Feats 231/241 (96%), Species 346/372 (93%), Classes
+    // 573/957 (60%), Backgrounds 1/609 (0%). Achter die laatste hoort hij niet
+    // te staan, en dat regelt de telling vanzelf.
+    const bar = rv.slice(rv.indexOf('function _filterBar()'), rv.indexOf('function _toontRaster'));
+    assert.match(bar, /class="vaardig-tekens"/, 'de tekenkiezer staat niet in de filterbalk');
+    assert.match(bar, /<details class="vaardig-tekens"/, 'het is geen uitklapper — gevraagd was geen knoppenrij');
+    assert.match(bar, /type="checkbox"/, 'de opties zijn niet aan te vinken');
+    // **Of, niet en.** Gemeten: 681 van de 1148 getagde features dragen er
+    // precies één, en Fly+Swim+Climb+Jump geeft met `en` nul treffers.
+    assert.match(rv, /_filters\.tags\.length && !tagsVan\(it\)\.some\(/,
+      'het tekenfilter is geen of-filter (met `every` levert elke combinatie bijna niets op)');
+    // **De telling mag niet door zijn eigen keuze verdwijnen** — precies de
+    // fout die bij de bronchips in dit bestand beschreven staat: dan kun je het
+    // filter niet meer uitzetten.
+    assert.match(bar, /for \(const it of zichtbaar\) for \(const v of tagsVan\(it\)\)/,
+      'de tellingen lopen niet over de lijst vóór het tagfilter');
+    // Een actief filter mag nooit onzichtbaar zijn, net als de levelrij.
+    assert.match(bar, /tagLijst\.length < 2 && !aanTags\.length/,
+      'de kiezer kan verdwijnen terwijl hij aanstaat');
+    // De drie handlers, en de open-stand die een hertekening overleeft.
+    for (const h of ['tagFilter(v) {', 'tagsWis() {', 'tekensOpen(aan) {']) {
+      assert.ok(rv.includes(h), `handler ontbreekt: ${h}`);
+    }
+    assert.match(rv, /let _tekensOpen = false;/, 'de uitklapper houdt geen eigen stand');
+    assert.match(rv, /ontoggle="window\.vaardigheden\.tekensOpen\(this\.open\)"/,
+      'de open-stand wordt niet teruggemeld — dan klapt hij dicht bij elk vinkje');
+    // En een deurwissel wist hem: achter Backgrounds valt er niets te filteren.
+    const deur = rv.slice(rv.indexOf('  deur(id'), rv.indexOf('  kies(naam'));
+    assert.match(deur, /_filters\.tags = \[\]/, 'een deurwissel laat het tekenfilter staan');
+  });
+
+  it('onthoudt welke subclasses je aanvinkte', () => {
+    // Je vinkt er twee aan om ze te vergelijken, klikt door naar een feature en
+    // komt terug — en dan stond je weer bij de kale class. Zo werd het gemeld.
+    // Het is een keuze van de **kijker** en niet van de campagne, dus
+    // `localStorage`, net als de volgorde op level of per sectie.
+    assert.match(rv, /const _SUB_SLEUTEL = \(bron\) => `vdSub:/, 'geen sleutel per class');
+    // **Per class.** Wat je bij een Barbarian aanvinkt zegt niets over een Bard,
+    // en één gedeelde sleutel zou de selectie van de vorige class meenemen.
+    assert.match(rv, /_SUB_SLEUTEL\(bron\)/, 'de sleutel hangt niet aan de class');
+    // Laden waar eerst gewist werd — en op allebei de ingangen naar een class.
+    const kies = rv.slice(rv.indexOf('  kies(naam) {'), rv.indexOf('  subToggle(naam)'));
+    assert.match(kies, /_subAan = _subLaad\(naam\)/, 'kies() wist de selectie nog steeds');
+    const band = rv.slice(rv.indexOf('  bandKies(groep, naam) {'), rv.indexOf('  bandKies(groep, naam) {') + 1200);
+    assert.match(band, /_subAan = _subLaad\(naam\)/, 'de tweede ingang naar een class laadt niet');
+    // En aanvinken bewaart.
+    const toggle = rv.slice(rv.indexOf('  subToggle(naam) {'), rv.indexOf('  subBekijk(naam)'));
+    assert.match(toggle, /_subBewaar\(_filters\.bron\)/, 'aanvinken wordt niet bewaard');
+    // Niets aangevinkt is ook een keuze: dan hoort de sleutel weg, niet als
+    // lege lijst te blijven liggen.
+    assert.match(rv, /else localStorage\.removeItem\(_SUB_SLEUTEL\(bron\)\)/,
+      'een lege selectie laat een lege sleutel achter');
+    // localStorage kan gooien (privémodus) — alle drie de plekken afgeschermd.
+    const blok = rv.slice(rv.indexOf('const _SUB_SLEUTEL'), rv.indexOf('const _subBewaar') + 700);
+    assert.strictEqual((blok.match(/catch/g) || []).length, 2,
+      'lezen of schrijven staat niet in een try/catch');
+  });
+
   it('leest de volgorde uit één bron', () => {
     // Een tweede lijst in de route zou er vroeg of laat naast gaan liggen.
     assert.match(api, /_TAG_VOLGORDE_LEES/, 'de route houdt een eigen lijst bij');

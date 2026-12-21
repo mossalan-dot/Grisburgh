@@ -37147,3 +37147,67 @@ body:has(#sb-overlay.sb-open) .spreuk-detail-overlay { z-index: 9200; }
   opacity: 0.8;
 }
 .vd-tags-blok .vd-tags-meer.vd-tags-meer:hover { opacity: 1; }
+
+/* ── De tekens als filter in het Heldenboek ──────────────────────────────────
+   Gevraagd: niet een hele reeks knoppen maar een uitklapper met vinkjes.
+   Vierendertig tekens is te breed voor een rij — de twintig levels zitten al
+   achter een trechter — en met vinkjes leest *of* ook als een vraag: Fly, Swim,
+   Climb en Jump aan is "alles over beweging".
+
+   Hij staat naast de leveltrechter en leent diens maat, zodat de eerste regel
+   van de filterbalk één lijn houdt. Onderaan de stylesheet, want
+   `.sf-toggle-btn` staat rond regel 2784 en wint anders op volgorde. */
+.vaardig-tekens { position: relative; flex: 0 0 auto; }
+.vaardig-tekens-knop {
+  display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+  padding: 4px 10px; border-radius: 7px; list-style: none;
+  border: 1px solid rgba(196, 168, 122, .55);
+  background: rgba(246, 238, 220, .7);
+  color: #5a4832; font-size: .82rem; white-space: nowrap;
+}
+.vaardig-tekens-knop::-webkit-details-marker { display: none; }
+.vaardig-tekens-knop:hover { border-color: rgba(196, 168, 122, .95); }
+.vaardig-tekens-knop svg { width: 14px; height: 14px; }
+/* Staat er iets aan, dan draagt de knop de tekens zélf — dan zie je wat je
+   gefilterd hebt zonder hem te openen. */
+.vaardig-tekens-knop.is-aan {
+  border-color: #9a7008; background: rgba(196, 168, 122, .25); color: #2a1a08;
+}
+.vaardig-tekens-nu { display: inline-flex; align-items: center; gap: 2px; }
+.vaardig-tekens-woord { font-weight: 600; }
+
+/* Het paneel zweeft over het raster heen: de filterbalk mag niet opschuiven
+   als je hem opent, anders springt alles eronder weg onder je hand vandaan. */
+.vaardig-tekens-lijst {
+  position: absolute; z-index: 40; top: calc(100% + 5px); left: 0;
+  min-width: 212px; max-height: 50vh; overflow-y: auto;
+  display: flex; flex-direction: column; gap: 1px;
+  padding: 6px; border-radius: 9px;
+  border: 1px solid rgba(196, 168, 122, .75);
+  background: #f6eedc;
+  box-shadow: 0 8px 22px rgba(42, 26, 8, .22);
+}
+.vaardig-tekens-regel {
+  display: flex; align-items: center; gap: 7px; cursor: pointer;
+  padding: 4px 7px; border-radius: 6px; font-size: .84rem; color: #3a2410;
+}
+.vaardig-tekens-regel:hover { background: rgba(196, 168, 122, .2); }
+.vaardig-tekens-regel.is-aan { background: rgba(196, 168, 122, .34); font-weight: 600; }
+.vaardig-tekens-regel svg { width: 15px; height: 15px; flex: 0 0 auto; color: #7a6040; }
+.vaardig-tekens-regel.is-aan svg { color: #2a1a08; }
+.vaardig-tekens-label { flex: 1 1 auto; }
+.vaardig-tekens-regel input { accent-color: #8a6a2f; flex: 0 0 auto; }
+.vaardig-tekens-wis {
+  display: flex; align-items: center; gap: 5px; width: 100%;
+  padding: 4px 7px; margin-bottom: 3px; border-radius: 6px; cursor: pointer;
+  border: 1px dashed rgba(196, 168, 122, .8); background: none;
+  color: #7a6040; font-size: .8rem; text-align: left;
+}
+.vaardig-tekens-wis:hover { color: #2a1a08; border-color: #9a7008; }
+.vaardig-tekens-wis svg { width: 12px; height: 12px; }
+
+/* Op een smal scherm past 212px naast de andere knoppen niet meer; dan hangt
+   het paneel aan de rechterkant uit in plaats van buiten beeld te vallen. */
+@media (max-width: 560px) {
+  .vaardig-tekens-lijst { left: auto; right: 0; }
+}
