@@ -626,6 +626,19 @@ async function _load() {
       });
     }
   }
+  // **En wat de campagne er zelf bij verzon.** Zelfde afspraak als bij de
+  // condities: de meegeleverde lijst is van alle campagnes, een curse die jij
+  // bedenkt hoort in `meta.klassekeuzes`. Hij draagt `eigenKeuze`, want hij
+  // mag weg — een meegeleverde niet, die kun je alleen overschrijven.
+  for (const o of (window.app?.state?.meta?.klassekeuzes || [])) {
+    if (!o?.naam || !o?.klasse) continue;
+    zet({
+      soort: 'keuzeoptie', bron: o.klasse, level: o.level || 0,
+      naam: o.naam, desc: String(o.desc || ''), img: '', imgFocus: '',
+      sectie: o.label || 'Options', bijFeature: o.bij || '',
+      elders: !String(o.desc || '').trim(), eigenKeuze: true,
+    });
+  }
 
   for (const c of CONDITIONS) {
     const groep = condGroep(c.id);
@@ -5848,7 +5861,9 @@ function _zetBeeldFocus(it, focus) {
 // daarna is het van deze campagne.
 function _bronnenVanSoort(soort) {
   const prog = _bron?.prog || {};
-  if (soort === 'class' || soort === 'subclass') return Object.keys(prog.classes || {}).sort();
+  // Een keuzeoptie hangt aan een class, net als een class feature — je kiest
+  // hem binnen die class, niet binnen een level.
+  if (soort === 'class' || soort === 'subclass' || soort === 'keuzeoptie') return Object.keys(prog.classes || {}).sort();
   if (soort === 'variant') return Object.keys(prog.species || {}).sort();
   if (soort === 'species')    return Object.keys(prog.species || {}).sort();
   if (soort === 'background') return Object.keys(_bron?.backgrounds || {}).sort();
@@ -6535,6 +6550,12 @@ const _MAAKSELS = [
   { id: 'h-species',    label: 'Een nieuw species',        houder: true,  soort: 'species' },
   { id: 'h-variant',    label: 'Een variant van een species', houder: true, soort: 'variant' },
   { id: 'h-background', label: 'Een nieuwe background',    houder: true,  soort: 'background' },
+  // **Iets dat in geen enkel boek staat dat wij meeleveren.** Een Blood Curse
+  // die jij erbij verzint, een Eldritch Invocation uit een bron die we niet
+  // kennen. Gevraagd met de vorm erbij: naam, waar het bij hoort, een level en
+  // een eigen tekst — want wat jij schrijft is van jou. Hij komt in
+  // `meta.klassekeuzes` te staan, naast de meegeleverde lijst.
+  { id: 'keuzeoptie',   label: 'Verwijzing naar elders',   houder: false, soort: 'keuzeoptie' },
 ];
 const _MAAKSEL = id => _MAAKSELS.find(m => m.id === id) || _MAAKSELS[0];
 
@@ -6556,7 +6577,10 @@ function _editorHtml() {
   const toonBron   = houder ? (maaksel.soort === 'subclass' || maaksel.soort === 'variant') : bronnen.length > 0;
   const toonSub    = !houder && (e.soort === 'subclass' || e.soort === 'variant');
   // Een houder zit niet op een level: die heeft er juist een hele reeks.
-  const toonLevel  = !houder && (e.soort === 'class' || e.soort === 'subclass' || e.soort === 'species' || e.soort === 'variant');
+  // Bij een keuzeoptie is het level geen "wanneer krijg je hem" maar een
+  // **prerequisite** ("vanaf 15"), en hij mag leeg blijven — de meeste Blood
+  // Curses vragen niets. Vandaar dat het veld daar anders heet.
+  const toonLevel  = !houder && (e.soort === 'class' || e.soort === 'subclass' || e.soort === 'species' || e.soort === 'variant' || e.soort === 'keuzeoptie');
   // Een feat hangt aan niemand: iedereen mag hem nemen. Juist daarom is "waar
   // sluit hij op aan" een eigen vraag — en het antwoord is er niet, want van 58
   // van de 67 feats hebben we geen tekst om het uit af te leiden. Dus vraagt de
@@ -6599,10 +6623,27 @@ function _editorHtml() {
       </div>` : ''}
       ${toonLevel ? `
       <div class="dm-form-row">
-        <label class="dm-form-label">Level</label>
+        <label class="dm-form-label">${e.soort === 'keuzeoptie' ? 'Vanaf level' : 'Level'}</label>
         <select class="dm-input" id="vd-level">
+          ${e.soort === 'keuzeoptie' ? `<option value="0"${!Number(e.level) ? ' selected' : ''}>geen eis</option>` : ''}
           ${Array.from({ length: 20 }, (_, i) => i + 1).map(i => `<option value="${i}"${Number(e.level) === i ? ' selected' : ''}>${i}</option>`).join('')}
         </select>
+      </div>` : ''}
+      ${e.soort === 'keuzeoptie' ? `
+      <div class="dm-form-row">
+        <label class="dm-form-label" for="vd-keuze-bij">Hoort bij</label>
+        <input class="dm-input" id="vd-keuze-bij" list="vd-keuze-bij-dl" autocomplete="off"
+          placeholder="de feature die je laat kiezen, bijv. Blood Maledict"
+          value="${esc(e.bijFeature || '')}">
+        <datalist id="vd-keuze-bij-dl">${
+          (_all || []).filter(x => x.soort === 'class' && x.bron === e.bron)
+            .map(x => `<option value="${esc(x.naam)}"></option>`).join('')}</datalist>
+      </div>
+      <div class="dm-form-row">
+        <label class="dm-form-label" for="vd-keuze-label">Naam van de lijst</label>
+        <input class="dm-input" id="vd-keuze-label" maxlength="60"
+          placeholder="Blood Curses — dit wordt de kop boven hun rij"
+          value="${esc(e.keuzeLabel || '')}">
       </div>` : ''}
       <div class="dm-form-row">
         <label class="dm-form-label">Naam</label>
@@ -6880,6 +6921,8 @@ function _editorLees() {
   // Het naslagvenster heeft eigen veld-ids; zonder deze regel was wat je net
   // typte weg zodra je een teken aantikte (dat hertekent het venster).
   if (v('cond-desc') !== undefined) _edit.desc = v('cond-desc');
+  if (v('vd-keuze-bij') !== undefined) _edit.bijFeature = v('vd-keuze-bij');
+  if (v('vd-keuze-label') !== undefined) _edit.keuzeLabel = v('vd-keuze-label');
   if (v('vd-naam') !== undefined) _edit.naam = v('vd-naam');
   if (v('vd-desc') !== undefined) _edit.desc = v('vd-desc');
   if (v('vd-herkomst') !== undefined) _edit.herkomst = v('vd-herkomst');
@@ -7919,6 +7962,31 @@ window.vaardigheden = {
     if (!_edit.naam.trim()) { document.getElementById('vd-naam')?.focus(); return; }
     const maaksel = _MAAKSEL(_edit.maaksel);
     try {
+      // **Een verwijzing naar elders is geen regel in de progressie.** Hij
+      // hoort bij geen enkel level van een class — je kiest hem — en hij gaat
+      // dus naar `meta.klassekeuzes`, naast de meegeleverde lijst. Zelfde
+      // afspraak als bij een eigen conditie: de app levert een lijst mee en
+      // wat de campagne erbij verzint staat in de campagne.
+      if (maaksel.soort === 'keuzeoptie') {
+        if (!_edit.bron?.trim()) { alert('Bij welke class hoort hij?'); return; }
+        const was = (window.app?.state?.meta?.klassekeuzes || [])
+          .filter(o => !(String(o.klasse).toLowerCase() === String(_edit.bron).trim().toLowerCase()
+            && String(o.naam).toLowerCase() === String(_edit.oud?.naam || _edit.naam).trim().toLowerCase()));
+        const r = await api.put('/meta/klassekeuzes', { opties: [...was, {
+          naam: _edit.naam.trim(), klasse: _edit.bron.trim(), bij: _edit.bijFeature || '',
+          label: _edit.keuzeLabel?.trim() || 'Options',
+          ...(_edit.level ? { level: Number(_edit.level) } : {}),
+          ...(_edit.desc?.trim() ? { desc: _edit.desc.trim() } : {}),
+        }] });
+        // De lijst komt uit `window.app.state.meta`; zonder deze regel staat
+        // het kaartje er pas na een herladen.
+        if (window.app?.state?.meta) window.app.state.meta.klassekeuzes = r.opties || [];
+        window.app.closeModal();
+        _all = null;
+        await _load();
+        _bandHerteken(); _refreshFilterBar(); _paint();
+        return;
+      }
       // Een houder is geen regel: andere route, andere velden. Hij heeft geen
       // level — wél een beschrijving, want "wat is een Berserker" is iets
       // anders dan wat zijn features doen.

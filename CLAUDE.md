@@ -695,6 +695,17 @@ dm-panel.js : akte-schrijven.js?v=48  api.js?v=328  combat-canvas.js?v=45
 > `hpPct`-tak uit `_hpFrac`, dan wordt zo'n deelnemer 0 en zegt het scherm *De
 > party wankelt* — precies wat de toets verwachtte. Hij sloeg dus aan op het
 > kapotte gedrag en bleef groen.
+> **Een assertie die een stuk code zoekt, moet zeggen wáár.** Drie keer in één
+> sessie (21 dec 2026) zweeg een kanarie om dezelfde reden: de bewering zocht
+> met `assert.match(bestand, /…/)` naar een regel die **op twee plekken** staat
+> — de tekenkiezer in twee vensters, het opslaan langs twee takken, een lus
+> naast een bewaarregel — en het weghalen van de ene werd door de andere
+> gedekt. Twee manieren om dat te voorkomen, allebei goedkoop: knip eerst de
+> functie of het blok uit het bestand waar de regel hóórt te staan en toets
+> dáárin, of **tel** ze (`(s.match(/…/g) || []).length === 2`). Zoek je op het
+> hele bestand, dan toets je of het woord ergens voorkomt — en dat is bijna
+> nooit wat je bedoelt.
+>
 > **Daarom hoort bij elke nieuwe toets een kanarie**, en bij een kanarie die
 > niét afgaat hoort de toets herschreven te worden naar een geval waarin goed en
 > fout **onmiskenbaar** verschillen — hier: een vage party op 90%, die een
@@ -2727,6 +2738,18 @@ in `_load()` (`render-spreuken.js`), ontdubbeld op `index`:
 > sleutel in plaats van een lege lijst achter te laten.
 > Bewaakt door `tests/feature-tags.test.js`.
 
+> **En je kunt er zelf een toevoegen** (21 dec 2026). *Iets toevoegen aan de
+> naslag* → **Verwijzing naar elders**: naam, bij welke class, bij welke
+> feature, een prerequisite-level (of "geen eis") en een eigen tekst — want wat
+> jij schrijft is van jou. Hij komt in **`meta.klassekeuzes`**, in exact de vorm
+> van `bronnen/klassekeuzes.json`, zodat de client de meegeleverde en de eigen
+> opties bij elkaar gooit zonder van het verschil te weten. Zelfde afspraak als
+> bij `meta.condities`: de app levert een lijst mee die van álle campagnes is,
+> wat jij erbij verzint hoort in de campagne. Route `PUT /meta/klassekeuzes`
+> (`_keuzeOptieUit` snoeit: alleen naam, class, feature, label, een level van
+> 1-20 en een tekst; één regel per naam binnen een class, want de naslagkaart
+> met zijn plaat en tekens hangt aan die naam).
+>
 > **Het naslagvenster bewerkt als elk ander veld** (21 dec 2026). Het miste de
 > opmaakbalk (vet, cursief, Ctrl+B) die elk ander tekstveld in de app wél
 > heeft, en de tekenrij. Allebei **hergebruikt, niet nagebouwd**: het is

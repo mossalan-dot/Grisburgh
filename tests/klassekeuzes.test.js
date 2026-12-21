@@ -132,6 +132,39 @@ describe('De klassekeuzes van een class', () => {
       'de snoeier wordt niet door beide routes gebruikt');
   });
 
+  it('laat de DM er zelf een toevoegen, in de campagne en niet in de code', () => {
+    // Gevraagd als nieuwe optie bij *Iets toevoegen aan de naslag*, met een
+    // eigen tekstveld erbij: wat jij schrijft is van jou.
+    assert.match(rv, /id: 'keuzeoptie',\s+label: 'Verwijzing naar elders'/,
+      'de editor biedt het niet aan');
+    // **In `meta.klassekeuzes`, niet in de progressie.** Hij hoort bij geen
+    // enkel level van een class — je kiest hem. Zelfde afspraak als bij een
+    // eigen conditie: de app levert een lijst mee, de campagne vult aan.
+    assert.match(rv, /api\.put\('\/meta\/klassekeuzes'/, 'hij wordt nergens bewaard');
+    assert.ok(!/soort: 'keuzeoptie'[\s\S]{0,400}progression\/feature/.test(rv),
+      'hij belandt in de progressie, waar hij niet hoort');
+    const api = lees('routes/api.js');
+    assert.match(api, /router\.put\('\/meta\/klassekeuzes'/, 'de route bestaat niet');
+    assert.match(api, /function _keuzeOptieUit\(rauw\)/, 'de route snoeit niet');
+    // Alleen namen, levels en een eigen tekst — en één regel per naam binnen
+    // een class, want de naslagkaart (plaat, tekens) hangt aan die naam.
+    const snoei = api.slice(api.indexOf('function _keuzeOptieUit'), api.indexOf("router.put('/meta/klassekeuzes'"));
+    assert.match(snoei, /level >= 1 && level <= 20/, 'een onmogelijk level komt erdoor');
+    assert.match(api, /gezien\.has\(sleutel\)/, 'twee kaartjes met dezelfde naam binnen één class');
+    // En de velden die gevraagd werden.
+    assert.match(rv, /id="vd-keuze-bij"/, 'geen veld voor waar het bij hoort');
+    assert.match(rv, /id="vd-keuze-label"/, 'geen veld voor de naam van de lijst');
+    assert.match(rv, /'Vanaf level' : 'Level'/, 'het level heet nog "Level" — het is een prerequisite');
+    // De eigen opties komen ook echt in de lijst terecht.
+    // **In de lus die de kaartjes maakt**, niet ergens in het bestand: dezelfde
+    // uitdrukking staat ook in de bewaar-tak, en een assertie die alleen zoekt
+    // óf hij voorkomt blijft groen als je de lus weghaalt. Dat gebeurde hier
+    // echt — de kanarie zweeg. Derde keer in deze reeks dat die vorm toeslaat.
+    const laad = rv.slice(rv.indexOf('async function _load()'), rv.indexOf('const gezien = new Set();'));
+    assert.match(laad, /for \(const o of \(window\.app\?\.state\?\.meta\?\.klassekeuzes \|\| \[\]\)\)/,
+      'wat de DM toevoegt komt niet in het raster');
+  });
+
   it('toont de namen met een wegwijzer naar buiten', () => {
     // Zelfde rij als bij een feature die we alleen bij naam kennen: het is
     // dezelfde mededeling ("dit bestaat, de tekst staat elders").

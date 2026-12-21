@@ -3371,6 +3371,49 @@ router.put('/meta/condities', requireDM, (req, res) => {
   res.json({ ok: true, condities: uit });
 });
 
+// ── Eigen keuze-opties van de campagne ──────────────────────────────────────
+// Zelfde afspraak als bij de condities hierboven: de app brengt een lijst mee
+// (`bronnen/klassekeuzes.json` — Blood Curses) en die is van alle campagnes
+// tegelijk; een curse die jij erbij verzint hoort niet in de code. Vandaar
+// `meta.klassekeuzes`, in **exact de vorm van de bron**, zodat de client ze
+// bij elkaar kan gooien zonder van het verschil te weten.
+//
+// Alleen namen, levels en een eigen omschrijving: wat je hier zet is van jou,
+// de meegeleverde lijst blijft wat hij is.
+function _keuzeOptieUit(rauw) {
+  const naam = String(rauw?.naam || '').trim().slice(0, 80);
+  const klasse = String(rauw?.klasse || '').trim().slice(0, 60);
+  const bij = String(rauw?.bij || '').trim().slice(0, 80);
+  if (!naam || !klasse) return null;
+  const level = Number(rauw?.level);
+  return {
+    naam, klasse, bij,
+    label: String(rauw?.label || '').trim().slice(0, 60) || 'Options',
+    ...(Number.isInteger(level) && level >= 1 && level <= 20 ? { level } : {}),
+    ...(rauw?.desc ? { desc: String(rauw.desc).trim().slice(0, 4000) } : {}),
+  };
+}
+
+router.put('/meta/klassekeuzes', requireDM, (req, res) => {
+  const meta = storage.readJSON('meta.json');
+  const uit = [], gezien = new Set();
+  for (const o of (Array.isArray(req.body?.opties) ? req.body.opties : [])) {
+    const n = _keuzeOptieUit(o);
+    if (!n) continue;
+    // Eén regel per naam binnen een class: twee kaartjes met dezelfde naam
+    // zijn niet uit elkaar te houden en de naslagkaart hangt aan die naam.
+    const sleutel = `${n.klasse}|${n.naam}`.toLowerCase();
+    if (gezien.has(sleutel)) continue;
+    gezien.add(sleutel);
+    uit.push(n);
+    if (uit.length >= 200) break;
+  }
+  meta.klassekeuzes = uit;
+  storage.writeJSON('meta.json', meta);
+  req.app.get('io').to(_campagneRoom(req)).emit('meta:updated');
+  res.json({ ok: true, opties: uit });
+});
+
 router.put('/meta/markt', requireDM, (req, res) => {
   const meta = storage.readJSON('meta.json');
   if (!meta.markt) meta.markt = {};
