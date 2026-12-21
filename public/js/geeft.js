@@ -259,6 +259,17 @@ export const TAGS = [
   { v: 'reroll',      label: 'Reroll',               icon: 'refresh-cw',   n:  24 },
   { v: 'resistance',  label: 'Resistance',           icon: 'shield-check', n:  59 },
   { v: 'sense',       label: 'Sense',                icon: 'eye',          n:  45 },
+  // **Alleen wat jóúw grootte raakt**, of die van je metgezel. 79 features
+  // noemen een maat, en daar zit van alles doorheen: een doelwit dat "Large or
+  // smaller" moet zijn (25×) is een routinevoorwaarde die niets zegt — zelfde
+  // reden waarom *Uses* met zijn 157 features verviel — en de rest noemt de
+  // maat van een voorwerp dat je máákt ("a Tiny quill"), een dobbelsteen
+  // ("die size") of, zes keer, gewoon **Medium armor**. Blijft over: 31
+  // features die je een maat groter of kleiner maken, of die de jouwe
+  // vergelijken (Powerful Build, Giant's Might, Charger, Grappler).
+  // `proportions` is één vlak met een deellijn: een grote maat en een kleine.
+  // Niet `maximize`: dat ligt te dicht bij de vergrootknop van een tegel.
+  { v: 'size',        label: 'Size',                 icon: 'proportions',  n:  31 },
   // De maan en niet het bed: een bed is waar je lichaam rust, en dat blijft
   // *Body* — dit gaat over slaap zelf (een Elf trancet, een Warforged slaapt
   // niet, magie krijgt je niet onder zeil).

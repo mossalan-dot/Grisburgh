@@ -29,17 +29,17 @@ describe('De tags van een feature', () => {
     .map(m => ({ v: m[1], label: m[2], icon: m[3], n: Number(m[4]) }));
 
   it('heeft voor elk teken een bestaand symbool, en geen twee hetzelfde', () => {
-    // 32. Zeventien komen uit de benefits (waarvan Roll in vieren gesplitst —
+    // 33. Zeventien komen uit de benefits (waarvan Roll in vieren gesplitst —
     // Damage, Healing, Temporary Hit Points, Damage Reduction, want één teken
     // voor vier mededelingen zei te weinig); de overige vijftien komen
     // **alleen uit de tekst** en staan hieronder bij naam.
-    assert.strictEqual(TAGS.length, 32, `${TAGS.length} tags`);
-    // Die vijftien hebben geen benefitsoort — ze staan dus niet in
+    assert.strictEqual(TAGS.length, 33, `${TAGS.length} tags`);
+    // Die zestien hebben geen benefitsoort — ze staan dus niet in
     // SOORT_NAAR_TAG en komen alleen uit `UIT_TEKST` in het migratiescript.
     // Staat er één niet in, dan is hij aan te klikken maar oogst hij nooit
     // iets: de kanarie hierop is een tag zonder zeef.
     const TEKST_ONLY = ['initiative', 'inspiration', 'fly', 'swim', 'climb', 'jump', 'sleep',
-      'reroll', 'opportunity', 'teleport', 'concentration', 'cover', 'critical', 'ac'];
+      'reroll', 'opportunity', 'teleport', 'concentration', 'cover', 'critical', 'ac', 'size'];
     const script = lees('scripts/feature-tags.js');
     for (const v of TEKST_ONLY) {
       assert.match(script, new RegExp(`${v}:\\s*/`), `${v} wordt nergens uit de tekst gelezen`);

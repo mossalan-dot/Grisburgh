@@ -136,6 +136,15 @@ const UIT_TEKST = {
   concentration:/\b(?:requires? Concentration|as if concentrating|Concentration, up to|concentrate on (?:it|this|the)|without (?:requiring )?Concentration|maintain Concentration|while concentrating on)/i,
   cover:      /\b(?:(?:have|has|gain|gains|grants?|provides?|give[sn]?) (?:them |you |it )?(?:Half|Three-Quarters|Total) Cover|treated as if (?:you|it) had [^.]{0,20}Cover|benefit from (?:Half|Three-Quarters|Total) Cover)/i,
   critical:   /\b(?:score (?:a|an) Critical Hit|Critical Hit (?:against|on)|scoring a Critical Hit|Critical Hit,? you|deal(?:s)? (?:an )?extra [^.]{0,30}Critical Hit)/i,
+  // **Size: alleen wat jóúw maat raakt.** Op het kale woord zijn het er 79, en
+  // daar zit zes keer **Medium armor** in (armour training, geen grootte),
+  // plus "die size" en de maat van een voorwerp dat je maakt. Die ruis vangen
+  // we **niet** met een uitsluiting maar door de zeef zelf smal te houden:
+  // nagemeten geeft hij met en zonder uitsluitlijst exact 31, dus zo'n lijst
+  // zou dode code zijn die suggereert dat ze nodig is.
+  // Bewust niet: een doelwit dat "Large or smaller" moet zijn (25 features) —
+  // dat is een voorwaarde, geen eigenschap, en wat overal staat is geen nieuws.
+  size:       /\b(?:size (?:category|increases|becomes|changes)|(?:your|its|his|her|their) size (?:is|becomes|can increase|increases|changes)|change (?:your|its) size|counts? as (?:one size|a size|being one size)|one size (?:larger|smaller)|a size larger than you|your size or smaller|size is larger than yours|become[s]? (?:Large|Huge)\b|grows? to (?:Large|Huge|Small|Tiny)|same size as you|changes in size|doesn't change size)/i,
   // Niet op het kale "Armor Class": dat staat ook als kopregel in een
   // statblok dat een feature meelevert (*Circle Forms* draagt "***Armor
   // Class***" en hoort hier niet).

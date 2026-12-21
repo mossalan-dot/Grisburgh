@@ -1,20 +1,20 @@
 import { api, campagneUitUrl, zetCampagne } from './api.js?v=334';
-import { keuzeWoord, SPREUK_VOORWAARDEN } from './geeft.js?v=54';
-import { initCampagne, renderArchiefDeuren, renderAvontuurDeuren, renderDienstenDeuren, renderPersonages, renderLocaties, renderOrganisaties, renderVoorwerpen, renderDocumenten, openEditor, WEAPON_PROPERTIES, PARAMETERIZABLE_PROPS } from "./render-campagne.js?v=635";
-import { initArchief, renderLogboek, openLogboekEditor } from "./render-archief.js?v=166";
+import { keuzeWoord, SPREUK_VOORWAARDEN } from './geeft.js?v=55';
+import { initCampagne, renderArchiefDeuren, renderAvontuurDeuren, renderDienstenDeuren, renderPersonages, renderLocaties, renderOrganisaties, renderVoorwerpen, renderDocumenten, openEditor, WEAPON_PROPERTIES, PARAMETERIZABLE_PROPS } from "./render-campagne.js?v=636";
+import { initArchief, renderLogboek, openLogboekEditor } from "./render-archief.js?v=167";
 import { renderKaart, queueFlyTo, verversPins, nieuweKaart } from './render-kaart.js?v=49';
-import { renderDungeon } from './render-dungeon.js?v=91';
-import { renderRelatiemap } from './render-relatiemap.js?v=53';
-import { renderProgressie, levelupFeatures } from './render-progressie.js?v=156';
+import { renderDungeon } from './render-dungeon.js?v=92';
+import { renderRelatiemap } from './render-relatiemap.js?v=54';
+import { renderProgressie, levelupFeatures } from './render-progressie.js?v=157';
 import { acVan, AC_SOORT } from './ac-rekenen.js?v=1';
 import { renderBestiarium } from './render-bestiarium.js?v=57';
 import { renderSpreuken } from './render-spreuken.js?v=80';
 import './render-handleiding.js?v=2';
 import './render-melding.js?v=4';
-import { renderVaardigheden, zoekVaardigheden, heldenboekTekst } from './render-vaardigheden.js?v=379';
+import { renderVaardigheden, zoekVaardigheden, heldenboekTekst } from './render-vaardigheden.js?v=380';
 import { renderStatblock } from './render-statblock.js?v=10';
-import { initSocket } from "./socket-client.js?v=122";
-import { initDmPanel } from "./dm-panel.js?v=459";
+import { initSocket } from "./socket-client.js?v=123";
+import { initDmPanel } from "./dm-panel.js?v=460";
 import { COND_INFO, COND_LABEL, COND_MET_PLAATJE, COND_ICON } from './conditions.js?v=8';
 import './media-picker.js?v=29';
 // Sfeer bij het vergroten van een kaart; hangt zichzelf op aan window.
@@ -42,7 +42,7 @@ const _SB_VW_LABEL = Object.fromEntries(SPREUK_VOORWAARDEN.map(o => [o.v, o.labe
 window.icon = function icon(name, { cls = '', title = '' } = {}) {
   const t   = title ? `<title>${title.replace(/[<>&"]/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]))}</title>` : '';
   const aria = title ? ' role="img"' : ' aria-hidden="true"';
-  return `<svg class="icon${cls ? ' '+cls : ''}"${aria} focusable="false"><use href="/img/icons.svg?v=33#icon-${name}"/>${t}</svg>`;
+  return `<svg class="icon${cls ? ' '+cls : ''}"${aria} focusable="false"><use href="/img/icons.svg?v=34#icon-${name}"/>${t}</svg>`;
 };
 const icon = (...a) => window.icon(...a);
 
@@ -1901,7 +1901,7 @@ async function _landingNieuwTegel() {
   if (!host || !_groepsWachtwoord || document.getElementById('landing-nieuw')) return;
   let stand = null;
   try {
-    await import('./personage-maken.js?v=242');
+    await import('./personage-maken.js?v=243');
     stand = await window.personageMaken.stand();
   } catch { return; }
   if (stand?.instellingen && stand.instellingen.aan === false) return;
@@ -1923,7 +1923,7 @@ async function _landingNieuwTegel() {
 
 async function _landingNieuw() {
   try {
-    await import('./personage-maken.js?v=242');
+    await import('./personage-maken.js?v=243');
     const stand = await window.personageMaken.stand();
     // Ook als hij al bij de DM ligt: dan zie je dat, en kun je hem nog
     // terughalen om iets te veranderen.
@@ -3982,7 +3982,7 @@ function _kaartCard(type, m, dm, verdiepingen = null) {
 // eerste bestaande kaart: je drukte op + en keek naar Dreghaven.
 window._kaartNieuw = async function (type) {
   if (type === 'wereld') return nieuweKaart();
-  const { nieuweDungeon } = await import('./render-dungeon.js?v=91');
+  const { nieuweDungeon } = await import('./render-dungeon.js?v=92');
   nieuweDungeon();
 };
 

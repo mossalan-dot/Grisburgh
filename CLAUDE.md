@@ -2550,7 +2550,7 @@ in `_load()` (`render-spreuken.js`), ontdubbeld op `index`:
 > erop) en de **oproepkoppeling**, die een eigen veld kreeg omdat hij als enige
 > een echte knop oplevert. `_edit.geeft` gaat nog gewoon mee in de payload, dus
 > er gaat niets verloren.
-> **Wat ervoor in de plaats komt: `tags`.** **Tweeëndertig** tekens op een
+> **Wat ervoor in de plaats komt: `tags`.** **Drieëndertig** tekens op een
 > feature (`TAGS` in `public/js/geeft.js`), aan te klikken in de editor onder
 > *Wat het geeft*. **De lijst staat op alfabet, op label** (20 dec 2026): hij
 > stond op aantal, en met tweeëndertig knoppen onder elkaar zoek je een teken
@@ -2577,12 +2577,23 @@ in `_load()` (`render-spreuken.js`), ontdubbeld op `index`:
 >   daar (Totem Spirit geeft zijn resistance via *Bear*). Let op: `keuze` staat
 >   als **object** én als lijst in de data; `arr()` erop geeft bij een object
 >   zijn waarden en dus nul varianten.
-> - **Veertien van de tweeëndertig komen alléén uit de tekst** en hebben geen
+> - **Vijftien van de drieëndertig komen alléén uit de tekst** en hebben geen
 >   benefitsoort: Class Resource, Initiative, Heroic Inspiration, Fly, Swim,
 >   Climb, Jump, Sleep, en de laatste zeven uit de rondgang van 20 dec —
 >   **Reroll** (24), **Opportunity Attack** (18), **Teleport** (41),
 >   **Concentration** (19), **Cover** (7), **Critical Hit** (14) en
->   **Armor Class** (11). Prone en Stealth/Hide zijn bewust overgeslagen.
+>   **Armor Class** (11), en sinds 21 dec **Size** (31). Prone en Stealth/Hide
+>   zijn bewust overgeslagen.
+>   **Size laat drie kwart van zijn treffers liggen, met reden.** Op het kale
+>   woord zijn het er 79: 25 daarvan beperken alleen een **doelwit** ("a Large
+>   or smaller creature"), en dat is een routinevoorwaarde die niets zegt —
+>   dezelfde afweging waarmee *Uses* (157 features) verviel. De rest noemt de
+>   maat van een voorwerp dat je máákt ("a Tiny quill"), een dobbelsteen ("die
+>   size") of, zes keer, gewoon **Medium armor**. Blijft over: 31 features die
+>   jouw maat (of die van je metgezel) veranderen of vergelijken. Die ruis
+>   wordt **niet** met een uitsluitlijst geweerd maar door de zeef zelf smal te
+>   houden — nagemeten geeft hij mét en zónder zo'n lijst exact 31, dus de
+>   lijst zou dode code zijn die suggereert dat ze nodig is.
 >   **Een zeef op het kale woord pakt net zo vaak het tegenovergestelde**, en
 >   dat zie je er niet aan af: *Rage* noemt Concentration omdat hij hem
 >   **verbreekt**, *Storm Aura* noemt total cover als uitzondering, en *Circle
@@ -3437,6 +3448,10 @@ sprite v=22): `orbit` `cog` `squirrel` `bug` `puzzle` `droplets`
 **Toegevoegd voor de spreuktegels** (Lucide, ISC, 5 nov 2026, sprite v=29): `chevrons-up` (At Higher Levels)
 **Toegevoegd voor de gevangenen** (Lucide, ISC, 6 nov 2026, sprite v=30): `columns-4` (tralies)
 **Toegevoegd voor de stemronde** (Lucide, ISC, 6 nov 2026, sprite v=31): `vote` `trophy`
+**Toegevoegd voor de Size-tag** (Lucide, ISC, 21 dec 2026, sprite v=34):
+`proportions` (één vlak met een deellijn: een grote maat en een kleine; niet `maximize`, dat ligt
+te dicht bij de vergrootknop van een tegel). `ruler` is dezelfde ronde opgehaald en weer verwijderd
+— vijf diagonale paden lezen niet op 16 px, en hij zegt eerder *afstand* dan *size category*.
 **Toegevoegd voor de laatste twee feature-tags** (Lucide, ISC, 20 dec 2026, sprite v=33):
 `waypoints` (Teleport — punt naar punt; `orbit` is al een species) `fence` (Cover — wat Half
 Cover in de praktijk ís; `columns-4` zijn tralies en `shield-half` is de Dodge-action)
