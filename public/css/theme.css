@@ -37261,3 +37261,9 @@ body:has(#sb-overlay.sb-open) .spreuk-detail-overlay { z-index: 9200; }
 .vaardig-card-nivs:has(> .vaardig-card-niv:nth-child(8)) > .vaardig-card-niv {
   width: 17px; height: 17px; font-size: 9px;
 }
+
+/* De tekenkiezer staat binnen een class onder *Sorteer* in de subclass-kolom —
+   daar staan de bedieningen voor "wat zie ik". Hij lijnt links uit met de rij
+   erboven en houdt dezelfde ademruimte. */
+.vd-subkolom .vaardig-tekens { align-self: flex-start; margin-top: 2px; }
+.vd-subkolom .vaardig-tekens-lijst { left: 0; right: auto; }

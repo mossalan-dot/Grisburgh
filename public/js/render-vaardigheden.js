@@ -3252,6 +3252,7 @@ function _subKolomHtml(klasse) {
         title="Volgende">${icon('chevron-right')}</button>
     </div>` : ''}
     ${_volgordeKnopHtml()}
+    ${_tekensKiezerHtml()}
   </div>`;
 }
 
@@ -3354,6 +3355,54 @@ function _vlakHtml() {
     ${subKaart ? `<div class="vd-klaskaart vd-klaskaart--sub">${subKaart}</div>` : ''}
     ${subKolom}
   </div>`;
+}
+
+// ── De tekens als filter ─────────────────────────────────────────────────────
+//
+// **Waar**: binnen een class, species of background onder *Sorteer* in de
+// subclass-kolom — daar staan de bedieningen voor "wat zie ik", en daar werd
+// hij ook gevraagd. Is er geen kolom (achter Feats & Epic Boons, of tijdens
+// zoeken), dan staat hij in de filterbalk naast de leveltrechter.
+//
+// Gemeten per deur wat er te filteren valt: **Feats & Epic Boons 231/241
+// (96%)**, **Species 346/372 (93%)**, **Classes 573/957 (60%)**, en
+// **Backgrounds 1/609 (0%)**. Achter die laatste hoort hij dus niet te
+// verschijnen, en dat regelt de telling vanzelf: minder dan twee tekens in
+// beeld is een mededeling en geen keuze — zelfde regel als bij de soortenrij.
+//
+// **Een uitklapper en geen knoppenrij**: vijfendertig tekens is te breed voor
+// een rij, en met vinkjes leest *of* ook als een vraag ("alles over beweging").
+function _tekensKiezerHtml() {
+  const tagTel = _tekenTelling();
+  const tagLijst = TAGS.filter(t => tagTel.has(t.v));
+  const aanTags = TAGS.filter(t => _filters.tags.includes(t.v));
+  // Minder dan twee tekens in beeld? Dan valt er niets te kiezen — behalve als
+  // er iets áánstaat: een actief filter mag nooit onzichtbaar zijn, net zoals
+  // de levelrij vanzelf openklapt bij een gekozen level.
+  if (tagLijst.length < 2 && !aanTags.length) return '';
+  return `
+    <details class="vaardig-tekens"${_tekensOpen ? ' open' : ''}
+      ontoggle="window.vaardigheden.tekensOpen(this.open)">
+      <summary class="vaardig-tekens-knop${aanTags.length ? ' is-aan' : ''}"
+        title="Filter op wat een feature je geeft">
+        ${aanTags.length
+          ? `<span class="vaardig-tekens-nu">${aanTags.map(t => icon(t.icon)).join('')}</span>`
+          : icon('shapes')}
+        <span class="vaardig-tekens-woord">${aanTags.length ? `${aanTags.length} teken${aanTags.length > 1 ? 's' : ''}` : 'Tekens'}</span>
+      </summary>
+      <div class="vaardig-tekens-lijst">
+        ${aanTags.length ? `<button type="button" class="vaardig-tekens-wis"
+          onclick="window.vaardigheden.tagsWis()">${icon('x')} Alles weer tonen</button>` : ''}
+        ${tagLijst.map(t => `
+          <label class="vaardig-tekens-regel${_filters.tags.includes(t.v) ? ' is-aan' : ''}">
+            <input type="checkbox" ${_filters.tags.includes(t.v) ? 'checked' : ''}
+              onchange="window.vaardigheden.tagFilter('${escA(t.v)}')">
+            ${icon(t.icon)}
+            <span class="vaardig-tekens-label">${esc(t.label)}</span>
+            <span class="vaardig-telling">${tagTel.get(t.v)}</span>
+          </label>`).join('')}
+      </div>
+    </details>`;
 }
 
 function _filterBar() {
@@ -3464,65 +3513,17 @@ function _filterBar() {
     <button class="sf-toggle-btn${_filters.level !== null ? ' sf-toggle-btn--active' : ''}"
       onclick="window.vaardigheden.toggleLevels()" title="Filter op het level waarop iets komt"><svg width="13" height="11" viewBox="0 0 13 11" fill="currentColor"><polygon points="0,0 13,0 8,5.5 8,11 5,11 5,5.5"/></svg></button>` : '';
 
-  // ── De tekens als filter ───────────────────────────────────────────────────
-  //
-  // **Waar**: hier, naast de leveltrechter. Dit is dezelfde soort vraag als het
-  // level — eentje die je minder vaak stelt maar die breed is — en dus dezelfde
-  // plek. Gemeten per deur hoeveel er te filteren valt: **Feats & Epic Boons
-  // 231 van de 241 (96%)**, **Species 346 van de 372 (93%)**, **Classes 573 van
-  // de 957 (60%)**, en **Backgrounds 1 van de 609 (0%)**. Achter die laatste
-  // hoort hij dus niet te verschijnen, en dat regelt de telling vanzelf: staan
-  // er minder dan twee verschillende tekens in beeld, dan is de kiezer een
-  // mededeling in plaats van een keuze. Zelfde regel als bij de soortenrij.
-  //
-  // **Een uitklapper en geen knoppenrij**: vierendertig tekens is te breed voor
-  // een rij — de twintig levels zitten al achter een trechter. Gevraagd werd
-  // bovendien expliciet een lijst met vinkjes, en dat is precies wat *of* ook
-  // leesbaar maakt: je vinkt Fly, Swim, Climb en Jump aan en leest "alles over
-  // beweging".
-  //
-  // **De telling gaat over `zichtbaar`, dus vóór het tagfilter zelf.** Anders
-  // verdwijnen de opties door hun eigen keuze en kun je het filter niet meer
-  // uitzetten — exact de fout die hierboven bij de bronchips beschreven staat.
-  const tagTel = _tekenTelling();
-  const tagLijst = TAGS.filter(t => tagTel.has(t.v));
-  const aanTags = TAGS.filter(t => _filters.tags.includes(t.v));
-  // Minder dan twee tekens in beeld? Dan is de kiezer een mededeling en geen
-  // keuze — behalve als er iets áánstaat: een actief filter mag nooit
-  // onzichtbaar zijn, net zoals de levelrij vanzelf openklapt bij een gekozen
-  // level.
-  const tekens = (tagLijst.length < 2 && !aanTags.length) ? '' : `
-    <details class="vaardig-tekens"${_tekensOpen ? ' open' : ''}
-      ontoggle="window.vaardigheden.tekensOpen(this.open)">
-      <summary class="vaardig-tekens-knop${aanTags.length ? ' is-aan' : ''}"
-        title="Filter op wat een feature je geeft">
-        ${aanTags.length
-          ? `<span class="vaardig-tekens-nu">${aanTags.map(t => icon(t.icon)).join('')}</span>`
-          : icon('shapes')}
-        <span class="vaardig-tekens-woord">${aanTags.length ? `${aanTags.length} teken${aanTags.length > 1 ? 's' : ''}` : 'Tekens'}</span>
-      </summary>
-      <div class="vaardig-tekens-lijst">
-        ${aanTags.length ? `<button type="button" class="vaardig-tekens-wis"
-          onclick="window.vaardigheden.tagsWis()">${icon('x')} Alles weer tonen</button>` : ''}
-        ${tagLijst.map(t => `
-          <label class="vaardig-tekens-regel${_filters.tags.includes(t.v) ? ' is-aan' : ''}">
-            <input type="checkbox" ${_filters.tags.includes(t.v) ? 'checked' : ''}
-              onchange="window.vaardigheden.tagFilter('${escA(t.v)}')">
-            ${icon(t.icon)}
-            <span class="vaardig-tekens-label">${esc(t.label)}</span>
-            <span class="vaardig-telling">${tagTel.get(t.v)}</span>
-          </label>`).join('')}
-      </div>
-    </details>`;
+  const tekens = _heeftSubKolom() ? '' : _tekensKiezerHtml();
 
   // Zelfde volgorde als bij de spreuken: wat altijd in beeld staat op de eerste
   // regel (daar niveau en klasse, hier soort en bron), de trechter erachter, en
   // de brede uitklaprij eronder. De soortenrij droeg `.spreuk-scholen`, en die
   // claimt een hele regel — daardoor zakte de trechter naar de tweede regel en
   // stond hij bij de twee tabbladen op een andere plek.
-  // Binnen een class, species of background blijft alleen de tekenkiezer over
-  // — zie `_alleenTekens()` voor waarom de rest daar wegvalt.
-  if (_alleenTekens()) {
+  // Is er geen subclass-kolom maar sta je wél in een houder, dan draagt de balk
+  // alleen de kiezer: de soortenrij zou daar dezelfde vraag stellen als het
+  // kruimelpad erboven.
+  if (_filters.bron && !_ZONDER_TWEEDE_LAAG.has(_deur) && !(_filters.q || '').trim()) {
     return `<div class="spreuk-filters vaardig-filters vaardig-filters--tekens">${tekens}</div>`;
   }
   return `
@@ -3546,25 +3547,22 @@ function _filterBar() {
 // Welke tekens liggen er in het huidige gezichtsveld, en hoeveel? Eén bron
 // voor de kiezer én voor de vraag of de balk moet verschijnen — anders zegt de
 // ene "er valt niets te filteren" terwijl de andere een rij opties tekent.
+// Staat er een subclass-kolom naast het raster? Dan hoort de tekenkiezer dáár
+// (onder *Sorteer*) en niet in de filterbalk — twee plekken voor dezelfde knop
+// is er één te veel. Bij een background of een species zonder varianten is er
+// geen kolom en blijft hij in de balk.
+function _heeftSubKolom() {
+  if ((_filters.q || '').trim()) return false;
+  if (!_filters.bron || _ZONDER_TWEEDE_LAAG.has(_deur)) return false;
+  return !!_tweedeLaag(_filters.bron);
+}
+
 function _tekenTelling() {
   const tel = new Map();
   for (const it of _filtered({ zonderTags: true })) {
     for (const v of tagsVan(it)) tel.set(v, (tel.get(v) || 0) + 1);
   }
   return tel;
-}
-
-// Binnen een class, species of background toont de balk **alleen** de
-// tekenkiezer. De soortenrij en de leveltrechter stelden daar dezelfde vraag
-// als de subclass-kolom ernaast, en daarom verdween destijds de hele balk —
-// maar de tekenkiezer stelt een ándere vraag ("welke features geven mij
-// Advantage?") en is juist dáár het nuttigst: een Barbarian heeft 52 getagde
-// features over 27 verschillende tekens. Zo werd het ook gemeld: de knop stond
-// er niet terwijl er negentien kaartjes lagen.
-function _alleenTekens() {
-  if ((_filters.q || '').trim()) return false;
-  if (_ZONDER_TWEEDE_LAAG.has(_deur)) return false;
-  return !!_filters.bron;
 }
 
 function _toontFilters() {
@@ -3575,9 +3573,11 @@ function _toontFilters() {
   // je het filter niet meer kunt uitzetten.
   if (_ZONDER_TWEEDE_LAAG.has(_deur)) return true;
   if (!_filters.bron) return true;
-  // Binnen een houder: alleen als de kiezer daar iets te kiezen heeft. Een
-  // lege balk is erger dan geen balk.
-  return _tekenTelling().size >= 2 || _filters.tags.length > 0;
+  // Binnen een houder stelde de soortenrij dezelfde vraag als de kolom
+  // ernaast, dus daar blijft de balk weg. De tekenkiezer staat dan in die
+  // kolom zelf, onder *Sorteer* — is er geen kolom, dan moet de balk er wél
+  // zijn om hem te kunnen dragen.
+  return !_heeftSubKolom() && (_tekenTelling().size >= 2 || _filters.tags.length > 0);
 }
 
 function _toontRaster() {
@@ -6822,6 +6822,27 @@ document.addEventListener('keydown', (ev) => {
   if (ev.key !== 'Escape' || !_openKaart) return;
   if (document.querySelector('#modal-overlay.active')) return;
   window.vaardigheden.tegelDicht();
+});
+
+// **De tekenkiezer sluit als je ernaast klikt.** Een `<details>` doet dat niet
+// uit zichzelf: hij blijft openstaan tot je zijn eigen kopje weer aanraakt, en
+// dan hangt er een paneel van vijfendertig regels over het raster waar je
+// doorheen wilt klikken. Zo werd het ook gemeld.
+//
+// Eén luisteraar op het document, niet één per hertekening — de balk en de
+// kolom worden bij elk vinkje opnieuw getekend, en dan zou hij zich opstapelen.
+// `capture` staat uit: een klik op een vinkje binnen het paneel mag zijn eigen
+// handler eerst doen, en die valt hieronder vanzelf af (hij zit erin).
+document.addEventListener('click', (ev) => {
+  const open = document.querySelector('.vaardig-tekens[open]');
+  if (!open || open.contains(ev.target)) return;
+  open.open = false;          // de `ontoggle` hierboven meldt de stand terug
+});
+// En Escape sluit hem ook, zoals elk ander paneel in de app.
+document.addEventListener('keydown', (ev) => {
+  if (ev.key !== 'Escape') return;
+  const open = document.querySelector('.vaardig-tekens[open]');
+  if (open) { open.open = false; ev.stopPropagation(); }
 });
 
 // ── Publieke API ──────────────────────────────────────────────────

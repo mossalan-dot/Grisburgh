@@ -275,10 +275,27 @@ describe('De tags van een feature', () => {
     // Gemeten per deur: Feats 231/241 (96%), Species 346/372 (93%), Classes
     // 573/957 (60%), Backgrounds 1/609 (0%). Achter die laatste hoort hij niet
     // te staan, en dat regelt de telling vanzelf.
+    // **Waar**: binnen een class onder *Sorteer* in de subclass-kolom — daar
+    // staan de bedieningen voor "wat zie ik", en daar werd hij gevraagd. Is er
+    // geen kolom (Feats, zoeken), dan staat hij in de filterbalk.
+    const kiezer = rv.slice(rv.indexOf('function _tekensKiezerHtml()'), rv.indexOf('function _filterBar()'));
+    assert.match(kiezer, /<details class="vaardig-tekens"/, 'het is geen uitklapper — gevraagd was geen knoppenrij');
+    assert.match(kiezer, /type="checkbox"/, 'de opties zijn niet aan te vinken');
+    const kolom = rv.slice(rv.indexOf('function _subKolomHtml'), rv.indexOf('function _volgordeKnopHtml'));
+    assert.ok(kolom.indexOf('_tekensKiezerHtml()') > kolom.indexOf('_volgordeKnopHtml()'),
+      'de kiezer staat niet onder Sorteer in de subclass-kolom');
+    // Eén renderer, twee ingangen — de balk draagt hem alleen als er geen kolom is.
     const bar = rv.slice(rv.indexOf('function _filterBar()'), rv.indexOf('function _toontRaster'));
-    assert.match(bar, /class="vaardig-tekens"/, 'de tekenkiezer staat niet in de filterbalk');
-    assert.match(bar, /<details class="vaardig-tekens"/, 'het is geen uitklapper — gevraagd was geen knoppenrij');
-    assert.match(bar, /type="checkbox"/, 'de opties zijn niet aan te vinken');
+    assert.match(bar, /_heeftSubKolom\(\) \? '' : _tekensKiezerHtml\(\)/,
+      'de knop staat op twee plekken tegelijk, of nergens');
+    // **En hij sluit als je ernaast klikt.** Een `<details>` doet dat niet uit
+    // zichzelf; zonder dit hangt er een paneel van vijfendertig regels over het
+    // raster. Zo werd het gemeld. Eén luisteraar op het document, niet één per
+    // hertekening — anders stapelen ze zich op bij elk vinkje.
+    assert.match(rv, /const open = document\.querySelector\('\.vaardig-tekens\[open\]'\)/,
+      'de kiezer sluit niet bij een klik ernaast');
+    assert.strictEqual((rv.match(/\.vaardig-tekens\[open\]/g) || []).length, 2,
+      'het sluiten hangt niet aan precies één klik- en één toetsluisteraar');
     // **Of, niet en.** Gemeten: 681 van de 1148 getagde features dragen er
     // precies één, en Fly+Swim+Climb+Jump geeft met `en` nul treffers.
     assert.match(rv, /!tagsVan\(it\)\.some\(v => _filters\.tags\.includes\(v\)\)/,
@@ -286,7 +303,7 @@ describe('De tags van een feature', () => {
     // **De telling mag niet door zijn eigen keuze verdwijnen** — precies de
     // fout die bij de bronchips in dit bestand beschreven staat: dan kun je het
     // filter niet meer uitzetten.
-    assert.match(bar, /const tagTel = _tekenTelling\(\)/, 'de kiezer telt niet via de gedeelde telling');
+    assert.match(kiezer, /const tagTel = _tekenTelling\(\)/, 'de kiezer telt niet via de gedeelde telling');
     assert.match(rv, /_filtered\(\{ zonderTags: true \}\)/,
       'de tellingen lopen niet over de lijst vóór het tagfilter');
     // **En binnen een class blijft hij staan.** De hele balk verdween daar,
@@ -294,12 +311,12 @@ describe('De tags van een feature', () => {
     // De tekenkiezer stelt een ándere vraag en is juist dáár het nuttigst — een
     // Barbarian heeft 52 getagde features over 27 tekens. Zo werd het gemeld:
     // de knop stond er niet terwijl er negentien kaartjes lagen.
-    assert.match(rv, /function _alleenTekens\(\)/, 'binnen een houder valt de balk weer helemaal weg');
+    assert.match(rv, /function _heeftSubKolom\(\)/, 'de twee plekken worden niet uit elkaar gehouden');
     const toont = rv.slice(rv.indexOf('function _toontFilters()'), rv.indexOf('function _toontRaster()'));
-    assert.match(toont, /_tekenTelling\(\)\.size >= 2 \|\| _filters\.tags\.length/,
-      'binnen een houder verschijnt de balk niet voor de tekenkiezer');
+    assert.match(toont, /!_heeftSubKolom\(\) && \(_tekenTelling\(\)\.size >= 2/,
+      'zonder kolom verschijnt de balk niet voor de tekenkiezer');
     // Een actief filter mag nooit onzichtbaar zijn, net als de levelrij.
-    assert.match(bar, /tagLijst\.length < 2 && !aanTags\.length/,
+    assert.match(kiezer, /tagLijst\.length < 2 && !aanTags\.length/,
       'de kiezer kan verdwijnen terwijl hij aanstaat');
     // De drie handlers, en de open-stand die een hertekening overleeft.
     for (const h of ['tagFilter(v) {', 'tagsWis() {', 'tekensOpen(aan) {']) {
