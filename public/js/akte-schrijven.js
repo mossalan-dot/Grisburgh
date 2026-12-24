@@ -97,6 +97,19 @@ function _questUitKop(kop) {
   return { naam, status: status || QUEST_STATUS.beschikbaar, genoemd: !!status };
 }
 
+// Van wie is deze brief? Een brief in een akte draagt zijn afzender al: hij staat
+// eronder. Zonder dit stond er op het tafelscherm "van onbekend", met de naam
+// twee regels lager. Alleen de laatste regel telt, en alleen als hij los staat
+// (witregel erboven), kort is, met een hoofdletter begint en geen zin is —
+// anders wordt "Kom snel!" de afzender. Herkent hij niets, dan blijft het leeg.
+function _afzenderUitBrief(tekst) {
+  const regels = String(tekst || '').trimEnd().split('\n').map(r => r.trim());
+  if (regels.length < 3) return '';
+  const laatste = regels[regels.length - 1].replace(/^[*_]+|[*_]+$/g, '').replace(/^[-–—]\s*/, '');
+  const los = regels[regels.length - 2] === '' || /^--handtekening--$/i.test(regels[regels.length - 2]);
+  return los && laatste.length <= 60 && /^\p{Lu}/u.test(laatste) && !/[!?:;…]$|[^.]{4,}\.$/.test(laatste) ? laatste : '';
+}
+
 // ── Staat ────────────────────────────────────────────────────────────────────
 let _ch       = null;     // aktesleutel
 let _titel    = '';
@@ -1863,11 +1876,12 @@ window.akteSchrijven = {
     // De enige handeling die iets de deur uit stuurt en niet terug te draaien
     // is. Een gevecht kun je afbreken en een onthulling terugzetten; een brief
     // ligt bij de spelers zodra je klikt.
-    if (!confirm(`"${onderwerp || 'Een brief'}" nu versturen naar de party?`)) return;
+    const afzender = _afzenderUitBrief(tekst);
+    if (!confirm(`"${onderwerp || 'Een brief'}"${afzender ? `, van ${afzender},` : ''} nu versturen naar de party?`)) return;
     const gid = window._activeGroupId;
     try {
       await api.sendPost({
-        titel: onderwerp || 'Een brief', tekst, afzender: '', datum: '', thema: '',
+        titel: onderwerp || 'Een brief', tekst, afzender, datum: '', thema: '',
         groepId: gid || null, cinematic: true,
       });
       btn.innerHTML = `${icon('check')} Verstuurd`;

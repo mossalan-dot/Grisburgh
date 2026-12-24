@@ -4711,3 +4711,9 @@ benefits, waaronder een voorwaardelijke en een zonder vakje op het blad.
 - `--uittekst` **vult aan**: een feature die al een teken draagt krijgt het nieuwe erbij, en er gaat er nooit een af.
 
 - Op een dicht kaartje wisselt ook de rij **binnen één actiegroep**: *Arcane Undertaker* heeft een Ability Check met History én Medicine, en die twee pillen wisselen elkaar af. De kolom met actiegroepen eronder blijft staan.
+
+- `node scripts/oneshot-vullen.js Test --schrijf` zet De Lantaarnmarkt klaar: onderaan staat het wachtwoord, en na verversen is de party *De Lantaarnmarkt* actief met vier personages van level 5. Draai hem nog eens: "alles stond er al", en wat je zelf aan een kaartje veranderde staat er nog.
+- Open daarna de akte *De Lantaarnmarkt* en klik elk blok aan: alles vindt zijn doel, alleen de twee geluiden en Spotify melden dat ze ontbreken zolang je ze niet hebt toegevoegd.
+- Speel er een stuk van en draai `--weg --schrijf`: de party, de kaartjes, de leningen en het gevechtsverslag zijn weg, je oude herberg en modules staan er weer, en je andere party's zijn onveranderd. Een portret dat je zelf ophing blijft bewaard, en hangt er na opnieuw vullen weer.
+- Zonder `--schrijf` verandert er niets, en op `grisburgh` weigert het script.
+- Een brief in een akte (`[!brief]`) met een naam onder de tekst: de bevestiging en het tafelscherm zeggen van wie hij is. Zonder ondertekening staat er nog steeds "onbekend"; "Kom snel!" als laatste regel wordt geen afzender.

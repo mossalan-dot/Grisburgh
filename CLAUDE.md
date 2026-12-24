@@ -134,6 +134,19 @@ opnieuw om te zetten.
 > de standaardcampagne — om daar lokaal als DM in te komen zet je in een
 > **wegwerpkopie** even een leesbaar `dmPassword` in `dm-state.json`.
 
+> **Een hele speelavond in één opdracht** (24 dec 2026).
+> `node scripts/oneshot-vullen.js Test --schrijf` zet de one-shot *De
+> Lantaarnmarkt* klaar (`docs/oneshot/`): eigen party, alle diensten, dungeon,
+> gevechten, buit. `--weg` haalt hem eruit, `--opnieuw` begint van voren af aan;
+> zonder `--schrijf` gebeurt er niets. Alles draagt een id met `lm_`, en het
+> opruimen snoeit **op dat voorvoegsel** door alle JSON heen in plaats van langs
+> een lijst velden: tijdens het spelen ontstaan er stemmen, leningen en
+> verslagen die nergens opgesomd staan. Wat er in `meta.json` vervangen wordt
+> gaat eerst in `oneshot-lantaarnmarkt.json` en komt daaruit terug.
+> De blokken in de akte zoeken op **naam**, dus hernoem je iets in
+> `scripts/oneshot/lantaarnmarkt.js`, dan ook in de akte; bewaakt door
+> `tests/oneshot-vullen.test.js`.
+
 **Testgroep:** Groep 3 (ID: `groep_1777039899017_94g1`)
 
 | Karakter | ID | Klasse |

@@ -1,7 +1,7 @@
 # De Lantaarnmarkt — draaiboek
 
 Een one-shot die tegelijk een testronde is. De speeltekst staat in
-[`lantaarnmarkt-akte.md`](lantaarnmarkt-akte.md) en is te importeren in de app.
+[`lantaarnmarkt-akte.md`](lantaarnmarkt-akte.md).
 Hier staat wat je vooraf klaarzet en welke functie waar langskomt.
 
 **Voor wie:** 4 personages van level 5 (ze eindigen op 6) · **Duur:** 4 tot 5 uur
@@ -79,59 +79,72 @@ Zo wordt een rondje diensten een onderzoek. Drie aanwijzingen zijn genoeg.
 
 ## Klaarzetten
 
-De blokken in de akte zoeken op **naam**. Schrijf ze dus precies zo.
+**Eén opdracht zet alles klaar**, op beeld, geluid en Spotify na:
 
-**1. De akte.** Zet eerst Bandit Captain, Animated Armor, Animated Flying Sword,
-Mage en Shadow uit de standaard-statblokken in je monsterbibliotheek. Importeer
-daarna de `.md`: de drie gevechten ontstaan dan vanzelf, elk met één exemplaar
-per soort. De kaartjes maak je met de plus achter elke naam zonder kaartje.
+```bash
+node scripts/oneshot-vullen.js Test                       # zeg wat er zou gebeuren
+node scripts/oneshot-vullen.js Test --schrijf             # vullen
+node scripts/oneshot-vullen.js Test --opnieuw --schrijf   # terug naar het begin, voor een tweede ronde
+node scripts/oneshot-vullen.js Test --weg --schrijf       # alles weer eruit
+```
 
-**2. De gevechten bijstellen.**
+Op de server draai je hem vanuit de werkkopie, met de live data erbij. Scripts
+gaan namelijk niet mee in een uitrol:
 
-| Gevecht | Wat je aanpast |
+```bash
+cd ~/grisburgh-dev && GRISBURGH_DATA_DIR=/var/www/grisburgh/data \
+  node scripts/oneshot-vullen.js Test --schrijf
+```
+
+Onderaan staat het wachtwoord voor de spelers. Alles krijgt een eigen party en
+een id dat met `lm_` begint; je andere party's en kaartjes blijven zoals ze zijn.
+De diensten en modules van de campagne worden tijdelijk vervangen en komen met
+`--weg` terug. Verander je in de tussentijd iets aan die diensten, dan vervalt
+dat bij het opruimen (het script zegt het, en de kopie staat ernaast). Portretten
+die je zelf aan een kaartje hangt blijven bewaard.
+
+**Zelf nog doen**
+
+| Wat | Waar |
 |---|---|
-| In het strijdperk | Niets |
-| De wachters van het Pandhuis | Animated Armor ×2, Flying Sword ×3, HP op *Uitrollen* |
-| De dertiende lantaarn | Mage koppelen aan Sybrand, Shadow ×2. Lair Actions: *fluisterstemmen*, *duisternis*, *aftellen* (3 rondes, 3d6). Overgang: spiraal |
+| Geluiden *Marktgeroezemoes* en *Klokslag*, precies zo genoemd | Meesterkamer → Geluiden |
+| Afspeellijst *Lantaarnmarkt* (vraagt Premium) | Spotify, koppelen bij Instellingen → Muziek |
+| Portretten, als je ze wilt | Op de kaartjes |
 
-Fireball en Cone of Cold van de Mage zijn op level 5 gevaarlijk. Laat Sybrand pas
-in ronde 2 een van de twee casten, en gebruik er hooguit één.
+**Drie dingen om te weten**
 
-**3. De rest.**
+- **Bijna alles begint verborgen.** De kramen vullen zich als je in de tekst op
+  het oogje achter een naam klikt. Vergeet Griet niet: zonder haar is de Markt leeg.
+- **De detective vraagt jou wat hij vindt.** Olle heeft twee geheimen. Kies het
+  eerste, over de vloed; het tweede is de ontknoping.
+- **De Ongetelden** zet je zelf zichtbaar in de Facties-tab, zodra Fenna haar
+  verhaal vertelt.
 
-| Onderdeel | Naam | Inhoud |
-|---|---|---|
-| Dungeon, verdieping −1 | Pandhuis kelder | Trappenhuis, Weegkamer, Pandkamer |
-| Dungeon, verdieping −2 | Pandhuis diepte | Kaarsenkamer (ovaal), doorgang naar de Weegkamer |
-| Vondst | De toonbanklade | 12 goud, 2 Potion of Healing, een paar relikwiemunten |
-| Vondst, DC 15 | Achter de losse plank | Wand of Wonder, met gekoppelde tafel |
-| Vondst, mimic | De kist met het mooie slot | Vinkje *mimic* |
-| Vondst | Wat de markt achterliet | Lantern of Revealing, Figurine of Wondrous Power (Silver Raven), 150 goud |
-| Tafel | Dromen op de Lantaarnmarkt | Gewogen, d20, met `{+3kn}` op één regel. Kies hem ook als voorvaltafel voor de rust in de herberg |
-| Missie | Het gestolen kasboek | Gever Olle, factie Het Kaarsengilde, 3 renown |
-| Missie | De namen van Veenwijk | Gever Fenna, factie De Ongetelden, 3 renown |
-| Document | Brief in dooreengeschudde letters | Gecodeerd: "Wie zijn naam terugvraagt, dooft mijn licht. S.W." |
-| Voorwerp | Kasboek van Veenwijk | Uniek, Very Rare, attunement |
-| Geluiden | Marktgeroezemoes · Klokslag | Eigen bestanden |
-| Spotify | Lantaarnmarkt | Een eigen afspeellijst; vraagt Premium |
-| Logboek | Een verslag van de vorige avond | Zichtbaar, met beeld en citaat. Zonder verslag heeft de Terugblik niets te tonen |
+Er staan drie aktes. De eerste draagt het verslag voor de Terugblik. De laatste,
+*De laatste kaars*, hoort leeg te zijn: de waarzegger voorziet altijd de
+**volgende** akte, en zonder die weigert ze.
 
-**4. Modules.** Standaard uit, dus aanzetten: Bastion, Tempels, Facties,
-Waarzegger, Magizoöloog, Geldschieter en Geruchten. Zet bij Instellingen →
-*Bastion* de cadans op **1 nacht**, anders komt er na de laatste rust geen turn.
+**Het eindgevecht.** Fireball en Cone of Cold van Sybrand zijn op level 5
+gevaarlijk. Laat hem pas in ronde 2 een van de twee casten, en gebruik er hooguit
+één. Te zwaar voor je tafel? Kies **vóór** het gevecht op zijn kaartje de gedaante
+*Zonder lantaarn*: zijn AC zakt naar 12. Zijn HP staat in de encounter vast op 81;
+die verlaag je daar.
 
-**5. De party.** Deze vier raken samen de meeste klassekrachten:
+**Wil je het importeren testen?** Doe dat in een lege campagne met de `.md`: dan
+maak je de kaartjes met de plus en stel je de gevechten zelf bij.
+
+**De party.** Vier personages van level 5, die samen de meeste klassekrachten raken:
 
 | Personage | Waarom |
 |---|---|
-| Barbarian | Rage op het tafelscherm |
-| Cleric | Genezen, Channel Divinity, voorbereide spreuken |
-| Wizard | Find Familiar, material components, Arcane Recovery |
-| Druid | Wild Shape, met keuze van omgeving |
+| Hilde Steenbreker, Barbarian | Rage op het tafelscherm |
+| Broeder Tijs, Cleric | Genezen, Channel Divinity, voorbereide spreuken |
+| Ottilie Inktvis, Wizard | Find Familiar, material components, Arcane Recovery |
+| Linde Moerasvoet, Druid | Wild Shape, met keuze van omgeving |
 
-Laat één speler zijn personage vooraf zelf scheppen in de personagemaker, en keur
-het als DM goed. Zet de gedeelde beurs aan, met 60 goud: genoeg om te
-kiezen, te weinig voor alles.
+De gedeelde beurs staat aan, met 60 goud: genoeg om te kiezen, te weinig voor
+alles. Wil je de personagemaker testen, laat dan één speler vooraf zelf een
+personage scheppen en keur het goed.
 
 ## Welke functie waar
 

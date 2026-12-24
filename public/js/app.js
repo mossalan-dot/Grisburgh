@@ -1,9 +1,9 @@
 import { api, campagneUitUrl, zetCampagne } from './api.js?v=334';
 import { keuzeWoord, SPREUK_VOORWAARDEN } from './geeft.js?v=61';
 import { initCampagne, renderArchiefDeuren, renderAvontuurDeuren, renderDienstenDeuren, renderPersonages, renderLocaties, renderOrganisaties, renderVoorwerpen, renderDocumenten, openEditor, WEAPON_PROPERTIES, PARAMETERIZABLE_PROPS } from "./render-campagne.js?v=653";
-import { initArchief, renderLogboek, openLogboekEditor } from "./render-archief.js?v=170";
+import { initArchief, renderLogboek, openLogboekEditor } from "./render-archief.js?v=171";
 import { renderKaart, queueFlyTo, verversPins, nieuweKaart } from './render-kaart.js?v=49';
-import { renderDungeon } from './render-dungeon.js?v=95';
+import { renderDungeon } from './render-dungeon.js?v=96';
 import { renderRelatiemap } from './render-relatiemap.js?v=57';
 import { renderProgressie, levelupFeatures } from './render-progressie.js?v=163';
 import { acVan, AC_SOORT } from './ac-rekenen.js?v=1';
@@ -13,8 +13,8 @@ import './render-handleiding.js?v=2';
 import './render-melding.js?v=4';
 import { renderVaardigheden, zoekVaardigheden, heldenboekTekst } from './render-vaardigheden.js?v=397';
 import { renderStatblock } from './render-statblock.js?v=10';
-import { initSocket } from "./socket-client.js?v=126";
-import { initDmPanel } from "./dm-panel.js?v=463";
+import { initSocket } from "./socket-client.js?v=127";
+import { initDmPanel } from "./dm-panel.js?v=464";
 import { COND_INFO, COND_LABEL, COND_MET_PLAATJE, COND_ICON } from './conditions.js?v=8';
 import './media-picker.js?v=29';
 // Sfeer bij het vergroten van een kaart; hangt zichzelf op aan window.
@@ -3982,7 +3982,7 @@ function _kaartCard(type, m, dm, verdiepingen = null) {
 // eerste bestaande kaart: je drukte op + en keek naar Dreghaven.
 window._kaartNieuw = async function (type) {
   if (type === 'wereld') return nieuweKaart();
-  const { nieuweDungeon } = await import('./render-dungeon.js?v=95');
+  const { nieuweDungeon } = await import('./render-dungeon.js?v=96');
   nieuweDungeon();
 };
 
