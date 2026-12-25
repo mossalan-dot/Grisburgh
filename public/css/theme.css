@@ -36255,6 +36255,44 @@ body.herberg-actief .herberg-scene:not([style]) { background: none; }
 .sigil .sg-lijn { stroke-dasharray: 1; animation: sg-trek 1.5s cubic-bezier(.4, 0, .2, 1) both; }
 .sigil :is(.sg-rand, .sg-maat, .sg-knoop, .sg-penning, .sg-stip) { animation: sg-verschijn .8s .55s ease-out both; }
 .sigil .sg-draait { animation: sg-draai 46s linear infinite; }
+.sigil .sg-rond { animation: sg-draai 70s linear infinite; }
+.sigil .sg-tegen { animation: sg-draai 90s linear infinite reverse; }
+.sigil .sg-puls { animation: sg-puls 3.6s ease-in-out infinite; }
+.sigil .sg-adem { animation: sg-puls 7s ease-in-out infinite; }
+.sigil .sg-oog { animation: sg-knipper 9s 2s ease-in-out infinite; }
+.sigil .sg-vol { fill: color-mix(in srgb, var(--diep) 55%, transparent); }
+.sigil .sg-waas { opacity: .45; }
+.sigil .sg-streep { stroke-width: .7; stroke-dasharray: .03 .02; animation: sg-verschijn .8s .5s ease-out both; }
+/* Penseelwerk: eerst de omtrek, dan loopt de inkt erin. */
+.sigil .sg-inkt { fill: currentColor; stroke-width: .35; stroke-dasharray: 1; animation: sg-trek 1.3s cubic-bezier(.4, 0, .2, 1) both, sg-inkt 1.1s .5s ease-out both; }
+.sigil .sg-hol { fill: var(--diep); stroke-width: .9; }
+.sigil .sg-schub { stroke-width: .6; opacity: .85; animation: sg-verschijn .8s .9s ease-out both; }
+.sigil .sg-oogje { fill: var(--diep); stroke: none; }
+.sigil .sg-kronkel { animation: sg-kronkel 8s ease-in-out infinite; }
+.sigil .sg-fladder { animation: sg-fladder 5s ease-in-out infinite; }
+@keyframes sg-inkt { from { fill-opacity: 0; } }
+@keyframes sg-kronkel { 50% { transform: rotate(9deg); } }
+@keyframes sg-fladder { 0%, 60%, 100% { transform: none; } 70%, 90% { transform: scaleX(.82); } 80% { transform: scaleX(1.02); } }
+@keyframes sg-puls { 50% { transform: scale(1.06); } }
+@keyframes sg-knipper { 0%, 94%, 100% { transform: none; } 97% { transform: scaleY(.08); } }
+/* Elke school komt op zijn eigen manier tevoorschijn… */
+.sg-figuur { animation: 1.4s cubic-bezier(.2, .8, .3, 1) both; }
+.sigil--evocation .sg-figuur { animation-name: sg-in-barst; }
+.sigil--abjuration .sg-figuur { animation-name: sg-in-sluit; }
+.sigil--conjuration .sg-figuur { animation-name: sg-in-kolk; animation-duration: 2s; }
+.sigil--divination .sg-figuur { animation-name: sg-in-oog; }
+.sigil--enchantment .sg-figuur { animation-name: sg-in-bloei; animation-duration: 1.9s; }
+.sigil--illusion .sg-figuur { animation-name: sg-in-schijn; animation-duration: 1.8s; }
+.sigil--necromancy .sg-figuur { animation-name: sg-in-doorn; animation-duration: 1.8s; }
+.sigil--transmutation .sg-figuur { animation-name: sg-in-tik; animation-timing-function: steps(8, end); }
+@keyframes sg-in-barst { from { transform: scale(.1); opacity: 0; } 55% { transform: scale(1.12); opacity: 1; } }
+@keyframes sg-in-sluit { from { transform: scale(1.45); opacity: 0; } }
+@keyframes sg-in-kolk { from { transform: rotate(-300deg) scale(.2); opacity: 0; } }
+@keyframes sg-in-oog { from, 25% { transform: scaleY(0); } }
+@keyframes sg-in-bloei { from { transform: rotate(-70deg) scale(.3); opacity: 0; } }
+@keyframes sg-in-schijn { from { transform: scale(1.25); opacity: 0; } 30% { transform: translateX(-9px); opacity: .5; } 45% { transform: translateX(7px); opacity: .25; } 65% { transform: translateX(-3px); opacity: .8; } }
+@keyframes sg-in-doorn { from { transform: rotate(60deg) scale(1.2); opacity: 0; } }
+@keyframes sg-in-tik { from { transform: rotate(-120deg); opacity: 0; } }
 @keyframes sg-trek { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes sg-verschijn { from { opacity: 0; } }
 @keyframes sg-draai { to { transform: rotate(360deg); } }
@@ -36269,6 +36307,21 @@ body.herberg-actief .herberg-scene:not([style]) { background: none; }
 .sb-plaat:has(> .sb-left-img[style*="none"]) .sb-sigil--cast { animation-name: sg-cast-blijf; }
 .sb-plaat:has(> .sb-left-img[style*="none"]) .sb-sigil--cast::before { animation: sg-cast 1.4s ease-out both; }
 @keyframes sg-cast-blijf { 14%, 62% { color: #fffbe8; } }
+/* …en ontlaadt zich ook anders als je hem cast. */
+.sb-sigil--cast .sigil--evocation { animation-name: sg-uit-barst; }
+.sb-sigil--cast .sigil--conjuration { animation-name: sg-uit-kolk; }
+.sb-sigil--cast .sigil--divination { animation-name: sg-uit-oog; }
+.sb-sigil--cast .sigil--enchantment { animation-name: sg-uit-hart; }
+.sb-sigil--cast .sigil--illusion { animation-name: sg-uit-schijn; }
+.sb-sigil--cast .sigil--necromancy { animation-name: sg-uit-graf; }
+.sb-sigil--cast .sigil--transmutation { animation-name: sg-uit-tik; }
+@keyframes sg-uit-barst { 0% { transform: scale(.7); } 14% { transform: scale(1.22); } 26% { transform: scale(1.1); } 38% { transform: scale(1.18); } }
+@keyframes sg-uit-kolk { 0% { transform: rotate(0); } 60% { transform: rotate(330deg) scale(1.08); } 100% { transform: rotate(360deg); } }
+@keyframes sg-uit-oog { 0% { transform: scale(1, .1); } 20% { transform: scale(1.1, 1.14); } 60% { transform: scale(1.04); } }
+@keyframes sg-uit-hart { 0%, 24%, 48% { transform: none; } 12% { transform: scale(1.14); } 36% { transform: scale(1.09); } }
+@keyframes sg-uit-schijn { 10% { transform: translateX(-16px) skewX(5deg); } 24% { transform: translateX(14px) skewX(-4deg); } 40% { transform: translateX(-7px); } 56% { transform: translateX(4px); } }
+@keyframes sg-uit-graf { 30% { transform: scale(.72) rotate(-14deg); } 55% { transform: scale(1.1) rotate(4deg); } }
+@keyframes sg-uit-tik { 12%, 24% { transform: rotate(90deg) scale(1.06); } 34%, 46% { transform: rotate(180deg) scale(1.06); } 56%, 68% { transform: rotate(270deg) scale(1.06); } 82%, 100% { transform: rotate(360deg); } }
 @keyframes sg-stoot { 0% { transform: scale(.9); } 16% { transform: scale(1.07); } 100% { transform: none; } }
 
 /* Onder de plaat: wat voor spreuk het is, en de slots. */
@@ -36329,11 +36382,14 @@ body.herberg-actief .herberg-scene:not([style]) { background: none; }
 .sb-kop { flex-shrink: 0; display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; margin: 0 28px 0 50px; }
 .sb-kop-tekst { flex: 1; min-width: 0; }
 .sb-spell-name { margin: 6px 0 0; font-family: 'Cinzel', serif; font-size: 29px; font-weight: 700; line-height: 1.12; color: var(--inkt); text-wrap: balance; overflow-wrap: anywhere; }
-.sb-prepared-zone { flex-shrink: 0; width: 88px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
-.sb-zegel { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 0; border: 0; background: none; cursor: pointer; font-family: 'Cinzel', serif; font-size: 12px; font-weight: 700; color: #5c4322; }
+/* Naast de naam en niet eronder: het zegel is een stempel in de hoek, geen kop. De
+   teller ligt in dezelfde cel als de knop, onder het woord. */
+.sb-prepared-zone { flex-shrink: 0; display: grid; }
+.sb-prepared-zone > * { grid-area: 1 / 1; }
+.sb-zegel { display: flex; align-items: flex-start; justify-content: flex-end; gap: 8px; height: 42px; line-height: 20px; padding: 0; border: 0; background: none; cursor: pointer; font-family: 'Cinzel', serif; font-size: 12px; font-weight: 700; color: #5c4322; }
 .sb-zegel:disabled { cursor: default; }
 .sb-zegel i {
-  width: 46px; height: 46px; display: grid; place-items: center; font-style: normal; font-size: 19px; line-height: 1;
+  width: 40px; height: 40px; display: grid; place-items: center; font-style: normal; font-size: 19px; line-height: 1;
   border-radius: 47% 53% 50% 50% / 52% 48% 52% 48%; transition: transform .15s;
 }
 .sb-zegel i .icon { width: 19px; height: 19px; }
@@ -36343,7 +36399,9 @@ body.herberg-actief .herberg-scene:not([style]) { background: none; }
 .sb-zegel--leeg i { color: #8a6a3a; border: 2px dashed rgba(122, 86, 38, .6); }
 .sb-zegel--vers i { animation: sb-stempel .45s cubic-bezier(.3, .7, .3, 1.2); }
 @keyframes sb-stempel { from { transform: scale(2.1) rotate(-22deg); opacity: 0; } 55% { transform: scale(.9); opacity: 1; } }
-.sb-prep-counter { min-height: 26px; padding: 1px 10px; border: 0; background: none; border-radius: 4px; cursor: pointer; font-family: 'Crimson Text', serif; font-size: 14px; color: #5c4322; font-variant-numeric: tabular-nums; }
+.sb-prep-counter { place-self: end; height: 23px; margin-right: 40px; padding: 0 8px 0 14px; line-height: 23px; border: 0; background: none; border-radius: 4px; cursor: pointer; font-family: 'Crimson Text', serif; font-size: 14px; color: #5c4322; font-variant-numeric: tabular-nums; }
+/* Klein om te zien, groot genoeg om te raken. */
+.sb-prep-counter { position: relative; } .sb-prep-counter::after { content: ''; position: absolute; inset: 0 0 -12px -14px; }
 .sb-prep-counter:hover { background: rgba(140, 96, 38, .16); }
 .sb-prep-counter--over { color: #9a2218; font-weight: 700; }
 
@@ -36488,7 +36546,7 @@ button.sb-badge--conc.is-aan { color: #fff4d8; background: linear-gradient(#b874
   .sb-kop { margin: 0 14px 0 42px; }
   .sb-lint-staart { left: 6px; height: 19px; }
   .sb-spell-name { font-size: 23px; margin-top: 4px; }
-  .sb-zegel i { width: 38px; height: 38px; }
+  .sb-zegel i { width: 36px; height: 36px; } .sb-prep-counter { margin-right: 36px; }
   .sb-right-content { padding: 6px 16px 10px 42px; }
   .sb-hoek--prev::before, .sb-hoek::before { width: 42px; height: 42px; }
   .sb-inhoud-kop { flex-wrap: wrap; margin: 0 14px; padding: 12px 0 10px; }
@@ -36513,7 +36571,7 @@ button.sb-badge--conc.is-aan { color: #fff4d8; background: linear-gradient(#b874
   .sb-kop { margin: 0 18px 0 42px; } .sb-right-content { padding: 6px 18px 10px 42px; }
   .sb-page-right { padding-top: 8px; }
   .sb-spell-name { font-size: 20px; }
-  .sb-zegel i { width: 34px; height: 34px; }
+  .sb-zegel i { width: 34px; height: 34px; } .sb-prep-counter { margin-right: 34px; }
   .sb-voet { height: 28px; }
   .sb-slot-unprepared { padding: 4px 9px; font-size: 12px; } .sb-slot-unprepared .icon { display: none; }
   .sb-desc { font-size: 17px; }

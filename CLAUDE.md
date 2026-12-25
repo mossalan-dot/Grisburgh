@@ -2013,10 +2013,14 @@ dm-panel.js : akte-schrijven.js?v=48  api.js?v=328  combat-canvas.js?v=45
 >   de kleur van zijn eigen spreuk. De class zet `--sb-leer` op de kaft, uit
 >   dezelfde `STIJLEN` als de dobbelstenen.
 > - **`public/js/sigil.js` tekent de cirkel** van een spreuk zonder plaat: naam
->   rondom, level + 3 punten, penningen voor V/S/M, een draaiende ring bij
+>   rondom, een figuur per school (`FIGUUR` met passer en liniaal, `GETEKEND`
+>   met een penseelstreek: `streek()`; het toeval van de spreuk kiest), elk met een eigen opkomst en ontlading
+>   in de css, level + 3 punten, penningen voor V/S/M, een draaiende ring bij
 >   Concentration, stippen bij een Ritual. Wat er te kiezen overblijft komt uit het
 >   `index` (`reeks()`), nooit uit `Math.random()`. Letters staan los gedraaid en niet
 >   op een `<textPath>`: die wijst naar een id, en kopieën verliezen hun id's.
+> - **Cirkel of afbeelding kiest de speler** (*Cirkels* bovenin, `localStorage`
+>   `sbCirkels:<charId>`). De plaat blijft op het spreukkaartje in het Heldenboek.
 > - **Wat buiten het boek steekt hoort in `.sb-bak`**, niet in `.sb-book`: dat knipt
 >   af. Daar hangen de level-tabjes en het toneel van `omslaan.js` (`slaOm`, `slaOpen`).
 > - **Het lint** ligt in de bladzijde (dus het draait mee) en zijn eind hangt in

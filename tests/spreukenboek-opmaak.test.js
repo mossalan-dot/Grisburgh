@@ -5,7 +5,7 @@ const lees = (...p) => fs.readFileSync(path.join(__dirname, '..', 'public', ...p
 const app = lees('js', 'app.js'), css = lees('css', 'theme.css').replace(/\/\*[\s\S]*?\*\//g, '');
 const stuk = (a, b) => { const i = app.indexOf(a), j = app.indexOf(b, i + 1); assert.ok(i > 0 && j > i, a); return app.slice(i, j); };
 
-const c = {}; vm.runInNewContext(lees('js', 'sigil.js').replace(/export /g, '') + '\nthis.S = { sigil, ster, componenten, reeks };', c);
+const c = {}; vm.runInNewContext(lees('js', 'sigil.js').replace(/export /g, '') + '\nthis.S = { sigil, ster, componenten, reeks, VORMEN };', c);
 const { sigil, ster, componenten } = c.S;
 const tel = (s, re) => (s.match(re) || []).length;
 
@@ -38,6 +38,45 @@ describe('De zegelcirkel van een spreuk', () => {
     assert.doesNotMatch(sigil(bal), /sg-draait|sg-stip/);
     assert.match(sigil({ ...bal, concentration: true }), /sg-draait/);
     assert.match(sigil({ ...bal, ritual: true }), /sg-stip/);
+  });
+  const VORMEN = [...c.S.VORMEN], scholen = [...stuk('const _SB_SCHOOLS = {', 'const _SB_DEFAULT').matchAll(/^  (\w+): /gm)].map(m => m[1]);
+  it('elke school heeft een eigen figuur, met eigen opkomst en eigen ontlading', () => {
+    assert.strictEqual(scholen.length, 8);
+    assert.deepStrictEqual([...VORMEN].sort(), [...scholen, 'ster'].sort());
+    const fig = scholen.map(vorm => sigil({ ...bal, vorm }).match(/<g class="sg-figuur">([\s\S]*?)\n/)[1]);
+    assert.strictEqual(new Set(fig).size, 8);
+    for (const s of scholen) {
+      const op = css.match(new RegExp(`\\.sigil--${s} \\.sg-figuur \\{ animation-name: ([\\w-]+)`));
+      assert.ok(op && css.includes(`@keyframes ${op[1]} `), s);
+    }
+    for (const m of css.matchAll(/\.sb-sigil--cast \.sigil--(\w+) \{ animation-name: ([\w-]+)/g)) assert.ok(scholen.includes(m[1]) && css.includes(`@keyframes ${m[2]} `), m[0]);
+    assert.match(app, /sigil\(\{ \.\.\.spell, vorm: _sbSchoolKey\(spell\.school\) \}\)/);
+  });
+  it('elke school heeft een gemeten én een getekende figuur, en de inkt heeft opmaak', () => {
+    for (const vorm of scholen) {
+      const alle = Array.from({ length: 60 }, (_, i) => sigil({ ...bal, vorm, index: `s${i}` })), inkt = alle.filter(s => /sigil--inkt/.test(s));
+      assert.ok(inkt.length > 25 && inkt.length < 55, `${vorm} ${inkt.length}`);
+      assert.ok(inkt.every(s => /class="sg-inkt/.test(s)) && alle.filter(s => !inkt.includes(s)).every(s => !/sg-inkt/.test(s)));
+      for (const s of alle) for (const [, k] of s.matchAll(/class="([^"]+)"/g)) for (const x of k.trim().split(' ')) if (x.startsWith('sg-')) assert.match(css, new RegExp(`\\.${x}(?![\\w-])`), x);
+    }
+  });
+  it('de tekening blijft binnen de rand met de naam', () => {
+    for (const vorm of scholen) for (let level = 0; level <= 9; level++) for (let i = 0; i < 12; i++) {
+      const fig = sigil({ ...bal, vorm, level, index: `r${i}` }).split('class="sg-figuur">')[1].split('class="sg-knoop"')[0];
+      for (const [, d] of fig.matchAll(/class="sg-inkt[^"]*" d="M([^"AQ]*)Z"/g)) for (const q of d.split('L')) { const [x, y] = q.split(' ').map(Number); assert.ok(Math.hypot(x, y) < 84, `${vorm} ${level} r${i}: ${x} ${y}`); }
+    }
+  });
+  it('een onbekende school krijgt de ster', () => {
+    assert.match(sigil({ ...bal, vorm: 'charms' }), /sigil--ster/); assert.match(sigil(bal), /sigil--ster/);
+  });
+  it('bij elke figuur en elk level: evenveel punten, hele getallen en geen kapotte lijn', () => {
+    for (const vorm of VORMEN) for (let level = 0; level <= 9; level++) for (const index of ['a', 'b', 'c', 'd', 'e', 'f']) {
+      const s = sigil({ ...bal, vorm, level, index });
+      assert.doesNotMatch(s, /NaN|undefined|Infinity/, `${vorm} ${level}`);
+      assert.strictEqual(tel(s.match(/<g class="sg-knoop">(.*?)<\/g>/)[1], /<circle/g), level + 3);
+      assert.strictEqual(tel(s, /<g/g), tel(s, /<\/g>/g));
+      const rond = s.match(/class="sg-maat" d="([^"]*)"/)[1]; assert.ok(rond.length > 40);
+    }
   });
   it('verwijst niet naar een id, en laat geen html uit een naam door', () => {
     const s = sigil({ index: 'x', name: '<img>', level: 1 });
@@ -90,6 +129,17 @@ describe('Het spreukenboek: opbouw en opmaak passen op elkaar', () => {
   it('een spreuk zonder plaat toont zijn cirkel en niet het merkteken voor een ontbrekend beeld', () => {
     assert.match(app.match(/<img class="sb-left-img"[^>]*>/)[0], /data-geen-beeld=/);
     assert.match(stuk("document.addEventListener('error'", '}, true);'), /dataset\.geenBeeld\) return/);
+  });
+  it('wie cirkels wil krijgt geen plaat, en zet dat ook weer uit', () => {
+    const bak = {}, st = { charId: 'pc' }; let n = 0; const teken = { dataset: { van: 'x' } };
+    const w = { window: {}, _sbState: st, document: { getElementById: () => teken }, _sbRender: () => n++,
+      localStorage: { getItem: k => bak[k] ?? null, setItem: (k, v) => { bak[k] = v; }, removeItem: k => { delete bak[k]; } } };
+    vm.runInNewContext(stuk('const _sbCirkelSleutel', '// Casten: de cirkel') + 'this.wil = _sbWilCirkels;', w);
+    assert.strictEqual(w.wil(), false); w.window._sbCirkels(); assert.strictEqual(w.wil(), true); assert.strictEqual(teken.dataset.van, undefined);
+    st.charId = 'ander'; assert.strictEqual(w.wil(), false, 'per personage'); st.charId = 'pc';
+    w.window._sbCirkels(); assert.strictEqual(w.wil(), false); assert.strictEqual(n, 2);
+    const r = stuk("// ── Left: uploaded image", '// ── Left: spell slots');
+    assert.match(r, /if \(cirkels\) imgEl\.removeAttribute\('src'\);\s*else imgEl\.src/);
   });
   it('sluiten geeft de pagina eronder weer vrij', () => {
     assert.match(stuk('window._closeSpellbook = function', 'window._sbGoTo = '), /classList\.remove\('sb-boek-open'\)/);

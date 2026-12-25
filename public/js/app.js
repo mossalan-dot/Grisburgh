@@ -22,7 +22,7 @@ import './kaartsfeer.js?v=5';
 // Wat er beweegt als er iets verandert (HP, beurs, slots, mist); idem.
 import './leven.js?v=5';
 import { slaOm, slaOpen, vellen } from './omslaan.js?v=4';
-import { sigil } from './sigil.js?v=1';
+import { sigil } from './sigil.js?v=2';
 // Volgorde telt: dobbel3d leest de stenen van de subclasses als hij laadt.
 import './dobbel-subklassen.js?v=2';
 import './dobbel3d.js?v=2';
@@ -4927,6 +4927,7 @@ function _ensureSpellbookOverlay() {
     <div class="sb-balk">
       <button class="sb-balk-knop" id="sb-manage-btn" onclick="window._sbToggleManage()">${icon('clipboard-list')} Inhoud</button>
       <span class="sb-balk-rechts">
+        <button class="sb-balk-knop" id="sb-cirkels" onclick="window._sbCirkels()" title="Toon altijd de magische cirkel in plaats van de afbeelding">${icon('hexagon')} Cirkels</button>
         ${_helpBtn('spreukenboek_boek')}
         <button class="sb-balk-knop sb-balk-knop--icoon" onclick="window._sbCloseAndReturn()" title="Sluit spreukenboek" aria-label="Sluit spreukenboek">${icon('x')}</button>
       </span>
@@ -6205,6 +6206,20 @@ window._sbToggleSlot = async function(lvl, i) {
   return uit;
 };
 
+// Afbeelding of cirkel is een keuze van wie het boek leest, niet van de campagne.
+// De plaat zelf blijft waar hij hoort: op het spreukkaartje in het Heldenboek.
+const _sbCirkelSleutel = () => `sbCirkels:${_sbState.charId || ''}`;
+function _sbWilCirkels() {
+  try { return localStorage.getItem(_sbCirkelSleutel()) === '1'; } catch { return false; }
+}
+window._sbCirkels = function() {
+  const aan = !_sbWilCirkels();
+  try { aan ? localStorage.setItem(_sbCirkelSleutel(), '1') : localStorage.removeItem(_sbCirkelSleutel()); } catch { /* privémodus: dan niet onthouden */ }
+  // De cirkel lag al getekend achter de plaat; laat hem opnieuw beginnen.
+  if (aan) delete document.getElementById('sb-sigil')?.dataset.van;
+  _sbRender();
+};
+
 // Casten: de cirkel gloeit op, ook als er een plaat overheen ligt.
 function _sbSigilCast() {
   const z = document.getElementById('sb-sigil');
@@ -6434,7 +6449,7 @@ function _sbRenderPrepared() {
   // Een lakzegel: geen was is niet voorbereid, rode was is paraat, goud is altijd.
   const [stand, teken, tekst, uitleg] = (spell.level || 0) === 0
     ? ['goud', '★', 'Cantrip', 'Cantrips zijn altijd paraat']
-    : spell.alwaysPrepared ? ['goud', '★', 'Altijd paraat', 'Altijd paraat (telt niet mee), klik om op te heffen']
+    : spell.alwaysPrepared ? ['goud', '★', 'Altijd', 'Altijd paraat (telt niet mee), klik om op te heffen']
     : spell.prepared ? ['rood', icon('check'), 'Paraat', 'Paraat, klik voor altijd paraat']
     : ['leeg', icon('plus'), 'Niet paraat', 'Klik om voor te bereiden'];
   const oud = zone.dataset.stand;
@@ -6442,9 +6457,9 @@ function _sbRenderPrepared() {
   // Alleen de was die je nú drukt mag vallen; bij bladeren ligt hij er al.
   const vers = oud && oud !== zone.dataset.stand && oud.startsWith(`${spell.index}:`) && stand !== 'leeg';
   zone.innerHTML = `<button class="sb-zegel sb-zegel--${stand}${vers ? ' sb-zegel--vers' : ''}" onclick="window._sbCyclePrepared()"
-      title="${uitleg}"${(spell.level || 0) === 0 ? ' disabled' : ''}><i>${teken}</i><span>${tekst}</span></button>
+      title="${uitleg}"${(spell.level || 0) === 0 ? ' disabled' : ''}><span>${tekst}</span><i>${teken}</i></button>${(spell.level || 0) === 0 ? '' : `
     <button class="sb-prep-counter${over ? ' sb-prep-counter--over' : ''}"
-      onclick="window._sbEditPreparedMax()" title="Voorbereide spreuken (klik om het maximum aan te passen)">${count} / ${max}</button>`;
+      onclick="window._sbEditPreparedMax()" title="Voorbereide spreuken (klik om het maximum aan te passen)">${count} / ${max}</button>`}`;
 }
 
 // Cycle: niet voorbereid → paraat (telt mee) → altijd paraat (gratis) → niet voorbereid.
@@ -6529,7 +6544,7 @@ function _sbRender() {
   if (zegel.dataset.van !== spell.index) {
     zegel.dataset.van = spell.index;
     zegel.classList.remove('sb-sigil--cast');
-    zegel.innerHTML = `${sigil(spell)}<span class="sb-sigil-teken">${icon(sCfg.icon)}</span>`;
+    zegel.innerHTML = `${sigil({ ...spell, vorm: _sbSchoolKey(spell.school) })}<span class="sb-sigil-teken">${icon(sCfg.icon)}</span>`;
   }
   el('sb-naam').textContent = spell.name;
   el('sb-merken').innerHTML = '';
@@ -6558,8 +6573,13 @@ function _sbRender() {
   if (imgEl) {
     // Thumbnail: deze plaat is 398 px breed in beeld, geen reden om het
     // origineel te halen (zie de beeldronde van 15 sep).
-    const imgSrc = `/api/thumb/spell-img-${spell.index}`;
-    imgEl.src = imgSrc;
+    // Wie liever cirkels ziet vraagt de plaat niet eens op: zonder `src` blijft
+    // hij weg, ook in de kopieën van een omslaand blad.
+    const cirkels = _sbWilCirkels();
+    if (cirkels) imgEl.removeAttribute('src');
+    else imgEl.src = `/api/thumb/spell-img-${spell.index}`;
+    el('sb-cirkels').setAttribute('aria-pressed', String(cirkels));
+    el('sb-cirkels').classList.toggle('active', cirkels);
     // Focuspunt (object-position) overnemen uit meta — gedeeld met het Spreuken-tabblad.
     const _spFocus = state.meta?.spellImageFocus?.[spell.index];
     imgEl.style.objectPosition = _spFocus || '';
@@ -17690,9 +17710,9 @@ const HELP_CONFIG = {
     titel: 'Het opengeslagen boek',
     stappen: [
       { titel: 'Bladeren', tekst: 'Pak een **omgevouwen hoek** onderaan, veeg over de bladzijde, of gebruik de pijltjes op je toetsenbord. De **tabjes aan de rand** zijn de levels die je hebt: *C* zijn je Cantrips, een cijfer is dat level. Zoek je één bepaalde spreuk, kies dan **Inhoud** linksboven. Na de laatste spreuk bladert het boek helemaal terug naar de eerste.', afbeelding: null },
-      { titel: 'De magische cirkel', tekst: 'Heeft een spreuk nog geen afbeelding, dan tekent het boek een cirkel die alleen bij deze spreuk hoort. Je kunt hem lezen: de **ster** telt het level plus drie punten, de **penningen** V, S en M zijn de componenten, een **losse ring** die draait betekent Concentration en een **krans van stippen** betekent Ritual. Cast je de spreuk, dan licht hij op.', afbeelding: null },
+      { titel: 'De magische cirkel', tekst: 'Heeft een spreuk nog geen afbeelding, dan tekent het boek een cirkel die alleen bij deze spreuk hoort. Je kunt hem lezen: de **figuur** hoort bij de school (een salamander of vlammen bij Evocation, een slang of schilden bij Abjuration, wortels of doorns bij Necromancy), de **punten** tellen het level plus drie, de **penningen** V, S en M zijn de componenten, een **losse ring** die draait betekent Concentration en een **krans van stippen** betekent Ritual. Cast je de spreuk, dan licht hij op, elke school op zijn eigen manier.\n\nVind je de cirkels mooier dan de afbeeldingen? Zet dan bovenin **Cirkels** aan. De afbeeldingen blijven gewoon op de spreukkaartjes in het Heldenboek staan.', afbeelding: null },
       { titel: 'De bolletjes', tekst: 'Elk bolletje is een spell slot: **vol** is vrij, **open** is verbruikt. Tik er een aan om hem te verbruiken: dat is casten. Per ongeluk? Tik hem nog eens aan. Met de pijltjes ernaast kies je een **hoger slot**; doet de spreuk dan meer, dan licht *At Higher Levels* onder de tekst op.', afbeelding: null },
-      { titel: 'Het lakzegel', tekst: 'Het zegel naast de naam zegt of je de spreuk hebt voorbereid. Een **lege kring** is niet paraat, **rode was** is paraat, **gouden was** is altijd paraat en telt niet mee. Tik erop voor de volgende stand. Eronder staat hoeveel je er hebt voorbereid en hoeveel er mogen; dat maximum pas je aan door erop te tikken.', afbeelding: null },
+      { titel: 'Het lakzegel', tekst: 'Het zegel naast de naam zegt of je de spreuk hebt voorbereid. Een **lege kring** is niet paraat, **rode was** is paraat, **gouden was** is altijd paraat en telt niet mee. Tik erop voor de volgende stand. Ernaast staat hoeveel je er hebt voorbereid en hoeveel er mogen; dat maximum pas je aan door erop te tikken.', afbeelding: null },
       { titel: 'Lint en incantatie', tekst: 'Het **rode lint** in de rug markeert een favoriet: tik op het korte eind en het valt over de hele bladzijde, tot onder het boek uit. Met de **veer** op de plaat schrijf je wat jouw personage zegt als hij de spreuk uitspreekt. Dat briefje kun je daarna verslepen naar waar het mooi hangt.', afbeelding: null },
       { titel: 'Concentration', tekst: 'Vraagt de spreuk Concentration, dan staat dat als knop onder de naam. Tik erop zodra je hem vasthoudt, dan gloeit hij en weet de rest van de app het ook. Begin je aan een tweede, dan laat de eerste vanzelf los.', afbeelding: null },
       { titel: 'Material', tekst: 'Heeft een spreuk een M-component, dan staat onder de gegevens wat het is, wat het waard is en of de spreuk het **verbruikt**. Kies **Altijd bij de hand** als een component pouch of focus het dekt, of als je het (dure) ding gewoon bezit. Kies **Voorraad** als je het telt: elke keer dat je voor deze spreuk een slot afvinkt gaat er één af, en met − en + stel je bij wat je hebt. Verbruikt materiaal met een prijs staat vanzelf op Voorraad, beginnend bij nul.\n\nIs je voorraad op, dan houdt het boek je cast even vast. Je kunt **toch casten** (je hebt het wél, of de DM gaf het je), **niet casten**, of, als je DM dat toestaat, het bedrag **uit de beurs afrekenen**. Dat bedrag is een voorstel: staat er "per target" in de tekst, tik dan zelf het juiste getal in.', afbeelding: null },
