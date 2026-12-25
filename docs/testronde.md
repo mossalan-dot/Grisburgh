@@ -11,6 +11,21 @@ een speler ziet, **TAB** = het tafelscherm (`?display=1`), **ALL** = alle drie.
 
 ---
 
+## Dobbelstenen die echt rollen (25 dec 2026)
+
+`public/js/dobbel3d.js`
+
+- [ ] **Gooien in het dobbelpaneel** (ALL) — druk op d20: er rolt een steen naast (telefoon: boven) het paneel, en wat boven ligt is het getal in het paneel. Na anderhalve seconde verdwijnt hij
+- [ ] **Advantage** (ALL) — twee stenen; de steen die niet telt verbleekt
+- [ ] **d%** (ALL) — twee tienkantige stenen, tientallen en eenheden; 00 en 0 samen is 100
+- [ ] **Snel achter elkaar** (ALL) — druk drie keer vlot: elke worp staat in de geschiedenis en er rolt één worp tegelijk
+- [ ] **Schade van een wapen of spreuk** (SP) — klik op 8d6 fire: acht oranjerode stenen boven de worpkaart, opgeteld het getal op de kaart. Healing is groen
+- [ ] **Een 20 en een 1** (ALL) — de 20 spat goud, de 1 trekt een rode kring
+- [ ] **Vreemde stenen** (ALL) — een formule met een d3, of meer dan twintig stenen: de ratelende getallen van vroeger
+- [ ] **Minder beweging** (ALL) — geen stenen en geen geratel, de uitslag staat er meteen
+
+---
+
 ## Leven op de gewone schermen (25 dec 2026)
 
 `public/js/leven.js` · onderaan `public/css/theme.css`

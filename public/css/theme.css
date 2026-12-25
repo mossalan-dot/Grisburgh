@@ -37378,3 +37378,9 @@ body.herberg-actief .herberg-scene:not([style]) { background: none; }
   .sb-slot-dot--dooft, .sb-slot-dot--dooft::before, .sb-slot-dot--ontvlamt, .dng-uit-mist { animation: none; }
   .sb-slot-dot--dooft::before { content: none; }
 }
+
+/* De rollende dobbelstenen (dobbel3d.js): over alles heen, ook over de grote
+   worpkaart (10050), en nooit in de weg van een klik. */
+.dobbel3d { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 10060; pointer-events: none; transition: opacity .35s ease; }
+.dobbel3d--weg { opacity: 0; }
+@media print { .dobbel3d { display: none; } }

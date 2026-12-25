@@ -626,6 +626,19 @@ dm-panel.js : akte-schrijven.js?v=48  api.js?v=328  combat-canvas.js?v=45
 > Bewaakt door het blok *Paladin — smite volgens 2024* in
 > `tests/klassekracht.test.js`.
 
+> **Dobbelstenen die echt rollen: `public/js/dobbel3d.js`** (25 dec 2026). De app
+> bepaalt de uitslag, zoals altijd; dit bestand laat hem zien. De worp wordt vooraf
+> uitgerekend met echte zwaartekracht, we kijken welke kant boven komt, en leggen
+> dan het gerolde getal op die kant (`draaiingen()`: de vorm is symmetrisch, dus
+> alleen de cijfers verhuizen). Zo is de beweging echt en liegt het beeld nooit.
+> Eén ingang, `gooi({worp, bak, kleur, soort, klaar})`, voor het paneel, de grote
+> worpkaart en het spreukenboek. Geeft hij `false` (een d3, meer dan twintig
+> stenen, "minder beweging"), dan valt de aanroeper terug op zijn eigen weergave:
+> **nooit een halve worp tonen**. De uitslag hangt aan een timer en niet aan het
+> tekenen, want een tabblad op de achtergrond tekent niet. Een nieuwe worp maakt de
+> vorige eerst af; schrijf je iets op het scherm, doe dat dus ná `gooi()`.
+> Bewaakt door `tests/dobbel3d.test.js`.
+
 > **Leven op de gewone schermen: `public/js/leven.js`** (25 dec 2026). De grote
 > momenten hadden regie, de alledaagse schermen stonden stil: gemeten in een
 > proefkopie bewoog er op 19 van de 20 secties niets. Nu lopen HP (balk en

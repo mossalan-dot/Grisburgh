@@ -21,6 +21,7 @@ import './media-picker.js?v=29';
 import './kaartsfeer.js?v=5';
 // Wat er beweegt als er iets verandert (HP, beurs, slots, mist); idem.
 import './leven.js?v=1';
+import './dobbel3d.js?v=1';
 // Wat je elke dag opnieuw kiest; hangt zichzelf op aan window.
 import './dagkeuze.js?v=15';
 import './wizard.js?v=25';
@@ -5198,8 +5199,9 @@ window._naarWoekeraar = () => window.app.switchSection('woekeraar');
 //
 // `total` is al gerold; `tickMin`/`tickMax` bepalen waartussen de cijfers
 // ratelen voordat hij stilvalt.
+const _minderBeweging = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 window._sbFlashKaart = function(kop, formule, total, tickMin, tickMax, opties = {}) {
-  const { soort = '' } = opties;
+  const { soort = '', worp = null, kleur = '', afloop = '' } = opties;
   let el = document.getElementById('sb-dice-flash');
   if (!el) {
     el = document.createElement('div');
@@ -5212,8 +5214,9 @@ window._sbFlashKaart = function(kop, formule, total, tickMin, tickMax, opties = 
       <div class="sb-dice-hint">tik om te sluiten</div>
     </div>`;
     document.body.appendChild(el);
-    el.addEventListener('click', () => el.classList.remove('active'));
+    el.addEventListener('click', () => { el.classList.remove('active'); window._dobbel3d?.ruim(); });
   }
+  clearInterval(el._ratel);
   document.getElementById('sb-dice-spell').textContent = kop || '';
   document.getElementById('sb-dice-formula2').textContent = formule;
   const resEl = document.getElementById('sb-dice-result');
@@ -5226,38 +5229,49 @@ window._sbFlashKaart = function(kop, formule, total, tickMin, tickMax, opties = 
   // Geen ratelend geluidje bij een worp: de dobbelstenen liggen op tafel, en
   // die maken hun eigen geluid. De animatie zegt al dat er gerold wordt.
 
-  // Rolling animation — random numbers cycling then settle
-  const span = Math.max(1, (tickMax ?? total) - (tickMin ?? 1));
-  let ticks = 0;
-  const interval = setInterval(() => {
-    const fake = Math.floor(Math.random() * (span + 1)) + (tickMin ?? 1);
-    resEl.textContent = fake;
-    resEl.classList.toggle('rolling', ticks % 2 === 0);
-    if (++ticks >= 14) {
-      clearInterval(interval);
-      resEl.textContent = total;
-      resEl.classList.remove('rolling');
-      resEl.classList.add('settled');
-      setTimeout(() => resEl.classList.remove('settled'), 400);
-      // Highlight matching table row (if any table has numeric first column)
-      const content = document.getElementById('sb-right-content');
-      if (content) {
-        content.querySelectorAll('tr.sb-table-row-lit').forEach(r => r.classList.remove('sb-table-row-lit'));
-        for (const row of content.querySelectorAll('tr[data-num]')) {
-          if (_sbMatchesRoll(row.dataset.num, total)) {
-            row.classList.add('sb-table-row-lit');
-            row.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-            setTimeout(() => row.classList.remove('sb-table-row-lit'), 9000);
-            break;
-          }
+  const toon = () => {
+    resEl.textContent = total;
+    resEl.classList.remove('rolling');
+    resEl.classList.add('settled');
+    setTimeout(() => resEl.classList.remove('settled'), 400);
+    // Highlight matching table row (if any table has numeric first column)
+    const content = document.getElementById('sb-right-content');
+    if (content) {
+      content.querySelectorAll('tr.sb-table-row-lit').forEach(r => r.classList.remove('sb-table-row-lit'));
+      for (const row of content.querySelectorAll('tr[data-num]')) {
+        if (_sbMatchesRoll(row.dataset.num, total)) {
+          row.classList.add('sb-table-row-lit');
+          row.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          setTimeout(() => row.classList.remove('sb-table-row-lit'), 9000);
+          break;
         }
       }
     }
-  }, 45);
-
-  // Auto-dismiss
+    clearTimeout(el._dismissTimer);
+    el._dismissTimer = setTimeout(() => el.classList.remove('active'), 3000);
+  };
   clearTimeout(el._dismissTimer);
-  el._dismissTimer = setTimeout(() => el.classList.remove('active'), 3800);
+
+  // De stenen rollen boven de kaart langs, zodat de uitslag eronder vrij blijft.
+  const kaartHoog = document.getElementById('sb-dice-card')?.offsetHeight || 230;
+  const W = window.innerWidth, vrij = (window.innerHeight - kaartHoog) / 2;
+  const bak = vrij > 170 ? { left: Math.max(0, (W - 620) / 2), top: Math.max(0, vrij - 330), width: Math.min(620, W), height: Math.min(330, vrij) }
+                         : { left: 0, top: 0, width: W, height: window.innerHeight };
+  if (window._dobbel3d?.gooi({ worp, bak, kleur, soort: afloop, klaar: toon })) {
+    clearTimeout(el._dismissTimer);   // van een worp die nog liep en net is afgemaakt
+    resEl.textContent = '…';
+    resEl.classList.add('rolling');
+    return;
+  }
+
+  // Anders: ratelende getallen die stilvallen.
+  const span = Math.max(1, (tickMax ?? total) - (tickMin ?? 1));
+  let ticks = _minderBeweging() ? 13 : 0;
+  el._ratel = setInterval(() => {
+    resEl.textContent = Math.floor(Math.random() * (span + 1)) + (tickMin ?? 1);
+    resEl.classList.toggle('rolling', ticks % 2 === 0);
+    if (++ticks >= 14) { clearInterval(el._ratel); toon(); }
+  }, 45);
 };
 
 // Het spreukenboek rolt nog steeds zelf (één worp, geen samengestelde formule)
@@ -5266,9 +5280,10 @@ window._sbFlashRoll = function(formula, spellName) {
   const m = String(formula).match(/(\d*)d(\d+)([+-]\d+)?/i);
   if (!m) return;
   const num = parseInt(m[1]) || 1, die = parseInt(m[2]), mod = m[3] ? parseInt(m[3]) : 0;
-  let total = mod;
-  for (let i = 0; i < num; i++) total += Math.floor(Math.random() * die) + 1;
-  window._sbFlashKaart(spellName, formula, total, num + mod, num * die + mod);
+  const worp = Array.from({ length: num }, () => ({ zijden: die, waarde: Math.floor(Math.random() * die) + 1 }));
+  const total = worp.reduce((t, w) => t + w.waarde, mod);
+  window._sbFlashKaart(spellName, formula, total, num + mod, num * die + mod,
+    { worp, kleur: _sbState.spells?.[_sbState.idx]?.damage || '' });
 };
 
 window._sbTogglePin = async function() {
@@ -12793,7 +12808,22 @@ async function refreshAll() {
       .filter(Boolean);
   }
 
-  function _animate(numEls, lblEls, boxEls, tickVal, finalNum, finalLbl, histEntry) {
+  // Waar op het scherm mogen ze liggen? Naast het paneel, en op een telefoon
+  // erboven: anders rollen ze over de knop waar je net op drukte.
+  function _bak() {
+    const paneel = document.querySelector('.dice-panel.open, .dm-dice-panel.open');
+    const W = window.innerWidth, H = window.innerHeight;
+    const pw = paneel?.offsetWidth || 0, ph = paneel?.offsetHeight || 0;
+    if (W > 480 && W - pw > 260) {
+      const width = Math.min(560, W - pw), height = Math.min(480, H);
+      return { left: W - pw - width, top: H - height, width, height };
+    }
+    const vrij = H - ph;
+    return vrij > 190 ? { left: 0, top: Math.max(0, vrij - 420), width: W, height: Math.min(420, vrij) }
+                      : { left: 0, top: 0, width: W, height: H };
+  }
+
+  function _animate(numEls, lblEls, boxEls, tickVal, finalNum, finalLbl, histEntry, worp = null) {
     boxEls.forEach(box => {
       box.classList.remove('dice-shaking');
       void box.offsetWidth;
@@ -12803,37 +12833,51 @@ async function refreshAll() {
     numEls.forEach(n => n.classList.remove('dice-crit', 'dice-fumble', 'dice-reveal'));
     lblEls.forEach(l => l.textContent = 'Gooien\u2026');
 
-    const delays = [45, 55, 65, 80, 100, 125, 155];
+    const toon = () => {
+      numEls.forEach(n => {
+        n.classList.remove('dice-crit', 'dice-fumble');
+        void n.offsetWidth;
+        n.textContent = finalNum;
+        n.classList.add('dice-reveal');
+        n.addEventListener('animationend', () => n.classList.remove('dice-reveal'), { once: true });
+        if (histEntry.crit)   n.classList.add('dice-crit');
+        if (histEntry.fumble) n.classList.add('dice-fumble');
+      });
+      // Viering op de box bij een natural 20 (gouden uitbarsting) of 1 (rode huiver).
+      if (histEntry.crit || histEntry.fumble) {
+        const cls = histEntry.crit ? 'dice-crit-burst' : 'dice-fumble-shudder';
+        boxEls.forEach(box => {
+          box.classList.remove('dice-crit-burst', 'dice-fumble-shudder');
+          void box.offsetWidth;
+          box.classList.add(cls);
+          box.addEventListener('animationend', () => box.classList.remove(cls), { once: true });
+        });
+      }
+      lblEls.forEach(l => l.textContent = finalLbl);
+      _history.unshift(histEntry);
+      if (_history.length > 10) _history.pop();
+      _renderHistory();
+    };
+
+    // Echte stenen als dat kan; anders (een d3, te veel stenen, of "minder
+    // beweging") de ratelende getallen van vroeger.
+    const gerold = window._dobbel3d?.gooi({ worp, bak: _bak(), kleur: finalLbl, klaar: toon,
+      soort: histEntry.crit ? 'crit' : histEntry.fumble ? 'fumble' : '' });
+    if (gerold) {
+      // Ná het gooien: een worp die nog liep maakt zichzelf eerst af, en die
+      // schrijft zijn eigen uitslag nog op.
+      numEls.forEach(n => { n.textContent = '\u2026'; n.classList.remove('dice-crit', 'dice-fumble', 'dice-reveal'); });
+      lblEls.forEach(l => l.textContent = 'Gooien\u2026');
+      return;
+    }
+
+    const delays = _minderBeweging() ? [] : [45, 55, 65, 80, 100, 125, 155];
     let i = 0;
     const tick = () => {
       if (i < delays.length) {
         numEls.forEach(n => n.textContent = tickVal());
         setTimeout(tick, delays[i++]);
-      } else {
-        numEls.forEach(n => {
-          n.classList.remove('dice-crit', 'dice-fumble');
-          void n.offsetWidth;
-          n.textContent = finalNum;
-          n.classList.add('dice-reveal');
-          n.addEventListener('animationend', () => n.classList.remove('dice-reveal'), { once: true });
-          if (histEntry.crit)   n.classList.add('dice-crit');
-          if (histEntry.fumble) n.classList.add('dice-fumble');
-        });
-        // Viering op de box bij een natural 20 (gouden uitbarsting) of 1 (rode huiver).
-        if (histEntry.crit || histEntry.fumble) {
-          const cls = histEntry.crit ? 'dice-crit-burst' : 'dice-fumble-shudder';
-          boxEls.forEach(box => {
-            box.classList.remove('dice-crit-burst', 'dice-fumble-shudder');
-            void box.offsetWidth;
-            box.classList.add(cls);
-            box.addEventListener('animationend', () => box.classList.remove(cls), { once: true });
-          });
-        }
-        lblEls.forEach(l => l.textContent = finalLbl);
-        _history.unshift(histEntry);
-        if (_history.length > 10) _history.pop();
-        _renderHistory();
-      }
+      } else toon();
     };
     tick();
   }
@@ -12868,6 +12912,7 @@ async function refreshAll() {
     const label = work.slice(end).trim().replace(/\s+/g, ' ');
 
     let total = 0, totalDice = 0, critDie = null, minP = 0, maxP = 0;
+    const worp = [];   // elke steen apart, voor wie ze wil laten rollen
     const parts = [];
     for (let ti = 0; ti < terms.length; ti++) {
       const t = terms[ti];
@@ -12881,13 +12926,15 @@ async function refreshAll() {
       if (t.keep) { const k = t.keep.match(/(kh|kl|k)(\d+)/i); keepKind = k[1].toLowerCase() === 'kl' ? 'kl' : 'kh'; keepN = parseInt(k[2]); }
       if (adv && t.sides === 20 && t.n === 1 && !t.keep) { n = 2; keepKind = adv > 0 ? 'kh' : 'kl'; keepN = 1; }
       const rolls = Array.from({ length: n }, () => rollDie(t.sides));
-      let kept = rolls, dropped = [];
+      let kept = rolls, dropped = [], blijft = null;
       if (keepN != null && keepN < rolls.length) {
         const idx = rolls.map((v, i) => [v, i]).sort((a, b) => keepKind === 'kh' ? b[0] - a[0] : a[0] - b[0]);
         const keepSet = new Set(idx.slice(0, keepN).map(x => x[1]));
+        blijft = keepSet;
         kept = rolls.filter((_, i) => keepSet.has(i));
         dropped = rolls.filter((_, i) => !keepSet.has(i));
       }
+      rolls.forEach((w, i) => worp.push({ zijden: t.sides, waarde: w, weg: !!blijft && !blijft.has(i) }));
       const sub = kept.reduce((a, b) => a + b, 0);
       total += t.sign * sub; totalDice += kept.length;
       minP += t.sign * kept.length; maxP += t.sign * kept.length * t.sides;
@@ -12903,7 +12950,7 @@ async function refreshAll() {
     }).join('').trim() + (adv > 0 ? ' (advantage)' : adv < 0 ? ' (disadvantage)' : '');
 
     return {
-      ok: true, total, label, crit, fumble,
+      ok: true, total, label, crit, fumble, worp,
       breakdown: parts.join(' ').replace(/^\+\s*/, '').trim(),
       formula,
       tickMin: Math.max(1, Math.min(minP, maxP)),
@@ -12970,7 +13017,7 @@ async function refreshAll() {
       _animate(numEls, lblEls, boxEls,
         () => Math.floor(Math.random() * (span + 1)) + r.tickMin,
         r.total, `${fullLabel} \u2014 ${r.breakdown}`,
-        { result: r.total, label: r.formula, crit: r.crit, fumble: r.fumble });
+        { result: r.total, label: r.formula, crit: r.crit, fumble: r.fumble }, r.worp);
     },
 
     // Dezelfde worp als `rollFormula`, maar getoond als de grote kaart uit het
@@ -12984,7 +13031,9 @@ async function refreshAll() {
       const kop = [label, r.label].filter(Boolean).join(' · ');
       // Bewust stil: dit gooi je terwijl je een kaartje leest, niet als moment
       // aan tafel. Het spreukenboek houdt zijn geluid wel.
-      window._sbFlashKaart(kop, r.formula, r.total, r.tickMin, r.tickMax, { soort });
+      window._sbFlashKaart(kop, r.formula, r.total, r.tickMin, r.tickMax,
+        { soort, worp: r.worp, kleur: soort === 'heal' ? 'heal' : `${label} ${r.label}`,
+          afloop: r.crit ? 'crit' : r.fumble ? 'fumble' : '' });
     },
 
     // Rolt de formule uit een invoerveld (paneel).
@@ -13054,7 +13103,8 @@ async function refreshAll() {
     _animate(numEls, lblEls, boxEls,
       () => Math.floor(Math.random() * (maxRoll - minRoll + 1)) + minRoll,
       total, lbl,
-      { sides, result: total, count, crit: isCrit, fumble: isFumble });
+      { sides, result: total, count, crit: isCrit, fumble: isFumble },
+      rolls.map((w, i) => ({ zijden: sides, waarde: w, weg: useAdv && i !== rolls.indexOf(kept) })));
   }
 
   // Houdt de voordeel/nadeel-knoppen en bonusweergave in beide panelen in sync
