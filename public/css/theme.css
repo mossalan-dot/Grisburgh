@@ -18237,24 +18237,6 @@ body.sb-boek-open { overflow: hidden; }
 /* ── Pages sit above any potential future z-index siblings ── */
 .sb-page-left, .sb-page-right { z-index: 2; }
 
-/* ── Magical page-turn flash (spine → outward shimmer) ── */
-@keyframes sb-magic-flash {
-  0%   { opacity: 0;   transform: scale(0.7); }
-  35%  { opacity: 1;   transform: scale(1);   }
-  100% { opacity: 0;   transform: scale(1.15); }
-}
-.sb-book.sb-magic-flash::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(ellipse 55% 80% at 50% 48%,
-    rgba(220,190,255,0.32) 0%,
-    rgba(160,110,240,0.14) 45%,
-    transparent 70%);
-  animation: sb-magic-flash 0.42s ease-out forwards;
-  z-index: 18;
-  pointer-events: none;
-}
 .sb-page-left::after {
   content: '';
   position: absolute;
@@ -37500,3 +37482,30 @@ body.herberg-actief .herberg-scene:not([style]) { background: none; }
 /* De glansbaan loopt schuin in een rechte bak, dus op halve hoogte was hij aan de
    zijkant nog niet doorzichtig: een harde verticale naad. De bak vervaagt nu zelf. */
 .kaart-glans::before { -webkit-mask-image: linear-gradient(90deg, transparent, #000 38%, #000 62%, transparent); mask-image: linear-gradient(90deg, transparent, #000 38%, #000 62%, transparent); }
+
+/* ══ Omslaan: het blad dat over de rug van het spreukenboek draait (omslaan.js) ══
+   Het toneel ligt naast het boek en niet erin: het boek knipt af op zijn rand, en
+   een blad dat naar je toe komt steekt daar juist overheen. */
+.sb-omslag { position: absolute; z-index: 1; pointer-events: none; perspective: 1700px; transform-style: preserve-3d; }
+.sb-omslag-blad, .sb-omslag-stil, .sb-omslag-schaduw { position: absolute; top: 0; bottom: 0; width: 50%; }
+/* `isolation`: een bladzijde draagt z-index 2 en kroop daarmee over het blad heen
+   dat erop hoort te landen. */
+.sb-omslag-stil, .sb-omslag-vel { isolation: isolate; }
+.sb-omslag-blad { transform-style: preserve-3d; will-change: transform; }
+.sb-omslag-blad--r, .sb-omslag-stil--r, .sb-omslag-schaduw--r { right: 0; }
+.sb-omslag-blad--l, .sb-omslag-stil--l, .sb-omslag-schaduw--l { left: 0; }
+.sb-omslag-blad--r { transform-origin: left center; }
+.sb-omslag-blad--l { transform-origin: right center; }
+.sb-omslag-kant { position: absolute; inset: 0; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+.sb-omslag-kant--achter { transform: rotateY(180deg); }
+.sb-omslag-kant > .sb-page-left, .sb-omslag-kant > .sb-page-right,
+.sb-omslag-stil > .sb-page-left, .sb-omslag-stil > .sb-page-right { position: absolute; inset: 0; width: 100%; height: 100%; filter: none; }
+/* De bladen ertussen bij een sprong door het boek: kaal perkament. */
+.sb-omslag-leeg { position: absolute; inset: 0; background: linear-gradient(168deg, #f0e5c2, #dccc9b); box-shadow: inset 0 0 60px rgba(42, 20, 4, .2); }
+/* Het licht valt van links boven: een blad dat rechtop staat is donker. */
+.sb-omslag-licht { position: absolute; inset: 0; z-index: 9; opacity: 0; background: linear-gradient(90deg, rgba(20, 10, 2, .55), rgba(20, 10, 2, .16) 45%, rgba(20, 10, 2, .5)); }
+.sb-omslag-schaduw--r { background: linear-gradient(90deg, rgba(0, 0, 0, .6), transparent 75%); }
+.sb-omslag-schaduw--l { background: linear-gradient(270deg, rgba(0, 0, 0, .6), transparent 75%); }
+/* Rechtop op een telefoon: beide bladzijden zijn één vel. */
+.sb-omslag-vel { position: absolute; inset: 0; display: flex; flex-direction: column; transform-origin: left center; -webkit-backface-visibility: hidden; backface-visibility: hidden; box-shadow: 0 0 34px rgba(0, 0, 0, .5); border-radius: 10px; overflow: hidden; }
+.sb-omslag-vel > .sb-page-right { filter: none; }

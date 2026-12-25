@@ -14,17 +14,18 @@ import './render-melding.js?v=4';
 import { renderVaardigheden, zoekVaardigheden, heldenboekTekst } from './render-vaardigheden.js?v=397';
 import { renderStatblock } from './render-statblock.js?v=10';
 import { initSocket } from "./socket-client.js?v=129";
-import { initDmPanel } from "./dm-panel.js?v=463";
+import { initDmPanel } from "./dm-panel.js?v=465";
 import { COND_INFO, COND_LABEL, COND_MET_PLAATJE, COND_ICON } from './conditions.js?v=8';
 import './media-picker.js?v=29';
 // Sfeer bij het vergroten van een kaart; hangt zichzelf op aan window.
 import './kaartsfeer.js?v=5';
 // Wat er beweegt als er iets verandert (HP, beurs, slots, mist); idem.
 import './leven.js?v=4';
+import { slaOm, vellen } from './omslaan.js?v=2';
 // Volgorde telt: dobbel3d leest de stenen van de subclasses als hij laadt.
 import './dobbel-subklassen.js?v=2';
 import './dobbel3d.js?v=2';
-import './dobbel-effect.js?v=1';
+import './dobbel-effect.js?v=2';
 // Wat je elke dag opnieuw kiest; hangt zichzelf op aan window.
 import './dagkeuze.js?v=15';
 import './wizard.js?v=25';
@@ -4517,7 +4518,7 @@ const _sbAudio = (() => {
   };
 })();
 
-let   _sbFlipping  = false;    // prevent overlapping flip animations
+let   _sbBlad      = null;     // laat het draaiende blad meteen landen (zie omslaan.js)
 
 // Glossary: D&D terms → Dutch explanation (shown as hover tooltip)
 // De achttien skills. Ze stonden niet in het lexicon, terwijl ze bij elke
@@ -4938,7 +4939,7 @@ function _ensureSpellbookOverlay() {
       <!-- Left page: school gradient + incantation + icon/image + slots -->
       <div class="sb-page-left" id="sb-page-left">
         <!-- Incantation verse at top -->
-        <div class="sb-left-incantation" id="sb-left-incantation"></div>
+        <div class="sb-left-incantation" id="sb-left-incantation" data-geen-veeg></div>
         <!-- Uploaded image (hidden until one exists) -->
         <img class="sb-left-img" id="sb-left-img" style="display:none" alt="">
         <!-- School icon, center -->
@@ -4992,7 +4993,7 @@ function _ensureSpellbookOverlay() {
       <!-- Eén paneel over het boek heen. Inhoud schoof van links, Beheer van
            rechts en Help nog eens van rechts: drie panelen die elkaar met de
            hand moesten uitzetten. Het zijn er nu nul geworden op één na. -->
-      <div class="sb-manage-panel sb-zijpaneel" id="sb-zijpaneel">
+      <div class="sb-manage-panel sb-zijpaneel" id="sb-zijpaneel" data-geen-veeg>
         <div class="sb-manage-header">
           <!-- Eén venster. Hier stonden twee tabjes ("Inhoud" en "Deze
                spreuk") naar één lijst en één veld; het veld staat nu in de
@@ -5016,6 +5017,9 @@ function _ensureSpellbookOverlay() {
   el.addEventListener('wheel',     e => { if (!e.target.closest('.sb-right-content, .sb-toc-list, .sb-manage-panel')) e.preventDefault(); }, { passive: false });
   el.addEventListener('touchmove', e => { if (!e.target.closest('.sb-right-content, .sb-toc-list, .sb-manage-panel')) e.preventDefault(); }, { passive: false });
   sluitBijKlikBuiten(el, () => window._closeSpellbook());
+  // Vegen bladert. De uitleg beloofde dat al; de koppeling ontbrak. Het briefje
+  // en de inhoudsopgave doen niet mee: daar betekent slepen iets anders.
+  window._veegNavigatie(document.getElementById('sb-book'), { vorige: () => window._sbPrev(), volgende: () => window._sbNext(), toetsen: false });
   // Click on inline dice notation → flash-roll it
   el.addEventListener('click', e => {
     const dice = e.target.closest('.sb-hl-dice');
@@ -5078,6 +5082,7 @@ window._openSpellbook = function(startIdx) {
 };
 
 window._closeSpellbook = function() {
+  _sbBlad?.();
   // Cancel any pending open-animation rAF so it can't re-open after we close
   if (_sbOpenRafId) { cancelAnimationFrame(_sbOpenRafId); _sbOpenRafId = null; }
   const ov = document.getElementById('sb-overlay');
@@ -5092,65 +5097,38 @@ window._closeSpellbook = function() {
   window._sbUserClosed = true;  // don't auto-reopen until user explicitly navigates back
 };
 
-window._sbGoTo = function(idx, closeToc) {
+window._sbGoTo = function(idx, closeToc, richting) {
   const n = _sbState.spells.length;
   const newIdx = ((idx % n) + n) % n;
   if (closeToc) window._sbZijDicht();
   if (newIdx === _sbState.idx) return;
-  if (_sbFlipping) return;
+  // Draait er nog een blad, dan landt dat nu: wie snel doortikt wil verder en
+  // hoeft niet op de animatie te wachten.
+  _sbBlad?.();
 
-  const book  = document.getElementById('sb-book');
-  const leftP = document.getElementById('sb-page-left');
-  const rightP = document.getElementById('sb-page-right');
-  if (!book || !leftP || !rightP) { _sbState.idx = newIdx; _sbRender(); return; }
-
-  _sbFlipping = true;
-
-  // Phase 1 — dissolve out: blur + fade (190ms); no transform to avoid directional slide
-  const tOut = 'opacity 0.19s ease-in, filter 0.19s ease-in';
-  leftP.style.transition = rightP.style.transition = tOut;
-  leftP.style.opacity  = rightP.style.opacity  = '0';
-  leftP.style.filter   = 'blur(6px) brightness(1.6)';
-  rightP.style.filter  = 'blur(5px) brightness(1.3)';
-
-  setTimeout(() => {
-    // Swap content while invisible
-    _sbState.idx = newIdx;
-    _sbRender();
-
-    // Magical shimmer flash from the spine outward
-    book.classList.add('sb-magic-flash');
-
-    // Phase 2 — materialise: fade in with a brief glow that settles (340ms)
-    const tIn = 'opacity 0.34s ease-out, filter 0.34s ease-out';
-    leftP.style.transition = rightP.style.transition = tIn;
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      leftP.style.opacity   = rightP.style.opacity   = '1';
-      leftP.style.filter    = 'brightness(1.28)';
-      rightP.style.filter   = 'brightness(1.12) sepia(0.08)';
-
-      // Let glow settle, then clear everything
-      setTimeout(() => {
-        leftP.style.filter = rightP.style.filter = '';
-        leftP.style.transition = rightP.style.transition = '';
-        book.classList.remove('sb-magic-flash');
-        _sbFlipping = false;
-      }, 340);
-    }));
-  }, 190);
+  const ververs = () => { _sbState.idx = newIdx; _sbRender(); };
+  const [boek, links, rechts] = ['sb-book', 'sb-page-left', 'sb-page-right'].map(x => document.getElementById(x));
+  if (!boek || !links || !rechts) return ververs();
+  // Van de laatste spreuk naar de eerste is ook "verder"; dat zegt de pijl zelf.
+  _sbBlad = slaOm({
+    boek, links, rechts, ververs,
+    richting: richting || Math.sign(newIdx - _sbState.idx),
+    aantal: richting ? 1 : vellen(newIdx - _sbState.idx),
+    klaar: () => { _sbBlad = null; },
+  });
 };
 
 window._sbPrev = function() {
   const n = _sbState.spells.length;
   if (!n) return;
   _sbState.castSlotLevel = null;
-  window._sbGoTo((_sbState.idx - 1 + n) % n);
+  window._sbGoTo((_sbState.idx - 1 + n) % n, false, -1);
 };
 window._sbNext = function() {
   const n = _sbState.spells.length;
   if (!n) return;
   _sbState.castSlotLevel = null;
-  window._sbGoTo((_sbState.idx + 1) % n);
+  window._sbGoTo((_sbState.idx + 1) % n, false, 1);
 };
 
 // ════════════════════════════════════════════════════════════════════════════

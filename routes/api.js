@@ -8112,10 +8112,29 @@ function _combatMetVormen(combat, dmState) {
   return raak ? { ...combat, combatants } : combat;
 }
 
-function _zendCombat(req, combat) {
+// **Dat iemand geraakt is, mag iedereen zien; hoe hard niet.** Een speler en het
+// tafelscherm krijgen van een vijand zijn HP op tienden, dus een klap van 8 op
+// 200 HP verzet daar niets en de token bleef roerloos staan. Daarom gaat er een
+// volgnummer mee zodra iemand HP of Temporary HP verliest: geen getal, alleen
+// "nu". Het staat niet in combat.json, want het hoort bij dit ene bericht.
+const _hpVorige = new Map();   // campagne → Map(combatant-id → { hp, temp })
+let _klapNr = Date.now();
+function _metGeraakt(cid, combat, type) {
+  const was = _hpVorige.get(cid) || new Map(), nu = new Map();
+  const combatants = (combat?.combatants || []).map(({ geraakt: _oud, ...c }) => {
+    const hp = c.hp || 0, temp = c.tempHp || 0, v = was.get(c.id);
+    nu.set(c.id, { hp, temp });
+    return v && (hp < v.hp || temp < v.temp) ? { ...c, geraakt: { nr: ++_klapNr, ...(type ? { type } : {}) } } : c;
+  });
+  _hpVorige.set(cid, nu);
+  return combat?.combatants ? { ...combat, combatants } : combat;
+}
+
+function _zendCombat(req, combat, { schadeType = null } = {}) {
   const io = req.app.get('io');
   if (!io) return;
   const cid = _campagneRoom(req);
+  combat = _metGeraakt(cid, combat, schadeType);
   const tafelRoom = _displayRoom(req);
   // dmState één keer lezen: dit draait per socket, en het bestiarium zit erin.
   let dmState = null;
@@ -18898,7 +18917,7 @@ router.post('/omgeving/effect/uitslag', requireDM, (req, res) => {
     storage.writeJSON('combat.json', combat);
     storage.writeJSON('dm-state.json', dmState);
     _flushPlayerHpToDmState(combat, io, _campagneRoom(req));
-    _zendCombat(req, combat);
+    _zendCombat(req, combat, { schadeType: regel.soort === 'gunstig' ? null : regel.schade?.type });
   } else {
     storage.writeJSON('dm-state.json', dmState);
   }

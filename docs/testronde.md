@@ -30,6 +30,23 @@ een speler ziet, **TAB** = het tafelscherm (`?display=1`), **ALL** = alle drie.
 
 ---
 
+## Klappen in het gevecht en een boek dat omslaat (25 dec 2026)
+
+`public/js/klap.js` · `public/js/omslaan.js` · `_metGeraakt` in `routes/api.js`
+
+- [ ] **Een klap** (DM + TAB) — geef een monster schade: de token deinst van de party af met splinters, en het stuk HP dat eraf ging blijft een tel licht staan voordat het leegloopt. Een zware klap duwt harder dan een schram
+- [ ] **Een kleine klap op een groot monster** (TAB) — 8 schade op 200 HP: de balk verandert niet, maar de token krijgt tóch een tik. Er staat nergens een getal
+- [ ] **De laatste klap** (TAB) — breng een monster naar 0: hij wordt grijs, zakt weg en valt uiteen tot as. Was het de laatste, dan komt *Overwinning* pas daarna
+- [ ] **Een speler op 0 HP** (TAB) — zijn token blijft staan maar verliest zijn kleur; genees hem en de kleur is terug, met goud en groen licht
+- [ ] **Temporary HP** (DM) — sla alleen op Temporary HP: een blauw schild en een blauw getal, geen wond
+- [ ] **Vuur uit de omgeving** (TAB) — een Lair Action met Fire damage: wie geraakt wordt staat in de vonken; hetzelfde voor Cold, Lightning en de rest
+- [ ] **Niets speelt dubbel** (DM/SP) — klap het gevechtsscherm dicht en weer open: de vorige klap komt niet terug
+- [ ] **Het spreukenboek slaat om** (SP) — pijl rechts: het blad draait over de rug, met de oude tekst voorop en de nieuwe plaat achterop. Terug draait hij de andere kant op. Rechtop op een telefoon slaat het hele vel om
+- [ ] **Snel doorbladeren** (SP) — tik vijf keer snel achter elkaar: je bent vijf spreuken verder, zonder wachten
+- [ ] **Een sprong** (SP) — kies in de inhoudsopgave een spreuk verderop: er draaien twee of drie bladen mee
+- [ ] **Vegen in het boek** (SP, telefoon) — veeg opzij om te bladeren; het incantatiebriefje verslepen bladert niet
+- [ ] **Minder beweging** — zet dat aan op je apparaat: geen gedeins, geen splinters, geen draaiend blad; getallen en balken kloppen gewoon
+
 ## Leven op de gewone schermen (25 dec 2026)
 
 `public/js/leven.js` · onderaan `public/css/theme.css`

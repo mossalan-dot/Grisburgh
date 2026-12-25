@@ -1,4 +1,5 @@
 import { COND_ICON } from './conditions.js?v=8';
+import * as klap from './klap.js?v=3';
 
 // ── Combat Canvas ──
 // Renders the battle scene on a <canvas> element.
@@ -158,7 +159,9 @@ let _hitAreas  = [];      // [{x, y, w, h, condId}] — herbouwd elke frame
 let _hoverCond = null;    // condition-id van icoon waarover de muis zweeft
 let _hoverX    = 0;
 let _hoverY    = 0;
-let _hitEvents = [];      // [{id, delta, t0}] — floating damage/heal nummers
+let _hitEvents = [];      // [{id, soort, delta, deel, type, val, t0}] — zie klap.js
+const _gezien  = new Map(); // id → nummer van de laatst getoonde klap van de server
+const _rustig  = window.matchMedia?.('(prefers-reduced-motion: reduce)');
 let _positions = {};      // id -> {cx, cy, r} — gevuld tijdens drawCombatant, gebruikt voor floating numbers
 let _announcement = null; // { t0, type:'round'|'turn', title, subtitle, color }
 let _prevTurn  = -1;
@@ -246,17 +249,13 @@ function _stop() {
 function _updateState(combat) {
   // Detecteer HP-wijzigingen en registreer als hit-event
   if (_combat && combat) {
-    (combat.combatants || []).forEach(c => {
-      const prev = (_combat.combatants || []).find(p => p.id === c.id);
-      if (prev) {
-        // Bij een vage deelnemer is er geen getal; het verschil in
-        // verhouding vertelt nog steeds óf hij geraakt is, en of het pijn deed.
-        const delta = (c.hp !== undefined && prev.hp !== undefined)
-          ? (c.hp || 0) - (prev.hp || 0)
-          : Math.round((_hpFrac(c) - _hpFrac(prev)) * (c.maxHp || 20));
-        if (delta !== 0) _hitEvents.push({ id: c.id, delta, t0: performance.now() });
-      }
-    });
+    // Bij een vage deelnemer is er geen getal; het verschil in verhouding en de
+    // melding van de server vertellen nog steeds óf hij geraakt is.
+    const nu = performance.now();
+    for (const e of klap.gebeurtenissen(_combat, combat, _hpFrac, _gezien)) {
+      _hitEvents.push({ ...e, t0: nu, kracht: klap.ernst(e.val ? 1 : e.deel) });
+    }
+    klap.balkOpruimen(new Set((combat.combatants || []).map(c => c.id)));
   }
   // ── Detecteer beurt- en ronde-overgangen ──
   if (combat?.active && _prevRound >= 0) {
@@ -436,7 +435,8 @@ function _draw() {
   // ── Split combatants ──
   const cs       = _combat.combatants || [];
   const players  = cs.filter(c => c.type === 'player' || c.type === 'ally' || c.type === 'summon');
-  const monsters = cs.filter(c => c.type === 'monster' && !_isUit(c));
+  // Wie net viel staat er nog even: anders verdwijnt hij op het moment dat je kijkt.
+  const monsters = cs.filter(c => c.type === 'monster' && (!_isUit(c) || _valt(c, now)));
   const group    = _getTurnGroup(cs, _combat.currentTurn ?? 0);
 
   if (cs.length === 0) {
@@ -471,10 +471,12 @@ function _draw() {
   }
 
   // ── Floating damage / heal nummers (buiten slot-clip) ──
-  _hitEvents = _hitEvents.filter(e => now - e.t0 < 1600);
+  _hitEvents = _hitEvents.filter(e => now - e.t0 < 1900);
   for (const evt of _hitEvents) {
     const pos = _positions[evt.id];
-    if (pos) _drawHitNumber(ctx, evt, pos.cx, pos.cy, pos.r, now);
+    if (!pos) continue;
+    if (!_rustig?.matches) klap.teken(ctx, { ...evt, ..._klapRichting(pos, W, H, isWide, hasBoth) }, pos.cx, pos.cy, pos.r, (now - evt.t0) / 1000);
+    if (evt.delta) _drawHitNumber(ctx, evt, pos.cx, pos.cy, pos.r, now);
   }
 
   // ── Ambient particles + turn pulse ──
@@ -486,7 +488,8 @@ function _draw() {
   _vorigePos = { ..._positions };
 
   // ── Win / lose overlay ──
-  if (_combat.winner) {
+  // Pas als de laatste gevallen is: het eindscherm dekte de beslissende klap af.
+  if (_combat.winner && !monsters.some(_isUit)) {
     _drawWinScreen(ctx, W, H, _combat.winner, t);
   }
 
@@ -877,6 +880,15 @@ function _drawAnnouncement(ctx, W, H, nowMs) {
 
 // ── Floating damage / heal getal ─────────────────────────────────────────────
 
+// Van zijn tegenstander af: spelers links, monsters rechts (of onder en boven).
+function _klapRichting(pos, W, H, isWide, hasBoth) {
+  if (!hasBoth) return { rx: 0, ry: -1 };
+  return isWide ? { rx: pos.cx < W / 2 ? -1 : 1, ry: 0 } : { rx: 0, ry: pos.cy < H / 2 ? -1 : 1 };
+}
+function _valt(c, now) {
+  return _hitEvents.some(e => e.id === c.id && e.val && now - e.t0 < klap.DUUR.val * 1000);
+}
+
 function _drawHitNumber(ctx, evt, cx, cy, r, now) {
   const elapsed = (now - evt.t0) / 1000;
   if (elapsed > 1.6) return;
@@ -884,7 +896,9 @@ function _drawHitNumber(ctx, evt, cx, cy, r, now) {
   const alpha   = elapsed < 0.85 ? 1 : Math.max(0, (1.6 - elapsed) / 0.75);
   const rise    = elapsed * 48;
   const numY    = cy - r - 10 - rise;
-  const sz      = Math.max(13, r * 0.42);
+  // Een zware klap schrijf je groter, en elk getal komt met een plof binnen.
+  const plof    = _rustig?.matches ? 1 : 1 + 0.7 * Math.max(0, 1 - elapsed / 0.16);
+  const sz      = Math.max(13, r * 0.42) * (0.9 + (evt.kracht || 0) * 0.5) * plof;
   const label   = (isHeal ? '+' : '') + evt.delta;
 
   ctx.save();
@@ -895,7 +909,7 @@ function _drawHitNumber(ctx, evt, cx, cy, r, now) {
   // Schaduw voor leesbaarheid
   ctx.shadowColor    = 'rgba(0,0,0,0.85)';
   ctx.shadowBlur     = 5;
-  ctx.fillStyle      = isHeal ? '#70f070' : '#ff5030';
+  ctx.fillStyle      = isHeal ? '#70f070' : evt.soort === 'schild' ? '#7ab8ff' : '#ff5030';
   ctx.fillText(label, cx, numY);
   // Subtiele witte kern
   ctx.shadowBlur     = 0;
@@ -1107,6 +1121,33 @@ function _drawCombatant(ctx, c, x, y, w, h, t, isActive, isWide, turnIndex, scha
     ctx.restore();
   }
 
+  // ── De klap ──
+  // Alleen de figuur deinst; balk, naam en badges blijven staan, en `_positions`
+  // houdt zijn rustplek: daar klikt de DM op.
+  const nuMs = performance.now();
+  const stoot = _rustig?.matches ? null : _hitEvents.findLast(e => e.id === c.id && e.soort === 'klap');
+  const d = stoot ? klap.deining((nuMs - stoot.t0) / 1000, stoot.kracht) : null;
+  const zij = c.type === 'monster' ? 1 : -1;
+  ctx.save();
+  if (d) {
+    ctx.translate(cx, cy);
+    ctx.rotate(d.kantel * zij);
+    ctx.translate(isWide ? d.uit * AVTR_R * zij : d.schud * AVTR_R, isWide ? d.schud * AVTR_R : -d.uit * AVTR_R * zij);
+    ctx.translate(-cx, -cy);
+  }
+  // Een verslagen monster zakt door zijn plek, wordt grijs en valt uiteen.
+  const val = isDead ? _hitEvents.findLast(e => e.id === c.id && e.val) : null;
+  const valF = val ? Math.min(1, (nuMs - val.t0) / (klap.DUUR.val * 1000)) : 1;
+  const weg = c.type === 'monster' && isDead ? valF : 0;
+  if (weg) {
+    ctx.globalAlpha = Math.max(0, 1 - Math.max(0, weg - 0.35) / 0.6);
+    if (!_rustig?.matches) {
+      ctx.translate(cx, cy + AVTR_R * 0.35 * weg * weg);
+      ctx.scale(1 - 0.12 * weg, 1 - 0.12 * weg);
+      ctx.translate(-cx, -cy);
+    }
+  }
+
   // ── Effects behind / around avatar ──
   if (topCond) _fxBehind(ctx, topCond, cx, cy, AVTR_R, t);
 
@@ -1136,6 +1177,7 @@ function _drawCombatant(ctx, c, x, y, w, h, t, isActive, isWide, turnIndex, scha
   _avatarPath(ctx, c, cx, cy, AVTR_R);
   ctx.clip();
 
+  const alfa = ctx.globalAlpha;
   if (img) {
     const diam  = AVTR_R * 2;
     const scale = Math.max(diam / img.width, diam / img.height);
@@ -1152,10 +1194,23 @@ function _drawCombatant(ctx, c, x, y, w, h, t, isActive, isWide, turnIndex, scha
     const ic = _spriteIcon(_AVATAR_ICON_IDS[c.type] || _AVATAR_ICON_IDS.monster, _AVATAR_ICON_COL);
     if (ic) {
       const s = AVTR_R * 1.0;
-      ctx.globalAlpha = 0.9;
+      ctx.globalAlpha = 0.9 * alfa;
       ctx.drawImage(ic, cx - s / 2, cy - s / 2, s, s);
-      ctx.globalAlpha = 1;
+      ctx.globalAlpha = alfa;
     }
+  }
+  // Op nul trekt de kleur weg. `saturation` neemt van een grijs vlak alleen de
+  // verzadiging over; `ctx.filter` kan dit ook, maar niet in Safari.
+  if (isDead) {
+    ctx.save();
+    ctx.globalAlpha = alfa * Math.min(1, valF * 2.2);
+    ctx.globalCompositeOperation = 'saturation';
+    ctx.fillStyle = '#808080';
+    ctx.fillRect(cx - AVTR_R, cy - AVTR_R, AVTR_R * 2, AVTR_R * 2);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = 'rgba(18,12,10,0.42)';
+    ctx.fillRect(cx - AVTR_R, cy - AVTR_R, AVTR_R * 2, AVTR_R * 2);
+    ctx.restore();
   }
   ctx.restore();
 
@@ -1190,14 +1245,14 @@ function _drawCombatant(ctx, c, x, y, w, h, t, isActive, isWide, turnIndex, scha
 
   // ── Hit/heal flash op de avatar ──
   const nowMs  = performance.now();
-  const flash  = _hitEvents.find(e => e.id === c.id && nowMs - e.t0 < 380);
+  const flash  = _hitEvents.find(e => e.id === c.id && e.soort !== 'schild' && nowMs - e.t0 < 380);
   if (flash) {
     const pct   = (nowMs - flash.t0) / 380;
     const alpha = (1 - pct) * 0.52;
     ctx.save();
     ctx.beginPath();
     _avatarPath(ctx, c, cx, cy, AVTR_R);
-    ctx.fillStyle = flash.delta > 0
+    ctx.fillStyle = flash.soort === 'genees'
       ? `rgba(80,230,80,${alpha})`
       : `rgba(255,40,20,${alpha})`;
     ctx.fill();
@@ -1221,6 +1276,9 @@ function _drawCombatant(ctx, c, x, y, w, h, t, isActive, isWide, turnIndex, scha
     ctx.stroke();
     ctx.restore();
   }
+
+  ctx.restore();   // einde van de klap: vanaf hier staat alles stil
+  if (weg) return;  // van een gevallen monster blijft geen naam of balk staan
 
   // ── Floating particle effects ──
   if (topCond) _fxParticles(ctx, topCond, cx, cy, AVTR_R, t);
@@ -1989,12 +2047,22 @@ function _drawHpBar(ctx, c, x, y, w, h) {
               : pct >= 0.25 ? '#e85020'
               : pct >  0    ? '#d01818'
                             : '#505050';
-  if (renderPct > 0) {
+  // Wat er net af ging blijft een tel licht staan; bij genezing loopt hij vol.
+  const nog = _rustig?.matches ? renderPct : klap.naijl(c.id, renderPct, performance.now());
+  if (nog > renderPct + 0.002) {
+    ctx.save();
+    ctx.fillStyle = '#ffe9b8';
+    _roundRect(ctx, x, y, w * nog, h, 2);
+    ctx.fill();
+    ctx.restore();
+  }
+  const vol = Math.min(renderPct, nog);
+  if (vol > 0) {
     ctx.save();
     ctx.shadowColor = color;
     ctx.shadowBlur  = useCoarse ? 2 : 5;
     ctx.fillStyle   = color;
-    _roundRect(ctx, x, y, w * renderPct, h, 2);
+    _roundRect(ctx, x, y, w * vol, h, 2);
     ctx.fill();
     // Ruwe modus: verticale scheidingslijntjes tonen de 3 segmenten
     if (useCoarse) {

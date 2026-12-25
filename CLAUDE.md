@@ -685,6 +685,27 @@ dm-panel.js : akte-schrijven.js?v=48  api.js?v=328  combat-canvas.js?v=45
 >   onzichtbare kaart. Altijd `window._kaartVerversen()`.
 > Bewaakt door `tests/leven.test.js`.
 
+> **Klappen en omslaan: `public/js/klap.js` en `public/js/omslaan.js`** (25 dec
+> 2026). Op het gevechtscanvas zweefde al een getal; de token zelf reageerde niet
+> en een verslagen monster verdween op slag, dus de laatste klap zag je nooit.
+> - **`gebeurtenissen()` zegt wát er gebeurde, `teken()` tekent het.** De tijd is
+>   de enige toestand (`t0`), dus er valt niets bij te houden. `_positions` blijft
+>   de rustplek: daar klikt de DM op, dus alleen de figuur deinst.
+> - **Wie de cijfers niet mag zien, krijgt alleen "nu".** Een speler en het
+>   tafelscherm hebben van een vijand de HP op tienden, dus 8 op 200 verzet niets.
+>   `_metGeraakt()` in `_zendCombat` hangt daarom een volgnummer aan wie iets
+>   verloor (`geraakt: {nr, type?}`), zonder bedrag, en niet in `combat.json`.
+>   Het `type` is alleen bekend bij een omgevingseffect: bij gewone schade typt de
+>   DM een getal en weet de app de soort niet.
+> - **Er stond een verzonnen getal.** Bij een vage deelnemer werd de verhouding
+>   maal twintig getoond als schade. Nu geen getal waar we het niet weten.
+> - **Een blad bestaat uit kopieën** (voorop de oude bladzijde, achterop de
+>   nieuwe) in een toneel náást `.sb-book`, want het boek knipt af op zijn rand.
+>   `slaOm()` geeft een functie terug die het blad meteen laat landen: doortikken
+>   hoeft dus niet te wachten. De bladzijden dragen z-index 2; zonder
+>   `isolation: isolate` kruipt de oude over het landende blad heen.
+> Bewaakt door `tests/klap.test.js` en `tests/omslaan.test.js`.
+
 > **Een teller loopt nooit terug** (26 nov 2026). `bronnen/srd-spreukentellers.json`
 > zei dat een Druid op level 7 vier cantrips kent en op level 8 nog maar drie —
 > en hetzelfde op 16/17. Je verleert geen cantrip door een level omhoog te gaan,

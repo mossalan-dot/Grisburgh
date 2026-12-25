@@ -281,6 +281,18 @@ export const EFFECT = {
   piercing:    { spoor: 'gat' },
 };
 
+// Eén inslag los van de dobbelbak: op het gevechtscanvas, waar het weer of een
+// Lair Action een token raakt. Alleen de deeltjes; een vlek vraagt een eigen vel.
+export function inslag(soort, c, x, y, s, t, duur = 1.6) {
+  const w = EFFECT[String(soort || '').toLowerCase()];
+  if (!w || t >= duur) return false;
+  const krimp = 1 - klem((t - duur + 0.6) / 0.6);      // doven door te krimpen: `bol` zet zijn eigen alfa
+  const e = { c, t, s: s * krimp, plek: [{ x, y }], hits: [{ x, y, t: 0, kracht: 1 }] };
+  if (e.s < 0.5) return false;
+  for (const n of [w.onder, w.boven]) if (n) { c.save(); DOE[n](e); c.restore(); }
+  return true;
+}
+
 // `hits`: [{ x, y, t, kracht, steen }] in schermpunten en seconden, op volgorde.
 export function maak(soort, { bak, schaal: s, hits, rust }) {
   const w = EFFECT[soort];
