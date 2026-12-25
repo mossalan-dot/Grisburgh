@@ -3,7 +3,7 @@ import { keuzeWoord, SPREUK_VOORWAARDEN } from './geeft.js?v=61';
 import { initCampagne, renderArchiefDeuren, renderAvontuurDeuren, renderDienstenDeuren, renderPersonages, renderLocaties, renderOrganisaties, renderVoorwerpen, renderDocumenten, openEditor, WEAPON_PROPERTIES, PARAMETERIZABLE_PROPS } from "./render-campagne.js?v=653";
 import { initArchief, renderLogboek, openLogboekEditor } from "./render-archief.js?v=170";
 import { renderKaart, queueFlyTo, verversPins, nieuweKaart } from './render-kaart.js?v=49';
-import { renderDungeon } from './render-dungeon.js?v=95';
+import { renderDungeon } from './render-dungeon.js?v=96';
 import { renderRelatiemap } from './render-relatiemap.js?v=57';
 import { renderProgressie, levelupFeatures } from './render-progressie.js?v=163';
 import { acVan, AC_SOORT } from './ac-rekenen.js?v=1';
@@ -13,12 +13,14 @@ import './render-handleiding.js?v=2';
 import './render-melding.js?v=4';
 import { renderVaardigheden, zoekVaardigheden, heldenboekTekst } from './render-vaardigheden.js?v=397';
 import { renderStatblock } from './render-statblock.js?v=10';
-import { initSocket } from "./socket-client.js?v=126";
+import { initSocket } from "./socket-client.js?v=127";
 import { initDmPanel } from "./dm-panel.js?v=463";
 import { COND_INFO, COND_LABEL, COND_MET_PLAATJE, COND_ICON } from './conditions.js?v=8';
 import './media-picker.js?v=29';
 // Sfeer bij het vergroten van een kaart; hangt zichzelf op aan window.
 import './kaartsfeer.js?v=5';
+// Wat er beweegt als er iets verandert (HP, beurs, slots, mist); idem.
+import './leven.js?v=1';
 // Wat je elke dag opnieuw kiest; hangt zichzelf op aan window.
 import './dagkeuze.js?v=15';
 import './wizard.js?v=25';
@@ -781,6 +783,7 @@ function switchSection(section) {
   }
   // Herberg-achtergrond op body togglen zodat hij altijd het volledige scherm bedekt
   document.body.classList.toggle('herberg-actief', section === 'herberg');
+  window._leven?.lucht(section);
 
   // Contextueel accent per sectie
   const SECTION_COLORS = {
@@ -3982,7 +3985,7 @@ function _kaartCard(type, m, dm, verdiepingen = null) {
 // eerste bestaande kaart: je drukte op + en keek naar Dreghaven.
 window._kaartNieuw = async function (type) {
   if (type === 'wereld') return nieuweKaart();
-  const { nieuweDungeon } = await import('./render-dungeon.js?v=95');
+  const { nieuweDungeon } = await import('./render-dungeon.js?v=96');
   nieuweDungeon();
 };
 
@@ -6177,6 +6180,7 @@ function _sbRenderSlots() {
       <button class="sb-slot-arrow" onclick="window._sbSlotChange(+1)" ${canUp ? '' : 'disabled'}>+</button>
     </div>
     <div class="sb-slot-dots">${dots}</div>`;
+  window._leven?.slots(zone, { charId: _sbState.charId, lvl: castLvl, used: slot.used });
 }
 
 window._sbToggleSlot = async function(lvl, i) {
@@ -8367,7 +8371,7 @@ function _partyMetgezelHtml(lijst) {
                 <div class="party-portrait-ring-wrap">
                   ${cPct !== null ? `<svg class="party-hp-ring" viewBox="0 0 100 100" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none">
                     <circle cx="50" cy="50" r="${cR}" class="party-hp-ring-bg"/>
-                    <circle cx="50" cy="50" r="${cR}" class="party-hp-ring-fill party-hp-ring-${cCls}"
+                    <circle cx="50" cy="50" r="${cR}" class="party-hp-ring-fill party-hp-ring-${cCls}" data-ring="${esc(e.id)}" data-pct="${cPct}"
                       stroke-dasharray="${cFill} ${cC}" transform="rotate(-90 50 50)"/>
                   </svg>` : ''}
                   <div class="party-portrait-avatar-wrap">
@@ -9201,6 +9205,33 @@ window._veldNotitieBewaar = async (veld) => {
   } catch (e) { alert('Opslaan mislukt: ' + e.message); }
 };
 
+// ── Snel op − en + klikken ──
+// Elke klik las het veld uit en telde er één bij of af. Maar tussen twee klikken
+// door hertekent het blad zichzelf met wat de server een tel eerder wist, en dan
+// rekent de volgende klik verder op een oud getal: zes klikken van 40 af gaven
+// 36 tot 38 in plaats van 34. Zolang er klikken onderweg zijn is de stand dus
+// wat jij klikte, niet wat er in het veld staat; ze gaan één voor één de deur uit.
+// Na de laatste is de server **meteen** weer de waarheid — ook als de hertekening
+// dan nog moet komen, want intussen kan de DM je genezen hebben. Een hertekening
+// die vóór die laatste klik begon weet dat aan `_hpStempel` en kijkt opnieuw.
+let _hpStempel = 0;
+const _hpKlik = new Map();   // `${charId}:${veld}` → { waarde, onderweg, rij }
+async function _hpVerzet({ sleutel, veldId, delta, max = Infinity, stuur, klaar }) {
+  const el = document.getElementById(veldId);
+  const k  = _hpKlik.get(sleutel)
+    || { waarde: parseInt(el?.value) || 0, onderweg: 0, rij: Promise.resolve() };
+  _hpKlik.set(sleutel, k);
+  const naar = k.waarde = Math.max(0, Math.min(max, k.waarde + delta));
+  if (el) el.value = naar;
+  k.onderweg++;
+  k.rij = k.rij.then(() => stuur(naar)).catch(() => { /* de hertekening toont wat er echt staat */ });
+  await k.rij;
+  if (--k.onderweg) return;
+  if (_hpKlik.get(sleutel) === k) _hpKlik.delete(sleutel);
+  _hpStempel++;
+  await klaar();
+}
+
 async function renderMijnKarakter(opts = {}) {
   // Flush pending currency save only if user has typed a change (dirty)
   if (typeof window._dashCurrencyFlush === 'function') await window._dashCurrencyFlush();
@@ -9240,6 +9271,7 @@ async function renderMijnKarakter(opts = {}) {
   let factiesData = [];
   let progData = null;
   let lootData = null;
+  let stempel = _hpStempel;
   try {
     [hpData, entity, combat, ownershipData, allVoorwerpen, soundsData, simpleItems, currency, partyCurrency, spellSlots, playerProfile, partyMembers, companions, trackers, pinnedSpells, pinnedTraits, { inspired }, berichtenLijst, factiesData, progData, lootData] = await Promise.all([
       api.getPlayerHp(charId).catch(() => ({ current: null, max: null })),
@@ -9384,6 +9416,14 @@ async function renderMijnKarakter(opts = {}) {
     ) || null;
   }
 
+  while (stempel !== _hpStempel) {
+    stempel = _hpStempel;
+    hpData = await api.getPlayerHp(charId).catch(() => hpData);
+  }
+  for (const veld of ['current', 'temp']) {
+    const k = _hpKlik.get(`${charId}:${veld}`);
+    if (k) hpData = { ...hpData, [veld]: k.waarde };
+  }
   window._lastHpData = hpData;
   const hp    = hpData.current ?? myCombatant?.hp ?? '—';
   const maxHp = hpData.max     ?? myCombatant?.maxHp ?? '—';
@@ -9688,7 +9728,7 @@ async function renderMijnKarakter(opts = {}) {
             const _hTmpFill = (maxNum && tempNum > 0) ? +(_hTmpC * Math.min(tempNum, maxNum) / maxNum).toFixed(1) : 0;
             return `<svg class="player-dash-avatar-ring" viewBox="0 0 100 100" style="pointer-events:none;overflow:visible">
               <circle cx="50" cy="50" r="${_hR}" class="party-hp-ring-bg"/>
-              <circle cx="50" cy="50" r="${_hR}" class="party-hp-ring-fill party-hp-ring-${hpCls}"
+              <circle cx="50" cy="50" r="${_hR}" class="party-hp-ring-fill party-hp-ring-${hpCls}" data-ring="${esc(charId)}" data-pct="${hpPct}"
                 stroke-dasharray="${_hFill} ${_hC}" transform="rotate(-90 50 50)"/>
               <circle cx="50" cy="50" r="${_hTmpR}" class="party-hp-ring-temp-bg"/>
               ${_hTmpFill > 0 ? `<circle cx="50" cy="50" r="${_hTmpR}" class="party-hp-ring-temp"
@@ -9787,7 +9827,7 @@ async function renderMijnKarakter(opts = {}) {
               <div class="party-portrait-ring-wrap">
                 <svg class="party-hp-ring" viewBox="0 0 100 100" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2">
                   <circle cx="50" cy="50" r="${_ringR}" class="party-hp-ring-bg"/>
-                  <circle cx="50" cy="50" r="${_ringR}" class="party-hp-ring-fill party-hp-ring-${hpCls}"
+                  <circle cx="50" cy="50" r="${_ringR}" class="party-hp-ring-fill party-hp-ring-${hpCls}" data-ring="${esc(charId)}" data-pct="${hpPct}"
                     stroke-dasharray="${_ringFill} ${_ringC}" transform="rotate(-90 50 50)"/>
                   <circle cx="50" cy="50" r="${_tmpR}" class="party-hp-ring-temp-bg"/>
                   ${_tmpFill > 0 ? `<circle cx="50" cy="50" r="${_tmpR}" class="party-hp-ring-temp"
@@ -9827,7 +9867,7 @@ async function renderMijnKarakter(opts = {}) {
                 <div class="party-portrait-ring-wrap">
                   <svg class="party-hp-ring" viewBox="0 0 100 100" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2">
                     <circle cx="50" cy="50" r="${pRingR}" class="party-hp-ring-bg"/>
-                    <circle cx="50" cy="50" r="${pRingR}" class="party-hp-ring-fill party-hp-ring-${pHpCls}"
+                    <circle cx="50" cy="50" r="${pRingR}" class="party-hp-ring-fill party-hp-ring-${pHpCls}" data-ring="${esc(e.id)}" data-pct="${pHpPct}"
                       stroke-dasharray="${pRingFill} ${pRingC}" transform="rotate(-90 50 50)"/>
                   </svg>
                   <div class="party-portrait-avatar-wrap" data-char="${esc(e.id)}">
@@ -10718,6 +10758,9 @@ async function renderMijnKarakter(opts = {}) {
   // De stand staat in localStorage omdat dit paneel bij elk socket-event
   // helemaal opnieuw wordt getekend; in een variabele zou hij telkens weg zijn.
   _pdsInklapToepassen();
+  // Wat er sinds de vorige keer veranderde (HP, beurs) krijgt hier zijn beweging.
+  window._leven?.blad(el, { charId, hp: hpNum, pct: hpPct,
+    gedeeld: !!partyCurrency.enabled, munten: partyCurrency.enabled ? partyCurrency : currency });
   _levelUpBalk();
   window._rageBlok?.();
   window._krachtBlok?.();
@@ -11871,6 +11914,7 @@ async function renderMijnKarakter(opts = {}) {
     const cur = parseInt(document.getElementById('dash-hp-current')?.value);
     const max = parseInt(document.getElementById('dash-hp-max')?.value);
     if (isNaN(cur) && isNaN(max)) return;
+    _hpKlik.delete(`${charId}:current`);   // zelf ingetikt wint van klikken die nog lopen
     const payload = {};
     if (!isNaN(cur)) payload.current = cur;
     if (!isNaN(max)) payload.max = max;
@@ -11885,38 +11929,31 @@ async function renderMijnKarakter(opts = {}) {
     } catch { /* ok */ }
   };
 
-  window._dashHpChange = async function(delta) {
-    const curEl = document.getElementById('dash-hp-current');
-    const cur = parseInt(curEl?.value) || 0;
-    const max = parseInt(document.getElementById('dash-hp-max')?.value) || 999;
-    const newHp = Math.max(0, Math.min(max, cur + delta));
-    if (curEl) curEl.value = newHp;
-    try {
-      await api.setPlayerHp(charId, { current: newHp });
-      if (myCombatant) await api.combatPlayerHp(myCombatant.id, newHp).catch(() => {});
-      renderMijnKarakter(opts);
-    } catch { /* ok */ }
-  };
+  window._dashHpChange = (delta) => _hpVerzet({
+    sleutel: `${charId}:current`, veldId: 'dash-hp-current', delta,
+    max: parseInt(document.getElementById('dash-hp-max')?.value) || 999,
+    stuur: async (hp) => {
+      await api.setPlayerHp(charId, { current: hp });
+      if (myCombatant) await api.combatPlayerHp(myCombatant.id, hp).catch(() => {});
+    },
+    klaar: () => renderMijnKarakter(opts),
+  });
 
   window._dashTempHpSave = async function() {
     const val = parseInt(document.getElementById('dash-hp-temp')?.value);
     if (isNaN(val)) return;
+    _hpKlik.delete(`${charId}:temp`);
     try {
       await api.setPlayerHp(charId, { temp: Math.max(0, val) });
       renderMijnKarakter(opts);
     } catch { /* ok */ }
   };
 
-  window._dashTempHpChange = async function(delta) {
-    const el = document.getElementById('dash-hp-temp');
-    const cur = parseInt(el?.value) || 0;
-    const newTemp = Math.max(0, cur + delta);
-    if (el) el.value = newTemp;
-    try {
-      await api.setPlayerHp(charId, { temp: newTemp });
-      renderMijnKarakter(opts);
-    } catch { /* ok */ }
-  };
+  window._dashTempHpChange = (delta) => _hpVerzet({
+    sleutel: `${charId}:temp`, veldId: 'dash-hp-temp', delta,
+    stuur: (temp) => api.setPlayerHp(charId, { temp }),
+    klaar: () => renderMijnKarakter(opts),
+  });
 
   window._dashEmote = function(emoteId) {
     if (!charId) return;
@@ -11990,6 +12027,10 @@ async function renderMijnKarakter(opts = {}) {
         await api.patchPartyCurrency({ fl, kn, cl });
       } else {
         await api.patchPlayerCurrency(charId, { fl, kn, cl });
+      }
+      // Zelf ingetikt: wie "120" typt hoort geen +1, +11 en +108 te zien.
+      for (const [m, n] of Object.entries({ fl, kn, cl })) {
+        window._leven?.stilZetten(window._leven.muntSleutel(charId, !!partyCurrency.enabled, m), n);
       }
     } catch { /* ok */ }
   };
@@ -13652,15 +13693,15 @@ const _SFEREN = [
 window._SFEREN = _SFEREN;
 let _huidigeSfeer = 'haard';
 
-function _buildIdleEmbers(sfeerId) {
-  const host = document.getElementById('display-idle-embers');
-  if (!host) return;
+// Los van het tafelscherm, want een dienst leent dezelfde deeltjes
+// (`lucht()` in leven.js) — met minder tegelijk.
+window._emberHtml = function(sfeerId, aantal) {
   const s = _SFEREN.find(x => x.id === sfeerId) || _SFEREN[0];
   const klasse = s.richting === 'val' ? ' display-ember--val'
                : s.richting === 'zweef' ? ' display-ember--zweef' : '';
   const tussen = (a, b) => a + Math.random() * (b - a);
   let html = '';
-  for (let i = 0; i < s.n; i++) {
+  for (let i = 0; i < (aantal || s.n); i++) {
     const left  = (Math.random() * 100).toFixed(1);
     const dur   = tussen(s.dur[0], s.dur[1]).toFixed(1);
     const delay = (-Math.random() * dur).toFixed(1);      // gespreid starten
@@ -13671,7 +13712,11 @@ function _buildIdleEmbers(sfeerId) {
     html += `<span class="display-ember${klasse}" style="left:${left}%;${top}width:${size}px;height:${size}px;`
           + `animation-duration:${dur}s;animation-delay:${delay}s;--ember-drift:${drift}px"></span>`;
   }
-  host.innerHTML = html;
+  return html;
+};
+function _buildIdleEmbers(sfeerId) {
+  const host = document.getElementById('display-idle-embers');
+  if (host) host.innerHTML = window._emberHtml(sfeerId);
 }
 
 // Zet de sfeer van het tafelscherm. Alleen de klasse wisselen zou de deeltjes
@@ -14351,8 +14396,17 @@ function prijsTekst(p) {
 // en nergens (de winkels). Eén pil met het muntje erin, en de afkortingen —
 // want in een kop is "99469 Florinde · 8 Knaker · 9 Centeling" een regel die
 // de knoppen ernaast van het scherm duwt.
-window._beursPil = (currency, titel = 'Wat je te besteden hebt') =>
-  currency ? `<span class="dienst-beurs" title="${esc(titel)}">${icon('coins')} ${_magizooBeurs(currency)}</span>` : '';
+// Het bedrag en van wie het is staan als data op de pil: verandert het, dan
+// loopt het getal ernaartoe (`beurzen()` in leven.js). De timer wacht tot de
+// aanroeper de HTML echt in de pagina heeft gezet.
+window._beursPil = (currency, titel = 'Wat je te besteden hebt') => {
+  if (!currency) return '';
+  const cl  = (Number(currency.fl) || 0) * 100 + (Number(currency.kn) || 0) * 10 + (Number(currency.cl) || 0);
+  const van = `${window._alsSpeler || state.characterId || 'dm'}:${titel}`;
+  setTimeout(() => window._leven?.beurzen());
+  return `<span class="dienst-beurs" title="${esc(titel)}" data-beurs="${cl}" data-beurs-van="${esc(van)}">${
+    icon('coins')} <span class="dienst-beurs-tel">${_magizooBeurs(currency)}</span></span>`;
+};
 
 // ════════════════════════════════════════════════════════════════════════════
 //  DE KOP VAN EEN DIENSTSCHERM — ÉÉN KEER

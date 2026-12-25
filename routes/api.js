@@ -10276,6 +10276,10 @@ router.patch('/player-currency/:characterId', attachRole, (req, res) => {
   };
   dmState.playerCurrency[characterId] = updated;
   storage.writeJSON('dm-state.json', dmState);
+  // Elke andere geldweg meldt zich, deze niet: de speler zag een gift van de DM
+  // pas na herladen.
+  req.app.get('io')?.to(_campagneRoom(req)).emit('player:currency-updated',
+    { characterId, currency: _effectiveCurrency(dmState, characterId) });
   res.json(updated);
 });
 

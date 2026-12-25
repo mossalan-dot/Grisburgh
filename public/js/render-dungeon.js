@@ -559,9 +559,19 @@ function _renderSvg() {
   const allRoomsMaskSvg = rooms
     .map(r => _roomToSvgShape(r, W, H, '', '', false, 'white'))
     .join('');
+  // Een kamer die nét openging trekt open vanuit het midden (leven.js); de rest
+  // is gewoon vrij.
+  const mist = window._leven?.mistNieuw(map.id, groupId, revealed) || new Map();
   const revealedMaskSvg = rooms
     .filter(r => revealed.has(r.id))
-    .map(r => _roomToSvgShape(r, W, H, '', '', false, 'black'))
+    .map((r, i) => {
+      const vorm = _roomToSvgShape(r, W, H, '', '', false, 'black');
+      if (!mist.has(r.id) || !vorm) return vorm;
+      const [cx, cy] = _roomCentroid(r, W, H);
+      const straal = Math.max(...r.points.flatMap(([px, py]) =>
+        r.points.map(([, qy]) => Math.hypot(px / 100 * W - cx, qy / 100 * H - cy))));
+      return window._leven.mistMasker(i, vorm, [cx, cy], straal, mist.get(r.id));
+    })
     .join('');
 
   // ── DM: klik-omtreklijn op ALLE kamers ──
@@ -660,7 +670,7 @@ function _renderSvg() {
     const step     = size * 1.3;
     const startX   = cx - (conds.length - 1) * step / 2;
     const iconY    = cy + Math.max(W, H) * 0.020;
-    return conds.map((c, i) => {
+    const iconen = conds.map((c, i) => {
       const ct  = COND_TYPES.find(t => t.id === c.type);
       const cls = `dng-cond-icon dng-cond-icon--${esc(c.type)}`
         + ((!c.visible && isDM()) ? ' dng-cond-icon--hidden' : '')
@@ -673,6 +683,9 @@ function _renderSvg() {
         : '';
       return _condSpriteSvg(ct?.svgName || 'square', startX + i * step, iconY, size, cls, klik);
     }).join('');
+    // Een icoon hoort pas te verschijnen als de mist eroverheen weg is.
+    return mist.has(r.id)
+      ? `<g class="dng-uit-mist" style="animation-delay:${600 - mist.get(r.id)}ms">${iconen}</g>` : iconen;
   }).join('');
 
   // ── Transparante kameroverlays in tekenmodus (DM) ──
@@ -684,6 +697,9 @@ function _renderSvg() {
     <!-- De getekende ondergrond; bij een geüploade plattegrond leeg. -->
     ${_ondergrondSvg(map, W, H, rooms)}
     <defs>
+      <radialGradient id="dng-mist-verloop">
+        <stop offset="60%" stop-color="black"/><stop offset="100%" stop-color="black" stop-opacity="0"/>
+      </radialGradient>
       <mask id="dng-fog-mask">
         <!-- Zwart = fog weg (zichtbaar); Wit = fog aanwezig (bedekt) -->
         <rect width="${W}" height="${H}" fill="black"/>
@@ -715,6 +731,7 @@ function _renderSvg() {
 
     <!-- Tekenlaag (bovenop) -->
     <g id="dng-draw-layer"></g>`;
+  if (mist.size) window._leven.mistLoop();
 
   _updateRevealCount();
 }

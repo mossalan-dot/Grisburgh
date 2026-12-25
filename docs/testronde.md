@@ -11,6 +11,24 @@ een speler ziet, **TAB** = het tafelscherm (`?display=1`), **ALL** = alle drie.
 
 ---
 
+## Leven op de gewone schermen (25 dec 2026)
+
+`public/js/leven.js` · onderaan `public/css/theme.css`
+
+- [ ] **Snel klikken op HP** (SP) — tik zes keer vlot op de min; er gaan er precies zes af, ook na herladen
+- [ ] **De DM stelt je beurs bij** (DM+SP) — zet de Boedel open bij de speler en geef hem als DM geld; het nieuwe bedrag staat er meteen, zonder herladen
+- [ ] **HP loopt** (SP) — druk op − of +: de balk onder je HP en de ring om je portret glijden naar de nieuwe stand, er zweeft een rode "−1" (of groene "+1") omhoog en het blok gloeit kort. Laat de DM 12 schade geven: hetzelfde, met "−12". Klik vijf keer snel op −: het opgeslagen getal klopt precies.
+- [ ] **De beurs in je Boedel** (SP) — laat de DM geld geven: de munten die veranderen tollen en tonen "+5". Typ zelf een bedrag in: dan beweegt er niets.
+- [ ] **De beurs in een dienst** (SP) — bestel iets in de herberg: het bedrag bovenin loopt terug in plaats van te verspringen. Wissel als DM van speler bij *Handel namens*: dan loopt er níéts, want dat is een andere beurs.
+- [ ] **Een spell slot is een kaars** (SP) — vrije slots in het spreukenboek branden. Vink er een af: hij dooft met een sliert rook. Na een lange rust gaan ze één voor één weer aan.
+- [ ] **De mist trekt op** (ALL) — onthul een dungeonkamer: hij opent vanuit het midden, bij de DM, bij de spelers én op het tafelscherm (ook als dat nog op het sfeerscherm stond). Iconen in de kamer verschijnen pas daarna. Verberg en onthul opnieuw: weer mist.
+- [ ] **Een dungeon openen is geen onthulling** (SP) — kamers die al open waren staan er meteen, zonder beweging.
+- [ ] **Lucht in de herberg** (SP) — je ziet de achtergrondplaat weer (die ging schuil achter een effen vlak), vonken stijgen op en het haardlicht flakkert, achter de tekst. Ga naar een ander scherm: weg.
+- [ ] **Spreuken openen** (ALL) — alleen de eerste zestig kaartjes komen binnen; op een telefoon hapert het niet.
+- [ ] **Minder beweging** (ALL) — zet dat aan op je apparaat: alles hierboven staat stil en de getallen kloppen gewoon.
+
+---
+
 ## Blok 1 — Binnenkomen en rollen
 
 `public/index.html` (landing) · `routes/auth.js` · `public/js/app.js`

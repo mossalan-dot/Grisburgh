@@ -132,6 +132,8 @@ function _ververOpenKaartje(id) {
   socket.on('player:currency-updated', ({ characterId } = {}) => {
     const ik = window._lastCharId || null;
     if (characterId && ik && characterId !== ik) return;
+    // Wie zelf een bedrag intikt, wordt niet door een hertekening uit het veld gegooid.
+    if (document.activeElement?.id?.startsWith('dash-cur-')) return;
     const nu = window.app?.state?.activeSection;
     if (nu && (window.DIENST_VOLGORDE || []).includes(nu)) _refreshSectionDebounced(nu, 150);
     _refreshSectionDebounced('mijn-karakter', 200);
@@ -367,14 +369,15 @@ function _ververOpenKaartje(id) {
   });
 
   // Dungeon: kamer onthuld → iPad toont kaart; spelers herladen als ze er al zijn
-  socket.on('dungeon:revealed', () => {
+  socket.on('dungeon:revealed', (data) => {
+    window._leven?.mistMelding(data);
     if (window._isDisplayMode) {
       window._displayShowDungeon?.();
       return;
     }
     if (window.app.state.activeSection !== 'kaart') return;
     if (window.app.state.role === 'dm') return; // DM al bijgewerkt via _renderSvg()
-    import('./render-dungeon.js?v=95').then(m => {
+    import('./render-dungeon.js?v=96').then(m => {
       const content = document.getElementById('kaart-mode-content');
       if (content) m.renderDungeon(content);
     });
@@ -382,7 +385,7 @@ function _ververOpenKaartje(id) {
   // Dungeon meta bijgewerkt (nieuwe map, party-access) → iedereen herlaadt
   socket.on('dungeon:updated', () => {
     if (window.app.state.activeSection !== 'kaart') return;
-    import('./render-dungeon.js?v=95').then(m => {
+    import('./render-dungeon.js?v=96').then(m => {
       const content = document.getElementById('kaart-mode-content');
       if (content) m.renderDungeon(content);
     });

@@ -749,7 +749,9 @@ html {
   from { opacity: 0; transform: translateY(10px) scale(0.985); }
   to   { opacity: 1; transform: none; }
 }
-.section-cards-enter .entity-card { animation: cardIn 0.6s cubic-bezier(.2,.7,.3,1) both; }
+/* Alleen de kaartjes die in beeld kunnen staan: bij de spreuken startten er 523
+   tegelijk, en een sectie opent altijd bovenaan. Zestig vult ook een breed scherm. */
+.section-cards-enter .entity-card:nth-child(-n+60) { animation: cardIn 0.6s cubic-bezier(.2,.7,.3,1) both; }
 .section-cards-enter .entity-card:nth-child(1)  { animation-delay: 0s; }
 .section-cards-enter .entity-card:nth-child(2)  { animation-delay: .055s; }
 .section-cards-enter .entity-card:nth-child(3)  { animation-delay: .11s; }
@@ -762,7 +764,7 @@ html {
 .section-cards-enter .entity-card:nth-child(10) { animation-delay: .495s; }
 .section-cards-enter .entity-card:nth-child(n+11) { animation-delay: .55s; }
 @media (prefers-reduced-motion: reduce) {
-  .section-cards-enter .entity-card { animation: none; }
+  .section-cards-enter .entity-card:nth-child(-n+60) { animation: none; }
 }
 
 .entity-card {
@@ -37284,3 +37286,95 @@ body:has(#sb-overlay.sb-open) .spreuk-detail-overlay { z-index: 9200; }
 .vk-klassekeuze { display: flex; flex-direction: column; gap: 7px; }
 .vk-klassekeuze-kop { margin: 0 0 2px; }
 .vk-klassekeuze .vd-subfeatures { display: flex; flex-direction: column; gap: 3px; }
+
+/* ══ Leven op de gewone schermen (leven.js) ══════════════════════════════════
+   De sturing staat in leven.js: die onthoudt over een hertekening heen wat er
+   veranderde. Hier staat alleen hoe het eruitziet. */
+.player-hp-hero { border-radius: 12px; }
+/* De balk had geen breedte: `.player-hp-hero` centreert zijn kinderen, en een
+   leeg blok krimpt dan tot nul. Hij stond er dus wel, maar niemand zag hem. */
+.player-hp-hero .player-dash-hp-bar-wrap { width: min(260px, 88%); margin-top: 2px; }
+.player-hp-nums, .player-currency-item { position: relative; }
+.leven-zweef {
+  position: absolute; left: 50%; top: -6px; pointer-events: none; z-index: 3;
+  font-family: 'Cinzel', serif; font-weight: 900; font-size: 24px; line-height: 1;
+  text-shadow: 0 0 5px #faf4e6, 0 0 5px #faf4e6;
+  animation: leven-zweef .9s ease-out both;
+}
+.player-currency-item .leven-zweef { font-size: 17px; top: 2px; left: 78%; }
+.leven-zweef--af  { color: #a3261a; }
+.leven-zweef--bij { color: #8a6208; }
+.player-hp-nums .leven-zweef--bij { color: #2f7038; }
+@keyframes leven-zweef {
+  0%   { transform: translate(-50%, 10px) scale(.6); opacity: 0; }
+  20%  { transform: translate(-50%, -4px) scale(1.15); opacity: 1; }
+  65%  { opacity: 1; }
+  100% { transform: translate(-50%, -30px) scale(1); opacity: 0; }
+}
+.dienst-beurs-tel { font-variant-numeric: tabular-nums; }
+.dienst-beurs { transition: box-shadow .3s ease; }
+.dienst-beurs--af.dienst-beurs--af   { box-shadow: 0 0 0 2px rgba(178,60,40,.55); }
+.dienst-beurs--bij.dienst-beurs--bij { box-shadow: 0 0 0 2px rgba(224,176,60,.7); }
+
+/* Een vrij spell slot brandt, een verbruikt slot is gedoofd. */
+.sb-slot-dot { position: relative; }
+.sb-slot-dot:not(.used) {
+  background: radial-gradient(circle at 50% 60%, #fff3c4 0 22%, #f3b43c 55%, #b5641a 100%);
+  border-color: rgba(255,214,130,.85);
+  box-shadow: 0 0 9px 2px rgba(243,170,60,.55);
+}
+.sb-slot-dot--dooft { animation: slot-dooft .7s var(--slot-wacht, 0ms) ease-out both; }
+.sb-slot-dot--dooft::before {
+  content: ''; position: absolute; left: 50%; bottom: 60%; width: 5px; height: 20px;
+  border-radius: 50%; background: linear-gradient(to top, rgba(235,228,215,.75), rgba(235,228,215,0));
+  pointer-events: none; animation: slot-rook 1.3s var(--slot-wacht, 0ms) ease-out both;
+}
+.sb-slot-dot--ontvlamt { animation: slot-ontvlamt .6s var(--slot-wacht, 0ms) ease-out both; }
+@keyframes slot-dooft {
+  0%  { background-color: #f3b43c; box-shadow: 0 0 9px 2px rgba(243,170,60,.55); }
+  25% { background-color: #ffe9a8; box-shadow: 0 0 16px 5px rgba(255,205,110,.8); transform: scale(1.18); }
+}
+@keyframes slot-rook {
+  0%   { opacity: 0; transform: translate(-50%, 4px) scaleY(.3); }
+  25%  { opacity: 1; }
+  100% { opacity: 0; transform: translate(-20%, -18px) scale(1.7, 1.3) rotate(9deg); }
+}
+@keyframes slot-ontvlamt {
+  0%  { opacity: .25; box-shadow: none; transform: scale(.7); }
+  55% { opacity: 1; box-shadow: 0 0 20px 7px rgba(255,205,110,.85); transform: scale(1.22); }
+}
+
+.dng-uit-mist { animation: dng-uit-mist .8s ease-out both; }
+@keyframes dng-uit-mist { from { opacity: 0; } }
+
+/* De herberg hangt zijn plaat aan `body.herberg-actief`, dus zijn scene heeft
+   nooit een `style` — en kreeg daardoor de effen ondergrond die bedoeld is voor
+   een dienst zonder foto, bovenop zijn eigen plaat. */
+body.herberg-actief .herberg-scene:not([style]) { background: none; }
+/* Achter het paneel beweegt nu iets, en een waas die elk beeldje opnieuw berekend
+   wordt is op een telefoon duur. Op 0,76 zwart zie je het verschil niet. */
+@media (max-width: 700px) {
+  body.herberg-actief .herberg-scene .herberg-content { backdrop-filter: none; -webkit-backdrop-filter: none; }
+}
+
+/* De lucht in een dienst: ligt achter de app en vangt geen klikken. Alleen
+   opacity en transform bewegen, want die kosten een telefoon bijna niets. */
+.dienst-lucht { position: fixed; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; }
+.dienst-gloed {
+  position: absolute; inset: 0; opacity: .5;
+  background: radial-gradient(75% 60% at 18% 108%, rgba(255,140,40,.55), transparent 72%);
+  animation: dienst-flakker 5.3s ease-in-out infinite;
+}
+.dienst-gloed--twee {
+  background: radial-gradient(60% 55% at 86% 104%, rgba(255,176,70,.42), transparent 72%);
+  animation-duration: 7.1s; animation-delay: -2.4s;
+}
+@keyframes dienst-flakker {
+  0%, 100% { opacity: .5; } 14% { opacity: .78; } 23% { opacity: .58; }
+  41% { opacity: .92; } 52% { opacity: .66; } 60% { opacity: .82; } 80% { opacity: .42; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .leven-zweef, .dienst-lucht { display: none; }
+  .sb-slot-dot--dooft, .sb-slot-dot--dooft::before, .sb-slot-dot--ontvlamt, .dng-uit-mist { animation: none; }
+  .sb-slot-dot--dooft::before { content: none; }
+}

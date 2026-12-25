@@ -626,6 +626,29 @@ dm-panel.js : akte-schrijven.js?v=48  api.js?v=328  combat-canvas.js?v=45
 > Bewaakt door het blok *Paladin — smite volgens 2024* in
 > `tests/klassekracht.test.js`.
 
+> **Leven op de gewone schermen: `public/js/leven.js`** (25 dec 2026). De grote
+> momenten hadden regie, de alledaagse schermen stonden stil: gemeten in een
+> proefkopie bewoog er op 19 van de 20 secties niets. Nu lopen HP (balk en
+> portretring) en beurs naar hun nieuwe stand, is een vrij spell slot een
+> brandende kaars, trekt de mist in een dungeonkamer open vanuit het midden en
+> heeft de herberg vonken en haardlicht (`DIENST_LUCHT`, een regel per dienst,
+> met de deeltjes van het tafelscherm).
+> - **Een beweging moet een hertekening overleven.** Het spelersblad wordt met
+>   `innerHTML` herbouwd, bij je eigen klik twee keer. `verloop(sleutel, waarde)`
+>   onthoudt daarom buiten de DOM wat er veranderde en wanneer, en elke
+>   hertekening pakt de animatie op waar hij was. Een CSS-`transition` op zo'n
+>   element speelt nooit: het is telkens een nieuw element.
+> - **Nooit een teller in een invoerveld laten lopen** — de plus- en minknop
+>   lezen dat veld uit. Vandaar een zwevend "−7" en geen aftellend getal.
+> - **Snel klikken verloor schade.** Zes keer − vanaf 40 gaf 36 tot 38: elke klik
+>   las het veld uit terwijl een hertekening er een oud getal in zette.
+>   `_hpVerzet()` in `app.js` telt nu zelf zolang er klikken onderweg zijn, en
+>   `_hpStempel` laat een hertekening die eerder begon opnieuw kijken.
+> - Drie dingen die al stuk waren en hierbij bovenkwamen: de HP-balk was 0 px
+>   breed, `.herberg-scene:not([style])` dekte de plaat van de herberg af, en
+>   `PATCH /player-currency` meldde zich niet bij de speler.
+> Bewaakt door `tests/leven.test.js`.
+
 > **Een teller loopt nooit terug** (26 nov 2026). `bronnen/srd-spreukentellers.json`
 > zei dat een Druid op level 7 vier cantrips kent en op level 8 nog maar drie —
 > en hetzelfde op 16/17. Je verleert geen cantrip door een level omhoog te gaan,
