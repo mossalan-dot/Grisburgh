@@ -18081,414 +18081,9 @@ body.display-mode .combat-overlay.co-has-backdrop .combat-modal {
   stroke: none !important;
 }
 
-/* ══════════════════════════════════════════════════════════════════════════════
-   SPREUKENBOEK OVERLAY — immersive two-page book spread
-   ══════════════════════════════════════════════════════════════════════════════ */
-
-.sb-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 9100;
-  background: rgba(0,0,0,0.88);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.3s ease;
-}
-.sb-overlay.sb-open {
-  opacity: 1;
-  pointer-events: all;
-  /* Vegen in het boek schoof de pagina eronder mee: de overlay ligt er wel
-     overheen, maar een scroll die hier niets te schuiven vindt gaat door naar
-     wat erachter ligt. `contain` houdt hem binnen het boek. */
-  overscroll-behavior: contain;
-  touch-action: pan-y;
-}
 /* En zolang het boek openstaat schuift de pagina eronder helemaal niet meer. */
 body.sb-boek-open { overflow: hidden; }
 
-/* ── Overlay controls row (above book) ── */
-.sb-overlay-controls {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: min(900px, 96vw);
-  justify-content: flex-start;
-}
-/* Spell preparation: toggle + teller */
-.sb-prepared-zone { display: flex; align-items: center; gap: 6px; margin-left: auto; }
-.sb-prep-btn {
-  background: rgba(255,255,255,0.10); border: 1px solid rgba(255,255,255,0.18); color: #fff;
-  border-radius: 6px; padding: 5px 11px; font-size: 12px; cursor: pointer;
-  display: inline-flex; align-items: center; gap: 5px; line-height: 1; transition: background 0.14s;
-}
-.sb-prep-btn:hover { background: rgba(255,255,255,0.18); }
-.sb-prep-btn .icon { width: 13px; height: 13px; }
-.sb-prep-btn--on { background: linear-gradient(to bottom, #b8860b, #8a6206); border-color: #d9b24a; color: #fff8ea; font-weight: 700; }
-.sb-prep-btn--on:hover { background: linear-gradient(to bottom, #c99a1e, #9a7008); }
-.sb-prep-btn--cantrip { cursor: default; opacity: 0.7; }
-.sb-prep-counter {
-  background: rgba(0,0,0,0.28); border: 1px solid rgba(255,255,255,0.18); color: #f2e8d2;
-  border-radius: 999px; padding: 4px 11px; font-family: 'Cinzel', serif; font-size: 12px; font-weight: 700;
-  cursor: pointer; line-height: 1; letter-spacing: 0.03em;
-}
-.sb-prep-counter:hover { border-color: rgba(255,255,255,0.4); }
-.sb-prep-counter--over { background: rgba(154,40,40,0.6); border-color: #d9745a; color: #ffe6df; }
-.sb-prep-btn--always { background: linear-gradient(to bottom, #7a5aaa, #5a3a8a); border-color: #a98ad0; color: #fff; font-weight: 700; }
-.sb-prep-btn--always:hover { background: linear-gradient(to bottom, #8a6aba, #6a4a9a); }
-/* TOC: 'alleen paraat'-filter + markers */
-.sb-toc-prep-mark { display: inline-flex; align-items: center; justify-content: center; width: 15px; flex-shrink: 0; }
-.sb-toc-prep-mark .icon { width: 11px; height: 11px; }
-.sb-toc-prep-mark--on { color: #2a8a4a; }
-.sb-toc-prep-mark--always { color: #b8860b; font-size: 12px; line-height: 1; }
-.sb-ctrl-btn {
-  background: rgba(255,255,255,0.10);
-  border: 1px solid rgba(255,255,255,0.18);
-  color: #fff;
-  border-radius: 6px;
-  padding: 5px 11px;
-  font-size: 12px;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  transition: background 0.14s;
-  line-height: 1;
-  white-space: nowrap;
-}
-.sb-ctrl-btn:hover { background: rgba(255,255,255,0.2); }
-.sb-ctrl-btn .icon { width: 13px; height: 13px; vertical-align: -0.1em; }
-/* Hulp en sluiten staan samen rechts, zoals in elk ander venster. Het kruisje
-   was een brede tekstknop met een los ✕-teken erin; nu hetzelfde vierkante
-   icoonknopje dat de rest van de app gebruikt. */
-.sb-ctrl-rechts { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; }
-.sb-ctrl-sluit {
-  width: 30px; height: 30px; flex-shrink: 0;
-  display: inline-flex; align-items: center; justify-content: center;
-  background: rgba(255,255,255,0.10);
-  border: 1px solid rgba(255,255,255,0.18);
-  border-radius: 6px; cursor: pointer;
-  color: rgba(255,255,255,0.75);
-  transition: background .14s, color .14s;
-}
-.sb-ctrl-sluit:hover { background: rgba(150,40,30,0.4); border-color: rgba(200,80,60,0.5); color: #fff; }
-.sb-ctrl-sluit .icon { width: 15px; height: 15px; }
-
-/* ── Concentration control button (overlay bar) ── */
-.sb-ctrl-conc {
-  background: rgba(80,50,5,0.28);
-  border-color: rgba(210,150,10,0.35);
-  color: rgba(255,210,80,0.80);
-}
-.sb-ctrl-conc:hover { background: rgba(80,50,5,0.45) !important; }
-.sb-ctrl-conc--active {
-  background: rgba(130,80,5,0.45) !important;
-  border-color: rgba(255,200,30,0.65) !important;
-  color: rgba(255,230,100,0.95) !important;
-  animation: sb-conc-btn-pulse 2s ease-in-out infinite;
-}
-@keyframes sb-conc-btn-pulse {
-  0%,100% { box-shadow: 0 0 0 0 rgba(220,160,20,0); }
-  50%      { box-shadow: 0 0 0 5px rgba(220,160,20,0.30); }
-}
-
-/* ── Book container ── */
-.sb-book {
-  position: relative;
-  display: flex;
-  width: min(900px, 96vw);
-  height: min(580px, 88vh);
-  border-radius: 4px 10px 10px 4px;
-  /* Parchment background fills any gaps torn edges expose inside the book */
-  background: #b8ab7a;
-  box-shadow:
-    /* Leather cover boards — slightly proud of the pages */
-    0 -9px 0 0 #241830,    /* top board */
-    0  10px 0 1px #1c1228, /* bottom board */
-    /* Page stack — left edge only (binding side) */
-    -4px 0 0 0 #100c1e,
-    -7px 0 0 0 #080612,
-    /* Drop shadow — deep and directional */
-    0 30px 90px rgba(0,0,0,0.97),
-    0 8px 28px rgba(0,0,0,0.82),
-    10px 20px 55px rgba(0,0,0,0.55);
-  overflow: hidden;
-  /* 3D perspective for page-fold effect */
-  perspective: 1200px;
-  perspective-origin: center center;
-}
-
-/* ── Left page (illustration / school gradient) ── */
-.sb-page-left {
-  position: relative;
-  flex: 0 0 50%;       /* equal 50/50 split */
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  background: #0c1a2e;
-  transform-origin: center center;
-}
-/* ── Pages sit above any potential future z-index siblings ── */
-.sb-page-left, .sb-page-right { z-index: 2; }
-
-.sb-page-left::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(160deg, rgba(255,255,255,0.06) 0%, transparent 60%);
-  pointer-events: none;
-  z-index: 0;
-}
-/* Page spine shadow (left page's right edge — deep shadow into the binding) */
-.sb-page-left::before {
-  content: '';
-  position: absolute;
-  right: 0;
-  top: 0;
-  bottom: 0;
-  width: 30px;
-  background: linear-gradient(to right,
-    transparent        0%,
-    rgba(0,0,0,0.12)  30%,
-    rgba(0,0,0,0.52)  65%,
-    rgba(0,0,0,0.82)  85%,
-    rgba(0,0,0,0.95) 100%);
-  z-index: 3;
-  pointer-events: none;
-}
-.sb-left-img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  opacity: 0.55;
-  z-index: 1;
-}
-.sb-left-icon {
-  position: relative;
-  z-index: 2;
-  font-size: 96px;
-  color: rgba(255,255,255,0.85);
-  filter: drop-shadow(0 0 40px currentColor) drop-shadow(0 0 80px rgba(255,255,255,0.15));
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.sb-left-icon .icon {
-  width: 1em;
-  height: 1em;
-}
-.sb-left-school {
-  position: absolute;
-  bottom: 40px;
-  left: 0;
-  right: 0;
-  text-align: center;
-  font-size: 10px;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: rgba(255,255,255,0.4);
-  z-index: 2;
-}
-.sb-left-level {
-  position: absolute;
-  bottom: 24px;
-  left: 0;
-  right: 0;
-  text-align: center;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: rgba(255,255,255,0.6);
-  z-index: 2;
-}
-
-/* ── Left: wax seal ── */
-/* ── Left: spell stats (Save DC + Attack Bonus), rechtsonder ── */
-.sb-left-incantation {
-  position: absolute;
-  top: 16px;
-  left: 10px;
-  right: 10px;
-  display: flex;
-  justify-content: center;
-  z-index: 4;
-  pointer-events: auto;
-}
-/* The note card itself */
-.sb-note {
-  display: inline-block;
-  position: relative;
-  /* background set inline by JS (tint varies per spell) */
-  padding: 10px 13px 10px;
-  max-width: 90%;
-  border-radius: 1px 2px 2px 1px;
-  box-shadow:
-    2px 5px 18px rgba(0,0,0,0.6),
-    0 1px 3px rgba(0,0,0,0.3),
-    inset 0 0 0 1px rgba(80,45,5,0.08);
-  transform-origin: top center;
-  overflow: visible;   /* allow tape strips to extend outside */
-}
-/* Tape strip at a corner (position set inline by JS) */
-.sb-tape {
-  position: absolute;
-  width: 28px;
-  height: 11px;
-  background:
-    repeating-linear-gradient(90deg,
-      rgba(255,255,255,0.12) 0px, rgba(255,255,255,0.12) 1px,
-      transparent 1px, transparent 4px),
-    rgba(210,198,165,0.62);
-  border: 0.5px solid rgba(180,165,130,0.38);
-  box-shadow: 0 1px 4px rgba(0,0,0,0.22);
-}
-/* Slepen: de cursor zegt dat het kan, en tijdens het slepen licht het briefje
-   op en staat het boven alles. `touch-action: none` is nodig omdat een telefoon
-   een veeg anders als scrollen opeist en de pointermove nooit aankomt. */
-.sb-note { cursor: grab; touch-action: none; }
-.sb-note--sleept {
-  cursor: grabbing; z-index: 30;
-  filter: brightness(1.06);
-  box-shadow: 4px 10px 26px rgba(0,0,0,.7), 0 1px 3px rgba(0,0,0,.3);
-}
-
-.sb-note-text {
-  font-family: 'Kalam', cursive;
-  font-size: 11.5px;
-  font-style: italic;
-  color: #2a1a08;
-  line-height: 1.5;
-  display: -webkit-box;
-  -webkit-line-clamp: 4;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-/* ── Left: spell slot zone ── */
-.sb-slot-zone {
-  position: absolute;
-  bottom: 78px;  /* above school label */
-  left: 0;
-  right: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 5px;
-  z-index: 2;
-}
-.sb-slot-label {
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: rgba(255,255,255,0.4);
-}
-.sb-slot-dots {
-  display: flex;
-  gap: 5px;
-  flex-wrap: wrap;
-  justify-content: center;
-}
-.sb-slot-dot {
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  border: 2px solid rgba(255,255,255,0.4);
-  background: rgba(255,255,255,0.15);
-  cursor: pointer;
-  padding: 0;
-  transition: background 0.14s, border-color 0.14s, transform 0.1s;
-}
-.sb-slot-dot:hover { transform: scale(1.15); border-color: rgba(255,255,255,0.7); }
-.sb-slot-dot.used {
-  background: rgba(255,255,255,0.07);
-  border-color: rgba(255,255,255,0.15);
-  position: relative;
-}
-.sb-slot-dot.used::after {
-  content: '';
-  position: absolute;
-  inset: 3px;
-  border-radius: 50%;
-  background: rgba(255,255,255,0.1);
-}
-
-/* ── Left: camera upload button ── */
-/* ── Right page (parchment / text) ── */
-.sb-page-right {
-  flex: 1;
-  position: relative;
-  background-color: #e8dbb4;
-  background-image:
-    /* Spine/binding shadow — dark crease at the left (bound) edge */
-    linear-gradient(to right, rgba(0,0,0,0.28) 0%, rgba(0,0,0,0.10) 5%, transparent 12%),
-    /* Corner age stains */
-    radial-gradient(ellipse at 3%  5%,  rgba(110,70,12,0.16) 0%, transparent 50%),
-    radial-gradient(ellipse at 97% 7%,  rgba(90,55,8,0.10)  0%, transparent 44%),
-    radial-gradient(ellipse at 6%  96%, rgba(95,60,10,0.13) 0%, transparent 48%),
-    radial-gradient(ellipse at 94% 92%, rgba(105,65,12,0.12) 0%, transparent 46%),
-    /* Main parchment gradient */
-    linear-gradient(168deg, #f5eccb 0%, #e2d4a6 100%);
-  box-shadow: inset 0 0 80px rgba(42,20,4,0.13), inset 0 0 10px rgba(42,20,4,0.06);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  transform-origin: center center;
-  /* drop-shadow follows the torn clip-path, giving the ragged edge real depth */
-  filter: drop-shadow(3px 2px 5px rgba(0,0,0,0.38));
-  /* clip-path set per-spell by JS (_sbGenTornEdge) */
-}
-/* Dog-eared corner fold – top-right */
-.sb-page-right::before {
-  content: '';
-  position: absolute;
-  top: 0; right: 0;
-  width: 22px; height: 22px;
-  /* Paper-back showing through the fold */
-  background:
-    linear-gradient(225deg, #cfc09a 50%, transparent 50%),
-    linear-gradient(225deg, rgba(0,0,0,0) 47%, rgba(0,0,0,0.14) 48%, rgba(0,0,0,0.14) 52%, transparent 53%);
-  z-index: 6;
-  pointer-events: none;
-}
-.sb-right-content {
-  flex: 1;
-  overflow-y: auto;
-  padding: 26px 52px 52px 26px; /* right pad for ribbon, bottom for nav bar */
-  scrollbar-width: thin;
-  scrollbar-color: rgba(0,0,0,0.12) transparent;
-}
-.sb-right-content::-webkit-scrollbar { width: 4px; }
-.sb-right-content::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.12); border-radius: 2px; }
-
-.sb-spell-name {
-  font-family: 'Cinzel', 'Palatino Linotype', Georgia, serif;
-  font-size: 20px;
-  font-weight: 700;
-  color: #2a1006;
-  line-height: 1.2;
-  margin: 0 0 10px 0;
-  padding-right: 6px;
-  padding-bottom: 9px;
-  border-bottom: 1px solid rgba(100,55,8,0.22);
-  text-shadow: 0 1px 0 rgba(255,255,255,0.35);
-}
-.sb-spell-meta-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-  margin-bottom: 12px;
-  align-items: center;
-}
 .sb-badge {
   font-size: 9px;
   font-weight: 800;
@@ -18500,85 +18095,7 @@ body.sb-boek-open { overflow: hidden; }
 }
 .sb-badge--conc    { color: #7a4400; border-color: #c07000; background: rgba(192,112,0,0.1); }
 .sb-badge--ritual  { color: #1e5020; border-color: #306830; background: rgba(48,104,48,0.1); }
-.sb-badge--damage  { color: #721010; border-color: #a01818; background: rgba(160,24,24,0.1); }
 
-.sb-divider {
-  position: relative;
-  height: 1px;
-  /* Two line halves with a gap in the centre for the ornament */
-  background:
-    linear-gradient(to right, transparent 0%, rgba(100,55,8,0.28) 15%, transparent 44%) no-repeat 0 0 / 50% 100%,
-    linear-gradient(to left,  transparent 0%, rgba(100,55,8,0.28) 15%, transparent 44%) no-repeat 100% 0 / 50% 100%;
-  margin: 12px 0 16px;
-  overflow: visible;
-}
-.sb-divider::after {
-  content: '✦';
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  font-size: 8px;
-  line-height: 1;
-  color: rgba(120,70,15,0.55);
-}
-.sb-meta-table {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 3px 14px;
-  margin-bottom: 12px;
-}
-/* De gegevens links, de twee getallen die van jóú afhangen rechts. Ze stonden
-   als plaatjes op de illustratie, waar ze als versiering lazen. */
-.sb-meta-wrap {
-  display: flex; align-items: flex-start; justify-content: space-between;
-  gap: 18px; flex-wrap: wrap; margin-bottom: 12px;
-}
-.sb-meta-wrap .sb-meta-table { margin-bottom: 0; flex: 1 1 auto; min-width: 0; }
-.sb-spell-stats {
-  display: flex; gap: 14px; flex-shrink: 0;
-  padding-left: 14px; border-left: 1px solid rgba(138,106,48,0.25);
-}
-.sb-stat { display: flex; flex-direction: column; align-items: center; gap: 1px; }
-.sb-stat-label {
-  font-family: 'Cinzel', serif; font-size: 8.5px; font-weight: 700;
-  letter-spacing: .1em; text-transform: uppercase; color: #8a6a30; white-space: nowrap;
-}
-.sb-stat-value { font-family: 'Cinzel', serif; font-size: 1.12rem; font-weight: 700; color: #3a2a0e; }
-.sb-meta-key {
-  font-size: 9.5px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: #9a6830;
-  padding-top: 2px;
-}
-.sb-meta-val {
-  font-family: 'Kalam', cursive;
-  font-size: 13px;
-  font-weight: 300;
-  color: #2e1604;
-}
-.sb-incantation {
-  font-style: italic;
-  color: #5a3880;
-  font-size: 13px;
-  margin-bottom: 14px;
-  padding: 8px 12px;
-  background: rgba(90,56,128,0.07);
-  border-left: 3px solid rgba(90,56,128,0.28);
-  border-radius: 0 4px 4px 0;
-}
-.sb-desc {
-  font-family: 'Kalam', cursive;
-  font-size: 13.5px;
-  line-height: 1.75;
-  color: #221204;
-  font-weight: 300;
-}
-.sb-desc p { margin: 0 0 9px; }
-.sb-desc strong { color: #0e0600; font-weight: 700; }
-.sb-desc em     { color: #3a1e0a; }
 /* ── Inline auto-highlights ── */
 .sb-hl-dice {
   color: #b01010;
@@ -18639,18 +18156,6 @@ body.sb-boek-open { overflow: hidden; }
   transition: opacity 0.15s ease;
 }
 #sb-gloss-tip.visible { opacity: 1; }
-/* Drop cap on opening paragraph (only real paragraphs, not headings) */
-.sb-desc p:not(.sb-desc-h):first-of-type::first-letter,
-.sb-desc > p:first-child:not(.sb-desc-h)::first-letter {
-  float: left;
-  font-family: 'Cinzel', serif;
-  font-size: 3em;
-  font-weight: 700;
-  line-height: 0.82;
-  margin: 0.06em 0.09em 0 0;
-  color: #6a3208;
-  text-shadow: 1px 1px 0 rgba(255,255,255,0.3);
-}
 
 /* ── Spell desc: sub-headings ── */
 .sb-desc-h {
@@ -18664,10 +18169,7 @@ body.sb-boek-open { overflow: hidden; }
   border-bottom: 1px solid rgba(100,60,10,0.28);
   line-height: 1.3 !important;
 }
-.sb-desc-h1, .sb-desc-h2 { font-size: 12px !important; }
-.sb-desc-h3, .sb-desc-h4 { font-size: 10.5px !important; }
-/* Drop-cap should not apply to headings */
-.sb-desc .sb-desc-h::first-letter { all: unset; }
+.sb-desc-h3 { font-size: 10.5px !important; }
 
 /* ── Spell desc: bullet list ── */
 .sb-desc-list {
@@ -18676,8 +18178,6 @@ body.sb-boek-open { overflow: hidden; }
   line-height: 1.6;
 }
 .sb-desc-list li { margin-bottom: 2px; }
-/* Drop-cap should not trigger on list items */
-.sb-desc .sb-desc-list ~ p:first-of-type::first-letter { all: unset; }
 
 /* ── Spell desc: markdown table ── */
 .sb-desc-table-wrap {
@@ -18716,91 +18216,6 @@ body.sb-boek-open { overflow: hidden; }
   background: rgba(120,70,10,0.06);
 }
 
-/* ── Red ribbon bookmark ── */
-.sb-ribbon {
-  position: absolute;
-  top: -2px;
-  right: 22px;
-  width: 32px;
-  cursor: pointer;
-  z-index: 20;
-  transition: transform 0.15s, filter 0.15s;
-  transform-origin: top center;
-}
-.sb-ribbon:hover { transform: scaleY(1.05); filter: brightness(1.15); }
-.sb-ribbon svg { display: block; filter: drop-shadow(0 2px 6px rgba(0,0,0,0.4)); }
-
-/* ── Navigation arrows — leather bookmark tabs on the outer edges ── */
-.sb-arrow-btn {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: 20;
-  width: 22px;
-  height: 72px;
-  border: none;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: filter 0.18s, opacity 0.18s;
-  opacity: 0.82;
-  /* Leather grain via subtle repeating horizontal lines */
-  background-image:
-    repeating-linear-gradient(
-      to bottom,
-      transparent 0px, transparent 7px,
-      rgba(0,0,0,0.06) 7px, rgba(0,0,0,0.06) 8px
-    ),
-    linear-gradient(to right, #3e1e07 0%, #6b3c17 35%, #7d4820 65%, #5a3010 100%);
-  /* Stamped glyph in warm gold — hide the SVG icon */
-  font-family: 'Cinzel', Georgia, serif;
-  font-size: 17px;
-  color: rgba(230, 185, 100, 0.88);
-  text-shadow: 0 1px 0 rgba(0,0,0,0.55), 0 -1px 0 rgba(255,190,80,0.18);
-}
-/* Hide the SVG chevron; the ::after glyph takes its place */
-.sb-arrow-btn .icon { display: none; }
-
-.sb-arrow-btn--prev {
-  left: 0;
-  border-radius: 0 9px 9px 0;
-  box-shadow:
-    inset -1px 0 2px rgba(255,160,50,0.12),
-    inset 0 1px 0 rgba(255,160,50,0.14),
-    inset 0 -1px 0 rgba(0,0,0,0.28),
-    5px 0 14px rgba(0,0,0,0.45);
-}
-.sb-arrow-btn--prev::after { content: '‹'; }
-
-.sb-arrow-btn--next {
-  right: 0;
-  border-radius: 9px 0 0 9px;
-  background-image:
-    repeating-linear-gradient(
-      to bottom,
-      transparent 0px, transparent 7px,
-      rgba(0,0,0,0.06) 7px, rgba(0,0,0,0.06) 8px
-    ),
-    linear-gradient(to left, #3e1e07 0%, #6b3c17 35%, #7d4820 65%, #5a3010 100%);
-  box-shadow:
-    inset 1px 0 2px rgba(255,160,50,0.12),
-    inset 0 1px 0 rgba(255,160,50,0.14),
-    inset 0 -1px 0 rgba(0,0,0,0.28),
-    -5px 0 14px rgba(0,0,0,0.45);
-}
-.sb-arrow-btn--next::after { content: '›'; }
-
-.sb-arrow-btn:hover {
-  opacity: 1;
-  filter: brightness(1.3);
-  /* Hier stond `transform: translateY(-50%)` om een schaalsprong te voorkomen.
-     Maar staand hangt de knop onderaan met `transform: none`, en een aanraking
-     telt op een telefoon als hover: de knop sprong bij elke tik een halve
-     knophoogte omhoog. Niets declareren doet hetzelfde werk — de transform van
-     de knop zelf blijft gewoon staan. */
-}
-
 /* ── Mobile portrait rotation hint ── */
 .sb-portrait-hint {
   display: none;
@@ -18829,104 +18244,7 @@ body.sb-boek-open { overflow: hidden; }
   50%, 80% { transform: rotate(-90deg); }
   100%     { transform: rotate(-90deg); }
 }
-/* ── Book spine — raised leather strip at the centre ── */
-.sb-spine {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  top: 0; bottom: 0;
-  width: 8px;
-  z-index: 15;
-  pointer-events: none;
-  /* Dark leather strip with soft edge highlights */
-  background: linear-gradient(to right,
-    rgba(0,0,0,0.80)  0%,
-    rgba(50,28,8,0.40) 28%,
-    rgba(70,40,12,0.30) 50%,
-    rgba(50,28,8,0.40) 72%,
-    rgba(0,0,0,0.80) 100%);
-  /* Two subtle gold-tinted bands placed via flex */
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  justify-content: space-evenly;
-  padding: 18% 0;
-}
-.sb-spine-band {
-  height: 3px;
-  border-radius: 1px;
-  background: linear-gradient(to right,
-    rgba(0,0,0,0)        0%,
-    rgba(160,110,30,0.5) 25%,
-    rgba(200,150,50,0.7) 50%,
-    rgba(160,110,30,0.5) 75%,
-    rgba(0,0,0,0)        100%);
-  box-shadow: 0 1px 3px rgba(0,0,0,0.5);
-}
 
-/* ── TOC panel (slides from left over book) ── */
-.sb-toc-header {
-  padding: 16px 12px 10px;
-  border-bottom: 1px solid rgba(255,255,255,0.08);
-  flex-shrink: 0;
-}
-.sb-toc-title {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: rgba(255,255,255,0.45);
-  margin-bottom: 8px;
-}
-.sb-toc-search {
-  width: 100%;
-  box-sizing: border-box;
-  background: rgba(255,255,255,0.07);
-  border: 1px solid rgba(255,255,255,0.12);
-  border-radius: 5px;
-  color: #fff;
-  font-size: 12px;
-  padding: 5px 8px;
-  outline: none;
-}
-.sb-toc-search::placeholder { color: rgba(255,255,255,0.28); }
-.sb-toc-search:focus { border-color: rgba(255,255,255,0.28); }
-.sb-toc-list {
-  flex: 1;
-  overflow-y: auto;
-  padding: 4px 0 8px;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(196,168,100,0.25) transparent;
-}
-.sb-toc-list::-webkit-scrollbar { width: 3px; }
-.sb-toc-list::-webkit-scrollbar-track { background: transparent; }
-.sb-toc-list::-webkit-scrollbar-thumb { background: rgba(196,168,100,0.28); border-radius: 3px; }
-.sb-toc-list::-webkit-scrollbar-thumb:hover { background: rgba(196,168,100,0.5); }
-.sb-toc-level-header {
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: rgba(255,255,255,0.28);
-  padding: 10px 12px 2px;
-}
-.sb-toc-item {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  padding: 7px 12px;
-  cursor: pointer;
-  font-size: 13px;
-  color: rgba(255,255,255,0.65);
-  transition: background 0.1s, color 0.1s;
-  line-height: 1.2;
-}
-.sb-toc-item:hover { background: rgba(255,255,255,0.06); color: #fff; }
-.sb-toc-item.sb-toc-active { background: rgba(255,255,255,0.1); color: #fff; font-weight: 600; }
-.sb-toc-item-pin { flex-shrink: 0; opacity: 0; }
-.sb-toc-item.sb-toc-pinned .sb-toc-item-pin { opacity: 1; }
-.sb-toc-item-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sb-toc-item-school { font-size: 10px; color: rgba(255,255,255,0.28); flex-shrink: 0; }
 
 /* ── 3D page-fold animation — transitions set via JS per direction ── */
 /* (default: no persistent transition so JS can control ease-in vs ease-out) */
@@ -19034,25 +18352,9 @@ body.sb-boek-open { overflow: hidden; }
 
 /* ── Mobile landscape ── */
 @media (max-width: 700px) {
-  .sb-book { width: 100vw; border-radius: 0; }
-  .sb-right-content { padding: 12px 44px 44px 12px; }
-  .sb-arrow-btn--prev { left: 0; width: 18px; height: 56px; }
-  .sb-arrow-btn--next { right: 0; width: 18px; height: 56px; }
-  .sb-spell-name { font-size: 14px; margin-bottom: 6px; padding-bottom: 6px; }
-  .sb-meta-table { gap: 2px 8px; margin-bottom: 8px; }
-  .sb-meta-key { font-size: 8px; }
-  .sb-meta-val { font-size: 11px; }
-  .sb-desc { font-size: 11.5px; line-height: 1.6; }
-  .sb-badge { font-size: 8px; padding: 2px 5px; }
-  .sb-spell-meta-row { gap: 4px; margin-bottom: 8px; }
-  .sb-ctrl-btn { font-size: 11px; padding: 4px 8px; gap: 3px; }
-  .sb-overlay-controls { gap: 5px; }
-}
-@media (max-width: 420px) {
-  .sb-spell-name { font-size: 12px; }
-  .sb-meta-val { font-size: 10px; }
-  .sb-ctrl-btn { font-size: 10px; padding: 4px 6px; }
-}
+                    .sb-badge { font-size: 8px; padding: 2px 5px; }
+      }
+
 
 /* ── Telefoon in landschap ────────────────────────────────────────────────────
    Alle aanpassingen hierboven hangen aan de bréédte, en een telefoon in
@@ -19061,22 +18363,7 @@ body.sb-boek-open { overflow: hidden; }
    Deze query kijkt naar de hoogte én naar een grof aanwijsapparaat, dus hij
    raakt telefoons en kleine tablets in landschap, niet een laag browservenster
    op een desktop. */
-@media (pointer: coarse) and (max-height: 500px) and (orientation: landscape) {
-  .sb-book { height: 94vh; width: min(900px, 100vw); border-radius: 0; }
-  /* Ruimere raakvlakken: 44px is de gangbare ondergrens voor een vingertik. */
-  .sb-arrow-btn { width: 44px; height: 84px; opacity: 0.9; }
-  .sb-arrow-btn--prev { left: 0; }
-  .sb-arrow-btn--next { right: 0; }
-  .sb-arrow-btn::after { font-size: 26px; }
-  /* Tekst wijkt voor de bredere knoppen, anders loopt hij eronder. */
-  .sb-right-content { padding: 10px 52px 34px 10px; }
-  .sb-page-left     { padding-left: 40px; }
-  .sb-spell-name { font-size: 15px; margin-bottom: 5px; padding-bottom: 5px; }
-  .sb-desc { font-size: 12px; line-height: 1.55; }
-  .sb-meta-key { font-size: 8px; }
-  .sb-meta-val { font-size: 11px; }
-  .sb-ctrl-btn { font-size: 11px; padding: 5px 9px; }
-}
+
 
 /* ── Damage-type visual effect overlay (left page) ── */
 .sb-damage-fx {
@@ -19238,243 +18525,6 @@ body.sb-boek-open { overflow: hidden; }
   background: radial-gradient(ellipse at 50% 50%, transparent 48%, rgba(35,130,35,0.38) 100%);
 }
 
-/* ══════════════════════════════════════════════════════
-   SPELLBOOK FEATURE ADDITIONS
-   ══════════════════════════════════════════════════════ */
-
-/* Scroll-through prevention is handled via wheel/touchmove event listeners on the overlay itself */
-
-/* ── Quill cursor — removed (no special cursor) ── */
-.sb-manage-input--quill { /* intentionally empty — kept for potential future use */ }
-
-/* ── Left-page slot level selector (−/+ arrows in sb-slot-zone) ── */
-.sb-slot-level-row {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  margin-bottom: 5px;
-}
-.sb-slot-level-label {
-  font-family: 'Kalam', cursive;
-  font-size: 11px;
-  font-weight: 700;
-  color: rgba(255,255,255,0.72);
-  min-width: 58px;
-  text-align: center;
-}
-.sb-slot-arrow {
-  width: 22px; height: 22px;
-  border-radius: 50%;
-  border: 1px solid rgba(255,255,255,0.28);
-  background: rgba(255,255,255,0.07);
-  color: rgba(255,255,255,0.72);
-  font-size: 16px;
-  line-height: 1;
-  cursor: pointer;
-  display: flex; align-items: center; justify-content: center;
-  transition: background 0.12s, border-color 0.12s;
-  padding: 0;
-}
-.sb-slot-arrow:hover:not(:disabled) { background: rgba(255,255,255,0.16); border-color: rgba(255,255,255,0.50); }
-.sb-slot-arrow:disabled { opacity: 0.25; cursor: default; }
-
-/* ── Right-page "At Higher Levels" checkbox toggle ── */
-.sb-higher-toggle {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  margin: 2px 0 4px;
-  cursor: pointer;
-  user-select: none;
-}
-.sb-higher-toggle input[type="checkbox"] {
-  width: 13px; height: 13px;
-  accent-color: #8a6030;
-  cursor: pointer;
-  flex-shrink: 0;
-}
-.sb-higher-toggle span {
-  font-family: 'Cinzel', serif;
-  font-size: 9px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: #8a6030;
-}
-.sb-slot-higher {
-  font-family: 'Kalam', cursive;
-  font-size: 12px;
-  color: #3a1e08;
-  background: rgba(120,80,10,0.10);
-  border-left: 3px solid rgba(120,80,10,0.35);
-  padding: 5px 8px;
-  border-radius: 0 4px 4px 0;
-  margin-bottom: 8px;
-  line-height: 1.5;
-}
-
-/* ── Concentration fold corner ── */
-.sb-conc-fold {
-  position: absolute;
-  top: 0; right: 0;
-  width: 44px; height: 44px;
-  z-index: 8;
-  cursor: default;
-}
-.sb-conc-fold--hidden { display: none; }
-.sb-conc-fold--avail  { cursor: pointer; }
-.sb-conc-fold--active { cursor: pointer; }
-.sb-conc-fold::before {
-  content: '';
-  position: absolute;
-  top: 0; right: 0;
-  width: 0; height: 0;
-  border-style: solid;
-  border-width: 0 44px 44px 0;
-  border-color: transparent rgba(140,90,10,0.18) transparent transparent;
-  transition: border-color 0.4s;
-}
-.sb-conc-fold--avail::before  { border-color: transparent rgba(140,90,10,0.30) transparent transparent; }
-.sb-conc-fold--active::before { border-color: transparent rgba(210,140,10,0.72) transparent transparent; animation: sb-fold-pulse 2.2s ease-in-out infinite; }
-@keyframes sb-fold-pulse {
-  0%,100% { border-color: transparent rgba(210,140,10,0.72) transparent transparent; }
-  50%      { border-color: transparent rgba(255,180,20,0.95) transparent transparent; }
-}
-/* Candle flame icon inside the fold (visible when active) */
-.sb-conc-fold--active::after {
-  content: '🕯';
-  position: absolute;
-  top: 3px; right: 3px;
-  font-size: 13px;
-  animation: sb-candle-flicker 1.8s ease-in-out infinite;
-}
-@keyframes sb-candle-flicker {
-  0%,100% { opacity: 1;   transform: scale(1)   rotate(-3deg); }
-  25%      { opacity: 0.85; transform: scale(0.95) rotate(2deg);  }
-  50%      { opacity: 1;   transform: scale(1.05) rotate(-1deg); }
-  75%      { opacity: 0.9;  transform: scale(0.98) rotate(3deg);  }
-}
-
-/* ── Spell fade — no slots available ── */
-.sb-spell-fade {
-  position: absolute; inset: 0; z-index: 6;
-  background: rgba(230,215,180,0.55);
-  backdrop-filter: saturate(0.3) sepia(0.4);
-  pointer-events: none;
-  border-radius: inherit;
-}
-/* Niet-voorbereide spreuk: slot-zone vervangen door 'bereid voor'-knop */
-.sb-slot-unprepared {
-  display: inline-flex; align-items: center; gap: 6px;
-  background: rgba(60,40,20,0.55); border: 1px dashed rgba(255,255,255,0.4); color: #f2e8d2;
-  border-radius: 8px; padding: 7px 12px; font-family: 'Cinzel', serif; font-size: 11px; font-weight: 700;
-  letter-spacing: 0.04em; cursor: pointer; line-height: 1.1; text-align: center;
-}
-.sb-slot-unprepared:hover { background: rgba(80,55,28,0.7); border-color: rgba(255,255,255,0.6); }
-.sb-slot-unprepared .icon { width: 13px; height: 13px; }
-/* Niet-voorbereid stempel op de spreukpagina */
-.sb-spell-unprep {
-  position: absolute; top: 60px; right: 26px; z-index: 7; pointer-events: none;
-  font-family: 'Cinzel', serif; font-size: 14px; font-weight: 900; letter-spacing: 0.14em; text-transform: uppercase;
-  color: rgba(150,40,40,0.42); border: 2.5px solid rgba(150,40,40,0.38); border-radius: 7px;
-  padding: 5px 12px; transform: rotate(-11deg);
-  box-shadow: 0 0 0 1px rgba(150,40,40,0.12) inset; opacity: 0.85;
-  text-shadow: 0 1px 0 rgba(255,255,255,0.25);
-}
-/* Lichte ontkleuring van het boek bij niet-voorbereid */
-.sb-book--unprepared .sb-page-right { filter: saturate(0.78) brightness(0.985); }
-
-.sb-spell-fade::after {
-  content: 'Geen slots beschikbaar';
-  position: absolute;
-  bottom: 18px; left: 50%;
-  transform: translateX(-50%);
-  font-family: 'Cinzel', serif;
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: rgba(80,40,10,0.50);
-  white-space: nowrap;
-}
-
-/* ── Page yellowing (acquisitionLevel) ── */
-.sb-page-right[data-aged="3"] { filter: drop-shadow(3px 2px 5px rgba(0,0,0,0.38)) sepia(0.55) brightness(0.93); }
-.sb-page-right[data-aged="2"] { filter: drop-shadow(3px 2px 5px rgba(0,0,0,0.38)) sepia(0.30) brightness(0.96); }
-.sb-page-right[data-aged="1"] { filter: drop-shadow(3px 2px 5px rgba(0,0,0,0.38)) sepia(0.12); }
-.sb-page-right[data-aged="0"] { filter: drop-shadow(3px 2px 5px rgba(0,0,0,0.38)); }
-
-/* ── Marginalia: handwritten draggable notes on right page ── */
-.sb-marginalia {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;  /* container transparent; children capture events */
-  z-index: 7;
-}
-.sb-marginal-note {
-  position: absolute;
-  pointer-events: all;
-  cursor: grab;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  width: 52px;
-  /* Torn paper look */
-  background: linear-gradient(145deg, #fdf5d4, #f5e8b8);
-  border: 1px solid rgba(100,60,10,0.22);
-  border-radius: 2px 3px 3px 2px;
-  padding: 4px 5px 5px;
-  box-shadow:
-    1px 2px 4px rgba(60,30,5,0.22),
-    inset 0 1px 0 rgba(255,255,255,0.55);
-  transition: box-shadow 0.15s, transform 0.15s;
-  user-select: none;
-  touch-action: none;
-  /* torn bottom edge pseudo-element */
-}
-.sb-marginal-note::after {
-  content: '';
-  position: absolute;
-  bottom: -2px; left: 0; right: 0; height: 3px;
-  background: repeating-linear-gradient(
-    90deg,
-    rgba(100,60,10,0.12) 0px, rgba(100,60,10,0.12) 2px,
-    transparent 2px, transparent 4px
-  );
-}
-.sb-marginal-note:hover {
-  box-shadow:
-    2px 4px 8px rgba(60,30,5,0.35),
-    inset 0 1px 0 rgba(255,255,255,0.55);
-  z-index: 10;
-}
-.sb-marginal-note.dragging {
-  cursor: grabbing;
-  box-shadow: 4px 6px 16px rgba(60,30,5,0.45);
-  z-index: 20;
-}
-.sb-marginal-note-icon {
-  width: 14px; height: 14px;
-  color: #5a3010;
-  flex-shrink: 0;
-}
-.sb-marginal-note-text {
-  font-family: 'Kalam', cursive;
-  font-size: 9px;
-  color: #3a1e08;
-  text-align: center;
-  line-height: 1.25;
-  word-break: break-word;
-  hyphens: auto;
-  max-width: 44px;
-  overflow: hidden;
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-}
-
 /* ── Table row dice highlight ── */
 .sb-table-row-lit td {
   background: rgba(220,170,20,0.28) !important;
@@ -19482,287 +18532,6 @@ body.sb-boek-open { overflow: hidden; }
   box-shadow: inset 0 0 0 1px rgba(180,130,10,0.45);
 }
 
-/* ── Beheer panel — new sections ── */
-.sb-manage-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.sb-manage-input--sm.sb-manage-input--sm {
-  width: 60px;
-  flex: none;
-}
-.sb-manage-hint {
-  font-family: 'Kalam', cursive;
-  font-size: 10px;
-  color: rgba(200,170,100,0.70);
-  font-style: italic;
-}
-.sb-manage-conc-btn {
-  font-family: 'Kalam', cursive;
-  font-size: 12px;
-  background: rgba(255,255,255,0.08);
-  border: 1px solid rgba(200,170,100,0.30);
-  border-radius: 4px;
-  color: rgba(220,190,120,0.75);
-  padding: 5px 10px;
-  cursor: pointer;
-  width: 100%;
-  text-align: left;
-  transition: background 0.15s, border-color 0.15s;
-}
-.sb-manage-conc-btn:hover { background: rgba(255,255,255,0.14); }
-.sb-manage-conc-btn--active {
-  background: rgba(210,150,10,0.20);
-  border-color: rgba(210,150,10,0.55);
-  color: rgba(255,210,80,0.90);
-}
-/* Icon picker grid */
-.sb-manage-icon-picker {
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 4px;
-  margin-top: 6px;
-}
-.sb-icon-pick-btn {
-  width: 32px; height: 32px;
-  border-radius: 6px;
-  border: 1px solid rgba(200,170,100,0.25);
-  background: rgba(255,255,255,0.07);
-  color: rgba(220,190,120,0.75);
-  cursor: pointer;
-  display: flex; align-items: center; justify-content: center;
-  transition: background 0.12s, border-color 0.12s;
-  padding: 0;
-}
-.sb-icon-pick-btn svg { width: 16px; height: 16px; }
-.sb-icon-pick-btn:hover { background: rgba(255,255,255,0.15); }
-.sb-icon-pick-btn.selected {
-  background: rgba(210,150,10,0.25);
-  border-color: rgba(210,150,10,0.65);
-  color: rgba(255,210,80,0.95);
-}
-.sb-manage-marginal-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 3px 0;
-  border-bottom: 1px solid rgba(200,170,100,0.12);
-}
-.sb-manage-marginal-icon { width: 16px; height: 16px; color: rgba(220,190,120,0.75); flex-shrink: 0; }
-.sb-manage-marginal-label { flex: 1; font-family: 'Kalam', cursive; font-size: 11px; color: rgba(220,190,120,0.85); }
-.sb-manage-marginal-del {
-  background: none; border: none; color: rgba(220,120,100,0.70); cursor: pointer;
-  font-size: 14px; line-height: 1; padding: 0 2px;
-  transition: color 0.12s;
-}
-.sb-manage-marginal-del:hover { color: rgba(220,80,60,0.95); }
-.sb-manage-add-btn {
-  margin-top: 6px; width: 100%;
-  font-family: 'Cinzel', serif; font-size: 10px; font-weight: 700;
-  letter-spacing: 0.06em;
-  background: rgba(210,150,10,0.18);
-  border: 1px solid rgba(210,150,10,0.40);
-  border-radius: 4px;
-  color: rgba(255,210,80,0.85);
-  padding: 5px 0; cursor: pointer;
-  transition: background 0.12s;
-}
-.sb-manage-add-btn:hover { background: rgba(210,150,10,0.30); }
-
-/* sb-right-content: normal padding (marginalia are absolutely positioned, not in flow) */
-.sb-right-content { }
-
-/* ── Incantatie placeholder (V-component maar geen incantatie ingesteld) ── */
-.sb-note--placeholder {
-  background: linear-gradient(145deg, rgba(240,235,220,0.55), rgba(225,218,200,0.45)) !important;
-  border: 1.5px dashed rgba(120,90,40,0.30);
-  cursor: pointer;
-  transition: opacity 0.15s;
-}
-.sb-note--placeholder:hover { opacity: 0.85; }
-.sb-note-text--hint {
-  font-family: 'Kalam', cursive;
-  font-size: 10px;
-  color: rgba(100,70,20,0.55);
-  font-style: italic;
-  white-space: nowrap;
-}
-
-/* ── Spellbook: Beheer panel ── */
-.sb-manage-panel {
-  position: absolute; inset: 0; z-index: 20;
-  background: linear-gradient(160deg, #2b1a0e 0%, #1e1208 100%);
-  border-radius: inherit;
-  /* Dicht staat hij buiten beeld. Op 101% stak er een reepje van een paar
-     pixels langs de rechterrand naar binnen — op een breed scherm valt dat
-     weg naast het boek, op een telefoon is het een streep tegen de rand. */
-  transform: translateX(calc(100% + 24px));
-  transition: transform 0.28s cubic-bezier(0.4,0,0.2,1);
-  display: flex; flex-direction: column;
-  overflow: hidden;
-  pointer-events: none;
-}
-.sb-manage-panel.sb-manage-open {
-  transform: translateX(0);
-  pointer-events: all;
-}
-/* Zolang het paneel openstaat hoort de knoppenbalk van het boek eronder er
-   niet doorheen te staan: twee rijen knoppen boven elkaar die allebei iets
-   anders doen leest als één rommelige balk. */
-.sb-overlay.sb-zij-aan .sb-overlay-controls { opacity: 0; pointer-events: none; transition: opacity .18s; }
-
-.sb-manage-header {
-  padding: 18px 20px 12px;
-  border-bottom: 1px solid rgba(255,255,255,0.08);
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.sb-manage-title {
-  font-family: 'Cinzel', Georgia, serif;
-  font-size: 15px;
-  color: rgba(230,185,100,0.90);
-  letter-spacing: 0.08em;
-}
-/* ── Het zijpaneel van het spreukenboek ──────────────────────────────────────
-   Inhoud en Deze spreuk zitten in hetzelfde paneel; de tabjes staan in de kop
-   waar anders de titel stond. */
-/* De kop van het paneel: titel links, hulp en sluiten rechts — zoals elk ander
-   venster in de app. Hier stonden twee tabjes naar één lijst en één veld. */
-.sb-zij-titel {
-  font-family: 'Cinzel', Georgia, serif; font-size: 12px; letter-spacing: .12em;
-  text-transform: uppercase; color: rgba(230,185,100,0.85);
-  display: inline-flex; align-items: center; gap: 7px; margin-right: auto;
-}
-.sb-zij-titel .icon { width: 14px; height: 14px; }
-.sb-manage-header .help-btn-wrap { flex-shrink: 0; }
-
-/* Het veld voor de incantatie, in de regel van de spreuk zelf. */
-.sb-toc-item-name--vast { flex: 0 0 auto; cursor: default; color: rgba(240,220,170,0.95); }
-.sb-toc-incant-input {
-  flex: 1; min-width: 0; margin-left: 8px;
-  font-family: 'Kalam', cursive; font-size: 13px;
-  background: rgba(255,255,255,0.06); color: rgba(240,230,210,0.95);
-  border: 1px solid rgba(230,185,100,0.4); border-radius: 6px;
-  padding: 4px 9px; outline: none;
-}
-.sb-toc-incant-input:focus { border-color: rgba(230,185,100,0.8); background: rgba(255,255,255,0.1); }
-.sb-toc-incant-input::placeholder { color: rgba(255,255,255,0.3); font-style: italic; }
-.sb-toc-item.sb-toc-bewerkt { background: rgba(230,185,100,0.07); }
-
-.sb-zij-tabs { display: flex; gap: 4px; flex-wrap: wrap; }
-.sb-zij-tab {
-  font-family: 'Cinzel', Georgia, serif;
-  font-size: 11px; letter-spacing: .06em;
-  background: none; border: 1px solid transparent; border-radius: 6px;
-  padding: 5px 10px; cursor: pointer;
-  color: rgba(230,185,100,0.55);
-  display: inline-flex; align-items: center; gap: 5px;
-  transition: color .15s ease, background .15s ease, border-color .15s ease;
-}
-.sb-zij-tab .icon { width: 12px; height: 12px; }
-.sb-zij-tab:hover { color: rgba(230,185,100,0.85); }
-.sb-zij-tab.actief {
-  color: #f0d79a;
-  background: rgba(230,185,100,0.10);
-  border-color: rgba(230,185,100,0.35);
-}
-/* Elk tabblad vult de rest van het paneel en scrollt zelf. */
-.sb-zij-blad { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.sb-zij-blad.hidden { display: none; }
-/* De helpknop staat in de balk tussen de andere knoppen, als het gewone
-   boekje — hij was hier een brede knop met het woord "Help" erop. */
-.sb-ctrl-help { display: inline-flex; align-items: center; }
-
-.sb-manage-body {
-  flex: 1; overflow-y: auto; padding: 16px 20px;
-  display: flex; flex-direction: column; gap: 18px;
-}
-.sb-manage-close-btn {
-  width: 28px; height: 28px;
-  background: rgba(255,255,255,0.06);
-  border: 1px solid rgba(255,255,255,0.15);
-  border-radius: 6px;
-  color: rgba(230,185,100,0.75);
-  font-size: 15px;
-  line-height: 1;
-  cursor: pointer;
-  display: flex; align-items: center; justify-content: center;
-  transition: background 0.15s, color 0.15s;
-  flex-shrink: 0;
-}
-.sb-manage-close-btn:hover { background: rgba(255,255,255,0.14); color: rgba(230,185,100,1); }
-.sb-manage-section { display: flex; flex-direction: column; gap: 7px; }
-.sb-manage-label {
-  font-family: 'Cinzel', Georgia, serif;
-  font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase;
-  color: rgba(255,255,255,0.35);
-}
-.sb-manage-input {
-  background: rgba(255,255,255,0.06);
-  border: 1px solid rgba(255,255,255,0.14);
-  border-radius: 6px;
-  padding: 9px 11px;
-  color: rgba(255,255,255,0.82);
-  font-size: 13px;
-  font-family: 'Cinzel', Georgia, serif;
-  font-style: italic;
-  width: 100%; box-sizing: border-box;
-  outline: none;
-}
-.sb-manage-input:focus {
-  border-color: rgba(230,185,100,0.40);
-  background: rgba(255,255,255,0.09);
-}
-.sb-manage-input::placeholder { color: rgba(255,255,255,0.22); }
-
-/* ── TOC: nav-items met verwijder- en toevoegknoppen ── */
-.sb-toc-item { display: flex; align-items: center; gap: 4px; padding: 0 8px; }
-.sb-toc-item-name { flex: 1; cursor: pointer; padding: 7px 2px; font-size: 13px; }
-.sb-toc-item-name:hover { color: rgba(230,185,100,0.9); }
-/* Drie knoppen achter elke regel: gereed zetten (niet bij een cantrip, die is
-   altijd paraat), bewerken en verwijderen. Ze stonden er niet: je kon alleen
-   verwijderen, en voor de rest moest je eerst de bladzijde opslaan. */
-.sb-toc-item-knoppen { display: inline-flex; align-items: center; gap: 2px; flex-shrink: 0; }
-.sb-toc-ibtn {
-  width: 24px; height: 24px; padding: 0; flex-shrink: 0;
-  display: inline-flex; align-items: center; justify-content: center;
-  background: none; border: none; border-radius: 5px; cursor: pointer;
-  color: rgba(255,255,255,0.3);
-  transition: color .15s, background .15s;
-}
-.sb-toc-ibtn .icon { width: 13px; height: 13px; }
-.sb-toc-ibtn:hover { color: rgba(240,220,170,0.95); background: rgba(255,255,255,0.08); }
-.sb-toc-ibtn.is-aan { color: #8fd9a8; }
-.sb-toc-ibtn--weg:hover { color: #e74c3c; background: rgba(231,76,60,0.12); }
-
-.sb-toc-item-del {
-  flex-shrink: 0; width: 22px; height: 22px;
-  background: none; border: none;
-  color: rgba(255,255,255,0.28); cursor: pointer;
-  font-size: 15px; line-height: 1; padding: 0;
-  border-radius: 4px;
-  transition: color 0.15s, background 0.15s;
-}
-.sb-toc-item-del:hover { color: #e74c3c; background: rgba(231,76,60,0.12); }
-.sb-toc-item-add {
-  flex-shrink: 0; width: 24px; height: 24px;
-  background: rgba(255,255,255,0.06);
-  border: 1px solid rgba(255,255,255,0.15);
-  border-radius: 5px;
-  color: rgba(160,220,120,0.80);
-  cursor: pointer; font-size: 16px; line-height: 1;
-  padding: 0;
-  transition: background 0.15s, color 0.15s;
-}
-.sb-toc-item-add:hover { background: rgba(160,220,120,0.15); color: #9de06a; }
-.sb-toc-item-add--done { color: #9de06a !important; opacity: 0.7; cursor: default; pointer-events: none; }
-.sb-toc-empty {
-  padding: 12px 10px; color: rgba(255,255,255,0.28);
-  font-size: 12px; font-style: italic; line-height: 1.5;
-}
 .sb-toc-custom-btn-row {
   padding: 10px 8px 6px;
   border-top: 1px solid rgba(255,255,255,0.07);
@@ -20580,8 +19349,6 @@ body.sb-boek-open { overflow: hidden; }
   border-bottom-color: var(--color-gold-dim);
   outline: none;
 }
-/* Op donkere ondergronden (spreukenboek-pagina e.d.) iets lichter */
-.sb-desc .gloss-term { border-bottom-color: rgba(120,90,40,0.6); }
 
 .gloss-tip {
   position: fixed;
@@ -21577,8 +20344,6 @@ video.prog-detail-art { width: 100%; height: 180px; object-fit: cover; border-ra
 }
 .pet-tier-indicator .icon { width: 16px; height: 16px; color: #2a6a3a; flex-shrink: 0; }
 
-/* ── Spreukenboek-beheer: meerregelige tekstvelden (bug 4c) ── */
-.sb-manage-textarea { resize: vertical; min-height: 2.4em; line-height: 1.35; font-family: inherit; }
 
 /* ════════════════════════════════════════════════════════════════════
    POLISH-PASS #1 — gelikter perkament (proef op Personages, gedeeld)
@@ -21929,22 +20694,6 @@ body.kaart-fs-active { overflow: hidden; }
   padding-left:8px; border-left:2px solid rgba(120,90,50,.25); }
 .script-dng-rooms .dm-btn { width:100%; font-size:.76rem; }
 
-/* ── Spellbook help panel ── */
-.sb-help-body { flex: 1; overflow-y: auto; padding: 12px 16px 20px;
-  scrollbar-width: thin; scrollbar-color: rgba(196,168,100,0.25) transparent; }
-.sb-help-section { margin-bottom: 20px; }
-.sb-help-section-title {
-  font-family: 'Cinzel', serif; font-size: 11px; font-weight: 700;
-  text-transform: uppercase; letter-spacing: .08em;
-  color: rgba(196,168,100,0.85); margin-bottom: 8px;
-  display: flex; align-items: center; gap: 5px;
-}
-.sb-help-body p {
-  font-family: 'IM Fell English', serif; font-size: 13px; line-height: 1.6;
-  color: rgba(255,255,255,0.72); margin: 0 0 8px;
-}
-.sb-help-body p strong { color: rgba(196,168,100,0.9); font-weight: 600; }
-.sb-help-body p em { font-style: italic; color: rgba(255,255,255,0.55); }
 
 /* ── Progressie: feature detail pagina's ── */
 .prog-detail-pages-wrap { position: relative; }
@@ -24544,8 +23293,6 @@ body.landing-open > *:not(#landing-overlay):not(#landing-zoom):not(#pm-overlay):
 .mon-editor-host { padding: 2px 0 4px; }
 .mon-editor-host .dm-feature-section { background: none; border: none; padding: 0; }
 
-
-
 /* Vinkjes in de Meesterkamer stonden op het systeemblauw van de browser — de
    enige moderne kleur in een perkamenten venster. `accent-color` verft het
    vakje zonder het te hertekenen, dus de toetsenbordbediening blijft heel. */
@@ -26149,67 +24896,6 @@ body.herberg-actief .herberg-scene .herberg-content {
   .player-subtabs { column-gap: 2px; }
   .player-subtab { font-size: 10px; padding: 7px 9px; gap: 4px; }
   .player-subtab:not(.active) .pst-label { display: none; }
-}
-
-/* ── Het spreukenboek: de plaat ligt ín het blad ───────────────────────────
-   De illustratie stond op `inset: 0` met `object-fit: cover` en vulde de volle
-   450 px van de linkerpagina — dat leest als een poster, niet als een blad uit
-   een handschrift. Nu ligt hij als ingelijste plaat op de pagina, met perkament
-   eromheen: bovenaan ruimte voor het incantatievers (top 16), onderaan voor de
-   school, het niveau, het lakzegel en de Save DC (bottom 14–40).
-   Onderaan de stylesheet, want .sb-left-img staat op regel 18174. */
-.sb-left-img {
-  /* Let op: een `<img>` is een *vervangen* element. Alleen vier inset-waarden
-     rekken hem niet op — met `width:auto` valt hij terug op zijn eigen
-     afmeting en wordt `right` genegeerd. Vandaar expliciet rekenen. */
-  top: 42px;
-  left: 26px;
-  right: auto;
-  bottom: auto;
-  width:  calc(100% - 52px);
-  height: calc(100% - 100px);
-  opacity: 0.62;
-  border-radius: 2px;
-  /* Een dunne gouden lijst met een donkere binnenrand: de plaat zit in het
-     papier in plaats van erop te zweven. */
-  box-shadow:
-    0 0 0 1px rgba(214,182,110,0.55),
-    0 0 0 4px rgba(20,12,4,0.45),
-    inset 0 0 26px rgba(10,6,2,0.55),
-    0 6px 20px rgba(0,0,0,0.5);
-}
-
-/* ── Papiervezel op beide bladzijden ──────────────────────────────────────
-   Allebei de pagina's waren opgebouwd uit gradiënten; die zijn volmaakt glad en
-   dat verraadt zich. Dezelfde kruisarcering als de perkamenttextuur van de app
-   (body::before), dus geen nieuw bestand en hetzelfde weefsel als de rest. */
-.sb-page-left::after,
-.sb-page-right::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 4;
-  background-image:
-    repeating-linear-gradient(-38deg,
-      transparent 0px, transparent 6px,
-      rgba(130, 90, 30, 0.05) 6px, rgba(130, 90, 30, 0.05) 7px),
-    repeating-linear-gradient(52deg,
-      transparent 0px, transparent 5px,
-      rgba(110, 75, 25, 0.035) 5px, rgba(110, 75, 25, 0.035) 6px);
-}
-/* De linkerpagina had hier al een lichtval staan; die houden we erbij. */
-.sb-page-left::after {
-  background-color: transparent;
-  background-image:
-    linear-gradient(160deg, rgba(255,255,255,0.06) 0%, transparent 60%),
-    repeating-linear-gradient(-38deg,
-      transparent 0px, transparent 6px,
-      rgba(255, 245, 220, 0.03) 6px, rgba(255, 245, 220, 0.03) 7px),
-    repeating-linear-gradient(52deg,
-      transparent 0px, transparent 5px,
-      rgba(255, 245, 220, 0.022) 5px, rgba(255, 245, 220, 0.022) 6px);
-  z-index: 0;
 }
 
 /* ── Inklapbare secties op de Personage-tab ────────────────────────────────
@@ -30368,60 +29054,7 @@ body.wizard-open { overflow: hidden; }
    ze onder elkaar. De plaat bovenaan (en die mag kleiner, hij is sfeer), de
    tekst eronder met de ruimte die overblijft. De rug ertussen is een naad
    tussen twee pagina's die nu boven elkaar liggen, dus die klapt om. */
-@media (max-width: 600px) and (orientation: portrait) {
-  .sb-book {
-    flex-direction: column;
-    width: 96vw;
-    height: min(640px, 80vh);
-  }
-  .sb-page-left  { flex: 0 0 34%; border-radius: 4px 4px 0 0; }
-  .sb-page-right { flex: 1 1 auto; min-height: 0; border-radius: 0 0 4px 4px; }
-  /* De rug stond verticaal in het midden; tussen twee gestapelde pagina's is
-     dat een horizontale naad. */
-  /* De rug is hier een horizontale naad. Let op `padding: 18% 0` in de
-     basisregel: procentuele padding rekent met de **breedte** van de ouder, en
-     die is hier de volle pagina — 18 % van 377 px is 68 px boven én onder. De
-     rug werd daardoor een donkere band van 136 px dwars over de bovenkant van
-     het perkament, precies over de titel en de gegevens heen. Vandaar
-     `padding: 0`, en een verloop van boven naar beneden in plaats van naar
-     rechts. */
-  .sb-spine {
-    left: 0; right: 0; top: 34%; bottom: auto; width: auto; height: 7px;
-    transform: none; padding: 0;
-    background: linear-gradient(to bottom,
-      rgba(0,0,0,0.55) 0%, rgba(70,40,12,0.30) 50%, rgba(0,0,0,0.45) 100%);
-  }
-  .sb-spine-band { display: none; }
-  /* De plaat mag bijna de hele bovenpagina vullen. De insets waren gekozen
-     voor een pagina van 450 px hoog; staand is die er nog 218, en dan blijft er
-     van de illustratie een strookje over met veel achtergrond eromheen.
-     Onderaan blijft net genoeg ruimte voor de school en het niveau — het
-     lakzegel en de Save DC die daar ook stonden zijn er niet meer. */
-  .sb-left-img {
-    top: 30px; left: 14px;
-    width: calc(100% - 28px); height: calc(100% - 88px);
-    opacity: 0.82;
-  }
-  /* De bladwijzer hoort bovenaan de bladzijde en niet half over de titel. */
-  .sb-ribbon { top: -2px; right: 14px; transform: scale(0.82); transform-origin: top right; }
-  /* Bladerknoppen tegen de rand aan in plaats van ernaast te zweven: ze zijn
-     de hoeken van de bladzijde, dus de buitenste hoeken zijn vierkant en de
-     binnenste rond. De rechter houdt afstand van het dobbeltabje. */
-  .sb-arrow-btn {
-    top: auto; bottom: 0; transform: none;
-    width: 30px; height: 56px;
-    /* Staand ligt de knop óp de tekst in plaats van ernaast; op 0,82 las je de
-       zinnen er dwars doorheen. */
-    opacity: 1;
-  }
-  .sb-arrow-btn--prev { left: 0; border-radius: 0 8px 0 4px; }
-  .sb-arrow-btn--next { right: 0; border-radius: 8px 0 4px 0; }
-  /* De hoeken van het boek: staand loopt de ronding over de bovenkant van de
-     plaat en de onderkant van het perkament, niet langs de rug links. */
-  .sb-book { border-radius: 10px; }
-  .sb-page-left  { border-radius: 10px 10px 0 0; }
-  .sb-page-right { border-radius: 0 0 10px 10px; }
-}
+
 
 /* ── "Je komt tekort" ─────────────────────────────────────────────────────
    Eén blok, op elk dienstscherm hetzelfde: wat je mist, dat er hier niet
@@ -30505,9 +29138,6 @@ body:has(#sb-overlay.sb-open) .dm-dice-fab { display: none !important; }
   .dm-dice-fab { bottom: 62px; }
   .dice-fab:hover, .dm-dice-fab:hover,
   .dice-fab:active, .dm-dice-fab:active { transform: none; opacity: 1; width: 24px; }
-  /* De bladerpijlen staan hier nog verticaal gecentreerd aan de rand; de
-     rechter schuift op zodat hij het tabje niet raakt. */
-  .sb-arrow-btn--next { right: 34px; }
 }
 
 /* De terugknop van een winkel houdt de linkerkant; de beurs en het boekje
@@ -35022,15 +33652,7 @@ body:has(#sb-overlay.sb-open) .help-modal-overlay { z-index: 9200; }
    het spreukenboek op 9100, dus een spreuk die je vanuit de inhoudsopgave
    openslaat kwam achter het boek terecht. */
 body:has(#sb-overlay.sb-open) .spreuk-detail-overlay { z-index: 9200; }
-/* Een naam die je kunt aanklikken om te lezen, ziet er ook zo uit. */
-.sb-toc-item-name--lees { cursor: pointer; }
-.sb-toc-item-name--lees:hover { text-decoration: underline; text-underline-offset: 2px; }
 
-/* De drie knopvakjes in de inhoudsopgave liggen in een vaste kolom, zodat de
-   schoolnaam ernaast op elke regel op dezelfde plek eindigt. Een lege plek is
-   een leeg vakje van dezelfde maat — geen knop die niets doet. */
-.sb-toc-item-knoppen { width: 76px; justify-content: flex-end; }
-.sb-toc-ibtn--leeg { pointer-events: none; }
 
 /* ── De aanvinklijst in de filterbalk ────────────────────────────────────────
    Zeventien gebieden naast elkaar was geen filter maar een inhoudsopgave, en
@@ -37298,13 +35920,6 @@ body:has(#sb-overlay.sb-open) .spreuk-detail-overlay { z-index: 9200; }
 .dienst-beurs--af.dienst-beurs--af   { box-shadow: 0 0 0 2px rgba(178,60,40,.55); }
 .dienst-beurs--bij.dienst-beurs--bij { box-shadow: 0 0 0 2px rgba(224,176,60,.7); }
 
-/* Een vrij spell slot brandt, een verbruikt slot is gedoofd. */
-.sb-slot-dot { position: relative; }
-.sb-slot-dot:not(.used) {
-  background: radial-gradient(circle at 50% 60%, #fff3c4 0 22%, #f3b43c 55%, #b5641a 100%);
-  border-color: rgba(255,214,130,.85);
-  box-shadow: 0 0 9px 2px rgba(243,170,60,.55);
-}
 .sb-slot-dot--dooft { animation: slot-dooft .7s var(--slot-wacht, 0ms) ease-out both; }
 .sb-slot-dot--dooft::before {
   content: ''; position: absolute; left: 50%; bottom: 60%; width: 5px; height: 20px;
@@ -37509,3 +36124,408 @@ body.herberg-actief .herberg-scene:not([style]) { background: none; }
 /* Rechtop op een telefoon: beide bladzijden zijn één vel. */
 .sb-omslag-vel { position: absolute; inset: 0; display: flex; flex-direction: column; transform-origin: left center; -webkit-backface-visibility: hidden; backface-visibility: hidden; box-shadow: 0 0 34px rgba(0, 0, 0, .5); border-radius: 10px; overflow: hidden; }
 .sb-omslag-vel > .sb-page-right { filter: none; }
+
+/* ══ HET SPREUKENBOEK ════════════════════════════════════════════════════════
+   Twee bladzijden perkament in een leren kaft: links de plaat, rechts de tekst.
+
+   Eén afspraak draagt de letters: **gedrukt is van het boek, geschreven is van
+   jou.** De spreuk staat in Crimson Text en Cinzel, en alleen je eigen
+   incantatie in handschrift (Kalam).
+
+   Kleuren komen van twee kanten binnen. De school zet --diep, --verf en --inkt op
+   de bladzijden (zie `_sbRender`), de class zet --sb-leer op de kaft. */
+.sb-overlay {
+  --sb-leer: rgb(92 40 26);
+  --goud: #c9a24e;
+  --papier: #f1e6c8;
+  position: fixed; inset: 0; z-index: 9100;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px;
+  background: radial-gradient(ellipse 75% 65% at 50% 46%, rgba(74, 44, 18, .93), rgba(14, 8, 4, .97) 78%);
+  opacity: 0; pointer-events: none; transition: opacity .3s ease;
+}
+.sb-overlay.sb-open {
+  opacity: 1; pointer-events: auto;
+  /* Een scroll die hier niets te schuiven vindt mag niet door naar de pagina eronder. */
+  overscroll-behavior: contain; touch-action: pan-y;
+}
+.sb-overlay :is(button, input):focus-visible { outline: 2px solid var(--goud); outline-offset: 2px; }
+
+/* De balk erboven: alleen wat niet bij één bladzijde hoort. */
+.sb-balk { display: flex; align-items: center; justify-content: space-between; width: var(--sb-breed); }
+.sb-balk-rechts { display: inline-flex; align-items: center; gap: 8px; }
+.sb-balk-knop {
+  display: inline-flex; align-items: center; gap: 7px; min-height: 34px; padding: 0 13px;
+  border: 1px solid rgba(201, 162, 78, .4); border-radius: 6px; background: rgba(20, 10, 4, .45);
+  font-family: 'Cinzel', serif; font-size: 13px; font-weight: 600; color: #ecd9ae; cursor: pointer;
+  transition: background .15s, border-color .15s;
+}
+.sb-balk-knop:hover, .sb-balk-knop.active { background: rgba(201, 162, 78, .2); border-color: var(--goud); }
+.sb-balk-knop--icoon { width: 34px; padding: 0; justify-content: center; }
+.sb-balk-knop .icon { width: 15px; height: 15px; }
+
+/* De bak draagt alles wat buiten de bladzijden steekt. */
+.sb-overlay { --sb-breed: min(1040px, 100vw - 96px); --sb-hoog: min(660px, 100vh - 130px); }
+.sb-bak { position: relative; width: var(--sb-breed); height: var(--sb-hoog); }
+.sb-kaftrand, .sb-kaft {
+  background:
+    radial-gradient(ellipse at 50% 40%, rgba(255, 225, 170, .13), transparent 65%),
+    repeating-linear-gradient(63deg, rgba(0, 0, 0, .07) 0 2px, transparent 2px 5px),
+    repeating-linear-gradient(-41deg, rgba(255, 235, 200, .03) 0 1px, transparent 1px 6px),
+    color-mix(in srgb, var(--sb-leer) 52%, #160a04);
+}
+.sb-kaftrand {
+  position: absolute; inset: -12px -14px; border-radius: 9px;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .5), inset 0 1px 0 1px rgba(255, 230, 180, .16), 0 26px 70px rgba(0, 0, 0, .75), 0 6px 18px rgba(0, 0, 0, .5);
+}
+/* Koperen hoeken. */
+:is(.sb-kaftrand, .sb-kaft) > i {
+  position: absolute; width: 42px; height: 42px; top: 0; left: 0; border-radius: 8px 0 0 0;
+  background: linear-gradient(135deg, #e6c67a, #a67a2c 45%, #6a4817); clip-path: polygon(0 0, 100% 0, 72% 28%, 28% 72%, 0 100%);
+}
+:is(.sb-kaftrand, .sb-kaft) > i:nth-of-type(2) { left: auto; right: 0; transform: scaleX(-1); }
+:is(.sb-kaftrand, .sb-kaft) > i:nth-of-type(3) { top: auto; bottom: 0; transform: scaleY(-1); }
+:is(.sb-kaftrand, .sb-kaft) > i:nth-of-type(4) { left: auto; right: 0; top: auto; bottom: 0; transform: scale(-1); }
+
+/* De voorkant, die openslaat (slaOpen in omslaan.js). */
+.sb-kaft { position: absolute; inset: -12px -14px -12px 0; border-radius: 3px 9px 9px 3px; box-shadow: inset 12px 0 16px -8px rgba(0, 0, 0, .7), inset 0 0 0 1px rgba(0, 0, 0, .5); }
+.sb-omslag--staand .sb-kaft { inset: 0; }
+.sb-kaft::before { content: ''; position: absolute; inset: 30px 34px; border: 1px solid rgba(214, 176, 96, .55); outline: 1px solid rgba(214, 176, 96, .28); outline-offset: 5px; }
+.sb-kaft-titel { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; padding: 0 50px; font-family: 'Cinzel', serif; color: #dcb668; text-shadow: 0 1px 0 rgba(0, 0, 0, .7); }
+.sb-kaft-titel span { font-size: 27px; font-weight: 700; }
+.sb-kaft-titel small { font-size: 15px; }
+/* Zolang de kaft draait is er links nog geen boek. */
+.sb-bak--dicht > :is(.sb-book, .sb-kaftrand) { clip-path: inset(-60px -60px -60px 50%); }
+.sb-bak--dicht > .sb-kaftrand { box-shadow: none; }
+
+/* De levels aan de snede. Ze liggen onder het boek, dus alleen het lipje steekt uit. */
+.sb-snede { position: absolute; top: 34px; right: -31px; display: flex; flex-direction: column; gap: 5px; }
+.sb-tab {
+  width: 44px; height: 38px; padding: 0 0 0 12px; border: 0; border-radius: 0 7px 7px 0; cursor: pointer;
+  background: linear-gradient(90deg, #a8905c, #d3bf90 60%, #c3ad7a); box-shadow: 2px 2px 5px rgba(0, 0, 0, .45);
+  font-family: 'Cinzel', serif; font-size: 15px; font-weight: 700; color: #4d3517; transition: transform .16s, background .16s;
+}
+.sb-tab:hover { transform: translateX(4px); }
+.sb-tab.is-aan { background: var(--papier); color: #7a1f14; transform: translateX(5px); }
+
+.sb-book {
+  position: relative; display: flex; width: 100%; height: 100%; border-radius: 4px; overflow: hidden;
+  background: var(--papier); box-shadow: 0 0 0 1px rgba(60, 34, 10, .5), 3px 3px 0 #d8c79c, 5px 5px 0 #a8935f, -3px 3px 0 #d8c79c, -5px 5px 0 #a8935f;
+}
+
+/* ── De bladzijden ── */
+.sb-page-left, .sb-page-right {
+  --oud: 0; position: relative; z-index: 2; flex: 0 0 50%; min-width: 0; display: flex; flex-direction: column;
+  color: #2a1a08; background-color: var(--papier, #f1e6c8);
+  background-image:
+    linear-gradient(rgba(170, 112, 34, calc(var(--oud) * .055)), rgba(150, 92, 22, calc(var(--oud) * .08))),
+    radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(140, 96, 38, .2) 100%),
+    repeating-linear-gradient(-38deg, transparent 0 6px, rgba(130, 90, 30, .04) 6px 7px),
+    repeating-linear-gradient(52deg, transparent 0 5px, rgba(110, 75, 25, .03) 5px 6px);
+}
+.sb-page-left[data-aged="1"], .sb-page-right[data-aged="1"] { --oud: 1; }
+.sb-page-left[data-aged="2"], .sb-page-right[data-aged="2"] { --oud: 2; }
+.sb-page-left[data-aged="3"], .sb-page-right[data-aged="3"] { --oud: 3; }
+.sb-page-left { padding: 26px 34px 18px 28px; }
+.sb-page-right { padding: 24px 0 0 0; }
+/* Het papier buigt naar de rug toe weg. */
+.sb-page-left::after, .sb-page-right::after { content: ''; position: absolute; top: 0; bottom: 0; width: 56px; pointer-events: none; z-index: 5; }
+.sb-page-left::after { right: 0; background: linear-gradient(90deg, transparent, rgba(70, 42, 12, .13) 55%, rgba(40, 22, 6, .5)); }
+.sb-page-right::after { left: 0; background: linear-gradient(270deg, transparent, rgba(70, 42, 12, .1) 60%, rgba(40, 22, 6, .42)); }
+
+/* ── Links: de plaat ── */
+.sb-plaat {
+  position: relative; flex: 1; min-height: 0; overflow: hidden; border-radius: 2px;
+  background: radial-gradient(ellipse at 50% 45%, var(--verf), var(--diep) 82%);
+  border: 2px solid #ecd596;
+  box-shadow: 0 0 0 1px #8c6a2a, 0 0 0 7px var(--papier), 0 0 0 9px var(--inkt), inset 0 0 40px rgba(0, 0, 0, .45);
+  margin: 9px;
+}
+.sb-plaat .sb-damage-fx { opacity: .42; }
+.sb-sigil { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; color: #f0d692; }
+.sb-sigil .sigil { width: min(88%, 400px); height: 92%; filter: drop-shadow(0 0 5px rgba(255, 214, 130, .35)); }
+.sb-sigil-teken { position: absolute; left: 50%; top: 50%; translate: -50% -50%; display: grid; line-height: 0; }
+.sb-sigil-teken .icon { width: 32px; height: 32px; stroke-width: 1.4; }
+.sigil :is(circle, polygon, path) { fill: none; stroke: currentColor; stroke-width: 1; }
+.sigil .sg-dun, .sigil .sg-maat { stroke-width: .5; opacity: .75; }
+.sigil text { font-family: 'Cinzel', serif; font-size: 8.4px; font-weight: 600; text-anchor: middle; fill: currentColor; }
+.sigil :is(.sg-hart, .sg-penning circle) { fill: var(--diep); }
+.sigil .sg-hart { stroke: none; }
+.sigil .sg-penning text { font-size: 9px; font-weight: 700; dominant-baseline: central; }
+.sigil :is(.sg-knoop, .sg-stip) circle { fill: currentColor; stroke: none; }
+/* De cirkel wordt getekend zodra je de bladzijde ziet. */
+.sigil .sg-lijn { stroke-dasharray: 1; animation: sg-trek 1.5s cubic-bezier(.4, 0, .2, 1) both; }
+.sigil :is(.sg-rand, .sg-maat, .sg-knoop, .sg-penning, .sg-stip) { animation: sg-verschijn .8s .55s ease-out both; }
+.sigil .sg-draait { animation: sg-draai 46s linear infinite; }
+@keyframes sg-trek { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes sg-verschijn { from { opacity: 0; } }
+@keyframes sg-draai { to { transform: rotate(360deg); } }
+
+.sb-left-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 3; }
+/* Casten: de cirkel gloeit op en springt naar voren, ook over een afbeelding heen. */
+.sb-sigil--cast { z-index: 4; animation: sg-cast 1.4s ease-out both; }
+.sb-sigil--cast::before { content: ''; position: absolute; inset: 0; z-index: -1; background: radial-gradient(circle, rgba(255, 206, 110, .85), color-mix(in srgb, var(--verf) 78%, transparent) 46%, color-mix(in srgb, var(--diep) 88%, transparent)); }
+.sb-sigil--cast .sigil { animation: sg-stoot 1.4s ease-out; filter: drop-shadow(0 0 9px #ffd98a); }
+@keyframes sg-cast { 0% { opacity: 0; } 14%, 62% { opacity: 1; color: #fffbe8; } 100% { opacity: 0; } }
+/* Zonder plaat is de cirkel zelf de afbeelding: dan blijft hij staan. */
+.sb-plaat:has(> .sb-left-img[style*="none"]) .sb-sigil--cast { animation-name: sg-cast-blijf; }
+.sb-plaat:has(> .sb-left-img[style*="none"]) .sb-sigil--cast::before { animation: sg-cast 1.4s ease-out both; }
+@keyframes sg-cast-blijf { 14%, 62% { color: #fffbe8; } }
+@keyframes sg-stoot { 0% { transform: scale(.9); } 16% { transform: scale(1.07); } 100% { transform: none; } }
+
+/* Onder de plaat: wat voor spreuk het is, en de kaarsen. */
+.sb-onder { flex-shrink: 0; min-height: 62px; margin: 12px 6px 0; display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.sb-bijschrift { display: flex; flex-direction: column; font-family: 'Cinzel', serif; line-height: 1.25; }
+.sb-bijschrift b { font-size: 16px; font-weight: 700; color: var(--inkt); }
+.sb-bijschrift span { font-size: 14px; color: #5c4322; }
+.sb-slot-zone { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.sb-slot-rij { display: flex; align-items: flex-end; gap: 4px; }
+.sb-slot-dots { display: flex; align-items: flex-end; gap: 2px; }
+.sb-slot-tekst { font-family: 'Crimson Text', serif; font-size: 14px; color: #5c4322; white-space: nowrap; }
+.sb-slot-arrow { width: 28px; height: 32px; padding: 0; display: grid; place-items: center; border: 0; background: none; color: #6a4a1c; cursor: pointer; border-radius: 5px; }
+.sb-slot-arrow:hover:not(:disabled) { background: rgba(140, 96, 38, .18); }
+.sb-slot-arrow:disabled { opacity: .28; cursor: default; }
+.sb-slot-arrow .icon { width: 16px; height: 16px; }
+/* Een slot is een kaars: het lijf is de knop, de vlam het ::after. Doven en
+   aansteken komt uit leven.js, dat er een klasse op zet en de rook als ::before. */
+.sb-slot-dot {
+  position: relative; width: 22px; height: 40px; padding: 0; border: 0; cursor: pointer; border-radius: 4px;
+  background: linear-gradient(90deg, #cdb98a, #fdf5dc 40%, #d9c79a) 50% 100% / 11px 21px no-repeat, linear-gradient(#4a3416, #4a3416) 50% 16px / 1.5px 6px no-repeat;
+}
+.sb-slot-dot::after {
+  content: ''; position: absolute; left: 50%; bottom: 23px; width: 9px; height: 15px; margin-left: -4.5px;
+  border-radius: 50% 50% 48% 48% / 72% 72% 30% 30%; transform-origin: 50% 100%;
+  background: radial-gradient(ellipse at 50% 78%, #fffbe0 0 24%, #ffc545 52%, #e8761c 100%);
+  box-shadow: 0 0 9px 3px rgba(255, 170, 50, .5); animation: sb-vlam 2.7s ease-in-out infinite;
+}
+.sb-slot-dot:nth-child(2n)::after { animation-duration: 3.4s; animation-delay: -1.1s; }
+.sb-slot-dot:nth-child(3n)::after { animation-duration: 2.3s; animation-delay: -.6s; }
+.sb-slot-dot.used::after { content: none; }
+.sb-slot-dot.used { background-size: 11px 14px, 1.5px 6px; background-position: 50% 100%, 50% 21px; }
+.sb-slot-dot:hover { filter: brightness(1.08); }
+.sb-slot-dot--dooft.sb-slot-dot--dooft, .sb-slot-dot--ontvlamt.sb-slot-dot--ontvlamt { animation: none; }
+.sb-slot-dot--dooft.sb-slot-dot--dooft::before { bottom: 44%; background: linear-gradient(to top, rgba(90, 76, 58, .7), rgba(90, 76, 58, 0)); }
+.sb-slot-dot--ontvlamt::after { animation: sb-vlam-aan .6s var(--slot-wacht, 0ms) ease-out both, sb-vlam 2.7s 1s ease-in-out infinite; }
+@keyframes sb-vlam { 0%, 100% { transform: scale(1, 1); } 30% { transform: scale(.92, 1.1) rotate(-2deg); } 55% { transform: scale(1.04, .94) rotate(1.5deg); } 78% { transform: scale(.95, 1.06); } }
+@keyframes sb-vlam-aan { from { transform: scale(0); opacity: 0; } 60% { transform: scale(1.35); } }
+.sb-slot-unprepared {
+  white-space: nowrap; display: inline-flex; align-items: center; gap: 7px; min-height: 38px; padding: 4px 13px; border-radius: 6px; cursor: pointer;
+  border: 1px solid var(--inkt); background: rgba(255, 250, 232, .55); color: var(--inkt); font-family: 'Cinzel', serif; font-size: 13px; font-weight: 700;
+}
+.sb-slot-unprepared:hover { background: #fffaeb; }
+.sb-slot-unprepared .icon { width: 14px; height: 14px; flex-shrink: 0; }
+
+/* De incantatie: jouw handschrift, op een strookje dat je mag verslepen. */
+.sb-left-incantation { position: absolute; left: 48px; right: 54px; bottom: 116px; z-index: 6; display: flex; justify-content: center; pointer-events: none; }
+.sb-left-incantation > * { pointer-events: auto; }
+.sb-note {
+  max-width: 100%; padding: 8px 18px 9px; cursor: grab; touch-action: none;   /* zonder touch-action eist scrollen de veeg op */
+  background: linear-gradient(170deg, #fffaea, #efe0b8); box-shadow: 0 4px 12px rgba(0, 0, 0, .45);
+  clip-path: polygon(0 4%, 2% 0, 98% 3%, 100% 0, 99% 40%, 100% 97%, 97% 100%, 3% 97%, 0 100%, 1% 55%);
+}
+.sb-note--sleept { cursor: grabbing; filter: brightness(1.05); }
+.sb-note-text { font-family: 'Kalam', cursive; font-size: 17px; line-height: 1.35; color: #2a1a08; text-align: center; text-wrap: balance; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.sb-note-leeg {
+  display: inline-flex; align-items: center; gap: 7px; min-height: 34px; padding: 0 12px; border: 0; border-radius: 17px; cursor: pointer;
+  background: rgba(10, 5, 2, .42); font-family: 'Kalam', cursive; font-size: 15px; color: #f3e4ba; opacity: .85; transition: opacity .15s, background .15s;
+}
+.sb-note-leeg:hover { opacity: 1; background: rgba(10, 5, 2, .62); }
+.sb-note-leeg .icon { width: 14px; height: 14px; }
+
+/* ── Rechts: de kop, met het lakzegel ── */
+.sb-kop { flex-shrink: 0; display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; margin: 0 28px 0 50px; }
+.sb-kop-tekst { flex: 1; min-width: 0; }
+.sb-spell-name { margin: 6px 0 0; font-family: 'Cinzel', serif; font-size: 29px; font-weight: 700; line-height: 1.12; color: var(--inkt); text-wrap: balance; overflow-wrap: anywhere; }
+.sb-prepared-zone { flex-shrink: 0; width: 88px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.sb-zegel { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 0; border: 0; background: none; cursor: pointer; font-family: 'Cinzel', serif; font-size: 12px; font-weight: 700; color: #5c4322; }
+.sb-zegel:disabled { cursor: default; }
+.sb-zegel i {
+  width: 46px; height: 46px; display: grid; place-items: center; font-style: normal; font-size: 19px; line-height: 1;
+  border-radius: 47% 53% 50% 50% / 52% 48% 52% 48%; transition: transform .15s;
+}
+.sb-zegel i .icon { width: 19px; height: 19px; }
+.sb-zegel:not(:disabled):hover i { transform: scale(1.06) rotate(-4deg); }
+.sb-zegel--rood i { color: #ffd9c9; background: radial-gradient(circle, transparent 47%, rgba(60, 4, 4, .45) 50%, transparent 57%), radial-gradient(circle at 34% 28%, #d4574a, #96201c 56%, #64100f); box-shadow: 0 2px 5px rgba(60, 10, 0, .5); }
+.sb-zegel--goud i { color: #fff6d8; background: radial-gradient(circle, transparent 47%, rgba(80, 48, 4, .4) 50%, transparent 57%), radial-gradient(circle at 34% 28%, #edc768, #ab7a1e 56%, #704a0c); box-shadow: 0 2px 5px rgba(60, 34, 0, .45); }
+.sb-zegel--leeg i { color: #8a6a3a; border: 2px dashed rgba(122, 86, 38, .6); }
+.sb-zegel--vers i { animation: sb-stempel .45s cubic-bezier(.3, .7, .3, 1.2); }
+@keyframes sb-stempel { from { transform: scale(2.1) rotate(-22deg); opacity: 0; } 55% { transform: scale(.9); opacity: 1; } }
+.sb-prep-counter { min-height: 26px; padding: 1px 10px; border: 0; background: none; border-radius: 4px; cursor: pointer; font-family: 'Crimson Text', serif; font-size: 14px; color: #5c4322; font-variant-numeric: tabular-nums; }
+.sb-prep-counter:hover { background: rgba(140, 96, 38, .16); }
+.sb-prep-counter--over { color: #9a2218; font-weight: 700; }
+
+/* Het leeslint: komt uit de rug. Favoriet is een lint dat er helemaal in ligt. */
+.sb-lint { position: absolute; top: 0; left: 13px; z-index: 7; width: 26px; height: 64px; padding: 0; border: 0; background: none; cursor: pointer; }
+.sb-lint i { display: block; width: 14px; height: 40px; margin: 0 auto; background: linear-gradient(90deg, #7a1512, #c4362c 40%, #8a1a16); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 7px), 0 100%); opacity: .38; transition: height .4s cubic-bezier(.3, .8, .3, 1), opacity .3s; }
+.sb-lint:hover i { height: 54px; opacity: .7; }
+.sb-lint[aria-pressed="true"] { height: 100%; pointer-events: none; }
+.sb-lint[aria-pressed="true"] i { height: calc(100% - 14px); opacity: 1; pointer-events: auto; }
+
+/* ── Rechts: de tekst ── */
+.sb-right-content { flex: 1; min-height: 0; overflow-y: auto; padding: 10px 28px 14px 50px; scrollbar-width: thin; scrollbar-color: rgba(122, 86, 38, .4) transparent; }
+.sb-spell-meta-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 9px; }
+.sb-spell-meta-row:empty { display: none; }
+.sb-page-right .sb-badge { display: inline-flex; align-items: center; gap: 5px; min-height: 26px; padding: 1px 10px; border-radius: 13px; font-family: 'Crimson Text', serif; font-size: 14px; font-weight: 600; letter-spacing: 0; text-transform: none; }
+.sb-page-right .sb-badge .icon { width: 13px; height: 13px; }
+button.sb-badge--conc { cursor: pointer; }
+button.sb-badge--conc:hover { background: rgba(192, 112, 0, .2); }
+button.sb-badge--conc.is-aan { color: #fff4d8; background: linear-gradient(#b87414, #8a5006); border-color: #8a5006; animation: sb-gloei 2.4s ease-in-out infinite; }
+@keyframes sb-gloei { 50% { box-shadow: 0 0 0 4px rgba(220, 150, 30, .28); } }
+
+.sb-feiten { display: grid; margin: 0 0 14px; border-bottom: 1px solid rgba(122, 86, 38, .45); }
+.sb-feiten--2 { grid-template-columns: 1fr 1fr; }
+.sb-feiten--3 { grid-template-columns: 1.25fr .9fr 1fr; }
+.sb-feiten > div { padding: 7px 10px 8px 0; min-width: 0; border-top: 1px solid rgba(122, 86, 38, .4); }
+.sb-feit-stof { grid-column: 1 / -1; margin: 0; padding: 6px 0 7px; border-top: 1px solid rgba(122, 86, 38, .25); font-size: 16px; font-style: italic; line-height: 1.3; color: #4d3517; }
+.sb-feiten dt, .sb-mat-kop .sb-meta-key { font-family: 'Cinzel', serif; font-size: 12px; font-weight: 700; color: var(--inkt); }
+.sb-feiten dd { margin: 1px 0 0; font-size: 16.5px; line-height: 1.25; color: #2a1a08; overflow-wrap: anywhere; }
+.sb-feiten > .sb-feit--lang { grid-column: 1 / -1; }
+.sb-mat-kop { align-items: baseline; }
+.sb-mat-stof { font-size: 16px; font-style: italic; line-height: 1.25; color: #4d3517; }
+.sb-feit--jij dd { font-family: 'Cinzel', serif; font-size: 20px; font-weight: 700; line-height: 1.1; }
+
+.sb-right-content, .sb-desc { font-family: 'Crimson Text', serif; }
+.sb-desc { font-size: 18px; line-height: 1.5; color: #2a1a08; }
+.sb-desc p { margin: 0 0 .7em; }
+.sb-desc strong { font-weight: 700; }
+.sb-desc .gloss-term { border-bottom-color: rgba(120, 90, 40, .6); }
+.sb-leeg { margin: 18px 0 0; font-style: italic; font-size: 17px; color: #6a4a1c; }
+/* De verluchte beginletter, in de verf van de school. `flow-root` houdt hem binnen
+   zijn eigen alinea, ook als die maar één regel lang is. */
+.sb-right-content > .sb-desc > p:first-child:not(.sb-desc-h, .sb-leeg) { display: flow-root; }
+.sb-right-content > .sb-desc > p:first-child:not(.sb-desc-h, .sb-leeg)::first-letter {
+  float: left; margin: 5px 10px 0 0; padding: 7px 10px 5px; border: 1px solid #ecd596; outline: 2px solid var(--inkt);
+  background: linear-gradient(145deg, var(--verf), var(--diep)); font-family: 'Cinzel', serif; font-size: 34px; font-weight: 700; line-height: 1; color: #f3dc9e;
+}
+.sb-page-right .sb-hl-dice { font-weight: 700; }
+.sb-hoger { margin-top: 14px; padding: 10px 14px 4px; border: 1px solid rgba(122, 86, 38, .4); border-radius: 4px; background: rgba(255, 250, 232, .4); transition: background .3s, border-color .3s; }
+.sb-hoger h3 { margin: 0 0 3px; font-family: 'Cinzel', serif; font-size: 14px; font-weight: 700; color: var(--inkt); }
+.sb-hoger .sb-desc { font-size: 17px; }
+.sb-hoger--aan { border-color: var(--inkt); background: #fff8e2; }
+.sb-page--onvoorbereid .sb-right-content { opacity: .74; }
+
+.sb-voet { flex-shrink: 0; height: 40px; display: grid; place-items: center; font-family: 'Crimson Text', serif; font-size: 15px; color: #6a4a1c; font-variant-numeric: tabular-nums; }
+
+/* De ezelsoren: hier pak je het blad beet. */
+.sb-hoek {
+  position: absolute; bottom: 0; z-index: 8; width: 54px; height: 54px; padding: 0; border: 0; background: none; cursor: pointer; color: #5c3d14;
+}
+.sb-hoek--next { right: 0; } .sb-hoek--prev { left: 0; }
+.sb-hoek::before {
+  content: ''; position: absolute; right: 0; bottom: 0; width: 38px; height: 38px; transition: width .18s ease-out, height .18s ease-out;
+  background: linear-gradient(135deg, transparent 49%, rgba(60, 34, 8, .35) 50%, #dcc894 53%, #f7edd0 68%, #c9b37c);
+  filter: drop-shadow(-2px -2px 2px rgba(60, 34, 8, .28));
+}
+.sb-hoek--prev::before { right: auto; left: 0; transform: scaleX(-1); }
+.sb-hoek:hover::before { width: 52px; height: 52px; }
+.sb-hoek .icon { position: absolute; right: 5px; bottom: 5px; width: 17px; height: 17px; stroke-width: 2.4; }
+.sb-hoek--prev .icon { right: auto; left: 5px; }
+
+/* ── De inhoudsopgave: een los vel over het boek ── */
+.sb-inhoud {
+  position: absolute; inset: 0; z-index: 20; display: flex; flex-direction: column; overflow: hidden; pointer-events: none;
+  visibility: hidden; opacity: 0; transform: translateY(18px); transition: transform .26s ease-out, opacity .2s, visibility 0s .26s;
+  background:
+    radial-gradient(ellipse at 50% 45%, transparent 60%, rgba(140, 96, 38, .22) 100%),
+    repeating-linear-gradient(-38deg, transparent 0 6px, rgba(130, 90, 30, .04) 6px 7px), #f4ead0;
+}
+.sb-inhoud.sb-manage-open { visibility: visible; opacity: 1; transform: none; pointer-events: auto; transition-delay: 0s; }
+.sb-inhoud-kop { flex-shrink: 0; display: flex; align-items: center; gap: 10px; margin: 0 28px; padding: 18px 0 12px; border-bottom: 1px solid rgba(122, 86, 38, .5); }
+.sb-inhoud-titel { margin-right: auto; font-family: 'Cinzel', serif; font-size: 22px; font-weight: 700; color: #4a2a0c; }
+.sb-toc-search { width: min(260px, 42%); min-height: 36px; padding: 0 12px; border: 1px solid #b0905a; border-radius: 6px; background: #fffaeb; font-family: 'Crimson Text', serif; font-size: 16px; color: #2a1a08; }
+.sb-toc-search::placeholder { color: #80673d; }
+.sb-inhoud-dicht { width: 36px; height: 36px; padding: 0; display: grid; place-items: center; border: 1px solid #b0905a; border-radius: 6px; background: #fffaeb; color: #4a2a0c; cursor: pointer; }
+.sb-inhoud-dicht .icon { width: 16px; height: 16px; }
+.sb-toc-list { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 28px 18px; scrollbar-width: thin; scrollbar-color: rgba(122, 86, 38, .4) transparent; }
+.sb-toc-kolommen { columns: 2; column-gap: 44px; }
+.sb-toc-groep { break-inside: avoid; margin-bottom: 14px; }
+.sb-toc-level-header { margin-bottom: 2px; font-family: 'Cinzel', serif; font-size: 15px; font-weight: 700; color: #8a2a18; }
+.sb-toc-item { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 2px 0 6px; border-bottom: 1px dotted rgba(122, 86, 38, .5); border-radius: 3px 3px 0 0; font-family: 'Crimson Text', serif; color: #2a1a08; }
+.sb-toc-item:hover { background: rgba(255, 250, 232, .7); }
+.sb-toc-item.sb-toc-active { background: rgba(138, 42, 24, .11); }
+.sb-toc-active .sb-toc-item-name { font-weight: 700; }
+.sb-toc-item.sb-toc-bewerkt { flex-wrap: wrap; padding-bottom: 7px; background: #fffaeb; }
+.sb-toc-teken { flex-shrink: 0; display: grid; line-height: 0; }
+.sb-toc-teken .icon { width: 15px; height: 15px; }
+.sb-toc-item-name { flex: 1; min-width: 0; padding: 6px 0; font-size: 17.5px; line-height: 1.2; cursor: pointer; }
+.sb-toc-item-name:hover { color: #8a2a18; }
+.sb-toc-item-name--vast { cursor: default; font-weight: 700; }
+.sb-toc-item-school { flex-shrink: 0; font-size: 14px; color: #6a5028; }
+.sb-toc-incant-input { order: 5; flex: 1 1 100%; min-height: 36px; padding: 2px 11px; border: 1px solid #b0905a; border-radius: 5px; background: #fff; font-family: 'Kalam', cursive; font-size: 16px; color: #2a1a08; }
+/* Drie vaste vakjes, ook als er niets in zit: zo eindigt de schoolnaam op elke regel gelijk. */
+.sb-toc-item-knoppen { flex-shrink: 0; display: inline-flex; width: 96px; justify-content: flex-end; }
+.sb-toc-ibtn { width: 32px; height: 34px; padding: 0; flex-shrink: 0; display: grid; place-items: center; border: 0; border-radius: 5px; background: none; color: #a08a5e; cursor: pointer; font-size: 16px; line-height: 1; }
+.sb-toc-ibtn .icon { width: 15px; height: 15px; }
+.sb-toc-ibtn:hover { background: rgba(140, 96, 38, .18); color: #4a2a0c; }
+.sb-toc-ibtn.is-aan { color: #96201c; }
+.sb-toc-ibtn--ster.sb-toc-ibtn--ster { color: #9a6c10; }
+.sb-toc-ibtn--leeg { pointer-events: none; }
+.sb-toc-ibtn--weg:hover { background: rgba(154, 34, 24, .14); color: #9a2218; }
+.sb-toc-item-add { width: 32px; height: 32px; flex-shrink: 0; padding: 0; border: 1px solid #b0905a; border-radius: 5px; background: #fffaeb; font-size: 19px; line-height: 1; color: #2f6a34; cursor: pointer; }
+.sb-toc-item-add--done { border-color: transparent; background: none; pointer-events: none; }
+.sb-toc-empty { padding: 22px 0; font-style: italic; font-size: 17px; line-height: 1.5; color: #6a4a1c; }
+.sb-inhoud .sb-toc-custom-btn-row { margin: 8px 0 0; padding: 0; border: 0; }
+.sb-inhoud .sb-toc-custom-btn { min-height: 42px; border: 1px solid #8a6206; border-radius: 6px; background: linear-gradient(#b8860b, #8a6206); font-family: 'Cinzel', serif; font-size: 14px; font-weight: 700; color: #fff8ea; }
+
+/* ── Rechtop: één vel, met de plaat boven de tekst ── */
+@media (max-width: 700px) and (orientation: portrait) {
+  .sb-overlay { --sb-breed: calc(100vw - 20px); --sb-hoog: calc(100dvh - 118px); gap: 34px; }
+  .sb-balk-knop { min-height: 40px; } .sb-balk-knop--icoon { width: 40px; }
+  .sb-kaftrand { inset: -6px; }
+  .sb-book { flex-direction: column; }
+  .sb-snede { top: -31px; right: 10px; left: 10px; flex-direction: row; justify-content: center; gap: 4px; }
+  .sb-tab { flex: 0 1 44px; height: 42px; padding: 0 0 8px; border-radius: 7px 7px 0 0; background: linear-gradient(0deg, #a8905c, #d3bf90 60%, #c3ad7a); }
+  .sb-tab:hover { transform: none; } .sb-tab.is-aan { transform: translateY(-4px); }
+  .sb-page-left { flex: 0 0 39%; padding: 10px 10px 4px; }
+  .sb-page-right { flex: 1 1 auto; min-height: 0; padding-top: 8px; }
+  .sb-page-left::after, .sb-page-right::after { content: none; }
+  .sb-onder { min-height: 58px; margin: 6px 6px 0; }
+  .sb-left-incantation { left: 28px; right: 28px; bottom: 84px; }
+  .sb-feiten dd { font-size: 15.5px; } .sb-feit--jij dd { font-size: 18px; } .sb-feiten > div { padding: 5px 8px 6px 0; }
+  .sb-note-text { font-size: 16px; -webkit-line-clamp: 2; }
+  .sb-kop { margin: 0 14px 0 42px; }
+  .sb-lint { left: 9px; }
+  .sb-spell-name { font-size: 23px; margin-top: 4px; }
+  .sb-zegel i { width: 38px; height: 38px; }
+  .sb-right-content { padding: 6px 16px 10px 42px; }
+  .sb-hoek--prev::before, .sb-hoek::before { width: 42px; height: 42px; }
+  .sb-inhoud-kop { flex-wrap: wrap; margin: 0 14px; padding: 12px 0 10px; }
+  .sb-toc-search { order: 5; width: 100%; min-height: 40px; }
+  .sb-toc-list { padding: 10px 14px 16px; }
+  .sb-toc-kolommen { columns: 1; }
+  .sb-toc-item { min-height: 42px; }
+  .sb-toc-ibtn { height: 40px; }
+}
+/* ── Een telefoon op zijn kant: weinig hoogte, dus de balk komt naast het boek ── */
+@media (max-height: 500px) and (orientation: landscape) {
+  .sb-overlay { --sb-breed: calc(100vw - 150px); --sb-hoog: calc(100vh - 26px); }
+  .sb-balk { position: absolute; left: 8px; top: 10px; bottom: 10px; width: 44px; flex-direction: column; }
+  .sb-balk-rechts { flex-direction: column-reverse; }
+  .sb-balk-knop { width: 40px; min-height: 40px; padding: 0; justify-content: center; font-size: 0; gap: 0; }
+  .sb-kaftrand { inset: -6px; }
+  .sb-snede { top: 12px; gap: 3px; } .sb-tab { height: 34px; }
+  .sb-page-left { padding: 10px 26px 4px 12px; }
+  .sb-onder { min-height: 54px; margin-top: 6px; }
+  .sb-left-incantation { bottom: 82px; }
+  .sb-feiten dd { font-size: 15.5px; } .sb-feiten > div { padding: 5px 4px 6px 0; } .sb-feiten dt { font-size: 11.5px; }
+  .sb-kop { margin: 0 18px 0 42px; } .sb-right-content { padding: 6px 18px 10px 42px; }
+  .sb-page-right { padding-top: 8px; }
+  .sb-spell-name { font-size: 20px; }
+  .sb-zegel i { width: 34px; height: 34px; }
+  .sb-voet { height: 28px; }
+  .sb-slot-unprepared { padding: 4px 9px; font-size: 12px; } .sb-slot-unprepared .icon { display: none; }
+  .sb-desc { font-size: 17px; }
+}
+/* Een smal bureaubladvenster: geen plek voor tabjes ernaast én marges. */
+/* Op een kleine plaat ligt die knop over de cirkel: dan alleen de veer, in de hoek. */
+@media (max-width: 700px) and (orientation: portrait), (max-height: 500px) and (orientation: landscape) {
+  .sb-left-incantation:has(> .sb-note-leeg) { justify-content: flex-end; }
+  .sb-note-leeg { width: 40px; min-height: 40px; padding: 0; justify-content: center; border-radius: 50%; }
+  .sb-note-leeg span { display: none; }
+}
+@media (min-width: 701px) and (max-width: 900px) and (min-height: 501px) {
+  .sb-feiten--3 { grid-template-columns: 1fr 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sigil *, .sb-sigil--cast .sigil, .sb-slot-dot::after, .sb-zegel--vers i, button.sb-badge--conc.is-aan { animation: none !important; }
+  .sb-inhoud, .sb-lint i { transition: none; }
+}

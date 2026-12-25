@@ -1994,19 +1994,26 @@ dm-panel.js : akte-schrijven.js?v=48  api.js?v=328  combat-canvas.js?v=45
 > gelijke specificiteit wint de laatste regel, en `.balk { display:flex }` overrulde anders
 > `.geenprint { display:none }`.
 
-> **Het spreukenboek: de plaat ligt ín het blad.** De illustratie stond op
-> `inset: 0` met `object-fit: cover` en vulde de volle halve pagina — dat leest
-> als een poster, niet als een blad uit een handschrift. Nu ligt hij ingelijst
-> met perkament eromheen (marge 26 opzij, 42 boven, 58 onder: ruimte voor het
-> incantatievers bovenaan en voor school, niveau, lakzegel en Save DC onderaan).
-> **Valkuil:** een `<img>` is een *vervangen* element — vier inset-waarden rekken
-> hem niet op, want met `width:auto` valt hij terug op zijn eigen afmeting en
-> wordt `right` genegeerd. Vandaar `calc(100% - 52px)` in plaats van `inset`.
-> Beide bladzijden kregen daarnaast de **kruisarcering** van `body::before`:
-> ze bestonden alleen uit gradiënten, en die zijn volmaakt glad.
-> Wat er al wél was en dus níét hoefde: de vouwschaduw bij de rug staat als
-> `.sb-page-left::before` (30 px, tot `rgba(0,0,0,0.95)`) — niet als box-shadow,
-> dus een zoektocht op `box-shadow` mist hem.
+> **Het spreukenboek: gedrukt is van het boek, geschreven is van jou** (25 dec
+> 2026). Het hele boek is opnieuw opgemaakt. De opmaak van het boek zelf staat in
+> **één** blok onderaan `theme.css` (*HET SPREUKENBOEK*); badges, material, de
+> worpkaart en *Spreuken toevoegen* houden hun eigen regels hogerop.
+> - **De spreuk staat in Crimson Text, alleen de incantatie in Kalam.** Zo zie je
+>   zonder label wat van jou is.
+> - **Kleur komt van twee kanten.** De school zet `--diep`, `--verf` en `--inkt` op
+>   de **bladzijden** en niet op het boek: een omslaand blad is een kopie en houdt zo
+>   de kleur van zijn eigen spreuk. De class zet `--sb-leer` op de kaft, uit
+>   dezelfde `STIJLEN` als de dobbelstenen.
+> - **`public/js/sigil.js` tekent de cirkel** van een spreuk zonder plaat: naam
+>   rondom, level + 3 punten, penningen voor V/S/M, een draaiende ring bij
+>   Concentration, stippen bij een Ritual. Wat er te kiezen overblijft komt uit het
+>   `index` (`reeks()`), nooit uit `Math.random()`. Letters staan los gedraaid en niet
+>   op een `<textPath>`: die wijst naar een id, en kopieën verliezen hun id's.
+> - **Wat buiten het boek steekt hoort in `.sb-bak`**, niet in `.sb-book`: dat knipt
+>   af. Daar hangen de level-tabjes en het toneel van `omslaan.js` (`slaOm`, `slaOpen`).
+> - De Boedelinventaris leent `.sb-balk-knop` voor zijn sluitknop.
+> Bewaakt door `tests/spreukenboek-opmaak.test.js` (ids, klassen en contrast) en
+> `tests/omslaan.test.js`.
 
 > **De deur Familiars groepeert op *wat roept het op*** (26 nov 2026). Hij
 > stopte twee vragen in één la: hij heette Familiars — "wat loopt er met me

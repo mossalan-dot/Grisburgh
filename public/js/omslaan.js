@@ -91,3 +91,35 @@ export function slaOm({ boek, links, rechts, richting, aantal = 1, ververs, klaa
   setTimeout(af, DUUR + (staand ? 0 : (aantal - 1) * TUSSEN) + 20);
   return af;
 }
+
+/**
+ * Sla het boek open: de kaft draait over de rug, met de linkerbladzijde aan zijn
+ * binnenkant. Zolang hij draait bestaat er links nog geen boek (`sb-bak--dicht`
+ * knipt die helft weg); dicht ligt het boek in het midden van het scherm en het
+ * schuift naar rechts terwijl het opengaat.
+ */
+export function slaOpen({ boek, links, kaft, klaar }) {
+  if (!boek?.animate || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return null;
+  const bak = boek.parentNode, staand = getComputedStyle(boek).flexDirection === 'column';
+  const duur = staand ? 620 : 820, opties = { duration: duur, easing: 'cubic-bezier(.45,.05,.25,1)', fill: 'both' };
+  const toneel = doos('sb-omslag' + (staand ? ' sb-omslag--staand' : ''));
+  toneel.setAttribute('aria-hidden', 'true');
+  Object.assign(toneel.style, { left: `${boek.offsetLeft}px`, top: `${boek.offsetTop}px`, width: `${boek.offsetWidth}px`, height: `${boek.offsetHeight}px` });
+  const lopen = [];
+  if (staand) {
+    const vel = doos('sb-omslag-vel', kaft); toneel.append(vel);
+    lopen.push(vel.animate([{ transform: 'rotateY(0deg)' }, { transform: 'rotateY(-104deg) skewY(-5deg)' }], opties));
+  } else {
+    const licht = doos('sb-omslag-licht');
+    const blad = doos('sb-omslag-blad sb-omslag-blad--r', doos('sb-omslag-kant', kaft), doos('sb-omslag-kant sb-omslag-kant--achter', kopie(links), licht));
+    toneel.append(blad); bak.classList.add('sb-bak--dicht');
+    lopen.push(blad.animate([{ transform: 'rotateY(0deg)' }, { transform: 'rotateY(-180deg)' }], opties),
+      licht.animate([{ opacity: .9 }, { opacity: .9, offset: .5 }, { opacity: 0 }], opties),
+      bak.animate([{ transform: 'translateX(-25%)' }, { transform: 'none' }], opties));
+  }
+  bak.append(toneel);
+  let weg = false;
+  const af = () => { if (weg) return; weg = true; lopen.forEach(a => a.cancel()); toneel.remove(); bak.classList.remove('sb-bak--dicht'); klaar?.(); };
+  setTimeout(af, duur + 20);
+  return af;
+}

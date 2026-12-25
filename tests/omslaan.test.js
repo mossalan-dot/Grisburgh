@@ -8,7 +8,8 @@ const bron = lees('js', 'omslaan.js'), app = lees('js', 'app.js'), css = lees('c
 function wereld({ rustig = false, staand = false } = {}) {
   const timers = [], log = [];
   class El {
-    constructor(k = '') { this.className = k; this.kids = []; this.style = {}; this.attrs = {}; this.offsetLeft = this.offsetTop = 0; this.offsetWidth = this.offsetHeight = 100; }
+    constructor(k = '') { this.className = k; this.kids = []; this.style = {}; this.attrs = {}; this.offsetLeft = this.offsetTop = 0; this.offsetWidth = this.offsetHeight = 100;
+      this.classList = { add: (x) => { this.className += ' ' + x; }, remove: (x) => { this.className = this.className.split(' ').filter(y => y !== x).join(' '); } }; }
     append(...x) { x.forEach(k => { k.parentNode = this; this.kids.push(k); }); }
     remove() { this.parentNode.kids = this.parentNode.kids.filter(k => k !== this); }
     cloneNode() { const k = new El(this.className); k.attrs = { ...this.attrs }; k.tekst = this.tekst; k.kopie = true; return k; }
@@ -19,12 +20,13 @@ function wereld({ rustig = false, staand = false } = {}) {
   }
   const c = { document: { createElement: () => new El() }, window: { matchMedia: () => ({ matches: rustig }) },
     getComputedStyle: () => ({ flexDirection: staand ? 'column' : 'row' }), setTimeout: (f, t) => timers.push({ f, t }), requestAnimationFrame() {} };
-  vm.runInNewContext(bron.replace(/export /g, '') + '\nthis.O = { slaOm, vellen };', c);
+  vm.runInNewContext(bron.replace(/export /g, '') + '\nthis.O = { slaOm, slaOpen, vellen };', c);
   const ov = new El('overlay'), boek = new El('sb-book'), links = new El('sb-page-left'), rechts = new El('sb-page-right');
   links.attrs.id = 'sb-page-left'; rechts.attrs.id = 'sb-page-right'; links.tekst = rechts.tekst = 'oud'; ov.append(boek); boek.append(links, rechts);
   let klaar = 0;
   const sla = (richting, aantal) => c.O.slaOm({ boek, links, rechts, richting, aantal, ververs: () => { links.tekst = rechts.tekst = 'nieuw'; }, klaar: () => klaar++ });
-  return { O: c.O, ov, links, sla, timers, log, klaar: () => klaar };
+  const open = () => c.O.slaOpen({ boek, links, kaft: new El('sb-kaft'), klaar: () => klaar++ });
+  return { O: c.O, ov, links, sla, open, timers, log, klaar: () => klaar };
 }
 const vind = (el, k) => el.alle().filter(x => x.className.split(' ').includes(k));
 
@@ -57,6 +59,15 @@ describe('Een bladzijde omslaan', () => {
     assert.strictEqual(vind(w.ov, 'sb-omslag-blad').length, 0); assert.strictEqual(vind(w.ov, 'sb-omslag-vel')[0].kids[0].tekst, 'oud');
     const v = wereld({ staand: true }); v.sla(-1);
     assert.deepStrictEqual(vind(v.ov, 'sb-omslag-vel').map(x => x.kids[0].tekst), ['oud', 'nieuw']);
+  });
+  it('de kaft slaat open met de linkerbladzijde aan zijn binnenkant, en laat niets achter', () => {
+    const w = wereld(), af = w.open(), [blad] = vind(w.ov, 'sb-omslag-blad');
+    assert.deepStrictEqual(blad.kids.map(k => k.kids[0].className), ['sb-kaft', 'sb-page-left']);
+    assert.match(w.ov.className, /sb-bak--dicht/);
+    af(); w.timers[0].f();
+    assert.doesNotMatch(w.ov.className, /sb-bak--dicht/); assert.strictEqual(vind(w.ov, 'sb-omslag').length, 0); assert.strictEqual(w.klaar(), 1);
+    const s = wereld({ staand: true }); s.open(); assert.strictEqual(vind(s.ov, 'sb-omslag-vel')[0].kids[0].className, 'sb-kaft');
+    const r = wereld({ rustig: true }); assert.strictEqual(r.open(), null); assert.strictEqual(r.ov.kids.length, 1);
   });
   it('een sprong door het boek neemt hooguit drie bladen mee', () => {
     const { O } = wereld(); assert.deepStrictEqual([1, -1, 3, -4, 40].map(O.vellen), [1, 1, 2, 2, 3]);

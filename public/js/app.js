@@ -21,7 +21,8 @@ import './media-picker.js?v=29';
 import './kaartsfeer.js?v=5';
 // Wat er beweegt als er iets verandert (HP, beurs, slots, mist); idem.
 import './leven.js?v=4';
-import { slaOm, vellen } from './omslaan.js?v=2';
+import { slaOm, slaOpen, vellen } from './omslaan.js?v=3';
+import { sigil } from './sigil.js?v=1';
 // Volgorde telt: dobbel3d leest de stenen van de subclasses als hij laadt.
 import './dobbel-subklassen.js?v=2';
 import './dobbel3d.js?v=2';
@@ -4431,33 +4432,21 @@ function _sbDiceColor(dmg) {
   return '#b01010';
 }
 
-// Generates a randomised torn-paper clip-path for the right page
-function _sbGenTornEdge(seed) {
-  const pts = ['0% 0%', '100% 0%'];
-  const steps = 28;
-  for (let i = 1; i <= steps; i++) {
-    const y   = ((i / steps) * 100).toFixed(1);
-    const v1  = (Math.sin(seed * 0.031 + i * 1.7) * 0.5 + 0.5);  // 0..1
-    const v2  = (Math.sin(seed * 0.017 + i * 3.3) * 0.5 + 0.5);  // 0..1
-    const x   = (97.5 + v1 * 1.6 + v2 * 0.9).toFixed(1);         // 97.5–100%
-    pts.push(`${x}% ${y}%`);
-  }
-  pts.push('100% 100%', '0% 100%');
-  return `polygon(${pts.join(', ')})`;
-}
-
 // ── Spreukenboek overlay ──────────────────────────────────────────────────────
+// `c1` en `c2` zijn de verf van de plaat, `inkt` is dezelfde kleur zoals hij op
+// perkament staat: donker genoeg om te lezen, ook in kleine letters.
 const _SB_SCHOOLS = {
-  abjuration:    { c1: '#0c2248', c2: '#1e4a8a', icon: 'shield'     },
-  conjuration:   { c1: '#0a3020', c2: '#1a6a50', icon: 'sparkles'   },
-  divination:    { c1: '#200c4e', c2: '#5a2e8a', icon: 'eye'        },
-  enchantment:   { c1: '#4a082e', c2: '#962058', icon: 'heart'      },
-  evocation:     { c1: '#4a1000', c2: '#a03810', icon: 'zap'        },
-  illusion:      { c1: '#150848', c2: '#441892', icon: 'moon'       },
-  necromancy:    { c1: '#040c06', c2: '#142e14', icon: 'skull'      },
-  transmutation: { c1: '#301800', c2: '#7a4a08', icon: 'refresh-cw' },
+  abjuration:    { c1: '#0c2248', c2: '#1e4a8a', inkt: '#1e4478', icon: 'shield'     },
+  conjuration:   { c1: '#0a3020', c2: '#1a6a50', inkt: '#13563f', icon: 'sparkles'   },
+  divination:    { c1: '#200c4e', c2: '#5a2e8a', inkt: '#55297f', icon: 'eye'        },
+  enchantment:   { c1: '#4a082e', c2: '#962058', inkt: '#8a1c50', icon: 'heart'      },
+  evocation:     { c1: '#4a1000', c2: '#a03810', inkt: '#8f2f0c', icon: 'zap'        },
+  illusion:      { c1: '#150848', c2: '#441892', inkt: '#441892', icon: 'moon'       },
+  necromancy:    { c1: '#040c06', c2: '#142e14', inkt: '#24492a', icon: 'skull'      },
+  transmutation: { c1: '#301800', c2: '#7a4a08', inkt: '#6d4206', icon: 'refresh-cw' },
 };
-const _SB_DEFAULT = { c1: '#1a1220', c2: '#2e2040', icon: 'book-open' };
+const _SB_DEFAULT = { c1: '#1a1220', c2: '#2e2040', inkt: '#3f2f54', icon: 'book-open' };
+const _sbSchoolCfg = (school) => _SB_SCHOOLS[_sbSchoolKey(school)] || _SB_DEFAULT;
 
 const _sbState = {
   spells: [],
@@ -4726,7 +4715,7 @@ const _GLOSS_SKIP = ['sb-gloss', 'sb-hl-dice', 'sb-hl-dmg', 'sb-hl-save', 'sb-hl
   // Ook de labels van de gegevenstabel: "SAVE DC" kreeg een stippellijn onder
   // "SAVE". Dat is een kolomkop, geen zin waarin een term valt uit te leggen —
   // en dat geldt net zo voor het blokje met Save DC en Attack ernaast.
-  'sb-meta-key', 'sb-spell-meta-row', 'sb-badge', 'sb-stat-label', 'sb-spell-stats',
+  'sb-meta-key', 'sb-spell-meta-row', 'sb-badge', 'sb-feit-kop',
   // **De naam van een kaartje.** Gemeld op 26 nov 2026: bij de feat *Ember of
   // the Fire Giant* stond er een stippellijn onder "Giant", omdat dat ook een
   // creature type is. Dat is dezelfde fout als "Fire Bolt" hierboven, alleen
@@ -4915,98 +4904,52 @@ function _ensureSpellbookOverlay() {
   el.id = 'sb-overlay';
   el.className = 'sb-overlay';
   el.innerHTML = `
-    <!-- Overlay controls row (above book) -->
-    <div class="sb-overlay-controls">
-      <!-- Eén knop. "Inhoud" en "Deze spreuk" openden allebei hetzelfde
-           zijpaneel — dat is sinds de samenvoeging één venster met twee
-           tabjes, dus twee knoppen ernaartoe is er een te veel. -->
-      <button class="sb-ctrl-btn" id="sb-manage-btn" onclick="window._sbToggleManage()" data-wptip="De inhoudsopgave, en de incantatie van de spreuk die openligt">
-        ${icon('pencil')} Bewerk
-      </button>
-      <button class="sb-ctrl-btn sb-ctrl-conc" id="sb-conc-ctrl-btn" onclick="window._sbToggleConcentration()" title="Concentration" style="display:none">
-        ${icon('flame')} Concentration
-      </button>
-      <div class="sb-prepared-zone" id="sb-prepared-zone"></div>
-      <!-- Hulp en sluiten horen bij elkaar en horen rechts, zoals in elk ander
-           venster van de app. Het kruisje stond als los teken in een brede
-           tekstknop; nu hetzelfde icoonknopje als overal. -->
-      <span class="sb-ctrl-rechts">
+    <div class="sb-balk">
+      <button class="sb-balk-knop" id="sb-manage-btn" onclick="window._sbToggleManage()">${icon('clipboard-list')} Inhoud</button>
+      <span class="sb-balk-rechts">
         ${_helpBtn('spreukenboek_boek')}
-        <button class="sb-ctrl-sluit" onclick="window._sbCloseAndReturn()" title="Sluit spreukenboek" aria-label="Sluit spreukenboek">${icon('x')}</button>
+        <button class="sb-balk-knop sb-balk-knop--icoon" onclick="window._sbCloseAndReturn()" title="Sluit spreukenboek" aria-label="Sluit spreukenboek">${icon('x')}</button>
       </span>
     </div>
-    <div class="sb-book" id="sb-book">
-      <!-- Left page: school gradient + incantation + icon/image + slots -->
-      <div class="sb-page-left" id="sb-page-left">
-        <!-- Incantation verse at top -->
-        <div class="sb-left-incantation" id="sb-left-incantation" data-geen-veeg></div>
-        <!-- Uploaded image (hidden until one exists) -->
-        <img class="sb-left-img" id="sb-left-img" style="display:none" alt="">
-        <!-- School icon, center -->
-        <div class="sb-left-icon" id="sb-left-icon"></div>
-        <!-- Spell slot pips (level ≥ 1) -->
-        <div class="sb-slot-zone" id="sb-slot-zone"></div>
-        <!-- School + Level labels -->
-        <div class="sb-left-school" id="sb-left-school"></div>
-        <div class="sb-left-level"  id="sb-left-level"></div>
-        <!-- Het lakzegel linksonder droeg de beginletter van de school, en de
-             school staat voluit op dezelfde bladzijde ("EVOCATION"). Eén keer
-             is genoeg; het zegel dekte bovendien een hoek van de afbeelding af. -->
-        <!-- Geen eigen afbeeldingsknop meer: de plaat hangt aan het
-             spreukkaartje en die bewerk je in het archief, met de focuspicker
-             erbij. Twee plekken om dezelfde afbeelding te kiezen is er een. -->
-      </div>
-      <!-- Right page: parchment -->
-      <div class="sb-page-right" id="sb-page-right">
-        <!-- Red ribbon bookmark -->
-        <div class="sb-ribbon" id="sb-ribbon" onclick="window._sbTogglePin()" title="Vastpinnen">
-          <svg width="32" height="62" viewBox="0 0 32 62" fill="none">
-            <path id="sb-ribbon-shape" d="M0 0 H32 V52 L16 62 L0 52 Z" fill="rgba(0,0,0,0.18)"/>
-            <path d="M0 0 H32 V52 L16 62 L0 52 Z" fill="none" stroke="rgba(0,0,0,0.2)" stroke-width="1"/>
-          </svg>
+    <!-- Wat buiten het boek steekt (de levels aan de snede, het omslaande blad)
+         ligt in deze bak en niet in het boek: dat knipt af op zijn rand. -->
+    <div class="sb-bak" id="sb-bak">
+      <div class="sb-kaftrand" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <nav class="sb-snede" id="sb-snede" aria-label="Spreuken per level"></nav>
+      <div class="sb-book" id="sb-book">
+        <div class="sb-page-left" id="sb-page-left">
+          <div class="sb-plaat" id="sb-plaat">
+            <div class="sb-damage-fx" id="sb-damage-fx"></div>
+            <div class="sb-sigil" id="sb-sigil"></div>
+            <!-- De plaat hangt aan het spreukkaartje; kiezen en bijsnijden doe
+                 je daar, in het archief. -->
+            <img class="sb-left-img" id="sb-left-img" style="display:none" alt="">
+          </div>
+          <div class="sb-left-incantation" id="sb-left-incantation" data-geen-veeg></div>
+          <div class="sb-onder">
+            <div class="sb-bijschrift" id="sb-bijschrift"></div>
+            <div class="sb-slot-zone" id="sb-slot-zone"></div>
+          </div>
         </div>
-        <!-- Concentration fold corner -->
-        <div class="sb-conc-fold sb-conc-fold--hidden" id="sb-conc-fold"></div>
-        <!-- No-slots-available fade overlay -->
-        <div class="sb-spell-fade" id="sb-spell-fade" style="display:none"></div>
-        <!-- Niet-voorbereid stempel -->
-        <div class="sb-spell-unprep" id="sb-spell-unprep" style="display:none">Niet voorbereid</div>
-        <div class="sb-right-content" id="sb-right-content"></div>
-      </div>
-      <!-- Book spine — raised leather binding at the centre -->
-      <div class="sb-spine" aria-hidden="true">
-        <div class="sb-spine-band"></div>
-        <div class="sb-spine-band"></div>
-      </div>
-      <!-- Floating navigation arrows -->
-      <button class="sb-arrow-btn sb-arrow-btn--prev" onclick="window._sbPrev()" title="Previous spell">
-        ${icon('chevron-left')}
-      </button>
-      <button class="sb-arrow-btn sb-arrow-btn--next" onclick="window._sbNext()" title="Next spell">
-        ${icon('chevron-right')}
-      </button>
-      <!-- Mobile portrait rotation hint -->
-      <div class="sb-portrait-hint">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="sb-portrait-hint-icon"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
-        <span>Draai je scherm voor het spreukenboek</span>
-      </div>
-      <!-- Eén paneel over het boek heen. Inhoud schoof van links, Beheer van
-           rechts en Help nog eens van rechts: drie panelen die elkaar met de
-           hand moesten uitzetten. Het zijn er nu nul geworden op één na. -->
-      <div class="sb-manage-panel sb-zijpaneel" id="sb-zijpaneel" data-geen-veeg>
-        <div class="sb-manage-header">
-          <!-- Eén venster. Hier stonden twee tabjes ("Inhoud" en "Deze
-               spreuk") naar één lijst en één veld; het veld staat nu in de
-               regel van de spreuk zelf, en dan is er niets meer om tussen te
-               wisselen. -->
-          <div class="sb-zij-titel">${icon('clipboard-list')} Inhoudsopgave</div>
-          ${_helpBtn('spreukenboek_inhoud')}
-          <button class="sb-manage-close-btn" onclick="window._sbZijDicht()" title="Sluiten">${icon('x')}</button>
+        <div class="sb-page-right" id="sb-page-right">
+          <button class="sb-lint" id="sb-ribbon" onclick="window._sbTogglePin()" title="Vastpinnen"><i></i></button>
+          <header class="sb-kop">
+            <div class="sb-kop-tekst"><h2 class="sb-spell-name" id="sb-naam"></h2><div class="sb-spell-meta-row" id="sb-merken"></div></div>
+            <div class="sb-prepared-zone" id="sb-prepared-zone"></div>
+          </header>
+          <div class="sb-right-content" id="sb-right-content"></div>
+          <footer class="sb-voet" id="sb-voet"></footer>
         </div>
-        <div class="sb-zij-blad" id="sb-zij-inhoud">
-          <div class="sb-toc-header">
-            <input type="text" class="sb-toc-search" id="sb-toc-search"
+        <button class="sb-hoek sb-hoek--prev" onclick="window._sbPrev()" title="Vorige spreuk" aria-label="Vorige spreuk">${icon('chevron-left')}</button>
+        <button class="sb-hoek sb-hoek--next" onclick="window._sbNext()" title="Volgende spreuk" aria-label="Volgende spreuk">${icon('chevron-right')}</button>
+        <!-- De inhoudsopgave ligt als los vel over allebei de bladzijden. -->
+        <div class="sb-inhoud" id="sb-zijpaneel" data-geen-veeg>
+          <div class="sb-inhoud-kop">
+            <div class="sb-inhoud-titel">Inhoudsopgave</div>
+            <input type="text" class="sb-toc-search" id="sb-toc-search" aria-label="Zoek een spreuk"
               placeholder="Zoek spreuk…" oninput="window._sbTocSearch(this.value)">
+            ${_helpBtn('spreukenboek_inhoud')}
+            <button class="sb-inhoud-dicht" onclick="window._sbZijDicht()" title="Sluiten" aria-label="Sluit de inhoudsopgave">${icon('x')}</button>
           </div>
           <div class="sb-toc-list" id="sb-toc-list"></div>
         </div>
@@ -5014,8 +4957,8 @@ function _ensureSpellbookOverlay() {
     </div>`;
   document.body.appendChild(el);
   // Prevent scroll-through to the page behind while the overlay is open
-  el.addEventListener('wheel',     e => { if (!e.target.closest('.sb-right-content, .sb-toc-list, .sb-manage-panel')) e.preventDefault(); }, { passive: false });
-  el.addEventListener('touchmove', e => { if (!e.target.closest('.sb-right-content, .sb-toc-list, .sb-manage-panel')) e.preventDefault(); }, { passive: false });
+  el.addEventListener('wheel',     e => { if (!e.target.closest('.sb-right-content, .sb-toc-list, .sb-snede')) e.preventDefault(); }, { passive: false });
+  el.addEventListener('touchmove', e => { if (!e.target.closest('.sb-right-content, .sb-toc-list, .sb-snede')) e.preventDefault(); }, { passive: false });
   sluitBijKlikBuiten(el, () => window._closeSpellbook());
   // Vegen bladert. De uitleg beloofde dat al; de koppeling ontbrak. Het briefje
   // en de inhoudsopgave doen niet mee: daar betekent slepen iets anders.
@@ -5079,13 +5022,35 @@ window._openSpellbook = function(startIdx) {
   document.body.classList.add('sb-boek-open');
   // Het zijpaneel hoort dicht als het boek opengaat.
   window._sbZijDicht();
+  // Het boek ligt dicht en slaat open. Het echte boek is meteen klaar: wat je
+  // ziet draaien is de kaft, dus klikken kan al voordat hij ligt.
+  _sbBlad?.();
+  const kaft = document.createElement('div');
+  kaft.className = 'sb-kaft';
+  kaft.innerHTML = `<i></i><i></i><i></i><i></i><div class="sb-kaft-titel"><span>Spreukenboek</span><small>${esc(state.playerName || '')}</small></div>`;
+  _sbLeer(ov);
+  _sbBlad = slaOpen({
+    boek: document.getElementById('sb-book'), links: document.getElementById('sb-page-left'),
+    kaft, klaar: () => { _sbBlad = null; },
+  });
 };
+
+// Het leer van de kaft heeft de kleur van je class, dezelfde als je dobbelstenen.
+function _sbLeer(ov) {
+  const k = String(_spellClassEN(_sbState.klasse || window._lastPlayerProfile?.klasse)).toLowerCase();
+  const rgb = window._dobbel3d?.STIJLEN?.[k]?.rgb;
+  if (rgb) ov.style.setProperty('--sb-leer', `rgb(${rgb.join(' ')})`);
+  else ov.style.removeProperty('--sb-leer');
+}
 
 window._closeSpellbook = function() {
   _sbBlad?.();
   // Cancel any pending open-animation rAF so it can't re-open after we close
   if (_sbOpenRafId) { cancelAnimationFrame(_sbOpenRafId); _sbOpenRafId = null; }
   const ov = document.getElementById('sb-overlay');
+  // De pagina eronder mag weer schuiven. Dit gebeurde alleen bij het openen, dus
+  // na één keer lezen zat het spelerstabblad vast tot je herlaadde.
+  document.body.classList.remove('sb-boek-open');
   if (ov) {
     ov.classList.remove('sb-open');
     // After the CSS fade-out transition (0.3s), hide completely so it can't
@@ -5102,6 +5067,7 @@ window._sbGoTo = function(idx, closeToc, richting) {
   const newIdx = ((idx % n) + n) % n;
   if (closeToc) window._sbZijDicht();
   if (newIdx === _sbState.idx) return;
+  _sbState.castSlotLevel = null;   // het hogere slot hoorde bij de vorige spreuk
   // Draait er nog een blad, dan landt dat nu: wie snel doortikt wil verder en
   // hoeft niet op de animatie te wachten.
   _sbBlad?.();
@@ -5121,13 +5087,11 @@ window._sbGoTo = function(idx, closeToc, richting) {
 window._sbPrev = function() {
   const n = _sbState.spells.length;
   if (!n) return;
-  _sbState.castSlotLevel = null;
   window._sbGoTo((_sbState.idx - 1 + n) % n, false, -1);
 };
 window._sbNext = function() {
   const n = _sbState.spells.length;
   if (!n) return;
-  _sbState.castSlotLevel = null;
   window._sbGoTo((_sbState.idx + 1) % n, false, 1);
 };
 
@@ -5285,12 +5249,9 @@ window._sbTogglePin = async function() {
 // Eén paneel, twee tabjes. `_sbToggleToc` en `_sbToggleManage` blijven bestaan
 // omdat ze van buitenaf worden aangeroepen (de knop op de linkerpagina bij de
 // incantatie bijvoorbeeld); ze openen nu allebei hetzelfde paneel.
-window._sbZijTab = function() {
+window._sbZijTab = function(zoeken = true) {
   _sbState.zij = 'inhoud';
   document.getElementById('sb-zijpaneel')?.classList.add('sb-manage-open');
-  // Het boek eronder heeft zijn eigen knoppenbalk, en die bleef erdoorheen
-  // staan: twee rijen knoppen boven elkaar die allebei iets anders doen.
-  document.getElementById('sb-overlay')?.classList.add('sb-zij-aan');
   document.getElementById('sb-manage-btn')?.classList.add('active');
   const inp = document.getElementById('sb-toc-search');
   if (inp) inp.value = '';
@@ -5299,16 +5260,17 @@ window._sbZijTab = function() {
   // een boek dragen dat niet zelf. Eén keer ophalen, dan opnieuw tekenen.
   if (!_playerSpellList) {
     _spreukenVoorSpeler().then(() => {
-      if (_sbState.zij) _sbRenderTocList(document.getElementById('sb-toc-search')?.value || '');
+      // Niet als je net aan een incantatie begonnen bent: opnieuw tekenen haalt
+      // het veld onder je vingers weg.
+      if (_sbState.zij && _sbState.tocBewerk == null) _sbRenderTocList(document.getElementById('sb-toc-search')?.value || '');
     }).catch(() => {});
   }
-  setTimeout(() => document.getElementById('sb-toc-search')?.focus(), 50);
+  if (zoeken) setTimeout(() => document.getElementById('sb-toc-search')?.focus(), 50);
 };
 
 window._sbZijDicht = function() {
   _sbState.zij = null;
   document.getElementById('sb-zijpaneel')?.classList.remove('sb-manage-open');
-  document.getElementById('sb-overlay')?.classList.remove('sb-zij-aan');
   document.getElementById('sb-manage-btn')?.classList.remove('active');
 };
 
@@ -5331,6 +5293,15 @@ window._sbTocBewerk = function(i) {
       veld?.focus(); veld?.select();
     }, 30);
   }
+};
+
+// Vanaf de lege regel op de bladzijde: meteen het veld van déze spreuk open, en
+// niet eerst de hele lijst waarin je hem nog moet terugvinden.
+window._sbIncantSchrijf = function() {
+  window._sbZijTab(false);
+  _sbState.tocBewerk = null;
+  window._sbTocBewerk(_sbState.idx);
+  setTimeout(() => document.querySelector('.sb-toc-bewerkt')?.scrollIntoView({ block: 'center' }), 60);
 };
 
 window._sbCloseAndReturn = function() {
@@ -5372,7 +5343,7 @@ window._sbNoteSleep = function(ev) {
     if (!r.width || !r.height) return;
     const x = Math.max(2, Math.min(98, ((e.clientX - r.left) / r.width) * 100));
     const y = Math.max(2, Math.min(98, ((e.clientY - r.top) / r.height) * 100));
-    vak.style.cssText = `top:${y}%;left:${x}%;right:auto;transform:translate(-50%,-50%);justify-content:flex-start`;
+    vak.style.cssText = `top:${y}%;left:${x}%;right:auto;bottom:auto;transform:translate(-50%,-50%);justify-content:flex-start`;
     return { x: +x.toFixed(1), y: +y.toFixed(1) };
   };
   const beweeg = (e) => {
@@ -5424,28 +5395,19 @@ window._sbSlotChange = function(delta) {
   _sbState.castSlotLevel = next;
   // Refresh left-page slot zone with new level
   _sbRenderSlots();
-  // If the right-page higher-level checkbox is checked, update that text too
-  const checkEl = document.getElementById('sb-higher-check');
-  if (checkEl?.checked) window._sbToggleHigher(true);
+  _sbRenderHoger();
 };
 
-// Toggle visibility of the "at higher level" text block on the right page.
-// Called by the checkbox; also called when the cast level changes while visible.
-window._sbToggleHigher = function(checked) {
-  const el = document.getElementById('sb-slot-higher');
-  if (!el) return;
-  if (checked) {
-    const spell = _sbState.spells[_sbState.idx];
-    if (!spell?.higher_level) { el.style.display = 'none'; return; }
-    const lvl = _sbState.castSlotLevel;
-    el.innerHTML = (lvl && lvl > spell.level)
-      ? `<strong>Op Spell Slot level ${lvl}:</strong> ${_spellMd(spell.higher_level)}`
-      : _spellMd(spell.higher_level);
-    el.style.display = '';
-  } else {
-    el.style.display = 'none';
-  }
-};
+// Wat er op een hoger level gebeurt stond achter een vinkje: je moest weten dat
+// het er was. Nu staat het er gewoon, en licht het op zodra je een hoger slot kiest.
+function _sbRenderHoger() {
+  const kop = document.getElementById('sb-hoger-kop');
+  const spell = _sbState.spells[_sbState.idx], lvl = _sbState.castSlotLevel;
+  if (!kop || !spell) return;
+  const hoger = lvl > spell.level;
+  kop.textContent = hoger ? `At Higher Levels · slot level ${lvl}` : 'At Higher Levels';
+  kop.parentElement.classList.toggle('sb-hoger--aan', hoger);
+}
 
 // Returns true when a spell's level is >0 and no slots remain at any valid level
 function _sbHasNoSlots(spell) {
@@ -5949,11 +5911,8 @@ function _sbRenderTocList(q) {
   const pinnedIndices = new Set(_sbState.spells.map(s => s.index));
   let html = '';
 
-  // Is een spreuk 'paraat'? (cantrip = altijd, of voorbereid, of altijd-paraat)
-  // Markertje per spreuk in de lijst
-  const _mark = s => (s.level || 0) === 0 || s.alwaysPrepared
-    ? '<span class="sb-toc-prep-mark sb-toc-prep-mark--always" title="Altijd paraat">★</span>'
-    : (s.prepared ? `<span class="sb-toc-prep-mark sb-toc-prep-mark--on" title="Voorbereid">${icon('check')}</span>` : '');
+  // Voor elke naam het teken van zijn school, in de inkt van die school.
+  const _teken = s => { const c = _sbSchoolCfg(s.school); return `<span class="sb-toc-teken" style="color:${c.inkt}">${icon(c.icon)}</span>`; };
 
   if (!query) {
     // "Alleen paraat" stond als tweede filterknop boven de lijst, terwijl het
@@ -5970,7 +5929,7 @@ function _sbRenderTocList(q) {
       const keys = Object.keys(groups).map(Number).sort((a, b) => a - b);
       for (const k of keys) {
         const label = k === 0 ? 'Cantrips' : `Level ${k}`;
-        html += `<div class="sb-toc-level-header">${label}</div>`;
+        html += `<section class="sb-toc-groep"><div class="sb-toc-level-header">${label}</div>`;
         for (const { s, i } of groups[k]) {
           const active = i === _sbState.idx;
           const school = s.school?.name || (typeof s.school === 'string' ? s.school : '');
@@ -5981,7 +5940,7 @@ function _sbRenderTocList(q) {
           const bewerkt = _sbState.tocBewerk === i;
           const spreekt = _sbSpreektUit(s);
           html += `<div class="sb-toc-item${active ? ' sb-toc-active' : ''}${bewerkt ? ' sb-toc-bewerkt' : ''}">
-            ${_mark(s)}
+            ${_teken(s)}
             ${bewerkt && spreekt
               ? `<span class="sb-toc-item-name sb-toc-item-name--vast">${esc(s.name)}</span>
                  <input class="sb-toc-incant-input" type="text" maxlength="200"
@@ -5998,9 +5957,9 @@ function _sbRenderTocList(q) {
                  knop altijd in dezelfde kolom en lopen de regels gelijk. -->
             <span class="sb-toc-item-knoppen">
               ${k === 0
-                ? '<span class="sb-toc-ibtn sb-toc-ibtn--leeg" aria-hidden="true"></span>'
-                : `<button class="sb-toc-ibtn${paraat ? ' is-aan' : ''}" onclick="window._sbCyclePrepared(${i})"
-                title="${s.alwaysPrepared ? 'Altijd paraat — klik om op te heffen' : s.prepared ? 'Paraat — klik voor altijd paraat' : 'Zet gereed'}">${icon('check')}</button>`}
+                ? '<span class="sb-toc-ibtn sb-toc-ibtn--leeg sb-toc-ibtn--ster" title="Cantrips zijn altijd paraat">★</span>'
+                : `<button class="sb-toc-ibtn${s.alwaysPrepared ? ' sb-toc-ibtn--ster' : ''}${paraat ? ' is-aan' : ''}" onclick="window._sbCyclePrepared(${i})"
+                title="${s.alwaysPrepared ? 'Altijd paraat — klik om op te heffen' : s.prepared ? 'Paraat — klik voor altijd paraat' : 'Zet gereed'}">${s.alwaysPrepared ? '★' : icon('check')}</button>`}
               ${spreekt
                 ? `<button class="sb-toc-ibtn${bewerkt ? ' is-aan' : ''}" onclick="window._sbTocBewerk(${i})" title="${bewerkt ? 'Klaar' : 'Incantatie schrijven'}">${icon('quote')}</button>`
                 : '<span class="sb-toc-ibtn sb-toc-ibtn--leeg" aria-hidden="true"></span>'}
@@ -6008,7 +5967,9 @@ function _sbRenderTocList(q) {
             </span>
           </div>`;
         }
+        html += '</section>';
       }
+      html = `<div class="sb-toc-kolommen">${html}</div>`;
     }
   } else {
     // Zoekterm: zoek in volledige spellenlijst
@@ -6028,9 +5989,9 @@ function _sbRenderTocList(q) {
         const active = navIdx === _sbState.idx;
         const school = s.school?.name || '';
         html += `<div class="sb-toc-item${active ? ' sb-toc-active' : ''}">
-          <span class="sb-toc-item-name" onclick="window._sbGoTo(${navIdx}, true)">${esc(s.name)}</span>
+          ${_teken(s)}<span class="sb-toc-item-name" onclick="window._sbGoTo(${navIdx}, true)">${esc(s.name)}</span>
           ${school ? `<span class="sb-toc-item-school">${esc(school)}</span>` : ''}
-          <button class="sb-toc-item-del" onclick="window._sbTocUnpin('${escArg(s.index)}')" title="Verwijderen">×</button>
+          <button class="sb-toc-ibtn sb-toc-ibtn--weg" onclick="window._sbTocUnpin('${escArg(s.index)}')" title="Verwijderen">${icon('trash')}</button>
         </div>`;
       }
     }
@@ -6044,7 +6005,7 @@ function _sbRenderTocList(q) {
         // bibliotheek — dezelfde klik als overal elders in de app — en de plus
         // blijft doen wat hij deed.
         html += `<div class="sb-toc-item">
-          <span class="sb-toc-item-name sb-toc-item-name--lees"
+          ${_teken(s)}<span class="sb-toc-item-name sb-toc-item-name--lees"
             title="Lees wat hij doet"
             onclick="window.spreuken?.open('${escArg(s.index)}')">${esc(s.name)}</span>
           ${school ? `<span class="sb-toc-item-school">${esc(school)}</span>` : ''}
@@ -6072,11 +6033,29 @@ function _sbRenderRibbon() {
   const spell = _sbState.spells[_sbState.idx];
   if (!spell) return;
   const pinned = _sbState.favs.has(spell.index);
-  const shape = document.getElementById('sb-ribbon-shape');
-  if (shape) shape.setAttribute('fill', pinned ? '#c82020' : 'rgba(0,0,0,0.18)');
   const ribbon = document.getElementById('sb-ribbon');
-  if (ribbon) ribbon.title = pinned ? 'Losmaken' : 'Vastpinnen';
+  if (!ribbon) return;
+  ribbon.title = pinned ? 'Lint weghalen: geen favoriet meer' : 'Lint erin leggen: favoriet';
+  ribbon.setAttribute('aria-pressed', String(pinned));
 }
+
+// De levels aan de snede van het boek, zoals het register van een woordenboek.
+// Alleen de levels die je hebt: een tabje dat nergens heen gaat is geen tabje.
+function _sbRenderSnede() {
+  const el = document.getElementById('sb-snede');
+  if (!el) return;
+  const nu = _sbState.spells[_sbState.idx]?.level || 0;
+  const levels = [...new Set(_sbState.spells.map(s => Number(s.level) || 0))].sort((a, b) => a - b);
+  el.innerHTML = levels.length < 2 ? '' : levels.map(l => {
+    const naam = l ? `Level ${l}` : 'Cantrips';
+    return `<button class="sb-tab${l === nu ? ' is-aan' : ''}" onclick="window._sbNaarLevel(${l})"
+      title="${naam}" aria-label="${naam}"${l === nu ? ' aria-current="true"' : ''}>${l || 'C'}</button>`;
+  }).join('');
+}
+window._sbNaarLevel = function(l) {
+  if ((_sbState.spells[_sbState.idx]?.level || 0) === l) return;
+  window._sbGoTo(_sbState.spells.findIndex(s => (Number(s.level) || 0) === l), true);
+};
 
 async function _sbFetchDesc(spell) {
   const idx = spell.index;
@@ -6139,7 +6118,7 @@ function _sbRenderSlots() {
   if (!spell.prepared && !spell.alwaysPrepared) {
     zone.innerHTML = `<button class="sb-slot-unprepared" onclick="window._sbCyclePrepared()"
       title="Je kunt deze spreuk pas casten als hij voorbereid is — klik om voor te bereiden">
-      ${icon('book-open')} Bereid voor om te casten</button>`;
+      ${icon('book-open')} Bereid eerst voor</button>`;
     return;
   }
 
@@ -6169,13 +6148,14 @@ function _sbRenderSlots() {
       title="${used ? 'Verbruikt – klik om vrij te geven' : 'Vrij – klik om te verbruiken'}"></button>`;
   }).join('');
 
+  const vrij = slot.max - Math.min(slot.max, slot.used || 0);
+  const pijl = (d, aan, teken, naam) => (canUp || canDn)
+    ? `<button class="sb-slot-arrow" onclick="window._sbSlotChange(${d})" ${aan ? '' : 'disabled'} aria-label="${naam}" title="${naam}">${icon(teken)}</button>` : '';
   zone.innerHTML = `
-    <div class="sb-slot-level-row">
-      <button class="sb-slot-arrow" onclick="window._sbSlotChange(-1)" ${canDn ? '' : 'disabled'}>−</button>
-      <span class="sb-slot-level-label">Level&thinsp;${castLvl}${castLvl !== baseLvl ? ' ✓' : ''}</span>
-      <button class="sb-slot-arrow" onclick="window._sbSlotChange(+1)" ${canUp ? '' : 'disabled'}>+</button>
-    </div>
-    <div class="sb-slot-dots">${dots}</div>`;
+    <div class="sb-slot-rij">${pijl(-1, canDn, 'chevron-left', 'Lager slot')}
+      <div class="sb-slot-dots">${dots}</div>${pijl(1, canUp, 'chevron-right', 'Hoger slot')}</div>
+    <div class="sb-slot-tekst">Level ${castLvl} slot · ${
+      vrij ? `${vrij} van ${slot.max}` : _sbHasNoSlots(spell) ? 'alles op' : 'op'}</div>`;
   window._leven?.slots(zone, { charId: _sbState.charId, lvl: castLvl, used: slot.used });
 }
 
@@ -6186,6 +6166,7 @@ window._sbToggleSlot = async function(lvl, i) {
   // geeft niets terug: een slot komt ook vrij door een rust.
   const cast = newUsed > slot.used;
   if (cast && !(await _sbMateriaalBijCast(lvl, i))) return;
+  if (cast) _sbSigilCast();
   const uit = await _sbSlotZet(lvl, i);
   // **En het voorwerp dat de spreuk achterlaat.** Welke spreuk je cast weet de
   // app alleen hier: aan de bladzijde die openstaat. Alleen bij afvinken, niet
@@ -6198,6 +6179,16 @@ window._sbToggleSlot = async function(lvl, i) {
   if (cast) _sbSummonBijCast(lvl);
   return uit;
 };
+
+// Casten: de cirkel gloeit op, ook als er een plaat overheen ligt.
+function _sbSigilCast() {
+  const z = document.getElementById('sb-sigil');
+  if (!z) return;
+  z.classList.remove('sb-sigil--cast');
+  void z.offsetWidth;                 // zelfde reden als bij openen: anders ziet de browser geen verschil
+  z.classList.add('sb-sigil--cast');
+  setTimeout(() => z.classList.remove('sb-sigil--cast'), 1500);
+}
 
 function _sbSummonBijCast(lvl) {
   const spell = _sbState.spells[_sbState.idx];
@@ -6273,6 +6264,12 @@ async function _sbSlotZet(lvl, i) {
 // kiest alleen of hij het altijd bij de hand heeft of een voorraad bijhoudt.
 // Standaard: verbruikt materiaal met een prijs telt af, de rest is altijd bij
 // de hand (een component pouch dekt alles zonder prijs).
+// "V, S, M (a ball of bat guano)" → de letters, en wat de M precies is.
+function _sbComponenten(spell) {
+  const c = String(spell?.components || ''), i = c.indexOf('(');
+  return i < 0 ? [c, ''] : [c.slice(0, i).trim(), c.slice(i + 1).replace(/\)\s*$/, '')];
+}
+
 function _sbMatChips(m) {
   return [
     m.waardeCl > 0 ? `<span class="sb-mat-chip" title="Wat het materiaal waard is">${icon('coins')} ${esc(window.formatCl(m.waardeCl))}</span>` : '',
@@ -6306,6 +6303,7 @@ function _sbRenderMateriaal() {
   zone.innerHTML = `
     <div class="sb-mat-kop">
       <span class="sb-meta-key">Material</span>
+      ${_sbComponenten(spell)[1] ? `<span class="sb-mat-stof">${esc(_sbComponenten(spell)[1])}</span>` : ''}
       ${_sbMatChips(m)}
     </div>
     <div class="sb-mat-stand">
@@ -6392,10 +6390,7 @@ window._sbMatAfrekenen = async () => {
 function _sbUpdateUnprepStamp() {
   const spell = _sbState.spells[_sbState.idx];
   const isUnprep = !!spell && (spell.level || 0) >= 1 && !spell.prepared && !spell.alwaysPrepared;
-  const unprepEl = document.getElementById('sb-spell-unprep');
-  if (unprepEl) unprepEl.style.display = isUnprep ? '' : 'none';
-  const bookEl = document.getElementById('sb-book');
-  if (bookEl) bookEl.classList.toggle('sb-book--unprepared', isUnprep);
+  document.getElementById('sb-page-right')?.classList.toggle('sb-page--onvoorbereid', isUnprep);
 }
 
 // Telt alleen "echt" voorbereide spreuken (niet de gratis 'altijd paraat' of cantrips).
@@ -6410,19 +6405,21 @@ function _sbRenderPrepared() {
   const count = _sbPreparedCount();
   const max   = _sbState.preparedMax ?? 0;
   const over  = count > max;
-  const isCantrip = (spell?.level || 0) === 0;
-  let toggle = '';
-  if (spell && isCantrip) {
-    toggle = `<span class="sb-prep-btn sb-prep-btn--cantrip" title="Cantrips zijn altijd paraat">${icon('check')} Altijd paraat</span>`;
-  } else if (spell && spell.alwaysPrepared) {
-    toggle = `<button class="sb-prep-btn sb-prep-btn--always" onclick="window._sbCyclePrepared()" title="Altijd paraat (telt niet mee) — klik om op te heffen">★ Altijd paraat</button>`;
-  } else if (spell && spell.prepared) {
-    toggle = `<button class="sb-prep-btn sb-prep-btn--on" onclick="window._sbCyclePrepared()" title="Paraat — klik voor 'altijd paraat'">${icon('check')} Paraat</button>`;
-  } else if (spell) {
-    toggle = `<button class="sb-prep-btn" onclick="window._sbCyclePrepared()" title="Klik om voor te bereiden">${icon('book-open')} Bereid voor</button>`;
-  }
-  zone.innerHTML = `${toggle}<button class="sb-prep-counter${over ? ' sb-prep-counter--over' : ''}"
-    onclick="window._sbEditPreparedMax()" title="Voorbereide spreuken (klik om het maximum aan te passen)">${count} / ${max}</button>`;
+  if (!spell) { zone.innerHTML = ''; return; }
+  // Een lakzegel: geen was is niet voorbereid, rode was is paraat, goud is altijd.
+  const [stand, teken, tekst, uitleg] = (spell.level || 0) === 0
+    ? ['goud', '★', 'Cantrip', 'Cantrips zijn altijd paraat']
+    : spell.alwaysPrepared ? ['goud', '★', 'Altijd paraat', 'Altijd paraat (telt niet mee), klik om op te heffen']
+    : spell.prepared ? ['rood', icon('check'), 'Paraat', 'Paraat, klik voor altijd paraat']
+    : ['leeg', icon('plus'), 'Niet paraat', 'Klik om voor te bereiden'];
+  const oud = zone.dataset.stand;
+  zone.dataset.stand = `${spell.index}:${stand}`;
+  // Alleen de was die je nú drukt mag vallen; bij bladeren ligt hij er al.
+  const vers = oud && oud !== zone.dataset.stand && oud.startsWith(`${spell.index}:`) && stand !== 'leeg';
+  zone.innerHTML = `<button class="sb-zegel sb-zegel--${stand}${vers ? ' sb-zegel--vers' : ''}" onclick="window._sbCyclePrepared()"
+      title="${uitleg}"${(spell.level || 0) === 0 ? ' disabled' : ''}><i>${teken}</i><span>${tekst}</span></button>
+    <button class="sb-prep-counter${over ? ' sb-prep-counter--over' : ''}"
+      onclick="window._sbEditPreparedMax()" title="Voorbereide spreuken (klik om het maximum aan te passen)">${count} / ${max}</button>`;
 }
 
 // Cycle: niet voorbereid → paraat (telt mee) → altijd paraat (gratis) → niet voorbereid.
@@ -6466,7 +6463,7 @@ window._sbEditPreparedMax = async () => {
 // staat, en de weg naar buiten wijzen.
 function _sbGeenTekstHtml(naam) {
   const link = window.app?.bronLink?.(naam, 'spell') || '';
-  return `<p style="color:#8a6030;font-style:italic;margin-top:20px;opacity:.75">Deze spreuk staat niet in de bibliotheek van deze campagne.</p>`
+  return `<p class="sb-leeg">Deze spreuk staat niet in de bibliotheek van deze campagne.</p>`
     + (link ? `<p style="margin-top:12px"><a class="prog-geen-tekst-knop" href="${esc(link)}" target="_blank" rel="noopener">${icon('book-open')} Lees hem elders</a></p>` : '');
 }
 
@@ -6477,97 +6474,58 @@ function _sbRender() {
   if (_sbState.charId && spell.index) {
     try { localStorage.setItem(`_sbLastSpell_${_sbState.charId}`, spell.index); } catch {}
   }
-  const sKey = _sbSchoolKey(spell.school);
-  const sCfg = _SB_SCHOOLS[sKey] || _SB_DEFAULT;
+  const sCfg = _sbSchoolCfg(spell.school);
   const curIdx = _sbState.idx;
+  const el = (id) => document.getElementById(id);
 
-  // Deterministic seed for all random-but-consistent visuals per spell
+  // Vast per spreuk, zodat het briefje elke keer even scheef hangt.
   const seed = spell.index.split('').reduce((a, c) => a + c.charCodeAt(0), 0);
 
-  // ── Left page: gradient ──
-  const leftPage = document.getElementById('sb-page-left');
-  if (leftPage) leftPage.style.background = `linear-gradient(155deg, ${sCfg.c1} 0%, ${sCfg.c2} 100%)`;
-
-  // ── Right page: unique torn-edge profile per spell ──
-  const rightPage = document.getElementById('sb-page-right');
-  if (rightPage) rightPage.style.clipPath = _sbGenTornEdge(seed);
-
-  // ── Left: damage-type visueel effect ──
-  {
-    let dmgFxEl = document.getElementById('sb-damage-fx');
-    if (!dmgFxEl) {
-      dmgFxEl = document.createElement('div');
-      dmgFxEl.id = 'sb-damage-fx';
-      const lp = document.getElementById('sb-page-left');
-      if (lp) lp.prepend(dmgFxEl);
-    }
-    const dmgType = (spell.damage || '').toLowerCase();
-    const fx =
-      /fire/.test(dmgType)             ? 'fire'      :
-      /cold|ice|frost/.test(dmgType)   ? 'cold'      :
-      /lightning/.test(dmgType)        ? 'lightning' :
-      /acid/.test(dmgType)             ? 'acid'      :
-      /necrotic/.test(dmgType)         ? 'necrotic'  :
-      /radiant/.test(dmgType)          ? 'radiant'   :
-      /thunder/.test(dmgType)          ? 'thunder'   :
-      /psychic/.test(dmgType)          ? 'psychic'   :
-      /poison/.test(dmgType)           ? 'poison'    :
-      /heal/.test(dmgType)             ? 'heal'      : '';
-    dmgFxEl.className = `sb-damage-fx${fx ? ' sb-damage-fx--' + fx : ''}`;
+  // De verf van de school staat op de bladzijden zelf en niet op het boek: een
+  // omslaand blad is een kopie, en die hoort de kleur van zijn eigen spreuk te
+  // houden terwijl eronder de volgende al klaarligt.
+  const leeftijd = spell.acquisitionLevel || 20;
+  for (const blad of [el('sb-page-left'), el('sb-page-right')]) {
+    if (!blad) continue;
+    blad.style.setProperty('--diep', sCfg.c1);
+    blad.style.setProperty('--verf', sCfg.c2);
+    blad.style.setProperty('--inkt', sCfg.inkt);
+    // Hoe vroeger je hem leerde, hoe geler het papier.
+    blad.dataset.aged = leeftijd <= 3 ? '3' : leeftijd <= 7 ? '2' : leeftijd <= 11 ? '1' : '0';
   }
 
-  // ── Left: incantation as taped note (or V-placeholder) ──
-  const incEl = document.getElementById('sb-left-incantation');
+  // ── De plaat: schadetype, zegelcirkel en eventueel een afbeelding ──
+  const soort = (String(spell.damage || '').toLowerCase()
+    .match(/fire|cold|ice|frost|lightning|acid|necrotic|radiant|thunder|psychic|poison|heal/) || [''])[0].replace(/ice|frost/, 'cold');
+  el('sb-damage-fx').className = `sb-damage-fx${soort ? ` sb-damage-fx--${soort}` : ''}`;
+  const zegel = el('sb-sigil');
+  // Alleen bij een andere spreuk opnieuw: het tekenen is een animatie, en die
+  // hoort niet opnieuw te beginnen omdat je een incantatie opslaat.
+  if (zegel.dataset.van !== spell.index) {
+    zegel.dataset.van = spell.index;
+    zegel.classList.remove('sb-sigil--cast');
+    zegel.innerHTML = `${sigil(spell)}<span class="sb-sigil-teken">${icon(sCfg.icon)}</span>`;
+  }
+  el('sb-naam').textContent = spell.name;
+  el('sb-merken').innerHTML = '';
+  el('sb-voet').textContent = `${curIdx + 1} van ${_sbState.spells.length}`;
+  _sbRenderSnede();
+
+  // ── De incantatie: het enige handschrift in het boek ──
+  const incEl = el('sb-left-incantation');
   if (incEl) {
-    const rot = ((seed % 9) - 4) * 0.85;
-    const noteTints = [
-      ['#fef9e6','#f3e9c2'], ['#f8f5ee','#ece6d8'],
-      ['#fffaf0','#f2e8d4'], ['#fdf6e4','#eee0c0'],
-    ];
-    const [t1, t2] = noteTints[seed % noteTints.length];
-    const tapeCorners = [
-      'top:-6px;left:-5px;transform:rotate(-34deg)',
-      'top:-6px;right:-5px;transform:rotate(33deg)',
-      'bottom:-6px;left:-5px;transform:rotate(35deg)',
-      'bottom:-6px;right:-5px;transform:rotate(-33deg)',
-    ];
-    const tapeConfigs = [
-      [0, 3], [1, 2], [0, 1], [0, 1, 2], [0, 1, 3], [0, 2, 3], [1, 2, 3], [0, 1, 2, 3],
-    ];
-    const tape = tapeConfigs[seed % tapeConfigs.length].map(i =>
-      `<div class="sb-tape" style="position:absolute;${tapeCorners[i]}"></div>`
-    ).join('');
-
-    const hasVerbal = spell.components && /\bV\b/.test(spell.components);
-
-    // Waar het briefje hangt. Standaard bovenaan en gecentreerd, zoals het
-    // altijd stond; heb je het verplaatst, dan staat zijn plek in `incPos` (in
-    // procenten van de bladzijde, zodat hij op elk scherm hetzelfde ligt).
-    const pos = spell.incPos;
+    const rot = ((seed % 9) - 4) * 0.55;
+    // Waar het briefje hangt. Standaard onderaan de plaat; heb je het
+    // verplaatst, dan staat zijn plek in `incPos` (in procenten van de
+    // bladzijde, zodat hij op elk scherm hetzelfde ligt).
+    const pos = spell.incantation && spell.incPos;
     incEl.style.cssText = pos
-      ? `top:${pos.y}%;left:${pos.x}%;right:auto;transform:translate(-50%,-50%);justify-content:flex-start`
-      : '';
-
-    if (spell.incantation) {
-      incEl.innerHTML = `
-        <div class="sb-note" style="transform:rotate(${rot}deg);background:linear-gradient(145deg,${t1},${t2})"
-             onpointerdown="window._sbNoteSleep(event)" title="Sleep het briefje waar je wilt">
-          ${tape}
-          <div class="sb-note-text">${esc(spell.incantation)}</div>
-        </div>`;
-    } else if (hasVerbal) {
-      // Placeholder: verbale spreuk zonder incantatie
-      incEl.innerHTML = `
-        <div class="sb-note sb-note--placeholder" style="transform:rotate(${rot}deg)"
-             onpointerdown="window._sbNoteSleep(event)"
-             onclick="window._sbToggleManage()" title="Klik om een incantatie in te stellen — of sleep hem ergens anders heen">
-          <div class="sb-tape" style="position:absolute;top:-6px;left:-5px;transform:rotate(-34deg)"></div>
-          <div class="sb-tape" style="position:absolute;top:-6px;right:-5px;transform:rotate(33deg)"></div>
-          <div class="sb-note-text sb-note-text--hint">✦ Stel een incantatie in</div>
-        </div>`;
-    } else {
-      incEl.innerHTML = '';
-    }
+      ? `top:${pos.y}%;left:${pos.x}%;right:auto;bottom:auto;transform:translate(-50%,-50%);justify-content:flex-start` : '';
+    incEl.innerHTML = spell.incantation
+      ? `<div class="sb-note" style="transform:rotate(${rot}deg)" onpointerdown="window._sbNoteSleep(event)"
+           title="Sleep het briefje waar je wilt"><div class="sb-note-text">${esc(spell.incantation)}</div></div>`
+      : spell.components && /\bV\b/.test(spell.components)
+        ? `<button class="sb-note-leeg" onclick="window._sbIncantSchrijf()" title="Schrijf je incantatie">${icon('feather')} <span>Schrijf je incantatie</span></button>` : '';
   }
 
   // ── Left: uploaded image ──
@@ -6581,11 +6539,9 @@ function _sbRender() {
     const _spFocus = state.meta?.spellImageFocus?.[spell.index];
     imgEl.style.objectPosition = _spFocus || '';
     imgEl.style.display = 'none'; // onerror keeps it hidden if missing
-    imgEl.onerror = () => { imgEl.style.display = 'none'; iconEl_?.style && (iconEl_.style.opacity = ''); };
+    imgEl.onerror = () => { imgEl.style.display = 'none'; };
     imgEl.onload  = () => { imgEl.style.display = 'block'; };
   }
-  const iconEl_ = document.getElementById('sb-left-icon');
-  if (iconEl_) { iconEl_.innerHTML = icon(sCfg.icon); iconEl_.style.opacity = ''; }
 
   // ── Left: spell slots ──
   _sbRenderSlots();
@@ -6593,11 +6549,8 @@ function _sbRender() {
   // ── Prepared-teller + toggle ──
   _sbRenderPrepared();
 
-  // ── Left: school + level ──
-  const schoolEl = document.getElementById('sb-left-school');
-  if (schoolEl) schoolEl.textContent = spell.school ? _sbSchoolLabel(spell.school) : '';
-  const levelEl = document.getElementById('sb-left-level');
-  if (levelEl) levelEl.textContent = spell.level === 0 ? 'Cantrip' : `Level ${spell.level} spell`;
+  // ── Bijschrift onder de plaat ──
+  el('sb-bijschrift').innerHTML = `<b>${esc(_sbSchoolLabel(spell.school))}</b><span>${spell.level ? `Level ${esc(String(spell.level))}` : 'Cantrip'}</span>`;
 
   // ── Ribbon ──
   _sbRenderRibbon();
@@ -6611,8 +6564,7 @@ function _sbRender() {
     // Guard: only fetch if we haven't already tried (cache would be set to '' on failure)
     const alreadyTried = _sbDescCache.has(spell.index);
     if (!rawDesc && !alreadyTried && spell.source !== 'custom' && !spell.index.startsWith('custom_')) {
-      contentEl.innerHTML = `<h2 class="sb-spell-name">${esc(spell.name)}</h2>
-        <p style="color:#8a6030;font-style:italic;margin-top:20px">Beschrijving laden…</p>`;
+      contentEl.innerHTML = '<p class="sb-leeg">Beschrijving laden…</p>';
       contentEl.scrollTop = 0;
       _sbFetchDesc(spell).then(() => {
         // Alleen re-renderen als er daadwerkelijk iets gevonden is
@@ -6625,8 +6577,7 @@ function _sbRender() {
           // bladzijde. Dat raakt elke spreuk die niet in de bibliotheek staat:
           // een cantrip uit een ouder boek, of een regel die ooit op een eigen
           // index is weggeschreven.
-          contentEl.innerHTML = `<h2 class="sb-spell-name">${esc(spell.name)}</h2>
-            ${_sbGeenTekstHtml(spell.name)}`;
+          contentEl.innerHTML = _sbGeenTekstHtml(spell.name);
         }
       });
     } else {
@@ -6641,19 +6592,16 @@ function _sbRender() {
       const _atkRuw = _sbState.spellAttackBonus;
       const _atkNum = parseInt(_atkRuw);
       const _atk = _atkRuw ? (!isNaN(_atkNum) ? (_atkNum >= 0 ? `+${_atkNum}` : `${_atkNum}`) : String(_atkRuw)) : '';
-      const metaRows = [
-        spell.casting_time ? ['Casting Time', spell.casting_time] : null,
-        spell.range        ? ['Range',        spell.range]        : null,
-        spell.components   ? ['Components',   spell.components]   : null,
-        spell.duration     ? ['Duration',     spell.duration]     : null,
-      ].filter(Boolean);
-      // Twee blokjes naast elkaar: links wat de spreuk kost en doet, rechts de
-      // twee getallen die van jóú afhangen. Ze stonden als plaatjes op de
-      // illustratie; daar lazen ze als decoratie in plaats van als gegevens.
-      const statsBlok = (_dc || _atk) ? `<div class="sb-spell-stats">
-        ${_dc  ? `<div class="sb-stat"><span class="sb-stat-label">Save DC</span><span class="sb-stat-value">${esc(String(_dc))}</span></div>` : ''}
-        ${_atk ? `<div class="sb-stat"><span class="sb-stat-label">Attack</span><span class="sb-stat-value">${esc(_atk)}</span></div>` : ''}
-      </div>` : '';
+      // Vier gegevens van de spreuk, en de twee getallen die van jóú afhangen.
+      const [delen, stof] = _sbComponenten(spell);
+      const feiten = [
+        ['Casting Time', spell.casting_time], ['Range', spell.range],
+        ['Components', delen], ['Duration', spell.duration],
+        ['Save DC', _dc && String(_dc), 1], ['Attack', _atk, 1],
+      ].filter(([, v]) => v);
+      // Een hele zin ("Reaction, which you take when…") past niet in een vakje van
+      // een derde bladzijde en krijgt een regel voor zich alleen, bovenaan.
+      const kort = feiten.filter(([, v]) => v.length <= 30), lang = feiten.filter(([, v]) => v.length > 30);
 
       // **Waar deze spreuk vandaan komt.** Bij een spreuk die je zelf uitzocht
       // staat er niets; bij een die een feature je gaf is het juist de vraag
@@ -6667,23 +6615,19 @@ function _sbRender() {
       const vwBadges = (Array.isArray(spell.voorwaarden) ? spell.voorwaarden : [])
         .map(v => `<span class="sb-badge sb-badge--vw">${esc(_SB_VW_LABEL[v] || v)}</span>`).join('');
       const badges = [
-        spell.concentration ? `<span class="sb-badge sb-badge--conc">Concentration</span>` : '',
+        spell.concentration ? `<button class="sb-badge sb-badge--conc${spell.concentrationActive ? ' is-aan' : ''}" onclick="window._sbToggleConcentration()"
+          aria-pressed="${!!spell.concentrationActive}" title="${spell.concentrationActive ? 'Je houdt Concentration vast, klik om te stoppen' : 'Klik zodra je Concentration vasthoudt'}">${icon('flame')} ${spell.concentrationActive ? 'Concentration loopt' : 'Concentration'}</button>` : '',
         spell.ritual        ? `<span class="sb-badge sb-badge--ritual">Ritual</span>`       : '',
         bronBadge, vwBadges,
       ].filter(Boolean).join('');
 
-      const hasHigher = spell.level > 0 && spell.higher_level && spell.higher_level.length > 0;
-      const higherText = hasHigher ? _spellMd(spell.higher_level) : '';
+      const higherText = spell.level > 0 && spell.higher_level?.length ? _spellMd(spell.higher_level) : '';
 
+      el('sb-merken').innerHTML = badges;
       contentEl.innerHTML = `
-        <h2 class="sb-spell-name">${esc(spell.name)}</h2>
-        ${badges ? `<div class="sb-spell-meta-row">${badges}</div>` : ''}
-        ${(metaRows.length || statsBlok) ? `<div class="sb-meta-wrap">
-          ${metaRows.length ? `<div class="sb-meta-table">${
-            metaRows.map(([k,v]) => `<span class="sb-meta-key">${k}</span><span class="sb-meta-val">${_sbWiki(esc(v))}</span>`).join('')
-          }</div>` : '<div></div>'}
-          ${statsBlok}
-        </div>` : ''}
+        ${feiten.length ? `<dl class="sb-feiten sb-feiten--${kort.length === 4 || kort.length < 3 ? 2 : 3}">${
+          [...lang, ...kort].map(([k, v, van]) => `<div class="${van ? 'sb-feit--jij' : v.length > 30 ? 'sb-feit--lang' : ''}"><dt class="sb-feit-kop">${k}</dt><dd>${_sbWiki(esc(v))}</dd></div>`).join('')}${
+          stof && !spell._materiaal ? `<p class="sb-feit-stof">${_sbWiki(esc(stof))}</p>` : ''}</dl>` : ''}
         ${spell._materiaal ? '<div class="sb-materiaal" id="sb-materiaal-zone"></div>' : ''}
         ${spell._voorwerp?.naam ? `<div class="sb-oproep">
           <span class="sb-oproep-kop">${icon('package')} ${esc(spell._voorwerp.naam)}</span>
@@ -6697,13 +6641,9 @@ function _sbRender() {
             onclick="window._sbOproepen('${escArg(spell.index)}', this)">${icon('sparkles')} Roep op</button>`
             : '<span class="sb-oproep-hint">komt in je boedel zodra je een slot afvinkt</span>'}
         </div>` : ''}
-        ${hasHigher ? `<label class="sb-higher-toggle">
-          <input type="checkbox" id="sb-higher-check" onchange="window._sbToggleHigher(this.checked)">
-          <span>Op een hoger Spell Slot level</span>
-        </label>
-        <div class="sb-slot-higher" id="sb-slot-higher" style="display:none">${higherText}</div>` : ''}
-        ${(badges || metaRows.length) ? '<div class="sb-divider"></div>' : ''}
-        <div class="sb-desc">${desc || _sbGeenTekstHtml(spell.name)}</div>`;
+        <div class="sb-desc">${desc || _sbGeenTekstHtml(spell.name)}</div>
+        ${higherText ? `<div class="sb-hoger"><h3 class="sb-feit-kop" id="sb-hoger-kop"></h3><div class="sb-desc">${higherText}</div></div>` : ''}`;
+      _sbRenderHoger();
       contentEl.scrollTop = 0;
       _sbState.matWacht = null;
       _sbRenderMateriaal();
@@ -6712,33 +6652,7 @@ function _sbRender() {
     }
   }
 
-  // ── Concentration fold corner — always hidden (replaced by overlay button) ──
-  const foldEl = document.getElementById('sb-conc-fold');
-  if (foldEl) { foldEl.className = 'sb-conc-fold sb-conc-fold--hidden'; foldEl.onclick = null; }
-
-  // ── Concentration overlay button (pulsing, in controls bar) ──
-  const concCtrlBtn = document.getElementById('sb-conc-ctrl-btn');
-  if (concCtrlBtn) {
-    const hasConc = !!spell.concentration;
-    const active  = !!spell.concentrationActive;
-    concCtrlBtn.style.display = hasConc ? '' : 'none';
-    concCtrlBtn.innerHTML = icon('flame') + (active ? ' Actief' : ' Concentration');
-    concCtrlBtn.classList.toggle('sb-ctrl-conc--active', active);
-    concCtrlBtn.title = active ? 'Concentratie actief — klik om te stoppen' : 'Klik om concentratie te activeren';
-  }
-
-  // ── Spell fade when no slots available ──
-  const fadeEl = document.getElementById('sb-spell-fade');
-  if (fadeEl) fadeEl.style.display = _sbHasNoSlots(spell) ? '' : 'none';
-
-  // ── Niet-voorbereid stempel (leveled spreuk die niet paraat is) ──
   _sbUpdateUnprepStamp();
-
-  // ── Page yellowing based on acquisition level ──
-  if (rightPage) {
-    const acq = spell.acquisitionLevel || 20;
-    rightPage.dataset.aged = acq <= 3 ? '3' : acq <= 7 ? '2' : acq <= 11 ? '1' : '0';
-  }
 
   // ── TOC ──
   _sbRenderTocList(document.getElementById('sb-toc-search')?.value || '');
@@ -6810,8 +6724,8 @@ function _ensureInventarisOverlay() {
     <div class="inv-controls">
       <!-- Zelfde sluitknop als het spreukenboek: rechts, en het icoon dat de
            rest van de app gebruikt in plaats van een los ✕-teken. -->
-      <span class="sb-ctrl-rechts">
-        <button class="sb-ctrl-sluit" onclick="window._closeInventaris()" title="Sluit inventaris" aria-label="Sluit inventaris">${icon('x')}</button>
+      <span class="sb-balk-rechts" style="margin-left:auto">
+        <button class="sb-balk-knop sb-balk-knop--icoon" onclick="window._closeInventaris()" title="Sluit inventaris" aria-label="Sluit inventaris">${icon('x')}</button>
       </span>
     </div>
     <div class="inv-wrap" id="inv-wrap">
@@ -17750,26 +17664,13 @@ const HELP_CONFIG = {
   spreukenboek_boek: () => ({
     titel: 'Het opengeslagen boek',
     stappen: [
-      {
-        titel: 'Inhoud',
-        tekst: 'Een overzicht van al je spreuken per level. Je kunt ook zoeken: typ een naam of school en klik **+** om een spreuk aan je boek toe te voegen. Spreuken die je al hebt staan bovenaan onder *Jouw spreuken* — klik op de naam om er meteen naartoe te bladeren. Met **Alleen paraat** blijven alleen je voorbereide spreuken over.',
-        afbeelding: null,
-      },
-      {
-        titel: 'Deze spreuk',
-        tekst: 'Alles wat je aan de spreuk kunt hangen die openligt. **Incantatie** — de spreukformule die jij uitspreekt; die verschijnt als een briefje op de linkerpagina. **Level verkregen** — op welk level je hem leerde; hoe lager, hoe geler het papier. **Concentration** — de Concentration-teller starten of stoppen. **Marginalia** — kleine symbolen in de kantlijn (schade, healing, utility…): kies een icoon, typ eventueel een toelichting en klik +.',
-        afbeelding: null,
-      },
-      {
-        titel: 'Material',
-        tekst: 'Heeft een spreuk een M-component, dan staat onder de gegevens wat het materiaal waard is en of de spreuk het **verbruikt**. Kies **Altijd bij de hand** als een component pouch of focus het dekt, of als je het (dure) ding gewoon bezit. Kies **Voorraad** als je het telt: elke keer dat je voor deze spreuk een slot afvinkt gaat er één af, en met − en + stel je bij wat je hebt. Verbruikt materiaal met een prijs staat vanzelf op Voorraad, beginnend bij nul.\n\nIs je voorraad op, dan houdt het boek je cast even vast. Je kunt **toch casten** (je hebt het wél, of de DM gaf het je), **niet casten**, of — als je DM dat toestaat — het bedrag **uit de beurs afrekenen**. Dat bedrag is een voorstel: staat er "per target" in de tekst, tik dan zelf het juiste getal in.',
-        afbeelding: null,
-      },
-      {
-        titel: 'Bladeren',
-        tekst: 'Met de pijlen links en rechts blader je door je spreuken; op een telefoon kun je ook vegen. Het gouden lint in het boek markeert een favoriet — klik erop om hem aan of uit te zetten.',
-        afbeelding: null,
-      },
+      { titel: 'Bladeren', tekst: 'Pak een **omgevouwen hoek** onderaan, veeg over de bladzijde, of gebruik de pijltjes op je toetsenbord. De **tabjes aan de rand** zijn de levels die je hebt: *C* zijn je Cantrips, een cijfer is dat level. Zoek je één bepaalde spreuk, kies dan **Inhoud** linksboven.', afbeelding: null },
+      { titel: 'De magische cirkel', tekst: 'Heeft een spreuk nog geen afbeelding, dan tekent het boek een cirkel die alleen bij deze spreuk hoort. Je kunt hem lezen: de **ster** telt het level plus drie punten, de **penningen** V, S en M zijn de componenten, een **losse ring** die draait betekent Concentration en een **krans van stippen** betekent Ritual. Cast je de spreuk, dan licht hij op.', afbeelding: null },
+      { titel: 'De kaarsen', tekst: 'Elke kaars is een spell slot. Tik er een aan om hem te doven: dat is casten. Per ongeluk? Tik hem nog eens aan. Met de pijltjes ernaast kies je een **hoger slot**; doet de spreuk dan meer, dan licht *At Higher Levels* onder de tekst op.', afbeelding: null },
+      { titel: 'Het lakzegel', tekst: 'Het zegel naast de naam zegt of je de spreuk hebt voorbereid. Een **lege kring** is niet paraat, **rode was** is paraat, **gouden was** is altijd paraat en telt niet mee. Tik erop voor de volgende stand. Eronder staat hoeveel je er hebt voorbereid en hoeveel er mogen; dat maximum pas je aan door erop te tikken.', afbeelding: null },
+      { titel: 'Lint en incantatie', tekst: 'Het **rode lint** bij de rug markeert een favoriet: tik erop en het valt over de hele bladzijde. Met de **veer** op de plaat schrijf je wat jouw personage zegt als hij de spreuk uitspreekt. Dat briefje kun je daarna verslepen naar waar het mooi hangt.', afbeelding: null },
+      { titel: 'Concentration', tekst: 'Vraagt de spreuk Concentration, dan staat dat als knop onder de naam. Tik erop zodra je hem vasthoudt, dan gloeit hij en weet de rest van de app het ook. Begin je aan een tweede, dan laat de eerste vanzelf los.', afbeelding: null },
+      { titel: 'Material', tekst: 'Heeft een spreuk een M-component, dan staat onder de gegevens wat het is, wat het waard is en of de spreuk het **verbruikt**. Kies **Altijd bij de hand** als een component pouch of focus het dekt, of als je het (dure) ding gewoon bezit. Kies **Voorraad** als je het telt: elke keer dat je voor deze spreuk een slot afvinkt gaat er één af, en met − en + stel je bij wat je hebt. Verbruikt materiaal met een prijs staat vanzelf op Voorraad, beginnend bij nul.\n\nIs je voorraad op, dan houdt het boek je cast even vast. Je kunt **toch casten** (je hebt het wél, of de DM gaf het je), **niet casten**, of, als je DM dat toestaat, het bedrag **uit de beurs afrekenen**. Dat bedrag is een voorstel: staat er "per target" in de tekst, tik dan zelf het juiste getal in.', afbeelding: null },
     ],
   }),
 
@@ -18037,7 +17938,7 @@ const HELP_CONFIG = {
   // want dát was het nuttige deel — alleen stond het in de weg.
   spreukenboek_inhoud: () => ({ titel: 'Inhoudsopgave', stappen: [
     { titel: 'Bladeren', tekst: 'Klik op een naam en het boek slaat die bladzijde op. Zoeken gaat met het veld bovenaan; typ je iets dat niet in je boek staat, dan zoekt hij ook in de spreuken die je nog *kunt* leren.\n\nEen ★ betekent altijd paraat (elke cantrip is dat), een vinkje betekent dat je hem voor vandaag hebt voorbereid.', afbeelding: null },
-    { titel: 'De drie knoppen', tekst: '**Vinkje** — zet een spreuk gereed. Hij loopt drie standen af: niet paraat, paraat, altijd paraat. Cantrips hebben hem niet; die zijn het al.\n\n**Potlood** — schrijf een incantatie: de woorden die jij uitspreekt als je hem cast. Die verschijnen op de bladzijde.\n\n**Prullenbak** — haal hem uit je boek.', afbeelding: null },
+    { titel: 'De drie knoppen', tekst: '**Vinkje** — zet een spreuk gereed. Hij loopt drie standen af: niet paraat, paraat, altijd paraat. Cantrips hebben hem niet; die zijn het al.\n\n**Aanhalingstekens** — schrijf een incantatie: de woorden die jij uitspreekt als je hem cast. Die verschijnen op de bladzijde.\n\n**Prullenbak** — haal hem uit je boek.', afbeelding: null },
   ] }),
 
   spreuken_toevoegen: () => {

@@ -41,6 +41,14 @@ een speler ziet, **TAB** = het tafelscherm (`?display=1`), **ALL** = alle drie.
 - [ ] **Temporary HP** (DM) — sla alleen op Temporary HP: een blauw schild en een blauw getal, geen wond
 - [ ] **Vuur uit de omgeving** (TAB) — een Lair Action met Fire damage: wie geraakt wordt staat in de vonken; hetzelfde voor Cold, Lightning en de rest
 - [ ] **Niets speelt dubbel** (DM/SP) — klap het gevechtsscherm dicht en weer open: de vorige klap komt niet terug
+- [ ] **Het nieuwe spreukenboek gaat open** (SP) — kies *Spreukenboek*: een leren kaft in de kleur van je class slaat open en je kijkt op twee perkamenten bladzijden. Met "minder beweging" ligt het meteen open
+- [ ] **De magische cirkel** (SP) — open een spreuk zonder afbeelding: er tekent zich een cirkel met de naam rondom, een ster van level + 3 punten en alleen de componenten die de spreuk vraagt. Sluit en open opnieuw: dezelfde cirkel. Een spreuk mét afbeelding toont gewoon die afbeelding, in dezelfde lijst
+- [ ] **Casten licht op** (SP) — doof een kaars: de cirkel gloeit op, ook over een afbeelding heen. Steek hem weer aan: er gebeurt niets
+- [ ] **Levels aan de rand** (SP) — de tabjes tonen alleen de levels die je hebt; tik op 3 en je staat bij je eerste spreuk van level 3
+- [ ] **Het lakzegel** (SP) — tik door: lege kring, rode was, gouden was, en terug. De teller eronder telt goud niet mee. Een Cantrip is altijd goud en niet aan te tikken
+- [ ] **At Higher Levels** (SP) — kies bij Fireball met het pijltje een slot van level 4: het blok onder de tekst licht op en noemt slot level 4
+- [ ] **Schrijf je incantatie** (SP) — tik op de veer: de inhoudsopgave opent met het veld van déze spreuk al open. Typ, Enter, en het briefje hangt op de plaat; je eerder versleepte briefjes hangen nog waar ze hingen
+- [ ] **De Boedelinventaris sluit nog** (SP) — die leende zijn sluitknop van het oude spreukenboek
 - [ ] **Het spreukenboek slaat om** (SP) — pijl rechts: het blad draait over de rug, met de oude tekst voorop en de nieuwe plaat achterop. Terug draait hij de andere kant op. Rechtop op een telefoon slaat het hele vel om
 - [ ] **Snel doorbladeren** (SP) — tik vijf keer snel achter elkaar: je bent vijf spreuken verder, zonder wachten
 - [ ] **Een sprong** (SP) — kies in de inhoudsopgave een spreuk verderop: er draaien twee of drie bladen mee
