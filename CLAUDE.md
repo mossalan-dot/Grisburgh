@@ -676,7 +676,7 @@ dm-panel.js : akte-schrijven.js?v=48  api.js?v=328  combat-canvas.js?v=45
 >   perkament). Alleen de herberg hangt zijn plaat aan `body`; bij de rest ligt de
 >   laag ín `.herberg-scene`, en legt een MutationObserver hem na elke hertekening
 >   terug. Zeldzame tegels kantelen (`kantel()`) en dragen folie
->   (`.kaart-glans--altijd::after`), zonder muis via `animation-timeline: view()`.
+>   (`.kaart-glans--altijd::after`), zonder muis bij het scrollen (`_folie()`).
 >   Ongelezen brieven hebben een lakzegel, weinig HP geeft een hartslag
 >   (`.gewond--*`), en nieuwe spelden vallen (`speldenNieuw`, onthouden in
 >   `localStorage` zodat het ook werkt als je de kaart dicht had).

@@ -20,7 +20,7 @@ import './media-picker.js?v=29';
 // Sfeer bij het vergroten van een kaart; hangt zichzelf op aan window.
 import './kaartsfeer.js?v=5';
 // Wat er beweegt als er iets verandert (HP, beurs, slots, mist); idem.
-import './leven.js?v=3';
+import './leven.js?v=4';
 // Volgorde telt: dobbel3d leest de stenen van de subclasses als hij laadt.
 import './dobbel-subklassen.js?v=2';
 import './dobbel3d.js?v=2';

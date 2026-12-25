@@ -173,6 +173,15 @@ describe('Tweede ronde: kaart, kaartjes, brieven, gewond', () => {
     assert.deepStrictEqual(L.kantel(9, -9), { ry: 11, rx: 11, lx: 100, ly: 0 });
   });
 
+  it('op een telefoon verschuift de folie met de plek op het scherm', () => {
+    const [boven, midden, onder] = [0, 400, 800].map(y => L.foliePlek(y, 800));
+    assert.ok(boven.ly < midden.ly && midden.ly < onder.ly && boven.lx > onder.lx);
+    assert.deepStrictEqual(L.foliePlek(-500, 800), boven);
+    const src = lees('js', 'leven.js');
+    assert.match(src, /addEventListener\('scroll'[\s\S]{0,200}capture: true/, 'zonder capture hoor je een schuivende sectie niet');
+    assert.doesNotMatch(css.replace(/\/\*[\s\S]*?\*\//g, ''), /view-timeline|folie-scroll/);
+  });
+
   // `renderKaart()` zonder container tekent een tweede kaart in #section-kaart,
   // met dezelfde id's: de onthulde speld verscheen op de onzichtbare.
   it('geen socketmelding tekent de kaart buiten de ene ingang om', () => {

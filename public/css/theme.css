@@ -37423,13 +37423,11 @@ body.herberg-actief .herberg-scene:not([style]) { background: none; }
 }
 .tegel--kantelt .kaart-glans--altijd::after { opacity: .85; }
 .tegel--open .kaart-glans--altijd::after { display: none; }   /* daar staat tekst */
-/* Zonder muis loopt de folie mee met het scrollen: alsof je het kaartje kantelt. */
-@media (hover: none) and (prefers-reduced-motion: no-preference) {
-  @supports (animation-timeline: view()) {
-    .kaart-glans--altijd::after { opacity: .6; animation: folie-scroll linear both; animation-timeline: view(); }
-  }
-}
-@keyframes folie-scroll { from { background-position: 0 0, 0% 0%; } to { background-position: 0 0, 100% 100%; } }
+/* Zonder muis loopt de folie mee met het scrollen (`_folie()` in leven.js zet
+   --lx en --ly naar waar het kaartje op het scherm staat). Bewust geen
+   `animation-timeline: view()`: die pakt het dichtstbijzijnde schuifvak, en dat
+   zijn hier het kaartje en het raster, die allebei niet schuiven. */
+@media (hover: none) { .kaart-glans--altijd::after { opacity: .6; } }
 
 /* Wolken over de kaart: alleen hun schaduw. */
 .kaart-wolken { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }

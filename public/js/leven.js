@@ -274,7 +274,7 @@ function lucht(sectie) {
 // Het kaartje kantelt naar je muis en het licht glijdt mee. Eén luisteraar op
 // het document, want het raster wordt telkens opnieuw opgebouwd. Een vinger
 // kantelt niet (die schuift de pagina); daar loopt het licht mee met het
-// scrollen, en dat staat in CSS.
+// scrollen: `_folie()`.
 const KANTEL = '.entity-card.tegel[data-rarity]:not(.tegel--open):not([data-rarity="common"])';
 let _gekanteld = null;
 
@@ -305,6 +305,32 @@ function _kantelBij(e) {
 }
 globalThis.document?.addEventListener('pointermove', _kantelBij, { passive: true });
 globalThis.document?.addEventListener('pointerleave', _kantelLos);
+
+/** Het licht op een kaartje waarvan het midden op `midden` van een scherm van `hoogte` staat. */
+export function foliePlek(midden, hoogte) {
+  const p = Math.max(0, Math.min(1, midden / hoogte));
+  return { lx: Math.round(85 - p * 70), ly: Math.round(p * 100) };
+}
+let _folieWacht = false;
+function _folie() {
+  _folieWacht = false;
+  document.querySelectorAll('.kaart-glans--altijd').forEach(g => {
+    const r = g.getBoundingClientRect();
+    if (!r.height || r.bottom < 0 || r.top > innerHeight) return;   // buiten beeld
+    const { lx, ly } = foliePlek(r.top + r.height / 2, innerHeight);
+    g.style.setProperty('--lx', `${lx}%`);
+    g.style.setProperty('--ly', `${ly}%`);
+  });
+}
+// `capture`, want een scroll-gebeurtenis borrelt niet omhoog en hier schuift de
+// sectie, niet de pagina. Hooguit één keer per beeldje.
+if (globalThis.matchMedia?.('(hover: none)').matches) {
+  document.addEventListener('scroll', () => {
+    if (_folieWacht || _stil()) return;
+    _folieWacht = true;
+    requestAnimationFrame(_folie);
+  }, { capture: true, passive: true });
+}
 
 // ── Spelden op de kaart ─────────────────────────────────────────────────────
 // Welke spelden er sinds je vorige blik op deze kaart bij zijn gekomen. Dat
