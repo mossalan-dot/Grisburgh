@@ -20,6 +20,10 @@ een speler ziet, **TAB** = het tafelscherm (`?display=1`), **ALL** = alle drie.
 - [ ] **d%** (ALL) — twee tienkantige stenen, tientallen en eenheden; 00 en 0 samen is 100
 - [ ] **Snel achter elkaar** (ALL) — druk drie keer vlot: elke worp staat in de geschiedenis en er rolt één worp tegelijk
 - [ ] **Schade van een wapen of spreuk** (SP) — klik op 8d6 fire: acht oranjerode stenen boven de worpkaart, opgeteld het getal op de kaart. Healing is groen
+- [ ] **De steen van je subclass** (SP) — je gooit vanzelf met de steen van je subclass (geen subclass, of een zelfverzonnen: die van je class). De rand is van je class, de binnenkant van je subclass
+- [ ] **Een andere steen kiezen** (ALL) — tik op het steentje boven in het dobbelpaneel: je eigen steen, de subclasses van de gekozen class, en alle classes. De keuze blijft na herladen; kies je je eigen steen, dan volgt hij weer je class
+- [ ] **Schade verandert de ondergrond** (ALL) — klik op 3d6 fire: lava waar de stenen neerkomen. Kijk ook naar cold (ijs), lightning (schichten tussen de stenen), acid, necrotic, force en healing (gras en bloemen); slashing, piercing en bludgeoning laten sneden, gaten en barsten na. De cijfers blijven overal leesbaar
+- [ ] **Hapert het?** (SP) — gooi 8d6 fire op een oudere telefoon
 - [ ] **Een 20 en een 1** (ALL) — de 20 spat goud, de 1 trekt een rode kring
 - [ ] **Vreemde stenen** (ALL) — een formule met een d3, of meer dan twintig stenen: de ratelende getallen van vroeger
 - [ ] **Minder beweging** (ALL) — geen stenen en geen geratel, de uitslag staat er meteen

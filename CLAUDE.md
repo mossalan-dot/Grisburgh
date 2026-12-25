@@ -637,6 +637,18 @@ dm-panel.js : akte-schrijven.js?v=48  api.js?v=328  combat-canvas.js?v=45
 > **nooit een halve worp tonen**. De uitslag hangt aan een timer en niet aan het
 > tekenen, want een tabblad op de achtergrond tekent niet. Een nieuwe worp maakt de
 > vorige eerst af; schrijf je iets op het scherm, doe dat dus ná `gooi()`.
+> - **Een steen per class en subclass.** `STIJLEN` in `dobbel3d.js` heeft de
+>   classes, `SUB` in `dobbel-subklassen.js` één regel per subclass (materiaal,
+>   inkt, patroon, lijn). De **rand is van de class, de binnenkant van de
+>   subclass**. Een zelfverzonnen subclass krijgt de steen van zijn class. Komt er
+>   een subclass bij in `bronnen/`, dan valt de toets om tot hij een regel heeft.
+>   `dobbel-subklassen.js` staat in `app.js` vóór `dobbel3d.js`: die leest hem bij
+>   het laden. Je keuze staat in `localStorage` (`dobbelStijl:<charId>`).
+> - **Het schadetype verandert de ondergrond** (`dobbel-effect.js`, `EFFECT`): een
+>   *vlek* die één keer getekend wordt en vanaf elke inslag onthuld, *deeltjes*
+>   zonder geheugen (de plek volgt uit de tijd), en een *spoor* voor wapenschade.
+>   Kleurt schade de steen, dan worden de cijfers goud: donkere inkt op een groene
+>   steen lees je niet. Bliksem slaat hooguit drie keer per seconde in, bewust.
 > Bewaakt door `tests/dobbel3d.test.js`.
 
 > **Leven op de gewone schermen: `public/js/leven.js`** (25 dec 2026). De grote

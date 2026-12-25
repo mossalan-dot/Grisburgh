@@ -21,7 +21,10 @@ import './media-picker.js?v=29';
 import './kaartsfeer.js?v=5';
 // Wat er beweegt als er iets verandert (HP, beurs, slots, mist); idem.
 import './leven.js?v=1';
-import './dobbel3d.js?v=1';
+// Volgorde telt: dobbel3d leest de stenen van de subclasses als hij laadt.
+import './dobbel-subklassen.js?v=1';
+import './dobbel3d.js?v=2';
+import './dobbel-effect.js?v=1';
 // Wat je elke dag opnieuw kiest; hangt zichzelf op aan window.
 import './dagkeuze.js?v=15';
 import './wizard.js?v=25';
@@ -9375,6 +9378,9 @@ async function renderMijnKarakter(opts = {}) {
 
   // Sla context op voor lazy-render van het progressie-subtabblad
   window._lastPlayerProfile = playerProfile;
+  // Je stenen volgen je class. Alleen je eigen blad: een DM die er een opent
+  // gooit daarna niet ineens met de stenen van die speler.
+  if (state.role !== 'dm') window._dobbel3d?.wie(charId, _spellClassEN(playerProfile.klasse || entity?.data?.klasse), playerProfile.subclass || '');
   window._lastPlayerEntity  = entity;
   window._lastCharId        = charId;
 
@@ -13032,7 +13038,7 @@ async function refreshAll() {
       // Bewust stil: dit gooi je terwijl je een kaartje leest, niet als moment
       // aan tafel. Het spreukenboek houdt zijn geluid wel.
       window._sbFlashKaart(kop, r.formula, r.total, r.tickMin, r.tickMax,
-        { soort, worp: r.worp, kleur: soort === 'heal' ? 'heal' : `${label} ${r.label}`,
+        { soort, worp: r.worp, kleur: soort === 'heal' ? 'heal' : `${r.label} ${label}`,
           afloop: r.crit ? 'crit' : r.fumble ? 'fumble' : '' });
     },
 
@@ -13128,6 +13134,46 @@ async function refreshAll() {
       return `<span class="dice-hist-chip${cls}">${pfx}\u00b7${result}</span>`;
     }).join('');
     _els('history').forEach(el => { el.innerHTML = html; });
+  }
+
+  // ── De stijl van je stenen ──
+  // De kiezer schuift ín het paneel, in de plaats van de knoppen: je kiest hem
+  // een keer en daarna staat hij niet meer in de weg.
+  function _stijlTeken() {
+    const d = window._dobbel3d;
+    if (state.characterId || state.role === 'dm') d.wie(state.role === 'dm' ? 'dm' : state.characterId);
+    const nu = d.keuze(), eigen = d.eigenStijl();
+    document.querySelectorAll('.dice-stijl-knop canvas').forEach(c => d.portret(c, nu, 26));
+    document.querySelectorAll('.dice-panel--stijl .dice-stijlen').forEach(el => {
+      // Eerst je eigen steen, dan de classes, en onder de gekozen class zijn
+      // subclasses: honderddertig stenen tegelijk is geen keuze meer.
+      const S = d.STIJLEN, klasse = S[nu].klasse || nu;
+      const subs = Object.keys(S).filter(id => S[id].klasse === klasse);
+      const knop = (id) => `<button class="dice-stijl" data-stijl="${esc(id)}" aria-pressed="${id === nu}"
+        onclick="window.dice.kiesStijl(this.dataset.stijl)"><canvas></canvas>${esc(S[id].naam)}</button>`;
+      const kop = (t) => `<div class="dice-stijl-kop">${esc(t)}</div>`;
+      const hoog = el.scrollTop;
+      el.innerHTML = `<button class="dice-stijl-terug" onclick="window.dice.stijlen(this)">${icon('chevron-left')} Naar de dobbelstenen</button>`
+        + kop('Jouw steen') + knop(eigen)
+        + (subs.length ? kop(S[klasse].naam) + subs.map(knop).join('') : '')
+        + kop('Classes') + Object.keys(S).filter(id => !S[id].klasse).map(knop).join('');
+      el.querySelectorAll('.dice-stijl').forEach(b => d.portret(b.firstChild, b.dataset.stijl, 56));
+      el.scrollTop = hoog;
+    });
+  }
+  window.dice.stijlen = (knop) => {
+    knop.closest('.dice-panel, .dm-dice-panel').classList.toggle('dice-panel--stijl');
+    _stijlTeken();
+  };
+  window.dice.kiesStijl = (id) => {
+    window._dobbel3d.kies(id);
+    _stijlTeken();
+    // Een class erbij gekozen: zijn subclasses staan nu bovenaan.
+    if (!window._dobbel3d.STIJLEN[id].klasse) document.querySelectorAll('.dice-panel--stijl .dice-stijlen').forEach(el => el.scrollTo({ top: 0 }));
+  };
+  for (const naam of ['toggle', 'toggleDm']) {
+    const oud = window.dice[naam];
+    window.dice[naam] = () => { oud(); _stijlTeken(); };
   }
 
   _renderControls();

@@ -37384,3 +37384,18 @@ body.herberg-actief .herberg-scene:not([style]) { background: none; }
 .dobbel3d { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 10060; pointer-events: none; transition: opacity .35s ease; }
 .dobbel3d--weg { opacity: 0; }
 @media print { .dobbel3d { display: none; } }
+
+/* De stijl van je stenen: een staaltje in de kop van het dobbelpaneel, en de
+   kiezer die de plaats van de knoppen inneemt. */
+.dice-stijl-knop { margin-left: auto; margin-right: 8px; width: 34px; height: 34px; padding: 3px; border: 1px solid #c4a87a; border-radius: 8px; background: rgba(255,250,235,.6); cursor: pointer; }
+.dice-stijl-knop:hover { background: #fff6dc; }
+.dice-stijl-knop canvas { display: block; width: 26px; height: 26px; }
+.dice-stijlen { display: none; }
+.dice-panel--stijl > :not(.dice-panel-head):not(.dice-stijlen) { display: none !important; }
+.dice-panel--stijl .dice-stijlen { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 4px; padding: 10px; overflow-y: auto; }
+.dice-stijl { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px 2px; border: 1px solid transparent; border-radius: 8px; background: none; cursor: pointer; font-family: 'Crimson Text', serif; font-size: 14px; line-height: 1.1; color: #3a2410; }
+.dice-stijl canvas { width: 56px; height: 56px; }
+.dice-stijl:hover { background: rgba(196,168,122,.2); }
+.dice-stijl[aria-pressed="true"] { border-color: #8a6a2a; background: rgba(196,168,122,.32); font-weight: 700; }
+.dice-stijl-kop { grid-column: 1 / -1; margin-top: 6px; padding-bottom: 3px; border-bottom: 1px solid rgba(196,168,122,.6); font-family: 'Cinzel', serif; font-size: 12px; font-weight: 700; color: #5a4010; }
+.dice-stijl-terug { grid-column: 1 / -1; min-height: 36px; border: 1px solid #c4a87a; border-radius: 8px; background: rgba(255,250,235,.7); cursor: pointer; font-family: 'Crimson Text', serif; font-size: 15px; color: #3a2410; }

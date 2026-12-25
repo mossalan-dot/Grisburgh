@@ -60,7 +60,7 @@
       },
     }
   </script>
-  <link rel="stylesheet" href="/css/theme.css?v=1108">
+  <link rel="stylesheet" href="/css/theme.css?v=1109">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script>pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';</script>
   <script src="/socket.io/socket.io.js"></script>
@@ -544,8 +544,10 @@
   <div id="dice-panel" class="dice-panel">
     <div class="dice-panel-head">
       <span class="dice-panel-title"><svg class="icon" aria-hidden="true" focusable="false"><use href="/img/icons.svg?v=36#icon-dice"/></svg> Dobbelstenen</span>
+      <button class="dice-stijl-knop" onclick="window.dice.stijlen(this)" title="Stijl van je stenen" aria-label="Stijl van je stenen"><canvas></canvas></button>
       <button class="dice-panel-close" onclick="window.dice.toggle()" title="Sluiten">&times;</button>
     </div>
+    <div class="dice-stijlen"></div>
     <div class="dice-panel-grid">
       <button class="dice-btn" onclick="window.dice.roll(4)">d4</button>
       <button class="dice-btn" onclick="window.dice.roll(6)">d6</button>
@@ -581,8 +583,10 @@
   <div id="dm-dice-panel" class="dm-dice-panel">
     <div class="dice-panel-head">
       <span class="dice-panel-title"><svg class="icon" aria-hidden="true" focusable="false"><use href="/img/icons.svg?v=36#icon-dice"/></svg> Dobbelstenen</span>
+      <button class="dice-stijl-knop" onclick="window.dice.stijlen(this)" title="Stijl van je stenen" aria-label="Stijl van je stenen"><canvas></canvas></button>
       <button class="dice-panel-close" onclick="window.dice.toggleDm()" title="Sluiten">&times;</button>
     </div>
+    <div class="dice-stijlen"></div>
     <div class="dm-dice-panel-count">
       <span class="dm-form-label" style="flex:none;font-size:11px">Aantal</span>
       <button class="dm-btn dm-btn-sm dm-btn-ghost" onclick="window.dice.adjustCount(-1)">−</button>
@@ -615,6 +619,6 @@
   <!-- DM Instellingen modal -->
 
   <script type="module" src="/js/sound-manager.js?v=15"></script>
-  <script type="module" src="/js/app.js?v=1591"></script>
+  <script type="module" src="/js/app.js?v=1592"></script>
 </body>
 </html>
