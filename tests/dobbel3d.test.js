@@ -167,6 +167,13 @@ describe('Een steen per subclass', () => {
   });
 
   it('herkent de naam zoals een DM hem schrijft', () => {
+    // Namen die in elkaar zitten: de langste, meest precieze moet winnen.
+    assert.strictEqual(m.stijlVoor('Sorcerer', 'Lunar Sorcery'), 'sorcerer/lunar');
+    assert.strictEqual(m.stijlVoor('Cleric', 'Moon Domain'), 'cleric/moon');
+    assert.strictEqual(m.stijlVoor('Wizard', 'School of Blood Magic'), 'wizard/blood magic');
+    assert.strictEqual(m.stijlVoor('Monk', 'Way of the Cobalt Soul'), 'monk/cobalt soul');
+    assert.strictEqual(m.stijlVoor('Paladin', 'Oath of the Open Sea'), 'paladin/open sea');
+    assert.strictEqual(m.stijlVoor('Fighter', 'Sorrow Knight'), 'fighter/sorrow knight');
     assert.strictEqual(m.stijlVoor('Sorcerer', 'Wild Magic (Chaos)'), 'sorcerer/wild magic');
     assert.strictEqual(m.stijlVoor('Wizard', 'School of Necromancy'), 'wizard/necromancer');
     assert.strictEqual(m.stijlVoor('Warlock', 'The Undead'), 'warlock/undead');

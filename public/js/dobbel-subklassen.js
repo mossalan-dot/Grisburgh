@@ -23,6 +23,8 @@ export const SUB = {
     'Beast':              ['5a2a1a', 'ffe9c8', 'klauw', '180602'],
     'Wild Magic':         ['7a2a78', 'ffe67a', 'spiraal', '6af0d0'],
     'Giant':              ['5e6a70', 'fff4d6', 'runen', 'f0a24a'],
+    // Partnerboeken, digitale uitgaven en playtests.
+    'Juggernaut': ['6e6256', 'fff2d8', 'barst', 'd8b890'],
   },
   bard: {
     'Lore':       ['4a3a78', 'ffeab0', 'letters', 'd8c4ff'],
@@ -35,6 +37,9 @@ export const SUB = {
     'Spirits':    ['3a5a66', 'e8fff8', 'ogen', 'a4e8dc'],
     'Moon':       ['3a4668', 'f4f6ff', 'maan', 'd8e0ff'],
     'Swords':     ['56606e', 'fff6e0', 'zwaarden', 'd4dce8'],
+    // Partnerboeken, digitale uitgaven en playtests.
+    'Tragedy': ['3a1622', 'ffdcd4', 'druppels', 'c8404a'],
+    'Satire': ['2e6a4a', 'fff6c0', 'linten', 'ffb04a'],
   },
   cleric: {
     'Life':      ['e6dcb8', '7a1c14', 'hart', 'd8685a'],
@@ -51,6 +56,15 @@ export const SUB = {
     'Grave':     ['5a5a5c', 'f6f2e4', 'schedels', '1e1e20'],
     'Order':     ['e2ddd0', '2a3a72', 'ketting', '6a7ab8'],
     'Peace':     ['a8c8d0', '1e3e4a', 'veren', 'ffffff'],
+    // Partnerboeken, digitale uitgaven en playtests.
+    'Blood': ['6a0e18', 'ffe4dc', 'druppels', 'f0605a'],
+    'Moon': ['39507e', 'f6f8ff', 'maan', 'd0dcff'],
+    'Solidarity': ['b88a4a', '2a1604', 'ketting', 'fff0c4'],
+    'Strength': ['8a4e2a', 'fff4d8', 'hamer', 'ffcf8a'],
+    'Ambition': ['4e1e5a', 'ffe8a0', 'kroon', 'e8b84a'],
+    'Zeal': ['b04a18', 'fff6d4', 'vlam', 'ffd060'],
+    'Protection': ['4a6e8a', 'fafcff', 'schubben', 'c4e2f4'],
+    'City': ['5a5348', 'fff2cc', 'raster', 'e0c080'],
   },
   druid: {
     'Land':     ['5a6a34', 'fff6cc', 'wortels', '24300c'],
@@ -61,6 +75,9 @@ export const SUB = {
     'Shepherd': ['7a6a44', 'fffae0', 'poten', 'f4e4b0'],
     'Spores':   ['5a4a50', 'f0ffc8', 'stippen', 'b8d868'],
     'Wildfire': ['a03e12', 'ffeeb4', 'vlam', 'ffb83e'],
+    // Partnerboeken, digitale uitgaven en playtests.
+    'Blighted': ['2e2a2e', 'e4f4b8', 'doorns', '94b04a'],
+    'Twilight': ['43305c', 'ffe8cc', 'schedels', 'e09a5a'],
   },
   fighter: {
     'Champion':      ['8a6a1c', 'fffbea', 'kroon', 'ffe58a'],
@@ -73,6 +90,12 @@ export const SUB = {
     'Samurai':       ['8e1c22', 'fff6ea', 'bloesem', 'ffc0c4'],
     'Rune Knight':   ['4e5a5e', 'ffd890', 'runen', 'ff9a3a'],
     'Echo Knight':   ['5c6272', 'f6f8ff', 'kringen', '1c202c'],
+    // Partnerboeken, digitale uitgaven en playtests.
+    'Sorrow Knight': ['2c2a3e', 'e8e6f8', 'druppels', '8a92d0'],
+    'Brute': ['74301e', 'ffeccc', 'spetters', '2a0a02'],
+    'Monster Hunter': ['44502e', 'fbf4cc', 'klauw', 'c8c070'],
+    'Sharpshooter': ['1f4058', 'fff2cc', 'kring', '8ac8e8'],
+    'Scout': ['566236', 'fffbdc', 'bladeren', 'c4d48a'],
   },
   monk: {
     'Open Hand':     ['b8923c', '3a1c04', 'kring', '6a3a08'],
@@ -86,6 +109,9 @@ export const SUB = {
     'Astral Self':   ['3a2a7a', 'f0e8ff', 'sterren', 'b8a4ff'],
     'Ascendant Dragon': ['2a6a4a', 'fff0c0', 'schubben', '8ae0a4'],
     'Mystic Arts':   ['5a3a86', 'fff0d0', 'runen', 'd4b4ff'],
+    // Partnerboeken, digitale uitgaven en playtests.
+    'Cobalt Soul': ['1c3f9a', 'f6f8ff', 'ogen', '8ab8ff'],
+    'Tranquility': ['7a9a8a', '10261c', 'bloesem', 'f4fff4'],
   },
   paladin: {
     'Devotion':    ['e4e0d4', '1e3a78', 'stralen', 'c8a03c'],
@@ -98,6 +124,10 @@ export const SUB = {
     'Watchers':    ['2a4a5e', 'f0fcff', 'ogen', '8ad4e8'],
     'Crown':       ['6a2440', 'ffe8a4', 'kroon', 'f0c050'],
     'Noble Genies': ['1e6a78', 'fff2bc', 'linten', 'ffcf6a'],
+    // Partnerboeken, digitale uitgaven en playtests.
+    'Open Sea': ['124e78', 'f0fcff', 'golven', '7ad4ec'],
+    'Treachery': ['33402a', 'f0ecc0', 'web', 'a0b85a'],
+    'Spellguard': ['4a3a92', 'fff4d0', 'kubus', 'bcacff'],
   },
   ranger: {
     'Hunter':         ['4e5a2e', 'fff4d0', 'pijlen', 'd8c88a'],
@@ -110,6 +140,8 @@ export const SUB = {
     'Drakewarden':    ['7a2e1e', 'ffecc0', 'schubben', 'f0a060'],
     'Hollow Warden':  ['38402e', 'e8f0c8', 'doorns', '9ab06a'],
     'Winter Walker':  ['5a86a4', 'ffffff', 'kristal', 'e4f6ff'],
+    // Partnerboeken, digitale uitgaven en playtests.
+    'Primeval Guardian': ['2f6238', 'fdf6cc', 'wortels', 'a8d480'],
   },
   rogue: {
     'Thief':            ['5a4a2a', 'fff2c4', 'munten', 'ecc85a'],
@@ -122,6 +154,8 @@ export const SUB = {
     'Scout':            ['46583a', 'fbf6d4', 'bladeren', 'a4bc7a'],
     'Phantom':          ['3a4e54', 'e4fffa', 'schedels', '8ad0c8'],
     'Scion of the Three': ['4a1418', 'ffe0c8', 'schedels', 'e0503c'],
+    // Partnerboeken, digitale uitgaven en playtests.
+    'Magic Stealer': ['1e4a5a', 'f4f0ff', 'spiraal', '8af0e8'],
   },
   sorcerer: {
     'Draconic|Dragon': ['8e2a1a', 'ffe8a8', 'schubben', 'f4b04a'],
@@ -132,6 +166,14 @@ export const SUB = {
     'Shadow':      ['221e2a', 'dcd0f0', 'rook', '6a5a94'],
     'Storm':       ['2a5276', 'f6fcff', 'schicht', 'a0e4ff'],
     'Spellfire':   ['2a4aa0', 'f4faff', 'vlam', '9ae0ff', '1c7aa8'],
+    // Partnerboeken, digitale uitgaven en playtests.
+    'Lunar': ['5a628e', 'ffffff', 'maan', 'e8ecff'],
+    'Runechild': ['1e6a62', 'fff2c0', 'runen', '7af0d0'],
+    'Stone': ['5a564e', 'fff4dc', 'barst', 'c8bca4'],
+    'Phoenix': ['c4480e', 'fff8d0', 'veren', 'ffd84a'],
+    'Sea': ['14607a', 'ecfffc', 'golven', '84e0e4'],
+    'Giant Soul': ['4a5e74', 'fff0d0', 'runen', 'a8d0f0'],
+    'Pyromancer': ['941c0a', 'ffeea8', 'vlam', 'ff9a2a'],
   },
   warlock: {
     'Fiend':         ['7e1a12', 'ffe0a4', 'vlam', 'ff8a2a'],
@@ -144,6 +186,10 @@ export const SUB = {
     'Genie':         ['1e6a86', 'fff0b0', 'linten', 'ffc85a'],
     'Undead':        ['34402e', 'eeffcc', 'schedels', '9ad06a'],
     'Vestige':       ['6a5a72', 'fff4e4', 'barst', '221a2a'],
+    // Partnerboeken, digitale uitgaven en playtests.
+    'Raven Queen': ['16161e', 'e4e8f4', 'veren', '7a86a8'],
+    'Seeker': ['2a3a7e', 'fffae0', 'baan', 'a8c4ff'],
+    'Ghost in the Machine': ['2e4a3e', 'd4ffe4', 'raster', '4ae08a'],
   },
   wizard: {
     'Evoker|Evocation':       ['96340e', 'fff0b4', 'vlam', 'ffc04a'],
@@ -159,6 +205,13 @@ export const SUB = {
     'Enchanter|Enchantment':  ['a83a72', 'fff4fa', 'spiraal', 'ffbcdc'],
     'Necromancer|Necromancy': ['2a3226', 'e4f8c4', 'schedels', '7ab05a'],
     'Transmuter|Transmutation': ['3a6a52', 'fff0c4', 'kubus', 'e8c45a'],
+    // Partnerboeken, digitale uitgaven en playtests.
+    'Blood Magic': ['7a1420', 'ffe8dc', 'druppels', 'f0686a'],
+    'Invention': ['7a5226', 'fff6d8', 'tandwiel', 'f0c47a'],
+    'Onomancy': ['2c5e44', 'fff8d8', 'letters', 'a0e0b4'],
+    'Theurgy': ['e6dcc0', '5a2a08', 'stralen', 'd8a83a'],
+    'Lore Mastery': ['46266a', 'fff0c8', 'letters', 'cca4f4'],
+    'Technomancy': ['14464e', 'd8fff4', 'raster', '3ae8c0'],
   },
   artificer: {
     'Alchemist':    ['4a6a2e', 'fbffd4', 'stippen', 'c8ec6a'],
@@ -167,6 +220,9 @@ export const SUB = {
     'Battle Smith': ['4a4e58', 'ffe4b0', 'hamer', 'e0a45a'],
     'Cartographer': ['cbb27a', '4a1c0a', 'raster', '7a4a20'],
     'Reanimator':   ['3a4a46', 'e8ffe0', 'schicht', '8af08a'],
+    // Partnerboeken, digitale uitgaven en playtests.
+    'Archivist': ['33406e', 'fff4d0', 'letters', 'a4b8f0'],
+    'Gunsmith': ['36302c', 'ffe8c4', 'kring', 'd89a54'],
   },
   'blood hunter': {
     'Ghostslayer':  ['4a5a66', 'f4fcff', 'rook', 'c8ecf8'],

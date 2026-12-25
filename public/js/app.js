@@ -22,7 +22,7 @@ import './kaartsfeer.js?v=5';
 // Wat er beweegt als er iets verandert (HP, beurs, slots, mist); idem.
 import './leven.js?v=1';
 // Volgorde telt: dobbel3d leest de stenen van de subclasses als hij laadt.
-import './dobbel-subklassen.js?v=1';
+import './dobbel-subklassen.js?v=2';
 import './dobbel3d.js?v=2';
 import './dobbel-effect.js?v=1';
 // Wat je elke dag opnieuw kiest; hangt zichzelf op aan window.
