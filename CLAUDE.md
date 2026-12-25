@@ -2014,7 +2014,7 @@ dm-panel.js : akte-schrijven.js?v=48  api.js?v=328  combat-canvas.js?v=45
 >   dezelfde `STIJLEN` als de dobbelstenen.
 > - **`public/js/sigil.js` tekent de cirkel** van een spreuk zonder plaat: naam
 >   rondom, een figuur per school (`FIGUUR` met passer en liniaal, `GETEKEND`
->   met een penseelstreek: `streek()`; het toeval van de spreuk kiest), elk met een eigen opkomst en ontlading
+>   met een penseelstreek: `streek()`; `HART` is het embleem in het midden; het toeval van de spreuk kiest), elk met een eigen opkomst en ontlading
 >   in de css, level + 3 punten, penningen voor V/S/M, een draaiende ring bij
 >   Concentration, stippen bij een Ritual. Wat er te kiezen overblijft komt uit het
 >   `index` (`reeks()`), nooit uit `Math.random()`. Letters staan los gedraaid en niet

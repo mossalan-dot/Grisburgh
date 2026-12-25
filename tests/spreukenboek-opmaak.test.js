@@ -56,9 +56,16 @@ describe('De zegelcirkel van een spreuk', () => {
     for (const vorm of scholen) {
       const alle = Array.from({ length: 60 }, (_, i) => sigil({ ...bal, vorm, index: `s${i}` })), inkt = alle.filter(s => /sigil--inkt/.test(s));
       assert.ok(inkt.length > 25 && inkt.length < 55, `${vorm} ${inkt.length}`);
-      assert.ok(inkt.every(s => /class="sg-inkt/.test(s)) && alle.filter(s => !inkt.includes(s)).every(s => !/sg-inkt/.test(s)));
+      const fig = (s) => s.split('class="sg-figuur">')[1].split('class="sg-knoop"')[0];
+      assert.ok(inkt.every(s => /class="sg-inkt/.test(fig(s))) && alle.filter(s => !inkt.includes(s)).every(s => !/sg-inkt/.test(fig(s))));
       for (const s of alle) for (const [, k] of s.matchAll(/class="([^"]+)"/g)) for (const x of k.trim().split(' ')) if (x.startsWith('sg-')) assert.match(css, new RegExp(`\\.${x}(?![\\w-])`), x);
     }
+  });
+  it('in het hart staat het getekende teken van de school, geen app-icoon, en het past in de ring', () => {
+    const hart = VORMEN.map(vorm => sigil({ ...bal, vorm }).match(/<g class="sg-embleem">([\s\S]*?)<\/g>/)[1]);
+    assert.strictEqual(new Set(hart).size, VORMEN.length);
+    hart.forEach((h, i) => { for (const [, d] of h.matchAll(/ d="M([^"]*)Z"/g)) for (const q of d.split('L')) { const [x, y] = q.split(' ').map(Number); assert.ok(Math.hypot(x, y) * .92 < 26, `${VORMEN[i]}: ${x} ${y}`); } });
+    assert.doesNotMatch(app + css, /sb-sigil-teken/);
   });
   it('de tekening blijft binnen de rand met de naam', () => {
     for (const vorm of scholen) for (let level = 0; level <= 9; level++) for (let i = 0; i < 12; i++) {

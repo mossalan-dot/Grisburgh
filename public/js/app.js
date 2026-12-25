@@ -22,7 +22,7 @@ import './kaartsfeer.js?v=5';
 // Wat er beweegt als er iets verandert (HP, beurs, slots, mist); idem.
 import './leven.js?v=5';
 import { slaOm, slaOpen, vellen } from './omslaan.js?v=4';
-import { sigil } from './sigil.js?v=2';
+import { sigil } from './sigil.js?v=3';
 // Volgorde telt: dobbel3d leest de stenen van de subclasses als hij laadt.
 import './dobbel-subklassen.js?v=2';
 import './dobbel3d.js?v=2';
@@ -6544,7 +6544,7 @@ function _sbRender() {
   if (zegel.dataset.van !== spell.index) {
     zegel.dataset.van = spell.index;
     zegel.classList.remove('sb-sigil--cast');
-    zegel.innerHTML = `${sigil({ ...spell, vorm: _sbSchoolKey(spell.school) })}<span class="sb-sigil-teken">${icon(sCfg.icon)}</span>`;
+    zegel.innerHTML = `${sigil({ ...spell, vorm: _sbSchoolKey(spell.school) })}`;
   }
   el('sb-naam').textContent = spell.name;
   el('sb-merken').innerHTML = '';

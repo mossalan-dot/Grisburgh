@@ -223,6 +223,37 @@ const GETEKEND = {
   },
 };
 
+/** Het embleem in het hart: het teken van de school, met hetzelfde penseel getekend. */
+const _rondje = (x, y, rx, ry, dik, van = 0, tot = 360) => streek(Array.from({ length: 13 }, (_, i) => { const a = (van + (tot - van) * i / 12) * Math.PI / 180; return [x + rx * Math.sin(a), y - ry * Math.cos(a)]; }), dik, '', 4);
+const _zwel = (a, b) => (t) => a + b * Math.sin(Math.PI * t);
+const HART = {
+  // Een vlam om een vlam.
+  evocation: () => streek([[1, 18], [-10, 14], [-12, 4], [-5, -5], [-3, -12], [1, -21]], _zwel(.4, 2.3)) + streek([[1, 18], [11, 13], [12, 3], [7, -4], [8, -11]], _zwel(.4, 2.1))
+    + streek([[8, -4], [3, -7], [1, -21]], _spits(1.2)) + streek([[0, 14], [-5, 9], [-1, 2], [1, -5]], (t) => 3.1 * Math.sin(Math.PI * Math.min(1, t + .05)) ** .7) + streek([[3, 13], [6, 8], [4, 3]], _buik(1.3)),
+  // Een schild met een slot erin.
+  abjuration: () => streek([[0, -18], [-8, -14], [-15, -14], [-14, 2], [-8, 12], [0, 20]], _zwel(.8, 1.3)) + streek([[0, -18], [8, -14], [15, -14], [14, 2], [8, 12], [0, 20]], _zwel(.8, 1.3))
+    + _stip(0, -3, 3.8) + streek([[0, -2], [0, 4], [0, 10]], (t) => 1.2 + t * 2.2) + [[-9, -9], [9, -9], [-8, 3], [8, 3]].map(([x, y]) => _stip(x, y, .9)).join(''),
+  // Een kolk met vonken eromheen.
+  conjuration: () => streek(Array.from({ length: 26 }, (_, i) => { const a = i * .5, q = 1 + i * .58; return [q * Math.cos(a), q * Math.sin(a)]; }), (t) => .5 + 2 * Math.sin(Math.PI * t ** 1.3), '', 4)
+    + [[-15, -13, 5], [15, -15, 3.6], [-10, 18, 3.4]].map(([x, y, q]) => streek([[x, y - q], [x, y], [x, y + q]], _buik(q * .28)) + streek([[x - q * .8, y], [x, y], [x + q * .8, y]], _buik(q * .28))).join(''),
+  // De iris van het oog eromheen, met een kattenpupil.
+  divination: () => _rondje(0, 0, 18, 18, _zwel(.7, .9)) + _rond(22, (g, i) => streek(_punten([17, g], [i % 2 ? 11 : 8, g + 3]), _spits(1.1))) + streek([[0, -13], [0, 0], [0, 13]], _buik(4.4)),
+  // Een hart met een doorn erdoor.
+  enchantment: () => streek([[0, -8], [-5, -16], [-14, -14], [-16, -4], [-9, 7], [1, 18]], _zwel(.6, 2)) + streek([[0, -8], [6, -15], [14, -12], [15, -3], [9, 7], [1, 18]], _zwel(.6, 1.5))
+    + streek([[-19, 11], [-4, 2], [8, -6], [20, -17]], (t) => .5 + t * .7) + streek([[20, -17], [13, -16]], _spits(1.4)) + streek([[20, -17], [18, -10]], _spits(1.4)) + [[-13, 7], [-9, 5]].map(([x, y]) => streek([[x, y], [x - 5, y - 1]], _spits(.9)) + streek([[x, y], [x - 1, y + 5]], _spits(.9))).join(''),
+  // De maan van opzij, met een half dichtgeknepen oog.
+  illusion: () => streek([[7, -19], [-7, -15], [-14, -1], [-8, 14], [7, 19]], _zwel(.3, 1.6)) + streek([[7, -19], [1, -13], [0, -6], [5, -1], [1, 3], [3, 7], [1, 11], [7, 19]], _zwel(.4, .7), '', 6)
+    + streek([[-7, -6], [-4, -4], [-1, -6]], _buik(1)) + streek([[-2, 6], [-5, 7], [-7, 5]], _spits(.8)) + streek([[14, -9], [14, -3], [14, 3]], _buik(1.3)) + streek([[9, -3], [14, -3], [19, -3]], _buik(1.3)),
+  // Een schedel.
+  necromancy: () => streek([[-7, 11], [-8, 7], [-14, 3], [-15, -7], [-8, -17], [2, -18.5], [12, -13], [15, -3], [12, 5], [8, 7], [7, 11]], _zwel(.7, 1.3)) + streek([[-7, 11], [-6, 16], [0, 18], [6, 16], [7, 11]], _zwel(.7, .5))
+    + streek([[-10, -2], [-6, -4], [-3, -1]], (t) => 3.4 * Math.sin(Math.PI * t) ** .5) + streek([[3, -1], [7, -4], [10, -1]], (t) => 3.2 * Math.sin(Math.PI * t) ** .5) + streek([[0, 2], [-.6, 7]], (t) => .4 + t * 1.2)
+    + [-3.6, 0, 3.6].map(x => streek([[x, 11], [x * 1.05, 16.5]], _buik(.6))).join('') + streek([[5, -17], [3, -13], [6, -10]], _spits(.6)),
+  // Het teken van kwik, dat vloeibaar metaal is en dus van alles kan worden.
+  transmutation: () => _rondje(0, -3, 8, 7.5, _zwel(.9, .9)) + streek([[-9, -19], [-7, -12], [0, -10], [7, -12], [9, -19]], (t) => .3 + 1.6 * Math.sin(Math.PI * t)) + streek([[0, 5], [.5, 12], [0, 20]], (t) => 1.5 - t * .8) + streek([[-7, 13], [0, 12], [7, 12.6]], _buik(1.5)),
+  // Een vierpuntige ster.
+  ster: () => [0, 90].map(g => streek(_punten([17, g], [0, 0], [17, g + 180]), _buik(3))).join('') + [45, 135].map(g => streek(_punten([9, g], [0, 0], [9, g + 180]), _buik(1.4))).join(''),
+};
+
 /** Wat er langs de binnenrand loopt: streepjes, driehoekjes, kralen, een touw of een onleesbaar handschrift. */
 const RANDWERK = [
   (n) => _rond(n, (g) => `M${_p(82, g)}L${_p(Math.round(g) % 30 ? 79.5 : 77, g)}`),
@@ -267,6 +298,6 @@ export function sigil({ index, name, level = 0, components, concentration, ritua
     ${concentration ? `<circle r="50" class="sg-draait" stroke-dasharray="38 7 4 7"/>` : ''}
     ${ritual ? `<g class="sg-stip">${Array.from({ length: 12 }, (_, i) => { const [x, y] = _punt(43, i * 30); return `<circle cx="${x}" cy="${y}" r="1.7"/>`; }).join('')}</g>` : ''}
     <g class="sg-knoop">${punten.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.6"/>`).join('')}</g>
-    <circle r="30" class="sg-hart"/>${_ring(30)}${_ring(26, 'sg-dun')}${penning}
+    <circle r="30" class="sg-hart"/>${_ring(30)}${_ring(26, 'sg-dun')}<g class="sg-embleem">${HART[soort]()}</g>${penning}
   </svg>`;
 }
