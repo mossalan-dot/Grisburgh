@@ -400,6 +400,22 @@ dm-panel.js : akte-schrijven.js?v=48  api.js?v=328  combat-canvas.js?v=45
 > mail-snelknop in de **regie-balk** (akteplay) met een factie/dienst-picker. Cinematic +
 > lakzegel-styling: `_briefCinematic()` + `.brief-cinematic-*` / `.speler-brief-card--factie` (CSS).
 
+> **Het veldboek van de Druid: `public/js/veldboek.js`** (25 dec 2026). Dé plek voor
+> Wild Shape: kiezen, ruilen, vergeten en veranderen. De aanvinklijst en het
+> keuzepaneel in `klassekracht.js` zijn weg, en een actie met `vormen: true` krijgt
+> geen eigen knop meer naast *Veldboek* (twee knoppen voor hetzelfde).
+> - Kaft, bladzijden en omslaan zijn van het spreukenboek (`sb-`), `vb-` is wat hier
+>   anders is. Namen staan in Kalam: dit boek schrijf je zelf.
+> - **De server beslist, het boek toont.** `_beesten()` levert `beeldId` en `focus` mee
+>   (Heldenboek wint van bestiarium, zelfde volgorde als `_beestBeeld()`);
+>   het statblok komt uit `GET /bron/beesten`; bewaren gaat via `klassekracht/vormen`.
+> - **`inkt(canvas, {van, naar})`** laat één beeld uitlopen in een ander: een klein
+>   veld met per punt het moment waarop de inkt er is (`inktVeld`). Ook gebruikt voor
+>   het portret, op je eigen scherm (`wisselMoment`) en op tafel (`portretWissel`).
+> - **`sporen.js`** kiest de afdruk op woorden in de naam (Engels en Nederlands), en
+>   anders op Speed. De volgorde van `WOORDEN` telt: "Wolf Spider" is een spin.
+> Bewaakt door `tests/veldboek.test.js` en `tests/klassekracht.test.js`.
+
 > **Lange & korte rust (party-breed, cinematisch).** DM triggert via het rust-paneel (`dm-panel.js`,
 > rond de oude maanknop): **Lange rust** / **Korte rust** + locatie-toggle **Veld / herberg**. Endpoints:
 > `POST /party/long-rest` (HP→max, slots, item-charges, Hit Dice allemaal terug; bij herberg `overnachtingPrijs` p.p.

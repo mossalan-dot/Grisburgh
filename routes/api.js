@@ -5590,7 +5590,14 @@ const _losStatblok = (m) => m?.inBestiarium === false;
 function _beesten() {
   if (!_beestOmgeving) { try { _beestOmgeving = require('../bronnen/beest-omgevingen.json'); } catch { _beestOmgeving = {}; } }
   const uit = new Map();
-  const kort = (naam, sb, eigen) => ({
+  // Het beeld gaat mee, want het veldboek van de Druid bladert door allemaal.
+  // Zelfde volgorde als `_beestBeeld()`: wat de DM in het Heldenboek ophing wint
+  // van de plaat in het bestiarium.
+  let kaarten = {};
+  try { kaarten = storage.readJSON('meta.json').naslagkaarten || {}; } catch { /* geen meta */ }
+  const kort = (naam, sb, eigen, m) => ({
+    beeldId: kaarten[`beest:${naam}`]?.beeld || m?.imageId || '',
+    focus: (kaarten[`beest:${naam}`]?.beeld ? kaarten[`beest:${naam}`].focus : m?.imgFocus) || '',
     naam, cr: String(sb.cr ?? ''), crGetal: _crGetal(sb.cr),
     ac: String(sb.ac ?? '').replace(/\s*\(.*\)$/, ''), hp: String(sb.hp ?? sb.maxHp ?? ''),
     speed: String(sb.speed ?? ''), vliegt: /\bfly\b/i.test(String(sb.speed ?? '')),
@@ -5608,7 +5615,7 @@ function _beesten() {
       // bovenaan. Plat meegeven gaf een beest zonder cijfers.
       if (_isBeest(m) && m.name && !_losStatblok(m)) {
         const sb = _monsterStatblok(m);
-        uit.set(m.name.toLowerCase(), kort(m.name, { ...sb, cr: sb.cr ?? m.cr, hp: sb.hp ?? m.maxHp }, true));
+        uit.set(m.name.toLowerCase(), kort(m.name, { ...sb, cr: sb.cr ?? m.cr, hp: sb.hp ?? m.maxHp }, true, m));
       }
     }
   } catch { /* geen eigen monsters */ }
@@ -5717,6 +5724,7 @@ function _kkStand(dmState, charId, entities) {
           const sb = _wezenOpNaam(beest.naam)?.statblock || {};
           return {
             naam: beest.naam, ac: beest.ac, speed: beest.speed, cr: beest.cr,
+            beeldId: beest.beeldId, focus: beest.focus,
             size: sb.size || '', type: sb.type || '',
             str: sb.str ?? null, dex: sb.dex ?? null, con: sb.con ?? null,
             senses: sb.senses || '', skills: sb.skills || '',
@@ -5749,6 +5757,8 @@ function _kkStand(dmState, charId, entities) {
   const combat = _kkCombat();
   return {
     klassen,
+    // Wie dit is: het veldboek laat zijn portret uitlopen in dat van het dier.
+    persoon: _kkPersoon(entities, charId),
     // De emotes van deze speler (alleen die met een geluid), en welke bij
     // welke kracht klinkt.
     emotes: _kkEmotes(charId).map(e => ({ id: e.id, label: e.label })),
@@ -6998,7 +7008,7 @@ router.post('/characters/:characterId/klassekracht', attachRole, (req, res) => {
         const beest = _beesten().find(x => x.naam === tekst);
         omgeving = OMGEVINGEN.includes(b.omgeving) ? b.omgeving : (beest?.omgevingen?.[0] || 'forest');
         uitkomst.omgeving = omgeving;
-        uitkomst.vorm = beest ? { naam: beest.naam, ac: beest.ac, speed: beest.speed, cr: beest.cr } : null;
+        uitkomst.vorm = beest ? { naam: beest.naam, ac: beest.ac, speed: beest.speed, cr: beest.cr, beeldId: beest.beeldId, focus: beest.focus } : null;
       }
       opslag.actief[sleutel] = { sinds: Date.now(), tekst: a.opties ? b.keuze : tekst, doelNaam, doelToken: doelToken?.id || null, omgeving };
       if (a.tempHp) _tempHpGeven(dmState, characterId, String(a.tempHp(lvl)));

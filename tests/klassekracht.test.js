@@ -229,6 +229,25 @@ describe('Klassekrachten', () => {
     await req(server, 'POST', '/api/party/long-rest', {}, dm);
   });
 
+  it('Het veldboek krijgt de plaat van elk beest mee: het Heldenboek wint van het bestiarium', async () => {
+    // Het boek bladert door alle beesten; per dier de plaat opvragen zou zeventig
+    // verzoeken zijn. Hij komt dus mee, in dezelfde volgorde als op het canvas.
+    await req(server, 'POST', '/api/party/long-rest', {}, dm);
+    const zonder = (await stand('druid')).klassen[0].wildshape;
+    assert.ok(zonder.aanbod.length > 20 && zonder.aanbod.every(b => b.beeldId === ''), 'geen plaat is een leeg veld');
+    await req(server, 'PUT', '/api/meta/naslagkaart', { soort: 'beest', naam: 'Wolf', beeld: 'plaat_wolf', focus: '40% 20%' }, dm);
+    const s = await stand('druid');
+    assert.strictEqual(s.persoon.naam, (await stand('druid')).persoon.naam);
+    assert.ok(s.persoon.thumb, 'en wie er verandert');
+    const wolf = s.klassen[0].wildshape.vormen.find(b => b.naam === 'Wolf');
+    assert.deepStrictEqual([wolf.beeldId, wolf.focus], ['plaat_wolf', '40% 20%']);
+    const r = await doe('druid', { klasse: 'druid', actie: 'wildshape', tekst: 'Wolf' });
+    assert.strictEqual(r.body.kracht.klassen[0].actief[0].gedaante.beeldId, 'plaat_wolf');
+    assert.strictEqual(r.body.uitkomst.vorm.beeldId, 'plaat_wolf', 'het tafelscherm heeft hem ook nodig');
+    await req(server, 'POST', '/api/party/long-rest', {}, dm);
+    await req(server, 'PUT', '/api/meta/naslagkaart', { soort: 'beest', naam: 'Wolf', beeld: '' }, dm);
+  });
+
   it('Wie een beest is, staat als beest op de kaart — maar de token blijft van hem', async () => {
     // Op het canvas leest de tafel de AC en het portret af. Die bleven die van
     // de Druid zodra hij een wolf was. Nu komt er een `vorm` naast — afgeleid,

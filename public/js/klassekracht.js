@@ -12,6 +12,8 @@
 // een Warlock. Zelfde opbouw als de brul van de Barbarian, andere kleur.
 
 import { api } from './api.js?v=334';
+import * as veldboek from './veldboek.js?v=1';
+import { afdruk } from './sporen.js?v=1';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -56,13 +58,12 @@ const OMGEVING = {
   urban:      { label: 'Urban',      icoon: 'castle',    a: '#e4d4bc', b: '#3a2a1a' },
 };
 
+veldboek.zetOmgeving(OMGEVING);
+
 // ── Het blok ─────────────────────────────────────────────────────────────────
 
 let _stand = null;
 let _open = null;          // welke actie heeft haar paneel open: 'klasse.actie'
-let _vormenOpen = false;   // het venster om bekende gedaantes te kiezen
-let _vormFilter = '';      // omgeving waarop dat venster filtert
-let _vormKeus = null;      // de gedaantes die je daar aanvinkt (Set)
 let _bezig = false;
 let _eigenKlik = 0;
 
@@ -101,7 +102,7 @@ function _gedaanteHtml(g, eigen) {
   ].filter(([, v]) => String(v || '').trim());
   return `
     <div class="player-dash-section gedaante-blok">
-      <div class="player-dash-section-title">${ic('paw-print')} Je bent een ${esc(g.naam)}
+      <div class="player-dash-section-title"><span class="kk-vorm-beeld">${afdruk(g.naam, g.speed)}${g.beeldId ? `<img src="${api.thumbUrl(g.beeldId)}" alt="" onerror="this.remove()"${g.focus ? ` style="object-position:${esc(g.focus)}"` : ''}>` : ''}</span> Je bent een ${esc(g.naam)}
         <span class="pds-kop-knoppen">
           <button class="kk-mini gedaante-einde" data-kk-einde="druid.wildshape">${ic('x')} Terug</button>
           ${window._helpBtn?.('gedaante') || ''}
@@ -140,6 +141,10 @@ function _gedaanteBlok() {
   if (!el) return;
   const g = (_stand?.klassen || []).flatMap(k => k.actief || []).map(a => a.gedaante).find(Boolean);
   el.innerHTML = g ? _gedaanteHtml(g, _eigenWaarden()) : '';
+  // Deze strook staat buiten het krachtblok, dus `_binden` komt hier niet: de
+  // knop Terug deed daardoor niets.
+  el.querySelector('.gedaante-einde')?.addEventListener('click', () =>
+    _mensWorden(window._lastCharId).catch(e => window._showToast?.(e?.message || 'Dat lukte niet')));
 }
 
 function _klasseHtml(k) {
@@ -160,7 +165,7 @@ function _klasseHtml(k) {
             <button class="kk-mini" data-kk-einde="${esc(k.id)}.${esc(a.actie)}">${ic('x')} Beëindigen</button></div>
           ${a.effecten.length ? `<ul>${a.effecten.map(e => `<li>${esc(e)}</li>`).join('')}</ul>` : ''}
         </div>`).join('')}
-      ${_actiesHtml(k, k.acties.filter(a => !a.sub))}
+      ${_actiesHtml(k, k.acties.filter(a => !a.sub && !a.vormen))}
       ${k.sub && k.acties.some(a => a.sub) ? `<div class="kk-sub-kop">${esc(k.sub)}</div>${_actiesHtml(k, k.acties.filter(a => a.sub))}` : ''}
       <div class="kk-paneel-plek" data-kk-paneel="${esc(k.id)}"></div>
       ${_klankenHtml(k)}
@@ -182,54 +187,35 @@ function _actiesHtml(k, lijst) {
       </div>`;
 }
 
-const _omgIcoon = (o) => ic(OMGEVING[o]?.icoon || 'map-pin', { title: OMGEVING[o]?.label || o });
 
-// Bekende gedaantes: wat de druid kan worden. Het kiezen gebeurt in een eigen
-// venstertje, want het aanbod is lang en de keuze is iets voor na een lange rust.
+// Bekende gedaantes: een rijtje gezichten dat het veldboek opent op die
+// bladzijde. Kiezen, wisselen en veranderen gebeurt allemaal daar.
 function _vormenHtml(w) {
-  const vol = w.vormen.length >= w.bekend;
-  const lijst = w.vormen.length
-    ? w.vormen.map(b => `<span class="kk-vorm" title="AC ${esc(b.ac)} · ${esc(b.speed)}">
-        <b>${esc(b.naam)}</b><i>CR ${esc(b.cr)}</i>${b.omgevingen.slice(0, 3).map(_omgIcoon).join('')}</span>`).join('')
-    : '<span class="kk-leeg">Nog geen gedaantes gekozen.</span>';
   return `
     <div class="kk-vormen">
       <div class="kk-bron-kop"><span>Bekende gedaantes</span>
         <span class="kk-bron-getal">${w.vormen.length} <i>/ ${w.bekend}</i></span></div>
-      <div class="kk-vormen-lijst">${lijst}</div>
-      <div class="kk-bron-herstel">Max CR ${esc(w.maxCrTekst)}${w.vliegen ? '' : ' · geen vliegers'}${w.moon ? ' · Circle of the Moon' : ''}
-        <button class="kk-mini kk-mini--klein" data-kk-vormen>${ic('pencil')} ${vol ? 'Wisselen' : 'Kiezen'}</button></div>
-      ${_vormenOpen ? _vormKiezerHtml(w) : ''}
+      <div class="kk-vormen-lijst">${w.vormen.map(b => `<button type="button" class="kk-vorm" data-kk-boek="${esc(b.naam)}" title="${esc(b.naam)}">
+        <span class="kk-vorm-beeld">${afdruk(b.naam, b.speed)}${b.beeldId ? `<img src="${api.thumbUrl(b.beeldId)}" alt="" onerror="this.remove()"${b.focus ? ` style="object-position:${esc(b.focus)}"` : ''}>` : ''}</span>
+        <b>${esc(b.naam)}</b></button>`).join('')}</div>
+      <button type="button" class="kk-boek" data-kk-boek="">${ic('book-open')} Veldboek<span>${w.vormen.length ? 'Verander, of leer een andere gedaante' : 'Kies je eerste gedaantes'}</span></button>
     </div>`;
 }
 
-function _vormKiezerHtml(w) {
-  if (!_vormKeus) _vormKeus = new Set(w.vormen.map(b => b.naam));
-  const zichtbaar = w.aanbod.filter(b => !_vormFilter || b.omgevingen.includes(_vormFilter));
-  return `
-    <div class="kk-paneel kk-vormkiezer">
-      <div class="kk-paneel-kop">${ic('paw-print')} Welke gedaantes ken je?
-        <span>${_vormKeus.size} van ${w.bekend} gekozen</span></div>
-      <div class="kk-omgevingen">
-        <button class="kk-omg${_vormFilter ? '' : ' is-aan'}" data-kk-omgfilter="">Alles</button>
-        ${w.omgevingen.map(o => `<button class="kk-omg${_vormFilter === o ? ' is-aan' : ''}" data-kk-omgfilter="${o}">${_omgIcoon(o)} ${esc(OMGEVING[o]?.label || o)}</button>`).join('')}
-      </div>
-      <div class="kk-beesten">
-        ${zichtbaar.map(b => `
-          <label class="kk-beest${_vormKeus.has(b.naam) ? ' is-aan' : ''}">
-            <input type="checkbox" data-kk-beest="${esc(b.naam)}"${_vormKeus.has(b.naam) ? ' checked' : ''}
-              ${!_vormKeus.has(b.naam) && _vormKeus.size >= w.bekend ? 'disabled' : ''}>
-            <span class="kk-beest-naam">${esc(b.naam)}</span>
-            <span class="kk-beest-cr">CR ${esc(b.cr)}</span>
-            <span class="kk-beest-info">AC ${esc(b.ac)} · ${esc(b.speed)}</span>
-            <span class="kk-beest-omg">${b.omgevingen.map(_omgIcoon).join('')}</span>
-          </label>`).join('') || '<p class="kk-leeg">Geen Beast in deze omgeving binnen jouw CR.</p>'}
-      </div>
-      <div class="kk-paneel-knoppen">
-        <button class="kk-mini kk-mini--goud" data-kk-vormen-bewaar>${ic('check')} Bewaren</button>
-        <button class="kk-mini" data-kk-vormen-dicht>Annuleren</button>
-      </div>
-    </div>`;
+const _wildshape = () => _stand?.klassen.find(k => k.wildshape);
+function _boekOpen(naam) {
+  const id = window._lastCharId;
+  veldboek.openen({ id, naam, omgeving: OMGEVING, kracht: () => _stand, eigen: _eigenWaarden, mens: _ik,
+    ververs: krachtBlok, mensWorden: () => _mensWorden(id), eigenKlik: () => { _eigenKlik = Date.now(); } });
+}
+// Wie er verandert: het portret van het blad dat openstaat, ook bij de DM.
+const _ik = () => ({ thumb: _stand?.persoon?.thumb || window._lastCharId, focus: _stand?.persoon?.focus || '', naam: _stand?.persoon?.naam || '' });
+async function _mensWorden(id) {
+  const a = _wildshape()?.actief.find(x => x.gedaante), mens = _ik();
+  _eigenKlik = Date.now();
+  await api.post(`/characters/${id}/klassekracht/einde`, { klasse: 'druid', actie: 'wildshape' });
+  await krachtBlok();
+  if (a) veldboek.wisselMoment({ mens, beest: a.gedaante, omgeving: a.omgeving, terug: true });
 }
 
 // Welke emote er bij een kracht klinkt. Alleen als je emotes hebt; anders
@@ -261,24 +247,7 @@ function _paneelHtml(k, a) {
       ? `<label>Doelwit<select data-v="doel">${s.vijanden.map(v => `<option value="${esc(v.id)}">${esc(v.naam)}</option>`).join('')}</select></label>`
       : `<label>Doelwit<input data-v="tekst" maxlength="60" placeholder="Naam"></label>`);
   }
-  if (a.vormen) {
-    const w = k.wildshape || { vormen: [], omgevingen: [] };
-    if (!w.vormen.length) {
-      velden.push('<p class="kk-leeg">Kies eerst je bekende gedaantes, hierboven.</p>');
-    } else {
-      const eerste = w.vormen[0];
-      velden.push(`
-        <div class="kk-keus-kop">Gedaante</div>
-        <div class="kk-tegels">${w.vormen.map((b, i) => `
-          <label class="kk-tegel"><input type="radio" name="kk-vorm" data-v-radio="tekst" value="${esc(b.naam)}"
-            data-omg="${esc(b.omgevingen[0] || 'forest')}"${i === 0 ? ' checked' : ''}>
-            <span><b>${esc(b.naam)}</b><i>AC ${esc(b.ac)} · ${esc(b.speed)}</i></span></label>`).join('')}</div>
-        <div class="kk-keus-kop">Omgeving</div>
-        <div class="kk-omgevingen" data-kk-omgkeus>${w.omgevingen.map(o => `
-          <label class="kk-omg"><input type="radio" name="kk-omg" data-v-radio="omgeving" value="${o}"
-            ${o === (eerste.omgevingen[0] || 'forest') ? 'checked' : ''}>${_omgIcoon(o)} ${esc(OMGEVING[o]?.label || o)}</label>`).join('')}</div>`);
-    }
-  } else if (a.tekst) velden.push(`<label>${esc(a.tekst)}<input data-v="tekst" maxlength="60"></label>`);
+  if (a.tekst) velden.push(`<label>${esc(a.tekst)}<input data-v="tekst" maxlength="60"></label>`);
   if (a.bedrag) {
     const b = k.bronnen.find(x => x.key === a.bron);
     velden.push(`<label>Hoeveel ${esc(b?.eenheid || '')}<input type="number" data-v="bedrag" min="1" max="${b?.over || 1}" value="${Math.min(5, b?.over || 1)}"></label>`);
@@ -366,6 +335,7 @@ async function krachtBlok() {
       </div>` : ''}`;
 
   _gedaanteBlok();
+  veldboek.bijgewerkt();
 
   if (_open) {
     const [kid, aid] = _open.split('.');
@@ -407,28 +377,7 @@ function _binden(el, id) {
     _doe(id, kid, aid, {});
   }));
   el.querySelectorAll('[data-kk-dicht]').forEach(b => b.addEventListener('click', () => { _open = null; krachtBlok(); }));
-  // Kies je een andere gedaante, dan springt de omgeving naar waar die leeft —
-  // je mag hem daarna nog omzetten.
-  el.querySelectorAll('input[name="kk-vorm"]').forEach(r => r.addEventListener('change', () => {
-    const doel = el.querySelector(`input[name="kk-omg"][value="${r.dataset.omg}"]`);
-    if (doel) doel.checked = true;
-  }));
-  el.querySelector('[data-kk-vormen]')?.addEventListener('click', () => {
-    _vormenOpen = !_vormenOpen; _vormKeus = null; _vormFilter = ''; krachtBlok();
-  });
-  el.querySelector('[data-kk-vormen-dicht]')?.addEventListener('click', () => { _vormenOpen = false; _vormKeus = null; krachtBlok(); });
-  el.querySelectorAll('[data-kk-omgfilter]').forEach(b => b.addEventListener('click', () => { _vormFilter = b.dataset.kkOmgfilter; krachtBlok(); }));
-  el.querySelectorAll('[data-kk-beest]').forEach(c => c.addEventListener('change', () => {
-    if (c.checked) _vormKeus.add(c.dataset.kkBeest); else _vormKeus.delete(c.dataset.kkBeest);
-    krachtBlok();
-  }));
-  el.querySelector('[data-kk-vormen-bewaar]')?.addEventListener('click', async () => {
-    try {
-      await api.put(`/characters/${id}/klassekracht/vormen`, { vormen: [..._vormKeus] });
-      _vormenOpen = false; _vormKeus = null;
-    } catch (e) { window._showToast?.(e?.message || 'Dat lukte niet'); }
-    krachtBlok();
-  });
+  el.querySelectorAll('[data-kk-boek]').forEach(b => b.addEventListener('click', () => _boekOpen(b.dataset.kkBoek)));
   el.querySelectorAll('[data-kk-klank]').forEach(sel => sel.addEventListener('change', async () => {
     try { await api.put(`/characters/${id}/klassekracht/klank`, { sleutel: sel.dataset.kkKlank, emoteId: sel.value || null }); }
     catch (e) { window._showToast?.(e?.message || 'Dat lukte niet'); }
@@ -445,6 +394,7 @@ function _binden(el, id) {
   }));
   el.querySelectorAll('[data-kk-einde]').forEach(b => b.addEventListener('click', async () => {
     const [klasse, actie] = b.dataset.kkEinde.split('.');
+    if (actie === 'wildshape') { try { await _mensWorden(id); } catch (e) { window._showToast?.(e?.message || 'Dat lukte niet'); } return; }
     try { await api.post(`/characters/${id}/klassekracht/einde`, { klasse, actie }); } catch (e) { window._showToast?.(e?.message || 'Dat lukte niet'); }
     krachtBlok();
   }));
@@ -628,6 +578,8 @@ function _moment(d) {
   void ov.offsetWidth;
   ov.classList.add('is-aan');
   setTimeout(() => _telOp(ov.querySelector('.kk-getal'), d.getal), 900);
+  // Een gedaante: het portret staat er eerst even als mens, en loopt dan uit.
+  if (d.vorm) setTimeout(() => { const p = ov.querySelector('.kk-portret'); if (p) veldboek.portretWissel(p, { mens: d.bron, beest: d.vorm, kleur: t }); }, 1000);
   window.soundManager?.klasseKlank?.(d.thema);
   _emote(d);
   setTimeout(() => {
@@ -659,7 +611,10 @@ function krachtOntvang(d) {
   const ik = mijnId();
   if (ik === d.characterId) {
     // Zelf gedrukt? Dan flitste het al. Anders deed de DM het namens jou.
-    if (Date.now() - _eigenKlik > 3000) _flits(d.thema, d.woord, d.getal);
+    if (Date.now() - _eigenKlik > 3000) {
+      if (d.vorm) veldboek.wisselMoment({ mens: _ik(), beest: d.vorm, omgeving: d.omgeving });
+      else _flits(d.thema, d.woord, d.getal);
+    }
     return;
   }
   if (ik && ik === d.doelId) {

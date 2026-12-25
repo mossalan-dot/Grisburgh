@@ -34,7 +34,7 @@ import './tafels.js?v=2';
 import './terugblik.js?v=17';
 import './rage.js?v=18';
 import './summons.js?v=16';
-import './klassekracht.js?v=22';
+import './klassekracht.js?v=23';
 import './bastion.js?v=18';
 import './stemronde.js?v=16';
 import './gevecht-regie.js?v=18';
@@ -17141,8 +17141,7 @@ const HELP_CONFIG = {
     { titel: 'Bard', tekst: '**Inspireer** geeft iemand uit je party een Bardic Inspiration. Die staat dan bovenaan zíjn blad met een knop **Gebruiken**: na zijn worp tikt hij erop, de die rolt, en iedereen ziet wat erbij kwam. Eén tegelijk per persoon.', afbeelding: null },
     { titel: 'Cleric en Paladin', tekst: '**Divine Spark** geneest (de app rolt en telt het bij) of doet schade (de app rolt; het doelwit mag nog een save). **Turn Undead** en **Divine Sense** tonen de DC en het bereik. **Lay on Hands**: kies wie en hoeveel uit je voorraad. **Divine Smite** kost een spell slot naar keuze en rolt de Radiant damage.', afbeelding: null },
     { titel: 'Bardic Inspiration ontvangen', tekst: 'Wie geïnspireerd is, draagt een muzieknoot op zijn portret in de partybalk én een paars kaartje bovenaan zijn blad. Tik op het portret of op het kaartje en kies **Gebruiken**: de die rolt, en iedereen ziet wat erbij kwam.', afbeelding: null },
-    { titel: 'Druid: bekende gedaantes', tekst: 'Een Druid kent een beperkt aantal Beast-gedaantes (4, dan 6 op level 4, 8 op level 8), tot een maximale CR (1/4, 1/2, 1) — en een vliegend beest pas vanaf level 8. Circle of the Moon mag tot een derde van zijn level. Kies ze onder **Bekende gedaantes**; filter daar op de omgeving waar een beest leeft (Arctic, Forest, Underwater…). Na een Long Rest mag je er een wisselen.', afbeelding: null },
-    { titel: 'Druid: Wild Shape', tekst: 'Kies een van je bekende gedaantes en de **omgeving** waarin je verandert. Die staat al op waar het dier leeft, maar je mag hem omzetten: een wolf in een sneeuwstorm is een Arctic-wolf. De omgeving kleurt het moment op het tafelscherm. Je krijgt je Temporary HP, je token draagt Wild Shape, en het blijft staan tot je het beëindigt — een gevecht dat afloopt laat je gedaante ongemoeid.', afbeelding: null },
+    { titel: 'Druid: Wild Shape', tekst: 'Je gedaantes staan in je **Veldboek**. Tik op een gezicht om hem op die bladzijde open te slaan, of op **Veldboek** om te bladeren. Veranderen doe je ook daar.', afbeelding: null },
     { titel: 'Subclasses', tekst: 'Heeft je subclass iets dat aan tafel telt, dan staat het onder een eigen kopje met zijn naam: de Superiority Dice en maneuvers van een Battle Master, de Psionic Energy Dice van een Psi Warrior of Soulknife, Portent van een Diviner (na een Long Rest rollen, daarna één voor één inzetten), de Arcane Ward van een Abjurer, Warrior of the Gods van een Zealot, en de Channel Divinity-opties van elk domein en elke eed. Een subclass die alleen een vaste bonus geeft — een Champion die op 19 crit — heeft geen knop nodig en staat er dus niet.', afbeelding: null },
         { titel: 'Klanken', tekst: 'Heb je emotes (die zet je DM klaar, of je kiest ze bij het maken van je personage), dan kun je onder **Klanken** per kracht een emote kiezen. Die klinkt op het tafelscherm zodra je de kracht gebruikt: je strijdkreet bij Action Surge, je lied bij Bardic Inspiration.', afbeelding: null },
     { titel: 'Fighter en Monk', tekst: '**Second Wind** rolt je genezing. **Action Surge** en **Indomitable** tellen af en laten de tafel zien wat er gebeurt. Een Monk geeft zijn Focus Points uit aan Flurry of Blows, Patient Defense, Step of the Wind en Stunning Strike; **Uncanny Metabolism** vult ze één keer per Long Rest weer aan, met genezing erbij.', afbeelding: null },
@@ -17888,6 +17887,18 @@ const HELP_CONFIG = {
     stappen: [
       { titel: 'De mens achter de cijfers', tekst: 'Je uiterlijk, je karakter, je idealen, je band met de anderen en wat je dwarszit. Niets hiervan rekent mee — het staat er om op terug te vallen als iemand vraagt wie je eigenlijk bent.', afbeelding: null },
       { titel: 'Dichtgeklapt, met opzet', tekst: 'Het blok staat dicht omdat je het niet elke beurt nodig hebt. Klik de kop om het open te vouwen; wat je typt bewaart zichzelf.', afbeelding: null },
+    ] }),
+
+  veldboek: () => ({
+    titel: 'Je veldboek',
+    stappen: [
+      { titel: 'Eén bladzijde per dier', tekst: 'Elk Beast waar je in zou kunnen veranderen heeft een bladzijde. Vooraan staan de gedaantes die je kent, daarna de rest op CR. Een dier dat je nog niet kent is een vale **schets**.', afbeelding: null },
+      { titel: 'Leren en wisselen', tekst: 'Met **Leer deze gedaante** loopt de inkt erin en ken je hem. Je kent er 4, vanaf level 4 zes en vanaf level 8 acht. Zit je vol, dan kies je wie er plaatsmaakt. Volgens de regels wissel je er één na een Long Rest; de app houdt dat niet voor je bij.', afbeelding: null },
+      { titel: 'Wat er in je boek staat', tekst: 'Tot CR 1/4, vanaf level 4 tot 1/2 en vanaf level 8 tot 1. Een dier met een Fly Speed kan pas vanaf level 8. Circle of the Moon mag tot een derde van je level.', afbeelding: null },
+      { titel: 'De getallen', tekst: 'Groot staat wat het dier heeft, eronder wat jij hebt. **Groen** is hoger dan jij, **rood** is lager. Je HP staat er niet bij: die blijft van jou, en je krijgt Temporary HP gelijk aan je level.', afbeelding: null },
+      { titel: 'Veranderen', tekst: 'Kies eventueel eerst de **omgeving**: die staat al op waar het dier leeft en kleurt het moment op het tafelscherm. Tik dan op **Verander**. Dat kost één Wild Shape; de bolletjes op de linkerbladzijde laten zien hoeveel je er nog hebt.', afbeelding: null },
+      { titel: 'Iets zoeken', tekst: 'Onder **Alle dieren** zoek je op naam of kies je een omgeving. De tabjes aan de rand springen naar een CR.', afbeelding: null },
+      { titel: 'Afbeeldingen', rol: 'dm', tekst: 'De plaat is die van het bestiarium, of de afbeelding die je in het Heldenboek bij dat dier hing (die wint). Heeft een dier er geen, dan toont het boek zijn pootafdruk.', afbeelding: null },
     ] }),
 
   gedaante: () => ({
