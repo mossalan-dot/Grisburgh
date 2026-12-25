@@ -37399,3 +37399,106 @@ body.herberg-actief .herberg-scene:not([style]) { background: none; }
 .dice-stijl[aria-pressed="true"] { border-color: #8a6a2a; background: rgba(196,168,122,.32); font-weight: 700; }
 .dice-stijl-kop { grid-column: 1 / -1; margin-top: 6px; padding-bottom: 3px; border-bottom: 1px solid rgba(196,168,122,.6); font-family: 'Cinzel', serif; font-size: 12px; font-weight: 700; color: #5a4010; }
 .dice-stijl-terug { grid-column: 1 / -1; min-height: 36px; border: 1px solid #c4a87a; border-radius: 8px; background: rgba(255,250,235,.7); cursor: pointer; font-family: 'Crimson Text', serif; font-size: 15px; color: #3a2410; }
+
+/* ══ Leven, tweede ronde ══ (zie public/js/leven.js) */
+
+/* De lucht ín een dienst: boven de plaat, achter het paneel. */
+.dienst-lucht--in { position: absolute; z-index: 0; }
+.dienst-lucht--in .display-ember { scale: 1.7; }   /* de zijstroken zijn smal, dus iets groter dan op tafel */
+.dienst-lucht--in .dienst-gloed { background: radial-gradient(75% 60% at 18% 108%, rgba(var(--sfeer-gloed),.6), transparent 72%); animation-duration: 9s; }
+.dienst-lucht--in .dienst-gloed--twee { background: radial-gradient(60% 55% at 86% -6%, rgba(var(--sfeer-gloed),.45), transparent 72%); animation-duration: 13s; }
+
+/* Zeldzame voorwerpen: folie. Twee lagen — een lichtplek waar je muis is, en een
+   regenboog die verschuift. `color-dodge` laat de plaat zelf oplichten in plaats
+   van er verf overheen te leggen. */
+.entity-card.tegel--kantelt { transition: transform .08s linear, box-shadow .2s ease; z-index: 8; }
+.kaart-glans--altijd::after {
+  content: ''; position: absolute; inset: 0; opacity: .3; mix-blend-mode: color-dodge;
+  background:
+    radial-gradient(circle at var(--lx, 30%) var(--ly, 18%), rgba(255,246,220,.55), transparent 46%),
+    linear-gradient(115deg, transparent 18%, rgba(255,120,120,.34) 32%, rgba(255,220,110,.34) 42%, rgba(120,255,170,.3) 51%, rgba(110,180,255,.34) 60%, rgba(210,120,255,.34) 70%, transparent 84%);
+  background-size: 100% 100%, 260% 260%;
+  background-position: 0 0, var(--lx, 30%) var(--ly, 18%);
+  transition: opacity .25s ease;
+}
+.tegel--kantelt .kaart-glans--altijd::after { opacity: .85; }
+.tegel--open .kaart-glans--altijd::after { display: none; }   /* daar staat tekst */
+/* Zonder muis loopt de folie mee met het scrollen: alsof je het kaartje kantelt. */
+@media (hover: none) and (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .kaart-glans--altijd::after { opacity: .6; animation: folie-scroll linear both; animation-timeline: view(); }
+  }
+}
+@keyframes folie-scroll { from { background-position: 0 0, 0% 0%; } to { background-position: 0 0, 100% 100%; } }
+
+/* Wolken over de kaart: alleen hun schaduw. */
+.kaart-wolken { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.kaart-wolken i {
+  position: absolute; left: -45%; top: 4%; width: 42%; height: 34%;
+  background:
+    radial-gradient(closest-side, rgba(40,30,20,.22), transparent) 0 40% / 62% 74% no-repeat,
+    radial-gradient(closest-side, rgba(40,30,20,.26), transparent) 60% 0 / 66% 82% no-repeat,
+    radial-gradient(closest-side, rgba(40,30,20,.26), transparent) 100% 80% / 56% 66% no-repeat;
+  animation: wolk-drijf 95s linear infinite;
+}
+.kaart-wolken i:nth-child(2) { top: 40%; width: 34%; height: 28%; animation-duration: 130s; animation-delay: -58s; }
+.kaart-wolken i:nth-child(3) { top: 66%; width: 48%; height: 36%; animation-duration: 110s; animation-delay: -24s; }
+@keyframes wolk-drijf { to { transform: translateX(360%); } }
+
+/* Een nieuwe speld valt, veert na en laat een inktkring achter. */
+.map-pin--valt { animation: speld-val .62s cubic-bezier(.5,0,.7,1) var(--val-wacht, 0ms) both; transform-origin: 50% 100%; }
+@keyframes speld-val {
+  0%   { transform: translate(-50%, -420%); opacity: 0; }
+  30%  { opacity: 1; }
+  62%  { transform: translate(-50%, -100%) scale(1.22, .7); }
+  80%  { transform: translate(-50%, -124%) scale(.96, 1.06); }
+  100% { transform: translate(-50%, -100%); }
+}
+.map-pin--valt::after {
+  content: ''; position: absolute; left: 50%; bottom: -9px; width: 54px; height: 18px; margin-left: -27px;
+  border: 2px solid #7a3a12; border-radius: 50%;
+  animation: speld-kring .7s ease-out calc(var(--val-wacht, 0ms) + 380ms) both;
+}
+@keyframes speld-kring { from { transform: scale(.1); opacity: .9; } to { transform: scale(1.5); opacity: 0; } }
+
+/* Een ongelezen brief is verzegeld; het zegel breekt als je hem opent. */
+.brief-was { position: relative; flex-shrink: 0; width: 32px; height: 32px; pointer-events: none; }
+.brief-was i {
+  position: absolute; inset: 0; border-radius: 47% 53% 50% 50% / 52% 48% 52% 48%;
+  background: radial-gradient(circle at 50% 50%, transparent 34%, rgba(60,4,4,.5) 37%, transparent 43%), radial-gradient(circle at 34% 28%, #d4574a, #96201c 56%, #64100f);
+  box-shadow: 0 1px 3px rgba(60,10,0,.5);
+}
+.brief-was i:first-child { clip-path: polygon(0 0, 56% 0, 44% 28%, 58% 52%, 42% 76%, 52% 100%, 0 100%); }
+.brief-was i:last-child  { clip-path: polygon(56% 0, 100% 0, 100% 100%, 52% 100%, 42% 76%, 58% 52%, 44% 28%); }
+.speler-brief-card:not(.speler-brief-card--open) .brief-was + .speler-brief-chevron { display: none; }
+.speler-brief-card--open .brief-was { position: absolute; right: 44px; top: 10px; }
+.speler-brief-card--open .brief-was i { animation: was-breekt .75s cubic-bezier(.3,.5,.6,1) both; --zij: -1; }
+.speler-brief-card--open .brief-was i:last-child { --zij: 1; }
+@keyframes was-breekt {
+  25%  { transform: translateX(calc(var(--zij) * 3px)) rotate(calc(var(--zij) * 5deg)); opacity: 1; }
+  100% { transform: translate(calc(var(--zij) * 26px), 46px) rotate(calc(var(--zij) * 80deg)); opacity: 0; }
+}
+
+/* Gewond: onder een kwart van je HP klopt je hart mee, op nul trekt de kleur weg.
+   Alleen de randen van het scherm; de cijfers blijven even leesbaar. */
+.gewond--hp-critical::before, .gewond--hp-down::before {
+  content: ''; position: fixed; inset: 0; z-index: 30; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 50%, transparent 58%, rgba(140,16,10,.42) 100%);
+  animation: hart-rand 1.4s ease-in-out var(--hart-fase, 0ms) infinite;
+}
+.gewond--hp-down::before { background: radial-gradient(ellipse at 50% 50%, transparent 46%, rgba(30,10,10,.6) 100%); animation-duration: 2.8s; }
+@keyframes hart-rand { 0%, 45%, 100% { opacity: .45; } 12% { opacity: 1; } 22% { opacity: .6; } 32% { opacity: .92; } }
+.gewond--hp-critical .player-dash-avatar-outer { animation: hart-klop 1.4s ease-in-out var(--hart-fase, 0ms) infinite; }
+@keyframes hart-klop { 0%, 45%, 100% { transform: none; } 12% { transform: scale(1.045); } 22% { transform: none; } 32% { transform: scale(1.03); } }
+.gewond--hp-down .player-dash-avatar { filter: grayscale(1) brightness(.72); }
+
+@media (prefers-reduced-motion: reduce) {
+  .kaart-wolken { display: none; }
+  .map-pin--valt, .map-pin--valt::after, .speler-brief-card--open .brief-was i,
+  .gewond--hp-critical::before, .gewond--hp-down::before, .gewond--hp-critical .player-dash-avatar-outer { animation: none; }
+  .map-pin--valt::after, .speler-brief-card--open .brief-was { display: none; }
+}
+@media print { .gewond--hp-critical::before, .gewond--hp-down::before { display: none; } }
+/* De glansbaan loopt schuin in een rechte bak, dus op halve hoogte was hij aan de
+   zijkant nog niet doorzichtig: een harde verticale naad. De bak vervaagt nu zelf. */
+.kaart-glans::before { -webkit-mask-image: linear-gradient(90deg, transparent, #000 38%, #000 62%, transparent); mask-image: linear-gradient(90deg, transparent, #000 38%, #000 62%, transparent); }

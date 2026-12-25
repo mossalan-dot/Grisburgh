@@ -2,7 +2,7 @@ import { api, campagneUitUrl, zetCampagne } from './api.js?v=334';
 import { keuzeWoord, SPREUK_VOORWAARDEN } from './geeft.js?v=61';
 import { initCampagne, renderArchiefDeuren, renderAvontuurDeuren, renderDienstenDeuren, renderPersonages, renderLocaties, renderOrganisaties, renderVoorwerpen, renderDocumenten, openEditor, WEAPON_PROPERTIES, PARAMETERIZABLE_PROPS } from "./render-campagne.js?v=653";
 import { initArchief, renderLogboek, openLogboekEditor } from "./render-archief.js?v=170";
-import { renderKaart, queueFlyTo, verversPins, nieuweKaart } from './render-kaart.js?v=49';
+import { renderKaart, queueFlyTo, verversPins, nieuweKaart } from './render-kaart.js?v=51';
 import { renderDungeon } from './render-dungeon.js?v=96';
 import { renderRelatiemap } from './render-relatiemap.js?v=57';
 import { renderProgressie, levelupFeatures } from './render-progressie.js?v=163';
@@ -13,14 +13,14 @@ import './render-handleiding.js?v=2';
 import './render-melding.js?v=4';
 import { renderVaardigheden, zoekVaardigheden, heldenboekTekst } from './render-vaardigheden.js?v=397';
 import { renderStatblock } from './render-statblock.js?v=10';
-import { initSocket } from "./socket-client.js?v=127";
+import { initSocket } from "./socket-client.js?v=129";
 import { initDmPanel } from "./dm-panel.js?v=463";
 import { COND_INFO, COND_LABEL, COND_MET_PLAATJE, COND_ICON } from './conditions.js?v=8';
 import './media-picker.js?v=29';
 // Sfeer bij het vergroten van een kaart; hangt zichzelf op aan window.
 import './kaartsfeer.js?v=5';
 // Wat er beweegt als er iets verandert (HP, beurs, slots, mist); idem.
-import './leven.js?v=1';
+import './leven.js?v=3';
 // Volgorde telt: dobbel3d leest de stenen van de subclasses als hij laadt.
 import './dobbel-subklassen.js?v=2';
 import './dobbel3d.js?v=2';
@@ -9731,7 +9731,7 @@ async function renderMijnKarakter(opts = {}) {
 `;
 
   el.innerHTML = `
-    <div class="player-dashboard"${_themeAttr}>
+    <div class="player-dashboard${hpNum !== null && maxNum ? ` gewond--${hpCls}` : ''}"${_themeAttr}>
       <!-- Karakter header (altijd zichtbaar) -->
       <!-- **Drie dingen op een rij, en de rij staat gecentreerd.** Links je
            portret met je HP-ring, in het midden je naam, rechts een tweede
@@ -10729,6 +10729,7 @@ async function renderMijnKarakter(opts = {}) {
                       ${m.afzender ? `<div class="speler-brief-afzender-inline">van <em>${esc(m.afzender)}</em></div>` : ''}
                       <div class="speler-brief-meta-inline">${m.datum ? m.datum : _fmtBerichtDate(m.timestamp)}${m.gelezen ? '' : ' · <strong>nieuw</strong>'}</div>
                     </div>
+                    ${m.gelezen || m.thema === 'factie' ? '' : '<span class="brief-was" aria-hidden="true"><i></i><i></i></span>'}
                     <span class="speler-brief-chevron">▾</span>
                     <button class="bericht-del-btn speler-brief-trash" title="Weggooien" onclick="event.stopPropagation();window._briefPlayerDelete('${escArg(m.id)}')">${icon('trash')}</button>
                   </div>
@@ -12264,6 +12265,7 @@ async function renderMijnKarakter(opts = {}) {
     card.classList.toggle('speler-brief-card--open');
     // Mark as read when opening
     if (card.classList.contains('speler-brief-card--open')) {
+      window._leven?.brief(card);
       window._berichtMarkGelezen(msgId);
     }
   };

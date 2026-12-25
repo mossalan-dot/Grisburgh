@@ -90,7 +90,9 @@ export async function verversPins() {
   const zelfde = nieuw.length === MAPS.length
     && nieuw.every((m, i) => m.id === MAPS[i].id && m.label === MAPS[i].label && m.src === MAPS[i].src);
   if (!zelfde) { MAPS = nieuw; return false; }
-  mapPins = await api.mapPins(huidig.id);
+  // De locaties ook: een speld die net onthuld is hoort bij een kaartje dat deze
+  // speler tot nu toe niet kreeg, en zonder kaartje tekent hij niet.
+  [mapPins, allLocaties] = await Promise.all([api.mapPins(huidig.id), api.listEntities('locaties')]);
   _syncPinnedSet();
   if (!isDM()) {
     try { _availableForPin = await api.availableLocations(huidig.id); }
@@ -166,6 +168,7 @@ function _renderMapContent() {
         class="block select-none"
         draggable="false"
         onerror="this.style.opacity='0.2'">
+      <div class="kaart-wolken" aria-hidden="true"><i></i><i></i><i></i></div>
       <div id="map-pins-layer" class="absolute inset-0 pointer-events-none"></div>
     </div>
 `;
@@ -484,6 +487,8 @@ function _renderPins() {
         ${actions}
       </div>`;
   }).join('');
+
+  window._leven?.spelden(layer, `${location.pathname}:${myCharId || 'dm'}:${MAPS[currentMapIdx]?.id}`);
 
   layer.querySelectorAll('.map-pin').forEach(el => {
     if (isDM()) {

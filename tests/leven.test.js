@@ -74,6 +74,12 @@ describe('De haakjes zitten er nog', () => {
     const i = soc.indexOf("socket.on('dungeon:revealed'");
     assert.match(soc.slice(i, i + 200), /mistMelding\(data\)/);
   });
+  it('elke dienst heeft lucht, behalve het lichte perkament van Facties', () => {
+    const g = app.slice(app.indexOf('window.DIENST_GROEPEN = ['), app.indexOf('window.DIENST_VOLGORDE ='));
+    const diensten = [...g.matchAll(/keys:\s*\[([^\]]*)\]/g)].flatMap(m => [...m[1].matchAll(/'(\w+)'/g)].map(x => x[1]));
+    assert.ok(diensten.length >= 8, diensten.join());
+    assert.deepStrictEqual(diensten.filter(d => !L.DIENST_LUCHT[d]), ['facties']);
+  });
   it('de lucht van een dienst is een bestaande sfeer', () => {
     for (const [dienst, sfeer] of Object.entries(L.DIENST_LUCHT)) {
       assert.ok(app.includes(`{ id: '${sfeer}',`), `${dienst}: sfeer ${sfeer} staat niet in _SFEREN`);
@@ -133,5 +139,56 @@ describe('Snel op min en plus klikken', () => {
     const r = app.slice(app.indexOf('async function renderMijnKarakter('));
     assert.ok(r.indexOf('let stempel = _hpStempel') < r.indexOf('[hpData, entity, combat'));
     assert.ok(r.indexOf('while (stempel !== _hpStempel)') > r.indexOf('[hpData, entity, combat'));
+  });
+});
+
+describe('Tweede ronde: kaart, kaartjes, brieven, gewond', () => {
+  const app = lees('js', 'app.js'), kaart = lees('js', 'render-kaart.js'), soc = lees('js', 'socket-client.js'), css = lees('css', 'theme.css');
+  const blok = (src, kop, eind = '\n}') => { const i = src.indexOf(kop); assert.ok(i >= 0, kop); return src.slice(i, src.indexOf(eind, i)); };
+  const kast = () => { const m = new Map(); return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) }; };
+
+  it('een speld valt alleen als hij er sinds je vorige blik bij kwam', () => {
+    const k = kast();
+    assert.strictEqual(L.speldenNieuw('a', ['x', 'y'], 0, k).size, 0, 'de eerste keer is alles nieuw, dus niets');
+    assert.deepStrictEqual([...L.speldenNieuw('a', ['x', 'y', 'z'], 5000, k)], [['z', 0]]);
+    assert.deepStrictEqual([...L.speldenNieuw('a', ['x', 'y', 'z'], 5300, k)], [['z', 300]], 'een hertekening gaat verder');
+    assert.strictEqual(L.speldenNieuw('a', ['x', 'y', 'z'], 9000, k).size, 0);
+    assert.strictEqual(L.speldenNieuw('b', ['x', 'q'], 9000, k).size, 0, 'een andere kaart of speler telt apart');
+  });
+  it('een kaart zonder spelden telt als gezien', () => {
+    const k = kast();
+    L.speldenNieuw('leeg', [], 0, k);
+    assert.ok(L.speldenNieuw('leeg', ['x'], 100, k).has('x'));
+  });
+  it('werkt ook als de browser niets mag onthouden', () => {
+    const dicht = { getItem() { throw new Error('nee'); }, setItem() { throw new Error('nee'); } };
+    assert.strictEqual(L.speldenNieuw('p', ['x'], 0, dicht).size, 0);
+  });
+
+  it('een kaartje kantelt naar je muis toe, en nooit verder dan de grens', () => {
+    const m = L.kantel(0.5, 0.5);
+    assert.ok(Math.abs(m.rx) < 1e-9 && Math.abs(m.ry) < 1e-9);
+    assert.ok(L.kantel(1, 0.5).ry > 0 && L.kantel(0, 0.5).ry < 0);
+    assert.ok(L.kantel(0.5, 0).rx > 0 && L.kantel(0.5, 1).rx < 0);
+    assert.deepStrictEqual(L.kantel(9, -9), { ry: 11, rx: 11, lx: 100, ly: 0 });
+  });
+
+  // `renderKaart()` zonder container tekent een tweede kaart in #section-kaart,
+  // met dezelfde id's: de onthulde speld verscheen op de onzichtbare.
+  it('geen socketmelding tekent de kaart buiten de ene ingang om', () => {
+    assert.doesNotMatch(soc, /renderKaart\(/);
+    for (const e of ['map:updated', 'map:pinRevealed', 'pin:pending', 'pin:approved', 'pin:rejected']) {
+      assert.match(blok(soc, `socket.on('${e}'`, '\n  });'), /_kaartVerversen\?\.\(\)/, e);
+    }
+  });
+  it('spelden verversen haalt ook de locaties op', () => {
+    assert.match(blok(kaart, 'export async function verversPins('), /listEntities\('locaties'\)/);
+  });
+  it('de haakjes van de tweede ronde zitten er', () => {
+    assert.match(blok(kaart, 'function _renderPins('), /_leven\?\.spelden\(layer,/);
+    assert.match(blok(kaart, 'function _renderMapContent('), /kaart-wolken/);
+    assert.match(blok(app, 'window._briefToggle = ', '\n  };'), /_leven\?\.brief\(card\)/);
+    assert.match(app, /class="player-dashboard\$\{hpNum !== null && maxNum \? ` gewond--/, 'zonder HP ben je niet gewond');
+    for (const k of ['gewond--hp-critical', 'gewond--hp-down', 'map-pin--valt', 'tegel--kantelt', 'brief-was', 'dienst-lucht--in']) assert.ok(css.includes('.' + k), k);
   });
 });

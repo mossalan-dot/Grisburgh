@@ -43,6 +43,12 @@ een speler ziet, **TAB** = het tafelscherm (`?display=1`), **ALL** = alle drie.
 - [ ] **De mist trekt op** (ALL) — onthul een dungeonkamer: hij opent vanuit het midden, bij de DM, bij de spelers én op het tafelscherm (ook als dat nog op het sfeerscherm stond). Iconen in de kamer verschijnen pas daarna. Verberg en onthul opnieuw: weer mist.
 - [ ] **Een dungeon openen is geen onthulling** (SP) — kamers die al open waren staan er meteen, zonder beweging.
 - [ ] **Lucht in de herberg** (SP) — je ziet de achtergrondplaat weer (die ging schuil achter een effen vlak), vonken stijgen op en het haardlicht flakkert, achter de tekst. Ga naar een ander scherm: weg.
+- [ ] **Elke dienst zijn eigen lucht** (SP) — opstijgend kaarslicht in de tempel, fonkeling bij de waarzegger, pollen bij de magizoöloog, dwarrelend blad op de Markt. Alleen achter het paneel, nooit over de tekst. Facties doet niet mee
+- [ ] **Een zeldzaam voorwerp in je hand** (ALL) — ga met de muis over een Uncommon of hoger: het kaartje kantelt mee. Very Rare en Legendary dragen folie die van kleur verschuift; op een telefoon gebeurt dat bij het scrollen
+- [ ] **Een nieuwe speld valt op de kaart** (SP) — laat de DM een locatie met een speld onthullen terwijl je de kaart openhebt: na het wegtikken van de melding ploft hij neer. Had je de kaart dicht, dan valt hij zodra je hem opent; de keer daarna staat hij er gewoon
+- [ ] **De kaart leeft** (ALL) — er drijven langzaam wolkenschaduwen over; slepen, zoomen en spelden aanklikken werken zoals altijd
+- [ ] **Een brief is verzegeld** (SP) — een ongelezen brief draagt een lakzegel. Open hem: het zegel breekt en de brief vouwt zich open. Bij de tweede keer openen is er geen zegel meer
+- [ ] **Bijna neer** (SP) — onder een kwart van je HP klopt de rand van het scherm rood mee, op 0 wordt je portret grijs en de rand donker. Genezen: meteen weg. De cijfers blijven leesbaar
 - [ ] **Spreuken openen** (ALL) — alleen de eerste zestig kaartjes komen binnen; op een telefoon hapert het niet.
 - [ ] **Minder beweging** (ALL) — zet dat aan op je apparaat: alles hierboven staat stil en de getallen kloppen gewoon.
 

@@ -393,9 +393,7 @@ function _ververOpenKaartje(id) {
 
   socket.on('map:pinRevealed', () => {
     // Herlaad kaart als de speler daar is (toast wordt al getoond via entity:visibility)
-    if (window.app.state.activeSection === 'kaart') {
-      import('./render-kaart.js?v=49').then(m => m.renderKaart());
-    }
+    window._kaartVerversen?.();   // de enige ingang: anders staat er een tweede kaart in de pagina
   });
 
   // ── Kaartpinnen spelers ──
@@ -406,9 +404,7 @@ function _ververOpenKaartje(id) {
       () => { window.app.switchSection('kaart'); },
       8000
     );
-    if (window.app.state.activeSection === 'kaart') {
-      import('./render-kaart.js?v=49').then(m => m.renderKaart());
-    }
+    window._kaartVerversen?.();   // de enige ingang: anders staat er een tweede kaart in de pagina
   });
 
   socket.on('pin:approved', ({ locName } = {}) => {
@@ -417,9 +413,7 @@ function _ververOpenKaartje(id) {
       () => { window.app.switchSection('kaart'); },
       6000
     );
-    if (window.app.state.activeSection === 'kaart') {
-      import('./render-kaart.js?v=49').then(m => m.renderKaart());
-    }
+    window._kaartVerversen?.();   // de enige ingang: anders staat er een tweede kaart in de pagina
   });
 
   socket.on('pin:rejected', ({ locName } = {}) => {
@@ -428,9 +422,7 @@ function _ververOpenKaartje(id) {
       null,
       5000
     );
-    if (window.app.state.activeSection === 'kaart') {
-      import('./render-kaart.js?v=49').then(m => m.renderKaart());
-    }
+    window._kaartVerversen?.();   // de enige ingang: anders staat er een tweede kaart in de pagina
   });
 
   socket.on('meta:updated', () => {

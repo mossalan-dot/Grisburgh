@@ -672,6 +672,17 @@ dm-panel.js : akte-schrijven.js?v=48  api.js?v=328  combat-canvas.js?v=45
 > - Drie dingen die al stuk waren en hierbij bovenkwamen: de HP-balk was 0 px
 >   breed, `.herberg-scene:not([style])` dekte de plaat van de herberg af, en
 >   `PATCH /player-currency` meldde zich niet bij de speler.
+> - **Tweede ronde.** `DIENST_LUCHT` dekt elke dienst behalve Facties (licht
+>   perkament). Alleen de herberg hangt zijn plaat aan `body`; bij de rest ligt de
+>   laag ín `.herberg-scene`, en legt een MutationObserver hem na elke hertekening
+>   terug. Zeldzame tegels kantelen (`kantel()`) en dragen folie
+>   (`.kaart-glans--altijd::after`), zonder muis via `animation-timeline: view()`.
+>   Ongelezen brieven hebben een lakzegel, weinig HP geeft een hartslag
+>   (`.gewond--*`), en nieuwe spelden vallen (`speldenNieuw`, onthouden in
+>   `localStorage` zodat het ook werkt als je de kaart dicht had).
+> - **`renderKaart()` nooit zonder container vanuit een socketmelding.** Vier
+>   meldingen deden dat nog, dus een onthulde speld verscheen op een tweede,
+>   onzichtbare kaart. Altijd `window._kaartVerversen()`.
 > Bewaakt door `tests/leven.test.js`.
 
 > **Een teller loopt nooit terug** (26 nov 2026). `bronnen/srd-spreukentellers.json`

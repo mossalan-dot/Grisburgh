@@ -74,6 +74,9 @@ export function muntSleutel(charId, gedeeld, munt) { return `munt:${gedeeld ? 'g
 function blad(el, { charId, hp, pct, munten, gedeeld }) {
   if (!el || !charId) return;
   const stil = _stil();
+  // De hartslag bij weinig HP loopt door over een hertekening heen: elk nieuw
+  // blad valt in op dezelfde tel.
+  el.querySelector('.player-dashboard')?.style.setProperty('--hart-fase', `${-Math.round(_nu() % 1400)}ms`);
   if (hp != null) {
     const v  = verloop(hpSleutel(charId), hp);
     const vp = verloop(`${hpSleutel(charId)}:pct`, pct);
@@ -218,16 +221,42 @@ export function mistMasker(id, vorm, [cx, cy], straal, t) {
 
 // ── De lucht in een dienst ──────────────────────────────────────────────────
 // Dezelfde deeltjes als op het tafelscherm (`_SFEREN` in app.js), alleen minder.
-// Een dienst erbij is een regel hier.
+// Een dienst erbij is een regel hier. Facties doet bewust niet mee: dat is licht
+// perkament, en daar zie je een lichtpuntje niet.
 export const DIENST_LUCHT = {
-  herberg: 'haard',
+  herberg:   'haard',         // vonken
+  tempel:    'lichtmis',      // opstijgend kaarslicht
+  ursula:    'sterrennacht',  // fonkelend, zonder richting
+  magizoo:   'dauw',          // sporen en pollen
+  gock:      'havenstad',     // stof in lamplicht
+  tweespalt: 'kerker',
+  woekeraar: 'schaduwrijk',
+  markt:     'amberwoud',     // dwarrelend blad
 };
+
+// De herberg hangt zijn plaat aan de body; elke andere dienst heeft hem op zijn
+// eigen scene staan, en die dekt alles eronder af. Daar moet de lucht er dus ín.
+// Zo'n scene wordt bij elke klik opnieuw getekend: de wacht legt dan dezelfde
+// laag terug in de nieuwe.
+let _luchtWacht = null;
+function _luchtIn(sectie, el) {
+  const s = document.getElementById(`section-${sectie}`);
+  if (!s) return;
+  const leg = () => {
+    const scene = s.querySelector('.herberg-scene');
+    if (scene && el.parentNode !== scene) scene.prepend(el);
+  };
+  leg();
+  _luchtWacht = new MutationObserver(leg);
+  _luchtWacht.observe(s, { childList: true });
+}
 
 function lucht(sectie) {
   const sfeer = DIENST_LUCHT[sectie];
   const er = document.getElementById('dienst-lucht');
   if (er?.dataset.sfeer === sfeer) return;
   er?.remove();
+  _luchtWacht?.disconnect(); _luchtWacht = null;
   if (!sfeer || _stil()) return;
   const el = document.createElement('div');
   el.id = 'dienst-lucht';
@@ -237,7 +266,96 @@ function lucht(sectie) {
   el.innerHTML = `<i class="dienst-gloed"></i><i class="dienst-gloed dienst-gloed--twee"></i>${
     window._emberHtml?.(sfeer, innerWidth < 700 ? 12 : 28) || ''}`;
   // Vooraan in de body: zelfde z-index als `#app`, dus hij ligt er net achter.
-  document.body.prepend(el);
+  if (sectie === 'herberg') document.body.prepend(el);
+  else { el.classList.add('dienst-lucht--in'); _luchtIn(sectie, el); }
 }
 
-if (globalThis.window) window._leven = { blad, beurzen, slots, stilZetten, muntSleutel, mistMelding, mistNieuw, mistLoop, mistMasker, lucht };
+// ── Een zeldzaam voorwerp in je hand ────────────────────────────────────────
+// Het kaartje kantelt naar je muis en het licht glijdt mee. Eén luisteraar op
+// het document, want het raster wordt telkens opnieuw opgebouwd. Een vinger
+// kantelt niet (die schuift de pagina); daar loopt het licht mee met het
+// scrollen, en dat staat in CSS.
+const KANTEL = '.entity-card.tegel[data-rarity]:not(.tegel--open):not([data-rarity="common"])';
+let _gekanteld = null;
+
+/** Waar de muis is, als hoek (graden) en als lichtplek (procenten). */
+export function kantel(x, y, max = 11) {
+  const h = (v) => Math.max(0, Math.min(1, v));
+  const [a, b] = [h(x), h(y)];
+  return { ry: (a - 0.5) * 2 * max, rx: (0.5 - b) * 2 * max, lx: a * 100, ly: b * 100 };
+}
+function _kantelLos() {
+  if (!_gekanteld) return;
+  _gekanteld.classList.remove('tegel--kantelt');
+  _gekanteld.style.transform = '';
+  _gekanteld = null;
+}
+function _kantelBij(e) {
+  const t = e.pointerType === 'mouse' && !_stil() ? e.target.closest?.(KANTEL) : null;
+  if (t !== _gekanteld) _kantelLos();
+  if (!t) return;
+  // Meten zonder de kanteling zelf, anders kantelt hij van zijn eigen kanteling.
+  const w = t.offsetWidth, h = t.offsetHeight, r = t.getBoundingClientRect();
+  const k = kantel((e.clientX - (r.left + r.width / 2)) / w + 0.5, (e.clientY - (r.top + r.height / 2)) / h + 0.5);
+  _gekanteld = t;
+  t.classList.add('tegel--kantelt');
+  t.style.transform = `perspective(700px) rotateX(${k.rx.toFixed(1)}deg) rotateY(${k.ry.toFixed(1)}deg) scale(1.04)`;
+  t.style.setProperty('--lx', `${k.lx.toFixed(0)}%`);
+  t.style.setProperty('--ly', `${k.ly.toFixed(0)}%`);
+}
+globalThis.document?.addEventListener('pointermove', _kantelBij, { passive: true });
+globalThis.document?.addEventListener('pointerleave', _kantelLos);
+
+// ── Spelden op de kaart ─────────────────────────────────────────────────────
+// Welke spelden er sinds je vorige blik op deze kaart bij zijn gekomen. Dat
+// staat in `localStorage` en niet in het geheugen: een plek die de DM onthulde
+// terwijl je aan het vechten was, ploft neer zodra jij de kaart openslaat. De
+// allereerste keer is alles nieuw en dus niets.
+const SPELD = 1100;
+const _val = new Map();        // sleutel → Map(id → t0)
+export function speldenNieuw(sleutel, ids, nu = _nu(), kast = globalThis.localStorage) {
+  let oud = null;
+  try { oud = JSON.parse(kast.getItem(`speldenGezien:${sleutel}`)); } catch { /* privévenster */ }
+  try { kast.setItem(`speldenGezien:${sleutel}`, JSON.stringify(ids)); } catch { /* idem */ }
+  const loopt = _val.get(sleutel) || new Map();
+  _val.set(sleutel, loopt);
+  if (Array.isArray(oud)) ids.filter(id => !oud.includes(id)).forEach((id, i) => loopt.set(id, nu + i * 160));
+  for (const [id, t0] of loopt) if (nu - t0 >= SPELD || !ids.includes(id)) loopt.delete(id);
+  return new Map([...loopt].map(([id, t0]) => [id, nu - t0]));
+}
+function spelden(laag, sleutel) {
+  // Ligt de onthulmelding er nog overheen, dan wacht de val tot die weg is.
+  const melding = document.querySelector('.dramatic-reveal-overlay');
+  if (melding) {
+    const wacht = new MutationObserver(() => {
+      if (melding.isConnected) return;
+      wacht.disconnect();
+      if (laag.isConnected) spelden(laag, sleutel);
+    });
+    wacht.observe(document.body, { childList: true });
+    return;
+  }
+  const els = new Map([...laag.querySelectorAll('.map-pin')].map(p => [p.dataset.pinId, p]));
+  for (const [id, t] of speldenNieuw(sleutel, [...els.keys()])) {
+    if (_stil()) continue;
+    const el = els.get(id);
+    el.style.setProperty('--val-wacht', `${-t}ms`);
+    el.classList.add('map-pin--valt');
+    // Weg na afloop: blijft de klasse staan, dan speelt hij opnieuw bij terugkomst.
+    setTimeout(() => el.classList.remove('map-pin--valt'), SPELD - t);
+  }
+}
+
+// ── Een brief openvouwen ────────────────────────────────────────────────────
+function brief(kaart) {
+  const vel = kaart?.querySelector('.speler-brief-body');
+  if (!vel?.animate || _stil()) return;
+  const h = vel.offsetHeight;
+  vel.animate([
+    { height: '0px', overflow: 'hidden', transform: 'perspective(900px) rotateX(-80deg)', transformOrigin: 'top', opacity: 0 },
+    { height: `${h * 0.62}px`, overflow: 'hidden', transform: 'perspective(900px) rotateX(-22deg)', transformOrigin: 'top', opacity: 1, offset: 0.55 },
+    { height: `${h}px`, overflow: 'hidden', transform: 'perspective(900px) rotateX(0)', transformOrigin: 'top', opacity: 1 },
+  ], { duration: 620, delay: kaart.querySelector('.brief-was') ? 260 : 0, fill: 'backwards', easing: 'cubic-bezier(.3,.6,.3,1)' });
+}
+
+if (globalThis.window) window._leven = { blad, beurzen, slots, stilZetten, muntSleutel, mistMelding, mistNieuw, mistLoop, mistMasker, lucht, spelden, brief };
