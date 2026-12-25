@@ -158,6 +158,23 @@ describe('Het spreukenboek: opbouw en opmaak passen op elkaar', () => {
     assert.strictEqual(tel(dicht.innerHTML, /_sbZegelWenk\(\)/g), 3); assert.doesNotMatch(dicht.innerHTML, /_sbToggleSlot|_sbCyclePrepared/);
     assert.strictEqual(tel(open.innerHTML, /_sbToggleSlot\(3,/g), 3); assert.match(css, /\.sb-slot-zone--dicht/);
   });
+  it('de plaat klapt in wie doorleest, maar niet als er daarna niets meer te schuiven valt', () => {
+    const lees = (scrollTop, scrollHeight, smal) => {
+      let uit = smal;
+      const el = { 'sb-right-content': { scrollTop, scrollHeight, clientHeight: 200 }, 'sb-plaat': { offsetHeight: smal ? 0 : 100 }, 'sb-page-left': { classList: { contains: () => smal, toggle: (k, aan) => { uit = aan; } } } };
+      vm.runInNewContext(stuk('function _sbLezen() {', 'function _sbRenderMateriaal() {') + '_sbLezen();', { document: { getElementById: (x) => el[x] } }); return uit;
+    };
+    assert.strictEqual(lees(40, 600, false), true); assert.strictEqual(lees(5, 600, false), false); assert.strictEqual(lees(40, 330, false), false);
+    assert.strictEqual(lees(3, 600, true), true); assert.strictEqual(lees(0, 600, true), false);
+    assert.match(css, /\.sb-page-left--smal \{/); assert.match(app, /addEventListener\('scroll', _sbLezen/);
+  });
+  it('Duration herhaalt Concentration niet, en het materiaal is één knop', () => {
+    const duur = (duration, concentration) => vm.runInNewContext(stuk('function _sbDuur(spell) {', '// Op een telefoon liggen') + `_sbDuur(${JSON.stringify({ duration, concentration })})`, {});
+    assert.strictEqual(duur('Concentration, up to 1 minute', true), 'Up to 1 minute');
+    assert.strictEqual(duur('1 hour', false), '1 hour'); assert.strictEqual(duur('Concentration', true), 'Concentration'); assert.strictEqual(duur(undefined, true), undefined);
+    const mat = stuk('function _sbRenderMateriaal() {', 'async function _sbMatOpslaan');
+    assert.strictEqual(tel(mat, /_sbMatModus\(/g), 1); assert.match(mat, /'voorraad' : 'altijd'\}'\)/);
+  });
   it('wie cirkels wil krijgt geen plaat, en zet dat ook weer uit', () => {
     const bak = {}, st = { charId: 'pc' }; let n = 0; const teken = { dataset: { van: 'x' } };
     const w = { window: {}, _sbState: st, document: { getElementById: () => teken }, _sbRender: () => n++,

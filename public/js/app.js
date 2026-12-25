@@ -4983,6 +4983,7 @@ function _ensureSpellbookOverlay() {
   // Prevent scroll-through to the page behind while the overlay is open
   el.addEventListener('wheel',     e => { if (!e.target.closest('.sb-right-content, .sb-toc-list, .sb-snede')) e.preventDefault(); }, { passive: false });
   el.addEventListener('touchmove', e => { if (!e.target.closest('.sb-right-content, .sb-toc-list, .sb-snede')) e.preventDefault(); }, { passive: false });
+  document.getElementById('sb-right-content').addEventListener('scroll', _sbLezen, { passive: true });
   sluitBijKlikBuiten(el, () => window._closeSpellbook());
   // Vegen bladert. De uitleg beloofde dat al; de koppeling ontbrak. Het briefje
   // en de inhoudsopgave doen niet mee: daar betekent slepen iets anders.
@@ -6219,6 +6220,7 @@ window._sbCirkels = function() {
 
 // Casten: de cirkel gloeit op, ook als er een plaat overheen ligt.
 function _sbSigilCast() {
+  document.getElementById('sb-page-left')?.classList.remove('sb-page-left--smal');   // casten wil je zien
   const z = document.getElementById('sb-sigil');
   if (!z) return;
   z.classList.remove('sb-sigil--cast');
@@ -6314,6 +6316,25 @@ function _sbMatChips(m) {
   ].join('');
 }
 
+// Bij Concentration staat dat al als knop onder de naam; de regel eronder hoeft het
+// niet nog eens te zeggen en past zo in zijn vakje.
+function _sbDuur(spell) {
+  const kort = spell.concentration && String(spell.duration || '').match(/^Concentration,\s*(.+)$/i)?.[1];
+  return kort ? kort[0].toUpperCase() + kort.slice(1) : spell.duration;
+}
+
+// Op een telefoon liggen de bladzijden onder elkaar. Wie doorleest krijgt de hoogte
+// van de plaat erbij, en bovenaan komt hij terug. Alleen als er daarna nog iets te
+// schuiven valt: anders springt de tekst naar boven, gaat de plaat weer open, en
+// blijft het heen en weer klappen. Naast elkaar doet de klasse niets (zie de css).
+function _sbLezen() {
+  const [tekst, links, plaat] = ['sb-right-content', 'sb-page-left', 'sb-plaat'].map(x => document.getElementById(x));
+  if (!tekst || !links || !plaat) return;
+  const smal = links.classList.contains('sb-page-left--smal');
+  const over = tekst.scrollHeight - tekst.clientHeight;
+  links.classList.toggle('sb-page-left--smal', smal ? tekst.scrollTop > 0 : tekst.scrollTop > 12 && over > plaat.offsetHeight + 60);
+}
+
 function _sbRenderMateriaal() {
   const zone = document.getElementById('sb-materiaal-zone');
   const spell = _sbState.spells[_sbState.idx];
@@ -6342,14 +6363,9 @@ function _sbRenderMateriaal() {
       <span class="sb-meta-key">Material</span>
       ${_sbComponenten(spell)[1] ? `<span class="sb-mat-stof">${esc(_sbComponenten(spell)[1])}</span>` : ''}
       ${_sbMatChips(m)}
-    </div>
-    <div class="sb-mat-stand">
-      <div class="sb-mat-keuze" role="group" aria-label="Materiaal">
-        <button class="${m.modus === 'altijd' ? 'is-aan' : ''}" onclick="window._sbMatModus('altijd')"
-          title="Een component pouch of focus dekt het, of je bezit het al">Altijd bij de hand</button>
-        <button class="${m.modus === 'voorraad' ? 'is-aan' : ''}" onclick="window._sbMatModus('voorraad')"
-          title="Elke cast kost één keer materiaal">Voorraad</button>
-      </div>
+      <button class="sb-mat-modus${m.modus === 'altijd' ? ' is-aan' : ''}" onclick="window._sbMatModus('${m.modus === 'altijd' ? 'voorraad' : 'altijd'}')"
+        title="${m.modus === 'altijd' ? 'Altijd bij de hand: een component pouch of focus dekt het. Klik om het te tellen' : 'Elke cast kost één keer materiaal. Klik als je het altijd bij de hand hebt'}">${
+        m.modus === 'altijd' ? `${icon('check')} Bij de hand` : `${icon('package')} Voorraad`}</button>
       ${m.modus === 'voorraad' ? `<div class="sb-mat-teller">
         <button onclick="window._sbMatAantal(-1)" ${m.aantal > 0 ? '' : 'disabled'} title="Eén minder">−</button>
         <span class="sb-mat-aantal${m.aantal ? '' : ' is-leeg'}" title="Zo vaak kun je hem nog casten">${m.aantal}×</span>
@@ -6646,7 +6662,7 @@ function _sbRender() {
       const [delen, stof] = _sbComponenten(spell);
       const feiten = [
         ['Casting Time', spell.casting_time], ['Range', spell.range],
-        ['Components', delen], ['Duration', spell.duration],
+        ['Components', delen], ['Duration', _sbDuur(spell)],
         ['Save DC', _dc && String(_dc), 1], ['Attack', _atk, 1],
       ].filter(([, v]) => v);
       // Een hele zin ("Reaction, which you take when…") past niet in een vakje van
@@ -6695,6 +6711,7 @@ function _sbRender() {
         ${higherText ? `<div class="sb-hoger"><h3 class="sb-feit-kop" id="sb-hoger-kop"></h3><div class="sb-desc">${higherText}</div></div>` : ''}`;
       _sbRenderHoger();
       contentEl.scrollTop = 0;
+      _sbLezen();
       _sbState.matWacht = null;
       _sbRenderMateriaal();
       // Apply glossary tooltips to the rendered content (text nodes only)
@@ -17715,12 +17732,12 @@ const HELP_CONFIG = {
     titel: 'Het opengeslagen boek',
     stappen: [
       { titel: 'Bladeren', tekst: 'Pak een **omgevouwen hoek** onderaan, veeg over de bladzijde, of gebruik de pijltjes op je toetsenbord. De **tabjes aan de rand** zijn de levels die je hebt: *C* zijn je Cantrips, een cijfer is dat level. Zoek je één bepaalde spreuk, kies dan **Inhoud** linksboven. Na de laatste spreuk bladert het boek helemaal terug naar de eerste.', afbeelding: null },
-      { titel: 'De magische cirkel', tekst: 'Heeft een spreuk nog geen afbeelding, dan tekent het boek een cirkel die alleen bij deze spreuk hoort. Je kunt hem lezen: de **figuur** hoort bij de school (een salamander of vlammen bij Evocation, een slang of schilden bij Abjuration, wortels of doorns bij Necromancy), de **punten** tellen het level plus drie, de **penningen** V, S en M zijn de componenten, een **losse ring** die draait betekent Concentration en een **krans van stippen** betekent Ritual. Cast je de spreuk, dan licht hij op, elke school op zijn eigen manier.\n\nVind je de cirkels mooier dan de afbeeldingen? Zet dan bovenin **Cirkels** aan. De afbeeldingen blijven gewoon op de spreukkaartjes in het Heldenboek staan.', afbeelding: null },
+      { titel: 'De magische cirkel', tekst: 'Op een telefoon klapt de plaat in zodra je door de tekst schuift; schuif terug naar boven en hij is er weer. Heeft een spreuk nog geen afbeelding, dan tekent het boek een cirkel die alleen bij deze spreuk hoort. Je kunt hem lezen: de **figuur** hoort bij de school (een salamander of vlammen bij Evocation, een slang of schilden bij Abjuration, wortels of doorns bij Necromancy), de **punten** tellen het level plus drie, de **penningen** V, S en M zijn de componenten, een **losse ring** die draait betekent Concentration en een **krans van stippen** betekent Ritual. Cast je de spreuk, dan licht hij op, elke school op zijn eigen manier.\n\nVind je de cirkels mooier dan de afbeeldingen? Zet dan bovenin **Cirkels** aan. De afbeeldingen blijven gewoon op de spreukkaartjes in het Heldenboek staan.', afbeelding: null },
       { titel: 'De bolletjes', tekst: 'Elk bolletje is een spell slot: **vol** is vrij, **open** is verbruikt. Tik er een aan om hem te verbruiken: dat is casten. Per ongeluk? Tik hem nog eens aan. Zijn ze **grijzig**, dan is de spreuk niet voorbereid: tik eerst op het zegel. Met de pijltjes ernaast kies je een **hoger slot**; doet de spreuk dan meer, dan licht *At Higher Levels* onder de tekst op.', afbeelding: null },
       { titel: 'Het lakzegel', tekst: 'Het zegel naast de naam zegt of je de spreuk hebt voorbereid. Een **lege kring** is niet paraat, **rode was** is paraat, **gouden was** is altijd paraat en telt niet mee. Tik erop voor de volgende stand. Ernaast staat hoeveel je er hebt voorbereid en hoeveel er mogen; dat maximum pas je aan door erop te tikken.', afbeelding: null },
       { titel: 'Lint en incantatie', tekst: 'Het **rode lint** in de rug markeert een favoriet: tik op het korte eind en het valt over de hele bladzijde, tot onder het boek uit. Met de **veer** op de plaat schrijf je wat jouw personage zegt als hij de spreuk uitspreekt. Dat briefje kun je daarna verslepen naar waar het mooi hangt.', afbeelding: null },
       { titel: 'Concentration', tekst: 'Vraagt de spreuk Concentration, dan staat dat als knop onder de naam. Tik erop zodra je hem vasthoudt, dan staat er **Concentrating**, gloeit hij en weet de rest van de app het ook. Begin je aan een tweede, dan laat de eerste vanzelf los.', afbeelding: null },
-      { titel: 'Material', tekst: 'Heeft een spreuk een M-component, dan staat onder de gegevens wat het is, wat het waard is en of de spreuk het **verbruikt**. Kies **Altijd bij de hand** als een component pouch of focus het dekt, of als je het (dure) ding gewoon bezit. Kies **Voorraad** als je het telt: elke keer dat je voor deze spreuk een slot afvinkt gaat er één af, en met − en + stel je bij wat je hebt. Verbruikt materiaal met een prijs staat vanzelf op Voorraad, beginnend bij nul.\n\nIs je voorraad op, dan houdt het boek je cast even vast. Je kunt **toch casten** (je hebt het wél, of de DM gaf het je), **niet casten**, of, als je DM dat toestaat, het bedrag **uit de beurs afrekenen**. Dat bedrag is een voorstel: staat er "per target" in de tekst, tik dan zelf het juiste getal in.', afbeelding: null },
+      { titel: 'Material', tekst: 'Heeft een spreuk een M-component, dan staat onder de gegevens wat het is, wat het waard is en of de spreuk het **verbruikt**. Achter het materiaal staat een knop; tik erop om te wisselen. **Bij de hand** is voor als een component pouch of focus het dekt, of als je het (dure) ding gewoon bezit. **Voorraad** is voor als je het telt: elke keer dat je voor deze spreuk een slot afvinkt gaat er één af, en met − en + stel je bij wat je hebt. Verbruikt materiaal met een prijs staat vanzelf op Voorraad, beginnend bij nul.\n\nIs je voorraad op, dan houdt het boek je cast even vast. Je kunt **toch casten** (je hebt het wél, of de DM gaf het je), **niet casten**, of, als je DM dat toestaat, het bedrag **uit de beurs afrekenen**. Dat bedrag is een voorstel: staat er "per target" in de tekst, tik dan zelf het juiste getal in.', afbeelding: null },
     ],
   }),
 

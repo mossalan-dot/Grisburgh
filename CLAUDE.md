@@ -2025,6 +2025,9 @@ dm-panel.js : akte-schrijven.js?v=48  api.js?v=328  combat-canvas.js?v=45
 >   af. Daar hangen de level-tabjes en het toneel van `omslaan.js` (`slaOm`, `slaOpen`).
 > - **Het lint** ligt in de bladzijde (dus het draait mee) en zijn eind hangt in
 >   `.sb-bak` (dus het steekt eruit); `sb-bak--lint` houdt die twee gelijk.
+> - **De tekst gaat voor.** Material is één regel, Duration laat *Concentration* weg (dat staat
+>   al op de knop) en op een telefoon klapt de plaat in zodra je doorleest (`_sbLezen()`, alleen
+>   als er daarna nog te schuiven valt, anders klappert hij).
 > - **Een spell slot is een bolletje**, geen kaars: dat was te veel beeld voor een
 >   teller die je in één oogopslag wilt lezen.
 > - De Boedelinventaris leent `.sb-balk-knop` voor zijn sluitknop.
