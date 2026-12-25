@@ -22,7 +22,7 @@ import './kaartsfeer.js?v=5';
 // Wat er beweegt als er iets verandert (HP, beurs, slots, mist); idem.
 import './leven.js?v=5';
 import { slaOm, slaOpen, vellen } from './omslaan.js?v=4';
-import { sigil } from './sigil.js?v=3';
+import { sigil } from './sigil.js?v=4';
 // Volgorde telt: dobbel3d leest de stenen van de subclasses als hij laadt.
 import './dobbel-subklassen.js?v=2';
 import './dobbel3d.js?v=2';
@@ -6140,13 +6140,10 @@ function _sbRenderSlots() {
   const baseLvl = spell?.level;
   if (!baseLvl || baseLvl < 1) { zone.innerHTML = ''; return; }
 
-  // Niet-voorbereide leveled spreuk: geen slot afvinken — eerst voorbereiden.
-  if (!spell.prepared && !spell.alwaysPrepared) {
-    zone.innerHTML = `<button class="sb-slot-unprepared" onclick="window._sbCyclePrepared()"
-      title="Je kunt deze spreuk pas casten als hij voorbereid is — klik om voor te bereiden">
-      ${icon('book-open')} Bereid eerst voor</button>`;
-    return;
-  }
+  // Niet voorbereid: de slots blijven staan, maar gedimd. Voorbereiden doe je op
+  // één plek, het zegel; wie hier toch tikt ziet dat zegel wiebelen.
+  const kan = spell.prepared || spell.alwaysPrepared;
+  zone.classList.toggle('sb-slot-zone--dicht', !kan);
 
   // Determine shown cast level; keep within valid slot range
   let castLvl = _sbState.castSlotLevel ?? baseLvl;
@@ -6170,8 +6167,8 @@ function _sbRenderSlots() {
   const dots = Array.from({ length: slot.max }, (_, i) => {
     const used = i < slot.used;
     return `<button class="sb-slot-dot${used ? ' used' : ''}"
-      onclick="window._sbToggleSlot(${castLvl},${i})"
-      title="${used ? 'Verbruikt – klik om vrij te geven' : 'Vrij – klik om te verbruiken'}"></button>`;
+      onclick="${kan ? `window._sbToggleSlot(${castLvl},${i})` : 'window._sbZegelWenk()'}"
+      title="${!kan ? 'Bereid deze spreuk eerst voor met het zegel' : used ? 'Verbruikt – klik om vrij te geven' : 'Vrij – klik om te verbruiken'}"></button>`;
   }).join('');
 
   const vrij = slot.max - Math.min(slot.max, slot.used || 0);
@@ -6476,11 +6473,19 @@ window._sbCyclePrepared = async (i) => {
   const prev = { prepared: spell.prepared, alwaysPrepared: spell.alwaysPrepared };
   spell.prepared = prepared; spell.alwaysPrepared = alwaysPrepared;
   _sbRenderPrepared();
-  _sbRenderSlots();          // slot-pips ↔ 'bereid voor om te casten'
+  _sbRenderSlots();          // slots gaan open of dicht
   _sbUpdateUnprepStamp();    // 'Niet voorbereid'-stempel
   if (_sbState.zij === 'inhoud') _sbRenderTocList(document.getElementById('sb-toc-search')?.value || '');
   try { await api.updatePlayerSpell(_sbState.charId, spell.index, { prepared, alwaysPrepared }); }
   catch { Object.assign(spell, prev); _sbRenderPrepared(); _sbRenderSlots(); _sbUpdateUnprepStamp(); }
+};
+
+window._sbZegelWenk = () => {
+  const z = document.querySelector('#sb-prepared-zone .sb-zegel');
+  if (!z) return;
+  z.classList.remove('sb-zegel--vers', 'sb-zegel--wenk');
+  void z.offsetWidth;                 // anders ziet de browser geen verschil en wiebelt hij maar één keer
+  z.classList.add('sb-zegel--wenk');
 };
 
 window._sbEditPreparedMax = async () => {
@@ -6661,7 +6666,7 @@ function _sbRender() {
         .map(v => `<span class="sb-badge sb-badge--vw">${esc(_SB_VW_LABEL[v] || v)}</span>`).join('');
       const badges = [
         spell.concentration ? `<button class="sb-badge sb-badge--conc${spell.concentrationActive ? ' is-aan' : ''}" onclick="window._sbToggleConcentration()"
-          aria-pressed="${!!spell.concentrationActive}" title="${spell.concentrationActive ? 'Je houdt Concentration vast, klik om te stoppen' : 'Klik zodra je Concentration vasthoudt'}">${icon('flame')} ${spell.concentrationActive ? 'Concentration loopt' : 'Concentration'}</button>` : '',
+          aria-pressed="${!!spell.concentrationActive}" title="${spell.concentrationActive ? 'Je houdt Concentration vast, klik om te stoppen' : 'Klik zodra je Concentration vasthoudt'}">${icon('flame')} ${spell.concentrationActive ? 'Concentrating' : 'Concentration'}</button>` : '',
         spell.ritual        ? `<span class="sb-badge sb-badge--ritual">Ritual</span>`       : '',
         bronBadge, vwBadges,
       ].filter(Boolean).join('');
@@ -17711,10 +17716,10 @@ const HELP_CONFIG = {
     stappen: [
       { titel: 'Bladeren', tekst: 'Pak een **omgevouwen hoek** onderaan, veeg over de bladzijde, of gebruik de pijltjes op je toetsenbord. De **tabjes aan de rand** zijn de levels die je hebt: *C* zijn je Cantrips, een cijfer is dat level. Zoek je één bepaalde spreuk, kies dan **Inhoud** linksboven. Na de laatste spreuk bladert het boek helemaal terug naar de eerste.', afbeelding: null },
       { titel: 'De magische cirkel', tekst: 'Heeft een spreuk nog geen afbeelding, dan tekent het boek een cirkel die alleen bij deze spreuk hoort. Je kunt hem lezen: de **figuur** hoort bij de school (een salamander of vlammen bij Evocation, een slang of schilden bij Abjuration, wortels of doorns bij Necromancy), de **punten** tellen het level plus drie, de **penningen** V, S en M zijn de componenten, een **losse ring** die draait betekent Concentration en een **krans van stippen** betekent Ritual. Cast je de spreuk, dan licht hij op, elke school op zijn eigen manier.\n\nVind je de cirkels mooier dan de afbeeldingen? Zet dan bovenin **Cirkels** aan. De afbeeldingen blijven gewoon op de spreukkaartjes in het Heldenboek staan.', afbeelding: null },
-      { titel: 'De bolletjes', tekst: 'Elk bolletje is een spell slot: **vol** is vrij, **open** is verbruikt. Tik er een aan om hem te verbruiken: dat is casten. Per ongeluk? Tik hem nog eens aan. Met de pijltjes ernaast kies je een **hoger slot**; doet de spreuk dan meer, dan licht *At Higher Levels* onder de tekst op.', afbeelding: null },
+      { titel: 'De bolletjes', tekst: 'Elk bolletje is een spell slot: **vol** is vrij, **open** is verbruikt. Tik er een aan om hem te verbruiken: dat is casten. Per ongeluk? Tik hem nog eens aan. Zijn ze **grijzig**, dan is de spreuk niet voorbereid: tik eerst op het zegel. Met de pijltjes ernaast kies je een **hoger slot**; doet de spreuk dan meer, dan licht *At Higher Levels* onder de tekst op.', afbeelding: null },
       { titel: 'Het lakzegel', tekst: 'Het zegel naast de naam zegt of je de spreuk hebt voorbereid. Een **lege kring** is niet paraat, **rode was** is paraat, **gouden was** is altijd paraat en telt niet mee. Tik erop voor de volgende stand. Ernaast staat hoeveel je er hebt voorbereid en hoeveel er mogen; dat maximum pas je aan door erop te tikken.', afbeelding: null },
       { titel: 'Lint en incantatie', tekst: 'Het **rode lint** in de rug markeert een favoriet: tik op het korte eind en het valt over de hele bladzijde, tot onder het boek uit. Met de **veer** op de plaat schrijf je wat jouw personage zegt als hij de spreuk uitspreekt. Dat briefje kun je daarna verslepen naar waar het mooi hangt.', afbeelding: null },
-      { titel: 'Concentration', tekst: 'Vraagt de spreuk Concentration, dan staat dat als knop onder de naam. Tik erop zodra je hem vasthoudt, dan gloeit hij en weet de rest van de app het ook. Begin je aan een tweede, dan laat de eerste vanzelf los.', afbeelding: null },
+      { titel: 'Concentration', tekst: 'Vraagt de spreuk Concentration, dan staat dat als knop onder de naam. Tik erop zodra je hem vasthoudt, dan staat er **Concentrating**, gloeit hij en weet de rest van de app het ook. Begin je aan een tweede, dan laat de eerste vanzelf los.', afbeelding: null },
       { titel: 'Material', tekst: 'Heeft een spreuk een M-component, dan staat onder de gegevens wat het is, wat het waard is en of de spreuk het **verbruikt**. Kies **Altijd bij de hand** als een component pouch of focus het dekt, of als je het (dure) ding gewoon bezit. Kies **Voorraad** als je het telt: elke keer dat je voor deze spreuk een slot afvinkt gaat er één af, en met − en + stel je bij wat je hebt. Verbruikt materiaal met een prijs staat vanzelf op Voorraad, beginnend bij nul.\n\nIs je voorraad op, dan houdt het boek je cast even vast. Je kunt **toch casten** (je hebt het wél, of de DM gaf het je), **niet casten**, of, als je DM dat toestaat, het bedrag **uit de beurs afrekenen**. Dat bedrag is een voorstel: staat er "per target" in de tekst, tik dan zelf het juiste getal in.', afbeelding: null },
     ],
   }),

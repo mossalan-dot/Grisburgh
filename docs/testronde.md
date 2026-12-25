@@ -49,7 +49,10 @@ een speler ziet, **TAB** = het tafelscherm (`?display=1`), **ALL** = alle drie.
 - [ ] **Levels aan de rand** (SP) — de tabjes tonen alleen de levels die je hebt; tik op 3 en je staat bij je eerste spreuk van level 3
 - [ ] **Het leeslint** (SP) — bij de rug hangt een kort eind rood satijn. Tik erop: het rolt over de hele bladzijde en komt onder het boek uit. Tik op het lint: weer kort. Blader weg van een favoriet: het lint draait mee met zijn bladzijde
 - [ ] **Geen los plaatje-icoon** (SP) — herlaad en open als eerste een spreuk zonder afbeelding: je ziet meteen de cirkel, geen vierkant plaatje-teken
-- [ ] **Het lakzegel** (SP) — tik door: lege kring, rode was, gouden was, en terug. De teller ernaast telt goud niet mee; bij een Cantrip staat er geen teller. Het zegel staat naast de naam en duwt de tekst niet omlaag. Een Cantrip is altijd goud en niet aan te tikken
+- [ ] **Het lakzegel** (SP) — tik door: lege kring, rode was, gouden was, en terug. De teller ernaast telt goud niet mee; bij een Cantrip staat er geen teller. Het zegel staat naast de naam en duwt de tekst niet omlaag. Een Cantrip is altijd goud en niet aan te tikken. Nergens anders in het boek staat nog een knop om voor te bereiden
+- [ ] **Slots van een spreuk die niet paraat is** (SP) — de bolletjes staan er gedimd. Tik erop: er gaat geen slot af, het zegel wiebelt. Maak de spreuk paraat: ze lichten op en werken
+- [ ] **Concentrating** (SP) — tik op *Concentration* onder de naam: er staat *Concentrating* en de knop gloeit
+- [ ] **Cirkels worden verschillend getekend** (SP) — blader langs een stuk of tien: de een loopt met de klok mee, de ander ertegenin, met twee pennen naar elkaar toe, op zes plekken tegelijk, vanuit het hart naar buiten of andersom. Terug bij dezelfde spreuk: dezelfde manier
 - [ ] **At Higher Levels** (SP) — kies bij Fireball met het pijltje een slot van level 4: het blok onder de tekst licht op en noemt slot level 4
 - [ ] **Schrijf je incantatie** (SP) — tik op de veer: de inhoudsopgave opent met het veld van déze spreuk al open. Typ, Enter, en het briefje hangt op de plaat; je eerder versleepte briefjes hangen nog waar ze hingen
 - [ ] **De Boedelinventaris sluit nog** (SP) — die leende zijn sluitknop van het oude spreukenboek

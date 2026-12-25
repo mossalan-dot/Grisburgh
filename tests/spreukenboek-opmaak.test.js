@@ -5,7 +5,7 @@ const lees = (...p) => fs.readFileSync(path.join(__dirname, '..', 'public', ...p
 const app = lees('js', 'app.js'), css = lees('css', 'theme.css').replace(/\/\*[\s\S]*?\*\//g, '');
 const stuk = (a, b) => { const i = app.indexOf(a), j = app.indexOf(b, i + 1); assert.ok(i > 0 && j > i, a); return app.slice(i, j); };
 
-const c = {}; vm.runInNewContext(lees('js', 'sigil.js').replace(/export /g, '') + '\nthis.S = { sigil, ster, componenten, reeks, VORMEN };', c);
+const c = {}; vm.runInNewContext(lees('js', 'sigil.js').replace(/export /g, '') + '\nthis.S = { sigil, ster, componenten, reeks, VORMEN, TEKENWIJZE };', c);
 const { sigil, ster, componenten } = c.S;
 const tel = (s, re) => (s.match(re) || []).length;
 
@@ -58,7 +58,8 @@ describe('De zegelcirkel van een spreuk', () => {
       assert.ok(inkt.length > 25 && inkt.length < 55, `${vorm} ${inkt.length}`);
       const fig = (s) => s.split('class="sg-figuur">')[1].split('class="sg-knoop"')[0];
       assert.ok(inkt.every(s => /class="sg-inkt/.test(fig(s))) && alle.filter(s => !inkt.includes(s)).every(s => !/sg-inkt/.test(fig(s))));
-      for (const s of alle) for (const [, k] of s.matchAll(/class="([^"]+)"/g)) for (const x of k.trim().split(' ')) if (x.startsWith('sg-')) assert.match(css, new RegExp(`\\.${x}(?![\\w-])`), x);
+      const klassen = new Set(alle.flatMap(s => [...s.matchAll(/class="([^"]+)"/g)].flatMap(m => m[1].trim().split(' '))));
+      for (const x of klassen) if (x.startsWith('sg-')) assert.match(css, new RegExp(`\\.${x}(?![\\w-])`), x);
     }
   });
   it('in het hart staat het getekende teken van de school, geen app-icoon, en het past in de ring', () => {
@@ -72,6 +73,15 @@ describe('De zegelcirkel van een spreuk', () => {
       const fig = sigil({ ...bal, vorm, level, index: `r${i}` }).split('class="sg-figuur">')[1].split('class="sg-knoop"')[0];
       for (const [, d] of fig.matchAll(/class="sg-inkt[^"]*" d="M([^"AQ]*)Z"/g)) for (const q of d.split('L')) { const [x, y] = q.split(' ').map(Number); assert.ok(Math.hypot(x, y) < 84, `${vorm} ${level} r${i}: ${x} ${y}`); }
     }
+  });
+  it('de cirkels worden op zes manieren getekend, en dezelfde spreuk altijd op dezelfde', () => {
+    const wijze = (index) => sigil({ ...bal, index }).match(/data-wijze="(\w+)" style="--trek:([\w-]+)"/), tal = {};
+    for (let i = 0; i < 300; i++) { const [, w, trek] = wijze(`w${i}`); tal[w] = (tal[w] || 0) + 1; assert.ok(css.includes(`@keyframes ${trek} `), trek); }
+    assert.deepStrictEqual(Object.keys(tal).sort(), Object.keys(c.S.TEKENWIJZE).sort());
+    assert.ok(Math.min(...Object.values(tal)) > 25, JSON.stringify(tal));
+    assert.strictEqual(new Set(Object.values(c.S.TEKENWIJZE).map(w => w.trek)).size, 4);
+    assert.match(css, /\.sg-lijn \{[^}]*var\(--trek/); assert.match(css, /\.sg-inkt \{[^}]*var\(--trek/);
+    for (const [, l] of sigil(bal).matchAll(/--l:([\d.-]+)/g)) assert.ok(l >= 0 && l <= 1, l);
   });
   it('een onbekende school krijgt de ster', () => {
     assert.match(sigil({ ...bal, vorm: 'charms' }), /sigil--ster/); assert.match(sigil(bal), /sigil--ster/);
@@ -136,6 +146,17 @@ describe('Het spreukenboek: opbouw en opmaak passen op elkaar', () => {
   it('een spreuk zonder plaat toont zijn cirkel en niet het merkteken voor een ontbrekend beeld', () => {
     assert.match(app.match(/<img class="sb-left-img"[^>]*>/)[0], /data-geen-beeld=/);
     assert.match(stuk("document.addEventListener('error'", '}, true);'), /dataset\.geenBeeld\) return/);
+  });
+  it('niet voorbereid: de slots staan er gedimd, een tik cast niet maar wijst naar het zegel', () => {
+    const teken = (spell) => {
+      const zone = { innerHTML: '', dicht: null, classList: { toggle: (k, aan) => { assert.strictEqual(k, 'sb-slot-zone--dicht'); zone.dicht = aan; } } };
+      const w = { window: {}, document: { getElementById: () => zone }, icon: (x) => x, _sbHasNoSlots: () => false, _sbState: { spells: [spell], idx: 0, slots: { 3: { max: 3, used: 1 } } } };
+      vm.runInNewContext(stuk('function _sbRenderSlots() {', 'window._sbToggleSlot = async') + '_sbRenderSlots();', w); return zone;
+    };
+    const dicht = teken({ level: 3 }), open = teken({ level: 3, prepared: true });
+    assert.strictEqual(dicht.dicht, true); assert.strictEqual(open.dicht, false); assert.strictEqual(teken({ level: 3, alwaysPrepared: true }).dicht, false);
+    assert.strictEqual(tel(dicht.innerHTML, /_sbZegelWenk\(\)/g), 3); assert.doesNotMatch(dicht.innerHTML, /_sbToggleSlot|_sbCyclePrepared/);
+    assert.strictEqual(tel(open.innerHTML, /_sbToggleSlot\(3,/g), 3); assert.match(css, /\.sb-slot-zone--dicht/);
   });
   it('wie cirkels wil krijgt geen plaat, en zet dat ook weer uit', () => {
     const bak = {}, st = { charId: 'pc' }; let n = 0; const teken = { dataset: { van: 'x' } };

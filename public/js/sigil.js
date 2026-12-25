@@ -263,6 +263,20 @@ const RANDWERK = [
   (n, los) => _rond(n * 1.5, (g) => { const w = 90 / n, q = () => _p(77 + los() * 4.5, g + (los() - .5) * 2 * w); return `M${_p(77 + los() * 2, g - w)}Q${q()} ${q()}${los() < .6 ? `T${q()}` : ''}${los() < .35 ? `M${q()}L${q()}` : ''}`; }),
 ];
 
+/**
+ * Hoe de cirkel getekend wordt. `trek` is de beweging van de lijn (de keyframes in
+ * de css), `lagen` hoeveel seconden rand, figuur en hart wachten, en `letter` wanneer
+ * de letter op plek `t` (0 tot 1, met de klok mee vanaf het beginpunt) verschijnt.
+ */
+export const TEKENWIJZE = {
+  rond:      { trek: 'sg-trek',         lagen: [0, .15, .3],  letter: (t) => t },
+  tegen:     { trek: 'sg-trek-tegen',   lagen: [0, .15, .3],  letter: (t) => 1 - t },
+  samen:     { trek: 'sg-trek-samen',   lagen: [0, .25, .5],  letter: (t) => 1 - Math.abs(2 * t - 1) },  // twee pennen die elkaar aan de overkant treffen
+  stukken:   { trek: 'sg-trek-stukken', lagen: [0, .1, .3],   letter: (t) => t * 6 % 1 },                // zes pennen tegelijk
+  binnenuit: { trek: 'sg-trek-samen',   lagen: [.75, .35, 0], letter: (t, q) => q },
+  buitenin:  { trek: 'sg-trek-tegen',   lagen: [0, .5, 1],    letter: (t, q) => q },
+};
+
 /** De cirkel als svg-tekst. Elke lijn is `currentColor`; kleur en beweging staan in de css. */
 export function sigil({ index, name, level = 0, components, concentration, ritual, vorm } = {}) {
   const toeval = reeks(index || name);
@@ -275,8 +289,6 @@ export function sigil({ index, name, level = 0, components, concentration, ritua
   const woord = `${String(name || '').toUpperCase()} · `;
   const letters = [...woord.repeat(Math.max(1, Math.round(50 / woord.length)))];
   const schuin = toeval() * 360;
-  const rand = letters.map((l, i) => l === ' ' ? '' :
-    `<text transform="rotate(${_r(schuin + i * 360 / letters.length)}) translate(0 -88)">${_esc(l)}</text>`).join('');
 
   const strepen = [24, 36, 48, 60][Math.floor(toeval() * 4)];
   const maat = RANDWERK[Math.floor(toeval() * RANDWERK.length)](strepen, toeval);
@@ -292,12 +304,20 @@ export function sigil({ index, name, level = 0, components, concentration, ritua
   const getekend = GETEKEND[soort] && toeval() < .67;
   const figuur = (getekend ? GETEKEND : FIGUUR)[soort]({ n, stap, draai, kant: toeval() < .5 ? 1 : -1, los: toeval });
 
-  return `<svg class="sigil sigil--${soort}${getekend ? ' sigil--inkt' : ''}" viewBox="-108 -108 216 216" aria-hidden="true">
-    ${_ring(104)}${_ring(100, 'sg-dun')}<g class="sg-rand">${rand}</g>${_ring(82)}<path class="sg-maat" d="${maat}"/>
-    <g class="sg-figuur">${figuur}</g>
+  // Pas na de figuur gekozen: zo verandert een nieuwe tekenwijze niets aan de cirkel zelf.
+  const wijzen = Object.keys(TEKENWIJZE), wijze = wijzen[Math.floor(toeval() * wijzen.length)], { trek, lagen, letter } = TEKENWIJZE[wijze];
+  const wacht = (i) => `style="--wacht:${lagen[i]}s"`;
+  const rand = letters.map((l, i) => l === ' ' ? '' :
+    `<text style="--l:${_r(letter(i / letters.length, toeval()))}" transform="rotate(${_r(schuin + i * 360 / letters.length)}) translate(0 -88)">${_esc(l)}</text>`).join('');
+  // Een svg-cirkel begint altijd rechts; de draai zet de pen op het begin van de naam.
+  const pen = `transform="rotate(${_r(schuin - 90)})"`;
+
+  return `<svg class="sigil sigil--${soort}${getekend ? ' sigil--inkt' : ''}" data-wijze="${wijze}" style="--trek:${trek}" viewBox="-108 -108 216 216" aria-hidden="true">
+    <g ${wacht(0)}><g ${pen}>${_ring(104)}${_ring(100, 'sg-dun')}${_ring(82)}</g><g class="sg-rand">${rand}</g><path class="sg-maat" d="${maat}"/></g>
+    <g ${wacht(1)}><g class="sg-figuur">${figuur}</g></g>
     ${concentration ? `<circle r="50" class="sg-draait" stroke-dasharray="38 7 4 7"/>` : ''}
     ${ritual ? `<g class="sg-stip">${Array.from({ length: 12 }, (_, i) => { const [x, y] = _punt(43, i * 30); return `<circle cx="${x}" cy="${y}" r="1.7"/>`; }).join('')}</g>` : ''}
     <g class="sg-knoop">${punten.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.6"/>`).join('')}</g>
-    <circle r="30" class="sg-hart"/>${_ring(30)}${_ring(26, 'sg-dun')}<g class="sg-embleem">${HART[soort]()}</g>${penning}
+    <circle r="30" class="sg-hart"/><g ${wacht(2)}><g ${pen}>${_ring(30)}${_ring(26, 'sg-dun')}</g><g class="sg-embleem">${HART[soort]()}</g></g>${penning}
   </svg>`;
 }
