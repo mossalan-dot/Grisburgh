@@ -20,8 +20,8 @@ import './media-picker.js?v=29';
 // Sfeer bij het vergroten van een kaart; hangt zichzelf op aan window.
 import './kaartsfeer.js?v=5';
 // Wat er beweegt als er iets verandert (HP, beurs, slots, mist); idem.
-import './leven.js?v=4';
-import { slaOm, slaOpen, vellen } from './omslaan.js?v=3';
+import './leven.js?v=5';
+import { slaOm, slaOpen, vellen } from './omslaan.js?v=4';
 import { sigil } from './sigil.js?v=1';
 // Volgorde telt: dobbel3d leest de stenen van de subclasses als hij laadt.
 import './dobbel-subklassen.js?v=2';
@@ -4898,6 +4898,26 @@ function _sbRibbonMiniSvg() {
   return `<svg width="9" height="14" viewBox="0 0 9 14"><path d="M0 0 H9 V11 L4.5 14 L0 11 Z" fill="#c82020"/></svg>`;
 }
 
+// Het leeslint, twee keer: los (een kort eind dat uit de rug komt) en over de hele
+// bladzijde. Dat laatste rekt mee in de hoogte en niet in de breedte, dus de bocht
+// blijft een bocht. De banen licht en donker zijn de golving van satijn.
+const _sbLintSvg = `
+  <svg class="sb-lint-los" viewBox="0 0 44 78" aria-hidden="true">
+    <path class="sb-lint-slag" d="M-8-1C6 2 13 10 13 24 13 38 10 46 13.500 64L21.800 57.500 29 66C25.500 48 28 38 28 24 28 9 17 2 4-1Z" transform="translate(4 4)"/>
+    <path d="M-8-1C6 2 13 10 13 24 13 38 10 46 13.500 64L21.800 57.500 29 66C25.500 48 28 38 28 24 28 9 17 2 4-1Z" fill="url(#sb-lint-lus)"/>
+    <path class="sb-lint-zoom" d="M-6-1C7.500 3 14.500 11 14.500 24 14.500 38 11.500 46 14.600 61M2-1C16 3 26.500 10 26.500 24 26.500 38 24 48 27 62"/>
+    <defs>
+      <linearGradient id="sb-lint-lus" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a100c"/><stop offset=".16" stop-color="#b52f24"/><stop offset=".4" stop-color="#c93c30"/><stop offset=".68" stop-color="#9c1d16"/><stop offset="1" stop-color="#bd3328"/></linearGradient>
+      <linearGradient id="sb-lint-satijn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a100c"/><stop offset=".07" stop-color="#c03529"/><stop offset=".19" stop-color="#9c1d16"/><stop offset=".36" stop-color="#b72c22"/><stop offset=".5" stop-color="#cf4538"/><stop offset=".64" stop-color="#a5221a"/><stop offset=".82" stop-color="#bd3127"/><stop offset=".95" stop-color="#a0201a"/><stop offset="1" stop-color="#7d1612"/></linearGradient>
+      <linearGradient id="sb-lint-eind" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6d120e"/><stop offset=".3" stop-color="#b92e24"/><stop offset=".6" stop-color="#a5221a"/><stop offset="1" stop-color="#8a1914"/></linearGradient>
+    </defs>
+  </svg>
+  <svg class="sb-lint-lang" viewBox="0 0 44 100" preserveAspectRatio="none" aria-hidden="true">
+    <path class="sb-lint-slag" d="M-8-1C9 4 14 14 13 30 12 48 7 62 9.500 80 10.500 90 12.500 96 13.500 101L28.500 101C27.500 96 25.500 90 24.500 80 22 62 27 48 28 30 29 12 18 3 4-1Z" transform="translate(4 .3)"/>
+    <path class="sb-lint-stof" d="M-8-1C9 4 14 14 13 30 12 48 7 62 9.500 80 10.500 90 12.500 96 13.500 101L28.500 101C27.500 96 25.500 90 24.500 80 22 62 27 48 28 30 29 12 18 3 4-1Z" fill="url(#sb-lint-satijn)"/>
+    <path class="sb-lint-zoom" d="M-6-1C10.500 4 15.500 14 14.500 30 13.500 48 8.500 62 11 80 12 90 14 96 15 101M2.500-1C16.500 3 27.500 12 26.500 30 25.500 48 20.500 62 23 80 24 90 26 96 27 101"/>
+  </svg>`;
+
 function _ensureSpellbookOverlay() {
   if (document.getElementById('sb-overlay')) return;
   const el = document.createElement('div');
@@ -4922,8 +4942,9 @@ function _ensureSpellbookOverlay() {
             <div class="sb-damage-fx" id="sb-damage-fx"></div>
             <div class="sb-sigil" id="sb-sigil"></div>
             <!-- De plaat hangt aan het spreukkaartje; kiezen en bijsnijden doe
-                 je daar, in het archief. -->
-            <img class="sb-left-img" id="sb-left-img" style="display:none" alt="">
+                 je daar, in het archief. Is er geen, dan is de cirkel eronder
+                 het antwoord; het merkteken voor een ontbrekend beeld niet. -->
+            <img class="sb-left-img" id="sb-left-img" style="display:none" alt="" data-geen-beeld="1">
           </div>
           <div class="sb-left-incantation" id="sb-left-incantation" data-geen-veeg></div>
           <div class="sb-onder">
@@ -4932,7 +4953,7 @@ function _ensureSpellbookOverlay() {
           </div>
         </div>
         <div class="sb-page-right" id="sb-page-right">
-          <button class="sb-lint" id="sb-ribbon" onclick="window._sbTogglePin()" title="Vastpinnen"><i></i></button>
+          <button class="sb-lint" id="sb-ribbon" onclick="window._sbTogglePin()" title="Vastpinnen">${_sbLintSvg}</button>
           <header class="sb-kop">
             <div class="sb-kop-tekst"><h2 class="sb-spell-name" id="sb-naam"></h2><div class="sb-spell-meta-row" id="sb-merken"></div></div>
             <div class="sb-prepared-zone" id="sb-prepared-zone"></div>
@@ -4954,6 +4975,8 @@ function _ensureSpellbookOverlay() {
           <div class="sb-toc-list" id="sb-toc-list"></div>
         </div>
       </div>
+      <!-- Het eind dat onder het boek uit hangt, dus buiten het boek. -->
+      <svg class="sb-lint-staart" viewBox="0 0 30 40" preserveAspectRatio="none" aria-hidden="true"><path d="M7.5 0H22.5L24 32 16.6 25.5 10 33Z" fill="url(#sb-lint-eind)"/><path d="M8.7 0 11.2 31M21.3 0 22.8 30" class="sb-lint-zoom"/></svg>
     </div>`;
   document.body.appendChild(el);
   // Prevent scroll-through to the page behind while the overlay is open
@@ -5062,7 +5085,7 @@ window._closeSpellbook = function() {
   window._sbUserClosed = true;  // don't auto-reopen until user explicitly navigates back
 };
 
-window._sbGoTo = function(idx, closeToc, richting) {
+window._sbGoTo = function(idx, closeToc) {
   const n = _sbState.spells.length;
   const newIdx = ((idx % n) + n) % n;
   if (closeToc) window._sbZijDicht();
@@ -5075,11 +5098,12 @@ window._sbGoTo = function(idx, closeToc, richting) {
   const ververs = () => { _sbState.idx = newIdx; _sbRender(); };
   const [boek, links, rechts] = ['sb-book', 'sb-page-left', 'sb-page-right'].map(x => document.getElementById(x));
   if (!boek || !links || !rechts) return ververs();
-  // Van de laatste spreuk naar de eerste is ook "verder"; dat zegt de pijl zelf.
+  // De richting volgt uit waar de spreuk in het boek zit, niet uit de pijl: na de
+  // laatste bladzijde is er geen volgende, dus dan bladert het hele boek terug.
   _sbBlad = slaOm({
     boek, links, rechts, ververs,
-    richting: richting || Math.sign(newIdx - _sbState.idx),
-    aantal: richting ? 1 : vellen(newIdx - _sbState.idx),
+    richting: Math.sign(newIdx - _sbState.idx),
+    aantal: vellen(newIdx - _sbState.idx),
     klaar: () => { _sbBlad = null; },
   });
 };
@@ -5087,12 +5111,12 @@ window._sbGoTo = function(idx, closeToc, richting) {
 window._sbPrev = function() {
   const n = _sbState.spells.length;
   if (!n) return;
-  window._sbGoTo((_sbState.idx - 1 + n) % n, false, -1);
+  window._sbGoTo((_sbState.idx - 1 + n) % n);
 };
 window._sbNext = function() {
   const n = _sbState.spells.length;
   if (!n) return;
-  window._sbGoTo((_sbState.idx + 1) % n, false, 1);
+  window._sbGoTo((_sbState.idx + 1) % n);
 };
 
 // ════════════════════════════════════════════════════════════════════════════
@@ -6037,6 +6061,7 @@ function _sbRenderRibbon() {
   if (!ribbon) return;
   ribbon.title = pinned ? 'Lint weghalen: geen favoriet meer' : 'Lint erin leggen: favoriet';
   ribbon.setAttribute('aria-pressed', String(pinned));
+  document.getElementById('sb-bak')?.classList.toggle('sb-bak--lint', pinned);
 }
 
 // De levels aan de snede van het boek, zoals het register van een woordenboek.
@@ -17664,11 +17689,11 @@ const HELP_CONFIG = {
   spreukenboek_boek: () => ({
     titel: 'Het opengeslagen boek',
     stappen: [
-      { titel: 'Bladeren', tekst: 'Pak een **omgevouwen hoek** onderaan, veeg over de bladzijde, of gebruik de pijltjes op je toetsenbord. De **tabjes aan de rand** zijn de levels die je hebt: *C* zijn je Cantrips, een cijfer is dat level. Zoek je één bepaalde spreuk, kies dan **Inhoud** linksboven.', afbeelding: null },
+      { titel: 'Bladeren', tekst: 'Pak een **omgevouwen hoek** onderaan, veeg over de bladzijde, of gebruik de pijltjes op je toetsenbord. De **tabjes aan de rand** zijn de levels die je hebt: *C* zijn je Cantrips, een cijfer is dat level. Zoek je één bepaalde spreuk, kies dan **Inhoud** linksboven. Na de laatste spreuk bladert het boek helemaal terug naar de eerste.', afbeelding: null },
       { titel: 'De magische cirkel', tekst: 'Heeft een spreuk nog geen afbeelding, dan tekent het boek een cirkel die alleen bij deze spreuk hoort. Je kunt hem lezen: de **ster** telt het level plus drie punten, de **penningen** V, S en M zijn de componenten, een **losse ring** die draait betekent Concentration en een **krans van stippen** betekent Ritual. Cast je de spreuk, dan licht hij op.', afbeelding: null },
-      { titel: 'De kaarsen', tekst: 'Elke kaars is een spell slot. Tik er een aan om hem te doven: dat is casten. Per ongeluk? Tik hem nog eens aan. Met de pijltjes ernaast kies je een **hoger slot**; doet de spreuk dan meer, dan licht *At Higher Levels* onder de tekst op.', afbeelding: null },
+      { titel: 'De bolletjes', tekst: 'Elk bolletje is een spell slot: **vol** is vrij, **open** is verbruikt. Tik er een aan om hem te verbruiken: dat is casten. Per ongeluk? Tik hem nog eens aan. Met de pijltjes ernaast kies je een **hoger slot**; doet de spreuk dan meer, dan licht *At Higher Levels* onder de tekst op.', afbeelding: null },
       { titel: 'Het lakzegel', tekst: 'Het zegel naast de naam zegt of je de spreuk hebt voorbereid. Een **lege kring** is niet paraat, **rode was** is paraat, **gouden was** is altijd paraat en telt niet mee. Tik erop voor de volgende stand. Eronder staat hoeveel je er hebt voorbereid en hoeveel er mogen; dat maximum pas je aan door erop te tikken.', afbeelding: null },
-      { titel: 'Lint en incantatie', tekst: 'Het **rode lint** bij de rug markeert een favoriet: tik erop en het valt over de hele bladzijde. Met de **veer** op de plaat schrijf je wat jouw personage zegt als hij de spreuk uitspreekt. Dat briefje kun je daarna verslepen naar waar het mooi hangt.', afbeelding: null },
+      { titel: 'Lint en incantatie', tekst: 'Het **rode lint** in de rug markeert een favoriet: tik op het korte eind en het valt over de hele bladzijde, tot onder het boek uit. Met de **veer** op de plaat schrijf je wat jouw personage zegt als hij de spreuk uitspreekt. Dat briefje kun je daarna verslepen naar waar het mooi hangt.', afbeelding: null },
       { titel: 'Concentration', tekst: 'Vraagt de spreuk Concentration, dan staat dat als knop onder de naam. Tik erop zodra je hem vasthoudt, dan gloeit hij en weet de rest van de app het ook. Begin je aan een tweede, dan laat de eerste vanzelf los.', afbeelding: null },
       { titel: 'Material', tekst: 'Heeft een spreuk een M-component, dan staat onder de gegevens wat het is, wat het waard is en of de spreuk het **verbruikt**. Kies **Altijd bij de hand** als een component pouch of focus het dekt, of als je het (dure) ding gewoon bezit. Kies **Voorraad** als je het telt: elke keer dat je voor deze spreuk een slot afvinkt gaat er één af, en met − en + stel je bij wat je hebt. Verbruikt materiaal met een prijs staat vanzelf op Voorraad, beginnend bij nul.\n\nIs je voorraad op, dan houdt het boek je cast even vast. Je kunt **toch casten** (je hebt het wél, of de DM gaf het je), **niet casten**, of, als je DM dat toestaat, het bedrag **uit de beurs afrekenen**. Dat bedrag is een voorstel: staat er "per target" in de tekst, tik dan zelf het juiste getal in.', afbeelding: null },
     ],

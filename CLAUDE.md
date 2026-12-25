@@ -654,8 +654,8 @@ dm-panel.js : akte-schrijven.js?v=48  api.js?v=328  combat-canvas.js?v=45
 > **Leven op de gewone schermen: `public/js/leven.js`** (25 dec 2026). De grote
 > momenten hadden regie, de alledaagse schermen stonden stil: gemeten in een
 > proefkopie bewoog er op 19 van de 20 secties niets. Nu lopen HP (balk en
-> portretring) en beurs naar hun nieuwe stand, is een vrij spell slot een
-> brandende kaars, trekt de mist in een dungeonkamer open vanuit het midden en
+> portretring) en beurs naar hun nieuwe stand, loopt een spell
+> slot leeg of weer vol, trekt de mist in een dungeonkamer open vanuit het midden en
 > heeft de herberg vonken en haardlicht (`DIENST_LUCHT`, een regel per dienst,
 > met de deeltjes van het tafelscherm).
 > - **Een beweging moet een hertekening overleven.** Het spelersblad wordt met
@@ -703,7 +703,15 @@ dm-panel.js : akte-schrijven.js?v=48  api.js?v=328  combat-canvas.js?v=45
 >   nieuwe) in een toneel náást `.sb-book`, want het boek knipt af op zijn rand.
 >   `slaOm()` geeft een functie terug die het blad meteen laat landen: doortikken
 >   hoeft dus niet te wachten. De bladzijden dragen z-index 2; zonder
->   `isolation: isolate` kruipt de oude over het landende blad heen.
+>   `isolation: isolate` kruipt de oude over het landende blad heen. Het toneel
+>   zelf staat daarom op 3. Op 1 lag het blad áchter het boek en zag je alleen wat
+>   er boven en onder uitstak, zonder dat iets stukging.
+> - **Een blad is een rij stroken** (`vel()`), elk vast aan de vorige en elk met zijn
+>   eigen reep van de kopie. `hoek(t, u)` is de hele beweging: de buitenrand gaat
+>   voorop en komt als laatste neer. Knip op **hele pixels**, anders verspringt de
+>   tekst op elke naad.
+> - **De richting volgt uit de plek in het boek**, niet uit de pijl: na de laatste
+>   spreuk bladert het hele boek terug (`vellen()`, hooguit negen bladen).
 > Bewaakt door `tests/klap.test.js` en `tests/omslaan.test.js`.
 
 > **Een teller loopt nooit terug** (26 nov 2026). `bronnen/srd-spreukentellers.json`
@@ -2011,6 +2019,10 @@ dm-panel.js : akte-schrijven.js?v=48  api.js?v=328  combat-canvas.js?v=45
 >   op een `<textPath>`: die wijst naar een id, en kopieën verliezen hun id's.
 > - **Wat buiten het boek steekt hoort in `.sb-bak`**, niet in `.sb-book`: dat knipt
 >   af. Daar hangen de level-tabjes en het toneel van `omslaan.js` (`slaOm`, `slaOpen`).
+> - **Het lint** ligt in de bladzijde (dus het draait mee) en zijn eind hangt in
+>   `.sb-bak` (dus het steekt eruit); `sb-bak--lint` houdt die twee gelijk.
+> - **Een spell slot is een bolletje**, geen kaars: dat was te veel beeld voor een
+>   teller die je in één oogopslag wilt lezen.
 > - De Boedelinventaris leent `.sb-balk-knop` voor zijn sluitknop.
 > Bewaakt door `tests/spreukenboek-opmaak.test.js` (ids, klassen en contrast) en
 > `tests/omslaan.test.js`.

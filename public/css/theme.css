@@ -35920,27 +35920,6 @@ body:has(#sb-overlay.sb-open) .spreuk-detail-overlay { z-index: 9200; }
 .dienst-beurs--af.dienst-beurs--af   { box-shadow: 0 0 0 2px rgba(178,60,40,.55); }
 .dienst-beurs--bij.dienst-beurs--bij { box-shadow: 0 0 0 2px rgba(224,176,60,.7); }
 
-.sb-slot-dot--dooft { animation: slot-dooft .7s var(--slot-wacht, 0ms) ease-out both; }
-.sb-slot-dot--dooft::before {
-  content: ''; position: absolute; left: 50%; bottom: 60%; width: 5px; height: 20px;
-  border-radius: 50%; background: linear-gradient(to top, rgba(235,228,215,.75), rgba(235,228,215,0));
-  pointer-events: none; animation: slot-rook 1.3s var(--slot-wacht, 0ms) ease-out both;
-}
-.sb-slot-dot--ontvlamt { animation: slot-ontvlamt .6s var(--slot-wacht, 0ms) ease-out both; }
-@keyframes slot-dooft {
-  0%  { background-color: #f3b43c; box-shadow: 0 0 9px 2px rgba(243,170,60,.55); }
-  25% { background-color: #ffe9a8; box-shadow: 0 0 16px 5px rgba(255,205,110,.8); transform: scale(1.18); }
-}
-@keyframes slot-rook {
-  0%   { opacity: 0; transform: translate(-50%, 4px) scaleY(.3); }
-  25%  { opacity: 1; }
-  100% { opacity: 0; transform: translate(-20%, -18px) scale(1.7, 1.3) rotate(9deg); }
-}
-@keyframes slot-ontvlamt {
-  0%  { opacity: .25; box-shadow: none; transform: scale(.7); }
-  55% { opacity: 1; box-shadow: 0 0 20px 7px rgba(255,205,110,.85); transform: scale(1.22); }
-}
-
 .dng-uit-mist { animation: dng-uit-mist .8s ease-out both; }
 @keyframes dng-uit-mist { from { opacity: 0; } }
 
@@ -35972,8 +35951,7 @@ body.herberg-actief .herberg-scene:not([style]) { background: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .leven-zweef, .dienst-lucht { display: none; }
-  .sb-slot-dot--dooft, .sb-slot-dot--dooft::before, .sb-slot-dot--ontvlamt, .dng-uit-mist { animation: none; }
-  .sb-slot-dot--dooft::before { content: none; }
+  .dng-uit-mist { animation: none; }
 }
 
 /* De rollende dobbelstenen (dobbel3d.js): over alles heen, ook over de grote
@@ -36101,12 +36079,28 @@ body.herberg-actief .herberg-scene:not([style]) { background: none; }
 /* ══ Omslaan: het blad dat over de rug van het spreukenboek draait (omslaan.js) ══
    Het toneel ligt naast het boek en niet erin: het boek knipt af op zijn rand, en
    een blad dat naar je toe komt steekt daar juist overheen. */
-.sb-omslag { position: absolute; z-index: 1; pointer-events: none; perspective: 1700px; transform-style: preserve-3d; }
+.sb-omslag { position: absolute; z-index: 3; pointer-events: none; perspective: 1700px; transform-style: preserve-3d; }
 .sb-omslag-blad, .sb-omslag-stil, .sb-omslag-schaduw { position: absolute; top: 0; bottom: 0; width: 50%; }
 /* `isolation`: een bladzijde draagt z-index 2 en kroop daarmee over het blad heen
    dat erop hoort te landen. */
-.sb-omslag-stil, .sb-omslag-vel { isolation: isolate; }
-.sb-omslag-blad { transform-style: preserve-3d; will-change: transform; }
+.sb-omslag-stil, .sb-omslag-vel, .sb-omslag-kant { isolation: isolate; }
+.sb-omslag-blad { transform-style: preserve-3d; }
+/* Een blad is een rij stroken, elk vast aan de vorige (zie `vel` in omslaan.js). */
+.sb-omslag-strook { position: absolute; top: 0; bottom: 0; transform-style: preserve-3d; }
+.sb-omslag-strook--l { left: 0; transform-origin: left center; } .sb-omslag-strook--l > .sb-omslag-strook { left: 100%; }
+.sb-omslag-strook--r { right: 0; transform-origin: right center; } .sb-omslag-strook--r > .sb-omslag-strook { right: 100%; }
+/* Een halve pixel overlap, anders schemert het boek door de vouwen. */
+.sb-omslag-strook > .sb-omslag-kant { inset: 0 -1px; overflow: hidden; }
+.sb-omslag-deel { position: absolute; top: 0; bottom: 0; display: flex; margin-left: 1px; }
+.sb-omslag--staand .sb-omslag-deel, .sb-omslag-stil--heel { flex-direction: column; }
+.sb-omslag-stil--heel.sb-omslag-stil--heel { width: 100%; display: flex; }
+.sb-omslag-blad.sb-omslag-blad--heel { left: 0; width: 100%; }
+.sb-omslag:not(.sb-omslag--staand) .sb-omslag-deel > * { flex: 0 0 100%; width: 100%; }
+.sb-omslag :is(.sb-page-left, .sb-page-right) { filter: none; }
+/* Wat je verlaat staat stil; op de nieuwe bladzijde begint de cirkel pas te
+   tekenen als het blad ligt (in de kopie én in het echte boek eronder). */
+.sb-omslag-oud * { animation: none !important; transition: none !important; }
+.sb-omslag *, .sb-book--draait .sigil * { animation-play-state: paused !important; }
 .sb-omslag-blad--r, .sb-omslag-stil--r, .sb-omslag-schaduw--r { right: 0; }
 .sb-omslag-blad--l, .sb-omslag-stil--l, .sb-omslag-schaduw--l { left: 0; }
 .sb-omslag-blad--r { transform-origin: left center; }
@@ -36116,9 +36110,14 @@ body.herberg-actief .herberg-scene:not([style]) { background: none; }
 .sb-omslag-kant > .sb-page-left, .sb-omslag-kant > .sb-page-right,
 .sb-omslag-stil > .sb-page-left, .sb-omslag-stil > .sb-page-right { position: absolute; inset: 0; width: 100%; height: 100%; filter: none; }
 /* De bladen ertussen bij een sprong door het boek: kaal perkament. */
-.sb-omslag-leeg { position: absolute; inset: 0; background: linear-gradient(168deg, #f0e5c2, #dccc9b); box-shadow: inset 0 0 60px rgba(42, 20, 4, .2); }
+.sb-omslag-leeg { background: linear-gradient(168deg, #f8efd6, #ecdfb9); box-shadow: inset 0 0 50px rgba(90, 56, 14, .16); }
+/* Grijze regels: te snel om te lezen, net als wanneer je echt doorbladert. */
+.sb-omslag-leeg::before { content: ''; position: absolute; inset: 9% 11%; opacity: .3; background: repeating-linear-gradient(#5c4322 0 2px, transparent 2px 17px); -webkit-mask: linear-gradient(90deg, #000 0 100%) 0 0 / 100% 38% no-repeat, linear-gradient(90deg, #000 0 100%) 0 78% / 82% 44% no-repeat; mask: linear-gradient(#000 0 0) 0 0 / 100% 38% no-repeat, linear-gradient(#000 0 0) 0 78% / 82% 44% no-repeat; }
 /* Het licht valt van links boven: een blad dat rechtop staat is donker. */
 .sb-omslag-licht { position: absolute; inset: 0; z-index: 9; opacity: 0; background: linear-gradient(90deg, rgba(20, 10, 2, .55), rgba(20, 10, 2, .16) 45%, rgba(20, 10, 2, .5)); }
+.sb-omslag-strook .sb-omslag-licht--l { background: linear-gradient(90deg, rgba(50, 26, 6, .38), rgba(26, 13, 3, 0)); }
+.sb-omslag-strook .sb-omslag-licht--r { background: linear-gradient(270deg, rgba(50, 26, 6, .38), rgba(26, 13, 3, 0)); }
+.sb-omslag-schaduw { transform: translateZ(-7px) scale(1.005); }
 .sb-omslag-schaduw--r { background: linear-gradient(90deg, rgba(0, 0, 0, .6), transparent 75%); }
 .sb-omslag-schaduw--l { background: linear-gradient(270deg, rgba(0, 0, 0, .6), transparent 75%); }
 /* Rechtop op een telefoon: beide bladzijden zijn één vel. */
@@ -36208,7 +36207,7 @@ body.herberg-actief .herberg-scene:not([style]) { background: none; }
 .sb-tab.is-aan { background: var(--papier); color: #7a1f14; transform: translateX(5px); }
 
 .sb-book {
-  position: relative; display: flex; width: 100%; height: 100%; border-radius: 4px; overflow: hidden;
+  position: relative; isolation: isolate; display: flex; width: 100%; height: 100%; border-radius: 4px; overflow: hidden;
   background: var(--papier); box-shadow: 0 0 0 1px rgba(60, 34, 10, .5), 3px 3px 0 #d8c79c, 5px 5px 0 #a8935f, -3px 3px 0 #d8c79c, -5px 5px 0 #a8935f;
 }
 
@@ -36272,41 +36271,36 @@ body.herberg-actief .herberg-scene:not([style]) { background: none; }
 @keyframes sg-cast-blijf { 14%, 62% { color: #fffbe8; } }
 @keyframes sg-stoot { 0% { transform: scale(.9); } 16% { transform: scale(1.07); } 100% { transform: none; } }
 
-/* Onder de plaat: wat voor spreuk het is, en de kaarsen. */
+/* Onder de plaat: wat voor spreuk het is, en de slots. */
 .sb-onder { flex-shrink: 0; min-height: 62px; margin: 12px 6px 0; display: flex; align-items: center; justify-content: space-between; gap: 14px; }
 .sb-bijschrift { display: flex; flex-direction: column; font-family: 'Cinzel', serif; line-height: 1.25; }
 .sb-bijschrift b { font-size: 16px; font-weight: 700; color: var(--inkt); }
 .sb-bijschrift span { font-size: 14px; color: #5c4322; }
 .sb-slot-zone { display: flex; flex-direction: column; align-items: center; gap: 3px; }
-.sb-slot-rij { display: flex; align-items: flex-end; gap: 4px; }
-.sb-slot-dots { display: flex; align-items: flex-end; gap: 2px; }
+.sb-slot-rij { display: flex; align-items: center; gap: 4px; }
+.sb-slot-dots { display: flex; align-items: center; }
 .sb-slot-tekst { font-family: 'Crimson Text', serif; font-size: 14px; color: #5c4322; white-space: nowrap; }
 .sb-slot-arrow { width: 28px; height: 32px; padding: 0; display: grid; place-items: center; border: 0; background: none; color: #6a4a1c; cursor: pointer; border-radius: 5px; }
 .sb-slot-arrow:hover:not(:disabled) { background: rgba(140, 96, 38, .18); }
 .sb-slot-arrow:disabled { opacity: .28; cursor: default; }
 .sb-slot-arrow .icon { width: 16px; height: 16px; }
-/* Een slot is een kaars: het lijf is de knop, de vlam het ::after. Doven en
-   aansteken komt uit leven.js, dat er een klasse op zet en de rook als ::before. */
-.sb-slot-dot {
-  position: relative; width: 22px; height: 40px; padding: 0; border: 0; cursor: pointer; border-radius: 4px;
-  background: linear-gradient(90deg, #cdb98a, #fdf5dc 40%, #d9c79a) 50% 100% / 11px 21px no-repeat, linear-gradient(#4a3416, #4a3416) 50% 16px / 1.5px 6px no-repeat;
-}
+/* Een slot is een bolletje: de ring is het ::before, de vulling het ::after. Leeg-
+   lopen en weer vollopen komt uit leven.js, dat er een klasse op zet. */
+.sb-slot-dot { position: relative; width: 26px; height: 34px; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 6px; }
+.sb-slot-dot::before, .sb-slot-dot::after { content: ''; position: absolute; left: 50%; top: 50%; border-radius: 50%; translate: -50% -50%; }
+.sb-slot-dot::before { width: 18px; height: 18px; border: 1.5px solid var(--inkt); background: rgba(90, 58, 20, .1); box-shadow: inset 0 1px 2px rgba(60, 34, 8, .3); }
 .sb-slot-dot::after {
-  content: ''; position: absolute; left: 50%; bottom: 23px; width: 9px; height: 15px; margin-left: -4.5px;
-  border-radius: 50% 50% 48% 48% / 72% 72% 30% 30%; transform-origin: 50% 100%;
-  background: radial-gradient(ellipse at 50% 78%, #fffbe0 0 24%, #ffc545 52%, #e8761c 100%);
-  box-shadow: 0 0 9px 3px rgba(255, 170, 50, .5); animation: sb-vlam 2.7s ease-in-out infinite;
+  width: 12px; height: 12px; transition: transform .18s ease;
+  background: radial-gradient(circle at 34% 28%, color-mix(in srgb, var(--verf) 45%, #fff) 0 8%, var(--verf) 46%, var(--diep));
 }
-.sb-slot-dot:nth-child(2n)::after { animation-duration: 3.4s; animation-delay: -1.1s; }
-.sb-slot-dot:nth-child(3n)::after { animation-duration: 2.3s; animation-delay: -.6s; }
-.sb-slot-dot.used::after { content: none; }
-.sb-slot-dot.used { background-size: 11px 14px, 1.5px 6px; background-position: 50% 100%, 50% 21px; }
-.sb-slot-dot:hover { filter: brightness(1.08); }
-.sb-slot-dot--dooft.sb-slot-dot--dooft, .sb-slot-dot--ontvlamt.sb-slot-dot--ontvlamt { animation: none; }
-.sb-slot-dot--dooft.sb-slot-dot--dooft::before { bottom: 44%; background: linear-gradient(to top, rgba(90, 76, 58, .7), rgba(90, 76, 58, 0)); }
-.sb-slot-dot--ontvlamt::after { animation: sb-vlam-aan .6s var(--slot-wacht, 0ms) ease-out both, sb-vlam 2.7s 1s ease-in-out infinite; }
-@keyframes sb-vlam { 0%, 100% { transform: scale(1, 1); } 30% { transform: scale(.92, 1.1) rotate(-2deg); } 55% { transform: scale(1.04, .94) rotate(1.5deg); } 78% { transform: scale(.95, 1.06); } }
-@keyframes sb-vlam-aan { from { transform: scale(0); opacity: 0; } 60% { transform: scale(1.35); } }
+.sb-slot-dot.used::after { transform: scale(0); }
+.sb-slot-dot:hover::before { box-shadow: inset 0 1px 2px rgba(60, 34, 8, .3), 0 0 0 3px color-mix(in srgb, var(--verf) 28%, transparent); }
+.sb-slot-dot--leeg::after { animation: slot-leeg .5s var(--slot-wacht, 0ms) cubic-bezier(.5, 0, .7, .4) both; }
+.sb-slot-dot--leeg::before { animation: slot-golf .75s var(--slot-wacht, 0ms) ease-out both; }
+.sb-slot-dot--vol::after { animation: slot-vol .5s var(--slot-wacht, 0ms) cubic-bezier(.3, 1.6, .5, 1) both; }
+@keyframes slot-leeg { from { transform: none; } 30% { transform: scale(1.35); } to { transform: scale(0); } }
+@keyframes slot-vol { from { transform: scale(0); } to { transform: none; } }
+@keyframes slot-golf { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--verf) 75%, transparent); } to { box-shadow: 0 0 0 13px transparent; } }
 .sb-slot-unprepared {
   white-space: nowrap; display: inline-flex; align-items: center; gap: 7px; min-height: 38px; padding: 4px 13px; border-radius: 6px; cursor: pointer;
   border: 1px solid var(--inkt); background: rgba(255, 250, 232, .55); color: var(--inkt); font-family: 'Cinzel', serif; font-size: 13px; font-weight: 700;
@@ -36353,12 +36347,21 @@ body.herberg-actief .herberg-scene:not([style]) { background: none; }
 .sb-prep-counter:hover { background: rgba(140, 96, 38, .16); }
 .sb-prep-counter--over { color: #9a2218; font-weight: 700; }
 
-/* Het leeslint: komt uit de rug. Favoriet is een lint dat er helemaal in ligt. */
-.sb-lint { position: absolute; top: 0; left: 13px; z-index: 7; width: 26px; height: 64px; padding: 0; border: 0; background: none; cursor: pointer; }
-.sb-lint i { display: block; width: 14px; height: 40px; margin: 0 auto; background: linear-gradient(90deg, #7a1512, #c4362c 40%, #8a1a16); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 7px), 0 100%); opacity: .38; transition: height .4s cubic-bezier(.3, .8, .3, 1), opacity .3s; }
-.sb-lint:hover i { height: 54px; opacity: .7; }
-.sb-lint[aria-pressed="true"] { height: 100%; pointer-events: none; }
-.sb-lint[aria-pressed="true"] i { height: calc(100% - 14px); opacity: 1; pointer-events: auto; }
+/* Het leeslint is van satijn en zit vast in de rug. Los komt er alleen een
+   kort eind uit; bij een favoriet ligt het over de bladzijde en hangt het er onderuit. De
+   z-index is laag: de schaduw van de rug valt er zo overheen. */
+.sb-lint { position: absolute; top: 0; left: 0; z-index: 4; width: 44px; height: 78px; padding: 0; border: 0; background: none; cursor: pointer; }
+.sb-lint svg { position: absolute; top: 0; left: 0; width: 44px; overflow: hidden; }
+.sb-lint-los { height: 78px; transform-origin: 0 0; transition: transform .35s cubic-bezier(.3, .8, .3, 1), opacity .2s .1s; }
+.sb-lint-lang { height: 100%; clip-path: inset(0 0 100% 0); transition: clip-path .55s cubic-bezier(.4, 0, .3, 1); pointer-events: none; }
+.sb-lint:hover .sb-lint-los { transform: scaleY(1.14); }
+.sb-lint[aria-pressed="true"] { height: 100%; width: 38px; }
+.sb-lint[aria-pressed="true"] .sb-lint-los { opacity: 0; }
+.sb-lint[aria-pressed="true"] .sb-lint-lang { clip-path: inset(0); }
+.sb-lint-slag { fill: #1e0d02; opacity: .34; filter: blur(2.5px); }
+.sb-lint-zoom { fill: none; stroke: rgba(60, 6, 4, .5); stroke-width: .8; vector-effect: non-scaling-stroke; }
+.sb-lint-staart { position: absolute; top: 100%; left: calc(50% + 6px); width: 30px; height: 40px; pointer-events: none; clip-path: inset(0 -8px 100% -8px); transition: clip-path .15s ease-in; filter: drop-shadow(3px 3px 2px rgba(0, 0, 0, .5)); }
+.sb-bak--lint > .sb-lint-staart { clip-path: inset(0 -8px -8px -8px); transition: clip-path .3s .45s ease-out; }
 
 /* ── Rechts: de tekst ── */
 .sb-right-content { flex: 1; min-height: 0; overflow-y: auto; padding: 10px 28px 14px 50px; scrollbar-width: thin; scrollbar-color: rgba(122, 86, 38, .4) transparent; }
@@ -36483,7 +36486,7 @@ button.sb-badge--conc.is-aan { color: #fff4d8; background: linear-gradient(#b874
   .sb-feiten dd { font-size: 15.5px; } .sb-feit--jij dd { font-size: 18px; } .sb-feiten > div { padding: 5px 8px 6px 0; }
   .sb-note-text { font-size: 16px; -webkit-line-clamp: 2; }
   .sb-kop { margin: 0 14px 0 42px; }
-  .sb-lint { left: 9px; }
+  .sb-lint-staart { left: 6px; height: 19px; }
   .sb-spell-name { font-size: 23px; margin-top: 4px; }
   .sb-zegel i { width: 38px; height: 38px; }
   .sb-right-content { padding: 6px 16px 10px 42px; }
@@ -36501,7 +36504,7 @@ button.sb-badge--conc.is-aan { color: #fff4d8; background: linear-gradient(#b874
   .sb-balk { position: absolute; left: 8px; top: 10px; bottom: 10px; width: 44px; flex-direction: column; }
   .sb-balk-rechts { flex-direction: column-reverse; }
   .sb-balk-knop { width: 40px; min-height: 40px; padding: 0; justify-content: center; font-size: 0; gap: 0; }
-  .sb-kaftrand { inset: -6px; }
+  .sb-kaftrand { inset: -6px; } .sb-lint-staart { height: 13px; }
   .sb-snede { top: 12px; gap: 3px; } .sb-tab { height: 34px; }
   .sb-page-left { padding: 10px 26px 4px 12px; }
   .sb-onder { min-height: 54px; margin-top: 6px; }
@@ -36526,6 +36529,6 @@ button.sb-badge--conc.is-aan { color: #fff4d8; background: linear-gradient(#b874
   .sb-feiten--3 { grid-template-columns: 1fr 1fr; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .sigil *, .sb-sigil--cast .sigil, .sb-slot-dot::after, .sb-zegel--vers i, button.sb-badge--conc.is-aan { animation: none !important; }
-  .sb-inhoud, .sb-lint i { transition: none; }
+  .sigil *, .sb-sigil--cast .sigil, .sb-slot-dot::before, .sb-slot-dot::after, .sb-zegel--vers i, button.sb-badge--conc.is-aan { animation: none !important; }
+  .sb-inhoud, .sb-lint svg, .sb-lint-staart, .sb-slot-dot::after { transition: none; }
 }

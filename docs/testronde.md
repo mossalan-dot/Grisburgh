@@ -43,15 +43,18 @@ een speler ziet, **TAB** = het tafelscherm (`?display=1`), **ALL** = alle drie.
 - [ ] **Niets speelt dubbel** (DM/SP) — klap het gevechtsscherm dicht en weer open: de vorige klap komt niet terug
 - [ ] **Het nieuwe spreukenboek gaat open** (SP) — kies *Spreukenboek*: een leren kaft in de kleur van je class slaat open en je kijkt op twee perkamenten bladzijden. Met "minder beweging" ligt het meteen open
 - [ ] **De magische cirkel** (SP) — open een spreuk zonder afbeelding: er tekent zich een cirkel met de naam rondom, een ster van level + 3 punten en alleen de componenten die de spreuk vraagt. Sluit en open opnieuw: dezelfde cirkel. Een spreuk mét afbeelding toont gewoon die afbeelding, in dezelfde lijst
-- [ ] **Casten licht op** (SP) — doof een kaars: de cirkel gloeit op, ook over een afbeelding heen. Steek hem weer aan: er gebeurt niets
+- [ ] **Casten licht op** (SP) — vink een bolletje af: de cirkel gloeit op, ook over een afbeelding heen. Zet hem weer aan: er gebeurt niets
 - [ ] **Levels aan de rand** (SP) — de tabjes tonen alleen de levels die je hebt; tik op 3 en je staat bij je eerste spreuk van level 3
+- [ ] **Het leeslint** (SP) — bij de rug hangt een kort eind rood satijn. Tik erop: het rolt over de hele bladzijde en komt onder het boek uit. Tik op het lint: weer kort. Blader weg van een favoriet: het lint draait mee met zijn bladzijde
+- [ ] **Geen los plaatje-icoon** (SP) — herlaad en open als eerste een spreuk zonder afbeelding: je ziet meteen de cirkel, geen vierkant plaatje-teken
 - [ ] **Het lakzegel** (SP) — tik door: lege kring, rode was, gouden was, en terug. De teller eronder telt goud niet mee. Een Cantrip is altijd goud en niet aan te tikken
 - [ ] **At Higher Levels** (SP) — kies bij Fireball met het pijltje een slot van level 4: het blok onder de tekst licht op en noemt slot level 4
 - [ ] **Schrijf je incantatie** (SP) — tik op de veer: de inhoudsopgave opent met het veld van déze spreuk al open. Typ, Enter, en het briefje hangt op de plaat; je eerder versleepte briefjes hangen nog waar ze hingen
 - [ ] **De Boedelinventaris sluit nog** (SP) — die leende zijn sluitknop van het oude spreukenboek
 - [ ] **Het spreukenboek slaat om** (SP) — pijl rechts: het blad draait over de rug, met de oude tekst voorop en de nieuwe plaat achterop. Terug draait hij de andere kant op. Rechtop op een telefoon slaat het hele vel om
+- [ ] **Het hele boek terug** (SP) — ga op de laatste spreuk staan en blader verder: negen bladen slaan snel achter elkaar terug en je staat op spreuk 1. Blader daar terug: het hele boek de andere kant op. Ook rechtop op een telefoon
 - [ ] **Snel doorbladeren** (SP) — tik vijf keer snel achter elkaar: je bent vijf spreuken verder, zonder wachten
-- [ ] **Een sprong** (SP) — kies in de inhoudsopgave een spreuk verderop: er draaien twee of drie bladen mee
+- [ ] **Een sprong** (SP) — kies in de inhoudsopgave een spreuk verderop: er draait één blad per spreuk mee, tot hooguit negen
 - [ ] **Vegen in het boek** (SP, telefoon) — veeg opzij om te bladeren; het incantatiebriefje verslepen bladert niet
 - [ ] **Minder beweging** — zet dat aan op je apparaat: geen gedeins, geen splinters, geen draaiend blad; getallen en balken kloppen gewoon
 
@@ -64,7 +67,7 @@ een speler ziet, **TAB** = het tafelscherm (`?display=1`), **ALL** = alle drie.
 - [ ] **HP loopt** (SP) — druk op − of +: de balk onder je HP en de ring om je portret glijden naar de nieuwe stand, er zweeft een rode "−1" (of groene "+1") omhoog en het blok gloeit kort. Laat de DM 12 schade geven: hetzelfde, met "−12". Klik vijf keer snel op −: het opgeslagen getal klopt precies.
 - [ ] **De beurs in je Boedel** (SP) — laat de DM geld geven: de munten die veranderen tollen en tonen "+5". Typ zelf een bedrag in: dan beweegt er niets.
 - [ ] **De beurs in een dienst** (SP) — bestel iets in de herberg: het bedrag bovenin loopt terug in plaats van te verspringen. Wissel als DM van speler bij *Handel namens*: dan loopt er níéts, want dat is een andere beurs.
-- [ ] **Een spell slot is een kaars** (SP) — vrije slots in het spreukenboek branden. Vink er een af: hij dooft met een sliert rook. Na een lange rust gaan ze één voor één weer aan.
+- [ ] **Een spell slot is een bolletje** (SP) — vol is vrij, een open ring is verbruikt, in de kleur van de school. Vink er een af: hij loopt leeg met een kringetje eromheen. Na een lange rust lopen ze één voor één weer vol.
 - [ ] **De mist trekt op** (ALL) — onthul een dungeonkamer: hij opent vanuit het midden, bij de DM, bij de spelers én op het tafelscherm (ook als dat nog op het sfeerscherm stond). Iconen in de kamer verschijnen pas daarna. Verberg en onthul opnieuw: weer mist.
 - [ ] **Een dungeon openen is geen onthulling** (SP) — kamers die al open waren staan er meteen, zonder beweging.
 - [ ] **Lucht in de herberg** (SP) — je ziet de achtergrondplaat weer (die ging schuil achter een effen vlak), vonken stijgen op en het haardlicht flakkert, achter de tekst. Ga naar een ander scherm: weg.

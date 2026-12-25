@@ -72,6 +72,25 @@ describe('Het spreukenboek: opbouw en opmaak passen op elkaar', () => {
     const t = stuk('window._sbToggleSlot = async', 'function _sbSigilCast');
     assert.ok(t.indexOf('_sbMateriaalBijCast') < t.indexOf('if (cast) _sbSigilCast()'));
   });
+  it('een slot is een bolletje: vol is vrij, leeg is verbruikt, en de overgang heeft opmaak', () => {
+    assert.match(css, /\.sb-slot-dot\.used::after \{ transform: scale\(0\)/);
+    const slots = lees('js', 'leven.js').match(/function slots\([\s\S]*?\n\}/)[0];
+    const k = [...slots.matchAll(/'(sb-slot-dot--\w+)'/g)].map(m => m[1]);
+    assert.strictEqual(k.length, 2);
+    for (const x of k) assert.match(css, new RegExp(`\\.${x}::after \\{ animation: (slot-\\w+)`), x);
+    for (const m of css.matchAll(/animation: (slot-\w+)/g)) assert.ok(css.includes(`@keyframes ${m[1]} `), m[1]);
+  });
+  it('het lint: elk verloop bestaat, en het eind onder het boek hangt buiten het boek', () => {
+    const lint = stuk('const _sbLintSvg = `', 'function _ensureSpellbookOverlay'), boek = stuk('function _ensureSpellbookOverlay', '_sbVanTab = null');
+    for (const [, id] of (lint + boek).matchAll(/url\(#([\w-]+)\)/g)) assert.ok(lint.includes(`id="${id}"`), id);
+    assert.ok(boek.indexOf('class="sb-lint-staart"') > boek.indexOf('id="sb-toc-list"'));
+    assert.match(boek.slice(boek.indexOf('id="sb-toc-list"'), boek.indexOf('class="sb-lint-staart"')), /<\/div>\s*<\/div>\s*<\/div>/);
+    assert.match(stuk('function _sbRenderRibbon', 'function _sbRenderSnede'), /toggle\('sb-bak--lint', pinned\)/);
+  });
+  it('een spreuk zonder plaat toont zijn cirkel en niet het merkteken voor een ontbrekend beeld', () => {
+    assert.match(app.match(/<img class="sb-left-img"[^>]*>/)[0], /data-geen-beeld=/);
+    assert.match(stuk("document.addEventListener('error'", '}, true);'), /dataset\.geenBeeld\) return/);
+  });
   it('sluiten geeft de pagina eronder weer vrij', () => {
     assert.match(stuk('window._closeSpellbook = function', 'window._sbGoTo = '), /classList\.remove\('sb-boek-open'\)/);
   });

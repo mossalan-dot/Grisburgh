@@ -7,21 +7,26 @@
 // verlaat, op de achterkant die waar je naartoe gaat. `backface-visibility`
 // laat steeds één kant zien, precies zoals bij papier.
 //
+// Papier is geen plank. Een blad bestaat daarom uit stroken die aan elkaar
+// scharnieren, elk met zijn eigen reep van de bladzijde: de buitenrand gaat
+// voorop als je hem optilt en komt als laatste neer.
+//
 // Is het blad geland, dan gaan de kopieën weg en kijk je naar het echte boek.
 // Klik je halverwege door, dan is dat ook meteen de uitweg: opruimen kan altijd.
 
-const DUUR = 640, TUSSEN = 85;
+const DUUR = 760, TUSSEN = 85, SPREIDING = 600;
+const STAPPEN = 18, BUIGING = 62;
 
-/** Hoeveel bladen draaien er mee? Een buur is één blad, een sprong hooguit drie. */
-export const vellen = (afstand) => Math.max(1, Math.min(3, Math.ceil(Math.abs(afstand) / 2)));
+/** Hoeveel bladen draaien er mee? Eén per spreuk, en negen is "het hele boek". */
+export const vellen = (afstand) => Math.max(1, Math.min(9, Math.abs(afstand)));
+
+/** De hoek van het blad op tijd `t`: `u` is 0 aan de rug en 1 aan de buitenrand. */
+export const hoek = (t, u, tot) => tot * t * t * (3 - 2 * t) + BUIGING * Math.sin(2 * Math.PI * t) * u;
 
 function kopie(el) {
   const k = el.cloneNode(true);
   k.removeAttribute('id');
   k.querySelectorAll('[id]').forEach(x => x.removeAttribute('id'));   // geen dubbele id's in de pagina
-  // Een kopie vergeet hoe ver je gelezen had.
-  const van = el.querySelector('.sb-right-content'), naar = k.querySelector('.sb-right-content');
-  if (van && naar) requestAnimationFrame(() => { naar.scrollTop = van.scrollTop; });
   // De plaat van de nieuwe spreuk is op dit moment nog onderweg.
   const plaat = k.querySelector('.sb-left-img');
   if (plaat) plaat.onload = () => { plaat.style.display = 'block'; };
@@ -29,66 +34,107 @@ function kopie(el) {
 }
 const doos = (klas, ...in_) => { const d = document.createElement('div'); d.className = klas; d.append(...in_); return d; };
 
+const reeks = (f) => Array.from({ length: STAPPEN + 1 }, (_, k) => f(k / STAPPEN));
+
+/**
+ * Eén blad van `n` stroken. `spil` is de kant waar het vastzit ('l' of 'r'),
+ * `voor` en `achter` maken telkens een verse kopie (of null: kaal perkament),
+ * `terug` speelt de beweging achterstevoren: dan komt het blad erbij.
+ */
+function vel({ n, breed, spil, voor, achter, oud, tot, z, terug, opties, speel }) {
+  // Op hele pixels knippen, anders verspringt de tekst op elke naad.
+  const x = (i) => Math.round(i * breed / n), d = spil === 'l' ? -1 : 1, tijd = (t) => (terug ? 1 - t : t);
+  // Donker op zijn hoogtepunt: het licht valt van boven, een blad dat rechtop staat vangt niets.
+  const donker = (i) => reeks(t => ({ opacity: Math.sin(Math.PI * Math.max(0, Math.min(180, hoek(tijd(t), i / n, tot))) / 180) ** 2.4 }));
+  const kant = (i, maak, klas, reep, rug) => {
+    const deel = maak ? doos('sb-omslag-deel', ...maak()) : doos('sb-omslag-deel sb-omslag-leeg');
+    Object.assign(deel.style, { width: `${breed}px`, left: `${-reep}px` });
+    // Twee verlopen die elkaar kruisen: zo loopt de schaduw van strook naar
+    // strook door en zie je geen naden.
+    const bij = doos(`sb-omslag-licht sb-omslag-licht--${rug}`), ver = doos(`sb-omslag-licht sb-omslag-licht--${rug === 'l' ? 'r' : 'l'}`);
+    speel(bij, donker(i), opties); speel(ver, donker(i + 1), opties);
+    return doos(`sb-omslag-kant ${klas}`, deel, bij, ver);
+  };
+  let binnen = null;
+  for (let i = n - 1; i >= 0; i--) {
+    const [heen, om] = spil === 'l' ? [x(i), breed - x(i + 1)] : [breed - x(i + 1), x(i)];
+    const strook = doos(`sb-omslag-strook sb-omslag-strook--${spil}`,
+      kant(i, voor, oud ? 'sb-omslag-oud' : '', heen, spil), kant(i, achter, 'sb-omslag-kant--achter', om, spil === 'l' ? 'r' : 'l'));
+    strook.style.width = `${x(i + 1) - x(i)}px`;
+    if (binnen) strook.append(binnen);
+    speel(strook, reeks(t => {
+      const h = i ? hoek(tijd(t), i / n, tot) - hoek(tijd(t), (i - 1) / n, tot) : hoek(tijd(t), 0, tot);
+      return { transform: `rotateY(${(d * h).toFixed(2)}deg)${i ? '' : ` translateZ(${z}px)`}` };
+    }), opties);
+    binnen = strook;
+  }
+  return binnen;
+}
+
 /**
  * Sla om. `ververs()` vult het echte boek met de nieuwe spreuk; `richting` is 1
- * (verder) of -1 (terug). Geeft een functie die het blad meteen laat landen, of
- * null als er niets draait (minder beweging).
+ * (verder) of -1 (terug), `aantal` hoeveel bladen er meegaan. Geeft een functie
+ * die alles meteen laat landen, of null als er niets draait (minder beweging).
  */
 export function slaOm({ boek, links, rechts, richting, aantal = 1, ververs, klaar }) {
   if (!boek?.animate || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { ververs(); return null; }
   const verder = richting > 0;
   const staand = getComputedStyle(boek).flexDirection === 'column';
-  const oudL = kopie(links), oudR = kopie(rechts);
+  // Hoeveel stroken? Een los blad mag soepel zijn; bij een heel boek vliegt het
+  // te snel voorbij om dat te zien, en een telefoon heeft er dan genoeg aan.
+  const n = aantal > 1 ? (staand ? 3 : 4) : 7, stap = Math.min(TUSSEN, SPREIDING / aantal);
+  const gelezen = rechts.querySelector('.sb-right-content')?.scrollTop || 0;
+  // De oude bladzijden zijn straks weg, dus daar zijn alle kopieën nu al van nodig.
+  const oud = (...welke) => { const l = Array.from({ length: n }, () => welke.map(kopie)); return () => l.pop(); };
+  const stil = staand ? (verder ? null : [kopie(links), kopie(rechts)]) : [kopie(verder ? links : rechts)];
+  const oudVoor = staand ? (verder ? oud(links, rechts) : null) : oud(verder ? rechts : links);
   ververs();
-  const nwL = kopie(links), nwR = kopie(rechts);
+  const nieuw = (...welke) => () => welke.map(kopie);
 
   const toneel = doos('sb-omslag' + (staand ? ' sb-omslag--staand' : ''));
   toneel.setAttribute('aria-hidden', 'true');
   Object.assign(toneel.style, { left: `${boek.offsetLeft}px`, top: `${boek.offsetTop}px`, width: `${boek.offsetWidth}px`, height: `${boek.offsetHeight}px` });
   const lopen = [];
-  const speel = (el, frames, opties) => { const a = el.animate(frames, { duration: DUUR, easing: 'cubic-bezier(.42,.02,.3,1)', fill: 'both', ...opties }); lopen.push(a); return a; };
+  const speel = (el, frames, opties) => { const a = el.animate(frames, { duration: DUUR, easing: 'linear', fill: 'both', ...opties }); lopen.push(a); return a; };
+  const totaal = DUUR + (aantal - 1) * stap;
 
   if (staand) {
     // Rechtop liggen de bladzijden onder elkaar: dan is het hele scherm één vel
-    // dat langs de linkerrand omslaat. Terug komt het vel er juist bij.
-    const vel = verder ? doos('sb-omslag-vel', oudL, oudR) : doos('sb-omslag-vel', nwL, nwR);
-    if (!verder) toneel.append(doos('sb-omslag-vel', oudL, oudR));
-    const licht = doos('sb-omslag-licht'); vel.append(licht); toneel.append(vel);
-    const open = { transform: 'rotateY(-104deg) skewY(-5deg)' }, dicht = { transform: 'rotateY(0deg) skewY(0deg)' };
-    speel(vel, verder ? [dicht, open] : [open, dicht]);
-    speel(licht, verder ? [{ opacity: 0 }, { opacity: .7 }] : [{ opacity: .7 }, { opacity: 0 }]);
+    // dat langs de linkerrand omslaat. Terug komen de vellen er juist bij.
+    if (stil) toneel.append(doos('sb-omslag-stil sb-omslag-stil--heel sb-omslag-oud', ...stil));
   } else {
     // Onder het draaiende blad ligt aan de ene kant al de nieuwe bladzijde (het
     // echte boek) en aan de andere nog de oude, tot het blad hem bedekt.
-    toneel.append(doos(`sb-omslag-stil sb-omslag-stil--${verder ? 'l' : 'r'}`, verder ? oudL : oudR));
-    const schaduw = doos(`sb-omslag-schaduw sb-omslag-schaduw--${verder ? 'r' : 'l'}`); toneel.append(schaduw);
-    speel(schaduw, [{ opacity: .8 }, { opacity: 0 }]);
-    for (let i = 0; i < aantal; i++) {
-      const voor = i === 0 ? (verder ? oudR : oudL) : doos('sb-omslag-leeg');
-      const achter = i === aantal - 1 ? (verder ? nwL : nwR) : doos('sb-omslag-leeg');
-      const lv = doos('sb-omslag-licht'), la = doos('sb-omslag-licht');
-      const blad = doos(`sb-omslag-blad sb-omslag-blad--${verder ? 'r' : 'l'}`,
-        doos('sb-omslag-kant', voor, lv), doos('sb-omslag-kant sb-omslag-kant--achter', achter, la));
-      toneel.append(blad);
-      // `translateZ` ná de draai: het bovenste blad rechts is na het omslaan
-      // vanzelf het onderste links, zoals in een echt boek.
-      const z = `translateZ(${-(i + 1) * 0.6}px)`, d = verder ? -1 : 1, start = { delay: i * TUSSEN };
-      speel(blad, [
-        { transform: `rotateY(0deg) skewY(0deg) ${z}` },
-        { transform: `rotateY(${d * 90}deg) skewY(${d * 4}deg) ${z}`, offset: .5 },
-        { transform: `rotateY(${d * 180}deg) skewY(0deg) ${z}` },
-      ], start);
-      speel(lv, [{ opacity: 0 }, { opacity: .85, offset: .5 }, { opacity: .85 }], start);
-      speel(la, [{ opacity: .85 }, { opacity: .85, offset: .5 }, { opacity: 0 }], start);
-    }
+    toneel.append(doos(`sb-omslag-stil sb-omslag-stil--${verder ? 'l' : 'r'} sb-omslag-oud`, ...stil));
+    // Het blad werpt zijn schaduw eerst waar het vandaan komt, dan waar het landt.
+    const van = doos(`sb-omslag-schaduw sb-omslag-schaduw--${verder ? 'r' : 'l'}`), op = doos(`sb-omslag-schaduw sb-omslag-schaduw--${verder ? 'l' : 'r'}`);
+    toneel.append(van, op);
+    speel(van, [{ opacity: .85 }, { opacity: 0 }], { duration: totaal * .7 });
+    speel(op, [{ opacity: 0 }, { opacity: 0, offset: .35 }, { opacity: .7, offset: .72 }, { opacity: 0 }], { duration: totaal });
+  }
+  for (let i = 0; i < aantal; i++) {
+    const eerste = i === 0, laatste = i === aantal - 1;
+    const blad = vel({
+      n, speel, opties: { delay: i * stap }, terug: staand && !verder, tot: staand ? 118 : 180,
+      breed: boek.offsetWidth / (staand ? 1 : 2), spil: staand || verder ? 'l' : 'r',
+      // Het bovenste blad is na het omslaan vanzelf het onderste, zoals in een
+      // echt boek: `translateZ` ná de draai. Rechtop komt het nieuwe er bovenop.
+      z: (staand && !verder ? 1 : -1) * (i + 1) * .6,
+      voor: staand && !verder ? (laatste ? nieuw(links, rechts) : null) : (eerste ? oudVoor : null),
+      achter: staand || !laatste ? null : nieuw(verder ? links : rechts), oud: eerste && !!oudVoor,
+    });
+    toneel.append(doos(`sb-omslag-blad sb-omslag-blad--${staand ? 'heel' : verder ? 'r' : 'l'}`, blad));
   }
   boek.parentNode.append(toneel);
+  boek.classList.add('sb-book--draait');
+  // Een kopie vergeet hoe ver je gelezen had.
+  if (gelezen) toneel.querySelectorAll('.sb-omslag-oud .sb-right-content').forEach(x => { x.scrollTop = gelezen; });
 
   let weg = false;
-  const af = () => { if (weg) return; weg = true; lopen.forEach(a => a.cancel()); toneel.remove(); klaar?.(); };
+  const af = () => { if (weg) return; weg = true; lopen.forEach(a => a.cancel()); toneel.remove(); boek.classList.remove('sb-book--draait'); klaar?.(); };
   // Een timer en geen `onfinish`: in een tabblad op de achtergrond loopt een
   // animatie niet, en dan bleef er een kopie over het boek liggen.
-  setTimeout(af, DUUR + (staand ? 0 : (aantal - 1) * TUSSEN) + 20);
+  setTimeout(af, totaal + 20);
   return af;
 }
 
@@ -117,9 +163,9 @@ export function slaOpen({ boek, links, kaft, klaar }) {
       licht.animate([{ opacity: .9 }, { opacity: .9, offset: .5 }, { opacity: 0 }], opties),
       bak.animate([{ transform: 'translateX(-25%)' }, { transform: 'none' }], opties));
   }
-  bak.append(toneel);
+  bak.append(toneel); boek.classList.add('sb-book--draait');
   let weg = false;
-  const af = () => { if (weg) return; weg = true; lopen.forEach(a => a.cancel()); toneel.remove(); bak.classList.remove('sb-bak--dicht'); klaar?.(); };
+  const af = () => { if (weg) return; weg = true; lopen.forEach(a => a.cancel()); toneel.remove(); bak.classList.remove('sb-bak--dicht'); boek.classList.remove('sb-book--draait'); klaar?.(); };
   setTimeout(af, duur + 20);
   return af;
 }

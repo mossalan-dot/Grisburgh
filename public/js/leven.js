@@ -148,15 +148,14 @@ function beurzen() {
 }
 
 // ── Spell slots ─────────────────────────────────────────────────────────────
-// Een vrij slot is een brandende kaars. Afvinken dooft hem (met een sliert
-// rook), een rust steekt ze weer aan — na elkaar, zoals je een rij kaarsen
-// aansteekt.
+// Een vrij slot is een vol bolletje. Afvinken laat het leeglopen, een rust vult
+// ze weer — na elkaar, zodat je ziet hoeveel je er terugkrijgt.
 function slots(zone, { charId, lvl, used }) {
   if (!zone || !charId) return;
   const v = verloop(`slot:${charId}:${lvl}`, used, DUUR + 600);
   if (!v || _stil()) return;
   const [a, b] = [Math.min(v.van, used), Math.max(v.van, used)];
-  const klasse = used > v.van ? 'sb-slot-dot--dooft' : 'sb-slot-dot--ontvlamt';
+  const klasse = used > v.van ? 'sb-slot-dot--leeg' : 'sb-slot-dot--vol';
   [...zone.querySelectorAll('.sb-slot-dot')].slice(a, b).forEach((dot, i) => {
     dot.style.setProperty('--slot-wacht', `${i * 110 - v.t}ms`);
     dot.classList.add(klasse);
