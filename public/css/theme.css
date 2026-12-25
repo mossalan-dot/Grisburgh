@@ -36547,7 +36547,11 @@ button.sb-badge--conc.is-aan { color: #fff4d8; background: linear-gradient(#b874
   .sb-feiten dt, .sb-mat-kop .sb-meta-key { font-size: 11px; } .sb-feiten dd { font-size: 15.5px; line-height: 1.15; } .sb-feit--jij dd { font-size: 17px; line-height: 1.05; } .sb-feiten > div { padding: 3px 8px 4px 0; }
   .sb-note-text { font-size: 16px; -webkit-line-clamp: 2; }
   .sb-kop { margin: 0 14px 0 42px; }
-  .sb-lint-staart { left: 6px; height: 19px; }
+  /* De rug is hier de linkerrand, en onderaan zit de hoek om terug te bladeren:
+     het lint eindigt er dus boven, met zijn eigen knip, en hangt niet uit. */
+  .sb-lint[aria-pressed="true"] { height: calc(100% - 62px); } .sb-lint-staart { display: none; }
+  .sb-lint .sb-lint-lang { clip-path: polygon(0 0, 100% 0, 100% 0, 48% 0, 0 0); }
+  .sb-lint[aria-pressed="true"] .sb-lint-lang { clip-path: polygon(0 0, 100% 0, 100% 100%, 48% calc(100% - 10px), 0 100%); }
   .sb-spell-name { font-size: 23px; margin-top: 4px; }
   .sb-zegel i { width: 36px; height: 36px; } .sb-prep-counter { margin-right: 36px; }
   .sb-right-content { padding: 3px 16px 10px 42px; }

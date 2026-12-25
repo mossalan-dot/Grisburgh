@@ -175,6 +175,11 @@ describe('Het spreukenboek: opbouw en opmaak passen op elkaar', () => {
     const mat = stuk('function _sbRenderMateriaal() {', 'async function _sbMatOpslaan');
     assert.strictEqual(tel(mat, /_sbMatModus\(/g), 1); assert.match(mat, /'voorraad' : 'altijd'\}'\)/);
   });
+  it('rechtop eindigt het lint boven de hoek om terug te bladeren', () => {
+    const i = css.indexOf('@media (max-width: 700px) and (orientation: portrait) {', css.indexOf('.sb-lint-staart {')), blok = css.slice(i, css.indexOf('\n}', i));
+    const vrij = +blok.match(/\.sb-lint\[aria-pressed="true"\] \{ height: calc\(100% - (\d+)px\)/)[1], hoek = +css.match(/\.sb-hoek \{[^}]*?height: (\d+)px/)[1];
+    assert.ok(vrij > hoek, `${vrij} tegen ${hoek}`); assert.match(blok, /\.sb-lint-staart \{ display: none/);
+  });
   it('wie cirkels wil krijgt geen plaat, en zet dat ook weer uit', () => {
     const bak = {}, st = { charId: 'pc' }; let n = 0; const teken = { dataset: { van: 'x' } };
     const w = { window: {}, _sbState: st, document: { getElementById: () => teken }, _sbRender: () => n++,
