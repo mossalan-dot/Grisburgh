@@ -36691,6 +36691,9 @@ button.sb-badge--conc.is-aan { color: #fff4d8; background: linear-gradient(#b874
 @media (max-height: 500px) and (orientation: landscape) {
   .vb-spoor { flex-basis: 30px; margin: 3px 0 -4px; } .vb-overlay .sb-onder { min-height: 42px; }
   .vb-naam { font-size: 24px; } .vb-doen { margin: 0 18px 0 42px; padding-top: 6px; } .vb-knop, .vb-stil { min-height: 38px; }
+  .vb-overlay .sb-bijschrift { margin-left: 22px; }
+  /* Er is hier geen breedte voor drie knoppen met tekst: de omgeving is dan alleen haar teken. */
+  .vb-stil--omg { font-size: 0; gap: 0; padding: 0 11px; } .vb-knop { padding: 0 12px; font-size: 14px; } .vb-doen { gap: 8px; } .vb-zeg { font-size: 15px; }
   .vb-wissel { gap: 12px; }
 }
 @media (prefers-reduced-motion: reduce) {
