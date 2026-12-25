@@ -336,8 +336,8 @@ export function maak(soort, { bak, schaal: s, hits, rust }) {
         if (h.t > t) continue;
         SPOOR[w.spoor](c, h, s, reeks(i * 7919 + 101), klem((t - h.t) * 9));
       }
+      c.restore();   // alleen een barst of snede stopt bij de rand; een wolk drijft uit
       zet(w.onder, c, e);
-      c.restore();
     },
     boven(c, t, plek) { zet(w.boven, c, stand(t, plek)); },
   };
