@@ -23,7 +23,7 @@ const MAJEUR = [0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 17, 19];
 const TOETS = ['Digit1 Digit2 Digit3 Digit4 Digit5 Digit6 Digit7 Digit8', 'KeyQ KeyW KeyE KeyR KeyT KeyY KeyU KeyI', 'KeyA KeyS KeyD KeyF KeyG KeyH KeyJ KeyK'].map(r => r.split(' '));
 
 let _h = null, _wie = '', _n = 0;                 // wat klassekracht.js meegeeft; voor wie je speelt; hoeveelste noot
-let _bezig = false, _auto = null, _schrijf = null; // `_schrijf`: de noten van een lied dat je zelf aan het schrijven bent
+let _bezig = false, _nogEens = null, _auto = null, _schrijf = null; // `_schrijf`: de noten van een lied dat je zelf aan het schrijven bent
 
 const bard = () => _h?.kracht()?.klassen.find(k => k.liedboek), boek = () => bard()?.liedboek;
 const uses = () => bard()?.bronnen.find(b => b.key === 'inspiratie') || { over: 0, max: 0 };
@@ -70,12 +70,13 @@ function _bouw() {
   const vlak = $('lb-instrument'); let onder = '';
   const waar = (e) => { const r = vlak.querySelector('svg')?.getBoundingClientRect(); if (!r?.width) return null; const s = Math.min(r.width / 400, r.height / 256), x = (e.clientX - r.left - (r.width - 400 * s) / 2) / s, y = (e.clientY - r.top - (r.height - 256 * s) / 2) / s; return raakpunt(vlak.dataset.soort, x, y); };
   const raak = (e) => { const w = waar(e), hier = w ? `${w.i}/${w.p}` : ''; if (hier !== onder) { onder = hier; if (w) _raak(w.i, w.p); } };
-  vlak.addEventListener('pointerdown', (e) => { e.preventDefault(); onder = ''; try { vlak.setPointerCapture(e.pointerId); } catch { /* een muis zonder knop */ } _stopAuto(); raak(e); });
+  vlak.addEventListener('pointerdown', (e) => { e.preventDefault(); if (_nogEens) { _nogEens = null; return; } onder = ''; try { vlak.setPointerCapture(e.pointerId); } catch { /* een muis zonder knop */ } _stopAuto(); raak(e); });
   vlak.addEventListener('pointermove', (e) => { if (e.buttons || e.pointerType === 'touch') raak(e); });
+  $('lb-blad').addEventListener('click', () => { _nogEens = null; });
   document.addEventListener('keydown', (e) => {
     if (!el.classList.contains('sb-open') || $('modal-overlay')?.classList.contains('active')) return;
     if (e.key === 'Escape') { if (_open()) _beheer(false); else if (_schrijf) { _schrijf = null; _teken(); } else sluit(); }
-    else if (!_open() && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) { const p = TOETS.findIndex(r => r.includes(e.code)); if (p >= 0) { _stopAuto(); _raak(TOETS[p].indexOf(e.code), p); } }
+    else if (!_open() && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) { const p = TOETS.findIndex(r => r.includes(e.code)); if (p >= 0) { if (_nogEens) { _nogEens = null; return; } _stopAuto(); _raak(TOETS[p].indexOf(e.code), p); } }
   });
 }
 const _open = () => $('lb-beheer').classList.contains('is-open');
@@ -138,11 +139,25 @@ async function _speelVoor() {
 function _stopAuto() { if (!_auto) return; _auto = null; _n = 0; _stand(); _tekenRegel(); }
 
 /** Het lied is uit: slotakkoord, en als het mag gaat de Bardic Inspiration naar wie je koos. */
+// De toegift: wat je net noot voor noot bij elkaar zocht, klinkt nog een keer achter
+// elkaar in de maat. Alleen als je het zelf speelde. Een tik op de lessenaar of het
+// instrument slaat hem over: de die krijgt hij dan meteen.
+async function _toegift(b, l) {
+  const mijn = _nogEens = {}; _n = 0; _stand(); $('lb-regel').innerHTML = '<p class="lb-gelukt">En nu achter elkaar</p>';
+  for (const n of l.noten) {
+    if (_nogEens !== mijn || !$('lb-overlay').classList.contains('sb-open')) break;
+    _klink(b.instrument, l.ladder, graad(n)); tril($('lb-instrument').querySelector('svg'), n[0], n[2], rustig()); _n++; _stand(); await wacht(n[1] * l.ms);
+  }
+  _nogEens = null; _n = l.noten.length; _stand();
+}
+
 async function _uit() {
+  const zelf = !_auto;
   _bezig = true; _stand();
   const b = boek(), l = lied(), geef = mag(), die = b.die;
   try {
-    await wacht(260); speel(akkoord(b.instrument, l.ladder)); $('lb-podium').classList.add('is-uit');
+    await wacht(zelf ? 420 : 260); if (zelf) await _toegift(b, l);
+    speel(akkoord(b.instrument, l.ladder)); $('lb-podium').classList.add('is-uit');
     if (geef) {
       _h.eigenKlik?.();
       const klaar = api.post(`/characters/${_h.id}/klassekracht`, { klasse: 'bard', actie: 'inspireer', doel: l.id });

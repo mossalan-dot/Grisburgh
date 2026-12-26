@@ -5,14 +5,15 @@
 // mastery property mag gebruiken. Daaronder de gouden orden, een voor elke class
 // feature; wat je nog moet verdienen is een afdruk in het fluweel met het level
 // erin. Onderaan de lintjes van je training. Wat je aantikt ligt ernaast op een
-// oorkonde, en bij een wapen laat een oefenpop zien wat de mastery doet.
+// oorkonde, en bij een wapen tekent iemand voor je uit wat de mastery doet.
 //
 // De server zegt hoeveel wapens je kent (`klassekracht/mastery`), de tekeningen
-// komen uit medaille.js, de klanken uit kast-klank.js.
+// komen uit medaille.js en schets.js, de klanken uit kast-klank.js.
 import { api } from './api.js?v=334';
 import { zetVerf } from './blauwdruk.js?v=3';
-import { afdruk, lintje, MASTERY, medaille, popSvg, speelPop } from './medaille.js?v=2';
-import { kastKlank } from './kast-klank.js?v=2';
+import { afdruk, lintje, MASTERY, medaille } from './medaille.js?v=3';
+import { schetsSvg, speelSchets } from './schets.js?v=1';
+import { kastKlank } from './kast-klank.js?v=3';
 import { isStil, wek, zetStil } from './werkbank-klank.js?v=4';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c =>
@@ -71,7 +72,7 @@ function _bouw() {
     if (e.target === el) return sluit();
     const k = e.target.closest('[data-mk]'); if (!k) return;
     const w = k.dataset.w;
-    ({ op: () => _kies(w), beheer: () => _beheer(true), pop: () => _speel(), als: () => { _als = w; _tekenOorkonde(); _speel(); },
+    ({ op: () => _kies(w), beheer: () => _beheer(true), pop: () => _speel(0, true), als: () => { _als = w; _tekenOorkonde(); $('mk-oorkonde').scrollTo({ top: 0, behavior: 'smooth' }); _speel(200); },
       zet: () => _zet(w), los: () => _los(w), meer: () => _meer(1), minder: () => _meer(-1) })[k.dataset.mk]?.();
   });
   document.addEventListener('keydown', (e) => {
@@ -95,7 +96,7 @@ function _teken() {
   bak.innerHTML = `
     <div class="mk-plaatje"><b>${esc(naam())}</b><span>${q.klassen.map(k => `${esc(k.naam)} ${k.level}${k.sub ? `, ${esc(k.sub)}` : ''}`).join(' · ')}</span></div>
     <div class="mk-rij mk-rij--wapens">${q.wapens.map(w => knop(`w:${w.naam}`, medaille({ mastery: w.mastery, wapen: w.naam, soort: w.soort }), `${esc(w.naam)}<small>${esc(w.mastery)}</small>`, _vers === w.naam ? 'is-vers' : '')).join('')}${Array.from({ length: leeg }, () => `<button class="mk-stuk mk-stuk--leeg" data-mk="beheer" title="Kies een wapen">${afdruk()}<span>${ic('plus')} Kies</span></button>`).join('')}</div>
-    ${orden.length ? `<div class="mk-rij mk-rij--orden">${orden.map(o => knop(`o:${o.naam}`, o.heeft ? medaille({ orde: ic(o.icoon === 'hexagon' ? 'award' : o.icoon) }) : afdruk(String(o.level)), esc(o.naam), o.heeft ? '' : 'mk-stuk--straks')).join('')}</div>` : ''}
+    ${orden.length ? `<div class="mk-rij mk-rij--orden">${orden.map((o, i) => knop(`o:${o.naam}`, o.heeft ? medaille({ orde: ic(o.icoon === 'hexagon' ? 'award' : o.icoon), nr: i }) : afdruk(String(o.level)), esc(o.naam), o.heeft ? '' : 'mk-stuk--straks')).join('')}</div>` : ''}
     <div class="mk-lintjes">${q.training.map(t => `<span class="mk-baret mk-baret--${t.soort}"><i></i>${esc(t.naam)}</span>`).join('')}</div>`;
   bak.scrollTop = y;
   // Op een telefoon passen de medailles niet naast elkaar: de gekozen hoort in beeld.
@@ -103,7 +104,7 @@ function _teken() {
   if (op) { const a = op.getBoundingClientRect(), b = rij.getBoundingClientRect(); if (a.left < b.left || a.right > b.right) rij.scrollLeft += a.left - b.left - (b.width - a.width) / 2; }
   _tekenOorkonde();
 }
-function _kies(s) { if (s === _op) return _speel(); _op = s; _als = ''; kastKlank('kaart'); _teken(); $('mk-oorkonde').classList.remove('is-vers'); void $('mk-oorkonde').offsetWidth; $('mk-oorkonde').classList.add('is-vers'); _speel(rustig() ? 0 : 380); }
+function _kies(s) { if (s === _op) return _speel(0, true); _op = s; _als = ''; kastKlank('kaart'); _teken(); $('mk-oorkonde').scrollTop = 0; $('mk-oorkonde').classList.remove('is-vers'); void $('mk-oorkonde').offsetWidth; $('mk-oorkonde').classList.add('is-vers'); _speel(rustig() ? 0 : 380); }
 
 function _tekenOorkonde() {
   _stop?.(); _stop = null;
@@ -121,16 +122,17 @@ function _tekenOorkonde() {
   el.innerHTML = `<div class="mk-vel">${kop}
     <h1>${esc(w.naam)}</h1>
     <p class="mk-feiten">${wapenFeiten(w).map(f => `<span>${esc(f)}</span>`).join('')}</p>
-    <button class="mk-pop-knop" data-mk="pop" title="Speel het nog eens" aria-label="Laat nog eens zien wat ${esc(m)} doet">${popSvg(w, m)}<i>${ic('play')}</i></button>
+    <button class="mk-pop-knop" data-mk="pop" title="Speel het nog eens" aria-label="Laat nog eens zien wat ${esc(m)} doet">${schetsSvg(w, m)}<i>${ic('play')}</i></button>
     <div class="mk-band" style="--lint:${lintje(m)}"><b>${esc(m)}</b>${getal ? `<span>${getal}</span>` : ''}</div>
     <p class="mk-tekst">${esc(tekst(m))}</p>
     ${keus.length ? `<div class="mk-tactical"><span>Tactical Master</span>${keus.map(k => `<button data-mk="als" data-w="${k}" aria-pressed="${k === m}">${k}</button>`).join('')}</div>` : ''}
     ${voet(MASTERY[m].email)}${SRD}</div>`;
 }
-function _speel(na = 0) {
+// `vlug`: de tekening staat er al, dus alleen de slag nog een keer.
+function _speel(na = 0, vlug = false) {
   _stop?.(); _stop = null;
   const svg = $('mk-oorkonde').querySelector('.mk-toneel'); if (!svg) return;
-  const t = setTimeout(() => { if (svg.isConnected) _stop = speelPop(svg, kastKlank); }, na); _stop = () => clearTimeout(t);
+  const w = wapen(_op.slice(2)), t = setTimeout(() => { if (svg.isConnected) _stop = speelSchets(svg, w, kastKlank, vlug); }, na); _stop = () => clearTimeout(t);
 }
 
 // ── Beheer ───────────────────────────────────────────────────────────────────
@@ -145,7 +147,7 @@ function _tekenLijst() {
   const z = plat(_zoek.trim()), ids = q.klassen.map(k => k.id);
   const rij = (w) => {
     const ken = !!wapen(w.naam), vreemd = !w.past.some(id => ids.includes(id)), klein = [w.damage, w.soort, ...wapenFeiten(w).slice(2).map(f => f.replace(/ \(.*/, ''))].join(' · ');
-    return `<div class="pc-rij mk-wapenrij${ken ? ' is-ken' : ''}${vreemd ? ' is-ver' : ''}"><span class="mk-wapenrij-beeld">${medaille({ mastery: w.mastery, wapen: w.naam, soort: w.soort })}</span>
+    return `<div class="pc-rij mk-wapenrij${ken ? ' is-ken' : ''}${vreemd ? ' is-ver' : ''}"><span class="mk-wapenrij-beeld">${medaille({ mastery: w.mastery, wapen: w.naam, soort: w.soort, klein: true })}</span>
       <div class="pc-rij-naam"><b>${esc(w.naam)}</b><small>${vreemd ? 'valt buiten je class · ' : ''}${esc(klein)}</small></div>
       <button class="vb-dier-zet" data-mk="${ken ? 'los' : 'zet'}" data-w="${esc(w.naam)}" aria-pressed="${ken}" title="${ken ? 'Leg af' : 'Kies'}" aria-label="${ken ? 'Leg af' : 'Kies'} ${esc(w.naam)}">${ic(ken ? 'check' : 'plus')}</button></div>`;
   };

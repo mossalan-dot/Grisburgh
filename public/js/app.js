@@ -35,7 +35,7 @@ import './tafels.js?v=2';
 import './terugblik.js?v=17';
 import './rage.js?v=18';
 import './summons.js?v=16';
-import './klassekracht.js?v=34';
+import './klassekracht.js?v=35';
 import './bastion.js?v=18';
 import './stemronde.js?v=16';
 import './gevecht-regie.js?v=18';
@@ -17888,7 +17888,7 @@ const HELP_CONFIG = {
     stappen: [
       { titel: 'Een lied per persoon', tekst: 'Elke class heeft een eigen lied: een Fighter krijgt een mars, een Rogue sluipt, een Monk houdt het stil. Het blijft altijd hetzelfde, dus na een paar avonden herkent de tafel het. Tik iemand aan en zijn lied ligt op de lessenaar.', afbeelding: null },
       { titel: 'Spelen', tekst: 'Op elke snaar liggen drie plekken: hoe lager je tikt, hoe hoger hij klinkt. De plek die aan de beurt is licht op, en de stippellijn wijst al naar die erna. Een andere noot ertussendoor mag: dat is jouw versiering. Op een toetsenbord zijn de drie plekken drie rijen: **1** tot en met **8**, **Q** tot en met **I** en **A** tot en met **K**.', afbeelding: null },
-      { titel: 'Bardic Inspiration', tekst: 'Is het lied uit, dan krijgt diegene je Bardic Inspiration die en kost het je één use. Stop je halverwege, dan kost het niets. Heb je haast, dan speelt **Speel het voor me** het in een paar tellen. Op het tafelscherm klinkt hetzelfde lied, en nog een keer als de die gebruikt wordt.', afbeelding: null },
+      { titel: 'Bardic Inspiration', tekst: 'Is de laatste noot raak, dan klinkt het hele lied nog een keer achter elkaar. Tik op het instrument om dat over te slaan. Daarna krijgt diegene je Bardic Inspiration die en kost het je één use. Stop je halverwege, dan kost het niets. Heb je haast, dan speelt **Speel het voor me** het in een paar tellen. Op het tafelscherm klinkt hetzelfde lied, en nog een keer als de die gebruikt wordt.', afbeelding: null },
       { titel: 'Wat hij ermee doet', tekst: 'Binnen een uur mag hij na een mislukte D20 Test de die gooien en erbij optellen. Dat gaat met de badge op zijn portret. Meer dan één tegelijk kan niet, en voor jezelf spelen telt niet.', afbeelding: null },
       { titel: 'Font of Inspiration', tekst: 'Vanaf level 5 krijg je alles terug na een Short Rest. Je mag dan ook een spell slot inzetten voor één use. Zijn ze op, dan staan je slots onder het instrument.', afbeelding: null },
       { titel: 'Instrument en liederen', tekst: 'Onder **Beheer** kies je je instrument. Per persoon kies je de sfeer: dezelfde melodie, maar dan bijvoorbeeld duister. Je kunt ook een ander lied vragen of er zelf een schrijven: speel het voor en de app schrijft de noten op, met de lengte die je speelde. Met **Lied van de …** krijg je dat van de class terug.', afbeelding: null },
@@ -17898,8 +17898,8 @@ const HELP_CONFIG = {
   medaillekast: () => ({
     titel: 'Je medaillekast',
     stappen: [
-      { titel: 'Medailles', tekst: 'Voor elk wapen waarvan je de **mastery property** mag gebruiken hangt hier een medaille. Het lint zegt welke mastery het is, op de penning staat het wapen: brons voor Simple, zilver voor Martial. Tik er een aan en ernaast ligt de oorkonde.', afbeelding: null },
-      { titel: 'De oefenpop', tekst: 'Op de oorkonde laat een oefenpop zien wat de mastery doet: Push schuift hem weg, Topple gooit hem om, Vex zet er een doelwit op. Tik op de pop om het nog eens te zien. Bij Topple staat jouw Save DC erbij, bij Graze hoeveel damage je doet als je mist.', afbeelding: null },
+      { titel: 'Medailles', tekst: 'Voor elk wapen waarvan je de **mastery property** mag gebruiken hangt hier een medaille. Elk wapen heeft zijn eigen model. De kleuren van het lint zeggen welke mastery het is, op de penning staat het wapen: brons voor Simple, zilver voor Martial. Tik er een aan en ernaast ligt de oorkonde.', afbeelding: null },
+      { titel: 'De schets', tekst: 'Op de oorkonde tekent iemand voor je uit wat de mastery doet: Push schuift de ander weg, Topple gooit hem om, Vex zet er een doelwit op. Tik op de schets om de slag nog eens te zien. Bij Topple staat jouw Save DC erbij, bij Graze hoeveel damage je doet als je mist.', afbeelding: null },
       { titel: 'Wapens kiezen', tekst: 'Onder **Beheer** kies je je wapens, ingedeeld op mastery. Een Fighter begint met 3 en krijgt er een bij op level 4, 10 en 16; een Barbarian begint met 2 en krijgt er een bij op level 4 en 10; een Paladin, Ranger en Rogue hebben er 2. Na een Long Rest mag je wisselen: een Fighter en een Barbarian één wapen, de anderen allemaal. De app houdt niet bij wanneer je dat deed.', afbeelding: null },
       { titel: 'Buiten je class', tekst: 'Een Barbarian kiest Melee wapens, een Rogue Simple wapens en Martial wapens met Finesse of Light. Bij de andere staat dat ze buiten je class vallen, maar kiezen kan: misschien heb je een feat of een DM die het goedvindt. Mag je er meer kennen, zet de teller dan hoger. Jouw extra stijgt mee met je level.', afbeelding: null },
       { titel: 'Gouden orden', tekst: 'Daaronder hangt een orde voor elke feature van je class en subclass. Een afdruk in het fluweel met een getal is een orde die je op dat level verdient. Tik hem aan om te lezen wat het wordt.', afbeelding: null },

@@ -137,6 +137,12 @@ describe('Het liedboek op het scherm', () => {
     assert.doesNotMatch(blok('function _raak(', '\n}'), /api\./); assert.match(blok('function _raak(', '\n}'), /if \(_n >= l\.noten\.length\) _uit\(\)/);
     assert.match(blok('async function _uit(', '\n}'), /if \(geef\) \{[\s\S]*actie: 'inspireer'/); assert.strictEqual((js.match(/actie: 'inspireer'/g) || []).length, 1);
   });
+  it('speelt het lied na de laatste tik nog een keer achter elkaar, maar niet na de autoplay', () => {
+    const uit = blok('async function _uit(', '\n}'), toe = blok('async function _toegift(', '\n}');
+    assert.match(uit, /^async function _uit\(\) \{\n {2}const zelf = !_auto;/); assert.match(uit, /if \(zelf\) await _toegift\(b, l\);\n[^\n]*akkoord/);
+    // Elke noot in de maat, en een tik breekt hem af.
+    assert.match(toe, /for \(const n of l\.noten\)/); assert.match(toe, /await wacht\(n\[1\] \* l\.ms\)/); assert.match(toe, /_nogEens !== mijn/); assert.doesNotMatch(toe, /_raak\(|api\./);
+  });
   it('gaat pas verder als snaar én plek kloppen', () => { assert.match(blok('function _raak(', '\n}'), /i !== nu\[0\] \|\| p !== nu\[2\]\) return;/); });
   it('geeft niets aan wie al een die heeft, of als je uses op zijn', () => { assert.match(js, /const mag = \(\) => \{ const l = lied\(\); return l && !l\.heeft && uses\(\)\.over > 0; \}/); });
   it('heeft één ingang op het blad: inspireren krijgt geen tweede knop', () => { assert.match(lees('public', 'js', 'klassekracht.js'), /!a\.sub && !a\.vormen && !a\.lied/); });

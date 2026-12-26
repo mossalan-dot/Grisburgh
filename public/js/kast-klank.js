@@ -9,6 +9,8 @@ export const KAST = {
   roffel: (c, u) => { for (let i = 0; i < 22; i++) trom(c, u, i * .048, .03 + i * .0042); trom(c, u, 1.12, .3); },
   fanfare: (c, u) => { [[262, 0, .16], [330, .15, .16], [392, .3, .2], [523, .48, 1.1]].forEach(([f, op, d]) => koper(c, u, f, op, d, .085)); [262, 330, 392].forEach(f => koper(c, u, f, .48, 1.05, .035)); },
   speld: (c, u) => { slag(c, u, 'goud', 1, .1); slag(c, u, 'goud', 1.25, .06, .09); slag(c, u, 'messing', 1.5, .05, .17); },
+  // Een potlood over papier: drie halen.
+  kras: (c, u) => { [0, .07, .16].forEach((op, i) => vlaag(c, u, { f: 3400 + i * 500, naar: 4600 - i * 700, q: 1.1, op, in: .02, duur: .07, vol: .075 })); },
   zwiep: (c, u, { op = 0 }) => vlaag(c, u, { f: 500, naar: 1900, q: 1.2, op, in: .13, duur: .27, vol: .17 }),
   schot: (c, u, { op = 0 }) => { toon(c, u, { f: 190, naar: 90, vorm: 'triangle', op, duur: .16, vol: .2 }); vlaag(c, u, { f: 2600, q: 1.5, op, duur: .05, vol: .3 }); },
   stro: (c, u) => { toon(c, u, { f: 120, naar: 66, duur: .13, vol: .34 }); vlaag(c, u, { f: 2300, q: .5, duur: .12, vol: .24 }); vlaag(c, u, { f: 4200, q: .7, op: .06, in: .02, duur: .16, vol: .08 }); },

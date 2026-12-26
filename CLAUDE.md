@@ -431,6 +431,8 @@ dm-panel.js : akte-schrijven.js?v=48  api.js?v=328  combat-canvas.js?v=45
 > - **Geven gaat langs de gewone actie `inspireer`**, pas na de laatste noot. Die actie draagt
 >   `lied: true` en krijgt daarom geen eigen knop meer op het blad. Het bericht draagt `lied`,
 >   en `inspiratieDie` onthoudt het, zodat het bij het gebruiken nog eens klinkt.
+> - **De toegift** (`_toegift()`): tikte je het lied zelf uit, dan klinkt het nog een keer
+>   achter elkaar vóór het slotakkoord. Niet na *Speel het voor me*.
 > - **`instrument.js`** heeft per instrument een tekening en een klank, altijd met acht banen
 >   (`BAAN`) en drie plekken per baan (`PLEK`). Een snaar is Karplus-Strong: ruis die rondloopt en elke ronde doffer wordt.
 >   Een nieuw instrument is een regel in `INSTRUMENT`, een tekening in `TEKEN` en zijn id in
@@ -441,10 +443,15 @@ dm-panel.js : akte-schrijven.js?v=48  api.js?v=328  combat-canvas.js?v=45
 > **De medaillekast van de martials: `public/js/medaillekast.js`** (26 dec 2026). Weapon
 > Mastery als vitrine: per gekozen wapen een medaille, per class feature een gouden orde,
 > en ernaast een oorkonde.
-> - **`medaille.js` tekent de medaille én de oefenpop.** `MASTERY` geeft elke property een
->   lint (kleur en streeppatroon), een kleur email en een vorm. `speelPop()` speelt per
->   mastery een scène met de Web Animations API; `manier()` zegt of een wapen zwaait,
->   steekt, vliegt of schiet.
+> - **`medaille.js` tekent de medaille.** `MASTERY` geeft elke property een lint (kleur en
+>   streeppatroon), `MODEL` geeft elk wapen zijn eigen model: hoe hij hangt (`HANG`), welke
+>   rand (`VORM`) en wat eromheen zit (`TOOI`). `ORDEN` doet dat voor de gouden orden, op
+>   volgorde. Een nieuw wapen vraagt dus een regel in `MODEL`.
+> - **`schets.js` tekent de slag uit met poppetjes.** Alles volgt uit de tijd: `beeld(s, t)`
+>   geeft de streken op moment `t`, `speelSchets()` zet ze op papier. Een houding is een regel
+>   in `HOUDING` (knieën en ellebogen rekent `buig()` uit), het wapen is de omtrek van de
+>   blauwdruk (`omtrek()`), en `wiebel()` is de onvaste hand. `manier()` zegt of een wapen
+>   zwaait, steekt, vliegt of schiet.
 > - **`wapens.js` heeft elk SRD-wapen als eigen tekening** in de vorm van `BOUW`, en
 >   `blauwdruk.js` neemt ze over. `vormVan()` kijkt eerst naar de wapennaam, de langste
 >   eerst. Een nieuw wapen is een regel daar, en werkbank en medaille kennen het allebei.

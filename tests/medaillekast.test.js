@@ -1,4 +1,4 @@
-// De medaillekast: Weapon Mastery, elk wapen zijn tekening, en de oefenpop.
+// De medaillekast: Weapon Mastery, elk wapen zijn tekening, en de schets.
 const { describe, it, before, after } = require('node:test');
 const assert = require('node:assert');
 const http = require('http'), os = require('os'), fs = require('fs'), path = require('path'), vm = require('vm');
@@ -6,8 +6,8 @@ const lees = (...p) => fs.readFileSync(path.join(__dirname, '..', ...p), 'utf8')
 const MK = require('../lib/medaillekast');
 const kaal = (f) => lees('public', 'js', f).replace(/^import .*$/gm, '').replace(/^export /gm, '');
 const c = {};
-vm.runInNewContext(`${kaal('sigil.js')}\n{ ${kaal('wapens.js')}\n${kaal('blauwdruk.js')}\nthis.B = { WAPENS, vormVan, blauwdrukSvg, onderdelen }; { ${kaal('medaille.js').replace(/^const n = .*$/m, '')}\nthis.M = { MASTERY, UITKOMST, medaille, popSvg, manier, lintje }; } }`, c);
-const { WAPENS, vormVan, blauwdrukSvg, onderdelen } = c.B, { MASTERY, UITKOMST, medaille, popSvg, manier, lintje } = c.M;
+vm.runInNewContext(`${kaal('sigil.js')}\n{ ${kaal('wapens.js')}\n${kaal('blauwdruk.js')}\nthis.B = { WAPENS, vormVan, blauwdrukSvg, onderdelen }; { ${kaal('medaille.js').replace(/^const n = .*$/m, '')}\nthis.M = { MASTERY, MODEL, VORM, medaille, lintje }; }\n{ ${kaal('schets.js').replace(/^const n = /m, 'const n2 = ').replace('const n2 = (x) => Math.round(x * 10) / 10, GROND', 'const GROND')}\nthis.Z = { UITKOMST, HOUDING, manier, scene, beeld, wiebel, tot, schetsSvg }; } }`, c);
+const { WAPENS, vormVan, blauwdrukSvg, onderdelen } = c.B, { MASTERY, MODEL, medaille, lintje } = c.M, { UITKOMST, manier, scene, beeld, wiebel, tot, schetsSvg } = c.Z;
 
 describe('De regels van Weapon Mastery', () => {
   it('volgen de tabel van elke class', () => {
@@ -46,28 +46,42 @@ describe('Elk wapen zijn tekening', () => {
   });
 });
 
-describe('Medaille en oefenpop', () => {
-  it('geven elke mastery een eigen lint en een eigen vorm', () => {
+describe('Medaille en schets', () => {
+  it('geven elke mastery een eigen lint en elk wapen een eigen model', () => {
     assert.strictEqual(new Set(Object.keys(MASTERY).map(lintje)).size, 8);
-    assert.strictEqual(new Set(Object.values(MASTERY).map(m => m.vorm)).size, 8);
+    const namen = MK.wapens().map(w => w.naam); assert.deepStrictEqual(Object.keys(MODEL).sort(), [...namen].sort());
+    assert.strictEqual(new Set(Object.values(MODEL)).size, namen.length, 'geen twee dezelfde');
     for (const w of MK.wapens()) assert.doesNotMatch(medaille({ mastery: w.mastery, wapen: w.naam, soort: w.soort }), /NaN|undefined/, w.naam);
     assert.match(medaille({ mastery: 'Sap', wapen: 'Mace', soort: 'Simple' }), /mk-rand"[^>]*bd-koper/); assert.match(medaille({ mastery: 'Sap', wapen: 'War Pick', soort: 'Martial' }), /mk-rand"[^>]*bd-staal/);
+  });
+  it('geven tien orden achter elkaar tien verschillende modellen', () => {
+    for (const van of [0, 5, 11]) assert.strictEqual(new Set(Array.from({ length: 10 }, (_, i) => medaille({ orde: 'x', nr: van + i }))).size, 10);
+    assert.doesNotMatch(medaille({ orde: 'x', nr: 99 }), /NaN|undefined/);
   });
   it('laten een wapen bewegen zoals je het gebruikt', () => {
     const van = (n) => manier(MK.wapen(n));
     assert.deepStrictEqual(['Greataxe', 'Rapier', 'Javelin', 'Dart', 'Longbow', 'Pistol', 'Sling'].map(van), ['zwaai', 'steek', 'gooi', 'gooi', 'schiet', 'schiet', 'zwaai']);
   });
-  it('hebben voor elke mastery een scène, en alles wat die scène aanraakt staat in de tekening', () => {
-    const js = lees('public', 'js', 'medaille.js'), spel = js.slice(js.indexOf('export function speelPop'));
-    for (const m of Object.keys(MASTERY)) {
-      assert.ok(UITKOMST[m], m); const i = spel.indexOf(`    ${m}: () =>`); assert.ok(i > 0, m);
-      const scene = spel.slice(i, spel.indexOf('\n', i)), svg = popSvg(MK.wapens().find(w => w.mastery === m), m);
-      for (const [, k] of scene.matchAll(/\$\('\.([\w-]+)'\)/g)) assert.ok(svg.includes(k), `${m} mist ${k}`);
-    }
+  // Waar het hoofd van de ander is: de eerste inktstreek is zijn hoofd.
+  const hoofd = (b) => { const p = b.streken.filter(x => x.soort === 'inkt')[0].p; return [p.reduce((s, q) => s + q[0], 0) / p.length, p.reduce((s, q) => s + q[1], 0) / p.length]; };
+  const eind = (naam, m) => { const s = scene(MK.wapen(naam), m); return [beeld(s, 0.1), beeld(s, s.eind), s]; };
+  it('eindigen elke scène met wat de mastery doet', () => {
+    const schuif = (m) => { const [a, b] = eind('Maul', m); return [Math.round(hoofd(b)[0] - hoofd(a)[0]), Math.round(hoofd(b)[1] - hoofd(a)[1])]; };
+    assert.ok(schuif('Push')[0] > 55, 'weggeduwd'); assert.ok(schuif('Topple')[1] > 50, 'ligt op de grond'); assert.ok(schuif('Slow')[0] < -20 && schuif('Slow')[0] > -45, 'sleept zich een klein stukje vooruit');
+    assert.deepStrictEqual([schuif('Vex'), schuif('Nick'), schuif('Graze')], [[0, 0], [0, 0], [0, 0]]);
+    for (const m of Object.keys(MASTERY)) { const [a, b] = eind('Maul', m); assert.strictEqual(a.teksten.length, 0, m); assert.ok(b.teksten.some(t => t.tekst === UITKOMST[m]), m); assert.ok(b.teksten.length <= 4, `${m}: het vel heeft vier tekstregels`); assert.ok(b.streken.some(x => x.soort === 'rood' || /Slow|Nick/.test(m)), m); }
+  });
+  it('zijn op geen enkel moment kapot, met geen enkel wapen', () => {
+    for (const w of MK.wapens()) for (const m of [w.mastery, 'Push', 'Sap']) { const s = scene(w, m); for (let t = 0; t <= s.eind; t += .11) for (const x of beeld({ ...s, naam: w.naam }, t).streken) for (const [px, py] of x.p) assert.ok(Number.isFinite(px) && Number.isFinite(py) && px > -20 && px < 345 && py > -10 && py < 160, `${w.naam} ${m} ${t.toFixed(2)} ${x.soort} ${px} ${py}`); }
+  });
+  it('tekenen een streek van begin naar eind, met een vaste ruis per tel', () => {
+    const p = [[0, 0], [10, 0], [10, 10]]; assert.deepStrictEqual([...tot(p, .5)].map(q => [...q]), [[0, 0], [10, 0]]); assert.deepStrictEqual([...tot(p, .75)].map(q => [...q]), [[0, 0], [10, 0], [10, 5]]);
+    assert.deepStrictEqual(wiebel(p, 3), wiebel(p, 3)); assert.notDeepStrictEqual(wiebel(p, 3), wiebel(p, 4));
+    const svg = schetsSvg(MK.wapen('Maul')); for (const k of ['dun', 'inkt', 'wapen', 'rood', 'tekst', 'potlood']) assert.ok(svg.includes(`sc-${k}`), k);
   });
   it('gebruiken alleen klanken die bestaan', () => {
-    const recepten = [...lees('public', 'js', 'kast-klank.js').matchAll(/^ {2}(\w+): \(c, u/gm)].map(m => m[1]);
-    const gevraagd = [...lees('public', 'js', 'medaille.js').matchAll(/klank\((?:hoe === 'schiet' \? )?'(\w+)'(?: : '(\w+)')?/g), ...lees('public', 'js', 'medaillekast.js').matchAll(/kastKlank\('(\w+)'/g)].flatMap(m => [m[1], m[2]].filter(Boolean));
+    const recepten = [...lees('public', 'js', 'kast-klank.js').matchAll(/^ {2}(\w+): \(c, u/gm)].map(m => m[1]), sch = lees('public', 'js', 'schets.js');
+    const gevraagd = [...[...sch.matchAll(/op\([^;]*?\);/g)].flatMap(m => [...m[0].matchAll(/'(\w+)'/g)].map(x => x[1])), ...[...lees('public', 'js', 'medaillekast.js').matchAll(/kastKlank\('(\w+)'/g)].map(m => m[1])].filter(k => !/^(schiet|Nick|Graze)$/.test(k));
     for (const k of gevraagd) assert.ok(recepten.includes(k), k);
     for (const k of recepten) assert.ok(gevraagd.includes(k), `${k} klinkt nergens`);
   });
