@@ -17,6 +17,7 @@ import * as contract from './contract.js?v=2';
 import * as werkbank from './werkbank.js?v=5';
 import * as medaillekast from './medaillekast.js?v=3';
 import * as liedboek from './liedboek.js?v=3';
+import * as inktrol from './inktrol.js?v=1';
 import { medaille } from './medaille.js?v=3';
 import { blauwdrukSvg, rang, zetVerf } from './blauwdruk.js?v=3';
 import { patronVan, zegel } from './patron.js?v=2';
@@ -149,13 +150,14 @@ function _klasseHtml(k) {
       ${k.pact ? _pactHtml(k.pact) : ''}
       ${k.liedboek ? _liedHtml(k.liedboek) : ''}
       ${k.werkbank ? _werkbankHtml(k.werkbank) : ''}
+      ${k.acties.some(a => a.inkt) ? _inktHtml(k.acties.filter(a => a.inkt)) : ''}
       ${k.actief.map(a => `
         <div class="kk-actief">
           <div class="kk-actief-kop">${ic(a.icoon)} <b>${esc(a.label)}</b>${a.tekst ? ` — ${esc(a.tekst)}` : ''}${a.doelNaam && a.doelNaam !== a.tekst ? ` <span>op ${esc(a.doelNaam)}</span>` : ''}
             <button class="kk-mini" data-kk-einde="${esc(k.id)}.${esc(a.actie)}">${ic('x')} Beëindigen</button></div>
           ${a.effecten.length ? `<ul>${a.effecten.map(e => `<li>${esc(e)}</li>`).join('')}</ul>` : ''}
         </div>`).join('')}
-      ${_actiesHtml(k, k.acties.filter(a => !a.sub && !a.vormen && !a.lied))}
+      ${_actiesHtml(k, k.acties.filter(a => !a.sub && !a.vormen && !a.lied && !a.inkt))}
       ${k.sub && k.acties.some(a => a.sub) ? `<div class="kk-sub-kop">${esc(k.sub)}</div>${_actiesHtml(k, k.acties.filter(a => a.sub))}` : ''}
       <div class="kk-paneel-plek" data-kk-paneel="${esc(k.id)}"></div>
       ${_klankenHtml(k)}
@@ -214,6 +216,14 @@ function _liedHtml(q) {
       <div class="kk-vormen-lijst">${q.liederen.map(l => `<button type="button" class="kk-vorm" data-kk-lied="${esc(l.id)}" title="${esc(l.titel)}">
         <span class="kk-vorm-beeld">${liedboek.portret(l)}</span><b>${esc(l.naam)}${l.heeft ? ` · ${l.heeft}` : ''}</b></button>`).join('')}</div>
       <button type="button" class="kk-boek kk-boek--lied" data-kk-lied="">${ic('music')} Het liedboek<span>Geef een ${esc(q.die)}</span></button>
+    </div>`;
+}
+// De technieken van een Monk: een tik legt die techniek op het papier.
+function _inktHtml(lijst) {
+  return `
+    <div class="kk-vormen">
+      <div class="kk-inkt-lijst">${lijst.map(a => `<button type="button" class="kk-inkt${a.beschikbaar ? '' : ' is-op'}" data-kk-inkt="${esc(a.id)}" title="${esc(a.beschikbaar ? a.regel || a.label : a.waarom)}">${inktrol.teken(a.id, a.inkt.slagen)}<b>${esc(a.inkt.eigen || a.label)}</b></button>`).join('')}</div>
+      <button type="button" class="kk-boek kk-boek--inkt" data-kk-inkt="">${inktrol.teken('metabolism')} De inktrol<span>Schilder een techniek</span></button>
     </div>`;
 }
 // Wat een Artificer gebouwd heeft, en de weg naar zijn tekentafel.
@@ -379,7 +389,7 @@ async function krachtBlok() {
 
   _gedaanteBlok();
   veldboek.bijgewerkt();
-  contract.bijgewerkt(); werkbank.bijgewerkt(); medaillekast.bijgewerkt(); liedboek.bijgewerkt();
+  contract.bijgewerkt(); werkbank.bijgewerkt(); medaillekast.bijgewerkt(); liedboek.bijgewerkt(); inktrol.bijgewerkt();
 
   if (_open) {
     const [kid, aid] = _open.split('.');
@@ -424,6 +434,8 @@ function _binden(el, id) {
   el.querySelectorAll('[data-kk-boek]').forEach(b => b.addEventListener('click', () => _boekOpen(b.dataset.kkBoek)));
   el.querySelectorAll('[data-kk-lied]').forEach(b => b.addEventListener('click', () =>
     liedboek.openen({ id: window._lastCharId, naar: b.dataset.kkLied, kracht: () => _stand, ververs: krachtBlok, eigenKlik: () => { _eigenKlik = Date.now(); } })));
+  el.querySelectorAll('[data-kk-inkt]').forEach(b => b.addEventListener('click', () =>
+    inktrol.openen({ id: window._lastCharId, naar: b.dataset.kkInkt, kracht: () => _stand, ververs: krachtBlok, eigenKlik: () => { _eigenKlik = Date.now(); } })));
   el.querySelectorAll('[data-kk-medaille]').forEach(b => b.addEventListener('click', () =>
     medaillekast.openen({ id: window._lastCharId, naar: b.dataset.kkMedaille, kracht: () => _stand, ververs: krachtBlok, eigenKlik: () => { _eigenKlik = Date.now(); } })));
   el.querySelectorAll('[data-kk-werkbank]').forEach(b => b.addEventListener('click', () => _werkbankOpen(b.dataset.kkWerkbank)));
@@ -611,6 +623,8 @@ function _moment(d) {
   if (d.blauwdruk) { _emote(d); werkbank.moment(d); return; }
   if (d.medaille) { medaillekast.moment(d); return; }
   if (d.lied) { _emote(d); liedboek.moment(d); return; }
+  // De inktrol schildert op tafel dezelfde techniek.
+  if (inktrol.kan(d)) { _emote(d); inktrol.moment(d).then(() => { if (d.actief) _merk(d, true); }); return; }
   const ov = document.createElement('div');
   ov.id = 'kk-moment';
   ov.className = `kk-moment kk-moment--${t.figuur}`;

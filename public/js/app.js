@@ -35,7 +35,7 @@ import './tafels.js?v=2';
 import './terugblik.js?v=17';
 import './rage.js?v=18';
 import './summons.js?v=16';
-import './klassekracht.js?v=35';
+import './klassekracht.js?v=36';
 import './bastion.js?v=18';
 import './stemronde.js?v=16';
 import './gevecht-regie.js?v=18';
@@ -17126,7 +17126,7 @@ const HELP_CONFIG = {
     { titel: 'Druid: Wild Shape', tekst: 'Je gedaantes staan in je **Veldboek**. Tik op een gezicht om hem op die bladzijde open te slaan, of op **Veldboek** om te bladeren. Veranderen doe je ook daar.', afbeelding: null },
     { titel: 'Subclasses', tekst: 'Heeft je subclass iets dat aan tafel telt, dan staat het onder een eigen kopje met zijn naam: de Superiority Dice en maneuvers van een Battle Master, de Psionic Energy Dice van een Psi Warrior of Soulknife, Portent van een Diviner (na een Long Rest rollen, daarna één voor één inzetten), de Arcane Ward van een Abjurer, Warrior of the Gods van een Zealot, en de Channel Divinity-opties van elk domein en elke eed. Een subclass die alleen een vaste bonus geeft — een Champion die op 19 crit — heeft geen knop nodig en staat er dus niet.', afbeelding: null },
         { titel: 'Klanken', tekst: 'Heb je emotes (die zet je DM klaar, of je kiest ze bij het maken van je personage), dan kun je onder **Klanken** per kracht een emote kiezen. Die klinkt op het tafelscherm zodra je de kracht gebruikt: je strijdkreet bij Action Surge, je lied bij Bardic Inspiration.', afbeelding: null },
-    { titel: 'Fighter en Monk', tekst: '**Second Wind** rolt je genezing. **Action Surge** en **Indomitable** tellen af en laten de tafel zien wat er gebeurt. Een Monk geeft zijn Focus Points uit aan Flurry of Blows, Patient Defense, Step of the Wind en Stunning Strike; **Uncanny Metabolism** vult ze één keer per Long Rest weer aan, met genezing erbij.', afbeelding: null },
+    { titel: 'Fighter en Monk', tekst: '**Second Wind** rolt je genezing. **Action Surge** en **Indomitable** tellen af en laten de tafel zien wat er gebeurt. De technieken van een Monk staan in **De inktrol**: tik op een teken om die techniek te schilderen.', afbeelding: null },
     { titel: 'Ranger en Rogue', tekst: "**Hunter's Mark** kies je op een vijand uit het lopende gevecht (of je typt een naam). Het merk staat op zijn token en jouw Concentration op de jouwe; als het gevecht afloopt vervalt het. **Sneak Attack** rolt je extra dice in één keer.", afbeelding: null },
     { titel: 'Sorcerer', tekst: '**Innate Sorcery** loopt één minuut en eindigt vanzelf met het gevecht. **Metamagic** vraagt welke optie en rekent de kosten af. Met Font of Magic smelt je een slot om tot punten, of maak je van punten een verbruikte slot weer bruikbaar.', afbeelding: null },
     { titel: 'Warlock, Wizard en Artificer', tekst: '**Eldritch Blast** rolt elke straal apart. **Magical Cunning** haalt de helft van je Pact Magic-slots terug. **Arcane Recovery**: kies zelf welke slots, samen niet meer dan het budget. **Flash of Genius** (vanaf level 7) geef je aan wie de check of save doet.', afbeelding: null },
@@ -17883,6 +17883,15 @@ const HELP_CONFIG = {
       { titel: 'De patron', tekst: 'Wie er bovenaan meekijkt volgt uit je subclass. Een patron die de app niet kent krijgt een oog in de rook, met zijn eigen naam eronder.', afbeelding: null },
     ] }),
 
+  inktrol: () => ({
+    titel: 'De inktrol',
+    stappen: [
+      { titel: 'Schilder je techniek', tekst: 'Kies onderaan een techniek. Zet je vinger of muis op de **rode stip** en trek de stippellijn in één haal na. Je hoeft hem niet precies te raken, als je maar tot het eind meegaat. De figuur voert daarna uit wat je schilderde.\n\nFlurry of Blows bestaat uit twee halen, en vanaf level 10 uit drie.', afbeelding: null },
+      { titel: 'Wanneer het iets kost', tekst: 'Pas als de **laatste haal** erop staat gaat er een Focus Point af en ziet de tafel het. Laat je eerder los, dan vervaagt de inkt en is er niets gebeurd. Een Short Rest geeft al je Focus Points terug.\n\nMet **Oefenen** aan kost het nooit iets en blijft het tafelscherm stil. Geen tijd? **Schilder het voor me** doet de halen voor je, en telt gewoon.', afbeelding: null },
+      { titel: 'Wat de app rolt', tekst: 'Deflect Attacks, Redirect Attack, de Temporary HP van Patient Defense (vanaf level 10) en de genezing van **Uncanny Metabolism** worden voor je gerold. Aanvallen en saves gooi je zelf aan tafel. Uncanny Metabolism vult al je Focus Points, één keer per Long Rest, en je doet het als je Initiative rolt.', afbeelding: null },
+      { titel: 'Je eigen namen', tekst: 'Onder **Beheer** geef je een techniek de naam die hij in jouw klooster heeft. Die staat dan op de rol, op je blad en op het tafelscherm. Leeg maken geeft de gewone naam terug.', afbeelding: null },
+    ],
+  }),
   liedboek: () => ({
     titel: 'Je liedboek',
     stappen: [

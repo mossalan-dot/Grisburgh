@@ -440,6 +440,25 @@ dm-panel.js : akte-schrijven.js?v=48  api.js?v=328  combat-canvas.js?v=45
 > - `bijvullen` kan sindsdien ook een spell slot vragen (`slot: true`): Font of Inspiration.
 > Bewaakt door `tests/liedboek.test.js`.
 
+> **De inktrol van de Monk: `public/js/inktrol.js`** (26 dec 2026). Een techniek is een
+> penseelstreek die je zelf trekt; een figuur van inkt voert hem daarna uit.
+> - **`penseel.js` is de verf.** `haal()` trekt een streek als een bosje haren die elk op hun
+>   eigen moment leegraken (`droog`), en dat geeft het "vliegend wit". `figuur()` bouwt de
+>   Monk uit diezelfde halen, uit een houding in `STAND` (knieën en ellebogen volgen).
+>   Dezelfde `zaad` geeft dezelfde haren, anders krioelt de inkt bij elk beeld.
+> - **`TECHNIEK` in `inktrol.js` is de lijst**: per techniek de `halen` op een vel van 560 bij
+>   360, en `film(t, i, n)` die zegt waar de figuur is. Alles volgt uit de tijd. Een nieuwe
+>   techniek is een regel daar, een actie met `inkt: true` in `lib/klassekrachten.js` en een
+>   tekst in `lib/inktrol.js`. Zo'n actie krijgt geen eigen knop meer op het blad.
+> - **`maakVel(canvas)`** is het vel zelf; het tafelscherm gebruikt hetzelfde en trekt de halen
+>   vanzelf (`vanzelf()`).
+> - **Pas na de laatste haal gaat de gewone klassekracht-actie de deur uit.** Volgen is genoeg
+>   (veertig eenheden naast de lijn mag); loslaten kost niets. *Oefenen* verstuurt nooit iets.
+> - Een eigen naam per techniek staat in `playerKracht[c].inktrol[actie]`, route
+>   `PUT …/klassekracht/inktrol`. Nieuw in de catalogus: Deflect Attacks, Redirect Attack,
+>   Disciplined Survivor, Superior Defense en `tempHp` op een flits (Patient Defense vanaf 10).
+> Bewaakt door `tests/inktrol.test.js`.
+
 > **De medaillekast van de martials: `public/js/medaillekast.js`** (26 dec 2026). Weapon
 > Mastery als vitrine: per gekozen wapen een medaille, per class feature een gouden orde,
 > en ernaast een oorkonde.

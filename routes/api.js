@@ -5551,6 +5551,7 @@ const KK = require('../lib/klassekrachten');
 const WB = require('../lib/werkbank');
 const MK = require('../lib/medaillekast');
 const LB = require('../lib/liedboek');
+const IR = require('../lib/inktrol');
 
 // ── Wild Shape: wat een druid kan worden ────────────────────────────────────
 // De beesten komen uit de SRD (`bronnen/srd-monsters.json`) plus wat de
@@ -5779,6 +5780,10 @@ function _lbStand(dmState, charId, entities, die) {
   return { instrument: b.instrument || 'lute', die, sferen: Object.entries(LB.SFEREN).map(([id, s]) => ({ id, label: s.label })), min: LB.MIN, max: LB.MAX,
     liederen: _kkParty(entities, charId).filter(p => p.id !== charId).map(p => ({ ..._kkPersoon(entities, p.id), ..._lbLied(dmState, charId, entities, p.id), heeft: (dmState.inspiratieDie || {})[p.id]?.die || null })) };
 }
+// ── De inktrol ──────────────────────────────────────────────────────────────
+// Wat er bij een techniek van de Monk op het papier staat: de regeltekst, hoeveel
+// halen Flurry of Blows heeft, en hoe de speler hem zelf noemt.
+const _irTechniek = (opslag, id, level) => ({ tekst: IR.tekst(id, level), eigen: opslag.inktrol?.[id] || '', slagen: id === 'flurry' ? (level >= 10 ? 3 : 2) : 1 });
 // ── De medaillekast ─────────────────────────────────────────────────────────
 // Van welke wapens je de mastery property mag gebruiken: `playerKracht[c].mastery`,
 // een lijst namen. Tellen doen we over al je classes samen, want elke class die
@@ -5842,7 +5847,7 @@ function _kkStand(dmState, charId, entities) {
       if (a.slot && !Object.values(slots).some(s => s.max - s.used > 0)) { beschikbaar = false; waarom = 'Geen spell slot over'; }
       return {
         id: a.id, label: a.label, icoon: a.icoon, bron: a.bron || null, kost: a.kost || null,
-        soort: a.soort, doel: a.doel || null, bedrag: !!a.bedrag, slot: !!a.slot, tekst: a.tekst || null, vormen: !!a.vormen, lied: !!a.lied,
+        soort: a.soort, doel: a.doel || null, bedrag: !!a.bedrag, slot: !!a.slot, tekst: a.tekst || null, vormen: !!a.vormen, lied: !!a.lied, inkt: a.inkt ? _irTechniek(opslag, a.id, level) : null,
         keuze: a.keuze || null, kosten: a.kosten || null,
         opties: a.soort === 'portent-gebruik' ? (opslag.portent || []).map(String) : (a.opties || null),
         bedragVerbruik: !!a.bedragVerbruik,
@@ -7091,6 +7096,13 @@ router.post('/characters/:characterId/klassekracht', attachRole, (req, res) => {
       if (a.keuze) uitkomst.woord = b.keuze;
       // Tides of Chaos e.d.: de conditie hoort op je token.
       _kkConditie(myToken, a.conditie, true);
+      // Patient Defense vanaf level 10: er komen Temporary HP bij.
+      if (a.tempHp?.(lvl, profiel)) {
+        const worp = _kkRol(a.tempHp(lvl, profiel));
+        _tempHpGeven(dmState, characterId, String(worp.totaal));
+        req.app.get('io')?.to(_campagneRoom(req)).emit('player:hp-updated', { characterId, ...dmState.playerHp[characterId] });
+        Object.assign(uitkomst, { getal: worp.totaal, worpen: worp.worpen, formule: worp.formule, tekst: `${uitkomst.tekst} · ${worp.totaal} Temporary HP` });
+      }
       break;
     case 'temp': {
       const worp = _kkRol(a.formule(lvl, profiel));
@@ -7263,6 +7275,7 @@ router.post('/characters/:characterId/klassekracht', attachRole, (req, res) => {
     tekst: uitkomst.tekst, getal: uitkomst.getal, worpen: uitkomst.worpen, formule: uitkomst.formule,
     stralen: uitkomst.stralen || null, die: uitkomst.die || null,
     omgeving: uitkomst.omgeving || null, vorm: uitkomst.vorm || null, lied: uitkomst.lied || null,
+    inkt: a.inkt ? _irTechniek(opslag, a.id, lvl) : null,
     emote: _kkEmoteVoor(dmState, characterId, sleutel),
   });
   // Een Bardic Inspiration hoort als badge op het portret van wie hem kreeg.
@@ -7449,6 +7462,19 @@ router.put('/characters/:characterId/klassekracht/liedboek', attachRole, (req, r
   }
   storage.writeJSON('dm-state.json', dmState);
   res.json({ ok: true, kracht: _kkStand(dmState, characterId, entities) });
+});
+// ── De inktrol ───────────────────────────────────────────────────────────────
+// Eigen namen voor je technieken. Een lege naam geeft die uit het boek terug.
+router.put('/characters/:characterId/klassekracht/inktrol', attachRole, (req, res) => {
+  const { characterId } = req.params;
+  if (!_magKarakter(req, characterId)) return res.status(403).json({ error: 'Geen toegang' });
+  const dmState = readDmState(), namen = req.body?.namen;
+  if (!KK.klassenVan(_kkProfiel(dmState, characterId)).some(k => k.id === 'monk')) return res.status(409).json({ error: 'Alleen een Monk heeft een inktrol' });
+  if (!namen || typeof namen !== 'object' || Object.keys(namen).some(id => !Object.hasOwn(IR.TEKST, id))) return res.status(400).json({ error: 'Die techniek kennen we niet' });
+  const opslag = _kkOpslag(dmState, characterId), eigen = opslag.inktrol = opslag.inktrol || {};
+  for (const [id, n] of Object.entries(namen)) { if (IR.naam(n)) eigen[id] = IR.naam(n); else delete eigen[id]; }
+  storage.writeJSON('dm-state.json', dmState);
+  res.json({ ok: true, kracht: _kkStand(dmState, characterId, storage.readJSON('entities.json')) });
 });
 // ── De medaillekast ──────────────────────────────────────────────────────────
 router.get('/medaillekast/wapens', attachRole, (req, res) => {
