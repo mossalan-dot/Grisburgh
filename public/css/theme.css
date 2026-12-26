@@ -36924,3 +36924,28 @@ button.sb-badge--conc.is-aan { color: #fff4d8; background: linear-gradient(#b874
   .wb-doen { max-height: 100%; overflow-y: auto; gap: 6px; } .wb-knop--klein { flex: 1 1 0; flex-direction: column; gap: 1px; min-height: 42px; padding: 0 4px; font-size: 11.5px; } .wb-paneel p { display: none; } .wb-beheer .vb-teller em { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .wb-wiel g, .wb-tekening .blauwdruk, .wb-koker, .wb-tafel.is-bezig .wb-meters { animation: none !important; } .wb-koker { display: none !important; } .wb-tafel, .bd-deel { transition: none; } }
+/* Zelf bouwen, zeldzaamheid en de stempel. Een spook is de plek waar een
+   onderdeel hoort; het licht erachter brandt pas als alles van metaal is. */
+.bd-spook { pointer-events: none; } .bd-spook :is(path, circle) { fill: rgba(170, 212, 255, .05); stroke: #bfe0ff; stroke-width: 1; stroke-dasharray: 3 3; opacity: .5; } .bd-spook.is-raak :is(path, circle) { stroke: #ffe3a4; stroke-dasharray: none; opacity: 1; }
+
+.wb-tekening .blauwdruk { transition: opacity .3s, transform .4s, scale .45s; }
+.is-zelf { touch-action: none; cursor: grab; } .is-zelf:active { cursor: grabbing; }
+.is-zelf .bd-deel.is-los { animation: wb-zweef 2.4s calc(var(--i) * -.37s) ease-in-out infinite alternate; } .is-zelf .bd-deel.is-vast { animation: none; } @keyframes wb-zweef { from { translate: 0 -1.6px; } to { translate: 0 1.6px; } }
+.is-zelf .bd-deel.is-los :is(path, circle):not(.bd-fijn, .bd-draad) { fill: rgba(120, 180, 235, .34); }
+.is-zelf .bd-deel:focus { outline: none; } .is-zelf .bd-deel:focus-visible :is(path, circle) { stroke: #ffe3a4; stroke-width: 2.4; }
+.bd-deel.is-vast { filter: drop-shadow(0 6px 5px rgba(0, 0, 0, .5)); } .bd-deel.is-klik { filter: brightness(1.7) drop-shadow(0 0 7px #ffe3a4); }
+.wb-doen .wb-nog { margin: 0 auto 0 0; font-family: 'Crimson Text', serif; font-size: 18px; color: #ffdf9e; }
+.bd-halo { opacity: 0; pointer-events: none; transition: opacity .7s; } .bd-halo path { opacity: .3; } .blauwdruk:not(:has(.bd-deel:not(.is-af))) .bd-halo { opacity: 1; }
+.wb-tekening.is-klaar .blauwdruk { animation-name: wb-af-gloed; } @keyframes wb-af-gloed { 0% { filter: brightness(2.1) drop-shadow(0 0 18px var(--gloed, #ffd98a)); } 100% { filter: none; } }
+.wb-glans { position: absolute; left: 50%; top: 50%; pointer-events: none; } .wb-glans i { position: absolute; width: 9px; height: 9px; margin: -4.5px; background: radial-gradient(circle, #fff, var(--gloed) 60%); clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); opacity: 0; animation: wb-glans 1.5s var(--t) cubic-bezier(.1, .7, .3, 1) both; }
+@keyframes wb-glans { 0% { opacity: 0; transform: none; } 12% { opacity: 1; } 65% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), var(--y)) scale(calc(var(--s) * 2.6)) rotate(90deg); } }
+.wb-glans u { position: absolute; width: 60cqw; height: 60cqw; margin: -30cqw; border: 3px solid var(--gloed); border-radius: 50%; animation: wb-kring .9s ease-out both; } @keyframes wb-kring { from { opacity: .9; transform: scale(.15); } to { opacity: 0; transform: scale(1.15); } }
+.wb-stempel { position: absolute; right: 12px; bottom: 10px; max-width: calc(100% - 24px); padding: 4px 11px 3px; border: 2px solid #ffb59a; border-radius: 5px; outline: 1px solid rgba(255, 181, 154, .6); outline-offset: 2px; transform: rotate(-5deg); text-align: center; color: #ffc4ad; pointer-events: none; transition: opacity .4s; }
+.wb-stempel b { display: block; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: 'Cinzel', serif; font-size: 15px; font-weight: 700; line-height: 1.2; } .wb-stempel span { display: block; font-family: 'Crimson Text', serif; font-size: 15px; line-height: 1.1; }
+.wb-stempel.is-neer { animation: wb-stempel .42s cubic-bezier(.5, 0, .9, .5) both; } .wb-stempel.is-weg { opacity: 0; }
+@keyframes wb-stempel { 0% { opacity: 0; transform: rotate(9deg) scale(2.6); } 40% { opacity: 1; transform: rotate(-5deg) scale(.94); } 60% { transform: rotate(-5deg) scale(1.03); } 100% { transform: rotate(-5deg); } }
+.wb-tekening.is-vers .wb-stempel { animation: wb-schijn .3s .6s both; } @keyframes wb-schijn { from { opacity: 0; } }
+.wb-moment .wb-stempel { right: 2vh; bottom: 2vh; padding: .8vh 2vh; border-width: 3px; } .wb-moment .wb-stempel :is(b, span) { max-width: none; font-size: clamp(16px, 2.6vh, 34px); }
+@media (max-width: 700px) and (min-height: 501px) { .wb-vel { transition: grid-template-rows .35s; } .wb-vel.is-bouwt { grid-template-rows: 62% minmax(0, 1fr); } }
+@media (max-width: 760px) { .wb-stempel { right: 9px; bottom: 9px; padding: 2px 8px; } .wb-stempel b { max-width: 104px; font-size: 13px; white-space: normal; } .wb-stempel span { font-size: 14px; } }
+@media (prefers-reduced-motion: reduce) { .wb-stempel, .is-zelf .bd-deel.is-los { animation: none !important; } }

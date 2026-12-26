@@ -3,15 +3,15 @@
 // ════════════════════════════════════════════════════════════════════════════
 // Geen boek maar een tekentafel. Elk plan dat je kent ligt opgerold in het rek;
 // tik je hem aan, dan rolt de blauwdruk uit. Na een Long Rest bouw je hem: de
-// onderdelen schuiven los, vallen in elkaar en worden metaal. Wat je gebouwd
+// onderdelen schuiven los, jij zet ze op hun plek en ze worden metaal. Wat je gebouwd
 // hebt ligt in je Boedel, met hier een manometer per plek.
 //
 // De server beslist (`klassekracht/werkbank`), de tekeningen komen uit
 // blauwdruk.js. Wat verdwijnt vraagt eerst om een ja: de server weigert met een
 // lijst (`verdwijnt`), en pas na die ja sturen we `toch` mee.
 import { api } from './api.js?v=334';
-import { blauwdrukSvg, tandrad, tekenNaam, zetVerf } from './blauwdruk.js?v=1';
-import { isStil, klank, loopwerk, wek, zetStil } from './werkbank-klank.js?v=1';
+import { blauwdrukSvg, GLOED, rang, tandrad, tekenNaam, zetVerf } from './blauwdruk.js?v=2';
+import { isStil, klank, loopwerk, wek, zetStil } from './werkbank-klank.js?v=2';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -26,6 +26,7 @@ const SRD = '<p class="pc-srd">Regeltekst uit de <a href="https://www.dndbeyond.
 let _h = null, _cat = null;      // wat klassekracht.js meegeeft; de catalogus
 let _plan = '', _vel = '';       // welk plan er op tafel ligt, en welk er het laatst uitrolde
 let _keuze = {}, _attune = true; // wat je koos bij een wapen of harnas, per plan
+let _hand = null;                // ligt er iets los dat je zelf in elkaar zet?
 let _bezig = false, _speelt = false, _zoek = '', _uitleg = '', _paneel = '';
 const _wijzer = new Map();       // waar elke wijzer stond, zodat hij van daar verder draait
 
@@ -76,8 +77,11 @@ function _bouw() {
   el.addEventListener('pointerdown', wek);
   el.addEventListener('click', (e) => {
     if (e.target === el) return sluit();
-    const k = e.target.closest('[data-wb]'); if (!k || _speelt) return;
+    const k = e.target.closest('[data-wb]'); if (!k) return;
     const w = k.dataset.w;
+    // Halverwege het bouwen kun je twee dingen: de rest laten doen, of iets anders pakken.
+    if (_hand) { if (k.dataset.wb === 'rest') _hand.rest(); else if (k.dataset.wb === 'plan' && w !== _plan) { _plan = w; _hand.stop(); } return; }
+    if (_speelt) return;
     ({ plan: () => _kies(w), beheer: () => _beheer(true), bouw: () => _maak(), paneel: () => { _paneel = _paneel === w ? '' : w; _tekenDoen(); },
       laad: () => _tinker('laad', { slot: Number(w) }), leeg: () => _tinker('leeg'), ombouw: () => _tinker('ombouw', { plan: w }),
       zet: () => _zet(w), los: () => _los(w), uitleg: () => { _uitleg = _uitleg === w ? '' : w; _tekenLijst(); },
@@ -119,7 +123,7 @@ function _tekenVel() {
   const lijst = p.uit || [], lees = vel.querySelector('.wb-lees')?.scrollTop || 0;
   const elders = window.app?.bronLink ? ` <a href="${esc(window.app.bronLink(p.naam, 'Magic Item'))}" target="_blank" rel="noopener">Lees hem elders ${ic('arrow-up-right')}</a>` : '';
   vel.innerHTML = `
-    <div class="wb-tekening${vers ? ' is-vers' : ''}" id="wb-tekening">${blauwdrukSvg(teken, { af: !!b })}<i class="wb-koker"></i></div>
+    <div class="wb-tekening${vers ? ' is-vers' : ''}" id="wb-tekening">${blauwdrukSvg(teken, { af: !!b, rang: rang(b?.rariteit || p.rariteit) })}${b ? stempelHtml(q.maker, b.op) : ''}<i class="wb-koker"></i></div>
     <div class="wb-tekst"><div class="wb-lees">
         <h1>${esc(b?.naam || p.naam)}</h1>
         <p class="wb-feiten">${feiten(p).map(f => `<span>${esc(f)}</span>`).join('')}</p>
@@ -224,6 +228,14 @@ async function _stuur(weg, doe, wat) {
   }
   await _h.ververs(); return true;
 }
+/** Mag dit? De server loopt alles na zonder iets te bewaren. Geeft terug wat je straks echt opstuurt. */
+async function _vraag(weg, wat) {
+  const pad = `/characters/${_h.id}/klassekracht/werkbank${weg}`;
+  try { await api.post(pad, { ...wat, proef: true }); return wat; } catch (e) {
+    const v = e?.data?.verdwijnt; if (!v) throw e;
+    return window.confirm(`${v.join(' en ')} verdwijnt zodra dit af is, ook als iemand anders hem draagt. Doorgaan?`) ? { ...wat, toch: true } : null;
+  }
+}
 const _zet = (naam) => _doe(async () => {
   const q = bank();
   if (q.plannen.length >= q.bekend) { window._showToast?.(`Je kent er ${q.bekend}. Vergeet er eerst een, of zet het aantal hoger.`); return; }
@@ -235,11 +247,15 @@ const _maak = () => _doe(async () => {
   const plan = _plan, keuze = _keuze[plan] || '';
   _speelt = true;
   try {
-    if (!await _stuur('/bouw', 'post', { plan, keuze, attune: _attune })) return;
-    $('wb-tafel').classList.add('is-bezig');
-    await bouwFilm($('wb-tekening'), blauwdrukSvg(tekenNaam(vind(plan), keuze)));
-    _tekenMeters();
-  } finally { _speelt = false; $('wb-tafel').classList.remove('is-bezig'); _teken(); }
+    // Eerst vragen of het mag, dan bouwen, en pas als alles op zijn plek zit telt het.
+    const wat = await _vraag('/bouw', { plan, keuze, attune: _attune }); if (!wat) return;
+    const el = $('wb-tekening'), g = rang(vind(plan).rariteit);
+    el.innerHTML = blauwdrukSvg(tekenNaam(vind(plan), keuze), { rang: g });
+    if (!await _zelf(el)) { window._showToast?.('Nog niet af: er is niets gebouwd'); return; }
+    if (!await _stuur('/bouw', 'post', wat)) return;
+    $('wb-tafel').classList.add('is-bezig'); _tekenMeters();
+    const b = staat(plan); await _afronden(el, { rang: g, maker: bank().maker, op: b?.op });
+  } finally { _speelt = false; $('wb-vel').classList.remove('is-bouwt'); $('wb-tafel').classList.remove('is-bezig'); _teken(); }
 });
 const _tinker = (wat, extra = {}) => _doe(async () => {
   const b = staat(_plan), doel = extra.plan || '', keuze = _keuze[doel] || '';
@@ -250,7 +266,7 @@ const _tinker = (wat, extra = {}) => _doe(async () => {
     $('wb-tafel').classList.add('is-bezig');
     if (wat === 'laad') { _tekenMeters(); await laadFilm(el); }
     if (wat === 'leeg') { _tekenMeters(); await leegFilm(el); }
-    if (wat === 'ombouw') { await ombouwFilm(el, blauwdrukSvg(tekenNaam(vind(doel), keuze))); _plan = doel; _vel = `${doel}|${tekenNaam(vind(doel), keuze)}`; }
+    if (wat === 'ombouw') { const n = staat(doel), g = rang(n?.rariteit); await ombouwFilm(el, blauwdrukSvg(tekenNaam(vind(doel), keuze), { rang: g }), { rang: g, maker: bank().maker, op: n?.op }); _plan = doel; _vel = `${doel}|${tekenNaam(vind(doel), keuze)}`; }
   } finally { _speelt = false; $('wb-tafel').classList.remove('is-bezig'); _teken(); }
 });
 
@@ -271,25 +287,135 @@ function _stoom(el, aantal = 14, kracht = 1) {
   el.append(w); setTimeout(() => w.remove(), 2200);
 }
 const _klap = (el) => { if (!rustig()) el.animate([{ transform: 'none' }, { transform: 'translateY(7px)' }, { transform: 'translateY(-3px)' }, { transform: 'none' }], { duration: 300 }); };
-async function _inElkaar(el) {
+// De stempel van de maker is gewone tekst in de hoek en geen deel van de
+// tekening: zo blijft hij op een telefoon even groot.
+const _dag = (op) => { const d = new Date(op || ''); return isNaN(d) ? '' : d.toLocaleDateString('nl-NL', { day: 'numeric', month: 'short', year: 'numeric' }); };
+export const stempelHtml = (maker, op, klas = '') => (maker ? `<div class="wb-stempel ${klas}"><b>${esc(maker)}</b>${_dag(op) ? `<span>${_dag(op)}</span>` : ''}</div>` : '');
+/** Licht dat uit het voorwerp springt: meer en in de eigen kleur naarmate het zeldzamer is. */
+function _glans(el, g) {
+  if (rustig() || !g) return;
+  const w = document.createElement('div'); w.className = 'wb-glans'; w.style.setProperty('--gloed', GLOED[g]);
+  w.innerHTML = '<u></u>' + Array.from({ length: 6 + g * 8 }, (_, i) => { const h = i * 2.4, r = 16 + (i * 13 % 27) + g * 2; return `<i style="--x:${(Math.cos(h) * r).toFixed(1)}cqw;--y:${(Math.sin(h) * r * .8).toFixed(1)}cqw;--s:${(.6 + (i * 7 % 5) * .25).toFixed(2)};--t:${i * 41 % 420}ms"></i>`; }).join('');
+  el.append(w); setTimeout(() => w.remove(), 2400);
+}
+/** Alles zit erop: de klap, het licht van zijn zeldzaamheid, en dan je stempel. */
+async function _afronden(el, { rang: g = 0, maker = '', op = '' } = {}) {
+  const svg = el.querySelector('svg'); if (svg) svg.style.scale = '';
+  _klank(el, 'klap', { rang: g });
+  if (!rustig()) { _klap(el); _stoom(el); _glans(el, g); el.style.setProperty('--gloed', GLOED[g] || '#ffd98a'); el.classList.add('is-klaar'); await wacht(g > 1 ? 1500 : 1100); el.classList.remove('is-klaar'); }
+  if (!maker || !el.isConnected) return;
+  el.insertAdjacentHTML('beforeend', stempelHtml(maker, op, 'is-neer')); await wacht(rustig() ? 0 : 170);
+  _klank(el, 'stempel'); await wacht(rustig() ? 0 : 750);
+}
+const _plek = (d) => [parseFloat(d.style.getPropertyValue('--dx')) || 0, parseFloat(d.style.getPropertyValue('--dy')) || 0];
+// Hoe groot één eenheid van de tekening nu op het scherm is, en waar haar midden ligt.
+const _maat = (svg) => { const b = svg.getBoundingClientRect(); return { s: Math.min(b.width / 356, b.height / 248) || 1, x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
+/** Krimp de tekening net genoeg om elk los onderdeel binnen het vel te houden. */
+function _passend(el) {
+  const svg = el.querySelector('svg'), { s } = _maat(svg); let x = 1, y = 1;
+  for (const d of _delen(el)) { const b = d.getBBox(), [dx, dy] = _plek(d); x = Math.max(x, Math.abs(b.x + dx), Math.abs(b.x + b.width + dx)); y = Math.max(y, Math.abs(b.y + dy), Math.abs(b.y + b.height + dy)); }
+  svg.style.scale = Math.min(1, el.clientWidth / 2 / (x + 5) / s, el.clientHeight / 2 / (y + 5) / s).toFixed(3);
+}
+async function _losmaken(el) {
+  _klank(el, 'stoom'); el.classList.add('is-gloed'); await wacht(500); _passend(el); await wacht(50);
+  for (const [i, d] of _delen(el).entries()) { d.classList.add('is-los'); if (i < 5) _klank(el, 'los', { mat: _mat(d) }); await wacht(45); }
+  await wacht(520);
+}
+async function _erop(el, d, i) {
+  d.style.transition = d.style.transform = ''; d.classList.remove('is-los'); await wacht(150);
+  d.classList.add('is-af'); _klank(el, 'deel', { mat: _mat(d), i });
+}
+
+// ── Zelf bouwen ──────────────────────────────────────────────────────────────
+// De onderdelen liggen los en jij zet ze erin, in welke volgorde je wilt: tikken
+// of slepen. Een onderdeel is op een telefoon soms maar een paar millimeter, dus
+// we pakken wat het dichtst bij je vinger ligt in plaats van wat je precies raakt.
+// Belooft `true` als alles erop zit, `false` als je ermee ophield.
+async function _zelf(el) {
+  if (rustig()) { _delen(el).forEach(d => d.classList.add('is-af')); return true; }
+  const doen = $('wb-doen'), vel = el.closest('.wb-vel'); if (doen) doen.innerHTML = '';
+  vel?.classList.add('is-bouwt'); el.classList.remove('is-vers');   // het uitrollen laat een snijrand achter
+  let af; const klaar = new Promise(ok => { af = ok; });
+  const los = new Set(_delen(el)), svg = el.querySelector('svg'); let n = 0, sleep = null, alles = false; const uit = new AbortController();
+  const tel = () => { const t = doen?.querySelector('.wb-nog'); if (t) t.textContent = los.size === 1 ? 'Nog 1 deel' : `Nog ${los.size} delen`; };
+  const zet = async (d) => {
+    if (!los.delete(d)) return;
+    d.removeAttribute('tabindex'); d._spook?.remove(); tel();
+    await _erop(el, d, n++); d.classList.add('is-klik'); setTimeout(() => d.classList.remove('is-klik'), 380);
+    if (!los.size) { if (doen) doen.innerHTML = ''; await wacht(320); af(true); }
+  };
+  _hand = {
+    stop: () => af(false),
+    rest: async () => {
+      if (alles) return; alles = true; doen?.querySelector('[data-wb=rest]')?.setAttribute('disabled', '');
+      const stil = _loop(el); try { for (const d of [...los]) { if (!el.isConnected || !_hand) return; await zet(d); await wacht(130); } } finally { stil(); }
+    },
+  };
+  const punt = (e) => { const m = _maat(svg); return { x: (e.clientX - m.x) / m.s, y: (e.clientY - m.y) / m.s }; };
+  const naast = (p) => {
+    let best = null, ver = 45;
+    for (const d of los) {
+      const b = d.getBBox(), [dx, dy] = _plek(d), x = p.x - dx, y = p.y - dy;
+      const a = Math.hypot(Math.max(b.x - x, 0, x - b.x - b.width), Math.max(b.y - y, 0, y - b.y - b.height));
+      // Lig je binnen twee tegelijk, dan bedoel je waarschijnlijk de kleinste.
+      const s = a + Math.min(b.width * b.height, 40000) / 4000; if (a < 45 && s < ver) { ver = s; best = d; }
+    }
+    return best;
+  };
+  const neer = (e) => {
+    if (alles || sleep || e.button) return;
+    const raak = e.target.closest?.('.bd-deel'), p = punt(e), d = los.has(raak) ? raak : naast(p); if (!d) return;
+    e.preventDefault(); sleep = { d, p, id: e.pointerId, x: e.clientX, y: e.clientY, ver: false, los: _plek(d) }; try { el.setPointerCapture(e.pointerId); } catch { /* dan volgt hij alleen binnen de tekening */ }
+  };
+  const mee = (e) => {
+    if (sleep?.id !== e.pointerId) return;
+    if (!sleep.ver) { if (Math.hypot(e.clientX - sleep.x, e.clientY - sleep.y) < 8) return; sleep.ver = true; sleep.d.classList.add('is-vast'); sleep.d.style.transition = 'none'; _klank(el, 'los', { mat: _mat(sleep.d) }); }
+    const p = punt(e); sleep.nu = [sleep.los[0] + p.x - sleep.p.x, sleep.los[1] + p.y - sleep.p.y];
+    sleep.d.style.transform = `translate(${sleep.nu[0]}px, ${sleep.nu[1]}px)`;
+    sleep.d._spook?.classList.toggle('is-raak', Math.hypot(...sleep.nu) < 30);
+  };
+  const op = (e) => {
+    if (sleep?.id !== e.pointerId) return;
+    const { d, ver, nu } = sleep; sleep = null; d.classList.remove('is-vast'); d._spook?.classList.remove('is-raak');
+    if (e.type === 'pointerup' && (!ver || Math.hypot(...nu) < 30)) { void d.getBoundingClientRect(); return zet(d); }
+    d.style.transition = d.style.transform = '';   // te ver: hij zweeft terug naar waar hij lag
+  };
+  const toets = (e) => {
+    const d = e.target.closest?.('.bd-deel'); if (alles || !los.has(d) || !['Enter', ' '].includes(e.key)) return;
+    e.preventDefault(); const rij = [...los], volgende = rij[(rij.indexOf(d) + 1) % rij.length]; zet(d); if (volgende !== d) volgende.focus(); else doen?.querySelector('button')?.focus();
+  };
+  const begin = async () => {
+    await _losmaken(el); if (!_hand || !el.isConnected) return;
+    const eerste = _delen(el)[0];
+    for (const [i, d] of [...los].entries()) {
+      const s = d.cloneNode(true); s.setAttribute('class', 'bd-spook'); s.removeAttribute('style'); eerste.before(s); d._spook = s;
+      d.setAttribute('tabindex', '0'); d.setAttribute('role', 'button'); d.setAttribute('aria-label', `Onderdeel ${i + 1}, ${_mat(d)}: zet op zijn plek`);
+    }
+    el.classList.add('is-zelf');
+    if (doen) { doen.innerHTML = `<p class="wb-nog" aria-live="polite"></p><button class="wb-knop" data-wb="rest">${ic('cog')} Bouw de rest</button>`; tel(); }
+    for (const [t, f] of Object.entries({ pointerdown: neer, pointermove: mee, pointerup: op, pointercancel: op, keydown: toets })) el.addEventListener(t, f, { signal: uit.signal });
+    // Wat al op zijn plek ligt is het begin: daar bouw je omheen.
+    for (const d of [...los]) if (_plek(d).every(v => !v)) await zet(d);
+  };
+  begin().catch(() => af(false));
+  try { return await klaar; } finally { _hand = null; uit.abort(); el.classList.remove('is-gloed'); el.classList.remove('is-zelf'); }
+}
+async function _inElkaar(el, wat) {
   const stop = _loop(el);
   try {
     for (const [i, d] of _delen(el).entries()) {
       if (!el.isConnected) return;
-      d.classList.remove('is-los'); await wacht(150); d.classList.add('is-af'); _klank(el, 'deel', { mat: _mat(d), i }); await wacht(130);
+      await _erop(el, d, i); await wacht(130);
     }
     await wacht(160);
   } finally { stop(); }
-  _klank(el, 'klap'); _klap(el); _stoom(el); el.classList.add('is-klaar'); await wacht(1300); el.classList.remove('is-klaar');
+  await _afronden(el, wat);
 }
 /** Bouwen: de lijnen lichten op, alles schuift los en valt dan in elkaar. */
-export async function bouwFilm(el, svg) {
+export async function bouwFilm(el, svg, wat) {
   if (svg) el.innerHTML = svg;
-  if (rustig()) { _delen(el).forEach(d => d.classList.add('is-af')); _klank(el, 'klap'); return; }
-  _klank(el, 'stoom'); el.classList.add('is-gloed'); await wacht(550);
-  for (const [i, d] of _delen(el).entries()) { d.classList.add('is-los'); if (i < 5) _klank(el, 'los', { mat: _mat(d) }); await wacht(45); }
-  await wacht(520);
-  await _inElkaar(el); el.classList.remove('is-gloed');
+  if (rustig()) { _delen(el).forEach(d => d.classList.add('is-af')); return _afronden(el, wat); }
+  await _losmaken(el); await _inElkaar(el, wat); el.classList.remove('is-gloed');
 }
 /** Opladen: een vonk door elk onderdeel. */
 export async function laadFilm(el) {
@@ -299,40 +425,42 @@ export async function laadFilm(el) {
 }
 /** Leegtrekken: de kleur loopt eruit, de stoom ook, en er blijft een tekening over. */
 export async function leegFilm(el) {
+  el.querySelector('.wb-stempel')?.classList.add('is-weg');
   _klank(el, 'leeg'); if (rustig()) { _delen(el).forEach(d => d.classList.remove('is-af')); return; }
   _stoom(el, 10, .7);
   for (const d of _delen(el).reverse()) { d.classList.remove('is-af'); d.classList.add('is-los'); _klank(el, 'los', { mat: _mat(d) }); await wacht(130); }
   await wacht(450); _delen(el).forEach(d => d.classList.remove('is-los')); await wacht(600);
 }
 /** Ombouwen: het oude valt uit elkaar, en uit dezelfde wolk komt het nieuwe samen. */
-export async function ombouwFilm(el, svg) {
-  if (rustig()) { el.innerHTML = svg; _delen(el).forEach(d => d.classList.add('is-af')); _klank(el, 'klap'); return; }
+export async function ombouwFilm(el, svg, wat) {
+  if (rustig()) { el.innerHTML = svg; _delen(el).forEach(d => d.classList.add('is-af')); return _afronden(el, wat); }
+  el.querySelector('.wb-stempel')?.classList.add('is-weg');
   _klank(el, 'stoom');
   for (const d of _delen(el)) { d.classList.add('is-los'); _klank(el, 'los', { mat: _mat(d) }); await wacht(70); }
   await wacht(420); _stoom(el, 16, .8); el.classList.add('is-om'); await wacht(380);
   el.innerHTML = svg; _delen(el).forEach(d => d.classList.add('is-los')); _stoom(el, 12, .6);
-  void el.offsetWidth; el.classList.remove('is-om'); await wacht(520); await _inElkaar(el);
+  void el.offsetWidth; el.classList.remove('is-om'); await wacht(520); await _inElkaar(el, wat);
 }
 
 // ── Het tafelscherm ──────────────────────────────────────────────────────────
 /** Hetzelfde moment voor de hele tafel, met eronder van wie het is. */
 export async function moment(d) {
   zetVerf(); document.getElementById('kk-moment')?.remove();
-  const b = d.blauwdruk, ov = document.createElement('div'), begin = b.wat === 'ombouw' ? b.was : b.naam;
+  const b = d.blauwdruk, ov = document.createElement('div'), begin = b.wat === 'ombouw' ? b.was : b.naam, g = rang(b.rariteit), wat = { rang: g, maker: b.maker, op: b.op };
   ov.id = 'kk-moment'; ov.className = 'kk-moment wb-moment';
-  ov.innerHTML = `<div class="wb-moment-vel"><div class="wb-tekening">${blauwdrukSvg(begin, { af: b.wat !== 'bouw' })}</div></div>
+  ov.innerHTML = `<div class="wb-moment-vel"><div class="wb-tekening">${blauwdrukSvg(begin, { af: b.wat !== 'bouw', rang: b.wat === 'ombouw' ? rang(b.wasRariteit) : g })}${['laad', 'leeg'].includes(b.wat) ? stempelHtml(b.maker, b.op) : ''}</div></div>
     <div class="wb-moment-tekst"><b>${esc(d.woord)}</b><span>${esc(d.naam)}${d.tekst ? ` · ${esc(d.tekst)}` : ''}</span></div>`;
   document.body.append(ov); void ov.offsetWidth; ov.classList.add('is-aan');
   const el = ov.querySelector('.wb-tekening');
   await wacht(rustig() ? 0 : 900);
-  await ({ bouw: () => bouwFilm(el), laad: () => laadFilm(el), leeg: () => leegFilm(el), ombouw: () => ombouwFilm(el, blauwdrukSvg(b.naam)) })[b.wat]?.();
+  await ({ bouw: () => bouwFilm(el, '', wat), laad: () => laadFilm(el), leeg: () => leegFilm(el), ombouw: () => ombouwFilm(el, blauwdrukSvg(b.naam, { rang: g }), wat) })[b.wat]?.();
   await wacht(2200); ov.classList.add('is-weg'); setTimeout(() => ov.remove(), 900);
 }
 /** Een gebouwd voorwerp zonder afbeelding tekent zichzelf in de Boedel. */
 window._werkbankPlaatje = (item) => {
   // Bewaart de DM het kaartje, dan gaat `werkbank` eraf; de naam zegt dan genoeg.
   const naam = item?.data?.werkbank || (/^wb_/.test(item?.id || '') ? item.name : '');
-  if (!naam) return ''; zetVerf(); return blauwdrukSvg(naam, { kaal: true, af: true, klas: 'bd-plaatje' });
+  if (!naam) return ''; zetVerf(); return blauwdrukSvg(naam, { kaal: true, af: true, klas: 'bd-plaatje', rang: rang(item.data?.rariteit) });
 };
 
 export function openen(h) {
@@ -345,6 +473,7 @@ export function openen(h) {
 }
 export function sluit() {
   const ov = $('wb-overlay'); if (!ov) return;
+  _hand?.stop();
   ov.classList.remove('sb-open'); document.body.classList.remove('sb-boek-open');
   _cat = null;   // de DM kan intussen een eigen plan toevoegen
   setTimeout(() => { if (!ov.classList.contains('sb-open')) ov.style.display = 'none'; }, 420);

@@ -14,8 +14,8 @@
 import { api } from './api.js?v=334';
 import * as veldboek from './veldboek.js?v=4';
 import * as contract from './contract.js?v=2';
-import * as werkbank from './werkbank.js?v=2';
-import { blauwdrukSvg, zetVerf } from './blauwdruk.js?v=1';
+import * as werkbank from './werkbank.js?v=3';
+import { blauwdrukSvg, rang, zetVerf } from './blauwdruk.js?v=2';
 import { patronVan, zegel } from './patron.js?v=2';
 import { afdruk } from './sporen.js?v=2';
 
@@ -211,7 +211,7 @@ function _werkbankHtml(q) {
       <div class="kk-bron-kop"><span>Magic Items</span>
         <span class="kk-bron-getal">${q.gebouwd.length} <i>/ ${q.max}</i></span></div>
       <div class="kk-vormen-lijst">${q.gebouwd.map(b => `<button type="button" class="kk-vorm" data-kk-werkbank="${esc(b.plan)}" title="${esc(b.naam)}">
-        <span class="kk-vorm-beeld kk-vorm-beeld--druk">${blauwdrukSvg(b.tekening, { kaal: true, af: true })}</span><b>${esc(b.naam)}</b></button>`).join('')}</div>
+        <span class="kk-vorm-beeld kk-vorm-beeld--druk">${blauwdrukSvg(b.tekening, { kaal: true, af: true, rang: rang(b.rariteit) })}</span><b>${esc(b.naam)}</b></button>`).join('')}</div>
       <button type="button" class="kk-boek kk-boek--werkbank" data-kk-werkbank="">${ic('hammer')} De werkbank<span>${q.plannen.length ? `${q.plannen.length} plannen` : 'Kies je eerste plannen'}</span></button>
     </div>`;
 }

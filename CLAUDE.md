@@ -439,6 +439,17 @@ dm-panel.js : akte-schrijven.js?v=48  api.js?v=328  combat-canvas.js?v=45
 > - `bronnen/artificer-plannen.json` heeft alleen namen en getallen
 >   (`scripts/srd-2024/artificer-plannen.js`); de tekst komt uit `srd-magic-items.json`.
 >   `PAST` in `lib/werkbank.js` zegt welke wapens bij een plan horen.
+> - **Bouwen doet de speler zelf** (`_zelf()`): `/bouw` met `proef: true` loopt alles na
+>   zonder iets te bewaren, de onderdelen worden op hun plek getikt of gesleept, en pas
+>   daarna gaat de echte `/bouw` de deur uit. Halverwege stoppen kost dus niets, en het
+>   tafelscherm weet nog van niets. Een tik pakt het dichtstbijzijnde onderdeel; de
+>   luisteraars hangen aan het vel en niet aan de `<svg>`, want een onderdeel dat buiten
+>   het kader zweeft vangt daar geen tik.
+> - **`rang()` in `blauwdruk.js` is de zeldzaamheid als trede** (0 Common, 4 Legendary):
+>   de gloed, het goud vanaf Rare, de sterretjes en de lengte van het slotakkoord volgen
+>   er allemaal uit. De css toont de gloed pas als élk onderdeel `is-af` heeft.
+> - **De stempel** is de naam van de maker plus `gebouwd[].op`, als gewone tekst over het
+>   vel heen (`stempelHtml`), want svg-tekst wordt op een telefoon te klein.
 > - **`werkbank-klank.js` maakt het geluid** zonder bestanden. `MAT` zegt per materiaal
 >   welke tonen er klinken en hoe lang; komt er een materiaal bij, dan hoort daar een regel
 >   bij. `klank()` vervalt als de browser nog geen geluid toelaat (hij komt nooit later

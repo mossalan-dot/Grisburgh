@@ -9,8 +9,8 @@ const WB = require('../lib/werkbank');
 const plannen = JSON.parse(lees('bronnen', 'artificer-plannen.json')).plannen;
 const kaal = (f) => lees('public', 'js', f).replace(/^import .*$/gm, '').replace(/^export /gm, '');
 const c = {};
-vm.runInNewContext(`${kaal('sigil.js')}\n{ ${kaal('blauwdruk.js')}\nthis.S = { blauwdrukSvg, vormVan, tekenNaam, VORMEN, MATERIALEN, onderdelen }; }`, c);
-const { blauwdrukSvg, vormVan, tekenNaam, VORMEN, MATERIALEN, onderdelen } = c.S;
+vm.runInNewContext(`${kaal('sigil.js')}\n{ ${kaal('blauwdruk.js')}\nthis.S = { blauwdrukSvg, vormVan, tekenNaam, VORMEN, MATERIALEN, onderdelen, rang, GLOED }; }`, c);
+const { blauwdrukSvg, vormVan, tekenNaam, VORMEN, MATERIALEN, onderdelen, rang, GLOED } = c.S;
 const css = lees('public', 'css', 'theme.css').replace(/\/\*[\s\S]*?\*\//g, '');
 
 describe('De Magic Item Plans', () => {
@@ -69,11 +69,31 @@ describe('De blauwdrukken', () => {
     for (const m of MATERIALEN) assert.ok(css.includes(`fill: url(#bd-${m})`), m);
     assert.ok(css.includes('.bd-deel.is-los { transform: translate(var(--dx), var(--dy))'));
   });
+  it('laten zien hoe zeldzaam het is', () => {
+    assert.deepStrictEqual(['Common', 'Uncommon', 'Rare', 'Very rare', 'Very Rare', 'Legendary', 'Ongewoon', 'Zeldzaam', 'Zeer zeldzaam', '', undefined].map(rang), [0, 1, 2, 3, 3, 4, 1, 2, 3, 0, 0]);
+    const t = (g) => blauwdrukSvg('Shield +1', { rang: g });
+    assert.doesNotMatch(t(0), /bd-halo|bd-goud/); assert.match(t(0), /bd-messing/);
+    assert.match(t(1), /url\(#bd-gloed-1\)/); assert.match(t(1), /bd-messing/, 'Uncommon blijft messing');
+    assert.match(t(2), /bd-goud/); assert.doesNotMatch(t(2), /bd-messing/, 'vanaf Rare is het goud');
+    assert.strictEqual(new Set(GLOED).size, 5);
+    assert.ok(css.includes('.blauwdruk:not(:has(.bd-deel:not(.is-af))) .bd-halo { opacity: 1; }'), 'de gloed wacht tot alles erop zit');
+  });
   it('client en server tekenen hetzelfde voorwerp', () => {
     for (const [plan, k] of [['Weapon +1', 'Maul'], ['Armor +1', 'Plate Armor'], ['Bag of Holding', '']]) {
       const p = WB.lijst().find(x => x.naam === plan);
       assert.strictEqual(WB.kaartje(p, k, 'x').data.werkbank, tekenNaam(p, k));
     }
+  });
+});
+
+describe('Zelf bouwen', () => {
+  it('stuurt pas iets op als alles op zijn plek zit', () => {
+    const wb = lees('public', 'js', 'werkbank.js'), maak = wb.slice(wb.indexOf('const _maak = '), wb.indexOf('const _tinker = '));
+    const [vraag, zelf, stuur] = ["await _vraag('/bouw'", 'if (!await _zelf(el))', "_stuur('/bouw'"].map(x => maak.indexOf(x));
+    assert.ok(vraag > 0 && vraag < zelf && zelf < stuur, [vraag, zelf, stuur].join());
+    assert.match(maak.slice(zelf, stuur), /er is niets gebouwd'\); return;/, 'halverwege stoppen bouwt niets');
+    const sluit = wb.slice(wb.indexOf('export function sluit()'), wb.indexOf('export function bijgewerkt()'));
+    assert.match(sluit, /_hand\?\.stop\(\)/, 'sluiten laat niets hangen');
   });
 });
 
@@ -107,6 +127,10 @@ describe('Het geluid van de werkbank', () => {
     for (const k of new Set(gevraagd)) { assert.ok(KLANKEN[k], k); const voor = stand.n; klank(k, { mat: 'hout', i: 3 }); assert.ok(stand.n > voor, `${k} maakt geluid`); }
     for (const k of Object.keys(KLANKEN)) assert.ok(gevraagd.includes(k) || k === 'tandwiel', `${k} wordt nergens gespeeld`);
     assert.deepStrictEqual(stand.fout, []);
+  });
+  it('speelt een voller slotakkoord naarmate het zeldzamer is', () => {
+    const { klank, stand } = laad(), tel = [0, 1, 2, 3, 4].map(rang => { const voor = stand.n; klank('klap', { rang }); return stand.n - voor; });
+    for (let i = 1; i < 5; i++) assert.ok(tel[i] > tel[i - 1], tel.join());
   });
   it('zwijgt als je het uitzet, en onthoudt dat', () => {
     const a = laad(); a.zetStil(true); a.klank('klap'); assert.strictEqual(a.stand.n, 0);
@@ -178,12 +202,26 @@ describe('Bouwen op de werkbank', () => {
     assert.strictEqual((await bouw('Wand of Web', { attune: true })).status, 200);
     const m = await melding; s.close();
     assert.strictEqual(m?.woord, 'Wand of Web', 'de tafel hoort het');
+    assert.deepStrictEqual([m.blauwdruk.wat, m.blauwdruk.naam, m.blauwdruk.rariteit, m.blauwdruk.maker, !!m.blauwdruk.op], ['bouw', 'Wand of Web', 'Uncommon', 'Tibbe Klepel', true]);
     const id = WB.itemId(art, 'Wand of Web'), g = staat().groups.groep1;
     assert.ok(JSON.stringify(g.itemOwners[id]).includes(art));
     assert.strictEqual(g.itemCharges[art][id], 7);
     assert.deepStrictEqual(g.attunement[art], [id]);
     assert.strictEqual(g.visibility[id], 'visible');
     assert.strictEqual((await bouw('Wand of Web')).status, 409, 'van elk plan maar één');
+  });
+  it('kijkt op proef alleen of het mag', async () => {
+    const voor = JSON.stringify([staat(), kaarten()]), ik = await speler(art);
+    assert.deepStrictEqual((await bouw('Goggles of Night', { proef: true }, ik)).body, { ok: true, proef: true });
+    assert.strictEqual(JSON.stringify([staat(), kaarten()]), voor, 'er is niets bewaard');
+    assert.strictEqual((await bouw('Wand of Web', { proef: true })).status, 409, 'die staat er al');
+    assert.strictEqual((await bouw('Weapon +1', { proef: true })).status, 400, 'eerst een wapen');
+  });
+  it('zet er een stempel op: wie het maakte, en wanneer', async () => {
+    const q = await bank(), b = q.gebouwd[0];
+    assert.strictEqual(q.maker, 'Tibbe Klepel');
+    assert.ok(Math.abs(new Date(b.op) - Date.now()) < 60000, b.op);
+    assert.match(b.rariteit, /uncommon/i);
   });
   it('vraagt bij een wapen eerst welk', async () => {
     assert.strictEqual((await bouw('Weapon +1')).status, 400);
@@ -197,6 +235,9 @@ describe('Bouwen op de werkbank', () => {
     assert.strictEqual((await bank()).gebouwd[0].bij, 'Hendrik Staal');
     const nee = await bouw('Bag of Holding');
     assert.deepStrictEqual([nee.status, nee.body.verdwijnt], [409, ['Wand of Web']]);
+    const vraag = await bouw('Bag of Holding', { proef: true });
+    assert.deepStrictEqual([vraag.status, vraag.body.verdwijnt], [409, ['Wand of Web']], 'ook op proef zegt hij wat er weg gaat');
+    assert.strictEqual((await bouw('Bag of Holding', { proef: true, toch: true })).status, 200);
     assert.deepStrictEqual(await wat(), ['Wand of Web', 'Weapon +1'], 'er is nog niets gebeurd');
     assert.strictEqual((await bouw('Bag of Holding', { toch: true })).status, 200);
     assert.deepStrictEqual(await wat(), ['Weapon +1', 'Bag of Holding']);

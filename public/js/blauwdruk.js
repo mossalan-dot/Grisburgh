@@ -142,24 +142,33 @@ export const onderdelen = (naam) => BOUW[vormVan(naam)](reeks(naam)).delen;
 const STOF = { messing: ['#ffe9a8', '#c8963c', '#7a4f14'], koper: ['#ffcfa0', '#c56a35', '#6f2f12'], staal: ['#f4f8fb', '#9fb0bd', '#4c5b68'], goud: ['#fff3bd', '#e0ae3c', '#8d5e10'], hout: ['#b98a58', '#7d5230', '#472a14'],
   leer: ['#a9713f', '#74451f', '#432510'], stof: ['#7f9bc4', '#40598c', '#212f57'], glas: ['#eefcffcc', '#9ed7e699', '#5a9db577'], kristal: ['#eafffb', '#5fd9cf', '#14766f'], touw: ['#e9d3a0', '#b7935a', '#73552b'] };
 export const MATERIALEN = Object.keys(STOF);
+// Zeldzaamheid als trede: 0 is Common, 4 is Legendary. De gloed erachter heeft
+// de kleur die de app overal aan die zeldzaamheid geeft, maar lichter: hij moet
+// opvallen op blauw papier.
+export const GLOED = ['', '#9df0a6', '#a5d6ff', '#dcb0ff', '#ffd95e'];
+export const rang = (r) => { const s = String(r || '').toLowerCase(); return /legend|artifact/.test(s) ? 4 : /very|zeer/.test(s) ? 3 : /uncommon|ongewoon/.test(s) ? 1 : /rare|zeldzaam/.test(s) ? 2 : 0; };
 export function zetVerf() {
   if (document.getElementById('bd-verf')) return;
   const el = document.createElement('div');
   el.innerHTML = `<svg id="bd-verf" width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${Object.entries(STOF).map(([k, [a, b, c]]) =>
-    `<linearGradient id="bd-${k}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset=".5" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></linearGradient>`).join('')}</defs></svg>`;
+    `<linearGradient id="bd-${k}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset=".5" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></linearGradient>`).join('')}${GLOED.map((k, i) => (k ? `<radialGradient id="bd-gloed-${i}"><stop offset="0" stop-color="${k}" stop-opacity="${i < 2 ? .42 : .8}"/><stop offset=".55" stop-color="${k}" stop-opacity="${i < 2 ? .16 : .32}"/><stop offset="1" stop-color="${k}" stop-opacity="0"/></radialGradient>` : '')).join('')}</defs></svg>`;
   document.body.append(el.firstChild);
 }
+// Achter een zeldzaam voorwerp hangt licht. Het staat er altijd, maar de css
+// toont het pas als elk onderdeel van metaal is.
+const STRALEN = Array.from({ length: 16 }, (_, i) => { const h = i * Math.PI / 8 + .1, p = (s, a) => `${n(s * Math.cos(h + a))} ${n(s * Math.sin(h + a))}`; return `M${p(52, -.05)}L${p(i % 2 ? 112 : 96, 0)}L${p(52, .05)}Z`; }).join('');
+const halo = (g) => (g ? `<g class="bd-halo"><circle r="116" fill="url(#bd-gloed-${g})"/>${g > 1 ? `<path d="${STRALEN}" fill="${GLOED[g]}"/>` : ''}</g>` : '');
 /** De tekening zelf. Met `kaal` alleen het voorwerp, voor een klein plaatje. */
-export function blauwdrukSvg(naam, { kaal = false, af = false, klas = '' } = {}) {
+export function blauwdrukSvg(naam, { kaal = false, af = false, klas = '', rang: g = 0 } = {}) {
   const r = reeks(naam), { delen, labels } = BOUW[vormVan(naam)](r);
-  const deel = delen.map((d, i) => `<g class="bd-deel bd-${d.mat}${af ? ' is-af' : ''}" style="--i:${i};--dx:${d.dx}px;--dy:${d.dy}px">${d.svg}</g>`).join('');
-  if (kaal) return `<svg class="blauwdruk ${klas}" viewBox="-132 -108 264 216" aria-hidden="true">${deel}</svg>`;
+  const deel = delen.map((d, i) => `<g class="bd-deel bd-${g > 1 && d.mat === 'messing' ? 'goud' : d.mat}${af ? ' is-af' : ''}" style="--i:${i};--dx:${d.dx}px;--dy:${d.dy}px">${d.svg}</g>`).join('');
+  if (kaal) return `<svg class="blauwdruk ${klas}" viewBox="-132 -108 264 216" aria-hidden="true">${halo(g)}${deel}</svg>`;
   // Maatlijnen: links de hoogte, onderaan de breedte. De maat hoort bij de naam.
   const maat = (x) => `${Math.floor(x)}${['', '¼', '½', '¾'][Math.floor(r() * 4)]}″`, h = 3 + r() * 30, b = 2 + r() * 18;
-  return `<svg class="blauwdruk ${klas}" viewBox="-178 -124 356 248" aria-hidden="true">
-    <g class="bd-hulp"><path d="M-140 0H140M0 -114V114"/><circle r="104"/><path d="M-150 -100V100M-155 -100H-145M-155 100H-145"/><path d="M-100 115H100M-100 110V120M100 110V120"/>
+  return `<svg class="blauwdruk ${klas}" viewBox="-178 -124 356 248" role="group" aria-label="Blauwdruk">
+    ${halo(g)}<g class="bd-hulp" aria-hidden="true"><path d="M-140 0H140M0 -114V114"/><circle r="104"/><path d="M-150 -100V100M-155 -100H-145M-155 100H-145"/><path d="M-100 115H100M-100 110V120M100 110V120"/>
       <text x="-153" y="4" transform="rotate(-90 -153 0)" text-anchor="middle">${maat(h)}</text><text x="0" y="112" text-anchor="middle">${maat(b)}</text></g>
     ${deel}
-    <g class="bd-namen">${labels.map(([t, x, y, tx, ty], i) => `<g style="--i:${i}"><path d="M${x} ${y}L${tx} ${ty}"/><circle cx="${x}" cy="${y}" r="2"/><text x="${tx + (tx < 0 ? -4 : 4)}" y="${ty + 4}" text-anchor="${tx < 0 ? 'end' : 'start'}">${t}</text></g>`).join('')}</g>
+    <g class="bd-namen" aria-hidden="true">${labels.map(([t, x, y, tx, ty], i) => `<g style="--i:${i}"><path d="M${x} ${y}L${tx} ${ty}"/><circle cx="${x}" cy="${y}" r="2"/><text x="${tx + (tx < 0 ? -4 : 4)}" y="${ty + 4}" text-anchor="${tx < 0 ? 'end' : 'start'}">${t}</text></g>`).join('')}</g>
   </svg>`;
 }

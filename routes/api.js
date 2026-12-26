@@ -5722,7 +5722,7 @@ function _wbStand(dmState, charId, entities, level) {
     return { id: b.id, plan: b.plan, keuze: b.keuze || '', naam: k.name, tekening: WB.tekenNaam({ naam: b.plan, kies: b.keuze && (WB.plan(b.plan)?.kies || 'weapon') }, b.keuze), rariteit: k.data?.rariteit || '',
       bij: van.id === charId ? null : (van.naam || (entities.personages || []).find(e => e.id === van.id)?.name || 'iemand anders'),
       attuned: _attunementVan(van.g, van.id).includes(b.id),
-      charges: max ? { nu: van.g.itemCharges?.[van.id]?.[b.id] ?? max, max } : null, rust: b.rust ?? null };
+      charges: max ? { nu: van.g.itemCharges?.[van.id]?.[b.id] ?? max, max } : null, rust: b.rust ?? null, op: b.op || '' };
   }).filter(Boolean);
   const rust = g?.rustTellers?.long || 0;
   return {
@@ -5731,7 +5731,7 @@ function _wbStand(dmState, charId, entities, level) {
     plannen: w.plannen || [], gebouwd, vandaag: gebouwd.filter(b => b.rust === rust).length,
     tinker: level >= WB.TINKER ? { leeg: !o.eenmalig?.['artificer.leeg'], ombouw: !o.eenmalig?.['artificer.ombouw'] } : null,
     attunementVrij: g && char ? Math.max(0, _attunementMax(dmState, char) - _attunementVan(g, charId).length) : 0,
-    party: !!g,
+    party: !!g, maker: char?.name || '',
   };
 }
 /** Een gebouwd voorwerp houdt op te bestaan, bij wie het ook ligt. */
@@ -5761,7 +5761,7 @@ function _wbBouw(dmState, entities, charId, plan, keuze, attune) {
   const char = (entities.personages || []).find(e => e.id === charId), nu = _attunementVan(g, charId);
   if (attune && plan.attunement && nu.length < _attunementMax(dmState, char)) { g.attunement = g.attunement || {}; g.attunement[charId] = [...nu, id]; }
   const w = _kkOpslag(dmState, charId).werkbank;
-  w.gebouwd = [...(w.gebouwd || []), { id, plan: plan.naam, ...(keuze ? { keuze } : {}), rust: g.rustTellers?.long || 0 }];
+  w.gebouwd = [...(w.gebouwd || []), { id, plan: plan.naam, ...(keuze ? { keuze } : {}), rust: g.rustTellers?.long || 0, op: new Date().toISOString() }];
   return kaart;
 }
 function _kkParty(entities, charId) {
@@ -7360,10 +7360,17 @@ router.post('/characters/:characterId/klassekracht/werkbank/bouw', attachRole, (
   const plan = _wbVraag(c, req, res); if (!plan) return;
   const max = c.stand().max, over = c.w.gebouwd.slice(0, Math.max(0, c.w.gebouwd.length + 1 - max));
   if (over.length && !req.body?.toch) return res.status(409).json({ error: `Je hebt er al ${c.w.gebouwd.length}. ${over.map(b => b.plan).join(' en ')} verdwijnt dan`, verdwijnt: over.map(b => b.plan) });
+  // De speler zet de onderdelen eerst zelf in elkaar: dit was alleen de vraag of het mag.
+  if (req.body?.proef === true) return res.json({ ok: true, proef: true });
   for (const b of over) _wbWeg(c.dmState, c.characterId, b.id);
   const kaart = _wbBouw(c.dmState, c.entities, c.characterId, plan.p, plan.keuze, req.body?.attune === true);
-  _wbKlaar(req, res, c, { geraakt: [kaart.id, ...over.map(b => b.id)], bericht: { label: 'Replicate Magic Item', woord: kaart.name, tekst: 'nieuw van de werkbank', blauwdruk: { wat: 'bouw', naam: kaart.data.werkbank || plan.p.naam } } });
+  _wbKlaar(req, res, c, { geraakt: [kaart.id, ...over.map(b => b.id)], bericht: { label: 'Replicate Magic Item', woord: kaart.name, tekst: 'nieuw van de werkbank', blauwdruk: _wbDruk(c, 'bouw', kaart.id) } });
 });
+/** Wat het tafelscherm nodig heeft om hetzelfde voorwerp te tekenen. */
+function _wbDruk(c, wat, id) {
+  const s = c.stand(), b = s.gebouwd.find(x => x.id === id);
+  return { wat, naam: b?.tekening || '', rariteit: b?.rariteit || '', maker: s.maker, op: b?.op || '' };
+}
 /** Het plan uit het verzoek, mits je het kent en er nog niets van staat. */
 function _wbVraag(c, req, res, veld = 'plan') {
   const naam = String(req.body?.[veld] || ''), p = _wbPlannen().find(x => x.naam === naam), keuze = String(req.body?.keuze || '').trim();
@@ -7391,14 +7398,15 @@ router.post('/characters/:characterId/klassekracht/werkbank/tinker', attachRole,
     zet(n, slots[n].used + 1);
     const naar = Math.min(b.charges.max, b.charges.nu + n);
     van.g.itemCharges = van.g.itemCharges || {}; (van.g.itemCharges[van.id] = van.g.itemCharges[van.id] || {})[b.id] = naar;
-    return _wbKlaar(req, res, c, { geraakt: [b.id], bericht: { label: 'Charge Magic Item', woord: b.naam, tekst: `${naar - b.charges.nu} charge${naar - b.charges.nu === 1 ? '' : 's'} erbij`, blauwdruk: { wat: 'laad', naam: b.tekening } } });
+    return _wbKlaar(req, res, c, { geraakt: [b.id], bericht: { label: 'Charge Magic Item', woord: b.naam, tekst: `${naar - b.charges.nu} charge${naar - b.charges.nu === 1 ? '' : 's'} erbij`, blauwdruk: _wbDruk(c, 'laad', b.id) } });
   }
   if (wat === 'leeg') {
     if (c.opslag.eenmalig['artificer.leeg']) return res.status(409).json({ error: 'Drain Magic Item kan weer na een Long Rest' });
     const n = WB.slotUit(b.rariteit);
     if (!slots[n]?.used) return res.status(409).json({ error: `Je hebt geen verbruikte spell slot van level ${n}` });
+    const blauwdruk = _wbDruk(c, 'leeg', b.id);
     zet(n, slots[n].used - 1); _wbWeg(c.dmState, c.characterId, b.id); c.opslag.eenmalig['artificer.leeg'] = true;
-    return _wbKlaar(req, res, c, { geraakt: [b.id], bericht: { label: 'Drain Magic Item', woord: b.naam, tekst: `leeggetrokken voor een spell slot van level ${n}`, blauwdruk: { wat: 'leeg', naam: b.tekening } } });
+    return _wbKlaar(req, res, c, { geraakt: [b.id], bericht: { label: 'Drain Magic Item', woord: b.naam, tekst: `leeggetrokken voor een spell slot van level ${n}`, blauwdruk } });
   }
   if (wat === 'ombouw') {
     if (c.opslag.eenmalig['artificer.ombouw']) return res.status(409).json({ error: 'Transmute Magic Item kan weer na een Long Rest' });
@@ -7413,7 +7421,7 @@ router.post('/characters/:characterId/klassekracht/werkbank/tinker', attachRole,
     }
     const nieuw = c.w.gebouwd.pop(); c.w.gebouwd.splice(plek, 0, { ...nieuw, rust: was.rust });
     c.opslag.eenmalig['artificer.ombouw'] = true;
-    return _wbKlaar(req, res, c, { geraakt: [b.id, kaart.id], bericht: { label: 'Transmute Magic Item', woord: kaart.name, tekst: `was tot nu toe ${b.naam}`, blauwdruk: { wat: 'ombouw', naam: kaart.data.werkbank || plan.p.naam, was: b.tekening } } });
+    return _wbKlaar(req, res, c, { geraakt: [b.id, kaart.id], bericht: { label: 'Transmute Magic Item', woord: kaart.name, tekst: `was tot nu toe ${b.naam}`, blauwdruk: { ..._wbDruk(c, 'ombouw', kaart.id), was: b.tekening, wasRariteit: b.rariteit } } });
   }
   res.status(400).json({ error: 'Onbekende handeling' });
 });

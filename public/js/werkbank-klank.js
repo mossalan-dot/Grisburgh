@@ -60,11 +60,14 @@ export const KLANKEN = {
   los:    (c, u, { mat }) => { palletje(c, u, 0, .07, 1900); slag(c, u, mat, .5, .05); },
   deel:   (c, u, { mat, i = 0 }) => slag(c, u, mat, trede(i)),
   tandwiel: (c, u, { i = 0 }) => palletje(c, u, 0, .06, i % 2 ? 2100 : 2700),
-  klap:   (c, u) => {
+  // Hoe zeldzamer, hoe voller het slotakkoord; vanaf Rare rinkelt er goud achteraan.
+  klap:   (c, u, { rang = 0 }) => {
     toon(c, u, { f: 130, naar: 44, duur: .42, vol: .42 }); vlaag(c, u, { f: 900, soort: 'lowpass', duur: .09, vol: .3 });
-    [1, 1.5, 2, 2.5].forEach((k, i) => slag(c, u, 'messing', k, .075, .03 + i * .045));
+    [1, 1.5, 2, 2.5, 3, 4, 5].slice(0, 3 + rang).forEach((k, i) => slag(c, u, 'messing', k, .075, .03 + i * .045));
+    if (rang > 1) [1, 1.25, 1.5, 2, 2.5, 3].slice(0, 2 + rang).forEach((k, i) => slag(c, u, i % 2 ? 'kristal' : 'goud', k, .05, .34 + i * .085));
     vlaag(c, u, { f: 3200, naar: 6500, soort: 'highpass', op: .12, in: .06, duur: 1.1, vol: .07 });
   },
+  stempel: (c, u) => { toon(c, u, { f: 175, naar: 62, duur: .16, vol: .4 }); vlaag(c, u, { f: 700, soort: 'lowpass', duur: .06, vol: .38 }); vlaag(c, u, { f: 2300, op: .11, in: .02, duur: .1, vol: .07 }); },
   stoom:  (c, u) => vlaag(c, u, { f: 2200, naar: 5200, soort: 'highpass', in: .09, duur: .85, vol: .09 }),
   laad:   (c, u) => { toon(c, u, { f: 98, naar: 392, vorm: 'triangle', in: .2, duur: 1.1, vol: .13 }); toon(c, u, { f: 99.5, naar: 396, vorm: 'triangle', in: .2, duur: 1.1, vol: .1 }); },
   vonk:   (c, u, { i = 0 }) => { vlaag(c, u, { f: 5200, q: 3, duur: .03, vol: .2 }); vlaag(c, u, { f: 3600, q: 4, op: .045, duur: .02, vol: .14 }); toon(c, u, { f: 587 * trede(i), duur: .4, vol: .09 }); },
