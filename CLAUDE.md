@@ -420,16 +420,19 @@ dm-panel.js : akte-schrijven.js?v=48  api.js?v=328  combat-canvas.js?v=45
 
 > **Het liedboek van de Bard: `public/js/liedboek.js`** (26 dec 2026). Bardic Inspiration
 > geef je door iemands lied te spelen op je instrument.
-> - **De server maakt de noten** (`lib/liedboek.js`): een lied volgt uit de naam, een sfeer
->   en een volgnummer, dus de Bard en het tafelscherm spelen precies hetzelfde en het blijft
->   elke avond gelijk. `playerKracht[c].liedboek` bewaart alleen wat de Bard zelf koos
+> - **De server maakt de noten** (`lib/liedboek.js`): `KLASSELIED` geeft elke class
+>   een eigen melodie, toonladder en titel; de vingerzetting volgt uit de naam. Een sfeer zet
+>   diezelfde melodie in een andere ladder, een `nr` maakt een andere melodie, en een class
+>   die we niet kennen krijgt er een uit de naam. De Bard en het tafelscherm spelen dus
+>   precies hetzelfde, elke avond. `playerKracht[c].liedboek` bewaart alleen wat de Bard zelf koos
 >   (`instrument`, `liederen[doelId] = { sfeer, nr, noten? }`), route
->   `PUT …/klassekracht/liedboek`. Een noot is `[trede 0-7, tellen 1-3]`.
+>   `PUT …/klassekracht/liedboek`. Een noot is `[snaar 0-7, tellen 1-3, plek 0-2]`:
+>   een plek lager is twee treden hoger (`graad()`, op de server en in `instrument.js`).
 > - **Geven gaat langs de gewone actie `inspireer`**, pas na de laatste noot. Die actie draagt
 >   `lied: true` en krijgt daarom geen eigen knop meer op het blad. Het bericht draagt `lied`,
 >   en `inspiratieDie` onthoudt het, zodat het bij het gebruiken nog eens klinkt.
 > - **`instrument.js`** heeft per instrument een tekening en een klank, altijd met acht banen
->   (`BAAN`). Een snaar is Karplus-Strong: ruis die rondloopt en elke ronde doffer wordt.
+>   (`BAAN`) en drie plekken per baan (`PLEK`). Een snaar is Karplus-Strong: ruis die rondloopt en elke ronde doffer wordt.
 >   Een nieuw instrument is een regel in `INSTRUMENT`, een tekening in `TEKEN` en zijn id in
 >   `INSTRUMENTEN` op de server.
 > - `bijvullen` kan sindsdien ook een spell slot vragen (`slot: true`): Font of Inspiration.

@@ -2,13 +2,29 @@
 //  WAAR DE BARD OP SPEELT: tekening en klank van zijn instrument
 // ════════════════════════════════════════════════════════════════════════════
 // Elk instrument heeft acht banen naast elkaar (`BAAN`): een snaar, een pijp of
-// een bel. Daardoor speelt alles hetzelfde, waar je ook op tikt, en hoeft het
-// liedboek niet te weten wat het voor zich heeft. Een nieuw instrument is een
-// tekening in `TEKEN`, een regel in `INSTRUMENT` en een plek in lib/liedboek.js.
+// een bel, en op elke baan drie plekken (`PLEK`): een plek lager klinkt hoger,
+// want daar maak je de snaar korter. Daardoor speelt alles hetzelfde, waar je ook
+// op tikt, en hoeft het liedboek niet te weten wat het voor zich heeft. Een nieuw
+// instrument is een tekening in `TEKEN`, een regel in `INSTRUMENT` en `PLEK`, en
+// een plek in lib/liedboek.js.
 import { slag, toon, vlaag } from './werkbank-klank.js?v=4';
 
 const reeks = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join('');
 export const BAAN = (i) => 57 + i * 41;
+/** De hoogte van de drie plekken op een baan. Een pijp wordt korter, een bel ook. */
+export const PLEK = {
+  lute:     () => [34, 104, 174],
+  lyre:     () => [62, 112, 162],
+  panflute: (i) => { const l = 223 - i * 17; return [40, (40 + l) / 2, l]; },
+  bells:    (i) => { const s = 1 - i * .058, y = 58 + i * 5; return [y + 14 * s, y + 66 * s, y + 118 * s]; },
+};
+/** De trede op de toonladder: een plek lager is twee treden hoger. Zelfde som als op de server. */
+export const graad = ([snaar, , plek = 0]) => snaar + 2 * plek;
+/** Welke baan en plek het dichtst bij een punt in de tekening liggen, of null ernaast. */
+export function raakpunt(soort, x, y) {
+  const i = Math.round((x - BAAN(0)) / 41); if (i < 0 || i > 7) return null;
+  const p = (PLEK[soort] || PLEK.lute)(i).map(v => Math.abs(v - y)); return { i, p: p.indexOf(Math.min(...p)) };
+}
 
 // ── De klank ─────────────────────────────────────────────────────────────────
 // Een getokkelde snaar rekenen we uit (Karplus-Strong): een stootje ruis dat
@@ -33,17 +49,20 @@ export const INSTRUMENT = {
   panflute: { naam: 'Pan Flute', f: 392, klink: (c, u, { f, op = 0, vol = 1 }) => { toon(c, u, { f: f * .985, naar: f, op, in: .05, duur: .75, vol: .16 * vol }); toon(c, u, { f: f * 3, op, in: .06, duur: .4, vol: .014 * vol }); vlaag(c, u, { f: f * 2.1, q: 2.2, op, in: .02, duur: .32, vol: .1 * vol }); } },
   bells:    { naam: 'Bells',     f: 523, klink: (c, u, { f, op = 0, vol = 1 }) => slag(c, u, 'goud', f / 784, .13 * vol, op) },
 };
-/** Recept voor één noot; `trede` is de snaar, `ladder` de sfeer van het lied. */
+/** Recept voor één noot; `trede` is de plek op de `ladder` van het lied. */
 export const noot = (soort, ladder, trede) => { const s = INSTRUMENT[soort] || INSTRUMENT.lute; return { f: s.f * 2 ** (ladder[trede] / 12), klink: s.klink }; };
-/** Het slotakkoord: de grondtoon, de derde en de vijfde snaar, en het octaaf erboven. */
+/** Het slotakkoord: grondtoon, terts en kwint zoals de ladder ze heeft, en het octaaf erboven. */
 export const akkoord = (soort, ladder) => (c, u) => {
   const s = INSTRUMENT[soort] || INSTRUMENT.lute;
-  [0, 2, 4, 7].forEach((t, i) => s.klink(c, u, { f: s.f * 2 ** (ladder[t] / 12), op: i * .055, vol: .8 }));
+  const zoek = (...tonen) => tonen.find(t => ladder.includes(t)) ?? 0;
+  [0, zoek(4, 3, 5), zoek(7, 8, 6), 12].forEach((t, i) => s.klink(c, u, { f: s.f * 2 ** (t / 12), op: i * .055, vol: .8 }));
   [1, 1.5, 2, 3].forEach((k, i) => toon(c, u, { f: 784 * k, op: .22 + i * .07, duur: 1.1, vol: .035 }));
 };
 
 // ── De tekening ──────────────────────────────────────────────────────────────
-const baan = (i, inhoud) => `<g class="in-baan" data-i="${i}">${inhoud}<circle class="in-licht" cx="${BAAN(i)}" cy="128" r="13"/></g>`;
+const baan = (i, inhoud) => `<g class="in-baan" data-i="${i}">${inhoud}</g>`;
+/** De plekken liggen bovenop alles, dus ook op de band van een Pan Flute. */
+const plekken = (soort) => reeks(8, i => PLEK[soort](i).map((y, p) => `<g class="in-plek" data-i="${i}" data-p="${p}"><circle class="in-stip" cx="${BAAN(i)}" cy="${y.toFixed(1)}" r="4"/><circle class="in-licht" cx="${BAAN(i)}" cy="${y.toFixed(1)}" r="13"/></g>`).join(''));
 const snaar = (i, van, tot) => baan(i, `<path class="in-snaar" d="M${BAAN(i)} ${van} Q${BAAN(i)} ${(van + tot) / 2} ${BAAN(i)} ${tot}" stroke-width="${(3.1 - i * .24).toFixed(2)}" data-van="${van}" data-tot="${tot}"/>`);
 const TEKEN = {
   lute: () => `<path class="in-hout" d="M-40 262 V96 C-30 26 60 -34 200 -34 S430 26 440 96 V262 Z"/>
@@ -65,21 +84,20 @@ const TEKEN = {
   bells: () => `<path class="in-hout" d="M8 14 C120 6 280 6 392 14 V32 C280 24 120 24 8 32 Z"/><path class="in-nerf" d="M16 22 C120 14 280 14 384 22"/>
     ${reeks(8, i => { const x = BAAN(i), s = 1 - i * .058, h = 132 * s, w = 25 * s, y = 58 + i * 5; return baan(i, `<path class="in-riem" d="M${x} 26 V${y}"/><g class="in-ding in-ding--bel" style="transform-origin:${x}px 30px"><circle class="in-klepel" cx="${x}" cy="${y + h + 5}" r="${6 * s}"/><path class="in-bel" d="M${x - 7} ${y} C${x - 17 * s} ${y + 4} ${x - 13 * s} ${y + h * .62} ${x - w} ${y + h} Q${x} ${y + h + 9} ${x + w} ${y + h} C${x + 13 * s} ${y + h * .62} ${x + 17 * s} ${y + 4} ${x + 7} ${y} Z"/><path class="in-glans" d="M${x - 7 * s} ${y + 14} C${x - 10 * s} ${y + h * .5} ${x - 11 * s} ${y + h * .7} ${x - 15 * s} ${y + h - 5}"/><path class="in-ring" d="M${x - 18 * s} ${y + h * .8} Q${x} ${y + h * .8 + 7} ${x + 18 * s} ${y + h * .8}"/></g>`); })}`,
 };
-export const instrumentSvg = (soort) => `<svg class="in-svg in-svg--${soort}" viewBox="0 0 400 256" aria-hidden="true">${(TEKEN[soort] || TEKEN.lute)()}</svg>`;
+export const instrumentSvg = (soort) => `<svg class="in-svg in-svg--${soort}" viewBox="0 0 400 256" aria-hidden="true">${(TEKEN[soort] || TEKEN.lute)()}${plekken(TEKEN[soort] ? soort : 'lute')}</svg>`;
 
 /** Laat een snaar trillen, een pijp ademen of een bel zwaaien. */
-export function tril(svg, i, rustig = false) {
-  const g = svg?.querySelector(`.in-baan[data-i="${i}"]`); if (!g) return;
-  g.classList.remove('is-raak'); void g.getBoundingClientRect(); g.classList.add('is-raak');
-  clearTimeout(g._weg); g._weg = setTimeout(() => g.classList.remove('is-raak'), 420);
+export function tril(svg, i, plek = 0, rustig = false) {
+  const g = svg?.querySelector(`.in-baan[data-i="${i}"]`), punt = svg?.querySelector(`.in-plek[data-i="${i}"][data-p="${plek}"]`); if (!g) return;
+  for (const el of [g, punt]) { el.classList.remove('is-raak'); void el.getBoundingClientRect(); el.classList.add('is-raak'); clearTimeout(el._weg); el._weg = setTimeout(() => el.classList.remove('is-raak'), 420); }
   if (rustig) return;
   const ding = g.querySelector('.in-ding');
   if (ding) {
     const bel = ding.classList.contains('in-ding--bel');
     ding.animate(bel ? [{ transform: 'none' }, { transform: 'rotate(11deg)' }, { transform: 'rotate(-7deg)' }, { transform: 'rotate(3deg)' }, { transform: 'none' }] : [{ transform: 'none' }, { transform: 'translateY(4px)' }, { transform: 'none' }], { duration: bel ? 900 : 260, easing: 'ease-out' }); return;
   }
-  // De snaar is een kromme; het punt in het midden zwaait uit en dooft.
-  const p = g.querySelector('.in-snaar'), x = BAAN(i), van = +p.dataset.van, tot = +p.dataset.tot, mid = (van + tot) / 2, start = performance.now();
+  // De snaar is een kromme; waar je hem raakt zwaait hij uit, en dan dooft het.
+  const p = g.querySelector('.in-snaar'), x = BAAN(i), van = +p.dataset.van, tot = +p.dataset.tot, mid = +punt.querySelector('.in-licht').getAttribute('cy'), start = performance.now();
   clearInterval(g._tril);
   g._tril = setInterval(() => {
     const t = (performance.now() - start) / 620, uit = t >= 1 || !p.isConnected ? 0 : 13 * (1 - t) ** 2 * Math.cos(t * 62);
@@ -90,9 +108,9 @@ export function tril(svg, i, rustig = false) {
 // ── De notenbalk ─────────────────────────────────────────────────────────────
 /** Het lied op papier. Eén tel is een gevulde noot, twee een open noot, drie een open noot met een punt. */
 export function balk(noten, { leeg = '' } = {}) {
-  let x = 62; const uit = noten.map(([t, d], i) => {
-    const y = 72 - t * 5, op = t < 4, cx = x; x += 21 + d * 8;
-    return `<g class="lb-noot" data-n="${i}" style="transform-origin:${cx}px ${y}px"><path class="lb-stok" d="${op ? `M${cx + 5.6} ${y - 1} V${y - 31}` : `M${cx - 5.6} ${y + 1} V${y + 31}`}"/><ellipse class="lb-kop${d > 1 ? ' lb-kop--open' : ''}" cx="${cx}" cy="${y}" rx="6.6" ry="4.7" transform="rotate(-20 ${cx} ${y})"/>${d > 2 ? `<circle class="lb-punt" cx="${cx + 11}" cy="${y - 2.5}" r="1.8"/>` : ''}</g>`;
+  let x = 62; const uit = noten.map((n, i) => {
+    const t = graad(n), d = n[1], y = 72 - t * 5, op = t < 4, cx = x; x += 21 + d * 8;
+    return `<g class="lb-noot" data-n="${i}" style="transform-origin:${cx}px ${y}px"><path class="lb-stok" d="${op ? `M${cx + 5.6} ${y - 1} V${y - 31}` : `M${cx - 5.6} ${y + 1} V${y + 31}`}"/><ellipse class="lb-kop${d > 1 ? ' lb-kop--open' : ''}" cx="${cx}" cy="${y}" rx="6.6" ry="4.7" transform="rotate(-20 ${cx} ${y})"/>${y <= 22 ? `<path class="lb-lijn lb-lijn--hulp" d="M${cx - 11} 22 H${cx + 11}"/>` : ''}${d > 2 ? `<circle class="lb-punt" cx="${cx + 11}" cy="${y - 2.5}" r="1.8"/>` : ''}</g>`;
   }).join('');
   const b = Math.max(300, x + 6);
   return `<svg class="lb-balk" viewBox="0 0 ${b} 104" role="img" aria-label="${noten.length} noten"><path class="lb-lijn" d="${reeks(5, i => `M6 ${32 + i * 10} H${b - 6} `)}"/>

@@ -5,51 +5,68 @@ const http = require('http'), os = require('os'), fs = require('fs'), path = req
 const lees = (...p) => fs.readFileSync(path.join(__dirname, '..', ...p), 'utf8');
 const LB = require('../lib/liedboek');
 const c = {};
-vm.runInNewContext(`${lees('public', 'js', 'instrument.js').replace(/^import .*$/gm, '').replace(/^export /gm, '')}\nthis.I = { BAAN, INSTRUMENT, TEKEN, instrumentSvg, noot, balk };`, c);
-const { BAAN, INSTRUMENT, TEKEN, instrumentSvg, noot, balk } = c.I;
+vm.runInNewContext(`${lees('public', 'js', 'instrument.js').replace(/^import .*$/gm, '').replace(/^export /gm, '')}\nthis.I = { BAAN, INSTRUMENT, TEKEN, instrumentSvg, noot, balk, PLEK, raakpunt, graad };`, c);
+const { BAAN, INSTRUMENT, TEKEN, instrumentSvg, noot, balk, PLEK, raakpunt, graad } = c.I;
 const NAMEN = ['Wanda Kling', 'Rik Vos', 'Tibbe Klepel', 'Brokk', 'Eikel Mos', 'Lyra Snaarzang', 'Åse', '李', "D'Arcy"];
 
 describe('Een lied', () => {
-  it('blijft voor dezelfde naam altijd hetzelfde, en is voor ieder anders', () => {
-    for (const n of NAMEN) assert.deepStrictEqual(LB.lied(n, 'Bard'), LB.lied(n, 'Bard'));
-    assert.strictEqual(new Set(NAMEN.map(n => JSON.stringify(LB.maak(n, 'vrolijk')))).size, NAMEN.length);
-    // Vastgelegd, want een party herkent het: verandert de maker, dan verandert ieders lied.
-    assert.deepStrictEqual(LB.lied('Wanda Kling', 'Fighter').noten, [[6,1],[4,1],[2,2],[4,1],[2,1],[0,2],[1,2],[0,3]]);
+  const KL = Object.keys(LB.KLASSELIED), graden = (l) => l.noten.map(n => [LB.graad(n), n[1]]);
+  it('is er voor elke class die de app meelevert', () => {
+    assert.deepStrictEqual(KL, Object.keys(JSON.parse(lees('bronnen', 'class-progression.json')).classes).sort());
+    assert.strictEqual(LB.lied('Rik Vos', ' rogue ').klasse, 'Rogue');
+    for (const wat of [(k) => LB.lied('X', k).titel, (k) => JSON.stringify(graden(LB.lied('X', k)))]) assert.strictEqual(new Set(KL.map(wat)).size, KL.length);
   });
-  it('past op acht snaren, komt thuis op de laagste of de hoogste, en is zo gespeeld', () => {
-    for (const n of NAMEN) for (const s of Object.keys(LB.SFEREN)) for (let nr = 0; nr < 12; nr++) {
-      const l = LB.lied(n, '', { sfeer: s, nr }), wat = `${n} ${s} ${nr}`;
-      assert.ok(LB.schoon(l.noten), wat); assert.ok([0, 7].includes(l.noten.at(-1)[0]), wat); assert.strictEqual(l.noten.at(-1)[1], 3, wat);
-      assert.ok(new Set(l.noten.map(x => x[0])).size >= 3, `${wat} is een deuntje`);
+  it('blijft altijd hetzelfde: zelfde class, zelfde melodie, maar een eigen vingerzetting', () => {
+    for (const n of NAMEN) assert.deepStrictEqual(LB.lied(n, 'Bard'), LB.lied(n, 'Bard'));
+    // Vastgelegd, want een party herkent het.
+    assert.deepStrictEqual(graden(LB.lied('Wanda Kling', 'Fighter')), [[0,1],[0,1],[2,1],[4,2],[2,1],[4,1],[7,2],[4,1],[9,1],[7,3]]);
+    for (const n of NAMEN) assert.deepStrictEqual(graden(LB.lied(n, 'Fighter')), graden(LB.lied('Wanda Kling', 'Fighter')));
+    assert.ok(new Set(NAMEN.map(n => JSON.stringify(LB.lied(n, 'Fighter').noten))).size > 4);
+  });
+  it('past op het instrument, gebruikt alle drie de plekken, komt thuis en is zo gespeeld', () => {
+    for (const n of NAMEN) for (const k of KL) {
+      const l = LB.lied(n, k), wat = `${n} ${k}`; assert.deepStrictEqual(LB.schoon(l.noten), l.noten, wat);
+      assert.strictEqual(l.ladder[LB.graad(l.noten.at(-1))] % 12, 0, `${wat} eindigt op de grondtoon`); assert.strictEqual(l.noten.at(-1)[1], 3, wat);
+      assert.ok(new Set(l.noten.map(x => x[2])).size >= 2, `${wat} blijft op één hoogte`);
       assert.ok(l.noten.reduce((t, x) => t + x[1], 0) * l.ms < 4000, `${wat} duurt te lang`);
     }
+    // En over een hele party gezien komt elke plek aan bod.
+    assert.deepStrictEqual([...new Set(KL.flatMap(k => LB.lied('Wanda Kling', k).noten.map(x => x[2])))].sort(), [0, 1, 2]);
   });
-  it('volgt je class, tenzij de Bard iets anders kiest', () => {
-    assert.strictEqual(LB.lied('Wanda Kling', 'Fighter').titel, 'De mars van Wanda');
-    assert.strictEqual(LB.lied('Rik Vos', 'rogue').titel, 'De klaagzang van Rik');
-    assert.strictEqual(LB.lied('Wanda Kling', 'Fighter', { sfeer: 'dromerig' }).titel, 'De ballade van Wanda');
-    assert.notDeepStrictEqual(LB.lied('Wanda Kling', 'Fighter', { nr: 1 }).noten, LB.lied('Wanda Kling', 'Fighter').noten);
+  it('blijft dezelfde melodie in een andere sfeer, en wordt een andere bij een ander nummer', () => {
+    const l = LB.lied('Wanda Kling', 'Fighter'), d = LB.lied('Wanda Kling', 'Fighter', { sfeer: 'duister' });
+    assert.deepStrictEqual([l.titel, d.titel], ['De wapenmars van Wanda', 'De klaagzang van Wanda']); assert.deepStrictEqual(d.noten, l.noten); assert.notDeepStrictEqual(d.ladder, l.ladder);
+    for (let nr = 1; nr < 12; nr++) { const a = LB.lied('Wanda Kling', 'Fighter', { nr }); assert.ok(LB.schoon(a.noten)); assert.notDeepStrictEqual(graden(a), graden(l)); assert.deepStrictEqual(a.ladder, l.ladder); }
   });
-  it('heeft per sfeer een toonladder die omhoog loopt, met een eigen tempo en titel', () => {
-    for (const [id, s] of Object.entries(LB.SFEREN)) { assert.strictEqual(s.ladder.length, LB.SNAREN, id); s.ladder.forEach((t, i) => assert.ok(!i || t > s.ladder[i - 1], id)); for (const r of s.ritmes) assert.strictEqual(r.length, 8, id); }
-    assert.strictEqual(new Set(Object.values(LB.SFEREN).map(s => s.titel('X'))).size, 4);
+  it('maakt er zelf een voor een class die we niet kennen', () => {
+    for (const n of NAMEN) { const l = LB.lied(n, 'Klokkenluider'); assert.deepStrictEqual([l.klasse, l.sfeer], ['', 'vrolijk']); assert.ok(LB.schoon(l.noten)); }
+    assert.strictEqual(new Set(NAMEN.map(n => JSON.stringify(graden(LB.lied(n, ''))))).size, NAMEN.length);
+  });
+  it('heeft een toonladder die over alle treden omhoog loopt', () => {
+    for (const [id, s] of [...Object.entries(LB.SFEREN), ...Object.entries(LB.KLASSELIED)]) { assert.strictEqual(s.ladder.length, LB.GRADEN, id); s.ladder.forEach((t, i) => assert.ok(!i || t > s.ladder[i - 1], id)); }
   });
 });
 
 describe('Het instrument', () => {
   it('kent de server en de tekening allebei', () => { assert.deepStrictEqual(Object.keys(INSTRUMENT), LB.INSTRUMENTEN); assert.deepStrictEqual(Object.keys(TEKEN), LB.INSTRUMENTEN); });
-  it('heeft acht banen met een lichtje, elk op zijn plek', () => {
+  it('heeft acht banen met drie plekken, en een tik raakt de plek waar het lichtje ligt', () => {
     for (const s of LB.INSTRUMENTEN) {
       const svg = instrumentSvg(s); assert.doesNotMatch(svg, /NaN|undefined/, s);
-      for (let i = 0; i < 8; i++) assert.match(svg, new RegExp(`class="in-baan" data-i="${i}"[\\s\\S]*?in-licht" cx="${BAAN(i)}"`), `${s} ${i}`);
+      for (let i = 0; i < 8; i++) {
+        const y = PLEK[s](i); assert.ok(y[0] >= 14 && y[2] <= 242 && y[1] - y[0] >= 26 && y[2] - y[1] >= 26, `${s} ${i}: ${y}`);
+        assert.ok(svg.includes(`class="in-baan" data-i="${i}"`), `${s} ${i}`);
+        for (let p = 0; p < 3; p++) { const m = svg.match(new RegExp(`class="in-plek" data-i="${i}" data-p="${p}">.*?in-licht" cx="([\\d.]+)" cy="([\\d.]+)"`)); assert.deepStrictEqual({ ...raakpunt(s, +m[1], +m[2]) }, { i, p }, s); }
+      }
+      assert.strictEqual(raakpunt(s, 0, 100), null);
       assert.strictEqual((svg.match(/in-ding|in-snaar/g) || []).length >= 8, true, `${s} beweegt`);
     }
   });
+  it('rekent een plek om naar dezelfde trede als de server', () => { for (let i = 0; i < 8; i++) for (let p = 0; p < 3; p++) assert.strictEqual(graad([i, 1, p]), LB.graad([i, 1, p])); assert.strictEqual(graad([3, 1]), 3); });
   it('klinkt een octaaf hoger op de achtste snaar', () => {
     for (const s of LB.INSTRUMENTEN) { const l = LB.SFEREN.heldhaftig.ladder; assert.ok(Math.abs(noot(s, l, 7).f / noot(s, l, 0).f - 2) < 1e-9, s); }
   });
   it('schrijft elke noot op, hoger op de balk naarmate hij hoger klinkt', () => {
-    const svg = balk([[0, 1], [4, 2], [7, 3]]), y = [...svg.matchAll(/<ellipse class="lb-kop[^"]*" cx="[\d.]+" cy="([\d.]+)"/g)].map(m => +m[1]);
+    const svg = balk([[0, 1], [0, 2, 1], [7, 3, 2]]), y = [...svg.matchAll(/<ellipse class="lb-kop[^"]*" cx="[\d.]+" cy="([\d.]+)"/g)].map(m => +m[1]);
     assert.strictEqual(y.length, 3); assert.ok(y[0] > y[1] && y[1] > y[2]);
     assert.strictEqual((svg.match(/lb-kop--open/g) || []).length, 2); assert.strictEqual((svg.match(/lb-punt/g) || []).length, 1);
   });
@@ -84,18 +101,20 @@ describe('Het liedboek op de server', () => {
 
   it('heeft een lied voor iedereen behalve jezelf, en is alleen van de Bard', async () => {
     const b = await boek(); assert.deepStrictEqual(b.liedboek.liederen.map(l => l.id).sort(), [id.fighter, id.rogue].sort());
-    assert.deepStrictEqual([b.liedboek.die, van(b, id.fighter).titel, van(b, id.fighter).heeft], ['d8', 'De mars van Wanda', null]);
+    assert.deepStrictEqual([b.liedboek.die, van(b, id.fighter).titel, van(b, id.fighter).heeft], ['d8', 'De wapenmars van Wanda', null]);
     assert.strictEqual((await zet({ instrument: 'lyre' }, await inlog(id.rogue))).status, 403); assert.strictEqual((await zet({ instrument: 'lyre' }, dm, id.fighter)).status, 409);
     assert.strictEqual((await zet({ instrument: 'lyre' }, await inlog(id.bard))).status, 200); assert.strictEqual((await boek()).liedboek.instrument, 'lyre');
   });
   it('weigert wat geen lied is', async () => {
     const l = (lied) => zet({ lied: { doel: id.rogue, ...lied } }).then(r => r.status);
-    assert.deepStrictEqual([await l({ noten: [[0, 1]] }), await l({ noten: [[0, 1], [9, 1], [2, 1]] }), await l({ noten: Array(17).fill([1, 1]) }), await l({ sfeer: 'toString' }), await l({ doel: id.bard }), (await zet({ instrument: 'drum' })).status], [400, 400, 400, 400, 400, 400]);
+    assert.deepStrictEqual([await l({ noten: [[0, 1]] }), await l({ noten: [[0, 1], [9, 1], [2, 1]] }), await l({ noten: [[0, 1], [1, 1, 3], [2, 1]] }), await l({ noten: Array(17).fill([1, 1]) }), await l({ sfeer: 'toString' }), await l({ doel: id.bard }), (await zet({ instrument: 'drum' })).status], [400, 400, 400, 400, 400, 400, 400]);
   });
   it('houdt je eigen noten bij een andere sfeer, en vervangt ze bij een ander lied', async () => {
-    const noten = [[0, 1], [2, 2], [4, 3]]; await zet({ lied: { doel: id.rogue, noten } });
+    const noten = [[0, 1, 0], [2, 2, 2], [4, 3, 1]]; await zet({ lied: { doel: id.rogue, noten } });
     await zet({ lied: { doel: id.rogue, sfeer: 'vrolijk' } }); let l = van(await boek(), id.rogue); assert.deepStrictEqual([l.noten, l.zelf, l.sfeer], [noten, true, 'vrolijk']);
     await zet({ lied: { doel: id.rogue, nr: 1 } }); l = van(await boek(), id.rogue); assert.deepStrictEqual([l.zelf, l.noten.length, l.sfeer], [false, 8, 'vrolijk']);
+    await zet({ lied: { doel: id.rogue, sfeer: '' } }); l = van(await boek(), id.rogue); assert.deepStrictEqual([l.sfeer, l.nr], ['', 1]);
+    await zet({ lied: { doel: id.rogue, terug: true } }); l = van(await boek(), id.rogue); assert.deepStrictEqual([l.nr, l.titel], [0, 'De sluipgang van Rik']);
   });
   it('geeft de die, en vraagt voor een use erbij een spell slot', async () => {
     assert.strictEqual((await doe('font', { slot: 1 })).status, 409, 'nog vol');
@@ -107,7 +126,7 @@ describe('Het liedboek op de server', () => {
   });
   it('laat het lied nog eens klinken als de die gebruikt wordt', async () => {
     const ds = () => JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'campaigns', 'grisburgh', 'dm-state.json'), 'utf8'));
-    assert.strictEqual(ds().inspiratieDie[id.fighter].lied.titel, 'De mars van Wanda'); assert.strictEqual(ds().inspiratieDie[id.fighter].lied.instrument, 'lyre');
+    assert.strictEqual(ds().inspiratieDie[id.fighter].lied.titel, 'De wapenmars van Wanda'); assert.strictEqual(ds().inspiratieDie[id.fighter].lied.instrument, 'lyre');
     const r = lees('routes', 'api.js'), i = r.indexOf("inspiratie/gebruik'"); assert.match(r.slice(i, r.indexOf('\n});', i)), /lied: ins\.lied/);
   });
 });
@@ -118,6 +137,7 @@ describe('Het liedboek op het scherm', () => {
     assert.doesNotMatch(blok('function _raak(', '\n}'), /api\./); assert.match(blok('function _raak(', '\n}'), /if \(_n >= l\.noten\.length\) _uit\(\)/);
     assert.match(blok('async function _uit(', '\n}'), /if \(geef\) \{[\s\S]*actie: 'inspireer'/); assert.strictEqual((js.match(/actie: 'inspireer'/g) || []).length, 1);
   });
+  it('gaat pas verder als snaar én plek kloppen', () => { assert.match(blok('function _raak(', '\n}'), /i !== nu\[0\] \|\| p !== nu\[2\]\) return;/); });
   it('geeft niets aan wie al een die heeft, of als je uses op zijn', () => { assert.match(js, /const mag = \(\) => \{ const l = lied\(\); return l && !l\.heeft && uses\(\)\.over > 0; \}/); });
   it('heeft één ingang op het blad: inspireren krijgt geen tweede knop', () => { assert.match(lees('public', 'js', 'klassekracht.js'), /!a\.sub && !a\.vormen && !a\.lied/); });
 });

@@ -7440,10 +7440,12 @@ router.put('/characters/:characterId/klassekracht/liedboek', attachRole, (req, r
     if (!_kkParty(entities, characterId).some(p => p.id === lied.doel && p.id !== characterId)) return res.status(400).json({ error: 'Kies iemand uit je party' });
     const zelf = lied.noten ? LB.schoon(lied.noten) : null;
     if (lied.noten && !zelf) return res.status(400).json({ error: `Een lied heeft ${LB.MIN} tot ${LB.MAX} noten` });
-    if (lied.sfeer !== undefined && !Object.hasOwn(LB.SFEREN, lied.sfeer)) return res.status(400).json({ error: 'Die sfeer kennen we niet' });
+    if (lied.sfeer && !Object.hasOwn(LB.SFEREN, lied.sfeer)) return res.status(400).json({ error: 'Die sfeer kennen we niet' });
     const was = (b.liederen = b.liederen || {})[lied.doel] || {}, nr = Number.isInteger(lied.nr) ? Math.max(0, Math.min(999, lied.nr)) : was.nr || 0;
-    // Een andere sfeer houdt je eigen noten; een ander lied vervangt ze.
-    b.liederen[lied.doel] = { sfeer: lied.sfeer || was.sfeer, nr, ...(zelf ? { noten: zelf } : was.noten && lied.nr === undefined ? { noten: was.noten } : {}) };
+    // Een andere sfeer houdt je eigen noten; een ander lied vervangt ze. Een lege
+    // sfeer is die van de class, en `terug` geeft weer het lied van de class.
+    if (lied.terug) delete b.liederen[lied.doel];
+    else b.liederen[lied.doel] = { sfeer: lied.sfeer ?? was.sfeer, nr, ...(zelf ? { noten: zelf } : was.noten && lied.nr === undefined ? { noten: was.noten } : {}) };
   }
   storage.writeJSON('dm-state.json', dmState);
   res.json({ ok: true, kracht: _kkStand(dmState, characterId, entities) });

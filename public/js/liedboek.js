@@ -9,7 +9,7 @@
 // De noten komen van de server (lib/liedboek.js), zodat het tafelscherm hetzelfde
 // lied speelt. Tekening, klank en notenbalk staan in instrument.js.
 import { api } from './api.js?v=334';
-import { akkoord, BAAN, balk, INSTRUMENT, instrumentSvg, noot, tril } from './instrument.js?v=1';
+import { akkoord, balk, graad, INSTRUMENT, instrumentSvg, noot, raakpunt, tril } from './instrument.js?v=2';
 import { isStil, speel, wek, zetStil } from './werkbank-klank.js?v=4';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c =>
@@ -18,7 +18,9 @@ const ic = (n, o) => window.icon?.(n, o) || '';
 const $ = (id) => document.getElementById(id);
 const rustig = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const wacht = (ms) => new Promise(ok => setTimeout(ok, ms));
-const MAJEUR = [0, 2, 4, 5, 7, 9, 11, 12];
+const MAJEUR = [0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 17, 19];
+// Drie rijen op het toetsenbord zijn de drie plekken op een snaar.
+const TOETS = ['Digit1 Digit2 Digit3 Digit4 Digit5 Digit6 Digit7 Digit8', 'KeyQ KeyW KeyE KeyR KeyT KeyY KeyU KeyI', 'KeyA KeyS KeyD KeyF KeyG KeyH KeyJ KeyK'].map(r => r.split(' '));
 
 let _h = null, _wie = '', _n = 0;                 // wat klassekracht.js meegeeft; voor wie je speelt; hoeveelste noot
 let _bezig = false, _auto = null, _schrijf = null; // `_schrijf`: de noten van een lied dat je zelf aan het schrijven bent
@@ -28,7 +30,7 @@ const uses = () => bard()?.bronnen.find(b => b.key === 'inspiratie') || { over: 
 const lied = () => boek()?.liederen.find(l => l.id === _wie), voornaam = (l) => String(l?.naam || '').trim().split(/\s+/)[0];
 const mag = () => { const l = lied(); return l && !l.heeft && uses().over > 0; };
 export const portret = (p, klas = '') => `<span class="lb-portret ${klas}"><i>${esc((p?.naam || '?').trim().charAt(0).toUpperCase())}</i>${p ? `<img src="${api.thumbUrl(p.thumb)}" alt="" onerror="this.remove()"${p.focus ? ` style="object-position:${esc(p.focus)}"` : ''}>` : ''}</span>`;
-const _klink = (soort, ladder, i, vol = 1) => { const n = noot(soort, ladder, i); speel((c, u) => n.klink(c, u, { f: n.f, vol })); };
+const _klink = (soort, ladder, trede, vol = 1) => { const n = noot(soort, ladder, trede); speel((c, u) => n.klink(c, u, { f: n.f, vol })); };
 
 function _bouw() {
   if ($('lb-overlay')) return;
@@ -60,20 +62,20 @@ function _bouw() {
     const k = e.target.closest('[data-lb]'); if (!k) return;
     const w = k.dataset.w;
     ({ wie: () => _kies(w), auto: () => (_auto ? _stopAuto() : _speelVoor()), slot: () => _slot(w), instrument: () => _bewaar({ instrument: w }, () => _klink(w, MAJEUR, 0)),
-      ander: () => _bewaar({ lied: { doel: w, nr: (boek().liederen.find(l => l.id === w)?.nr || 0) + 1 } }, () => _hoor(w)), hoor: () => _hoor(w),
+      ander: () => _bewaar({ lied: { doel: w, nr: (boek().liederen.find(l => l.id === w)?.nr || 0) + 1 } }, () => _hoor(w)), terug: () => _bewaar({ lied: { doel: w, terug: true } }, () => _hoor(w)), hoor: () => _hoor(w),
       schrijf: () => _begin(w), opnieuw: () => { _schrijf = []; _tekenBlad(); _tekenRegel(); }, klaar: () => _klaar(), stop: () => { _schrijf = null; _teken(); } })[k.dataset.lb]?.();
   });
   $('lb-lijst').addEventListener('change', (e) => { const s = e.target.closest('[data-sfeer]'); if (s) _bewaar({ lied: { doel: s.dataset.sfeer, sfeer: s.value } }, () => _hoor(s.dataset.sfeer)); });
   // Tikken, of met je vinger over de snaren strijken.
-  const vlak = $('lb-instrument'); let onder = -1;
-  const waar = (e) => { const r = vlak.querySelector('svg')?.getBoundingClientRect(); if (!r?.width) return -1; const s = Math.min(r.width / 400, r.height / 256), x = (e.clientX - r.left - (r.width - 400 * s) / 2) / s, i = Math.round((x - BAAN(0)) / 41); return i < 0 || i > 7 ? -1 : i; };
-  const raak = (e) => { const i = waar(e); if (i !== onder) { onder = i; if (i >= 0) _raak(i); } };
-  vlak.addEventListener('pointerdown', (e) => { e.preventDefault(); onder = -1; try { vlak.setPointerCapture(e.pointerId); } catch { /* een muis zonder knop */ } _stopAuto(); raak(e); });
+  const vlak = $('lb-instrument'); let onder = '';
+  const waar = (e) => { const r = vlak.querySelector('svg')?.getBoundingClientRect(); if (!r?.width) return null; const s = Math.min(r.width / 400, r.height / 256), x = (e.clientX - r.left - (r.width - 400 * s) / 2) / s, y = (e.clientY - r.top - (r.height - 256 * s) / 2) / s; return raakpunt(vlak.dataset.soort, x, y); };
+  const raak = (e) => { const w = waar(e), hier = w ? `${w.i}/${w.p}` : ''; if (hier !== onder) { onder = hier; if (w) _raak(w.i, w.p); } };
+  vlak.addEventListener('pointerdown', (e) => { e.preventDefault(); onder = ''; try { vlak.setPointerCapture(e.pointerId); } catch { /* een muis zonder knop */ } _stopAuto(); raak(e); });
   vlak.addEventListener('pointermove', (e) => { if (e.buttons || e.pointerType === 'touch') raak(e); });
   document.addEventListener('keydown', (e) => {
     if (!el.classList.contains('sb-open') || $('modal-overlay')?.classList.contains('active')) return;
     if (e.key === 'Escape') { if (_open()) _beheer(false); else if (_schrijf) { _schrijf = null; _teken(); } else sluit(); }
-    else if (/^[1-8]$/.test(e.key) && !_open() && !e.ctrlKey && !e.metaKey && !e.altKey) { _stopAuto(); _raak(+e.key - 1); }
+    else if (!_open() && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) { const p = TOETS.findIndex(r => r.includes(e.code)); if (p >= 0) { _stopAuto(); _raak(TOETS[p].indexOf(e.code), p); } }
   });
 }
 const _open = () => $('lb-beheer').classList.contains('is-open');
@@ -97,10 +99,11 @@ function _tekenBlad() {
     : l ? `<h2>${esc(l.titel)}</h2>${balk(l.noten)}` : `<h2>Vrij spel</h2>${balk([], { leeg: 'Voor wie speel je?' })}`;
   _stand();
 }
-/** Welke noten er al klonken, en welke snaar er nu aan de beurt is. */
+/** Welke noten er al klonken, waar de volgende ligt, en vast een schim van die erna. */
 function _stand() {
   const l = lied(); $('lb-blad').querySelectorAll('.lb-noot').forEach((g, i) => { g.classList.toggle('is-gespeeld', !!_schrijf || i < _n); g.classList.toggle('is-nu', !_schrijf && i === _n); });
-  $('lb-instrument').querySelectorAll('.in-baan').forEach(g => g.classList.toggle('is-nu', !_schrijf && !_bezig && !!l && +g.dataset.i === l.noten[_n]?.[0]));
+  const op = (g, n) => !_schrijf && !_bezig && !!l && !!n && +g.dataset.i === n[0] && +g.dataset.p === n[2];
+  $('lb-instrument').querySelectorAll('.in-plek').forEach(g => { g.classList.toggle('is-nu', op(g, l?.noten[_n])); g.classList.toggle('is-straks', op(g, l?.noten[_n + 1])); });
 }
 function _tekenRegel() {
   const l = lied(), b = boek(), u = uses(), el = $('lb-regel'), vn = esc(voornaam(l)), knop = (wat, tekst, extra = '', klas = '') => `<button class="lb-knop ${klas}" data-lb="${wat}" ${extra}>${tekst}</button>`;
@@ -118,18 +121,18 @@ function _kies(id) {
 
 // ── Spelen ───────────────────────────────────────────────────────────────────
 let _vorige = 0;
-function _raak(i) {
+function _raak(i, p = 0) {
   const b = boek(); if (!b) return;
   const l = lied(), ladder = l?.ladder || MAJEUR;
-  _klink(b.instrument, ladder, i); tril($('lb-instrument').querySelector('svg'), i, rustig());
-  if (_schrijf) return _noteer(i, l);
-  if (!l || _bezig || i !== l.noten[_n]?.[0]) return;
+  _klink(b.instrument, ladder, graad([i, 1, p])); tril($('lb-instrument').querySelector('svg'), i, p, rustig());
+  if (_schrijf) return _noteer(i, p, l);
+  const nu = l?.noten[_n]; if (!nu || _bezig || i !== nu[0] || p !== nu[2]) return;
   _n++; _stand(); if (_n >= l.noten.length) _uit();
 }
 async function _speelVoor() {
   const l = lied(); if (!l || _bezig) return;
   _n = 0; _stand(); const mijn = _auto = {}; _tekenRegel();
-  for (const [t, d] of l.noten) { if (_auto !== mijn) return; _raak(t); await wacht(d * l.ms); }
+  for (const [t, d, p] of l.noten) { if (_auto !== mijn) return; _raak(t, p); await wacht(d * l.ms); }
   if (_auto === mijn) { _auto = null; if (!_bezig) _tekenRegel(); }
 }
 function _stopAuto() { if (!_auto) return; _auto = null; _n = 0; _stand(); _tekenRegel(); }
@@ -169,16 +172,16 @@ async function _slot(n) {
 
 // ── Zelf schrijven ───────────────────────────────────────────────────────────
 function _begin(id) { _beheer(false); _wie = id; _n = 0; _schrijf = []; _teken(); }
-function _noteer(i, l) {
+function _noteer(i, p, l) {
   const nu = performance.now(), b = boek();
   if (_schrijf.length >= b.max) return;
   // Hoe lang je wachtte bepaalt hoe lang de vórige noot klinkt.
   if (_schrijf.length) _schrijf.at(-1)[1] = Math.max(1, Math.min(3, Math.round((nu - _vorige) / (l.ms * 1.25))));
-  _vorige = nu; _schrijf.push([i, 1]); _tekenBlad(); _tekenRegel();
+  _vorige = nu; _schrijf.push([i, 1, p]); _tekenBlad(); _tekenRegel();
 }
 async function _klaar() {
   if (_schrijf.length < boek().min) return;
-  const noten = _schrijf.map((n, i) => (i === _schrijf.length - 1 ? [n[0], 3] : n));
+  const noten = _schrijf.map((n, i) => (i === _schrijf.length - 1 ? [n[0], 3, n[2]] : n));
   if (await _bewaar({ lied: { doel: _wie, noten } })) { _schrijf = null; _teken(); _hoor(_wie); }
 }
 
@@ -193,13 +196,13 @@ function _tekenLijst() {
   $('lb-lijst').innerHTML = `<h3>Instrument</h3><div class="lb-kast">${Object.entries(INSTRUMENT).map(([id, s]) => `<button data-lb="instrument" data-w="${id}" aria-pressed="${id === b.instrument}">${instrumentSvg(id)}<span>${s.naam}</span></button>`).join('')}</div>
     <h3>Liederen</h3><div class="pc-rijen">${b.liederen.map(l => `<div class="pc-rij lb-rij">${portret(l)}<div class="pc-rij-naam"><b>${esc(l.titel)}</b><small>${esc(l.naam)}${l.zelf ? ' · zelf geschreven' : ''}</small></div>
       <button class="vb-dier-zet" data-lb="hoor" data-w="${esc(l.id)}" title="Laat horen" aria-label="Laat ${esc(l.titel)} horen">${ic('play')}</button>
-      <div class="lb-rij-voet"><select data-sfeer="${esc(l.id)}" aria-label="Sfeer">${b.sferen.map(s => `<option value="${s.id}"${s.id === l.sfeer ? ' selected' : ''}>${s.label}</option>`).join('')}</select>
-        <button data-lb="ander" data-w="${esc(l.id)}">${ic('refresh-cw')} Ander lied</button><button data-lb="schrijf" data-w="${esc(l.id)}">${ic('pencil')} Zelf schrijven</button></div></div>`).join('')}</div>`;
+      <div class="lb-rij-voet"><select data-sfeer="${esc(l.id)}" aria-label="Sfeer">${l.klasse ? `<option value="">${esc(l.klasse)}</option>` : ''}${b.sferen.map(s => `<option value="${s.id}"${s.id === l.sfeer ? ' selected' : ''}>${s.label}</option>`).join('')}</select>
+        <button data-lb="ander" data-w="${esc(l.id)}">${ic('refresh-cw')} Ander lied</button><button data-lb="schrijf" data-w="${esc(l.id)}">${ic('pencil')} Zelf schrijven</button>${l.nr || l.zelf ? `<button data-lb="terug" data-w="${esc(l.id)}">${ic('music')} ${l.klasse ? `Lied van de ${esc(l.klasse)}` : 'Eerste lied'}</button>` : ''}</div></div>`).join('')}</div>`;
 }
 let _hoorNr = 0;
 async function _hoor(id) {
   const b = boek(), l = b?.liederen.find(x => x.id === id), nr = ++_hoorNr; if (!l) return;
-  for (const [t, d] of l.noten) { if (nr !== _hoorNr || !$('lb-overlay').classList.contains('sb-open') || _auto) return; _klink(b.instrument, l.ladder, t); await wacht(d * l.ms); }
+  for (const n of l.noten) { if (nr !== _hoorNr || !$('lb-overlay').classList.contains('sb-open') || _auto) return; _klink(b.instrument, l.ladder, graad(n)); await wacht(n[1] * l.ms); }
 }
 async function _bewaar(wat, na) {
   if (_bezig) return false; _bezig = true; _hoorNr++;
@@ -219,7 +222,7 @@ export async function moment(d) {
   document.body.append(el); void el.offsetWidth; el.classList.add('is-aan');
   await wacht(700);
   const koppen = el.querySelectorAll('.lb-noot');
-  for (let i = 0; i < l.noten.length; i++) { if (!el.isConnected) return; const [t, tel] = l.noten[i]; koppen[i].classList.add('is-gespeeld'); _klink(l.instrument, l.ladder, t); await wacht(tel * l.ms); }
+  for (let i = 0; i < l.noten.length; i++) { if (!el.isConnected) return; const n = l.noten[i]; koppen[i].classList.add('is-gespeeld'); _klink(l.instrument, l.ladder, graad(n)); await wacht(n[1] * l.ms); }
   if (!el.isConnected) return;
   speel(akkoord(l.instrument, l.ladder)); el.classList.add('is-vol'); await wacht(3400); el.classList.add('is-weg'); await wacht(900); el.remove();
 }
