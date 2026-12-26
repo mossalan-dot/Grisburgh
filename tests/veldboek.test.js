@@ -102,6 +102,14 @@ describe('Het veldboek', () => {
     const mis = [...klassen].filter(k => !ids.has(k) && !new RegExp(`\\.${k}(?![\\w-])`).test(css));
     assert.ok(klassen.size > 50); assert.deepStrictEqual(mis, []);
   });
+  it('laat het mos op het papier meedraaien en dat op de kaft liggen', () => {
+    // Twee helften van één pol: knip en verschuiving komen uit dezelfde maten.
+    const regel = (k) => css.slice(css.indexOf(`\n${k} {`)).split('}')[0];
+    assert.match(regel('.vb-overlay .sb-hoek--prev::after'), /--n-mos-hoek[\s\S]*clip-path: inset\(0 0 var\(--mh-onder\) var\(--mh-uit\)\)/);
+    assert.match(regel('.vb-mos--hoek'), /clip-path: polygon\(0 0, var\(--mh-uit\) 0/);
+    assert.match(regel('.vb-overlay .sb-page-right'), /--mos: var\(--n-mos-rand/);
+    assert.ok(+regel('.vb-mos').match(/z-index: (\d)/)[1] < +regel('.sb-omslag').match(/z-index: (\d)/)[1], 'het draaiende blad gaat over het mos op de kaft heen');
+  });
   it('is de enige plek om te kiezen en te veranderen', () => {
     assert.doesNotMatch(kracht, /_vormKiezer|data-kk-beest|name="kk-vorm"/);
     assert.match(kracht, /k\.acties\.filter\(a => !a\.sub && !a\.vormen\)/, 'geen tweede knop naast Veldboek');

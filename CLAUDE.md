@@ -754,6 +754,9 @@ dm-panel.js : akte-schrijven.js?v=48  api.js?v=328  combat-canvas.js?v=45
 >   eigen reep van de kopie. `hoek(t, u)` is de hele beweging: de buitenrand gaat
 >   voorop en komt als laatste neer. Knip op **hele pixels**, anders verspringt de
 >   tekst op elke naad.
+> - **De hoekjes met de pijl zijn van het boek, maar krullen mee**: `kopie()` hangt ze
+>   aan de bladzijde waar ze op liggen (`hoekjesVan()`). Wat je op het papier legt en
+>   buiten de bladzijde-elementen staat, draait dus alleen mee als je dat regelt.
 > - **De richting volgt uit de plek in het boek**, niet uit de pijl: na de laatste
 >   spreuk bladert het hele boek terug (`vellen()`, hooguit negen bladen).
 > Bewaakt door `tests/klap.test.js` en `tests/omslaan.test.js`.

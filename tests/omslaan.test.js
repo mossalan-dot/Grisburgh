@@ -9,7 +9,7 @@ function wereld({ rustig = false, staand = false } = {}) {
   const timers = [], log = [];
   class El {
     constructor(k = '') { this.className = k; this.kids = []; this.style = {}; this.attrs = {}; this.offsetLeft = this.offsetTop = 0; this.offsetWidth = this.offsetHeight = 100;
-      this.classList = { add: (x) => { this.className += ' ' + x; }, remove: (x) => { this.className = this.className.split(' ').filter(y => y !== x).join(' '); } }; }
+      this.classList = { contains: (x) => this.className.split(' ').includes(x), add: (x) => { this.className += ' ' + x; }, remove: (x) => { this.className = this.className.split(' ').filter(y => y !== x).join(' '); } }; }
     append(...x) { x.forEach(k => { k.parentNode = this; this.kids.push(k); }); }
     remove() { this.parentNode.kids = this.parentNode.kids.filter(k => k !== this); }
     cloneNode() { const k = new El(this.className); k.attrs = { ...this.attrs }; k.tekst = this.tekst; k.kopie = true; return k; }
@@ -22,7 +22,8 @@ function wereld({ rustig = false, staand = false } = {}) {
     getComputedStyle: () => ({ flexDirection: staand ? 'column' : 'row' }), setTimeout: (f, t) => timers.push({ f, t }), requestAnimationFrame() {} };
   vm.runInNewContext(bron.replace(/export /g, '') + '\nthis.O = { slaOm, slaOpen, vellen, hoek };', c);
   const ov = new El('overlay'), boek = new El('sb-book'), links = new El('sb-page-left'), rechts = new El('sb-page-right');
-  links.attrs.id = 'sb-page-left'; rechts.attrs.id = 'sb-page-right'; links.tekst = rechts.tekst = 'oud'; ov.append(boek); boek.append(links, rechts);
+  links.attrs.id = 'sb-page-left'; rechts.attrs.id = 'sb-page-right'; links.tekst = rechts.tekst = 'oud'; ov.append(boek); boek.append(links, rechts, new El('sb-hoek sb-hoek--prev'), new El('sb-hoek sb-hoek--next'));
+  boek.querySelector = (q) => boek.kids.find(k => k.className.split(' ').includes(q.split('.').pop())) || null;
   let klaar = 0;
   const sla = (richting, aantal) => c.O.slaOm({ boek, links, rechts, richting, aantal, ververs: () => { links.tekst = rechts.tekst = 'nieuw'; }, klaar: () => klaar++ });
   const open = () => c.O.slaOpen({ boek, links, kaft: new El('sb-kaft'), klaar: () => klaar++ });
@@ -77,6 +78,16 @@ describe('Een bladzijde omslaan', () => {
     // Rechtop komen de vellen er van links bij, het nieuwe als laatste bovenop.
     const s = wereld({ staand: true }); s.sla(-1, 9);
     assert.deepStrictEqual(vind(s.ov, 'sb-omslag-blad').map(b => wat(b, 0)), [...Array(8).fill('leeg'), 'nieuw']);
+  });
+  it('de hoekjes met de pijlen slaan mee om, elk op zijn eigen bladzijde', () => {
+    const op = (staand, r) => { const w = wereld({ staand }); w.sla(r);
+      const toneel = vind(w.ov, 'sb-omslag')[0], uit = {};
+      for (const k of ['sb-page-left', 'sb-page-right']) for (const b of vind(toneel, k)) (uit[k] ||= new Set()).add(b.kids.map(x => x.className.split('--')[1]).join());
+      return Object.fromEntries(Object.entries(uit).map(([k, v]) => [k, [...v]])); };
+    for (const r of [1, -1]) {
+      assert.deepStrictEqual(op(false, r), { 'sb-page-left': ['prev'], 'sb-page-right': ['next'] });
+      assert.deepStrictEqual(op(true, r), { 'sb-page-left': [''], 'sb-page-right': ['prev,next'] }, 'rechtop zitten ze onderaan het onderste blad');
+    }
   });
   it('een kopie draagt geen id', () => {
     const w = wereld(); w.sla(1);

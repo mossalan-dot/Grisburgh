@@ -36110,15 +36110,17 @@ body.herberg-actief .herberg-scene:not([style]) { background: none; }
 .sb-bak--dicht > :is(.sb-book, .sb-kaftrand) { clip-path: inset(-60px -60px -60px 50%); }
 .sb-bak--dicht > .sb-kaftrand { box-shadow: none; }
 
-/* De levels aan de snede. Ze liggen onder het boek, dus alleen het lipje steekt uit. */
+/* De levels aan de snede. Ze liggen onder het boek, dus alleen het lipje steekt uit.
+   De padding is precies het stuk dat onder het boek verdwijnt (13px, en 5px snede):
+   zo staat het teken in het midden van wat je ziet. */
 .sb-snede { position: absolute; top: 34px; right: -31px; display: flex; flex-direction: column; gap: 5px; }
 .sb-tab {
-  width: 44px; height: 38px; padding: 0 0 0 12px; border: 0; border-radius: 0 7px 7px 0; cursor: pointer;
+  display: grid; place-items: center; width: 44px; height: 38px; padding: 0 0 0 18px; border: 0; border-radius: 0 7px 7px 0; cursor: pointer;
   background: linear-gradient(90deg, #a8905c, #d3bf90 60%, #c3ad7a); box-shadow: 2px 2px 5px rgba(0, 0, 0, .45);
   font-family: 'Cinzel', serif; font-size: 15px; font-weight: 700; color: #4d3517; transition: transform .16s, background .16s;
 }
 .sb-tab:hover { transform: translateX(4px); }
-.sb-tab.is-aan { background: var(--papier); color: #7a1f14; transform: translateX(5px); }
+.sb-tab.is-aan { background: var(--papier); color: #7a1f14; transform: translateX(5px); padding-left: 13px; }
 
 .sb-book {
   position: relative; isolation: isolate; display: flex; width: 100%; height: 100%; border-radius: 4px; overflow: hidden;
@@ -36456,8 +36458,8 @@ button.sb-badge--conc.is-aan { color: #fff4d8; background: linear-gradient(#b874
   .sb-kaftrand { inset: -6px; }
   .sb-book { flex-direction: column; }
   .sb-snede { top: -31px; right: 10px; left: 10px; flex-direction: row; justify-content: center; gap: 4px; }
-  .sb-tab { flex: 0 1 44px; height: 42px; padding: 0 0 8px; border-radius: 7px 7px 0 0; background: linear-gradient(0deg, #a8905c, #d3bf90 60%, #c3ad7a); }
-  .sb-tab:hover { transform: none; } .sb-tab.is-aan { transform: translateY(-4px); }
+  .sb-tab { flex: 0 1 44px; height: 42px; padding: 0 0 11px; border-radius: 7px 7px 0 0; background: linear-gradient(0deg, #a8905c, #d3bf90 60%, #c3ad7a); }
+  .sb-tab:hover { transform: none; } .sb-tab.is-aan { transform: translateY(-4px); padding: 0 0 7px; }
   .sb-page-left { flex: 0 0 33%; padding: 8px 8px 2px; }
   .sb-kop .sb-spell-meta-row { gap: 4px; } .sb-kop .sb-badge { padding-inline: 7px; font-size: 13.5px; gap: 4px; }
   .sb-page-left--smal { flex-basis: 58px; padding-top: 0; } .sb-page-left--smal .sb-plaat { margin-block: 0; border-width: 0 2px; opacity: 0; }
@@ -36492,7 +36494,7 @@ button.sb-badge--conc.is-aan { color: #fff4d8; background: linear-gradient(#b874
   .sb-balk-rechts { flex-direction: column-reverse; }
   .sb-balk-knop { width: 40px; min-height: 40px; padding: 0; justify-content: center; font-size: 0; gap: 0; }
   .sb-kaftrand { inset: -6px; } .sb-lint-staart { height: 13px; }
-  .sb-snede { top: 12px; gap: 3px; } .sb-tab { height: 34px; }
+  .sb-snede { top: 12px; bottom: 8px; gap: 3px; } .sb-tab { flex: 0 1 34px; min-height: 0; }
   .sb-page-left { padding: 10px 26px 4px 12px; }
   .sb-onder { min-height: 54px; margin-top: 6px; }
   .sb-left-incantation { bottom: 82px; }
@@ -36529,7 +36531,7 @@ button.sb-badge--conc.is-aan { color: #fff4d8; background: linear-gradient(#b874
 
    Dit boek schrijf je zelf, dus de namen staan in handschrift (Kalam). Het
    statblok blijft gedrukt: dat moet je in één oogopslag kunnen lezen. */
-.vb-overlay { --inkt: #3a4a1c; background: radial-gradient(ellipse 75% 65% at 50% 46%, rgba(44, 54, 24, .94), rgba(10, 13, 6, .97) 78%); }
+.vb-overlay { --inkt: #3a4a1c; --mh-uit: 40px; --mh-onder: 44px; --mh-b: 187px; --mh-h: 153px; --mr: 162px 108px; background: radial-gradient(ellipse 75% 65% at 50% 46%, rgba(44, 54, 24, .94), rgba(10, 13, 6, .97) 78%); }
 .vb-overlay .sb-book { --papier: #efe7cd; }
 .vb-overlay .sb-tab.is-aan { color: #3a4a1c; }
 .vb-overlay .sb-tab .icon { width: 17px; height: 17px; }
@@ -36541,7 +36543,7 @@ button.sb-badge--conc.is-aan { color: #fff4d8; background: linear-gradient(#b874
    hoeken, waar geen tekst komt; drie bladzijden om en om, zodat je het patroon
    niet ziet. */
 .vb-overlay :is(.sb-page-left, .sb-page-right) {
-  --vuil: linear-gradient(transparent, transparent);
+  --vuil: linear-gradient(transparent, transparent); --mos: linear-gradient(transparent, transparent);
 }
 .vb-overlay .sb-page-left[data-aged="0"] { --vuil: var(--n-spat, none) right -90px bottom -60px / 300px auto no-repeat; }
 .vb-overlay .sb-page-left[data-aged="1"] { --vuil: var(--n-kring, none) left -96px bottom -70px / 230px auto no-repeat; }
@@ -36549,12 +36551,22 @@ button.sb-badge--conc.is-aan { color: #fff4d8; background: linear-gradient(#b874
 .vb-overlay .sb-page-right[data-aged="0"] { --vuil: var(--n-varen, none) right -34px bottom -104px / 150px auto no-repeat; }
 .vb-overlay .sb-page-right[data-aged="1"] { --vuil: var(--n-spat, none) right -140px top -86px / 300px auto no-repeat; }
 .vb-overlay .sb-page-right[data-aged="2"] { --vuil: var(--n-kring, none) right -92px top -92px / 220px auto no-repeat; }
-.vb-overlay :is(.sb-page-left, .sb-page-right) { background: var(--vuil), radial-gradient(ellipse at 50% 45%, transparent 48%, rgba(104, 78, 30, .17) 88%, rgba(72, 58, 18, .34)), repeating-linear-gradient(-38deg, transparent 0 6px, rgba(110, 90, 30, .045) 6px 7px), repeating-linear-gradient(52deg, transparent 0 5px, rgba(90, 75, 25, .035) 5px 6px), var(--papier); }
-/* Mos op de kaft, dat over de rand het papier op kruipt. Het koper is hier weg. */
+.vb-overlay :is(.sb-page-left, .sb-page-right) { background: var(--mos), var(--vuil), radial-gradient(ellipse at 50% 45%, transparent 48%, rgba(104, 78, 30, .17) 88%, rgba(72, 58, 18, .34)), repeating-linear-gradient(-38deg, transparent 0 6px, rgba(110, 90, 30, .045) 6px 7px), repeating-linear-gradient(52deg, transparent 0 5px, rgba(90, 75, 25, .035) 5px 6px), var(--papier); }
+/* Mos op de kaft, dat over de rand het papier op kruipt. Het koper is hier weg.
+   Eén pol, in twee helften die op elkaar passen: wat op de kaft groeit blijft
+   liggen (.vb-mos, afgeknipt op de rand van het papier) en wat op het papier
+   groeit zit in de bladzijde zelf (linksonder op het hoekje met de pijl), dus dat
+   slaat mee om. Rond de pijl blijft een plek open. */
+.vb-overlay .sb-hoek--prev::after {
+  content: ''; position: absolute; left: calc(-1 * var(--mh-uit)); bottom: calc(-1 * var(--mh-onder)); width: var(--mh-b); height: var(--mh-h); pointer-events: none;
+  background: var(--n-mos-hoek, none) center / 100% 100% no-repeat; clip-path: inset(0 0 var(--mh-onder) var(--mh-uit));
+  --plek: radial-gradient(circle at calc(var(--mh-uit) + 13px) calc(100% - var(--mh-onder) - 13px), transparent 10px, #000 15px); -webkit-mask: var(--plek); mask: var(--plek);
+}
+.vb-overlay .sb-page-right { --mos: var(--n-mos-rand, none) right 74px top -36px / var(--mr) no-repeat; }
 .vb-overlay .sb-kaftrand > i, .vb-kaft > i { display: none; }
-.vb-mos { position: absolute; z-index: 4; pointer-events: none; background: center / 100% 100% no-repeat; transition: opacity .4s; }
-.vb-mos--hoek { left: -40px; bottom: -44px; width: 187px; height: 153px; background-image: var(--n-mos-hoek); }
-.vb-mos--rand { right: 74px; top: -36px; width: 162px; height: 108px; background-image: var(--n-mos-rand); }
+.vb-mos { position: absolute; z-index: 2; pointer-events: none; background: center / 100% 100% no-repeat; transition: opacity .4s; }
+.vb-mos--hoek { left: calc(-1 * var(--mh-uit)); bottom: calc(-1 * var(--mh-onder)); width: var(--mh-b); height: var(--mh-h); background-image: var(--n-mos-hoek); clip-path: polygon(0 0, var(--mh-uit) 0, var(--mh-uit) calc(100% - var(--mh-onder)), 100% calc(100% - var(--mh-onder)), 100% 100%, 0 100%); }
+.vb-mos--rand { right: 74px; top: -36px; width: 162px; height: 108px; background-image: var(--n-mos-rand); clip-path: inset(0 0 calc(100% - 36px)); }
 /* In het beheer moet je overal bij kunnen. */
 .sb-bak:has(.sb-manage-open) > .vb-mos { opacity: 0; }
 .sb-bak--dicht > .vb-mos--hoek { opacity: 0; transition: none; }
@@ -36694,7 +36706,8 @@ button.sb-badge--conc.is-aan { color: #fff4d8; background: linear-gradient(#b874
   .vb-overlay .sb-kop { margin: 0 14px 0 42px; } .vb-overlay .vb-tekst { padding: 3px 14px 10px 42px; }
   .vb-naam { font-size: 26px; } .vb-leeft { font-size: 14px; gap: 0 11px; }
   .vb-maat { padding: 4px 1px; } .vb-maat dd { font-size: 18px; } .vb-maat dt { font-size: 11px; }
-  .vb-mos--hoek { left: -16px; bottom: -22px; width: 121px; height: 99px; } .vb-mos--rand { display: none; }
+  .vb-overlay { --mh-uit: 16px; --mh-onder: 22px; --mh-b: 121px; --mh-h: 99px; } .vb-mos--rand { display: none; }
+  .vb-overlay .sb-page-right { --mos: linear-gradient(transparent, transparent); }
   .vb-overlay .sb-lint[aria-pressed="true"] { height: calc(100% - 106px); }
   .vb-overlay .sb-page-left { --vuil: linear-gradient(transparent, transparent) !important; } .vb-bij span { display: none; }
   .vb-max { padding: 12px 14px 0; gap: 8px 18px; } .vb-teller { font-size: 13px; }
@@ -36708,7 +36721,7 @@ button.sb-badge--conc.is-aan { color: #fff4d8; background: linear-gradient(#b874
   .vb-overlay .sb-bijschrift { margin-left: 22px; }
   /* Er is hier geen breedte voor drie knoppen met tekst: de omgeving is dan alleen haar teken. */
   .vb-stil--omg { font-size: 0; gap: 0; padding: 0 11px; } .vb-knop { padding: 0 12px; font-size: 14px; } .vb-doen { gap: 8px; } .vb-zeg { font-size: 15px; }
-  .vb-wissel-naam { font-size: 54px; } .vb-mos--hoek { width: 150px; height: 123px; } .vb-mos--rand { width: 126px; height: 84px; }
+  .vb-wissel-naam { font-size: 54px; } .vb-bij span { display: none; } .vb-overlay { --mh-b: 150px; --mh-h: 123px; --mr: 126px 84px; } .vb-maat { padding-inline: 1px; column-gap: 3px; } .vb-maat dd { font-size: 16px; } .vb-maat dt { font-size: 11px; } .vb-mos--rand { width: 126px; height: 84px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .vb-spoor-lijn .sp-stap, .vb-spoor-lijn .sp-lijn, .vb-vel, .vb-wissel :is(.vb-wissel-naam, .vb-wissel-wie, .vb-wissel-schok, .vb-wissel-portret), .vb-plaat--vers > .vb-afdruk { animation: none !important; }

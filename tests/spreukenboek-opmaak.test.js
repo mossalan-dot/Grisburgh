@@ -200,4 +200,17 @@ describe('Het spreukenboek: opbouw en opmaak passen op elkaar', () => {
   it('de lijst wordt niet onder een half getypte incantatie vandaan hertekend', () => {
     assert.match(stuk('window._sbZijTab = function', 'window._sbZijDicht'), /tocBewerk == null\) _sbRenderTocList/);
   });
+  it('het teken op een tabje staat midden in wat je ervan ziet', () => {
+    // Een tabje ligt deels onder het boek: op de laptop links, op de telefoon onderaan.
+    const n = (re, t = css) => { const m = t.match(re); assert.ok(m, re); return +m[1]; };
+    const boek = css.slice(css.indexOf('\n.sb-snede {'), css.indexOf('\n.sb-page-left, .sb-page-right {'));
+    const uit = n(/\.sb-snede \{[^}]*right: -(\d+)px/, boek), breed = n(/\.sb-tab \{\s*display: grid; place-items: center; width: (\d+)px/, boek);
+    const snede = n(/5px 5px 0 #[\da-f]+, -3px 3px 0 #[\da-f]+, -(\d+)px/, boek), schuif = n(/is-aan \{[^}]*translateX\((\d+)px\)/, boek);
+    assert.strictEqual(n(/height: 38px; padding: 0 0 0 (\d+)px/, boek), breed - uit + snede);
+    assert.strictEqual(n(/is-aan \{[^}]*padding-left: (\d+)px/, boek), breed - uit + snede - schuif);
+    const tel = css.slice(css.indexOf('.sb-snede { top: -'), css.indexOf('.sb-page-left { flex: 0 0 33%'));
+    const onder = n(/\.sb-tab \{[^}]*height: (\d+)px/, tel) - n(/\.sb-snede \{ top: -(\d+)px/, tel);
+    assert.strictEqual(n(/\.sb-tab \{[^}]*padding: 0 0 (\d+)px/, tel), onder);
+    assert.strictEqual(n(/is-aan \{[^}]*padding: 0 0 (\d+)px/, tel), onder - n(/is-aan \{ transform: translateY\(-(\d+)px/, tel));
+  });
 });

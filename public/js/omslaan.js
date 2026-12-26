@@ -23,8 +23,18 @@ export const vellen = (afstand) => Math.max(1, Math.min(9, Math.abs(afstand)));
 /** De hoek van het blad op tijd `t`: `u` is 0 aan de rug en 1 aan de buitenrand. */
 export const hoek = (t, u, tot) => tot * t * t * (3 - 2 * t) + BUIGING * Math.sin(2 * Math.PI * t) * u;
 
+// De omgeslagen hoekjes met de pijl zijn knoppen van het boek, want ze horen niet
+// bij één spreuk. Maar het is het blad dat daar omkrult, dus op een kopie van de
+// bladzijde gaan ze mee. Rechtop zitten ze allebei onderaan het rechterblad.
+export const hoekjesVan = (rechts, staand) => (staand ? (rechts ? ['prev', 'next'] : []) : [rechts ? 'next' : 'prev']);
+
 function kopie(el) {
-  const k = el.cloneNode(true);
+  const k = el.cloneNode(true), boek = el.parentNode;
+  const staand = getComputedStyle(boek).flexDirection === 'column';
+  for (const h of hoekjesVan(el.classList.contains('sb-page-right'), staand)) {
+    const knop = boek.querySelector(`:scope > .sb-hoek--${h}`);
+    if (knop) k.append(knop.cloneNode(true));
+  }
   k.removeAttribute('id');
   k.querySelectorAll('[id]').forEach(x => x.removeAttribute('id'));   // geen dubbele id's in de pagina
   // De plaat van de nieuwe spreuk is op dit moment nog onderweg.

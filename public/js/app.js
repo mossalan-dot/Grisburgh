@@ -21,7 +21,7 @@ import './media-picker.js?v=29';
 import './kaartsfeer.js?v=5';
 // Wat er beweegt als er iets verandert (HP, beurs, slots, mist); idem.
 import './leven.js?v=5';
-import { slaOm, slaOpen, vellen } from './omslaan.js?v=4';
+import { slaOm, slaOpen, vellen } from './omslaan.js?v=5';
 import { sigil } from './sigil.js?v=4';
 import { lint, staart } from './lint.js?v=2';
 // Volgorde telt: dobbel3d leest de stenen van de subclasses als hij laadt.
@@ -35,7 +35,7 @@ import './tafels.js?v=2';
 import './terugblik.js?v=17';
 import './rage.js?v=18';
 import './summons.js?v=16';
-import './klassekracht.js?v=26';
+import './klassekracht.js?v=27';
 import './bastion.js?v=18';
 import './stemronde.js?v=16';
 import './gevecht-regie.js?v=18';

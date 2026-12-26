@@ -12,7 +12,7 @@
 // een Warlock. Zelfde opbouw als de brul van de Barbarian, andere kleur.
 
 import { api } from './api.js?v=334';
-import * as veldboek from './veldboek.js?v=3';
+import * as veldboek from './veldboek.js?v=4';
 import * as contract from './contract.js?v=2';
 import { patronVan, zegel } from './patron.js?v=2';
 import { afdruk } from './sporen.js?v=2';
