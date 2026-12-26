@@ -10,6 +10,7 @@
 // Wat er te variëren valt (tanden, klinknagels, hoe een radertje staat) komt uit
 // `reeks()` van de zegelcirkel: hetzelfde plan geeft altijd dezelfde tekening.
 import { reeks } from './sigil.js?v=4';
+import { wapenBouw } from './wapens.js?v=1';
 
 const n = (x) => Math.round(x * 10) / 10;
 const bol = (x, y, r, k = '') => `<circle cx="${n(x)}" cy="${n(y)}" r="${n(r)}"${k ? ` class="${k}"` : ''}/>`;
@@ -32,9 +33,9 @@ const steen = (x, y, b, h) => `${lijn(`M${x} ${y - h}L${x + b} ${y - h * .35}L${
 
 // Welk ding is het? De eerste die past wint, dus het bijzondere staat vooraan.
 const VORM = [
-  ['ring', /\bring\b/], ['schild', /shield/], ['kruisboog', /\bshot|bow\b|musket|pistol|ammunition/], ['veer', /feather|\bfan\b/],
-  ['bijl', /axe\b|halberd|glaive/], ['hamer', /hammer|\bmace\b|\bmaul\b|flail|morningstar|\bclub\b|greatclub|war pick/], ['staf', /staff|cane|\bpole\b|\brod\b|spear|trident|\bpike\b|javelin|lance/],
-  ['touw', /rope|bands|shackles|\bwhip\b|\bnet\b|\bsling\b/], ['dolk', /dagger|talon|knife|\bdart\b/], ['zwaard', /weapon|sword|blade|flame tongue/],
+  ['ring', /\bring\b/], ['schild', /shield/], ['longbow', /bow\b/], ['light crossbow', /\bshot\b|ammunition/], ['veer', /feather|\bfan\b/],
+  ['battleaxe', /axe\b/], ['warhammer', /hammer/], ['staf', /staff|cane|\bpole\b|\brod\b/],
+  ['touw', /rope|bands|shackles/], ['dagger', /talon|knife/], ['longsword', /weapon|sword|blade|flame tongue/],
   ['boek', /spellbook|\bdeck\b|book/], ['bezem', /broom/], ['wand', /\bwand\b/],
   ['mantel', /cloak|cape|\brobe|mantle|clothes|wings/], ['bril', /goggles|\beyes?\b/], ['laars', /boots|slippers|horseshoe/], ['handschoen', /gloves|gauntlets|bracers|wraps|\blimb\b/],
   ['harnas', /armor|\bchain\b|\bmail\b/], ['helm', /helm|\bcap\b|\bhat\b|headband|circlet|sharpener/], ['riem', /belt|saddle/], ['tas', /\bbag\b|pouch|haversack|quiver|\bhole\b/],
@@ -43,27 +44,15 @@ const VORM = [
 ];
 /** Waaruit we tekenen: bij een wapen of harnas naar keuze telt wat je koos. */
 export const tekenNaam = (plan, keuze = '') => (plan.kies && keuze ? `${keuze} ${plan.kies}` : plan.naam);
-export const vormVan = (naam) => VORM.find(([, re]) => re.test(String(naam || '').toLowerCase()))?.[0] || 'raderwerk';
+// Een echt wapen gaat voor: "War Pick" is geen hamer. De langste naam eerst, zodat een
+// Light Crossbow of een Greatclub zichzelf herkent. Let op "Staff of..." en "Hammer of...":
+// dat zijn geen wapens bij naam, en die houden hun eigen vorm uit `VORM`.
+export const vormVan = (naam) => { const s = String(naam || '').toLowerCase(); return WAPEN_RE.exec(s)?.[1] || VORM.find(([, re]) => re.test(s))?.[0] || 'raderwerk'; };
 
 // ── De onderdelen ────────────────────────────────────────────────────────────
 // Getekend rond (0, 0), hooguit 130 naar links en rechts en 100 op en neer.
 // `labels`: naam, waar het onderdeel zit en waar de naam komt te staan.
 const BOUW = {
-  zwaard: (r, kort = false) => { const p = kort ? -62 : -100; return { labels: [['kling', 6, -40, 62, -62], ['gangwerk', 0, 43, 66, 30], ['gevest', -4, 72, -66, 78]], delen: [
-    D('staal', lijn(`M-11 32L-11 ${p + 20}L0 ${p}L11 ${p + 20}L11 32Z`) + lijn(`M0 ${p + 14}L0 32M-5 ${p + 24}L-5 24M5 ${p + 24}L5 24`, 'bd-fijn'), 0, -46),
-    D('messing', lijn('M-52 34Q-50 28 -40 31L40 31Q50 28 52 34Q53 44 42 43L16 46L-16 46L-42 43Q-53 44 -52 34Z') + nagels([[-38, 37], [38, 37]]), -60, 0),
-    D('koper', tandrad(0, 40, 14, 10, r() * 30), 60, -8), D('leer', lijn('M-8 50L8 50L7 86L-7 86Z') + lijn('M-8 57L8 62M-8 65L8 70M-7 73L7 78', 'bd-fijn'), 0, 26), D('messing', bol(0, 93, 9) + bol(0, 93, 4, 'bd-fijn'), 0, 52)] }; },
-  bijl: (r) => ({ labels: [['blad', 50, -46, 96, -72], ['naaf', 0, -44, -66, -76], ['steel', 0, 50, 62, 62]], delen: [
-    D('hout', lijn('M-6 -92L6 -92L6 92L-6 92Z') + lijn('M-2 -88L-2 88', 'bd-fijn'), 0, 40), D('staal', lijn('M10 -62Q34 -66 58 -90Q76 -44 56 2Q34 -24 10 -28Z') + lijn('M48 -78Q62 -44 47 -10', 'bd-fijn'), 56, 0), D('staal', lijn('M-10 -58L-38 -52L-46 -44L-38 -36L-10 -32Z'), -56, 0),
-    D('messing', lijn('M-14 -68L14 -68L14 -22L-14 -22Z') + nagels([[-8, -62], [8, -62], [-8, -28], [8, -28]]), 0, -44), D('koper', tandrad(0, -45, 12, 10, r() * 30), 0, -70), D('leer', lijn('M-8 40L8 40L8 82L-8 82Z') + lijn('M-8 47L8 53M-8 56L8 62M-8 65L8 71M-8 74L8 80', 'bd-fijn'), -44, 10)] }),
-  hamer: (r) => ({ labels: [['slagkop', 42, -56, 94, -76], ['zuiger', 0, -56, -84, -84], ['steel', 0, 50, 62, 62]], delen: [
-    D('hout', lijn('M-6 -34L6 -34L6 92L-6 92Z') + lijn('M-2 -30L-2 88', 'bd-fijn'), 0, 40), D('staal', lijn('M-34 -84L34 -84L34 -30L-34 -30Z') + nagels([[-26, -76], [26, -76], [-26, -38], [26, -38]]), 0, -30), D('messing', spiegel(lijn('M34 -88L54 -92L54 -22L34 -26Z') + lijn('M44 -90L44 -24', 'bd-fijn')), 0, -50),
-    D('koper', tandrad(0, -57, 18, 12, r() * 30), 72, 0), D('kristal', bol(0, -57, 6), 92, 0), D('leer', lijn('M-8 42L8 42L8 84L-8 84Z') + lijn('M-8 49L8 55M-8 58L8 64M-8 67L8 73M-8 76L8 82', 'bd-fijn'), -44, 10)] }),
-  dolk: (r) => BOUW.zwaard(r, true),
-  kruisboog: (r) => ({ labels: [['boog', 52, -54, 84, -84], ['trommel', 0, -6, 74, 14], ['kolf', 0, 66, -62, 78]], delen: [
-    D('hout', lijn('M-9 -72L9 -72L10 34Q22 62 15 92L-9 96Q-14 60 -10 34Z') + lijn('M-4 -66L-4 30M4 -66L4 30', 'bd-fijn'), 0, 40), D('staal', lijn('M-92 -34Q-74 -76 0 -74Q74 -76 92 -34L84 -34Q66 -62 0 -62Q-66 -62 -84 -34Z'), 0, -44),
-    D('touw', lijn('M-88 -34L0 -18L88 -34', 'bd-draad'), 0, 26), D('messing', bol(0, -6, 23) + [0, 60, 120, 180, 240, 300].map(g => bol(15 * Math.cos(g * Math.PI / 180), -6 + 15 * Math.sin(g * Math.PI / 180), 4, 'bd-gat')).join(''), 70, 0),
-    D('koper', tandrad(0, -6, 9, 8, r() * 40), 96, 10), D('staal', lijn('M8 32Q24 38 19 54L14 52Q18 42 7 38Z'), 40, 20)] }),
   schild: (r) => ({ labels: [['beslag', 52, -48, 92, -70], ['kern', 0, -6, 88, 8], ['veerwerk', 0, 46, -78, 72]], delen: [
     D('staal', lijn('M0 -92Q38 -78 72 -76Q78 12 0 94Q-78 12 -72 -76Q-38 -78 0 -92Z'), 0, 30), D('messing', lijn('M0 -78Q32 -66 60 -64Q64 8 0 78Q-64 8 -60 -64Q-32 -66 0 -78Z') + nagels([[-52, -56], [52, -56], [-46, -8], [46, -8], [-24, 42], [24, 42]]), 0, -30),
     D('koper', tandrad(0, -6, 30, 16, r() * 20), -70, 0), D('kristal', steen(0, -6, 11, 13), 70, 0), D('staal', lijn('M-14 40L14 34L-14 48L14 42L-14 56L14 50', 'bd-draad'), 0, 40)] }),
@@ -132,6 +121,10 @@ const BOUW = {
     D('hout', lijn('M-66 -56L66 -56L66 74L-66 74Z') + lijn('M-58 -48L58 -48L58 66L-58 66Z', 'bd-fijn'), 0, 30), D('koper', tandrad(-22, -2, 30, 16, r() * 20), -70, 0), D('messing', tandrad(24, 22, 24, 13, 8 + r() * 20), 70, 0), D('staal', tandrad(28, -26, 14, 9, r() * 40), 60, -40), D('messing', lijn('M-74 74L74 74L80 90L-80 90Z') + nagels([[-62, 82], [62, 82]]), 0, 56),
     D('messing', lijn('M-4 -56L-4 -74Q-22 -98 -4 -96L0 -84L4 -96Q22 -98 4 -74L4 -56Z'), 0, -44)] }),
 };
+const WAPEN = wapenBouw({ n, bol, lijn, spiegel, nagels, tandrad, D });
+export const WAPENS = Object.keys(WAPEN);
+const WAPEN_RE = new RegExp(`\\b(${[...WAPENS].sort((a, b) => b.length - a.length).join('|')})\\b`);
+Object.assign(BOUW, WAPEN);
 export const VORMEN = Object.keys(BOUW);
 
 // ── Het vel ──────────────────────────────────────────────────────────────────

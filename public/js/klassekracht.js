@@ -14,8 +14,10 @@
 import { api } from './api.js?v=334';
 import * as veldboek from './veldboek.js?v=4';
 import * as contract from './contract.js?v=2';
-import * as werkbank from './werkbank.js?v=4';
-import { blauwdrukSvg, rang, zetVerf } from './blauwdruk.js?v=2';
+import * as werkbank from './werkbank.js?v=5';
+import * as medaillekast from './medaillekast.js?v=2';
+import { medaille } from './medaille.js?v=2';
+import { blauwdrukSvg, rang, zetVerf } from './blauwdruk.js?v=3';
 import { patronVan, zegel } from './patron.js?v=2';
 import { afdruk } from './sporen.js?v=2';
 
@@ -215,6 +217,18 @@ function _werkbankHtml(q) {
       <button type="button" class="kk-boek kk-boek--werkbank" data-kk-werkbank="">${ic('hammer')} De werkbank<span>${q.plannen.length ? `${q.plannen.length} plannen` : 'Kies je eerste plannen'}</span></button>
     </div>`;
 }
+// Weapon Mastery: de medailles die je draagt, en de weg naar de kast.
+function _medaillesHtml(q) {
+  zetVerf(); const open = q.max - q.wapens.length;
+  return `
+    <div class="player-dash-section kk-blok kk-medailles">
+      <div class="player-dash-section-title">${ic('award')} Weapon Mastery
+        <span class="kk-hulp">${window._helpBtn?.('medaillekast') || ''}</span></div>
+      ${q.wapens.length ? `<div class="kk-medailles-rij">${q.wapens.map(w => `<button type="button" class="kk-medaille" data-kk-medaille="${esc(w.naam)}">
+        ${medaille({ mastery: w.mastery, wapen: w.naam, soort: w.soort })}<span><b>${esc(w.naam)}</b>${esc(w.mastery)}</span></button>`).join('')}</div>` : ''}
+      <button type="button" class="kk-boek kk-boek--medailles" data-kk-medaille="">${ic('award')} De medaillekast<span>${open > 0 ? (open === 1 ? 'Nog 1 wapen te kiezen' : `Nog ${open} wapens te kiezen`) : `${q.wapens.length} wapens`}</span></button>
+    </div>`;
+}
 function _werkbankOpen(naar) {
   werkbank.openen({ id: window._lastCharId, naar, kracht: () => _stand, ververs: krachtBlok, eigenKlik: () => { _eigenKlik = Date.now(); } });
 }
@@ -349,11 +363,12 @@ async function krachtBlok() {
         <div class="player-dash-section-title">${ic(_stand.klassen[0].icoon)} ${esc(titel)}
           <span class="kk-hulp">${window._helpBtn?.('klassekracht') || ''}</span></div>
         ${_stand.klassen.map(_klasseHtml).join('')}
-      </div>` : ''}`;
+      </div>` : ''}
+    ${_stand.medailles ? _medaillesHtml(_stand.medailles) : ''}`;
 
   _gedaanteBlok();
   veldboek.bijgewerkt();
-  contract.bijgewerkt(); werkbank.bijgewerkt();
+  contract.bijgewerkt(); werkbank.bijgewerkt(); medaillekast.bijgewerkt();
 
   if (_open) {
     const [kid, aid] = _open.split('.');
@@ -396,6 +411,8 @@ function _binden(el, id) {
   }));
   el.querySelectorAll('[data-kk-dicht]').forEach(b => b.addEventListener('click', () => { _open = null; krachtBlok(); }));
   el.querySelectorAll('[data-kk-boek]').forEach(b => b.addEventListener('click', () => _boekOpen(b.dataset.kkBoek)));
+  el.querySelectorAll('[data-kk-medaille]').forEach(b => b.addEventListener('click', () =>
+    medaillekast.openen({ id: window._lastCharId, naar: b.dataset.kkMedaille, kracht: () => _stand, ververs: krachtBlok, eigenKlik: () => { _eigenKlik = Date.now(); } })));
   el.querySelectorAll('[data-kk-werkbank]').forEach(b => b.addEventListener('click', () => _werkbankOpen(b.dataset.kkWerkbank)));
   el.querySelectorAll('[data-kk-pact]').forEach(b => b.addEventListener('click', () => _pactOpen(b.dataset.kkPact)));
   el.querySelectorAll('[data-kk-klank]').forEach(sel => sel.addEventListener('change', async () => {
@@ -579,6 +596,7 @@ function _moment(d) {
   }
   // De werkbank bouwt op tafel dezelfde tekening als bij de speler.
   if (d.blauwdruk) { _emote(d); werkbank.moment(d); return; }
+  if (d.medaille) { medaillekast.moment(d); return; }
   const ov = document.createElement('div');
   ov.id = 'kk-moment';
   ov.className = `kk-moment kk-moment--${t.figuur}`;

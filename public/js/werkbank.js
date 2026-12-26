@@ -10,8 +10,8 @@
 // blauwdruk.js. Wat verdwijnt vraagt eerst om een ja: de server weigert met een
 // lijst (`verdwijnt`), en pas na die ja sturen we `toch` mee.
 import { api } from './api.js?v=334';
-import { blauwdrukSvg, GLOED, rang, tandrad, tekenNaam, zetVerf } from './blauwdruk.js?v=2';
-import { isStil, klank, loopwerk, wek, zetStil } from './werkbank-klank.js?v=2';
+import { blauwdrukSvg, GLOED, rang, tandrad, tekenNaam, zetVerf } from './blauwdruk.js?v=3';
+import { isStil, klank, loopwerk, wek, zetStil } from './werkbank-klank.js?v=4';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

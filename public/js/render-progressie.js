@@ -1665,7 +1665,26 @@ async function _slotBewaar(sleutel, namen) {
   } finally { _slotBezig = false; }
 }
 
+/**
+ * Wat je class en subclass je tot level 20 geven, voor de medaillekast. Wat je zelf
+ * kiest (ASI, Epic Boon) en wat alleen een keuzemoment is blijft eruit: dat is geen
+ * onderscheiding. `klassen` is [{naam, level, sub}].
+ */
+export async function onderscheidingen(klassen) {
+  const bron = await naslagBron(), uit = [];
+  for (const k of klassen) {
+    const c = _findClass(bron.prog, k.naam), s = c && k.sub ? _findSubclass(c.data, k.sub) : null;
+    for (const [van, data] of [[c, c?.data], [s, s?.data]]) for (const [lvl, lijst] of Object.entries(data?.levels || {})) for (const f of (lijst || [])) {
+      if (!f?.name || /^(ability score|epic boon|weapon mastery)|subclass( feature)?$/i.test(f.name) || uit.some(x => x.naam === f.name && x.klasse === k.naam)) continue;
+      const desc = f.desc || _srdDesc(f.name, van.key) || _srdDesc(f.name, c.key) || '';
+      uit.push({ naam: f.name, level: Number(lvl), klasse: k.naam, van: van.key, heeft: k.level >= Number(lvl), icoon: _resolveCat(f).icon, html: desc ? _md(desc) : _geenTekstBlok(f.name) });
+    }
+  }
+  return uit.sort((a, b) => a.level - b.level);
+}
+
 window.progressie = {
+  onderscheidingen,
   // Tikken op een optie: aan of uit. Mag je er maar één en kies je een tweede,
   // dan valt de oudste eraf — prettiger dan een knop die niets doet en je laat
   // raden waarom. Zelfde gedrag als in de dagkeuze.

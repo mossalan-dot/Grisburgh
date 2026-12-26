@@ -418,6 +418,27 @@ dm-panel.js : akte-schrijven.js?v=48  api.js?v=328  combat-canvas.js?v=45
 >   Een nieuwe patron is een regel in `PATRONEN`; een onbekende krijgt het oog in rook.
 > Bewaakt door `tests/pact.test.js` en `tests/klassekracht.test.js`.
 
+> **De medaillekast van de martials: `public/js/medaillekast.js`** (26 dec 2026). Weapon
+> Mastery als vitrine: per gekozen wapen een medaille, per class feature een gouden orde,
+> en ernaast een oorkonde.
+> - **`medaille.js` tekent de medaille én de oefenpop.** `MASTERY` geeft elke property een
+>   lint (kleur en streeppatroon), een kleur email en een vorm. `speelPop()` speelt per
+>   mastery een scène met de Web Animations API; `manier()` zegt of een wapen zwaait,
+>   steekt, vliegt of schiet.
+> - **`wapens.js` heeft elk SRD-wapen als eigen tekening** in de vorm van `BOUW`, en
+>   `blauwdruk.js` neemt ze over. `vormVan()` kijkt eerst naar de wapennaam, de langste
+>   eerst. Een nieuw wapen is een regel daar, en werkbank en medaille kennen het allebei.
+> - **De regels staan in `lib/medaillekast.js`**: hoeveel wapens per class (opgeteld bij
+>   multiclass) en welke erbij passen. Buiten je class is een opmerking, geen weigering.
+>   Opslag: `playerKracht[c].mastery` (namen), extra in `meer.mastery`, route
+>   `PUT …/klassekracht/mastery`. `stand.medailles` hangt aan het personage, niet aan een class.
+> - De teksten zijn SRD 5.2 (`bronnen/srd-masteries.json`, `scripts/srd-2024/srd-masteries.js`).
+>   De orden komen uit `window.progressie.onderscheidingen()`, dus met de regels voor
+>   bronteksten die daar al gelden.
+> - **`kast-klank.js`** gebruikt de gereedschappen van `werkbank-klank.js` (`speel(recept)`),
+>   en dus ook dezelfde geluidsschakelaar.
+> Bewaakt door `tests/medaillekast.test.js`.
+
 > **De werkbank van de Artificer: `public/js/werkbank.js`** (26 dec 2026). Replicate
 > Magic Item als tekentafel: plannen in een rek, een blauwdruk, manometers eronder.
 > - **`blauwdruk.js` tekent elk voorwerp uit losse onderdelen.** `VORM` kiest op woorden

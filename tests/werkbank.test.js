@@ -9,7 +9,7 @@ const WB = require('../lib/werkbank');
 const plannen = JSON.parse(lees('bronnen', 'artificer-plannen.json')).plannen;
 const kaal = (f) => lees('public', 'js', f).replace(/^import .*$/gm, '').replace(/^export /gm, '');
 const c = {};
-vm.runInNewContext(`${kaal('sigil.js')}\n{ ${kaal('blauwdruk.js')}\nthis.S = { blauwdrukSvg, vormVan, tekenNaam, VORMEN, MATERIALEN, onderdelen, rang, GLOED }; }`, c);
+vm.runInNewContext(`${kaal('sigil.js')}\n{ ${kaal('wapens.js')}\n${kaal('blauwdruk.js')}\nthis.S = { blauwdrukSvg, vormVan, tekenNaam, VORMEN, MATERIALEN, onderdelen, rang, GLOED }; }`, c);
 const { blauwdrukSvg, vormVan, tekenNaam, VORMEN, MATERIALEN, onderdelen, rang, GLOED } = c.S;
 const css = lees('public', 'css', 'theme.css').replace(/\/\*[\s\S]*?\*\//g, '');
 
@@ -52,7 +52,7 @@ describe('De blauwdrukken', () => {
     const v = plannen.map(p => vormVan(p.naam)), wapens = WB.keuzes({ kies: 'weapon' }).map(k => vormVan(`${k} weapon`));
     assert.ok(v.filter(x => x === 'raderwerk').length <= 12, 'de rest is een ding dat we kunnen tekenen');
     for (const x of VORMEN) assert.ok(v.includes(x) || wapens.includes(x), `${x} wordt nergens getekend`);
-    assert.deepStrictEqual(['Bowl of Commanding Water Elementals', 'Robe of Eyes', 'Ring of the Ram', 'Battleaxe weapon', 'Light Crossbow weapon', 'Rope of Climbing'].map(n => vormVan(n)), ['kruik', 'mantel', 'ring', 'bijl', 'kruisboog', 'touw']);
+    assert.deepStrictEqual(['Bowl of Commanding Water Elementals', 'Robe of Eyes', 'Ring of the Ram', 'Battleaxe weapon', 'Light Crossbow weapon', 'Rope of Climbing'].map(n => vormVan(n)), ['kruik', 'mantel', 'ring', 'battleaxe', 'light crossbow', 'touw']);
   });
   it('zijn elke keer dezelfde tekening, zonder kapotte getallen', () => {
     for (const p of plannen) {

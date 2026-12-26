@@ -34,20 +34,20 @@ function _ruis(c) {
   return _ruisBuf;
 }
 /** Een toon die aanzwelt en wegsterft. */
-function toon(c, uit, { f, naar, vorm = 'sine', op = 0, in: inz = .003, duur = .3, vol = .1 }) {
+export function toon(c, uit, { f, naar, vorm = 'sine', op = 0, in: inz = .003, duur = .3, vol = .1 }) {
   const t = c.currentTime + op, o = c.createOscillator(), g = c.createGain();
   o.type = vorm; o.frequency.setValueAtTime(f, t); if (naar) o.frequency.exponentialRampToValueAtTime(naar, t + duur);
   g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + inz); g.gain.exponentialRampToValueAtTime(.0001, t + duur);
   o.connect(g).connect(uit); o.start(t); o.stop(t + duur + .02);
 }
 /** Ruis door een filter: stoom, papier, de tik van een aanslag. */
-function vlaag(c, uit, { f, naar, soort = 'bandpass', q = .8, op = 0, in: inz = .003, duur = .1, vol = .1 }) {
+export function vlaag(c, uit, { f, naar, soort = 'bandpass', q = .8, op = 0, in: inz = .003, duur = .1, vol = .1 }) {
   const t = c.currentTime + op, b = c.createBufferSource(), w = c.createBiquadFilter(), g = c.createGain();
   b.buffer = _ruis(c); w.type = soort; w.Q.value = q; w.frequency.setValueAtTime(f, t); if (naar) w.frequency.exponentialRampToValueAtTime(naar, t + duur);
   g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + inz); g.gain.exponentialRampToValueAtTime(.0001, t + duur);
   b.connect(w).connect(g).connect(uit); b.start(t, Math.random()); b.stop(t + duur + .02);
 }
-const slag = (c, u, mat, hoog = 1, vol = .16, op = 0) => {
+export const slag = (c, u, mat, hoog = 1, vol = .16, op = 0) => {
   const m = MAT[mat] || MAT.messing;
   m.boven.forEach((k, i) => toon(c, u, { f: m.f * hoog * k, op, duur: m.duur / (1 + i * .7), vol: vol / (1 + i * 1.3) }));
   vlaag(c, u, { f: m.slag, op, duur: .035, vol: m.hard * vol * 4 });
@@ -97,9 +97,11 @@ export function wek() {
   } catch { return null; }
 }
 /** Speel een klank. Mag de browser nog niet, dan vervalt hij in plaats van later alsnog te komen. */
-export function klank(soort, wat = {}) {
+export const klank = (soort, wat = {}) => speel(KLANKEN[soort], wat);
+/** Hetzelfde voor een recept van elders; de medaillekast heeft haar eigen klanken. */
+export function speel(recept, wat = {}) {
   if (isStil()) return;
-  const doe = () => { try { KLANKEN[soort]?.(_c, _uit, wat); } catch { /* stil is ook een uitkomst */ } };
+  const doe = () => { try { recept?.(_c, _uit, wat); } catch { /* stil is ook een uitkomst */ } };
   const wacht = wek(), toen = performance.now();
   if (!_c) return;
   if (!wacht) doe(); else wacht.then(() => { if (_c.state === 'running' && performance.now() - toen < 250) doe(); });

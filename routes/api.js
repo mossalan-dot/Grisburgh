@@ -5549,6 +5549,7 @@ function _rageRust(dmState, spelers, soort) {
 //   dmState.inspiratieDie[charId] = { die, vanId, vanNaam }  // wat een Bard je gaf
 const KK = require('../lib/klassekrachten');
 const WB = require('../lib/werkbank');
+const MK = require('../lib/medaillekast');
 
 // ── Wild Shape: wat een druid kan worden ────────────────────────────────────
 // De beesten komen uit de SRD (`bronnen/srd-monsters.json`) plus wat de
@@ -5765,6 +5766,25 @@ function _wbBouw(dmState, entities, charId, plan, keuze, attune) {
   w.gebouwd = [...(w.gebouwd || []), { id, plan: plan.naam, ...(keuze ? { keuze } : {}), rust: g.rustTellers?.long || 0, model: w.modellen[plan.naam] }];
   return kaart;
 }
+// ── De medaillekast ─────────────────────────────────────────────────────────
+// Van welke wapens je de mastery property mag gebruiken: `playerKracht[c].mastery`,
+// een lijst namen. Tellen doen we over al je classes samen, want elke class die
+// Weapon Mastery geeft, geeft er zijn eigen aantal bij.
+function _mkStand(dmState, charId, profiel) {
+  const klassen = KK.klassenVan(profiel), regel = klassen.reduce((n, k) => n + MK.aantal(k.id, k.level), 0);
+  if (!regel) return null;
+  const o = (dmState.playerKracht || {})[charId] || {}, meer = o.meer?.mastery || 0, str = KK.mod(profiel, 'str'), dex = KK.mod(profiel, 'dex'), bonus = KK.pb(profiel._totaalLevel);
+  return {
+    regel, meer, max: Math.max(1, Math.min(30, regel + meer)), bonus,
+    wapens: (o.mastery || []).map(n => MK.wapen(n)).filter(Boolean).map(w => {
+      const mod = w.afstand || (/Finesse/.test(w.eigenschappen) && dex > str) ? dex : str;
+      return { ...w, dc: 8 + mod + bonus, mod };
+    }),
+    klassen: klassen.map((k, i) => ({ id: k.id, naam: KK.KLASSEN[k.id].naam, level: k.level, sub: (i ? profiel.multiSubclass : profiel.subclass) || '' })),
+    tactical: klassen.some(k => k.id === 'fighter' && k.level >= MK.TACTICAL) ? MK.TACTICAL_KEUS : [],
+    training: MK.training(klassen[0].id),
+  };
+}
 function _kkParty(entities, charId) {
   const ik = (entities.personages || []).find(x => x.id === charId);
   const groep = ik?.data?.groep;
@@ -5873,10 +5893,11 @@ function _kkStand(dmState, charId, entities) {
     // zijn Rage staat in een eigen blok) laat geen lege sectie achter.
     .filter(k => k.bronnen.length || k.acties.length || k.actief.length || k.werkbank);
   const ins = (dmState.inspiratieDie || {})[charId] || null;
-  if (!klassen.length && !ins) return null;
+  const medailles = _mkStand(dmState, charId, profiel);
+  if (!klassen.length && !ins && !medailles) return null;
   const combat = _kkCombat();
   return {
-    klassen,
+    klassen, medailles,
     // Wie dit is: het veldboek laat zijn portret uitlopen in dat van het dier.
     persoon: { ..._kkPersoon(entities, charId), hp: _kkHp(dmState, _kkCombat(), charId).max ?? '' },
     // De emotes van deze speler (alleen die met een geluid), en welke bij
@@ -7382,6 +7403,34 @@ function _wbVraag(c, req, res, veld = 'plan') {
   if (p.kies && !p.uit.includes(keuze)) return fout(400, p.kies === 'armor' ? 'Kies eerst welk harnas' : 'Kies eerst welk wapen');
   return { p, keuze: p.kies ? keuze : '' };
 }
+// ── De medaillekast ──────────────────────────────────────────────────────────
+router.get('/medaillekast/wapens', attachRole, (req, res) => {
+  if (req.role !== 'dm' && !req.session?.characterId) return res.status(403).json({ error: 'Geen toegang' });
+  res.json({ wapens: MK.wapens(), masteries: MK.masteries() });
+});
+// Welke wapens je beheerst. Of een wapen bij je class past is een opmerking in
+// beeld; wat we weigeren is een wapen dat niet bestaat en meer dan je er kent.
+router.put('/characters/:characterId/klassekracht/mastery', attachRole, (req, res) => {
+  const { characterId } = req.params;
+  if (!_magKarakter(req, characterId)) return res.status(403).json({ error: 'Geen toegang' });
+  const dmState = readDmState(), profiel = _kkProfiel(dmState, characterId);
+  if (!_mkStand(dmState, characterId, profiel)) return res.status(409).json({ error: 'Jouw class heeft geen Weapon Mastery' });
+  const entities = storage.readJSON('entities.json'), opslag = _kkOpslag(dmState, characterId), had = opslag.mastery || [];
+  _meerZetten(opslag, req.body?.meer, ['mastery']);
+  let nieuw = null;
+  if (Array.isArray(req.body?.wapens)) {
+    const uit = [...new Set(req.body.wapens.map(String))], erbij = uit.filter(n => !had.includes(n)), vreemd = erbij.find(n => !MK.wapen(n));
+    if (vreemd) return res.status(400).json({ error: `${vreemd.slice(0, 60)} is geen wapen met een mastery property` });
+    const max = _mkStand(dmState, characterId, profiel).max;
+    if (uit.length > max && erbij.length) return res.status(400).json({ error: `Je beheerst er hooguit ${max}` });
+    opslag.mastery = uit; nieuw = MK.wapen(erbij.at(-1));
+  }
+  storage.writeJSON('dm-state.json', dmState);
+  const klasse = _mkStand(dmState, characterId, profiel).klassen[0].id;
+  // Een nieuwe medaille wordt op tafel uitgereikt; iets afleggen gebeurt in stilte.
+  if (nieuw) _kkMeld(req, characterId, entities, { klasse, thema: klasse, actie: 'mastery', soort: 'medaille', label: 'Weapon Mastery', woord: nieuw.naam, tekst: nieuw.mastery, medaille: { naam: nieuw.naam, mastery: nieuw.mastery, soort: nieuw.soort }, emote: null });
+  res.json({ ok: true, kracht: _kkStand(dmState, characterId, entities) });
+});
 // Magic Item Tinker (level 6): opladen, leegtrekken of ombouwen.
 router.post('/characters/:characterId/klassekracht/werkbank/tinker', attachRole, (req, res) => {
   if (!_magKarakter(req, req.params.characterId)) return res.status(403).json({ error: 'Geen toegang' });
