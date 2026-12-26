@@ -5722,7 +5722,7 @@ function _wbStand(dmState, charId, entities, level) {
     return { id: b.id, plan: b.plan, keuze: b.keuze || '', naam: k.name, tekening: WB.tekenNaam({ naam: b.plan, kies: b.keuze && (WB.plan(b.plan)?.kies || 'weapon') }, b.keuze), rariteit: k.data?.rariteit || '',
       bij: van.id === charId ? null : (van.naam || (entities.personages || []).find(e => e.id === van.id)?.name || 'iemand anders'),
       attuned: _attunementVan(van.g, van.id).includes(b.id),
-      charges: max ? { nu: van.g.itemCharges?.[van.id]?.[b.id] ?? max, max } : null, rust: b.rust ?? null, op: b.op || '' };
+      charges: max ? { nu: van.g.itemCharges?.[van.id]?.[b.id] ?? max, max } : null, rust: b.rust ?? null, model: WB.modelNaam(b.model) };
   }).filter(Boolean);
   const rust = g?.rustTellers?.long || 0;
   return {
@@ -5761,7 +5761,8 @@ function _wbBouw(dmState, entities, charId, plan, keuze, attune) {
   const char = (entities.personages || []).find(e => e.id === charId), nu = _attunementVan(g, charId);
   if (attune && plan.attunement && nu.length < _attunementMax(dmState, char)) { g.attunement = g.attunement || {}; g.attunement[charId] = [...nu, id]; }
   const w = _kkOpslag(dmState, charId).werkbank;
-  w.gebouwd = [...(w.gebouwd || []), { id, plan: plan.naam, ...(keuze ? { keuze } : {}), rust: g.rustTellers?.long || 0, op: new Date().toISOString() }];
+  w.modellen = { ...w.modellen, [plan.naam]: (w.modellen?.[plan.naam] || 0) + 1 };
+  w.gebouwd = [...(w.gebouwd || []), { id, plan: plan.naam, ...(keuze ? { keuze } : {}), rust: g.rustTellers?.long || 0, model: w.modellen[plan.naam] }];
   return kaart;
 }
 function _kkParty(entities, charId) {
@@ -7369,7 +7370,7 @@ router.post('/characters/:characterId/klassekracht/werkbank/bouw', attachRole, (
 /** Wat het tafelscherm nodig heeft om hetzelfde voorwerp te tekenen. */
 function _wbDruk(c, wat, id) {
   const s = c.stand(), b = s.gebouwd.find(x => x.id === id);
-  return { wat, naam: b?.tekening || '', rariteit: b?.rariteit || '', maker: s.maker, op: b?.op || '' };
+  return { wat, naam: b?.tekening || '', rariteit: b?.rariteit || '', maker: s.maker, model: b?.model || '' };
 }
 /** Het plan uit het verzoek, mits je het kent en er nog niets van staat. */
 function _wbVraag(c, req, res, veld = 'plan') {

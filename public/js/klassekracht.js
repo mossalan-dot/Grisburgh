@@ -14,7 +14,7 @@
 import { api } from './api.js?v=334';
 import * as veldboek from './veldboek.js?v=4';
 import * as contract from './contract.js?v=2';
-import * as werkbank from './werkbank.js?v=3';
+import * as werkbank from './werkbank.js?v=4';
 import { blauwdrukSvg, rang, zetVerf } from './blauwdruk.js?v=2';
 import { patronVan, zegel } from './patron.js?v=2';
 import { afdruk } from './sporen.js?v=2';

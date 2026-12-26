@@ -36849,7 +36849,8 @@ button.sb-badge--conc.is-aan { color: #fff4d8; background: linear-gradient(#b874
 .is-af.bd-touw :is(path, circle):not(.bd-fijn, .bd-draad) { fill: url(#bd-touw); }
 .is-af.bd-goud .bd-draad { stroke: #e0ae3c; } .is-af.bd-staal .bd-draad { stroke: #b9c6d0; } .is-af.bd-koper .bd-draad { stroke: #c56a35; }
 .bd-deel.is-af .bd-gat { fill: #1f1408; }
-.bd-deel.is-los { transform: translate(var(--dx), var(--dy)); transition: transform .55s cubic-bezier(.3, 0, .2, 1); }
+.bd-deel { transform-box: fill-box; transform-origin: center; }
+.bd-deel.is-los { transform: translate(var(--dx), var(--dy)) rotate(var(--draai, 0deg)); transition: transform .55s cubic-bezier(.3, 0, .2, 1); }
 .bd-deel.is-vonk :is(path, circle) { stroke: #aef4ff; } .bd-deel.is-vonk { filter: drop-shadow(0 0 5px #5fe4ff) brightness(1.5); }
 .bd-hulp :is(path, circle) { fill: none; stroke: #9cc4ec; stroke-width: .5; opacity: .55; } .bd-hulp circle, .bd-hulp path:first-child { stroke-dasharray: 5 3; }
 .bd-hulp text, .bd-namen text { fill: #d6e8ff; font: 400 11px 'Kalam', cursive; }

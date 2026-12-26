@@ -123,7 +123,7 @@ function _tekenVel() {
   const lijst = p.uit || [], lees = vel.querySelector('.wb-lees')?.scrollTop || 0;
   const elders = window.app?.bronLink ? ` <a href="${esc(window.app.bronLink(p.naam, 'Magic Item'))}" target="_blank" rel="noopener">Lees hem elders ${ic('arrow-up-right')}</a>` : '';
   vel.innerHTML = `
-    <div class="wb-tekening${vers ? ' is-vers' : ''}" id="wb-tekening">${blauwdrukSvg(teken, { af: !!b, rang: rang(b?.rariteit || p.rariteit) })}${b ? stempelHtml(q.maker, b.op) : ''}<i class="wb-koker"></i></div>
+    <div class="wb-tekening${vers ? ' is-vers' : ''}" id="wb-tekening">${blauwdrukSvg(teken, { af: !!b, rang: rang(b?.rariteit || p.rariteit) })}${b ? stempelHtml(q.maker, b.model) : ''}<i class="wb-koker"></i></div>
     <div class="wb-tekst"><div class="wb-lees">
         <h1>${esc(b?.naam || p.naam)}</h1>
         <p class="wb-feiten">${feiten(p).map(f => `<span>${esc(f)}</span>`).join('')}</p>
@@ -254,7 +254,7 @@ const _maak = () => _doe(async () => {
     if (!await _zelf(el)) { window._showToast?.('Nog niet af: er is niets gebouwd'); return; }
     if (!await _stuur('/bouw', 'post', wat)) return;
     $('wb-tafel').classList.add('is-bezig'); _tekenMeters();
-    const b = staat(plan); await _afronden(el, { rang: g, maker: bank().maker, op: b?.op });
+    const b = staat(plan); await _afronden(el, { rang: g, maker: bank().maker, model: b?.model });
   } finally { _speelt = false; $('wb-vel').classList.remove('is-bouwt'); $('wb-tafel').classList.remove('is-bezig'); _teken(); }
 });
 const _tinker = (wat, extra = {}) => _doe(async () => {
@@ -266,7 +266,7 @@ const _tinker = (wat, extra = {}) => _doe(async () => {
     $('wb-tafel').classList.add('is-bezig');
     if (wat === 'laad') { _tekenMeters(); await laadFilm(el); }
     if (wat === 'leeg') { _tekenMeters(); await leegFilm(el); }
-    if (wat === 'ombouw') { const n = staat(doel), g = rang(n?.rariteit); await ombouwFilm(el, blauwdrukSvg(tekenNaam(vind(doel), keuze), { rang: g }), { rang: g, maker: bank().maker, op: n?.op }); _plan = doel; _vel = `${doel}|${tekenNaam(vind(doel), keuze)}`; }
+    if (wat === 'ombouw') { const n = staat(doel), g = rang(n?.rariteit); await ombouwFilm(el, blauwdrukSvg(tekenNaam(vind(doel), keuze), { rang: g }), { rang: g, maker: bank().maker, model: n?.model }); _plan = doel; _vel = `${doel}|${tekenNaam(vind(doel), keuze)}`; }
   } finally { _speelt = false; $('wb-tafel').classList.remove('is-bezig'); _teken(); }
 });
 
@@ -289,8 +289,7 @@ function _stoom(el, aantal = 14, kracht = 1) {
 const _klap = (el) => { if (!rustig()) el.animate([{ transform: 'none' }, { transform: 'translateY(7px)' }, { transform: 'translateY(-3px)' }, { transform: 'none' }], { duration: 300 }); };
 // De stempel van de maker is gewone tekst in de hoek en geen deel van de
 // tekening: zo blijft hij op een telefoon even groot.
-const _dag = (op) => { const d = new Date(op || ''); return isNaN(d) ? '' : d.toLocaleDateString('nl-NL', { day: 'numeric', month: 'short', year: 'numeric' }); };
-export const stempelHtml = (maker, op, klas = '') => (maker ? `<div class="wb-stempel ${klas}"><b>${esc(maker)}</b>${_dag(op) ? `<span>${_dag(op)}</span>` : ''}</div>` : '');
+export const stempelHtml = (maker, model, klas = '') => (maker ? `<div class="wb-stempel ${klas}"><b>${esc(maker)}</b>${model ? `<span>Model ${esc(model)}</span>` : ''}</div>` : '');
 /** Licht dat uit het voorwerp springt: meer en in de eigen kleur naarmate het zeldzamer is. */
 function _glans(el, g) {
   if (rustig() || !g) return;
@@ -299,12 +298,12 @@ function _glans(el, g) {
   el.append(w); setTimeout(() => w.remove(), 2400);
 }
 /** Alles zit erop: de klap, het licht van zijn zeldzaamheid, en dan je stempel. */
-async function _afronden(el, { rang: g = 0, maker = '', op = '' } = {}) {
+async function _afronden(el, { rang: g = 0, maker = '', model = '' } = {}) {
   const svg = el.querySelector('svg'); if (svg) svg.style.scale = '';
   _klank(el, 'klap', { rang: g });
   if (!rustig()) { _klap(el); _stoom(el); _glans(el, g); el.style.setProperty('--gloed', GLOED[g] || '#ffd98a'); el.classList.add('is-klaar'); await wacht(g > 1 ? 1500 : 1100); el.classList.remove('is-klaar'); }
   if (!maker || !el.isConnected) return;
-  el.insertAdjacentHTML('beforeend', stempelHtml(maker, op, 'is-neer')); await wacht(rustig() ? 0 : 170);
+  el.insertAdjacentHTML('beforeend', stempelHtml(maker, model, 'is-neer')); await wacht(rustig() ? 0 : 170);
   _klank(el, 'stempel'); await wacht(rustig() ? 0 : 750);
 }
 const _plek = (d) => [parseFloat(d.style.getPropertyValue('--dx')) || 0, parseFloat(d.style.getPropertyValue('--dy')) || 0];
@@ -313,11 +312,32 @@ const _maat = (svg) => { const b = svg.getBoundingClientRect(); return { s: Math
 /** Krimp de tekening net genoeg om elk los onderdeel binnen het vel te houden. */
 function _passend(el) {
   const svg = el.querySelector('svg'), { s } = _maat(svg); let x = 1, y = 1;
-  for (const d of _delen(el)) { const b = d.getBBox(), [dx, dy] = _plek(d); x = Math.max(x, Math.abs(b.x + dx), Math.abs(b.x + b.width + dx)); y = Math.max(y, Math.abs(b.y + dy), Math.abs(b.y + b.height + dy)); }
-  svg.style.scale = Math.min(1, el.clientWidth / 2 / (x + 5) / s, el.clientHeight / 2 / (y + 5) / s).toFixed(3);
+  for (const d of _delen(el)) { const b = d.getBBox(), [dx, dy] = _plek(d), [bw, bh] = _scheef(b, parseFloat(d.style.getPropertyValue('--draai')) || 0); x = Math.max(x, Math.abs(b.x + b.width / 2 + dx) + bw); y = Math.max(y, Math.abs(b.y + b.height / 2 + dy) + bh); }
+  svg.style.scale = Math.min(1, el.clientWidth / 2 / (x + 2) / s, el.clientHeight / 2 / (y + 2) / s).toFixed(3);
+}
+// Waar een onderdeel belandt is elke keer anders. We gooien voor elk een handvol
+// plekken op en houden die waar het het minst op de rest ligt en ver genoeg van
+// huis is. Grote delen eerst: een radertje vindt daarna altijd nog wel een gat.
+const _tussen = (a, b) => a + Math.random() * (b - a);
+// Een gekanteld onderdeel neemt meer ruimte in: zijn halve breedte en hoogte, scheef gemeten.
+const _scheef = (b, graden) => { const c = Math.abs(Math.cos(graden * Math.PI / 180)), n = Math.abs(Math.sin(graden * Math.PI / 180)); return [(b.width * c + b.height * n) / 2 + 3, (b.width * n + b.height * c) / 2 + 3]; };
+function _hussel(el) {
+  const svg = el.querySelector('svg'), { s } = _maat(svg), w = Math.min(172, el.clientWidth / 2 / s - 4), h = Math.min(150, Math.max(118, el.clientHeight / 2 / s - 4)), ligt = [];
+  const rij = _delen(el).filter(d => _plek(d).some(v => v)).map(d => ({ d, b: d.getBBox(), draai: _tussen(12, 38) * (Math.random() < .5 ? -1 : 1) })).sort((p, q) => q.b.width * q.b.height - p.b.width * p.b.height);
+  for (const d of _delen(el)) if (!_plek(d).some(v => v)) { const b = d.getBBox(); ligt.push({ x: b.x + b.width / 2, y: b.y + b.height / 2, bw: b.width / 2, bh: b.height / 2 }); }
+  for (const { d, b, draai } of rij) {
+    const [bw, bh] = _scheef(b, draai), cx = b.x + b.width / 2, cy = b.y + b.height / 2, rx = Math.max(0, w - bw), ry = Math.max(0, h - bh); let best = null;
+    for (let i = 0; i < 40; i++) {
+      const x = _tussen(-rx, rx), y = _tussen(-ry, ry);
+      const over = ligt.reduce((n, l) => n + Math.max(0, Math.min(x + bw, l.x + l.bw) - Math.max(x - bw, l.x - l.bw)) * Math.max(0, Math.min(y + bh, l.y + l.bh) - Math.max(y - bh, l.y - l.bh)) / Math.min(4 * bw * bh, 4 * l.bw * l.bh), 0);
+      const straf = over + Math.max(0, 50 - Math.hypot(x - cx, y - cy)) / 25; if (!best || straf < best.straf) best = { straf, x, y };
+    }
+    ligt.push({ x: best.x, y: best.y, bw, bh });
+    d.style.setProperty('--dx', `${(best.x - cx).toFixed(1)}px`); d.style.setProperty('--dy', `${(best.y - cy).toFixed(1)}px`); d.style.setProperty('--draai', `${draai.toFixed(1)}deg`);
+  }
 }
 async function _losmaken(el) {
-  _klank(el, 'stoom'); el.classList.add('is-gloed'); await wacht(500); _passend(el); await wacht(50);
+  _klank(el, 'stoom'); el.classList.add('is-gloed'); await wacht(500); _hussel(el); _passend(el); await wacht(50);
   for (const [i, d] of _delen(el).entries()) { d.classList.add('is-los'); if (i < 5) _klank(el, 'los', { mat: _mat(d) }); await wacht(45); }
   await wacht(520);
 }
@@ -355,7 +375,9 @@ async function _zelf(el) {
   const naast = (p) => {
     let best = null, ver = 45;
     for (const d of los) {
-      const b = d.getBBox(), [dx, dy] = _plek(d), x = p.x - dx, y = p.y - dy;
+      const b = d.getBBox(), [dx, dy] = _plek(d), h = -(parseFloat(d.style.getPropertyValue('--draai')) || 0) * Math.PI / 180;
+      // Draai je vinger terug om het midden van het onderdeel, dan is de rest weer een gewone rechthoek.
+      const mx = b.x + b.width / 2, my = b.y + b.height / 2, ax = p.x - dx - mx, ay = p.y - dy - my, x = mx + ax * Math.cos(h) - ay * Math.sin(h), y = my + ax * Math.sin(h) + ay * Math.cos(h);
       const a = Math.hypot(Math.max(b.x - x, 0, x - b.x - b.width), Math.max(b.y - y, 0, y - b.y - b.height));
       // Lig je binnen twee tegelijk, dan bedoel je waarschijnlijk de kleinste.
       const s = a + Math.min(b.width * b.height, 40000) / 4000; if (a < 45 && s < ver) { ver = s; best = d; }
@@ -371,7 +393,9 @@ async function _zelf(el) {
     if (sleep?.id !== e.pointerId) return;
     if (!sleep.ver) { if (Math.hypot(e.clientX - sleep.x, e.clientY - sleep.y) < 8) return; sleep.ver = true; sleep.d.classList.add('is-vast'); sleep.d.style.transition = 'none'; _klank(el, 'los', { mat: _mat(sleep.d) }); }
     const p = punt(e); sleep.nu = [sleep.los[0] + p.x - sleep.p.x, sleep.los[1] + p.y - sleep.p.y];
-    sleep.d.style.transform = `translate(${sleep.nu[0]}px, ${sleep.nu[1]}px)`;
+    // Hoe dichter bij huis, hoe rechter hij komt te staan.
+    const recht = Math.min(1, Math.hypot(...sleep.nu) / (Math.hypot(...sleep.los) || 1));
+    sleep.d.style.transform = `translate(${sleep.nu[0]}px, ${sleep.nu[1]}px) rotate(calc(var(--draai, 0deg) * ${recht.toFixed(2)}))`;
     sleep.d._spook?.classList.toggle('is-raak', Math.hypot(...sleep.nu) < 30);
   };
   const op = (e) => {
@@ -438,7 +462,7 @@ export async function ombouwFilm(el, svg, wat) {
   _klank(el, 'stoom');
   for (const d of _delen(el)) { d.classList.add('is-los'); _klank(el, 'los', { mat: _mat(d) }); await wacht(70); }
   await wacht(420); _stoom(el, 16, .8); el.classList.add('is-om'); await wacht(380);
-  el.innerHTML = svg; _delen(el).forEach(d => d.classList.add('is-los')); _stoom(el, 12, .6);
+  el.innerHTML = svg; _hussel(el); _passend(el); _delen(el).forEach(d => d.classList.add('is-los')); _stoom(el, 12, .6);
   void el.offsetWidth; el.classList.remove('is-om'); await wacht(520); await _inElkaar(el, wat);
 }
 
@@ -446,9 +470,9 @@ export async function ombouwFilm(el, svg, wat) {
 /** Hetzelfde moment voor de hele tafel, met eronder van wie het is. */
 export async function moment(d) {
   zetVerf(); document.getElementById('kk-moment')?.remove();
-  const b = d.blauwdruk, ov = document.createElement('div'), begin = b.wat === 'ombouw' ? b.was : b.naam, g = rang(b.rariteit), wat = { rang: g, maker: b.maker, op: b.op };
+  const b = d.blauwdruk, ov = document.createElement('div'), begin = b.wat === 'ombouw' ? b.was : b.naam, g = rang(b.rariteit), wat = { rang: g, maker: b.maker, model: b.model };
   ov.id = 'kk-moment'; ov.className = 'kk-moment wb-moment';
-  ov.innerHTML = `<div class="wb-moment-vel"><div class="wb-tekening">${blauwdrukSvg(begin, { af: b.wat !== 'bouw', rang: b.wat === 'ombouw' ? rang(b.wasRariteit) : g })}${['laad', 'leeg'].includes(b.wat) ? stempelHtml(b.maker, b.op) : ''}</div></div>
+  ov.innerHTML = `<div class="wb-moment-vel"><div class="wb-tekening">${blauwdrukSvg(begin, { af: b.wat !== 'bouw', rang: b.wat === 'ombouw' ? rang(b.wasRariteit) : g })}${['laad', 'leeg'].includes(b.wat) ? stempelHtml(b.maker, b.model) : ''}</div></div>
     <div class="wb-moment-tekst"><b>${esc(d.woord)}</b><span>${esc(d.naam)}${d.tekst ? ` · ${esc(d.tekst)}` : ''}</span></div>`;
   document.body.append(ov); void ov.offsetWidth; ov.classList.add('is-aan');
   const el = ov.querySelector('.wb-tekening');

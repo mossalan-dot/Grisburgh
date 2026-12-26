@@ -448,7 +448,11 @@ dm-panel.js : akte-schrijven.js?v=48  api.js?v=328  combat-canvas.js?v=45
 > - **`rang()` in `blauwdruk.js` is de zeldzaamheid als trede** (0 Common, 4 Legendary):
 >   de gloed, het goud vanaf Rare, de sterretjes en de lengte van het slotakkoord volgen
 >   er allemaal uit. De css toont de gloed pas als élk onderdeel `is-af` heeft.
-> - **De stempel** is de naam van de maker plus `gebouwd[].op`, als gewone tekst over het
+> - **`_hussel()` legt de onderdelen bij elke bouw ergens anders neer** (`--dx`, `--dy`,
+>   `--draai`): het toeval mag hier, want de tekening zelf verandert niet. `_passend()`
+>   krimpt daarna tot alles binnen het vel ligt.
+> - **De stempel** is de naam van de maker plus het model (Alpha, Beta, Gamma…): de
+>   hoeveelste keer je dit plan bouwt, geteld in `werkbank.modellen`. Hij is gewone tekst over het
 >   vel heen (`stempelHtml`), want svg-tekst wordt op een telefoon te klein.
 > - **`werkbank-klank.js` maakt het geluid** zonder bestanden. `MAT` zegt per materiaal
 >   welke tonen er klinken en hoe lang; komt er een materiaal bij, dan hoort daar een regel

@@ -35,7 +35,7 @@ import './tafels.js?v=2';
 import './terugblik.js?v=17';
 import './rage.js?v=18';
 import './summons.js?v=16';
-import './klassekracht.js?v=30';
+import './klassekracht.js?v=31';
 import './bastion.js?v=18';
 import './stemronde.js?v=16';
 import './gevecht-regie.js?v=18';
@@ -17887,8 +17887,8 @@ const HELP_CONFIG = {
     titel: 'Je werkbank',
     stappen: [
       { titel: 'Plannen', tekst: 'Elk Magic Item Plan dat je kent ligt opgerold bovenaan. Tik er een aan en de blauwdruk rolt uit, met ernaast wat het voorwerp doet. Een lampje zegt dat je hem gebouwd hebt.', afbeelding: null },
-      { titel: 'Bouwen', tekst: 'Na een Long Rest maak je met je Tinker\'s Tools één of twee voorwerpen. Tik op **Bouwen** en de onderdelen komen los. Tik of sleep ze op hun plek, in welke volgorde je wilt, of laat de app de rest doen. Zit alles erop, dan ligt het voorwerp in je Boedel en ziet je DM het. Stop je halverwege, dan is er niets gebouwd. Vraagt het Attunement en heb je een plek vrij, dan mag je meteen attunen. De app telt mee hoeveel je er sinds je Long Rest bouwde, maar houdt je niet tegen.', afbeelding: null },
-      { titel: 'Zeldzaamheid en stempel', tekst: 'Hoe zeldzamer het voorwerp, hoe meer licht erachter: groen bij Uncommon, blauw bij Rare, paars bij Very Rare. Vanaf Rare is het messing van goud. In de hoek staat je stempel: jouw naam en de dag waarop je het bouwde.', afbeelding: null },
+      { titel: 'Bouwen', tekst: 'Na een Long Rest maak je met je Tinker\'s Tools één of twee voorwerpen. Tik op **Bouwen** en de onderdelen komen los. Ze liggen elke keer anders. Tik of sleep ze op hun plek, in welke volgorde je wilt, of laat de app de rest doen. Zit alles erop, dan ligt het voorwerp in je Boedel en ziet je DM het. Stop je halverwege, dan is er niets gebouwd. Vraagt het Attunement en heb je een plek vrij, dan mag je meteen attunen. De app telt mee hoeveel je er sinds je Long Rest bouwde, maar houdt je niet tegen.', afbeelding: null },
+      { titel: 'Zeldzaamheid en stempel', tekst: 'Hoe zeldzamer het voorwerp, hoe meer licht erachter: groen bij Uncommon, blauw bij Rare, paars bij Very Rare. Vanaf Rare is het messing van goud. In de hoek staat je stempel: jouw naam en het model. De eerste keer dat je een plan bouwt is het **Model Alpha**, de tweede keer **Beta**, dan **Gamma**, enzovoort.', afbeelding: null },
       { titel: 'Vol is vol', tekst: 'Je hebt 2 voorwerpen tegelijk, 3 vanaf level 6, 4 vanaf level 10, 5 vanaf level 14 en 6 vanaf level 18. Bouw je er een te veel, dan verdwijnt het oudste. De app vraagt het eerst. Van elk plan kan er maar één tegelijk bestaan.', afbeelding: null },
       { titel: 'De manometers', tekst: 'Onderaan heeft elke plek een meter. De wijzer staat op de charges die nog over zijn. Geef je een voorwerp aan een ander, dan blijft het van jouw werkbank en staat erbij wie het draagt.', afbeelding: null },
       { titel: 'Geluid', tekst: 'Elk materiaal heeft zijn eigen klank en elk onderdeel klinkt een trede hoger, dus geen twee voorwerpen bouwen hetzelfde. Met het luidsprekertje bovenaan zet je het uit. Dat geldt voor dit apparaat; het tafelscherm houdt zijn eigen geluid.', afbeelding: null },

@@ -31,6 +31,9 @@ describe('De Magic Item Plans', () => {
     assert.match(WB.lijst().find(p => p.naam === 'Wand of Web').desc, /cast Web/, 'niet de tekst van de Wand of Fear');
     assert.ok(!WB.lijst().find(p => p.naam === 'Repeating Shot').uit.includes('Longsword'));
   });
+  it('heten Alpha, Beta, Gamma, en raken nooit op', () => {
+    assert.deepStrictEqual([undefined, 1, 2, 3, 24, 25, 49].map(WB.modelNaam), ['Alpha', 'Alpha', 'Beta', 'Gamma', 'Omega', 'Alpha 2', 'Alpha 3']);
+  });
   it('volgen de tabel van de Artificer', () => {
     assert.deepStrictEqual([1, 2, 6, 10, 14, 18].map(WB.plannenOp), [0, 4, 5, 6, 7, 8]);
     assert.deepStrictEqual([1, 2, 6, 10, 14, 18].map(WB.itemsOp), [0, 2, 3, 4, 5, 6]);
@@ -94,6 +97,32 @@ describe('Zelf bouwen', () => {
     assert.match(maak.slice(zelf, stuur), /er is niets gebouwd'\); return;/, 'halverwege stoppen bouwt niets');
     const sluit = wb.slice(wb.indexOf('export function sluit()'), wb.indexOf('export function bijgewerkt()'));
     assert.match(sluit, /_hand\?\.stop\(\)/, 'sluiten laat niets hangen');
+  });
+  // Zes onderdelen en een startstuk op een vel van 360 bij 250, in het midden op elkaar.
+  const wb = lees('public', 'js', 'werkbank.js');
+  const { _hussel, _plek } = vm.runInNewContext(`const _delen = el => el.delen, _maat = () => ({ s: 1 });\n${wb.match(/^const _plek = .*$/m)[0]}\n${wb.slice(wb.indexOf('const _tussen = '), wb.indexOf('async function _losmaken'))}\n({ _hussel, _plek })`);
+  const leg = () => {
+    const deel = (w, h, los) => { const v = { '--dx': los ? '5px' : '0', '--dy': '0' }; return { getBBox: () => ({ x: -w / 2, y: -h / 2, width: w, height: h }), style: { getPropertyValue: k => v[k] || '', setProperty: (k, x) => { v[k] = x; } } }; };
+    const delen = [deel(70, 90, 0), deel(90, 25, 1), deel(60, 30, 1), deel(14, 80, 1), deel(14, 80, 1), deel(20, 20, 1), deel(40, 20, 1)];
+    _hussel({ delen, clientWidth: 360, clientHeight: 250, querySelector: () => null });
+    return delen.map(d => { const [x, y] = _plek(d), draai = parseFloat(d.style.getPropertyValue('--draai')) || 0, r = draai * Math.PI / 180, b = d.getBBox(), hoek = [[1, 1], [1, -1]].map(([p, q]) => [p * b.width / 2 * Math.cos(r) - q * b.height / 2 * Math.sin(r), p * b.width / 2 * Math.sin(r) + q * b.height / 2 * Math.cos(r)].map(Math.abs)), bw = Math.max(hoek[0][0], hoek[1][0]), bh = Math.max(hoek[0][1], hoek[1][1]); return { x, y, draai, bw, bh }; });
+  };
+  it('husselt de onderdelen elke keer anders, scheef en binnen het vel', () => {
+    const beurten = Array.from({ length: 40 }, leg);
+    assert.strictEqual(new Set(beurten.map(b => JSON.stringify(b))).size, 40);
+    for (const [start, ...los] of beurten) {
+      assert.deepStrictEqual([start.x, start.y, start.draai], [0, 0, 0], 'het startstuk ligt vast');
+      for (const d of los) {
+        assert.ok(Math.abs(d.x) + d.bw <= 176.1 && Math.abs(d.y) + d.bh <= 121.1, JSON.stringify(d));
+        assert.ok(Math.abs(d.draai) >= 12 && Math.abs(d.draai) <= 38, String(d.draai));
+      }
+    }
+    // Ver van huis: gemiddeld ruim verder dan de oude, vaste plekken.
+    const ver = beurten.flatMap(b => b.slice(1)).map(d => Math.hypot(d.x, d.y));
+    assert.ok(ver.reduce((a, b) => a + b) / ver.length > 70, 'de onderdelen blijven te dicht bij huis');
+    // En ze liggen naast elkaar: twee middens bijna op dezelfde plek komt niet voor.
+    const dicht = beurten.map(b => Math.min(...b.flatMap((p, i) => b.slice(i + 1).map(q => Math.hypot(p.x - q.x, p.y - q.y)))));
+    assert.ok(dicht.every(d => d > 12), Math.min(...dicht).toFixed(1));
   });
 });
 
@@ -202,7 +231,7 @@ describe('Bouwen op de werkbank', () => {
     assert.strictEqual((await bouw('Wand of Web', { attune: true })).status, 200);
     const m = await melding; s.close();
     assert.strictEqual(m?.woord, 'Wand of Web', 'de tafel hoort het');
-    assert.deepStrictEqual([m.blauwdruk.wat, m.blauwdruk.naam, m.blauwdruk.rariteit, m.blauwdruk.maker, !!m.blauwdruk.op], ['bouw', 'Wand of Web', 'Uncommon', 'Tibbe Klepel', true]);
+    assert.deepStrictEqual([m.blauwdruk.wat, m.blauwdruk.naam, m.blauwdruk.rariteit, m.blauwdruk.maker, m.blauwdruk.model], ['bouw', 'Wand of Web', 'Uncommon', 'Tibbe Klepel', 'Alpha']);
     const id = WB.itemId(art, 'Wand of Web'), g = staat().groups.groep1;
     assert.ok(JSON.stringify(g.itemOwners[id]).includes(art));
     assert.strictEqual(g.itemCharges[art][id], 7);
@@ -217,10 +246,10 @@ describe('Bouwen op de werkbank', () => {
     assert.strictEqual((await bouw('Wand of Web', { proef: true })).status, 409, 'die staat er al');
     assert.strictEqual((await bouw('Weapon +1', { proef: true })).status, 400, 'eerst een wapen');
   });
-  it('zet er een stempel op: wie het maakte, en wanneer', async () => {
+  it('zet er een stempel op: wie het maakte, en welk model', async () => {
     const q = await bank(), b = q.gebouwd[0];
     assert.strictEqual(q.maker, 'Tibbe Klepel');
-    assert.ok(Math.abs(new Date(b.op) - Date.now()) < 60000, b.op);
+    assert.strictEqual(b.model, 'Alpha');
     assert.match(b.rariteit, /uncommon/i);
   });
   it('vraagt bij een wapen eerst welk', async () => {
@@ -254,7 +283,7 @@ describe('Bouwen op de werkbank', () => {
     await bouw('Wand of Web', { toch: true });
     assert.strictEqual(kaarten().filter(x => x.id === id).length, 1);
     assert.strictEqual(kaarten().find(x => x.id === id).data.desc, 'Van oma geweest.');
-    assert.deepStrictEqual(await wat(), ['Bag of Holding', 'Wand of Web']);
+    assert.deepStrictEqual((await bank()).gebouwd.map(b => [b.plan, b.model]), [['Bag of Holding', 'Alpha'], ['Wand of Web', 'Beta']], 'elk plan telt voor zich');
   });
   it('telt niet meer mee wat de DM terugnam', async () => {
     const id = WB.itemId(art, 'Bag of Holding');
