@@ -160,6 +160,9 @@ function _tekenMeters() {
   el.innerHTML = q.gebouwd.map(b => `<button class="wb-plek${b.plan === _plan ? ' is-op' : ''}" data-wb="plan" data-w="${esc(b.plan)}">${_meter(b.id)}<span><b>${esc(b.naam)}</b><small>${b.charges ? `${b.charges.nu} van ${b.charges.max} charges` : b.bij ? `bij ${esc(b.bij)}` : 'op druk'}</small></span></button>`).join('')
     + Array.from({ length: leeg }, (_, i) => `<div class="wb-plek wb-plek--leeg">${_meter(`leeg${i}`)}<span><b>Vrij</b></span></div>`).join('');
   el.scrollLeft = links;
+  // Op een telefoon passen ze niet allemaal: de meter van wat er op tafel ligt hoort in beeld.
+  const op = el.querySelector('.is-op')?.getBoundingClientRect(), bak = el.getBoundingClientRect();
+  if (op && (op.left < bak.left || op.right > bak.right)) el.scrollLeft += op.left - bak.left - (bak.width - op.width) / 2;
   for (const w of el.querySelectorAll('.wb-meter-wijzer')) {
     const b = q.gebouwd.find(x => x.id === w.dataset.id), naar = _graad(!b ? 0 : b.charges ? b.charges.nu / b.charges.max : .86), van = _wijzer.get(w.dataset.id) ?? _graad(0);
     w.style.transform = `rotate(${naar}deg)`; _wijzer.set(w.dataset.id, naar);
