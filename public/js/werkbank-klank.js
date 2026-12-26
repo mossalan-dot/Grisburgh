@@ -1,0 +1,108 @@
+// ════════════════════════════════════════════════════════════════════════════
+//  HOE DE WERKBANK KLINKT
+// ════════════════════════════════════════════════════════════════════════════
+// Alles wordt ter plekke gemaakt, zonder geluidsbestand. Een aangeslagen
+// voorwerp is een handvol tonen tegelijk die uitsterven. Welke tonen dat zijn en
+// hoe lang ze naklinken, is wat je oor "messing" of "hout" noemt: dat is `MAT`.
+// Elk volgend onderdeel klinkt een trede hoger op een toonladder, dus een
+// voorwerp speelt zichzelf in elkaar en de klap aan het eind is het slotakkoord.
+
+// f: grondtoon, boven: de tonen erboven (als veelvoud), duur: naklank in
+// seconden, slag: hoe helder de tik zelf is, hard: hoe sterk die tik is.
+export const MAT = {
+  staal:   { f: 587, boven: [1, 2.76, 5.4],     duur: .85, slag: 4200, hard: .16 },
+  messing: { f: 392, boven: [1, 2, 3.01, 4.17], duur: 1.1, slag: 3000, hard: .12 },
+  koper:   { f: 294, boven: [1, 2.41, 3.9],     duur: .6,  slag: 2200, hard: .16 },
+  goud:    { f: 784, boven: [1, 2.7, 5.2],      duur: 1.5, slag: 5200, hard: .06 },
+  kristal: { f: 1175, boven: [1, 2.32, 4.25],   duur: 1.7, slag: 6500, hard: .04 },
+  glas:    { f: 988, boven: [1, 2.6, 4.6],      duur: .75, slag: 5600, hard: .09 },
+  hout:    { f: 330, boven: [1, 2.57, 4.6],     duur: .2,  slag: 1100, hard: 1.3 },
+  leer:    { f: 185, boven: [1, 1.6],           duur: .18, slag: 620,  hard: 1.9 },
+  touw:    { f: 208, boven: [1],                duur: .14, slag: 1500, hard: 1.7 },
+  stof:    { f: 165, boven: [1],                duur: .15, slag: 800,  hard: 1.9 },
+};
+// Vijf tonen die onderling nooit wringen, dus elke volgorde van onderdelen klinkt.
+const LADDER = [1, 9 / 8, 5 / 4, 3 / 2, 5 / 3];
+const trede = (i) => LADDER[i % 5] * 2 ** Math.floor(i / 5);
+
+let _ruisBuf = null;
+function _ruis(c) {
+  if (_ruisBuf?.sampleRate !== c.sampleRate) {
+    _ruisBuf = c.createBuffer(1, c.sampleRate * 2, c.sampleRate);
+    const d = _ruisBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  return _ruisBuf;
+}
+/** Een toon die aanzwelt en wegsterft. */
+function toon(c, uit, { f, naar, vorm = 'sine', op = 0, in: inz = .003, duur = .3, vol = .1 }) {
+  const t = c.currentTime + op, o = c.createOscillator(), g = c.createGain();
+  o.type = vorm; o.frequency.setValueAtTime(f, t); if (naar) o.frequency.exponentialRampToValueAtTime(naar, t + duur);
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + inz); g.gain.exponentialRampToValueAtTime(.0001, t + duur);
+  o.connect(g).connect(uit); o.start(t); o.stop(t + duur + .02);
+}
+/** Ruis door een filter: stoom, papier, de tik van een aanslag. */
+function vlaag(c, uit, { f, naar, soort = 'bandpass', q = .8, op = 0, in: inz = .003, duur = .1, vol = .1 }) {
+  const t = c.currentTime + op, b = c.createBufferSource(), w = c.createBiquadFilter(), g = c.createGain();
+  b.buffer = _ruis(c); w.type = soort; w.Q.value = q; w.frequency.setValueAtTime(f, t); if (naar) w.frequency.exponentialRampToValueAtTime(naar, t + duur);
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + inz); g.gain.exponentialRampToValueAtTime(.0001, t + duur);
+  b.connect(w).connect(g).connect(uit); b.start(t, Math.random()); b.stop(t + duur + .02);
+}
+const slag = (c, u, mat, hoog = 1, vol = .16, op = 0) => {
+  const m = MAT[mat] || MAT.messing;
+  m.boven.forEach((k, i) => toon(c, u, { f: m.f * hoog * k, op, duur: m.duur / (1 + i * .7), vol: vol / (1 + i * 1.3) }));
+  vlaag(c, u, { f: m.slag, op, duur: .035, vol: m.hard * vol * 4 });
+};
+const palletje = (c, u, op = 0, vol = .05, f = 2600) => { vlaag(c, u, { f, q: 5, op, duur: .022, vol: vol * 3 }); toon(c, u, { f: f / 2.4, vorm: 'triangle', op, duur: .03, vol }); };
+
+/** De recepten. `i` is het hoeveelste onderdeel, `mat` waar het van is. */
+export const KLANKEN = {
+  papier: (c, u) => { for (let i = 0; i < 6; i++) vlaag(c, u, { f: 1500 + i * 420, q: .7, op: i * .085 + (i % 2) * .02, in: .03, duur: .13, vol: .15 - i * .012 }); },
+  los:    (c, u, { mat }) => { palletje(c, u, 0, .07, 1900); slag(c, u, mat, .5, .05); },
+  deel:   (c, u, { mat, i = 0 }) => slag(c, u, mat, trede(i)),
+  tandwiel: (c, u, { i = 0 }) => palletje(c, u, 0, .06, i % 2 ? 2100 : 2700),
+  klap:   (c, u) => {
+    toon(c, u, { f: 130, naar: 44, duur: .42, vol: .42 }); vlaag(c, u, { f: 900, soort: 'lowpass', duur: .09, vol: .3 });
+    [1, 1.5, 2, 2.5].forEach((k, i) => slag(c, u, 'messing', k, .075, .03 + i * .045));
+    vlaag(c, u, { f: 3200, naar: 6500, soort: 'highpass', op: .12, in: .06, duur: 1.1, vol: .07 });
+  },
+  stoom:  (c, u) => vlaag(c, u, { f: 2200, naar: 5200, soort: 'highpass', in: .09, duur: .85, vol: .09 }),
+  laad:   (c, u) => { toon(c, u, { f: 98, naar: 392, vorm: 'triangle', in: .2, duur: 1.1, vol: .13 }); toon(c, u, { f: 99.5, naar: 396, vorm: 'triangle', in: .2, duur: 1.1, vol: .1 }); },
+  vonk:   (c, u, { i = 0 }) => { vlaag(c, u, { f: 5200, q: 3, duur: .03, vol: .2 }); vlaag(c, u, { f: 3600, q: 4, op: .045, duur: .02, vol: .14 }); toon(c, u, { f: 587 * trede(i), duur: .4, vol: .09 }); },
+  leeg:   (c, u) => { toon(c, u, { f: 392, naar: 65, vorm: 'triangle', in: .05, duur: 1.3, vol: .13 }); vlaag(c, u, { f: 4200, naar: 700, in: .1, duur: 1.4, vol: .13 }); },
+  meter:  (c, u) => { let t = 0; for (let i = 0; i < 8; i++) { palletje(c, u, t, .03, 3100 - i * 90); t += .045 + i * .012; } },
+};
+
+// ── De uitgang ───────────────────────────────────────────────────────────────
+// Eén kraan voor alles, met een begrenzer erachter: tien onderdelen die door
+// elkaar naklinken mogen niet gaan kraken.
+export function uitgang(c, vol = 2) {
+  const g = c.createGain(), b = c.createDynamicsCompressor();
+  g.gain.value = vol; b.threshold.value = -14; b.ratio.value = 6; b.attack.value = .002; g.connect(b).connect(c.destination);
+  return g;
+}
+const SLEUTEL = 'werkbankStil';
+let _c = null, _uit = null, _stil = null;
+export const isStil = () => { if (_stil === null) try { _stil = localStorage.getItem(SLEUTEL) === '1'; } catch { _stil = false; } return _stil; };
+export function zetStil(aan) { _stil = !!aan; try { localStorage.setItem(SLEUTEL, aan ? '1' : '0'); } catch { /* dan alleen voor nu */ } }
+
+/** Roep dit aan bij een tik: een telefoon laat pas geluid door na een aanraking. */
+export function wek() {
+  try {
+    const C = window.AudioContext || window.webkitAudioContext; if (!C) return null;
+    if (!_c) { _c = new C(); _uit = uitgang(_c); }
+    return _c.state === 'running' ? null : _c.resume().catch(() => {});
+  } catch { return null; }
+}
+/** Speel een klank. Mag de browser nog niet, dan vervalt hij in plaats van later alsnog te komen. */
+export function klank(soort, wat = {}) {
+  if (isStil()) return;
+  const doe = () => { try { KLANKEN[soort]?.(_c, _uit, wat); } catch { /* stil is ook een uitkomst */ } };
+  const wacht = wek(), toen = performance.now();
+  if (!_c) return;
+  if (!wacht) doe(); else wacht.then(() => { if (_c.state === 'running' && performance.now() - toen < 250) doe(); });
+}
+/** Het raderwerk dat zacht meeloopt zolang er gebouwd wordt. Geeft een stopknop terug. */
+export function loopwerk() {
+  let i = 0; const t = setInterval(() => klank('tandwiel', { i: i++ }), 125);
+  return () => clearInterval(t);
+}

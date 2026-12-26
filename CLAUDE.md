@@ -439,6 +439,11 @@ dm-panel.js : akte-schrijven.js?v=48  api.js?v=328  combat-canvas.js?v=45
 > - `bronnen/artificer-plannen.json` heeft alleen namen en getallen
 >   (`scripts/srd-2024/artificer-plannen.js`); de tekst komt uit `srd-magic-items.json`.
 >   `PAST` in `lib/werkbank.js` zegt welke wapens bij een plan horen.
+> - **`werkbank-klank.js` maakt het geluid** zonder bestanden. `MAT` zegt per materiaal
+>   welke tonen er klinken en hoe lang; komt er een materiaal bij, dan hoort daar een regel
+>   bij. `klank()` vervalt als de browser nog geen geluid toelaat (hij komt nooit later
+>   alsnog). Een vak met `data-stil` beweegt zonder te klinken. Meet een nieuwe klank met
+>   een `OfflineAudioContext`: de eerste versie was op een telefoon nauwelijks te horen.
 > Bewaakt door `tests/werkbank.test.js`.
 
 > **Het veldboek van de Druid: `public/js/veldboek.js`** (25 dec 2026). Dé plek voor

@@ -11,6 +11,7 @@
 // lijst (`verdwijnt`), en pas na die ja sturen we `toch` mee.
 import { api } from './api.js?v=334';
 import { blauwdrukSvg, tandrad, tekenNaam, zetVerf } from './blauwdruk.js?v=1';
+import { isStil, klank, loopwerk, wek, zetStil } from './werkbank-klank.js?v=1';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -51,7 +52,7 @@ function _bouw() {
   el.innerHTML = `
     <div class="sb-balk">
       <button class="sb-balk-knop" id="wb-beheer-knop">${ic('settings')} Beheer</button>
-      <span class="sb-balk-rechts">${window._helpBtn?.('werkbank') || ''}
+      <span class="sb-balk-rechts"><button class="sb-balk-knop sb-balk-knop--icoon" id="wb-geluid"></button>${window._helpBtn?.('werkbank') || ''}
         <button class="sb-balk-knop sb-balk-knop--icoon" id="wb-dicht" title="Sluit de werkbank" aria-label="Sluit de werkbank">${ic('x')}</button></span>
     </div>
     <div class="wb-tafel" id="wb-tafel">
@@ -70,8 +71,9 @@ function _bouw() {
     </div>`;
   document.body.append(el);
   const op = (id, f) => $(id).addEventListener('click', f);
-  op('wb-dicht', sluit); op('wb-beheer-knop', () => _beheer(!_open())); op('wb-beheer-dicht', () => _beheer(false));
+  op('wb-dicht', sluit); op('wb-geluid', () => { zetStil(!isStil()); _tekenGeluid(); klank('meter'); }); op('wb-beheer-knop', () => _beheer(!_open())); op('wb-beheer-dicht', () => _beheer(false));
   $('wb-zoek').addEventListener('input', (e) => { _zoek = e.target.value; _tekenLijst(); });
+  el.addEventListener('pointerdown', wek);
   el.addEventListener('click', (e) => {
     if (e.target === el) return sluit();
     const k = e.target.closest('[data-wb]'); if (!k || _speelt) return;
@@ -89,6 +91,10 @@ function _bouw() {
     if (e.key !== 'Escape' || !el.classList.contains('sb-open') || $('modal-overlay')?.classList.contains('active')) return;
     if (_open()) _beheer(false); else sluit();
   });
+}
+function _tekenGeluid() {
+  const k = $('wb-geluid'), t = isStil() ? 'Geluid aan' : 'Geluid uit';
+  k.innerHTML = ic(isStil() ? 'volume-x' : 'volume-2'); k.title = t; k.setAttribute('aria-label', t);
 }
 const _open = () => $('wb-beheer').classList.contains('is-open');
 
@@ -124,6 +130,7 @@ function _tekenVel() {
         ${p.desc && !p.eigen ? SRD : ''}
       </div>
       <div class="wb-doen" id="wb-doen"></div></div>`;
+  if (vers && !_speelt) klank('papier');
   vel.querySelector('.wb-lees').scrollTop = vers ? 0 : lees;
   vel.querySelectorAll('.wb-regels em').forEach(e => e.classList.add('sb-spellijst'));
   window.spreuken?.linkInDom?.(vel.querySelector('.wb-regels'));
@@ -163,11 +170,14 @@ function _tekenMeters() {
   // Op een telefoon passen ze niet allemaal: de meter van wat er op tafel ligt hoort in beeld.
   const op = el.querySelector('.is-op')?.getBoundingClientRect(), bak = el.getBoundingClientRect();
   if (op && (op.left < bak.left || op.right > bak.right)) el.scrollLeft += op.left - bak.left - (bak.width - op.width) / 2;
+  let draait = false;
   for (const w of el.querySelectorAll('.wb-meter-wijzer')) {
     const b = q.gebouwd.find(x => x.id === w.dataset.id), naar = _graad(!b ? 0 : b.charges ? b.charges.nu / b.charges.max : .86), van = _wijzer.get(w.dataset.id) ?? _graad(0);
     w.style.transform = `rotate(${naar}deg)`; _wijzer.set(w.dataset.id, naar);
+    if (van !== naar) draait = true;
     if (van !== naar && !rustig()) w.animate([{ transform: `rotate(${van}deg)` }, { transform: `rotate(${naar + (naar > van ? 14 : -10)}deg)`, offset: .55 }, { transform: `rotate(${naar - 5}deg)`, offset: .78 }, { transform: `rotate(${naar}deg)` }], { duration: 1100, easing: 'ease-out' });
   }
+  if (draait) klank('meter');
   for (const id of _wijzer.keys()) if (!el.querySelector(`[data-id="${CSS.escape(id)}"]`)) _wijzer.delete(id);
 }
 function _kies(naam) { _plan = naam; _paneel = ''; if (_open()) _beheer(false); _teken(); $('wb-rek').querySelector('.is-op')?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: rustig() ? 'auto' : 'smooth' }); }
@@ -250,7 +260,10 @@ const _tinker = (wat, extra = {}) => _doe(async () => {
 // `is-af` geeft het zijn materiaal. Ze werken op elk element met een tekening
 // erin, dus de werkbank en het tafelscherm delen ze.
 const _delen = (el) => [...el.querySelectorAll('.bd-deel')];
-const _klank = (soort) => window.soundManager?.werkbankKlank?.(soort);
+const _mat = (d) => [...d.classList].find(k => MAT_KLAS.test(k))?.slice(3), MAT_KLAS = /^bd-(?!deel$)/;
+// Een tekening in een vak met `data-stil` beweegt wel, maar klinkt niet.
+const _klank = (el, soort, wat) => { if (!el.closest('[data-stil]')) klank(soort, wat); };
+const _loop = (el) => (el.closest('[data-stil]') ? () => {} : loopwerk());
 function _stoom(el, aantal = 14, kracht = 1) {
   if (rustig()) return;
   const w = document.createElement('div'); w.className = 'wb-stoom';
@@ -259,38 +272,43 @@ function _stoom(el, aantal = 14, kracht = 1) {
 }
 const _klap = (el) => { if (!rustig()) el.animate([{ transform: 'none' }, { transform: 'translateY(7px)' }, { transform: 'translateY(-3px)' }, { transform: 'none' }], { duration: 300 }); };
 async function _inElkaar(el) {
-  for (const d of _delen(el)) {
-    if (!el.isConnected) return;
-    d.classList.remove('is-los'); await wacht(150); d.classList.add('is-af'); _klank('tik'); await wacht(130);
-  }
-  await wacht(160); _klank('klap'); _klap(el); _stoom(el); el.classList.add('is-klaar'); await wacht(1300); el.classList.remove('is-klaar');
+  const stop = _loop(el);
+  try {
+    for (const [i, d] of _delen(el).entries()) {
+      if (!el.isConnected) return;
+      d.classList.remove('is-los'); await wacht(150); d.classList.add('is-af'); _klank(el, 'deel', { mat: _mat(d), i }); await wacht(130);
+    }
+    await wacht(160);
+  } finally { stop(); }
+  _klank(el, 'klap'); _klap(el); _stoom(el); el.classList.add('is-klaar'); await wacht(1300); el.classList.remove('is-klaar');
 }
 /** Bouwen: de lijnen lichten op, alles schuift los en valt dan in elkaar. */
 export async function bouwFilm(el, svg) {
   if (svg) el.innerHTML = svg;
-  if (rustig()) { _delen(el).forEach(d => d.classList.add('is-af')); return; }
-  _klank('stoom'); el.classList.add('is-gloed'); await wacht(550);
-  _delen(el).forEach(d => d.classList.add('is-los')); await wacht(750);
+  if (rustig()) { _delen(el).forEach(d => d.classList.add('is-af')); _klank(el, 'klap'); return; }
+  _klank(el, 'stoom'); el.classList.add('is-gloed'); await wacht(550);
+  for (const [i, d] of _delen(el).entries()) { d.classList.add('is-los'); if (i < 5) _klank(el, 'los', { mat: _mat(d) }); await wacht(45); }
+  await wacht(520);
   await _inElkaar(el); el.classList.remove('is-gloed');
 }
 /** Opladen: een vonk door elk onderdeel. */
 export async function laadFilm(el) {
-  _klank('laad'); if (rustig()) return;
-  for (const d of _delen(el)) { d.classList.add('is-vonk'); await wacht(90); }
+  _klank(el, 'laad'); if (rustig()) return;
+  for (const [i, d] of _delen(el).entries()) { d.classList.add('is-vonk'); _klank(el, 'vonk', { i }); await wacht(90); }
   await wacht(620); _delen(el).forEach(d => d.classList.remove('is-vonk'));
 }
 /** Leegtrekken: de kleur loopt eruit, de stoom ook, en er blijft een tekening over. */
 export async function leegFilm(el) {
-  _klank('stoom'); if (rustig()) { _delen(el).forEach(d => d.classList.remove('is-af')); return; }
+  _klank(el, 'leeg'); if (rustig()) { _delen(el).forEach(d => d.classList.remove('is-af')); return; }
   _stoom(el, 10, .7);
-  for (const d of _delen(el).reverse()) { d.classList.remove('is-af'); d.classList.add('is-los'); await wacht(130); }
+  for (const d of _delen(el).reverse()) { d.classList.remove('is-af'); d.classList.add('is-los'); _klank(el, 'los', { mat: _mat(d) }); await wacht(130); }
   await wacht(450); _delen(el).forEach(d => d.classList.remove('is-los')); await wacht(600);
 }
 /** Ombouwen: het oude valt uit elkaar, en uit dezelfde wolk komt het nieuwe samen. */
 export async function ombouwFilm(el, svg) {
-  if (rustig()) { el.innerHTML = svg; _delen(el).forEach(d => d.classList.add('is-af')); return; }
-  _klank('stoom');
-  for (const d of _delen(el)) { d.classList.add('is-los'); await wacht(70); }
+  if (rustig()) { el.innerHTML = svg; _delen(el).forEach(d => d.classList.add('is-af')); _klank(el, 'klap'); return; }
+  _klank(el, 'stoom');
+  for (const d of _delen(el)) { d.classList.add('is-los'); _klank(el, 'los', { mat: _mat(d) }); await wacht(70); }
   await wacht(420); _stoom(el, 16, .8); el.classList.add('is-om'); await wacht(380);
   el.innerHTML = svg; _delen(el).forEach(d => d.classList.add('is-los')); _stoom(el, 12, .6);
   void el.offsetWidth; el.classList.remove('is-om'); await wacht(520); await _inElkaar(el);
@@ -319,7 +337,7 @@ window._werkbankPlaatje = (item) => {
 
 export function openen(h) {
   _h = h; if (!bank()) return;
-  _bouw(); _uitleg = ''; _paneel = ''; _vel = ''; _plan = h.naar || ''; _wijzer.clear();
+  _bouw(); wek(); _tekenGeluid(); _uitleg = ''; _paneel = ''; _vel = ''; _plan = h.naar || ''; _wijzer.clear();
   $('wb-beheer').classList.remove('is-open'); $('wb-beheer-knop').classList.remove('active');
   const ov = $('wb-overlay'); ov.style.display = '';
   _teken(); void ov.offsetWidth; ov.classList.add('sb-open'); document.body.classList.add('sb-boek-open');

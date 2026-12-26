@@ -77,6 +77,48 @@ describe('De blauwdrukken', () => {
   });
 });
 
+describe('Het geluid van de werkbank', () => {
+  const bron = lees('public', 'js', 'werkbank-klank.js').replace(/^export /gm, '');
+  // Een nagemaakt AudioContext dat alleen telt wat er gestart wordt.
+  const laad = (staat = 'running', bewaard = {}) => {
+    const stand = { n: 0, fout: [] };
+    const param = () => ({ value: 0, setValueAtTime() {}, exponentialRampToValueAtTime(v) { if (!(v > 0)) stand.fout.push(v); } });
+    const knoop = () => ({ gain: param(), frequency: param(), Q: param(), threshold: param(), ratio: param(), attack: param(), connect: (x) => x, stop() {}, start() { stand.n++; } });
+    class AudioContext {
+      constructor() { this.state = staat; this.sampleRate = 100; this.currentTime = 0; }
+      resume() { return Promise.resolve(); }
+      createBuffer() { return { sampleRate: 100, getChannelData: () => new Float32Array(200) }; }
+    }
+    for (const k of ['Gain', 'Oscillator', 'BufferSource', 'BiquadFilter', 'DynamicsCompressor']) AudioContext.prototype[`create${k}`] = knoop;
+    const g = { window: { AudioContext }, performance, Math, setInterval, clearInterval, Promise, localStorage: { getItem: k => bewaard[k] ?? null, setItem: (k, v) => { bewaard[k] = v; } } };
+    vm.runInNewContext(`${bron}\nthis.K = { MAT, KLANKEN, klank, zetStil, isStil };`, g);
+    return { ...g.K, stand, bewaard };
+  };
+  it('kent een klank voor elk materiaal, en geen twee zijn gelijk', () => {
+    const { MAT, klank, stand } = laad();
+    assert.deepStrictEqual(Object.keys(MAT).sort(), [...MATERIALEN].sort());
+    assert.strictEqual(new Set(Object.values(MAT).map(m => m.f)).size, MATERIALEN.length);
+    for (const mat of MATERIALEN) { const voor = stand.n; klank('deel', { mat, i: 7 }); assert.ok(stand.n > voor, mat); }
+  });
+  it('heeft een recept voor alles wat de werkbank speelt, zonder kapotte getallen', () => {
+    const { KLANKEN, klank, stand } = laad(), wb = lees('public', 'js', 'werkbank.js');
+    const gevraagd = [...wb.matchAll(/\b_?klank\((?:el, )?'(\w+)'/g)].map(m => m[1]);
+    assert.ok(gevraagd.length > 10);
+    for (const k of new Set(gevraagd)) { assert.ok(KLANKEN[k], k); const voor = stand.n; klank(k, { mat: 'hout', i: 3 }); assert.ok(stand.n > voor, `${k} maakt geluid`); }
+    for (const k of Object.keys(KLANKEN)) assert.ok(gevraagd.includes(k) || k === 'tandwiel', `${k} wordt nergens gespeeld`);
+    assert.deepStrictEqual(stand.fout, []);
+  });
+  it('zwijgt als je het uitzet, en onthoudt dat', () => {
+    const a = laad(); a.zetStil(true); a.klank('klap'); assert.strictEqual(a.stand.n, 0);
+    const b = laad('running', a.bewaard); assert.strictEqual(b.isStil(), true);
+    b.zetStil(false); b.klank('klap'); assert.ok(b.stand.n > 0);
+  });
+  it('bewaart niets voor later als de browser nog geen geluid toelaat', async () => {
+    const { klank, stand } = laad('suspended'); klank('klap'); await new Promise(ok => setTimeout(ok, 5));
+    assert.strictEqual(stand.n, 0);
+  });
+});
+
 const DATA_DIR = path.join(os.tmpdir(), `grisburgh-test-wb-${Date.now()}-${Math.random().toString(36).slice(2)}`);
 const req = (server, method, p, body, cookie) => new Promise((resolve, reject) => {
   const json = body ? JSON.stringify(body) : null;
