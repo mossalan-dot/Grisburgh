@@ -1,6 +1,6 @@
 import { api, campagneUitUrl, zetCampagne } from './api.js?v=334';
 import { keuzeWoord, SPREUK_VOORWAARDEN } from './geeft.js?v=61';
-import { initCampagne, renderArchiefDeuren, renderAvontuurDeuren, renderDienstenDeuren, renderPersonages, renderLocaties, renderOrganisaties, renderVoorwerpen, renderDocumenten, openEditor, WEAPON_PROPERTIES, PARAMETERIZABLE_PROPS } from "./render-campagne.js?v=653";
+import { initCampagne, renderArchiefDeuren, renderAvontuurDeuren, renderDienstenDeuren, renderPersonages, renderLocaties, renderOrganisaties, renderVoorwerpen, renderDocumenten, openEditor, WEAPON_PROPERTIES, PARAMETERIZABLE_PROPS } from "./render-campagne.js?v=654";
 import { initArchief, renderLogboek, openLogboekEditor } from "./render-archief.js?v=170";
 import { renderKaart, queueFlyTo, verversPins, nieuweKaart } from './render-kaart.js?v=51';
 import { renderDungeon } from './render-dungeon.js?v=96';
@@ -11,7 +11,7 @@ import { renderBestiarium } from './render-bestiarium.js?v=57';
 import { renderSpreuken } from './render-spreuken.js?v=80';
 import './render-handleiding.js?v=2';
 import './render-melding.js?v=4';
-import { renderVaardigheden, zoekVaardigheden, heldenboekTekst } from './render-vaardigheden.js?v=397';
+import { renderVaardigheden, zoekVaardigheden, heldenboekTekst } from './render-vaardigheden.js?v=398';
 import { renderStatblock } from './render-statblock.js?v=10';
 import { initSocket } from "./socket-client.js?v=129";
 import { initDmPanel } from "./dm-panel.js?v=465";
@@ -35,7 +35,7 @@ import './tafels.js?v=2';
 import './terugblik.js?v=17';
 import './rage.js?v=18';
 import './summons.js?v=16';
-import './klassekracht.js?v=25';
+import './klassekracht.js?v=26';
 import './bastion.js?v=18';
 import './stemronde.js?v=16';
 import './gevecht-regie.js?v=18';
@@ -1911,7 +1911,7 @@ async function _landingNieuwTegel() {
   if (!host || !_groepsWachtwoord || document.getElementById('landing-nieuw')) return;
   let stand = null;
   try {
-    await import('./personage-maken.js?v=260');
+    await import('./personage-maken.js?v=261');
     stand = await window.personageMaken.stand();
   } catch { return; }
   if (stand?.instellingen && stand.instellingen.aan === false) return;
@@ -1933,7 +1933,7 @@ async function _landingNieuwTegel() {
 
 async function _landingNieuw() {
   try {
-    await import('./personage-maken.js?v=260');
+    await import('./personage-maken.js?v=261');
     const stand = await window.personageMaken.stand();
     // Ook als hij al bij de DM ligt: dan zie je dat, en kun je hem nog
     // terughalen om iets te veranderen.
@@ -17122,6 +17122,7 @@ const HELP_CONFIG = {
     { titel: 'Bard', tekst: '**Inspireer** geeft iemand uit je party een Bardic Inspiration. Die staat dan bovenaan zíjn blad met een knop **Gebruiken**: na zijn worp tikt hij erop, de die rolt, en iedereen ziet wat erbij kwam. Eén tegelijk per persoon.', afbeelding: null },
     { titel: 'Cleric en Paladin', tekst: '**Divine Spark** geneest (de app rolt en telt het bij) of doet schade (de app rolt; het doelwit mag nog een save). **Turn Undead** en **Divine Sense** tonen de DC en het bereik. **Lay on Hands**: kies wie en hoeveel uit je voorraad. **Divine Smite** kost een spell slot naar keuze en rolt de Radiant damage.', afbeelding: null },
     { titel: 'Bardic Inspiration ontvangen', tekst: 'Wie geïnspireerd is, draagt een muzieknoot op zijn portret in de partybalk én een paars kaartje bovenaan zijn blad. Tik op het portret of op het kaartje en kies **Gebruiken**: de die rolt, en iedereen ziet wat erbij kwam.', afbeelding: null },
+    { titel: 'Warlock: je Pact', tekst: 'Je Eldritch Invocations staan in **Het Pact**. Tik op een naam om hem in het contract te lezen, of op **Het Pact** om er een te tekenen of te verbreken.', afbeelding: null },
     { titel: 'Druid: Wild Shape', tekst: 'Je gedaantes staan in je **Veldboek**. Tik op een gezicht om hem op die bladzijde open te slaan, of op **Veldboek** om te bladeren. Veranderen doe je ook daar.', afbeelding: null },
     { titel: 'Subclasses', tekst: 'Heeft je subclass iets dat aan tafel telt, dan staat het onder een eigen kopje met zijn naam: de Superiority Dice en maneuvers van een Battle Master, de Psionic Energy Dice van een Psi Warrior of Soulknife, Portent van een Diviner (na een Long Rest rollen, daarna één voor één inzetten), de Arcane Ward van een Abjurer, Warrior of the Gods van een Zealot, en de Channel Divinity-opties van elk domein en elke eed. Een subclass die alleen een vaste bonus geeft — een Champion die op 19 crit — heeft geen knop nodig en staat er dus niet.', afbeelding: null },
         { titel: 'Klanken', tekst: 'Heb je emotes (die zet je DM klaar, of je kiest ze bij het maken van je personage), dan kun je onder **Klanken** per kracht een emote kiezen. Die klinkt op het tafelscherm zodra je de kracht gebruikt: je strijdkreet bij Action Surge, je lied bij Bardic Inspiration.', afbeelding: null },
@@ -17868,6 +17869,18 @@ const HELP_CONFIG = {
     stappen: [
       { titel: 'De mens achter de cijfers', tekst: 'Je uiterlijk, je karakter, je idealen, je band met de anderen en wat je dwarszit. Niets hiervan rekent mee — het staat er om op terug te vallen als iemand vraagt wie je eigenlijk bent.', afbeelding: null },
       { titel: 'Dichtgeklapt, met opzet', tekst: 'Het blok staat dicht omdat je het niet elke beurt nodig hebt. Klik de kop om het open te vouwen; wat je typt bewaart zichzelf.', afbeelding: null },
+    ] }),
+
+  pact: () => ({
+    titel: 'Je pact',
+    stappen: [
+      { titel: 'Eén artikel per invocation', tekst: 'Alles wat je van je patron kreeg staat in het contract, met de volledige tekst. Een spreuknaam in de tekst opent die spreuk. Lege artikelen kun je nog tekenen.', afbeelding: null },
+      { titel: 'Beheer', tekst: 'Onder **Beheer** staan alle Eldritch Invocations. Het plusje tekent er een, het vinkje verbreekt hem; tik op een naam om te lezen wat hij doet. Sluit je het beheer, dan komt het op papier. Volgens de regels ruil je er één als je een Warlock-level omhooggaat; de app houdt dat niet voor je bij.', afbeelding: null },
+      { titel: 'Hoeveel', tekst: 'Je kent er 1, en 3 vanaf level 2, 5 vanaf level 5, 6 vanaf level 7, 7 vanaf level 9, 8 vanaf level 12, 9 vanaf level 15 en 10 vanaf level 18. Krijg je er van je DM meer, zet de teller dan hoger. Jouw extra stijgt mee met je level.', afbeelding: null },
+      { titel: 'Prerequisites', tekst: 'Vraagt een invocation een hoger level of een andere invocation, dan staat dat erbij. Tekenen mag dan nog steeds, want je DM beslist.', afbeelding: null },
+      { titel: 'Zelf invullen', tekst: 'Bij **Agonizing Blast**, **Eldritch Spear** en **Repelling Blast** hoort een cantrip. Staat daar Eldritch Blast (of niets), dan telt je knop **Eldritch Blast** hem meteen mee: de Charisma bij de schade, het bereik, het duwen. Bij een Pact schrijf je je wapen, je familiar of je spreuken op.', afbeelding: null },
+      { titel: 'Oudere boeken en eigen invocations', tekst: 'Van invocations uit oudere boeken kent de app alleen de naam. Een eigen invocation voegt de DM toe in het Heldenboek: *Iets toevoegen*, *Verwijzing naar elders*, bij de Warlock en de feature Eldritch Invocations.', afbeelding: null },
+      { titel: 'De patron', tekst: 'Wie er bovenaan meekijkt volgt uit je subclass. Een patron die de app niet kent krijgt een oog in de rook, met zijn eigen naam eronder.', afbeelding: null },
     ] }),
 
   veldboek: () => ({

@@ -13,6 +13,8 @@
 
 import { api } from './api.js?v=334';
 import * as veldboek from './veldboek.js?v=3';
+import * as contract from './contract.js?v=2';
+import { patronVan, zegel } from './patron.js?v=2';
 import { afdruk } from './sporen.js?v=2';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c =>
@@ -139,6 +141,7 @@ function _klasseHtml(k) {
         </div>`).join('')}
       ${k.info.length ? `<div class="kk-info">${k.info.map(t => `<span class="kk-chip">${esc(t)}</span>`).join('')}</div>` : ''}
       ${k.wildshape ? _vormenHtml(k.wildshape) : ''}
+      ${k.pact ? _pactHtml(k.pact) : ''}
       ${k.actief.map(a => `
         <div class="kk-actief">
           <div class="kk-actief-kop">${ic(a.icoon)} <b>${esc(a.label)}</b>${a.tekst ? ` — ${esc(a.tekst)}` : ''}${a.doelNaam && a.doelNaam !== a.tekst ? ` <span>op ${esc(a.doelNaam)}</span>` : ''}
@@ -180,6 +183,21 @@ function _vormenHtml(w) {
         <b>${esc(b.naam)}</b></button>`).join('')}</div>
       <button type="button" class="kk-boek" data-kk-boek="">${ic('book-open')} Veldboek<span>${w.vormen.length ? 'Verander, of leer een andere gedaante' : 'Kies je eerste gedaantes'}</span></button>
     </div>`;
+}
+
+// De invocations van een Warlock, en de weg naar het contract.
+function _pactHtml(q) {
+  const p = patronVan(q.patron);
+  return `
+    <div class="kk-vormen">
+      <div class="kk-bron-kop"><span>Eldritch Invocations</span>
+        <span class="kk-bron-getal">${q.gekozen.length} <i>/ ${q.bekend}</i></span></div>
+      <div class="kk-pact-lijst">${q.gekozen.map(g => `<button type="button" class="kk-chip" data-kk-pact="${esc(g.naam)}">${esc(g.naam)}${g.keuze ? ` <i>${esc(g.keuze)}</i>` : ''}</button>`).join('')}</div>
+      <button type="button" class="kk-boek kk-boek--pact" data-kk-pact="">${zegel(p)} Het Pact<span>${p.naam ? `met de ${esc(p.naam)}` : 'Kies je invocations'}</span></button>
+    </div>`;
+}
+function _pactOpen(naar) {
+  contract.openen({ id: window._lastCharId, naar, kracht: () => _stand, naam: () => _stand?.persoon?.naam || '', ververs: krachtBlok });
 }
 
 const _wildshape = () => _stand?.klassen.find(k => k.wildshape);
@@ -316,6 +334,7 @@ async function krachtBlok() {
 
   _gedaanteBlok();
   veldboek.bijgewerkt();
+  contract.bijgewerkt();
 
   if (_open) {
     const [kid, aid] = _open.split('.');
@@ -358,6 +377,7 @@ function _binden(el, id) {
   }));
   el.querySelectorAll('[data-kk-dicht]').forEach(b => b.addEventListener('click', () => { _open = null; krachtBlok(); }));
   el.querySelectorAll('[data-kk-boek]').forEach(b => b.addEventListener('click', () => _boekOpen(b.dataset.kkBoek)));
+  el.querySelectorAll('[data-kk-pact]').forEach(b => b.addEventListener('click', () => _pactOpen(b.dataset.kkPact)));
   el.querySelectorAll('[data-kk-klank]').forEach(sel => sel.addEventListener('change', async () => {
     try { await api.put(`/characters/${id}/klassekracht/klank`, { sleutel: sel.dataset.kkKlank, emoteId: sel.value || null }); }
     catch (e) { window._showToast?.(e?.message || 'Dat lukte niet'); }

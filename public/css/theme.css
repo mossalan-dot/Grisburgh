@@ -36714,3 +36714,102 @@ button.sb-badge--conc.is-aan { color: #fff4d8; background: linear-gradient(#b874
   .vb-spoor-lijn .sp-stap, .vb-spoor-lijn .sp-lijn, .vb-vel, .vb-wissel :is(.vb-wissel-naam, .vb-wissel-wie, .vb-wissel-schok, .vb-wissel-portret), .vb-plaat--vers > .vb-afdruk { animation: none !important; }
   .vb-wissel :is(.vb-wissel-golf, .vb-wissel-licht, .vb-spat, .vb-wissel-wervel) { display: none; }
 }
+
+/* ══ HET PACT ════════════════════════════════════════════════════════════════
+   Het contract van de Warlock (contract.js), met zijn patron (patron.js). Balk en
+   overlay zijn die van de boeken; het papier zelf is een rol. De patron zet
+   --lak (het zegel, leesbaar op papier) en --gloed (zijn oog, en wat er brandt). */
+.pc-overlay { --lak: #47336b; --gloed: #b48cff; --inkt: #2a1710; --papier: #e9d8ae; --sb-breed: min(780px, 100vw - 40px); gap: 14px; background: radial-gradient(ellipse 90% 80% at 50% 40%, color-mix(in srgb, var(--lak) 46%, #0a0608), #070406 85%); }
+.pc-mist { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.pc-mist i { position: absolute; width: 70vmax; height: 34vmax; left: -20vmax; bottom: -12vmax; border-radius: 50%; background: radial-gradient(ellipse, color-mix(in srgb, var(--gloed) 26%, transparent), transparent 68%); animation: pc-mist 19s ease-in-out infinite alternate; }
+.pc-mist i:nth-child(2) { left: 45vmax; bottom: -16vmax; animation-duration: 26s; animation-direction: alternate-reverse; } .pc-mist i:nth-child(3) { left: 10vmax; bottom: auto; top: -22vmax; opacity: .55; animation-duration: 33s; }
+@keyframes pc-mist { to { transform: translate(16vmax, -5vmax) scale(1.25); } }
+.pc-overlay .sb-balk { position: relative; }
+
+/* De rol valt open: het papier wordt afgewikkeld en de onderste stok zakt mee. */
+.pc-rol { position: relative; width: var(--sb-breed); height: min(860px, 100vh - 92px); display: flex; flex-direction: column; filter: drop-shadow(0 22px 34px rgba(0, 0, 0, .65)); }
+.pc-stok { position: relative; z-index: 3; flex: 0 0 22px; margin: 0 -13px; border-radius: 11px; background: linear-gradient(#1b0f0b, #6e4a35 32%, #3a2218 62%, #130a07); box-shadow: 0 3px 7px rgba(0, 0, 0, .5); }
+.pc-stok::before, .pc-stok::after { content: ''; position: absolute; top: -5px; width: 32px; height: 32px; border-radius: 50%; left: -14px; background: radial-gradient(circle at 34% 28%, color-mix(in srgb, var(--gloed) 60%, #fff), var(--lak) 44%, #120708); box-shadow: 0 2px 6px rgba(0, 0, 0, .6); }
+.pc-stok::after { left: auto; right: -14px; }
+.pc-vel { position: relative; flex: 1; min-height: 0; margin: -8px 0; overflow: hidden; background:
+    linear-gradient(90deg, rgba(74, 40, 12, .5), transparent 5%, transparent 95%, rgba(74, 40, 12, .5)), linear-gradient(rgba(40, 20, 6, .55), transparent 26px, transparent calc(100% - 26px), rgba(40, 20, 6, .55)),
+    radial-gradient(ellipse at 18% 74%, rgba(120, 74, 24, .2), transparent 34%), radial-gradient(ellipse at 86% 30%, rgba(120, 74, 24, .16), transparent 30%),
+    repeating-linear-gradient(38deg, transparent 0 5px, rgba(110, 70, 24, .045) 5px 6px), var(--papier); }
+.pc-overlay.sb-open .pc-vel { animation: pc-rol .75s cubic-bezier(.3, .1, .2, 1) both; } .pc-overlay.sb-open .pc-stok--onder { animation: pc-stok .75s cubic-bezier(.3, .1, .2, 1) both; }
+@keyframes pc-rol { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
+@keyframes pc-stok { from { transform: translateY(calc(-1 * min(860px, 100vh - 92px) + 44px)); } to { transform: none; } }
+.pc-lees { height: 100%; overflow-y: auto; padding: 16px 44px 30px; overscroll-behavior: contain; color: var(--inkt); }
+
+.pc-kop { text-align: center; }
+.pt { display: block; width: min(100%, 560px); margin: 8px auto 0; overflow: visible; }
+.pt-lijf { fill: var(--inkt, #2a1710); } .pt-ribbel { fill: none; stroke: #e9d8ae; stroke-width: 1.3; opacity: .75; } .pt-licht { fill: #e9d8ae; opacity: .7; } .pt-gloei { fill: var(--lak); }
+.pt-kas { fill: #2a1710; } .pt-wit { fill: #f8efd6; } .pt-bal { fill: var(--gloed); } .pt-stralen { stroke: var(--lak); stroke-width: 1.6; } .pt-rand { fill: none; stroke: #1a0d08; stroke-width: 4; } .pt-pupil { fill: #120806; color: #120806; } .pt-glim { fill: #fff; } .pt-schaduw { fill: #2a1710; opacity: .25; } .pt-wimper { fill: none; stroke: #120806; stroke-width: 5; }
+.pc-kop h1 { margin: 6px 0 0; font-family: 'UnifrakturMaguntia', 'Cinzel', serif; font-size: clamp(46px, 11vw, 68px); font-weight: 400; line-height: 1; color: var(--inkt); }
+.pc-tussen { margin: 6px 0 0; font-family: 'Crimson Text', serif; font-size: 20px; line-height: 1.25; } .pc-tussen b { font-weight: 700; color: var(--lak); }
+.pc-slots { display: flex; align-items: center; justify-content: center; gap: 7px; margin-top: 12px; font-family: 'Crimson Text', serif; font-size: 16px; }
+.pc-slots i { width: 17px; height: 17px; border-radius: 50%; border: 1.500px solid var(--lak); box-shadow: inset 0 0 0 2px var(--papier); } .pc-slots i.is-over { background: radial-gradient(circle at 34% 28%, #fff, var(--gloed) 42%, var(--lak)); }
+.pc-slots span { margin-left: 4px; }
+
+.pc-artikel { position: relative; scroll-margin-top: 10px; display: grid; grid-template-columns: 62px minmax(0, 1fr) 74px; gap: 0 12px; margin-top: 22px; padding-top: 18px; border-top: 1px solid rgba(74, 40, 16, .42); }
+.pc-nummer { font-family: 'Cinzel', serif; font-size: 25px; font-weight: 700; line-height: 1.15; text-align: right; color: var(--lak); }
+.pc-tekst h3 { margin: 0; font-family: 'Cinzel', serif; font-size: 21px; font-weight: 700; line-height: 1.25; color: var(--inkt); }
+.pc-regels { margin-top: 5px; } .pc-regels p, .pc-uitleg p { margin: 0 0 8px; font-family: 'Crimson Text', serif; font-size: 18px; line-height: 1.42; color: #2a1710; }
+.pc-mist-eis { display: flex; align-items: center; gap: 6px; margin: 2px 0 0; font-family: 'Crimson Text', serif; font-size: 16px; font-weight: 600; color: #8d1a10; } .pc-mist-eis .icon { width: 14px; height: 14px; }
+.pc-elders a { color: var(--lak); text-decoration: underline; } .pc-elders .icon { width: 13px; height: 13px; display: inline; vertical-align: -1px; }
+.pc-keuze { display: flex; align-items: baseline; gap: 9px; margin: 4px 0 2px; font-family: 'Cinzel', serif; font-size: 13px; font-weight: 700; } .pc-keuze span { white-space: nowrap; }
+.pc-keuze input { flex: 1; min-width: 0; padding: 2px 4px; border: 0; border-bottom: 1.500px dotted rgba(74, 40, 16, .7); border-radius: 0; background: none; font-family: 'Kalam', cursive; font-size: 19px; color: var(--lak); }
+.pc-keuze input:focus { outline: none; border-bottom: 1.500px solid var(--lak); background: rgba(255, 252, 236, .55); }
+.pc-zegel { width: 70px; height: 70px; overflow: visible; filter: drop-shadow(1px 3px 3px rgba(40, 10, 0, .5)); }
+.pc-lak { fill: var(--lak); stroke: color-mix(in srgb, var(--lak) 60%, #fff); stroke-width: 1.200; } .pc-put { fill: rgba(0, 0, 0, .1); stroke: rgba(0, 0, 0, .32); stroke-width: 3; } .pc-druk { fill: none; stroke: rgba(0, 0, 0, .42); stroke-width: 3.500; color: rgba(0, 0, 0, .5); } .pc-druk > g { fill: rgba(0, 0, 0, .5); stroke: none; }
+.pc-artikel:nth-of-type(3n) .pc-zegel { rotate: 14deg; } .pc-artikel:nth-of-type(3n + 1) .pc-zegel { rotate: -17deg; }
+.pc-leeg { display: grid; grid-template-columns: 62px 1fr auto; align-items: end; gap: 0 12px; width: 100%; margin-top: 22px; padding: 18px 0 4px; border: 0; border-top: 1px solid rgba(74, 40, 16, .42); background: none; cursor: pointer; color: var(--inkt); }
+.pc-leeg .pc-nummer { opacity: .5; } .pc-leeg i { height: 24px; border-bottom: 2px dotted rgba(74, 40, 16, .6); } .pc-leeg b { font-family: 'Crimson Text', serif; font-size: 18px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; color: var(--lak); }
+.pc-leeg:hover b { color: var(--inkt); }
+.pc-onder { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-top: 34px; padding-top: 20px; border-top: 3px double rgba(74, 40, 16, .6); } .pc-onder .pc-zegel { width: 104px; height: 104px; }
+.pc-hand { display: block; padding: 0 20px 2px 0; border-bottom: 1.500px solid rgba(74, 40, 16, .6); font-family: 'Dancing Script', 'Kalam', cursive; font-size: 34px; font-weight: 700; line-height: 1.15; color: #7a1410; } .pc-onder small { font-family: 'Crimson Text', serif; font-size: 16px; }
+
+/* Tekenen: de regel verschijnt van links naar rechts met een gloeiende punt, dan valt het zegel. */
+.pc-artikel--wacht > * { opacity: 0; }
+.pc-artikel--wacht.is-schrijft > :not(.pc-zegel) { opacity: 1; -webkit-mask: linear-gradient(100deg, #000 45%, transparent 55%) no-repeat 100% 0 / 230% 100%; mask: linear-gradient(100deg, #000 45%, transparent 55%) no-repeat 100% 0 / 230% 100%; animation: pc-schrijf 1.15s linear both, pc-heet 2.1s ease-out both; }
+@keyframes pc-schrijf { from { -webkit-mask-position: 100% 0; mask-position: 100% 0; } to { -webkit-mask-position: 0 0; mask-position: 0 0; } }
+@keyframes pc-heet { 0%, 45% { filter: drop-shadow(0 0 3px var(--gloed)) drop-shadow(0 0 9px var(--gloed)); } 100% { filter: none; } }
+.pc-artikel--wacht.is-zegel .pc-zegel { opacity: 1; animation: pc-stempel .26s cubic-bezier(.5, 0, .9, .5) both; }
+@keyframes pc-stempel { from { scale: 3.2; opacity: 0; filter: blur(4px); } 60% { opacity: 1; } to { scale: 1; filter: drop-shadow(1px 3px 3px rgba(40, 10, 0, .5)); } }
+/* Verbreken: de gloed vreet van onder naar boven. */
+.pc-artikel--weg.is-brand { -webkit-mask: linear-gradient(8deg, transparent 46%, #000 50%) no-repeat 0 100% / 100% 260%; mask: linear-gradient(8deg, transparent 46%, #000 50%) no-repeat 0 100% / 100% 260%; animation: pc-brand 1.05s ease-in both; }
+@keyframes pc-brand { 0% { -webkit-mask-position: 0 0; mask-position: 0 0; filter: none; } 25% { filter: sepia(1) saturate(3) drop-shadow(0 2px 3px #ff8a2a) drop-shadow(0 5px 12px #ff4a10); } 100% { -webkit-mask-position: 0 100%; mask-position: 0 100%; filter: sepia(1) saturate(4) brightness(.6) drop-shadow(0 2px 3px #ffb04a) drop-shadow(0 6px 16px #ff4a10); } }
+.pc-artikel--weg.is-as { height: 0 !important; margin: 0; padding: 0; border: 0; opacity: 0; overflow: hidden; transition: height .25s ease-in, margin .25s, padding .25s; }
+
+/* Beheer: een los vel over het contract. */
+.pc-beheer { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; visibility: hidden; opacity: 0; transform: translateY(24px); transition: opacity .2s, transform .25s, visibility 0s .25s; background: #f4e8c9; }
+.pc-beheer.is-open { visibility: visible; opacity: 1; transform: none; transition-delay: 0s; }
+.pc-beheer-kop { flex-shrink: 0; display: flex; align-items: center; gap: 10px; margin: 0 28px; padding: 24px 0 12px; border-bottom: 1px solid rgba(74, 40, 16, .5); } .pc-beheer-kop h2 { margin: 0 auto 0 0; font-family: 'Cinzel', serif; font-size: 21px; font-weight: 700; color: var(--inkt); }
+.pc-max .vb-teller { color: var(--inkt); } .pc-max em { margin-left: 12px; font-family: 'Crimson Text', serif; font-size: 16px; font-weight: 400; font-style: normal; color: #5c4322; }
+.pc-lijst { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 28px 26px; overscroll-behavior: contain; } .pc-lijst h3 { margin: 16px 0 6px; font-family: 'Cinzel', serif; font-size: 15px; font-weight: 700; color: var(--lak); }
+.pc-rijen { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; align-items: start; }
+.pc-rij { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; border: 1px solid rgba(74, 40, 16, .28); border-radius: 7px; background: rgba(255, 252, 238, .6); } .pc-rij.is-ken { border-color: var(--lak); }
+.pc-rij-naam { min-height: 48px; padding: 5px 4px 5px 13px; border: 0; background: none; text-align: left; font-family: 'Crimson Text', serif; color: #2a1710; cursor: pointer; } .pc-rij-naam b { display: block; font-size: 18px; font-weight: 600; line-height: 1.15; } .pc-rij-naam small { display: block; font-size: 15px; line-height: 1.2; color: #6a4a22; }
+.pc-rij.is-ver .pc-rij-naam small { color: #8d1a10; } .pc-overlay .vb-dier-zet[aria-pressed="true"] { background: var(--lak); border-color: var(--lak); }
+.pc-uitleg { grid-column: 1 / -1; padding: 4px 13px 6px; border-top: 1px solid rgba(74, 40, 16, .2); } .pc-uitleg p { font-size: 17px; }
+
+/* Op het blad. */
+.kk-pact-lijst { display: flex; flex-wrap: wrap; gap: 6px; margin: 9px 0 12px; } .kk-pact-lijst:empty { display: none; } .kk-pact-lijst .kk-chip { min-height: 32px; cursor: pointer; } .kk-pact-lijst i { opacity: .75; }
+.kk-boek--pact { border-color: #1d0f16; background: linear-gradient(90deg, #150a10 0 7px, transparent 7px), linear-gradient(#4b2f52, #28162d); color: #f3e6d0; padding-block: 3px; } .kk-boek .pc-zegel { width: 38px; height: 38px; margin: -3px 0 -3px -3px; }
+
+@media (max-width: 700px) {
+  .pc-overlay { --sb-breed: calc(100vw - 30px); gap: 10px; } .pc-rol { height: calc(100vh - 70px); height: calc(100dvh - 70px); }
+  .pc-lees { padding: 14px 18px 24px; } .pc-artikel, .pc-leeg { grid-template-columns: 34px minmax(0, 1fr); gap: 0 10px; } .pc-artikel > .pc-zegel { position: absolute; top: 10px; right: -4px; width: 48px; height: 48px; }
+  .pc-nummer { font-size: 19px; text-align: left; line-height: 1.4; } .pc-tekst h3 { padding-right: 48px; font-size: 19px; } .pc-mist-eis { padding-right: 46px; } .pc-leeg b { grid-column: 2; justify-self: start; margin-top: 5px; }
+  .pc-hand { font-size: 27px; } .pc-onder .pc-zegel { width: 84px; height: 84px; flex-shrink: 0; }
+  .pc-beheer-kop { flex-wrap: wrap; margin: 0 14px; padding: 18px 0 10px; } .pc-beheer-kop h2 { order: -2; } .pc-beheer-kop .sb-inhoud-dicht { order: -1; } .pc-beheer-kop .sb-toc-search { width: 100%; max-width: none; }
+  .pc-lijst { padding: 2px 14px 22px; } .pc-rijen { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pc-mist i, .pc-overlay.sb-open :is(.pc-vel, .pc-stok--onder) { animation: none; } .pc-beheer { transition: none; }
+}
+.pc-srd { margin: 22px 0 0; text-align: center; font-family: 'Crimson Text', serif; font-size: 15px; color: #5c4322; } .pc-srd a { text-decoration: underline; }
+/* Liggende telefoon: de balk staat ernaast, zoals bij de boeken, en het oog maakt plaats. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .pc-overlay { --sb-breed: calc(100vw - 150px); } .pc-overlay .sb-balk { position: absolute; } .pc-rol { height: calc(100vh - 14px); height: calc(100dvh - 14px); } .pc-stok { flex-basis: 14px; } .pc-stok::before, .pc-stok::after { top: -5px; width: 24px; height: 24px; }
+  .pt { width: 330px; } .pc-beheer-kop { padding: 14px 0 8px; }
+}

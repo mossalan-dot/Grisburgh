@@ -400,6 +400,24 @@ dm-panel.js : akte-schrijven.js?v=48  api.js?v=328  combat-canvas.js?v=45
 > mail-snelknop in de **regie-balk** (akteplay) met een factie/dienst-picker. Cinematic +
 > lakzegel-styling: `_briefCinematic()` + `.brief-cinematic-*` / `.speler-brief-card--factie` (CSS).
 
+> **Het Pact van de Warlock: `public/js/contract.js`** (26 dec 2026). De Eldritch
+> Invocations als contract: elke invocation een artikel met een lakzegel, bovenaan
+> het oog van de patron.
+> - **Drie bronnen, één lijst** (`_invocatieLijst()` op de server): de 28 van 2024
+>   mét tekst uit `bronnen/srd-invocaties.json` (SRD 5.2, CC BY 4.0, dus altijd met
+>   bronvermelding), oudere boeken alleen bij naam uit `klassekeuzes.json` (een lijst
+>   met `boek`), en wat de campagne zelf verzon in `meta.klassekeuzes`. Een eigen
+>   invocation wint van een gelijknamige uit een boek.
+> - Opslag: `playerKracht[c].invocaties = [{naam, keuze?}]`; het maximum is ook hier
+>   een verschil (`meer.invocaties`). Route `PUT …/klassekracht/pact`.
+> - **Een prerequisite is een opmerking, geen weigering.** Wat de server wél weigert:
+>   een onbekende naam, twee keer dezelfde (tenzij *Repeatable*) en meer dan je er kent.
+> - **Agonizing Blast, Eldritch Spear en Repelling Blast tellen mee in de knop
+>   Eldritch Blast** (`blast()` in `lib/klassekrachten.js`), via `profiel._invocaties`.
+> - **`patron.js`** tekent de patron uit één vorm: een lijn die krult en dunner wordt.
+>   Een nieuwe patron is een regel in `PATRONEN`; een onbekende krijgt het oog in rook.
+> Bewaakt door `tests/pact.test.js` en `tests/klassekracht.test.js`.
+
 > **Het veldboek van de Druid: `public/js/veldboek.js`** (25 dec 2026). Dé plek voor
 > Wild Shape: kiezen, ruilen, vergeten en veranderen. De aanvinklijst en het
 > keuzepaneel in `klassekracht.js` zijn weg, en een actie met `vormen: true` krijgt

@@ -415,6 +415,11 @@ async function _load() {
       const d = await api.get('/bron/klassekeuzes');
       _klassekeuzes = Array.isArray(d?.lijsten) ? d.lijsten : [];
     } catch { _klassekeuzes = []; }
+    try {
+      const d = await api.get('/bron/srd-invocaties');
+      _invocatieTekst = Object.fromEntries((d?.opties || []).map(o => [o.naam, (o.vraagt ? `*Prerequisite: ${o.vraagt}*\n\n` : '') + o.desc
+        + '\n\n*Tekst uit de SRD 5.2, Wizards of the Coast, CC BY 4.0.*']));
+    } catch { _invocatieTekst = {}; }
   }
   const prog = _bron.prog || {};
   const uit  = [];
@@ -618,11 +623,12 @@ async function _load() {
     for (const o of (l.opties || [])) {
       zet({
         soort: 'keuzeoptie', bron: l.klasse, level: o.level || 0,
-        naam: o.naam, desc: '', img: '', imgFocus: '',
+        naam: o.naam, desc: _invocatieTekst[o.naam] || '', img: '', imgFocus: '',
         sectie: l.label, bijFeature: l.bij,
         // Zonder eigen tekst wijst het kaartje naar buiten, net als een
-        // feature die we alleen bij naam kennen.
-        elders: true,
+        // feature die we alleen bij naam kennen. De Eldritch Invocations van 2024
+        // staan in de SRD en hebben hun tekst dus wél.
+        elders: !_invocatieTekst[o.naam],
       });
     }
   }
@@ -1276,6 +1282,7 @@ let _klasseTabel = null;
 // De klassekeuzes van een class (Blood Curses en straks meer) — `null` is
 // "nog niet opgehaald", `undefined` is "wordt opgehaald", een lijst is klaar.
 let _klassekeuzes = [];
+let _invocatieTekst = {};   // naam → tekst uit de SRD
 async function _klasseTabelLaden() {
   if (_klasseTabel) return _klasseTabel;
   try { _klasseTabel = await fetch('/api/bron/klassetabel').then(r => r.json()); }

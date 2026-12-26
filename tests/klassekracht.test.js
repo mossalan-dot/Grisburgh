@@ -232,6 +232,52 @@ describe('Klassekrachten', () => {
     assert.ok(kat.body.kracht.klassen[0].actief[0].omgeving, 'zonder keuze toch een omgeving');
   });
 
+  it('Warlock — het pact: tellen, herhalen, onthouden en meerekenen', async () => {
+    const put = async (b, als = dm) => { const r = await req(server, 'PUT', `/api/characters/${id.warlock}/klassekracht/pact`, b, als); return [r.status, r.body.kracht?.klassen.find(k => k.pact).pact, r.body.error]; };
+    const blast = async () => (await stand('warlock')).klassen.find(k => k.id === 'warlock').acties.find(a => a.stralen || /eldritch blast/i.test(a.label));
+    await req(server, 'PATCH', `/api/player-profile/${id.warlock}`, { cha: 18, subclass: 'Fiend Patron' }, dm);
+    const n = (...x) => ({ invocaties: x.map(naam => ({ naam })) });
+    const leeg = (await stand('warlock')).klassen.find(k => k.id === 'warlock').pact;
+    assert.deepStrictEqual([leeg.regel, leeg.bekend, leeg.gekozen, leeg.patron], [5, 5, [], 'Fiend Patron']);
+    const kaal = await blast(); assert.strictEqual(kaal.formule, '2× 1d10');
+
+    // Een prerequisite houdt niets tegen; een onbekende naam en een dubbele wel.
+    assert.strictEqual((await put(n('Thirsting Blade')))[0], 200, 'zonder Pact of the Blade mag het toch');
+    assert.strictEqual((await put(n('Bestaat Niet')))[0], 400);
+    assert.strictEqual((await put(n('Witch Sight', 'Witch Sight')))[0], 400);
+    assert.strictEqual((await put(n('Eldritch Spear', 'Eldritch Spear')))[0], 200, 'Repeatable mag vaker');
+    assert.strictEqual((await put(n('Beast Speech')))[0], 200, 'ook uit een ouder boek');
+
+    const zes = ['Armor of Shadows', "Devil's Sight", 'Fiendish Vigor', 'Misty Visions', 'Mask of Many Faces', 'Otherworldly Leap'];
+    assert.strictEqual((await put(n(...zes)))[0], 400, 'vijf op level 5');
+    const meer = await put({ meer: { invocaties: 1 }, ...n(...zes) });
+    assert.deepStrictEqual([meer[0], meer[1].bekend, meer[1].regel, meer[1].gekozen.length], [200, 6, 5, 6]);
+    assert.strictEqual((await put({ meer: { invocaties: 0 } }))[1].gekozen.length, 6, 'lager zetten gooit niets weg');
+    assert.strictEqual((await put(n(...zes)))[0], 200, 'en wat je al had blijf je kunnen bewaren');
+    assert.strictEqual((await put(n(...zes.slice(0, 5))))[0], 200);
+
+    // Alleen voor Eldritch Blast, en alleen als hij daarvoor gekozen is.
+    await put({ invocaties: [{ naam: 'Agonizing Blast', keuze: 'Poison Spray' }] });
+    assert.strictEqual((await blast()).formule, '2× 1d10');
+    await put({ invocaties: [{ naam: 'Agonizing Blast', keuze: 'Eldritch Blast' }, { naam: 'Repelling Blast' }, { naam: 'Eldritch Spear' }] });
+    const b = await blast(); assert.strictEqual(b.formule, '2× 1d10+4'); assert.match(b.regel, /270 ft.*10 ft\. achteruit/);
+    const w = (await doe('warlock', { klasse: 'warlock', actie: b.id, tekst: 'Goblin' })).body;
+    assert.match(JSON.stringify(w), /1d10\+4/, 'en de worp rekent het ook echt mee');
+
+    assert.strictEqual((await put(n('Witch Sight'), cookie.bard))[0], 403, 'niet door een ander');
+    assert.strictEqual((await req(server, 'PUT', `/api/characters/${id.bard}/klassekracht/pact`, n(), dm)).status, 409);
+    assert.strictEqual((await req(server, 'GET', '/api/pact/invocaties', null)).status, 403);
+  });
+  it('Warlock — een eigen invocation van de campagne staat in dezelfde lijst', async () => {
+    const lijst = async () => (await req(server, 'GET', '/api/pact/invocaties', null, cookie.bard)).body.opties;
+    const voor = await lijst(); assert.ok(voor.find(o => o.naam === 'Agonizing Blast').desc);
+    assert.strictEqual(voor.find(o => o.naam === 'Beast Speech').desc, undefined, 'van oudere boeken alleen de naam');
+    const r = await req(server, 'PUT', '/api/meta/klassekeuzes', { opties: [{ naam: 'Oog van de Kade', klasse: 'Warlock', bij: 'Eldritch Invocations', label: 'Eldritch Invocations', level: 5, desc: 'Je ziet wie er liegt.' }, { naam: 'Iets anders', klasse: 'Fighter', bij: 'Fighting Style', label: 'Fighting Style' }] }, dm);
+    assert.strictEqual(r.status, 200);
+    const na = await lijst(); assert.strictEqual(na.length, voor.length + 1);
+    assert.deepStrictEqual(na.find(o => o.naam === 'Oog van de Kade'), { naam: 'Oog van de Kade', level: 5, desc: 'Je ziet wie er liegt.', eigen: true });
+  });
+
   it('Wild Shape draagt de getallen van de gedaante, en niet die van de Druid', async () => {
     // Op het blad stond alleen een conditie en de naam van het beest: je AC,
     // je snelheid, je maat en je STR/DEX/CON bleven die van de Druid, en aan

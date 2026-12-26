@@ -5656,6 +5656,7 @@ function _kkProfiel(dmState, charId) {
   const p = { ...((dmState.playerProfiles || {})[charId] || {}) };
   p._totaalLevel = (parseInt(p.klasseLevel ?? p.level) || 0)
     + ((p.multiclass === true || p.multiclass === 'true') ? (parseInt(p.multiKlasseLevel) || 0) : 0);
+  p._invocaties = (dmState.playerKracht || {})[charId]?.invocaties || [];
   return p;
 }
 function _kkOpslag(dmState, charId) {
@@ -5667,6 +5668,30 @@ function _kkOpslag(dmState, charId) {
 function _kkPersoon(entities, id) {
   const p = (entities.personages || []).find(x => x.id === id);
   return p ? { id, naam: p.name, thumb: p.data?.imageId || id, focus: p.data?.imgFocus || '' } : null;
+}
+// Alle Eldritch Invocations die een Warlock kan tekenen, uit drie bronnen: de SRD
+// (met tekst), oudere boeken (alleen de naam) en wat deze campagne zelf verzon.
+function _invocatieLijst() {
+  const uit = new Map(), zet = (o) => { const k = o.naam.toLowerCase(); if (!uit.has(k)) uit.set(k, o); };
+  for (const o of bronnen.lees('srd-invocaties')?.opties || []) zet(o);
+  for (const l of bronnen.lees('klassekeuzes')?.lijsten || []) {
+    if (l.klasse === 'Warlock' && l.boek) for (const o of l.opties) zet({ ...o, boek: l.boek });
+  }
+  for (const o of storage.readJSON('meta.json')?.klassekeuzes || []) {
+    if (/^warlock$/i.test(o.klasse) && /invocation/i.test(`${o.label} ${o.bij}`)) uit.set(o.naam.toLowerCase(), { naam: o.naam, level: o.level, desc: o.desc || '', eigen: true });
+  }
+  return [...uit.values()];
+}
+function _pactStand(opslag, slots, k, profiel) {
+  const regel = KK.invocatiesOp(k.level), meer = opslag.meer?.invocaties || 0;
+  // Pact Magic heeft maar één slotniveau. Wie ook een andere caster is heeft er
+  // meer, en dan is niet te zeggen welke van de patron komen.
+  const rij = Object.entries(slots).filter(([, s]) => s.max > 0);
+  return {
+    regel, meer, bekend: Math.max(1, Math.min(30, regel + meer)), gekozen: opslag.invocaties || [],
+    patron: String((k.tweede ? profiel.multiSubclass : profiel.subclass) || ''),
+    slots: rij.length === 1 && KK.klassenVan(profiel).length === 1 ? { niveau: +rij[0][0], max: rij[0][1].max, over: Math.max(0, rij[0][1].max - rij[0][1].used) } : null,
+  };
 }
 function _kkParty(entities, charId) {
   const ik = (entities.personages || []).find(x => x.id === charId);
@@ -5769,7 +5794,7 @@ function _kkStand(dmState, charId, entities) {
     const info = def.info ? def.info(level, profiel) : [];
     if (opslag.portent?.length) info.push(`Portent: ${opslag.portent.join(' · ')}`);
     return { id, naam: def.naam, sub: def.sub, thema: def.thema, icoon: def.icoon, level,
-      bronnen, info, acties, actief, wildshape };
+      bronnen, info, acties, actief, wildshape, pact: id === 'warlock' ? _pactStand(opslag, slots, { level, tweede }, profiel) : null };
   })
     // Een class zonder iets om te doen (een Barbarian zonder passende subclass:
     // zijn Rage staat in een eigen blok) laat geen lege sectie achter.
@@ -7165,6 +7190,41 @@ router.put('/characters/:characterId/klassekracht/vormen', attachRole, (req, res
     if (b.vliegt && !regels.vliegen) return res.status(400).json({ error: `${n} vliegt — dat kan pas vanaf level 8` });
   }
   opslag.vormen = namen;
+  storage.writeJSON('dm-state.json', dmState);
+  res.json({ ok: true, kracht: _kkStand(dmState, characterId, storage.readJSON('entities.json')) });
+});
+
+// ── Het pact van de Warlock ─────────────────────────────────────────────────
+// De catalogus apart van de stand: die wisselt bijna nooit en is te lang om bij
+// elke klik mee te sturen.
+router.get('/pact/invocaties', attachRole, (req, res) => {
+  if (req.role !== 'dm' && !req.session?.characterId) return res.status(403).json({ error: 'Geen toegang' });
+  res.json({ opties: _invocatieLijst() });
+});
+// Wat er getekend is, met wat er zelf bij ingevuld moet (welke cantrip, welk
+// wapen). Een prerequisite houdt niets tegen: het contract zet hem erbij, en aan
+// tafel beslist de DM.
+router.put('/characters/:characterId/klassekracht/pact', attachRole, (req, res) => {
+  const { characterId } = req.params;
+  if (req.role !== 'dm' && req.session?.characterId !== characterId) return res.status(403).json({ error: 'Geen toegang' });
+  const dmState = readDmState();
+  const warlock = KK.klassenVan(_kkProfiel(dmState, characterId)).find(k => k.id === 'warlock');
+  if (!warlock) return res.status(409).json({ error: 'Alleen een Warlock heeft een pact' });
+  const opslag = _kkOpslag(dmState, characterId);
+  _meerZetten(opslag, req.body?.meer, ['invocaties']);
+  if (Array.isArray(req.body?.invocaties)) {
+    const alle = _invocatieLijst(), had = opslag.invocaties || [], uit = [];
+    for (const i of req.body.invocaties) {
+      const o = alle.find(x => x.naam === i?.naam) || had.find(x => x.naam === i?.naam);
+      if (!o) return res.status(400).json({ error: `${String(i?.naam || 'Dat').slice(0, 60)} is geen Eldritch Invocation die we kennen` });
+      if (!o.meermaals && uit.some(x => x.naam === o.naam)) return res.status(400).json({ error: `${o.naam} kun je maar één keer kiezen` });
+      const keuze = String(i.keuze || '').trim().slice(0, 80);
+      uit.push({ naam: o.naam, ...(keuze ? { keuze } : {}) });
+    }
+    const max = Math.max(1, Math.min(30, KK.invocatiesOp(warlock.level) + (opslag.meer?.invocaties || 0)));
+    if (uit.length > max && uit.length > had.length) return res.status(400).json({ error: `Je kent er hooguit ${max}` });
+    opslag.invocaties = uit;
+  }
   storage.writeJSON('dm-state.json', dmState);
   res.json({ ok: true, kracht: _kkStand(dmState, characterId, storage.readJSON('entities.json')) });
 });

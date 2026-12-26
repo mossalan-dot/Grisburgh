@@ -2,7 +2,9 @@
   "let_op": "Alleen namen en getallen — de tekst van een optie hoort hier niet. Wat een Blood Curse dóét staat in zijn boek; dit zegt alleen dát hij bestaat, zodat je weet waaruit je kiest. Zelfde afspraak als bij features-elders.json en subclasses-elders.json.",
   "waarvoor": "Een class kan een lijst hebben waaruit je kiest, los van je level: Blood Curses, Eldritch Invocations, Metamagic, Maneuvers, Infusions. Die lijsten staan nergens in de app — de feature die ze geeft wél. Hier staan de namen, en het venster van de class hangt ze onder een uitklapper.",
   "bronnen": {
-    "wikidot": "dnd5e.wikidot.com — opgehaald 21 december 2026"
+    "wikidot": "dnd5e.wikidot.com — opgehaald 21 december 2026",
+    "srd": "System Reference Document 5.2 (CC BY 4.0); de tekst staat in srd-invocaties.json",
+    "5etools": "5etools, alleen namen en levels — opgehaald 26 december 2026"
   },
   "lijsten": [
     {
@@ -24,6 +26,103 @@
         { "naam": "Blood Curse of the Marked" },
         { "naam": "Blood Curse of the Muddled Mind" },
         { "naam": "Blood Curse of the Soul Eater", "level": 18 }
+      ]
+    },
+    {
+      "klasse": "Warlock",
+      "bij": "Eldritch Invocations",
+      "label": "Eldritch Invocations",
+      "uitleg": "Je begint met \u00e9\u00e9n op level 1 en krijgt er meer naarmate je stijgt; de tabel zegt hoeveel.",
+      "bron": "srd",
+      "opties": [
+        { "naam": "Agonizing Blast", "level": 2 },
+        { "naam": "Armor of Shadows" },
+        { "naam": "Ascendant Step", "level": 5 },
+        { "naam": "Devil's Sight", "level": 2 },
+        { "naam": "Devouring Blade", "level": 12 },
+        { "naam": "Eldritch Mind" },
+        { "naam": "Eldritch Smite", "level": 5 },
+        { "naam": "Eldritch Spear", "level": 2 },
+        { "naam": "Fiendish Vigor", "level": 2 },
+        { "naam": "Gaze of Two Minds", "level": 5 },
+        { "naam": "Gift of the Depths", "level": 5 },
+        { "naam": "Gift of the Protectors", "level": 9 },
+        { "naam": "Investment of the Chain Master", "level": 5 },
+        { "naam": "Lessons of the First Ones", "level": 2 },
+        { "naam": "Lifedrinker", "level": 9 },
+        { "naam": "Mask of Many Faces", "level": 2 },
+        { "naam": "Master of Myriad Forms", "level": 5 },
+        { "naam": "Misty Visions", "level": 2 },
+        { "naam": "One with Shadows", "level": 5 },
+        { "naam": "Otherworldly Leap", "level": 2 },
+        { "naam": "Pact of the Blade" },
+        { "naam": "Pact of the Chain" },
+        { "naam": "Pact of the Tome" },
+        { "naam": "Repelling Blast", "level": 2 },
+        { "naam": "Thirsting Blade", "level": 5 },
+        { "naam": "Visions of Distant Realms", "level": 9 },
+        { "naam": "Whispers of the Grave", "level": 7 },
+        { "naam": "Witch Sight", "level": 15 }
+      ]
+    },
+    {
+      "klasse": "Warlock",
+      "bij": "Eldritch Invocations",
+      "label": "Eldritch Invocations: Player's Handbook (2014)",
+      "boek": "Player's Handbook (2014)",
+      "uitleg": "Van v\u00f3\u00f3r de regels van 2024. Overleg met je DM.",
+      "bron": "5etools",
+      "opties": [
+        { "naam": "Beast Speech" },
+        { "naam": "Beguiling Influence" },
+        { "naam": "Bewitching Whispers", "level": 7 },
+        { "naam": "Chains of Carceri", "level": 15 },
+        { "naam": "Dreadful Word", "level": 7 },
+        { "naam": "Eldritch Sight" },
+        { "naam": "Eyes of the Rune Keeper" },
+        { "naam": "Minions of Chaos", "level": 9 },
+        { "naam": "Mire the Mind", "level": 5 },
+        { "naam": "Sculptor of Flesh", "level": 7 },
+        { "naam": "Sign of Ill Omen", "level": 5 },
+        { "naam": "Thief of Five Fates" },
+        { "naam": "Voice of the Chain Master" }
+      ]
+    },
+    {
+      "klasse": "Warlock",
+      "bij": "Eldritch Invocations",
+      "label": "Eldritch Invocations: Xanathar's Guide to Everything",
+      "boek": "Xanathar's Guide to Everything",
+      "uitleg": "Van v\u00f3\u00f3r de regels van 2024. Overleg met je DM.",
+      "bron": "5etools",
+      "opties": [
+        { "naam": "Aspect of the Moon" },
+        { "naam": "Cloak of Flies", "level": 5 },
+        { "naam": "Ghostly Gaze", "level": 7 },
+        { "naam": "Gift of the Ever-Living Ones" },
+        { "naam": "Grasp of Hadar" },
+        { "naam": "Improved Pact Weapon" },
+        { "naam": "Lance of Lethargy" },
+        { "naam": "Maddening Hex", "level": 5 },
+        { "naam": "Relentless Hex", "level": 7 },
+        { "naam": "Shroud of Shadow", "level": 15 },
+        { "naam": "Tomb of Levistus", "level": 5 },
+        { "naam": "Trickster's Escape", "level": 7 }
+      ]
+    },
+    {
+      "klasse": "Warlock",
+      "bij": "Eldritch Invocations",
+      "label": "Eldritch Invocations: Tasha's Cauldron of Everything",
+      "boek": "Tasha's Cauldron of Everything",
+      "uitleg": "Van v\u00f3\u00f3r de regels van 2024. Overleg met je DM.",
+      "bron": "5etools",
+      "opties": [
+        { "naam": "Bond of the Talisman", "level": 12 },
+        { "naam": "Far Scribe", "level": 5 },
+        { "naam": "Protection of the Talisman", "level": 7 },
+        { "naam": "Rebuke of the Talisman" },
+        { "naam": "Undying Servitude", "level": 5 }
       ]
     }
   ]
