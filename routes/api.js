@@ -5550,6 +5550,7 @@ function _rageRust(dmState, spelers, soort) {
 const KK = require('../lib/klassekrachten');
 const WB = require('../lib/werkbank');
 const MK = require('../lib/medaillekast');
+const LB = require('../lib/liedboek');
 
 // ── Wild Shape: wat een druid kan worden ────────────────────────────────────
 // De beesten komen uit de SRD (`bronnen/srd-monsters.json`) plus wat de
@@ -5766,6 +5767,18 @@ function _wbBouw(dmState, entities, charId, plan, keuze, attune) {
   w.gebouwd = [...(w.gebouwd || []), { id, plan: plan.naam, ...(keuze ? { keuze } : {}), rust: g.rustTellers?.long || 0, model: w.modellen[plan.naam] }];
   return kaart;
 }
+// ── Het liedboek ────────────────────────────────────────────────────────────
+// Van elk partylid zijn lied, en of hij al een Bardic Inspiration op zak heeft.
+// `playerKracht[c].liedboek` bewaart alleen wat de Bard zelf koos.
+function _lbLied(dmState, charId, entities, doelId) {
+  const p = (entities.personages || []).find(x => x.id === doelId), b = (dmState.playerKracht || {})[charId]?.liedboek || {};
+  return { instrument: b.instrument || 'lute', ...LB.lied(p?.name, (dmState.playerProfiles || {})[doelId]?.klasse || p?.data?.klasse, b.liederen?.[doelId]) };
+}
+function _lbStand(dmState, charId, entities, die) {
+  const b = (dmState.playerKracht || {})[charId]?.liedboek || {};
+  return { instrument: b.instrument || 'lute', die, sferen: Object.entries(LB.SFEREN).map(([id, s]) => ({ id, label: s.label })), min: LB.MIN, max: LB.MAX,
+    liederen: _kkParty(entities, charId).filter(p => p.id !== charId).map(p => ({ ..._kkPersoon(entities, p.id), ..._lbLied(dmState, charId, entities, p.id), heeft: (dmState.inspiratieDie || {})[p.id]?.die || null })) };
+}
 // ── De medaillekast ─────────────────────────────────────────────────────────
 // Van welke wapens je de mastery property mag gebruiken: `playerKracht[c].mastery`,
 // een lijst namen. Tellen doen we over al je classes samen, want elke class die
@@ -5829,7 +5842,7 @@ function _kkStand(dmState, charId, entities) {
       if (a.slot && !Object.values(slots).some(s => s.max - s.used > 0)) { beschikbaar = false; waarom = 'Geen spell slot over'; }
       return {
         id: a.id, label: a.label, icoon: a.icoon, bron: a.bron || null, kost: a.kost || null,
-        soort: a.soort, doel: a.doel || null, bedrag: !!a.bedrag, slot: !!a.slot, tekst: a.tekst || null, vormen: !!a.vormen,
+        soort: a.soort, doel: a.doel || null, bedrag: !!a.bedrag, slot: !!a.slot, tekst: a.tekst || null, vormen: !!a.vormen, lied: !!a.lied,
         keuze: a.keuze || null, kosten: a.kosten || null,
         opties: a.soort === 'portent-gebruik' ? (opslag.portent || []).map(String) : (a.opties || null),
         bedragVerbruik: !!a.bedragVerbruik,
@@ -5887,6 +5900,7 @@ function _kkStand(dmState, charId, entities) {
     if (opslag.portent?.length) info.push(`Portent: ${opslag.portent.join(' · ')}`);
     return { id, naam: def.naam, sub: def.sub, thema: def.thema, icoon: def.icoon, level,
       bronnen, info, acties, actief, wildshape, pact: id === 'warlock' ? _pactStand(opslag, slots, { level, tweede }, profiel) : null,
+      liedboek: id === 'bard' ? _lbStand(dmState, charId, entities, def.acties.find(a => a.lied).die(level)) : null,
       werkbank: id === 'artificer' ? _wbStand(dmState, charId, entities, level) : null };
   })
     // Een class zonder iets om te doen (een Barbarian zonder passende subclass:
@@ -7103,8 +7117,12 @@ router.post('/characters/:characterId/klassekracht', attachRole, (req, res) => {
       break;
     }
     case 'bijvullen': {
-      const erbij = a.keuze[b.keuze];
       if ((opslag.bronnen[bronKey] || 0) <= 0) return res.status(409).json({ error: 'Al vol' });
+      // Font of Inspiration: één use voor een spell slot, van welk level ook.
+      const niv = a.slot ? parseInt(b.slot) : null;
+      if (a.slot && (!slots[niv] || slots[niv].max - slots[niv].used < 1)) return res.status(409).json({ error: 'Geen spell slot van dat level over' });
+      if (a.slot) zetUsed(niv, slots[niv].used + 1);
+      const erbij = a.slot ? 1 : a.keuze[b.keuze];
       kost = -erbij;   // negatief: de bron loopt weer vol, afgetopt op het maximum
       Object.assign(uitkomst, { getal: Math.min(erbij, opslag.bronnen[bronKey]), tekst: `+${Math.min(erbij, opslag.bronnen[bronKey])} ${def.bronnen[a.bron].eenheid || ''}`.trim() });
       break;
@@ -7162,7 +7180,8 @@ router.post('/characters/:characterId/klassekracht', attachRole, (req, res) => {
       if (!dmState.inspiratieDie) dmState.inspiratieDie = {};
       if (dmState.inspiratieDie[doelId]) return res.status(409).json({ error: `${doelNaam} heeft al een Bardic Inspiration` });
       const die = a.die(lvl);
-      dmState.inspiratieDie[doelId] = { die, vanId: characterId, vanNaam: _kkPersoon(entities, characterId)?.naam || '' };
+      uitkomst.lied = _lbLied(dmState, characterId, entities, doelId);
+      dmState.inspiratieDie[doelId] = { die, vanId: characterId, vanNaam: _kkPersoon(entities, characterId)?.naam || '', lied: uitkomst.lied };
       _kkConditie(_kkToken(combat, doelId), 'bardic-inspiration', true);
       uitkomst.tekst = `${doelNaam} krijgt een ${die}`;
       uitkomst.die = die;
@@ -7243,7 +7262,7 @@ router.post('/characters/:characterId/klassekracht', attachRole, (req, res) => {
     actief: a.soort === 'actief', doelId, doelNaam,
     tekst: uitkomst.tekst, getal: uitkomst.getal, worpen: uitkomst.worpen, formule: uitkomst.formule,
     stralen: uitkomst.stralen || null, die: uitkomst.die || null,
-    omgeving: uitkomst.omgeving || null, vorm: uitkomst.vorm || null,
+    omgeving: uitkomst.omgeving || null, vorm: uitkomst.vorm || null, lied: uitkomst.lied || null,
     emote: _kkEmoteVoor(dmState, characterId, sleutel),
   });
   // Een Bardic Inspiration hoort als badge op het portret van wie hem kreeg.
@@ -7403,6 +7422,32 @@ function _wbVraag(c, req, res, veld = 'plan') {
   if (p.kies && !p.uit.includes(keuze)) return fout(400, p.kies === 'armor' ? 'Kies eerst welk harnas' : 'Kies eerst welk wapen');
   return { p, keuze: p.kies ? keuze : '' };
 }
+// ── Het liedboek ─────────────────────────────────────────────────────────────
+// Waarop de Bard speelt, en hoe het lied van iemand klinkt. Inspireren zelf gaat
+// langs de gewone actie; dit gaat alleen over de muziek.
+router.put('/characters/:characterId/klassekracht/liedboek', attachRole, (req, res) => {
+  const { characterId } = req.params;
+  if (!_magKarakter(req, characterId)) return res.status(403).json({ error: 'Geen toegang' });
+  const dmState = readDmState();
+  if (!KK.klassenVan(_kkProfiel(dmState, characterId)).some(k => k.id === 'bard')) return res.status(409).json({ error: 'Alleen een Bard heeft een liedboek' });
+  const entities = storage.readJSON('entities.json'), { instrument, lied } = req.body || {};
+  const opslag = _kkOpslag(dmState, characterId), b = opslag.liedboek = opslag.liedboek || {};
+  if (instrument !== undefined) {
+    if (!LB.INSTRUMENTEN.includes(instrument)) return res.status(400).json({ error: 'Dat instrument kennen we niet' });
+    b.instrument = instrument;
+  }
+  if (lied) {
+    if (!_kkParty(entities, characterId).some(p => p.id === lied.doel && p.id !== characterId)) return res.status(400).json({ error: 'Kies iemand uit je party' });
+    const zelf = lied.noten ? LB.schoon(lied.noten) : null;
+    if (lied.noten && !zelf) return res.status(400).json({ error: `Een lied heeft ${LB.MIN} tot ${LB.MAX} noten` });
+    if (lied.sfeer !== undefined && !Object.hasOwn(LB.SFEREN, lied.sfeer)) return res.status(400).json({ error: 'Die sfeer kennen we niet' });
+    const was = (b.liederen = b.liederen || {})[lied.doel] || {}, nr = Number.isInteger(lied.nr) ? Math.max(0, Math.min(999, lied.nr)) : was.nr || 0;
+    // Een andere sfeer houdt je eigen noten; een ander lied vervangt ze.
+    b.liederen[lied.doel] = { sfeer: lied.sfeer || was.sfeer, nr, ...(zelf ? { noten: zelf } : was.noten && lied.nr === undefined ? { noten: was.noten } : {}) };
+  }
+  storage.writeJSON('dm-state.json', dmState);
+  res.json({ ok: true, kracht: _kkStand(dmState, characterId, entities) });
+});
 // ── De medaillekast ──────────────────────────────────────────────────────────
 router.get('/medaillekast/wapens', attachRole, (req, res) => {
   if (req.role !== 'dm' && !req.session?.characterId) return res.status(403).json({ error: 'Geen toegang' });
@@ -7542,6 +7587,8 @@ router.post('/characters/:characterId/inspiratie/gebruik', attachRole, (req, res
   _kkMeld(req, characterId, entities, {
     klasse: 'bard', thema: 'bard', actie: 'inspiratie-gebruik', woord: 'Inspiratie',
     tekst: `+${worp.totaal} dankzij ${ins.vanNaam}`, getal: worp.totaal, worpen: worp.worpen, formule: worp.formule,
+    // Wat hem hielp klinkt nog een keer mee.
+    lied: ins.lied || null,
   });
   req.app.get('io')?.to(_campagneRoom(req)).emit('badges:updated', { characterId });
   res.json({ ok: true, worp, kracht: _kkStand(dmState, characterId, entities) });

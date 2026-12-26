@@ -112,7 +112,7 @@ describe('Het veldboek', () => {
   });
   it('is de enige plek om te kiezen en te veranderen', () => {
     assert.doesNotMatch(kracht, /_vormKiezer|data-kk-beest|name="kk-vorm"/);
-    assert.match(kracht, /k\.acties\.filter\(a => !a\.sub && !a\.vormen\)/, 'geen tweede knop naast Veldboek');
+    assert.match(kracht, /k\.acties\.filter\(a => !a\.sub && !a\.vormen\b/, 'geen tweede knop naast Veldboek');
   });
   it('koppelt Terug in de strook, die buiten het krachtblok staat', () => {
     const f = kracht.slice(kracht.indexOf('function _gedaanteBlok()'), kracht.indexOf('function _klasseHtml('));

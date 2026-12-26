@@ -35,7 +35,7 @@ import './tafels.js?v=2';
 import './terugblik.js?v=17';
 import './rage.js?v=18';
 import './summons.js?v=16';
-import './klassekracht.js?v=32';
+import './klassekracht.js?v=33';
 import './bastion.js?v=18';
 import './stemronde.js?v=16';
 import './gevecht-regie.js?v=18';
@@ -17883,6 +17883,18 @@ const HELP_CONFIG = {
       { titel: 'De patron', tekst: 'Wie er bovenaan meekijkt volgt uit je subclass. Een patron die de app niet kent krijgt een oog in de rook, met zijn eigen naam eronder.', afbeelding: null },
     ] }),
 
+  liedboek: () => ({
+    titel: 'Je liedboek',
+    stappen: [
+      { titel: 'Een lied per persoon', tekst: 'Iedereen in je party heeft een eigen lied. Het blijft altijd hetzelfde, dus na een paar avonden herkent de tafel het. Tik iemand aan en zijn lied ligt op de lessenaar.', afbeelding: null },
+      { titel: 'Spelen', tekst: 'De snaar die aan de beurt is licht op. Tik hem aan, of strijk met je vinger over de snaren. Een andere snaar ertussendoor mag: dat is jouw versiering. Op een toetsenbord speel je met **1** tot en met **8**.', afbeelding: null },
+      { titel: 'Bardic Inspiration', tekst: 'Is het lied uit, dan krijgt diegene je Bardic Inspiration die en kost het je één use. Stop je halverwege, dan kost het niets. Heb je haast, dan speelt **Speel het voor me** het in een paar tellen. Op het tafelscherm klinkt hetzelfde lied, en nog een keer als de die gebruikt wordt.', afbeelding: null },
+      { titel: 'Wat hij ermee doet', tekst: 'Binnen een uur mag hij na een mislukte D20 Test de die gooien en erbij optellen. Dat gaat met de badge op zijn portret. Meer dan één tegelijk kan niet, en voor jezelf spelen telt niet.', afbeelding: null },
+      { titel: 'Font of Inspiration', tekst: 'Vanaf level 5 krijg je alles terug na een Short Rest. Je mag dan ook een spell slot inzetten voor één use. Zijn ze op, dan staan je slots onder het instrument.', afbeelding: null },
+      { titel: 'Instrument en liederen', tekst: 'Onder **Beheer** kies je je instrument. Per persoon kies je de sfeer, vraag je een ander lied, of schrijf je er zelf een: speel het voor en de app schrijft de noten op, met de lengte die je speelde.', afbeelding: null },
+      { titel: 'Gewoon spelen', tekst: 'Kies niemand en je speelt vrij. Dat kost niets en niemand anders hoort het.', afbeelding: null },
+    ],
+  }),
   medaillekast: () => ({
     titel: 'Je medaillekast',
     stappen: [

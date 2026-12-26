@@ -16,6 +16,7 @@ import * as veldboek from './veldboek.js?v=4';
 import * as contract from './contract.js?v=2';
 import * as werkbank from './werkbank.js?v=5';
 import * as medaillekast from './medaillekast.js?v=2';
+import * as liedboek from './liedboek.js?v=1';
 import { medaille } from './medaille.js?v=2';
 import { blauwdrukSvg, rang, zetVerf } from './blauwdruk.js?v=3';
 import { patronVan, zegel } from './patron.js?v=2';
@@ -146,6 +147,7 @@ function _klasseHtml(k) {
       ${k.info.length ? `<div class="kk-info">${k.info.map(t => `<span class="kk-chip">${esc(t)}</span>`).join('')}</div>` : ''}
       ${k.wildshape ? _vormenHtml(k.wildshape) : ''}
       ${k.pact ? _pactHtml(k.pact) : ''}
+      ${k.liedboek ? _liedHtml(k.liedboek) : ''}
       ${k.werkbank ? _werkbankHtml(k.werkbank) : ''}
       ${k.actief.map(a => `
         <div class="kk-actief">
@@ -153,7 +155,7 @@ function _klasseHtml(k) {
             <button class="kk-mini" data-kk-einde="${esc(k.id)}.${esc(a.actie)}">${ic('x')} Beëindigen</button></div>
           ${a.effecten.length ? `<ul>${a.effecten.map(e => `<li>${esc(e)}</li>`).join('')}</ul>` : ''}
         </div>`).join('')}
-      ${_actiesHtml(k, k.acties.filter(a => !a.sub && !a.vormen))}
+      ${_actiesHtml(k, k.acties.filter(a => !a.sub && !a.vormen && !a.lied))}
       ${k.sub && k.acties.some(a => a.sub) ? `<div class="kk-sub-kop">${esc(k.sub)}</div>${_actiesHtml(k, k.acties.filter(a => a.sub))}` : ''}
       <div class="kk-paneel-plek" data-kk-paneel="${esc(k.id)}"></div>
       ${_klankenHtml(k)}
@@ -205,6 +207,15 @@ function _pactOpen(naar) {
   contract.openen({ id: window._lastCharId, naar, kracht: () => _stand, naam: () => _stand?.persoon?.naam || '', ververs: krachtBlok });
 }
 
+// Voor wie een Bard speelt: een tik op een gezicht legt meteen zijn lied klaar.
+function _liedHtml(q) {
+  return `
+    <div class="kk-vormen">
+      <div class="kk-vormen-lijst">${q.liederen.map(l => `<button type="button" class="kk-vorm" data-kk-lied="${esc(l.id)}" title="${esc(l.titel)}">
+        <span class="kk-vorm-beeld">${liedboek.portret(l)}</span><b>${esc(l.naam)}${l.heeft ? ` · ${l.heeft}` : ''}</b></button>`).join('')}</div>
+      <button type="button" class="kk-boek kk-boek--lied" data-kk-lied="">${ic('music')} Het liedboek<span>Geef een ${esc(q.die)}</span></button>
+    </div>`;
+}
 // Wat een Artificer gebouwd heeft, en de weg naar zijn tekentafel.
 function _werkbankHtml(q) {
   zetVerf();
@@ -368,7 +379,7 @@ async function krachtBlok() {
 
   _gedaanteBlok();
   veldboek.bijgewerkt();
-  contract.bijgewerkt(); werkbank.bijgewerkt(); medaillekast.bijgewerkt();
+  contract.bijgewerkt(); werkbank.bijgewerkt(); medaillekast.bijgewerkt(); liedboek.bijgewerkt();
 
   if (_open) {
     const [kid, aid] = _open.split('.');
@@ -411,6 +422,8 @@ function _binden(el, id) {
   }));
   el.querySelectorAll('[data-kk-dicht]').forEach(b => b.addEventListener('click', () => { _open = null; krachtBlok(); }));
   el.querySelectorAll('[data-kk-boek]').forEach(b => b.addEventListener('click', () => _boekOpen(b.dataset.kkBoek)));
+  el.querySelectorAll('[data-kk-lied]').forEach(b => b.addEventListener('click', () =>
+    liedboek.openen({ id: window._lastCharId, naar: b.dataset.kkLied, kracht: () => _stand, ververs: krachtBlok, eigenKlik: () => { _eigenKlik = Date.now(); } })));
   el.querySelectorAll('[data-kk-medaille]').forEach(b => b.addEventListener('click', () =>
     medaillekast.openen({ id: window._lastCharId, naar: b.dataset.kkMedaille, kracht: () => _stand, ververs: krachtBlok, eigenKlik: () => { _eigenKlik = Date.now(); } })));
   el.querySelectorAll('[data-kk-werkbank]').forEach(b => b.addEventListener('click', () => _werkbankOpen(b.dataset.kkWerkbank)));
@@ -597,6 +610,7 @@ function _moment(d) {
   // De werkbank bouwt op tafel dezelfde tekening als bij de speler.
   if (d.blauwdruk) { _emote(d); werkbank.moment(d); return; }
   if (d.medaille) { medaillekast.moment(d); return; }
+  if (d.lied) { _emote(d); liedboek.moment(d); return; }
   const ov = document.createElement('div');
   ov.id = 'kk-moment';
   ov.className = `kk-moment kk-moment--${t.figuur}`;

@@ -418,6 +418,23 @@ dm-panel.js : akte-schrijven.js?v=48  api.js?v=328  combat-canvas.js?v=45
 >   Een nieuwe patron is een regel in `PATRONEN`; een onbekende krijgt het oog in rook.
 > Bewaakt door `tests/pact.test.js` en `tests/klassekracht.test.js`.
 
+> **Het liedboek van de Bard: `public/js/liedboek.js`** (26 dec 2026). Bardic Inspiration
+> geef je door iemands lied te spelen op je instrument.
+> - **De server maakt de noten** (`lib/liedboek.js`): een lied volgt uit de naam, een sfeer
+>   en een volgnummer, dus de Bard en het tafelscherm spelen precies hetzelfde en het blijft
+>   elke avond gelijk. `playerKracht[c].liedboek` bewaart alleen wat de Bard zelf koos
+>   (`instrument`, `liederen[doelId] = { sfeer, nr, noten? }`), route
+>   `PUT …/klassekracht/liedboek`. Een noot is `[trede 0-7, tellen 1-3]`.
+> - **Geven gaat langs de gewone actie `inspireer`**, pas na de laatste noot. Die actie draagt
+>   `lied: true` en krijgt daarom geen eigen knop meer op het blad. Het bericht draagt `lied`,
+>   en `inspiratieDie` onthoudt het, zodat het bij het gebruiken nog eens klinkt.
+> - **`instrument.js`** heeft per instrument een tekening en een klank, altijd met acht banen
+>   (`BAAN`). Een snaar is Karplus-Strong: ruis die rondloopt en elke ronde doffer wordt.
+>   Een nieuw instrument is een regel in `INSTRUMENT`, een tekening in `TEKEN` en zijn id in
+>   `INSTRUMENTEN` op de server.
+> - `bijvullen` kan sindsdien ook een spell slot vragen (`slot: true`): Font of Inspiration.
+> Bewaakt door `tests/liedboek.test.js`.
+
 > **De medaillekast van de martials: `public/js/medaillekast.js`** (26 dec 2026). Weapon
 > Mastery als vitrine: per gekozen wapen een medaille, per class feature een gouden orde,
 > en ernaast een oorkonde.
