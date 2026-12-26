@@ -5548,6 +5548,7 @@ function _rageRust(dmState, spelers, soort) {
 //   }
 //   dmState.inspiratieDie[charId] = { die, vanId, vanNaam }  // wat een Bard je gaf
 const KK = require('../lib/klassekrachten');
+const WB = require('../lib/werkbank');
 
 // ── Wild Shape: wat een druid kan worden ────────────────────────────────────
 // De beesten komen uit de SRD (`bronnen/srd-monsters.json`) plus wat de
@@ -5693,6 +5694,76 @@ function _pactStand(opslag, slots, k, profiel) {
     slots: rij.length === 1 && KK.klassenVan(profiel).length === 1 ? { niveau: +rij[0][0], max: rij[0][1].max, over: Math.max(0, rij[0][1].max - rij[0][1].used) } : null,
   };
 }
+// ── De werkbank van de Artificer ────────────────────────────────────────────
+// Welke plannen je kent en wat je ervan gebouwd hebt staat in
+// `playerKracht[c].werkbank`; het voorwerp zelf is een gewoon kaartje in je
+// Boedel, dus charges, attunement en weggeven werken zoals bij elk ander.
+const _wbPlannen = () => WB.lijst(storage.readJSON('meta.json')?.klassekeuzes || []);
+/** Wie heeft dit gebouwde voorwerp nu? Null als het nergens meer is. */
+function _wbEigenaar(dmState, id) {
+  for (const g of Object.values(dmState.groups || {})) {
+    const o = g.itemOwners?.[id], e = Array.isArray(o) ? o[0] : o;
+    if (e?.characterId) return { g, id: e.characterId, naam: e.playerName || '' };
+  }
+  return null;
+}
+function _wbStand(dmState, charId, entities, level) {
+  if (level < 2) return null;
+  const o = (dmState.playerKracht || {})[charId] || {}, w = o.werkbank || {}, meer = o.meer || {};
+  const regel = { plannen: WB.plannenOp(level), items: WB.itemsOp(level) };
+  const grens = (n) => Math.max(1, Math.min(30, n));
+  const g = _playerGroupId(dmState, charId) ? getGroup(dmState, _playerGroupId(dmState, charId)) : null;
+  const char = (entities.personages || []).find(e => e.id === charId);
+  // Wat de DM intussen terugnam of weggooide staat hier vanzelf niet meer.
+  const gebouwd = (w.gebouwd || []).map(b => {
+    const van = _wbEigenaar(dmState, b.id), k = (entities.voorwerpen || []).find(e => e.id === b.id);
+    if (!van || !k) return null;
+    const max = parseInt(van.g.itemMaxCharges?.[van.id]?.[b.id] ?? k.data?.maxCharges, 10) || 0;
+    return { id: b.id, plan: b.plan, keuze: b.keuze || '', naam: k.name, tekening: WB.tekenNaam({ naam: b.plan, kies: b.keuze && (WB.plan(b.plan)?.kies || 'weapon') }, b.keuze), rariteit: k.data?.rariteit || '',
+      bij: van.id === charId ? null : (van.naam || (entities.personages || []).find(e => e.id === van.id)?.name || 'iemand anders'),
+      attuned: _attunementVan(van.g, van.id).includes(b.id),
+      charges: max ? { nu: van.g.itemCharges?.[van.id]?.[b.id] ?? max, max } : null, rust: b.rust ?? null };
+  }).filter(Boolean);
+  const rust = g?.rustTellers?.long || 0;
+  return {
+    regel, meer: { plannen: meer.plannen || 0, items: meer.items || 0 },
+    bekend: grens(regel.plannen + (meer.plannen || 0)), max: grens(regel.items + (meer.items || 0)),
+    plannen: w.plannen || [], gebouwd, vandaag: gebouwd.filter(b => b.rust === rust).length,
+    tinker: level >= WB.TINKER ? { leeg: !o.eenmalig?.['artificer.leeg'], ombouw: !o.eenmalig?.['artificer.ombouw'] } : null,
+    attunementVrij: g && char ? Math.max(0, _attunementMax(dmState, char) - _attunementVan(g, charId).length) : 0,
+    party: !!g,
+  };
+}
+/** Een gebouwd voorwerp houdt op te bestaan, bij wie het ook ligt. */
+function _wbWeg(dmState, charId, id) {
+  for (const g of Object.values(dmState.groups || {})) {
+    if (g.itemOwners) delete g.itemOwners[id];
+    for (const bak of ['itemCharges', 'itemMaxCharges', 'itemVervalt']) for (const per of Object.values(g[bak] || {})) if (per) delete per[id];
+    for (const [cid, l] of Object.entries(g.attunement || {})) if (Array.isArray(l) && l.includes(id)) g.attunement[cid] = l.filter(x => x !== id);
+    if (g.visibility?.[id]) g.visibility[id] = 'hidden';
+  }
+  const w = dmState.playerKracht?.[charId]?.werkbank;
+  if (w?.gebouwd) w.gebouwd = w.gebouwd.filter(b => b.id !== id);
+}
+/** Bouw een voorwerp van dit plan en leg het in de Boedel. Een eerder kaartje van hetzelfde plan houdt zijn afbeelding. */
+function _wbBouw(dmState, entities, charId, plan, keuze, attune) {
+  const g = getGroup(dmState, _playerGroupId(dmState, charId)), id = WB.itemId(charId, plan.naam), nieuw = WB.kaartje(plan, keuze, id);
+  entities.voorwerpen = entities.voorwerpen || [];
+  const i = entities.voorwerpen.findIndex(e => e.id === id), oud = entities.voorwerpen[i];
+  if (!oud) entities.voorwerpen.push(nieuw);
+  // Zelfde keuze: dan is het kaartje van de DM, met alles wat die eraan veranderde.
+  else if (oud.name !== nieuw.name) entities.voorwerpen[i] = { ...oud, name: nieuw.name, data: { ...nieuw.data, ...Object.fromEntries(['imageId', 'imgFocus'].filter(k => oud.data?.[k]).map(k => [k, oud.data[k]])) } };
+  const kaart = oud ? entities.voorwerpen[i] : nieuw;
+  for (const [gid, gr] of Object.entries(dmState.groups || {})) { gr.visibility = gr.visibility || {}; if (gr === g) gr.visibility[id] = 'visible'; else gr.visibility[id] = gr.visibility[id] || 'hidden'; }
+  _eigendomErbij(g, id, charId, (entities.personages || []).find(e => e.id === charId)?.name || '', 'uniek');
+  const max = parseInt(kaart.data?.maxCharges, 10) || 0;
+  if (max) { g.itemCharges = g.itemCharges || {}; (g.itemCharges[charId] = g.itemCharges[charId] || {})[id] = max; }
+  const char = (entities.personages || []).find(e => e.id === charId), nu = _attunementVan(g, charId);
+  if (attune && plan.attunement && nu.length < _attunementMax(dmState, char)) { g.attunement = g.attunement || {}; g.attunement[charId] = [...nu, id]; }
+  const w = _kkOpslag(dmState, charId).werkbank;
+  w.gebouwd = [...(w.gebouwd || []), { id, plan: plan.naam, ...(keuze ? { keuze } : {}), rust: g.rustTellers?.long || 0 }];
+  return kaart;
+}
 function _kkParty(entities, charId) {
   const ik = (entities.personages || []).find(x => x.id === charId);
   const groep = ik?.data?.groep;
@@ -5794,11 +5865,12 @@ function _kkStand(dmState, charId, entities) {
     const info = def.info ? def.info(level, profiel) : [];
     if (opslag.portent?.length) info.push(`Portent: ${opslag.portent.join(' · ')}`);
     return { id, naam: def.naam, sub: def.sub, thema: def.thema, icoon: def.icoon, level,
-      bronnen, info, acties, actief, wildshape, pact: id === 'warlock' ? _pactStand(opslag, slots, { level, tweede }, profiel) : null };
+      bronnen, info, acties, actief, wildshape, pact: id === 'warlock' ? _pactStand(opslag, slots, { level, tweede }, profiel) : null,
+      werkbank: id === 'artificer' ? _wbStand(dmState, charId, entities, level) : null };
   })
     // Een class zonder iets om te doen (een Barbarian zonder passende subclass:
     // zijn Rage staat in een eigen blok) laat geen lege sectie achter.
-    .filter(k => k.bronnen.length || k.acties.length || k.actief.length);
+    .filter(k => k.bronnen.length || k.acties.length || k.actief.length || k.werkbank);
   const ins = (dmState.inspiratieDie || {})[charId] || null;
   if (!klassen.length && !ins) return null;
   const combat = _kkCombat();
@@ -7227,6 +7299,123 @@ router.put('/characters/:characterId/klassekracht/pact', attachRole, (req, res) 
   }
   storage.writeJSON('dm-state.json', dmState);
   res.json({ ok: true, kracht: _kkStand(dmState, characterId, storage.readJSON('entities.json')) });
+});
+
+// ── De werkbank ──────────────────────────────────────────────────────────────
+router.get('/werkbank/plannen', attachRole, (req, res) => {
+  if (req.role !== 'dm' && !req.session?.characterId) return res.status(403).json({ error: 'Geen toegang' });
+  res.json({ plannen: _wbPlannen() });
+});
+const _magKarakter = (req, id) => req.role === 'dm' || req.session?.characterId === id;
+// Eén begin voor de drie routes: ben je een Artificer met een werkbank?
+function _wbBegin(req, res) {
+  const { characterId } = req.params;
+  const dmState = readDmState(), k = KK.klassenVan(_kkProfiel(dmState, characterId)).find(x => x.id === 'artificer');
+  if (!k || k.level < 2) { res.status(409).json({ error: 'Replicate Magic Item krijg je als Artificer op level 2' }); return null; }
+  const entities = storage.readJSON('entities.json'), opslag = _kkOpslag(dmState, characterId);
+  opslag.werkbank = opslag.werkbank || {};
+  const stand = () => _wbStand(dmState, characterId, entities, k.level);
+  // De administratie loopt gelijk met wat er echt nog is.
+  const er = new Set(stand().gebouwd.map(b => b.id));
+  opslag.werkbank.gebouwd = (opslag.werkbank.gebouwd || []).filter(b => er.has(b.id));
+  return { characterId, dmState, entities, opslag, stand, level: k.level, w: opslag.werkbank };
+}
+function _wbKlaar(req, res, c, { bericht = null, geraakt = [] } = {}) {
+  if (geraakt.length) storage.writeJSON('entities.json', c.entities);
+  storage.writeJSON('dm-state.json', c.dmState);
+  const io = req.app.get('io'), room = _campagneRoom(req), gid = _playerGroupId(c.dmState, c.characterId), g = gid ? getGroup(c.dmState, gid) : null;
+  if (geraakt.length && g) {
+    io?.to(room).emit('items:ownership-updated', { owners: g.itemOwners || {}, requests: g.itemRequests || [], tradeAllowed: g.tradeAllowed !== false });
+    io?.to(room).emit('player:items-updated', {});
+    for (const id of new Set(geraakt)) io?.to(room).emit('entity:updated', { type: 'voorwerpen', id });
+  }
+  if (bericht) _kkMeld(req, c.characterId, c.entities, { klasse: 'artificer', thema: 'artificer', actie: 'werkbank', soort: 'werkbank', ...bericht, emote: null });
+  res.json({ ok: true, kracht: _kkStand(c.dmState, c.characterId, c.entities) });
+}
+// Welke plannen je kent. Vervang je een plan, dan houdt het voorwerp dat eruit
+// kwam op te bestaan; dat gebeurt pas na een ja (`toch`).
+router.put('/characters/:characterId/klassekracht/werkbank', attachRole, (req, res) => {
+  if (!_magKarakter(req, req.params.characterId)) return res.status(403).json({ error: 'Geen toegang' });
+  const c = _wbBegin(req, res); if (!c) return;
+  _meerZetten(c.opslag, req.body?.meer, ['plannen', 'items']);
+  const weg = [];
+  if (Array.isArray(req.body?.plannen)) {
+    const alle = _wbPlannen(), had = c.w.plannen || [], uit = [...new Set(req.body.plannen.map(String))];
+    const vreemd = uit.find(n => !had.includes(n) && !alle.some(p => p.naam === n));
+    if (vreemd) return res.status(400).json({ error: `${vreemd.slice(0, 60)} is geen Magic Item Plan dat we kennen` });
+    const max = c.stand().bekend;
+    if (uit.length > max && uit.some(n => !had.includes(n))) return res.status(400).json({ error: `Je kent er hooguit ${max}` });
+    for (const b of c.w.gebouwd) if (!uit.includes(b.plan)) weg.push(b);
+    if (weg.length && !req.body.toch) return res.status(409).json({ error: `${weg.map(b => b.plan).join(' en ')} verdwijnt dan meteen`, verdwijnt: weg.map(b => b.plan) });
+    c.w.plannen = uit;
+    for (const b of weg) _wbWeg(c.dmState, c.characterId, b.id);
+  }
+  _wbKlaar(req, res, c, { geraakt: weg.map(b => b.id) });
+});
+// Bouwen na een Long Rest. De app telt mee maar houdt niets tegen; alleen wat er
+// verdwijnt als je boven je maximum uitkomt vraagt eerst om een ja.
+router.post('/characters/:characterId/klassekracht/werkbank/bouw', attachRole, (req, res) => {
+  if (!_magKarakter(req, req.params.characterId)) return res.status(403).json({ error: 'Geen toegang' });
+  const c = _wbBegin(req, res); if (!c) return;
+  const plan = _wbVraag(c, req, res); if (!plan) return;
+  const max = c.stand().max, over = c.w.gebouwd.slice(0, Math.max(0, c.w.gebouwd.length + 1 - max));
+  if (over.length && !req.body?.toch) return res.status(409).json({ error: `Je hebt er al ${c.w.gebouwd.length}. ${over.map(b => b.plan).join(' en ')} verdwijnt dan`, verdwijnt: over.map(b => b.plan) });
+  for (const b of over) _wbWeg(c.dmState, c.characterId, b.id);
+  const kaart = _wbBouw(c.dmState, c.entities, c.characterId, plan.p, plan.keuze, req.body?.attune === true);
+  _wbKlaar(req, res, c, { geraakt: [kaart.id, ...over.map(b => b.id)], bericht: { label: 'Replicate Magic Item', woord: kaart.name, tekst: 'nieuw van de werkbank', blauwdruk: { wat: 'bouw', naam: kaart.data.werkbank || plan.p.naam } } });
+});
+/** Het plan uit het verzoek, mits je het kent en er nog niets van staat. */
+function _wbVraag(c, req, res, veld = 'plan') {
+  const naam = String(req.body?.[veld] || ''), p = _wbPlannen().find(x => x.naam === naam), keuze = String(req.body?.keuze || '').trim();
+  const fout = (s, error) => { res.status(s).json({ error }); return null; };
+  if (!p || !(c.w.plannen || []).includes(naam)) return fout(400, 'Dat plan ken je niet');
+  if (c.w.gebouwd.some(b => b.plan === naam)) return fout(409, `${naam} heb je al gebouwd`);
+  if (!_playerGroupId(c.dmState, c.characterId)) return fout(409, 'Dit personage hoort bij geen party');
+  if (p.kies && !p.uit.includes(keuze)) return fout(400, p.kies === 'armor' ? 'Kies eerst welk harnas' : 'Kies eerst welk wapen');
+  return { p, keuze: p.kies ? keuze : '' };
+}
+// Magic Item Tinker (level 6): opladen, leegtrekken of ombouwen.
+router.post('/characters/:characterId/klassekracht/werkbank/tinker', attachRole, (req, res) => {
+  if (!_magKarakter(req, req.params.characterId)) return res.status(403).json({ error: 'Geen toegang' });
+  const c = _wbBegin(req, res); if (!c) return;
+  if (c.level < WB.TINKER) return res.status(409).json({ error: 'Magic Item Tinker krijg je op level 6' });
+  const { wat } = req.body || {}, b = c.stand().gebouwd.find(x => x.id === String(req.body?.id || ''));
+  if (!b) return res.status(404).json({ error: 'Dat voorwerp staat niet meer op je werkbank' });
+  const slots = _slotsVoorSpeler(c.dmState, c.characterId), bak = (c.dmState.playerSpellSlots = c.dmState.playerSpellSlots || {});
+  const zet = (n, used) => { bak[c.characterId] = bak[c.characterId] || {}; bak[c.characterId][n] = { ...(bak[c.characterId][n] || { max: slots[n].max }), used: Math.max(0, used) }; };
+  if (wat === 'laad') {
+    const n = parseInt(req.body?.slot, 10), van = _wbEigenaar(c.dmState, b.id);
+    if (!b.charges) return res.status(409).json({ error: `${b.naam} heeft geen charges` });
+    if (b.charges.nu >= b.charges.max) return res.status(409).json({ error: `${b.naam} zit al vol` });
+    if (!slots[n] || slots[n].max - slots[n].used < 1) return res.status(409).json({ error: 'Geen spell slot van dat level over' });
+    zet(n, slots[n].used + 1);
+    const naar = Math.min(b.charges.max, b.charges.nu + n);
+    van.g.itemCharges = van.g.itemCharges || {}; (van.g.itemCharges[van.id] = van.g.itemCharges[van.id] || {})[b.id] = naar;
+    return _wbKlaar(req, res, c, { geraakt: [b.id], bericht: { label: 'Charge Magic Item', woord: b.naam, tekst: `${naar - b.charges.nu} charge${naar - b.charges.nu === 1 ? '' : 's'} erbij`, blauwdruk: { wat: 'laad', naam: b.tekening } } });
+  }
+  if (wat === 'leeg') {
+    if (c.opslag.eenmalig['artificer.leeg']) return res.status(409).json({ error: 'Drain Magic Item kan weer na een Long Rest' });
+    const n = WB.slotUit(b.rariteit);
+    if (!slots[n]?.used) return res.status(409).json({ error: `Je hebt geen verbruikte spell slot van level ${n}` });
+    zet(n, slots[n].used - 1); _wbWeg(c.dmState, c.characterId, b.id); c.opslag.eenmalig['artificer.leeg'] = true;
+    return _wbKlaar(req, res, c, { geraakt: [b.id], bericht: { label: 'Drain Magic Item', woord: b.naam, tekst: `leeggetrokken voor een spell slot van level ${n}`, blauwdruk: { wat: 'leeg', naam: b.tekening } } });
+  }
+  if (wat === 'ombouw') {
+    if (c.opslag.eenmalig['artificer.ombouw']) return res.status(409).json({ error: 'Transmute Magic Item kan weer na een Long Rest' });
+    const plan = _wbVraag(c, req, res); if (!plan) return;
+    // Het is hetzelfde voorwerp in een andere vorm: het blijft bij wie het droeg.
+    const was = c.w.gebouwd.find(x => x.id === b.id), plek = c.w.gebouwd.indexOf(was), van = _wbEigenaar(c.dmState, b.id);
+    _wbWeg(c.dmState, c.characterId, b.id);
+    const kaart = _wbBouw(c.dmState, c.entities, c.characterId, plan.p, plan.keuze, req.body?.attune === true && van.id === c.characterId);
+    if (van.id !== c.characterId) {
+      const nu = _wbEigenaar(c.dmState, kaart.id).g; _eigendomErbij(van.g, kaart.id, van.id, van.naam, 'uniek');
+      if (nu.itemCharges?.[c.characterId]?.[kaart.id] !== undefined) { (van.g.itemCharges[van.id] = van.g.itemCharges[van.id] || {})[kaart.id] = nu.itemCharges[c.characterId][kaart.id]; delete nu.itemCharges[c.characterId][kaart.id]; }
+    }
+    const nieuw = c.w.gebouwd.pop(); c.w.gebouwd.splice(plek, 0, { ...nieuw, rust: was.rust });
+    c.opslag.eenmalig['artificer.ombouw'] = true;
+    return _wbKlaar(req, res, c, { geraakt: [b.id, kaart.id], bericht: { label: 'Transmute Magic Item', woord: kaart.name, tekst: `was tot nu toe ${b.naam}`, blauwdruk: { wat: 'ombouw', naam: kaart.data.werkbank || plan.p.naam, was: b.tekening } } });
+  }
+  res.status(400).json({ error: 'Onbekende handeling' });
 });
 
 // Welke emote er klinkt bij een kracht. `sleutel` is '<klasse>.<actie>' —

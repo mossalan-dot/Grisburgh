@@ -1,0 +1,1598 @@
+{
+ "bron": "Namen en getallen: Eberron: Forge of the Artificer en Dungeon Master's Guide (2024). Geen regeltekst.",
+ "plannen": [
+  {
+   "naam": "Alchemy Jug",
+   "level": 2,
+   "rariteit": "Uncommon",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Bag of Holding",
+   "level": 2,
+   "rariteit": "Uncommon",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Cap of Water Breathing",
+   "level": 2,
+   "rariteit": "Uncommon",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Goggles of Night",
+   "level": 2,
+   "rariteit": "Uncommon",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Manifold Tool",
+   "level": 2,
+   "rariteit": "Common",
+   "attunement": true,
+   "boek": "Eberron: Forge of the Artificer"
+  },
+  {
+   "naam": "Repeating Shot",
+   "level": 2,
+   "rariteit": "Uncommon",
+   "attunement": true,
+   "kies": "weapon",
+   "boek": "Eberron: Forge of the Artificer"
+  },
+  {
+   "naam": "Returning Weapon",
+   "level": 2,
+   "rariteit": "Uncommon",
+   "kies": "weapon",
+   "boek": "Eberron: Forge of the Artificer"
+  },
+  {
+   "naam": "Rope of Climbing",
+   "level": 2,
+   "rariteit": "Uncommon",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Sending Stones",
+   "level": 2,
+   "rariteit": "Uncommon",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Shield +1",
+   "level": 2,
+   "rariteit": "Uncommon",
+   "patroon": "Shield (+1)",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Wand of Magic Detection",
+   "level": 2,
+   "rariteit": "Uncommon",
+   "charges": 3,
+   "terug": "1d3",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Wand of Secrets",
+   "level": 2,
+   "rariteit": "Uncommon",
+   "charges": 3,
+   "terug": "1d3",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Wand of the War Mage +1",
+   "level": 2,
+   "rariteit": "Uncommon",
+   "attunement": true,
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Weapon +1",
+   "level": 2,
+   "rariteit": "Uncommon",
+   "kies": "weapon",
+   "patroon": "{} (+1)",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Wraps of Unarmed Power +1",
+   "level": 2,
+   "rariteit": "Uncommon",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Armor +1",
+   "level": 6,
+   "rariteit": "Rare",
+   "kies": "armor",
+   "patroon": "{} (+1)",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Boots of Elvenkind",
+   "level": 6,
+   "rariteit": "Uncommon",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Boots of the Winding Path",
+   "level": 6,
+   "rariteit": "Uncommon",
+   "attunement": true,
+   "boek": "Eberron: Forge of the Artificer"
+  },
+  {
+   "naam": "Cloak of Elvenkind",
+   "level": 6,
+   "rariteit": "Uncommon",
+   "attunement": true,
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Cloak of the Manta Ray",
+   "level": 6,
+   "rariteit": "Uncommon",
+   "attunement": true,
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Dazzling Weapon",
+   "level": 6,
+   "rariteit": "Rare",
+   "attunement": true,
+   "charges": 4,
+   "terug": "1d4",
+   "kies": "weapon",
+   "boek": "Eberron: Forge of the Artificer"
+  },
+  {
+   "naam": "Eyes of Charming",
+   "level": 6,
+   "rariteit": "Uncommon",
+   "attunement": true,
+   "charges": 3,
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Eyes of Minute Seeing",
+   "level": 6,
+   "rariteit": "Uncommon",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Gloves of Thievery",
+   "level": 6,
+   "rariteit": "Uncommon",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Helm of Awareness",
+   "level": 6,
+   "rariteit": "Uncommon",
+   "boek": "Eberron: Forge of the Artificer"
+  },
+  {
+   "naam": "Lantern of Revealing",
+   "level": 6,
+   "rariteit": "Uncommon",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Mind Sharpener",
+   "level": 6,
+   "rariteit": "Uncommon",
+   "attunement": true,
+   "charges": 4,
+   "terug": "1d4",
+   "boek": "Eberron: Forge of the Artificer"
+  },
+  {
+   "naam": "Necklace of Adaptation",
+   "level": 6,
+   "rariteit": "Uncommon",
+   "attunement": true,
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Pipes of Haunting",
+   "level": 6,
+   "rariteit": "Uncommon",
+   "charges": 3,
+   "terug": "1d3",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Repulsion Shield",
+   "level": 6,
+   "rariteit": "Uncommon",
+   "charges": 4,
+   "terug": "1d4",
+   "boek": "Eberron: Forge of the Artificer"
+  },
+  {
+   "naam": "Ring of Swimming",
+   "level": 6,
+   "rariteit": "Uncommon",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Ring of Water Walking",
+   "level": 6,
+   "rariteit": "Uncommon",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Sentinel Shield",
+   "level": 6,
+   "rariteit": "Uncommon",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Spell-Refueling Ring",
+   "level": 6,
+   "rariteit": "Uncommon",
+   "attunement": true,
+   "boek": "Eberron: Forge of the Artificer"
+  },
+  {
+   "naam": "Wand of Magic Missiles",
+   "level": 6,
+   "rariteit": "Uncommon",
+   "charges": 7,
+   "terug": "1d6+1",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Wand of Web",
+   "level": 6,
+   "rariteit": "Uncommon",
+   "attunement": true,
+   "charges": 7,
+   "terug": "1d6+1",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Weapon of Warning",
+   "level": 6,
+   "rariteit": "Uncommon",
+   "attunement": true,
+   "kies": "weapon",
+   "patroon": "Weapon of Warning ({})",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Armor of Resistance",
+   "level": 10,
+   "rariteit": "Rare",
+   "attunement": true,
+   "kies": "armor",
+   "patroon": "Armor of Resistance ({})",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Dagger of Venom",
+   "level": 10,
+   "rariteit": "Rare",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Elven Chain",
+   "level": 10,
+   "rariteit": "Rare",
+   "patroon": "Elven Chain Mail",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Ring of Feather Falling",
+   "level": 10,
+   "rariteit": "Rare",
+   "attunement": true,
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Ring of Jumping",
+   "level": 10,
+   "rariteit": "Uncommon",
+   "attunement": true,
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Ring of Mind Shielding",
+   "level": 10,
+   "rariteit": "Uncommon",
+   "attunement": true,
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Shield +2",
+   "level": 10,
+   "rariteit": "Rare",
+   "patroon": "Shield (+2)",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Wand of the War Mage +2",
+   "level": 10,
+   "rariteit": "Rare",
+   "attunement": true,
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Weapon +2",
+   "level": 10,
+   "rariteit": "Rare",
+   "kies": "weapon",
+   "patroon": "{} (+2)",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Wraps of Unarmed Power +2",
+   "level": 10,
+   "rariteit": "Rare",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Armor +2",
+   "level": 14,
+   "rariteit": "Very rare",
+   "kies": "armor",
+   "patroon": "{} (+2)",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Arrow-Catching Shield",
+   "level": 14,
+   "rariteit": "Rare",
+   "attunement": true,
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Flame Tongue",
+   "level": 14,
+   "rariteit": "Rare",
+   "attunement": true,
+   "kies": "weapon",
+   "patroon": "Flame Tongue {}",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Ring of Free Action",
+   "level": 14,
+   "rariteit": "Rare",
+   "attunement": true,
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Ring of Protection",
+   "level": 14,
+   "rariteit": "Rare",
+   "attunement": true,
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Ring of the Ram",
+   "level": 14,
+   "rariteit": "Rare",
+   "attunement": true,
+   "charges": 3,
+   "terug": "1d3",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Armor of Gleaming",
+   "level": 2,
+   "groep": "Common magic items",
+   "rariteit": "Common",
+   "kies": "armor",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Bead of Nourishment",
+   "level": 2,
+   "groep": "Common magic items",
+   "rariteit": "Common",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Bead of Refreshment",
+   "level": 2,
+   "groep": "Common magic items",
+   "rariteit": "Common",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Boots of False Tracks",
+   "level": 2,
+   "groep": "Common magic items",
+   "rariteit": "Common",
+   "attunement": true,
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Candle of the Deep",
+   "level": 2,
+   "groep": "Common magic items",
+   "rariteit": "Common",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Cast-Off Armor",
+   "level": 2,
+   "groep": "Common magic items",
+   "rariteit": "Common",
+   "kies": "armor",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Charlatan's Die",
+   "level": 2,
+   "groep": "Common magic items",
+   "rariteit": "Common",
+   "attunement": true,
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Cloak of Billowing",
+   "level": 2,
+   "groep": "Common magic items",
+   "rariteit": "Common",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Cloak of Many Fashions",
+   "level": 2,
+   "groep": "Common magic items",
+   "rariteit": "Common",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Clockwork Amulet",
+   "level": 2,
+   "groep": "Common magic items",
+   "rariteit": "Common",
+   "charges": 1,
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Clothes of Mending",
+   "level": 2,
+   "groep": "Common magic items",
+   "rariteit": "Common",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Dark Shard Amulet",
+   "level": 2,
+   "groep": "Common magic items",
+   "rariteit": "Common",
+   "attunement": true,
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Dread Helm",
+   "level": 2,
+   "groep": "Common magic items",
+   "rariteit": "Common",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Ear Horn of Hearing",
+   "level": 2,
+   "groep": "Common magic items",
+   "rariteit": "Common",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Enduring Spellbook",
+   "level": 2,
+   "groep": "Common magic items",
+   "rariteit": "Common",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Ersatz Eye",
+   "level": 2,
+   "groep": "Common magic items",
+   "rariteit": "Common",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Hat of Vermin",
+   "level": 2,
+   "groep": "Common magic items",
+   "rariteit": "Common",
+   "charges": 3,
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Hat of Wizardry",
+   "level": 2,
+   "groep": "Common magic items",
+   "rariteit": "Common",
+   "attunement": true,
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Heward's Handy Spice Pouch",
+   "level": 2,
+   "groep": "Common magic items",
+   "rariteit": "Common",
+   "charges": 10,
+   "terug": "1d6+4",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Horn of Silent Alarm",
+   "level": 2,
+   "groep": "Common magic items",
+   "rariteit": "Common",
+   "charges": 4,
+   "terug": "1d4",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Instrument of Illusions",
+   "level": 2,
+   "groep": "Common magic items",
+   "rariteit": "Common",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Instrument of Scribing",
+   "level": 2,
+   "groep": "Common magic items",
+   "rariteit": "Common",
+   "charges": 3,
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Lock of Trickery",
+   "level": 2,
+   "groep": "Common magic items",
+   "rariteit": "Common",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Moon-Touched Sword",
+   "level": 2,
+   "groep": "Common magic items",
+   "rariteit": "Common",
+   "kies": "weapon",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Mystery Key",
+   "level": 2,
+   "groep": "Common magic items",
+   "rariteit": "Common",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Orb of Direction",
+   "level": 2,
+   "groep": "Common magic items",
+   "rariteit": "Common",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Orb of Time",
+   "level": 2,
+   "groep": "Common magic items",
+   "rariteit": "Common",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Perfume of Bewitching",
+   "level": 2,
+   "groep": "Common magic items",
+   "rariteit": "Common",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Pipe of Smoke Monsters",
+   "level": 2,
+   "groep": "Common magic items",
+   "rariteit": "Common",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Pole of Angling",
+   "level": 2,
+   "groep": "Common magic items",
+   "rariteit": "Common",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Pole of Collapsing",
+   "level": 2,
+   "groep": "Common magic items",
+   "rariteit": "Common",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Pot of Awakening",
+   "level": 2,
+   "groep": "Common magic items",
+   "rariteit": "Common",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Prosthetic Limb",
+   "level": 2,
+   "groep": "Common magic items",
+   "rariteit": "Common",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Rival Coin",
+   "level": 2,
+   "groep": "Common magic items",
+   "rariteit": "Common",
+   "charges": 1,
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Rope of Mending",
+   "level": 2,
+   "groep": "Common magic items",
+   "rariteit": "Common",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Ruby of the War Mage",
+   "level": 2,
+   "groep": "Common magic items",
+   "rariteit": "Common",
+   "attunement": true,
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Shield of Expression",
+   "level": 2,
+   "groep": "Common magic items",
+   "rariteit": "Common",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Silvered Weapon",
+   "level": 2,
+   "groep": "Common magic items",
+   "rariteit": "Common",
+   "kies": "weapon",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Smoldering Armor",
+   "level": 2,
+   "groep": "Common magic items",
+   "rariteit": "Common",
+   "kies": "armor",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Staff of Adornment",
+   "level": 2,
+   "groep": "Common magic items",
+   "rariteit": "Common",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Staff of Birdcalls",
+   "level": 2,
+   "groep": "Common magic items",
+   "rariteit": "Common",
+   "charges": 10,
+   "terug": "1d6+4",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Staff of Flowers",
+   "level": 2,
+   "groep": "Common magic items",
+   "rariteit": "Common",
+   "charges": 10,
+   "terug": "1d6+4",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Sylvan Talon",
+   "level": 2,
+   "groep": "Common magic items",
+   "rariteit": "Common",
+   "attunement": true,
+   "kies": "weapon",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Talking Doll",
+   "level": 2,
+   "groep": "Common magic items",
+   "rariteit": "Common",
+   "attunement": true,
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Tankard of Sobriety",
+   "level": 2,
+   "groep": "Common magic items",
+   "rariteit": "Common",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Veteran's Cane",
+   "level": 2,
+   "groep": "Common magic items",
+   "rariteit": "Common",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Walloping Ammunition",
+   "level": 2,
+   "groep": "Common magic items",
+   "rariteit": "Common",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Wand of Conducting",
+   "level": 2,
+   "groep": "Common magic items",
+   "rariteit": "Common",
+   "charges": 3,
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Wand of Pyrotechnics",
+   "level": 2,
+   "groep": "Common magic items",
+   "rariteit": "Common",
+   "charges": 7,
+   "terug": "1d6+1",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Amulet of Proof against Detection and Location",
+   "level": 10,
+   "groep": "Uncommon wondrous items",
+   "rariteit": "Uncommon",
+   "attunement": true,
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Baba Yaga's Dancing Broom",
+   "level": 10,
+   "groep": "Uncommon wondrous items",
+   "rariteit": "Uncommon",
+   "attunement": true,
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Bag of Tricks, Gray",
+   "level": 10,
+   "groep": "Uncommon wondrous items",
+   "rariteit": "Uncommon",
+   "boek": "Dungeon Master's Guide (2024)",
+   "patroon": "Bag of Tricks"
+  },
+  {
+   "naam": "Bag of Tricks, Rust",
+   "level": 10,
+   "groep": "Uncommon wondrous items",
+   "rariteit": "Uncommon",
+   "boek": "Dungeon Master's Guide (2024)",
+   "patroon": "Bag of Tricks"
+  },
+  {
+   "naam": "Bag of Tricks, Tan",
+   "level": 10,
+   "groep": "Uncommon wondrous items",
+   "rariteit": "Uncommon",
+   "boek": "Dungeon Master's Guide (2024)",
+   "patroon": "Bag of Tricks"
+  },
+  {
+   "naam": "Boots of Striding and Springing",
+   "level": 10,
+   "groep": "Uncommon wondrous items",
+   "rariteit": "Uncommon",
+   "attunement": true,
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Boots of the Winterlands",
+   "level": 10,
+   "groep": "Uncommon wondrous items",
+   "rariteit": "Uncommon",
+   "attunement": true,
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Bracers of Archery",
+   "level": 10,
+   "groep": "Uncommon wondrous items",
+   "rariteit": "Uncommon",
+   "attunement": true,
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Brooch of Shielding",
+   "level": 10,
+   "groep": "Uncommon wondrous items",
+   "rariteit": "Uncommon",
+   "attunement": true,
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Broom of Flying",
+   "level": 10,
+   "groep": "Uncommon wondrous items",
+   "rariteit": "Uncommon",
+   "attunement": true,
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Circlet of Blasting",
+   "level": 10,
+   "groep": "Uncommon wondrous items",
+   "rariteit": "Uncommon",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Cloak of Protection",
+   "level": 10,
+   "groep": "Uncommon wondrous items",
+   "rariteit": "Uncommon",
+   "attunement": true,
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Decanter of Endless Water",
+   "level": 10,
+   "groep": "Uncommon wondrous items",
+   "rariteit": "Uncommon",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Deck of Illusions",
+   "level": 10,
+   "groep": "Uncommon wondrous items",
+   "rariteit": "Uncommon",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Driftglobe",
+   "level": 10,
+   "groep": "Uncommon wondrous items",
+   "rariteit": "Uncommon",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Dust of Disappearance",
+   "level": 10,
+   "groep": "Uncommon wondrous items",
+   "rariteit": "Uncommon",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Dust of Dryness",
+   "level": 10,
+   "groep": "Uncommon wondrous items",
+   "rariteit": "Uncommon",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Dust of Sneezing and Choking",
+   "level": 10,
+   "groep": "Uncommon wondrous items",
+   "rariteit": "Uncommon",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Elemental Gem, Blue Sapphire",
+   "level": 10,
+   "groep": "Uncommon wondrous items",
+   "rariteit": "Uncommon",
+   "boek": "Dungeon Master's Guide (2024)",
+   "patroon": "Elemental Gem"
+  },
+  {
+   "naam": "Elemental Gem, Emerald",
+   "level": 10,
+   "groep": "Uncommon wondrous items",
+   "rariteit": "Uncommon",
+   "boek": "Dungeon Master's Guide (2024)",
+   "patroon": "Elemental Gem"
+  },
+  {
+   "naam": "Elemental Gem, Red Corundum",
+   "level": 10,
+   "groep": "Uncommon wondrous items",
+   "rariteit": "Uncommon",
+   "boek": "Dungeon Master's Guide (2024)",
+   "patroon": "Elemental Gem"
+  },
+  {
+   "naam": "Elemental Gem, Yellow Diamond",
+   "level": 10,
+   "groep": "Uncommon wondrous items",
+   "rariteit": "Uncommon",
+   "boek": "Dungeon Master's Guide (2024)",
+   "patroon": "Elemental Gem"
+  },
+  {
+   "naam": "Eversmoking Bottle",
+   "level": 10,
+   "groep": "Uncommon wondrous items",
+   "rariteit": "Uncommon",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Eyes of the Eagle",
+   "level": 10,
+   "groep": "Uncommon wondrous items",
+   "rariteit": "Uncommon",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Figurine of Wondrous Power, Silver Raven",
+   "level": 10,
+   "groep": "Uncommon wondrous items",
+   "rariteit": "Uncommon",
+   "boek": "Dungeon Master's Guide (2024)",
+   "patroon": "Figurine of Wondrous Power (Silver Raven)"
+  },
+  {
+   "naam": "Gauntlets of Ogre Power",
+   "level": 10,
+   "groep": "Uncommon wondrous items",
+   "rariteit": "Uncommon",
+   "attunement": true,
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Gem of Brightness",
+   "level": 10,
+   "groep": "Uncommon wondrous items",
+   "rariteit": "Uncommon",
+   "charges": 50,
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Gloves of Missile Snaring",
+   "level": 10,
+   "groep": "Uncommon wondrous items",
+   "rariteit": "Uncommon",
+   "attunement": true,
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Gloves of Swimming and Climbing",
+   "level": 10,
+   "groep": "Uncommon wondrous items",
+   "rariteit": "Uncommon",
+   "attunement": true,
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Hag Eye",
+   "level": 10,
+   "groep": "Uncommon wondrous items",
+   "rariteit": "Uncommon",
+   "charges": 3,
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Hat of Disguise",
+   "level": 10,
+   "groep": "Uncommon wondrous items",
+   "rariteit": "Uncommon",
+   "attunement": true,
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Headband of Intellect",
+   "level": 10,
+   "groep": "Uncommon wondrous items",
+   "rariteit": "Uncommon",
+   "attunement": true,
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Helm of Comprehending Languages",
+   "level": 10,
+   "groep": "Uncommon wondrous items",
+   "rariteit": "Uncommon",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Helm of Telepathy",
+   "level": 10,
+   "groep": "Uncommon wondrous items",
+   "rariteit": "Uncommon",
+   "attunement": true,
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Instrument of the Bards, Doss Lute",
+   "level": 10,
+   "groep": "Uncommon wondrous items",
+   "rariteit": "Uncommon",
+   "attunement": true,
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Instrument of the Bards, Fochlucan Bandore",
+   "level": 10,
+   "groep": "Uncommon wondrous items",
+   "rariteit": "Uncommon",
+   "attunement": true,
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Instrument of the Bards, Mac-Fuirmidh Cittern",
+   "level": 10,
+   "groep": "Uncommon wondrous items",
+   "rariteit": "Uncommon",
+   "attunement": true,
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Keoghtom's Ointment",
+   "level": 10,
+   "groep": "Uncommon wondrous items",
+   "rariteit": "Uncommon",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Medallion of Thoughts",
+   "level": 10,
+   "groep": "Uncommon wondrous items",
+   "rariteit": "Uncommon",
+   "attunement": true,
+   "charges": 5,
+   "terug": "1d4",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Nature's Mantle",
+   "level": 10,
+   "groep": "Uncommon wondrous items",
+   "rariteit": "Uncommon",
+   "attunement": true,
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Pearl of Power",
+   "level": 10,
+   "groep": "Uncommon wondrous items",
+   "rariteit": "Uncommon",
+   "attunement": true,
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Periapt of Health",
+   "level": 10,
+   "groep": "Uncommon wondrous items",
+   "rariteit": "Uncommon",
+   "attunement": true,
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Periapt of Wound Closure",
+   "level": 10,
+   "groep": "Uncommon wondrous items",
+   "rariteit": "Uncommon",
+   "attunement": true,
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Pipes of the Sewers",
+   "level": 10,
+   "groep": "Uncommon wondrous items",
+   "rariteit": "Uncommon",
+   "attunement": true,
+   "charges": 3,
+   "terug": "1d3",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Quaal's Feather Token, Anchor",
+   "level": 10,
+   "groep": "Uncommon wondrous items",
+   "rariteit": "Uncommon",
+   "boek": "Dungeon Master's Guide (2024)",
+   "patroon": "Feather Token (Anchor)"
+  },
+  {
+   "naam": "Quaal's Feather Token, Fan",
+   "level": 10,
+   "groep": "Uncommon wondrous items",
+   "rariteit": "Uncommon",
+   "boek": "Dungeon Master's Guide (2024)",
+   "patroon": "Feather Token (Fan)"
+  },
+  {
+   "naam": "Quaal's Feather Token, Tree",
+   "level": 10,
+   "groep": "Uncommon wondrous items",
+   "rariteit": "Uncommon",
+   "boek": "Dungeon Master's Guide (2024)",
+   "patroon": "Feather Token (Tree)"
+  },
+  {
+   "naam": "Quiver of Ehlonna",
+   "level": 10,
+   "groep": "Uncommon wondrous items",
+   "rariteit": "Uncommon",
+   "boek": "Dungeon Master's Guide (2024)",
+   "patroon": "Efficient Quiver"
+  },
+  {
+   "naam": "Robe of Useful Items",
+   "level": 10,
+   "groep": "Uncommon wondrous items",
+   "rariteit": "Uncommon",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Saddle of the Cavalier",
+   "level": 10,
+   "groep": "Uncommon wondrous items",
+   "rariteit": "Uncommon",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Slippers of Spider Climbing",
+   "level": 10,
+   "groep": "Uncommon wondrous items",
+   "rariteit": "Uncommon",
+   "attunement": true,
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Stone of Good Luck",
+   "level": 10,
+   "groep": "Uncommon wondrous items",
+   "rariteit": "Uncommon",
+   "attunement": true,
+   "boek": "Dungeon Master's Guide (2024)",
+   "patroon": "Stone of Good Luck (Luckstone)"
+  },
+  {
+   "naam": "Wind Fan",
+   "level": 10,
+   "groep": "Uncommon wondrous items",
+   "rariteit": "Uncommon",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Winged Boots",
+   "level": 10,
+   "groep": "Uncommon wondrous items",
+   "rariteit": "Uncommon",
+   "attunement": true,
+   "charges": 4,
+   "terug": "1d4",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Amulet of Health",
+   "level": 14,
+   "groep": "Rare wondrous items",
+   "rariteit": "Rare",
+   "attunement": true,
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Bag of Beans",
+   "level": 14,
+   "groep": "Rare wondrous items",
+   "rariteit": "Rare",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Bead of Force",
+   "level": 14,
+   "groep": "Rare wondrous items",
+   "rariteit": "Rare",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Belt of Dwarvenkind",
+   "level": 14,
+   "groep": "Rare wondrous items",
+   "rariteit": "Rare",
+   "attunement": true,
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Belt of Hill Giant Strength",
+   "level": 14,
+   "groep": "Rare wondrous items",
+   "rariteit": "Rare",
+   "attunement": true,
+   "boek": "Dungeon Master's Guide (2024)",
+   "patroon": "Belt of Giant Strength (Hill)"
+  },
+  {
+   "naam": "Boots of Levitation",
+   "level": 14,
+   "groep": "Rare wondrous items",
+   "rariteit": "Rare",
+   "attunement": true,
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Boots of Speed",
+   "level": 14,
+   "groep": "Rare wondrous items",
+   "rariteit": "Rare",
+   "attunement": true,
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Bowl of Commanding Water Elementals",
+   "level": 14,
+   "groep": "Rare wondrous items",
+   "rariteit": "Rare",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Bracers of Defense",
+   "level": 14,
+   "groep": "Rare wondrous items",
+   "rariteit": "Rare",
+   "attunement": true,
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Brazier of Commanding Fire Elementals",
+   "level": 14,
+   "groep": "Rare wondrous items",
+   "rariteit": "Rare",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Cape of the Mountebank",
+   "level": 14,
+   "groep": "Rare wondrous items",
+   "rariteit": "Rare",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Censer of Controlling Air Elementals",
+   "level": 14,
+   "groep": "Rare wondrous items",
+   "rariteit": "Rare",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Chime of Opening",
+   "level": 14,
+   "groep": "Rare wondrous items",
+   "rariteit": "Rare",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Cloak of Displacement",
+   "level": 14,
+   "groep": "Rare wondrous items",
+   "rariteit": "Rare",
+   "attunement": true,
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Cloak of the Bat",
+   "level": 14,
+   "groep": "Rare wondrous items",
+   "rariteit": "Rare",
+   "attunement": true,
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Cube of Force",
+   "level": 14,
+   "groep": "Rare wondrous items",
+   "rariteit": "Rare",
+   "attunement": true,
+   "charges": 10,
+   "terug": "1d6",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Cube of Summoning",
+   "level": 14,
+   "groep": "Rare wondrous items",
+   "rariteit": "Rare",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Daern's Instant Fortress",
+   "level": 14,
+   "groep": "Rare wondrous items",
+   "rariteit": "Rare",
+   "attunement": true,
+   "boek": "Dungeon Master's Guide (2024)",
+   "patroon": "Instant Fortress"
+  },
+  {
+   "naam": "Dimensional Shackles",
+   "level": 14,
+   "groep": "Rare wondrous items",
+   "rariteit": "Rare",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Figurine of Wondrous Power, Bronze Griffon",
+   "level": 14,
+   "groep": "Rare wondrous items",
+   "rariteit": "Rare",
+   "boek": "Dungeon Master's Guide (2024)",
+   "patroon": "Figurine of Wondrous Power (Bronze Griffon)"
+  },
+  {
+   "naam": "Figurine of Wondrous Power, Ebony Fly",
+   "level": 14,
+   "groep": "Rare wondrous items",
+   "rariteit": "Rare",
+   "boek": "Dungeon Master's Guide (2024)",
+   "patroon": "Figurine of Wondrous Power (Ebony Fly)"
+  },
+  {
+   "naam": "Figurine of Wondrous Power, Golden Lions",
+   "level": 14,
+   "groep": "Rare wondrous items",
+   "rariteit": "Rare",
+   "boek": "Dungeon Master's Guide (2024)",
+   "patroon": "Figurine of Wondrous Power (Golden Lions)"
+  },
+  {
+   "naam": "Figurine of Wondrous Power, Ivory Goats",
+   "level": 14,
+   "groep": "Rare wondrous items",
+   "rariteit": "Rare",
+   "charges": 24,
+   "boek": "Dungeon Master's Guide (2024)",
+   "patroon": "Figurine of Wondrous Power (Ivory Goats)"
+  },
+  {
+   "naam": "Figurine of Wondrous Power, Marble Elephant",
+   "level": 14,
+   "groep": "Rare wondrous items",
+   "rariteit": "Rare",
+   "boek": "Dungeon Master's Guide (2024)",
+   "patroon": "Figurine of Wondrous Power (Marble Elephant)"
+  },
+  {
+   "naam": "Figurine of Wondrous Power, Onyx Dog",
+   "level": 14,
+   "groep": "Rare wondrous items",
+   "rariteit": "Rare",
+   "boek": "Dungeon Master's Guide (2024)",
+   "patroon": "Figurine of Wondrous Power (Onyx Dog)"
+  },
+  {
+   "naam": "Figurine of Wondrous Power, Serpentine Owl",
+   "level": 14,
+   "groep": "Rare wondrous items",
+   "rariteit": "Rare",
+   "boek": "Dungeon Master's Guide (2024)",
+   "patroon": "Figurine of Wondrous Power (Serpentine Owl)"
+  },
+  {
+   "naam": "Folding Boat",
+   "level": 14,
+   "groep": "Rare wondrous items",
+   "rariteit": "Rare",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Gem of Seeing",
+   "level": 14,
+   "groep": "Rare wondrous items",
+   "rariteit": "Rare",
+   "attunement": true,
+   "charges": 3,
+   "terug": "1d3",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Helm of Teleportation",
+   "level": 14,
+   "groep": "Rare wondrous items",
+   "rariteit": "Rare",
+   "attunement": true,
+   "charges": 3,
+   "terug": "1d3",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Heward's Handy Haversack",
+   "level": 14,
+   "groep": "Rare wondrous items",
+   "rariteit": "Rare",
+   "boek": "Dungeon Master's Guide (2024)",
+   "patroon": "Handy Haversack"
+  },
+  {
+   "naam": "Horn of Blasting",
+   "level": 14,
+   "groep": "Rare wondrous items",
+   "rariteit": "Rare",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Horn of Valhalla, Brass",
+   "level": 14,
+   "groep": "Rare wondrous items",
+   "rariteit": "Rare",
+   "boek": "Dungeon Master's Guide (2024)",
+   "patroon": "Horn of Valhalla"
+  },
+  {
+   "naam": "Horn of Valhalla, Silver",
+   "level": 14,
+   "groep": "Rare wondrous items",
+   "rariteit": "Rare",
+   "boek": "Dungeon Master's Guide (2024)",
+   "patroon": "Horn of Valhalla"
+  },
+  {
+   "naam": "Horseshoes of Speed",
+   "level": 14,
+   "groep": "Rare wondrous items",
+   "rariteit": "Rare",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Instrument of the Bards, Canaith Mandolin",
+   "level": 14,
+   "groep": "Rare wondrous items",
+   "rariteit": "Rare",
+   "attunement": true,
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Instrument of the Bards, Cli Lyre",
+   "level": 14,
+   "groep": "Rare wondrous items",
+   "rariteit": "Rare",
+   "attunement": true,
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Ioun Stone, Awareness",
+   "level": 14,
+   "groep": "Rare wondrous items",
+   "rariteit": "Rare",
+   "attunement": true,
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Ioun Stone, Protection",
+   "level": 14,
+   "groep": "Rare wondrous items",
+   "rariteit": "Rare",
+   "attunement": true,
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Ioun Stone, Reserve",
+   "level": 14,
+   "groep": "Rare wondrous items",
+   "rariteit": "Rare",
+   "attunement": true,
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Ioun Stone, Sustenance",
+   "level": 14,
+   "groep": "Rare wondrous items",
+   "rariteit": "Rare",
+   "attunement": true,
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Iron Bands of Bilarro",
+   "level": 14,
+   "groep": "Rare wondrous items",
+   "rariteit": "Rare",
+   "boek": "Dungeon Master's Guide (2024)",
+   "patroon": "Iron Bands"
+  },
+  {
+   "naam": "Mantle of Spell Resistance",
+   "level": 14,
+   "groep": "Rare wondrous items",
+   "rariteit": "Rare",
+   "attunement": true,
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Necklace of Fireballs",
+   "level": 14,
+   "groep": "Rare wondrous items",
+   "rariteit": "Rare",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Necklace of Prayer Beads",
+   "level": 14,
+   "groep": "Rare wondrous items",
+   "rariteit": "Rare",
+   "attunement": true,
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Periapt of Proof against Poison",
+   "level": 14,
+   "groep": "Rare wondrous items",
+   "rariteit": "Rare",
+   "attunement": true,
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Portable Hole",
+   "level": 14,
+   "groep": "Rare wondrous items",
+   "rariteit": "Rare",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Quaal's Feather Token, Bird",
+   "level": 14,
+   "groep": "Rare wondrous items",
+   "rariteit": "Rare",
+   "boek": "Dungeon Master's Guide (2024)",
+   "patroon": "Feather Token (Bird)"
+  },
+  {
+   "naam": "Quaal's Feather Token, Swan Boat",
+   "level": 14,
+   "groep": "Rare wondrous items",
+   "rariteit": "Rare",
+   "boek": "Dungeon Master's Guide (2024)",
+   "patroon": "Feather Token (Swan Boat)"
+  },
+  {
+   "naam": "Quaal's Feather Token, Whip",
+   "level": 14,
+   "groep": "Rare wondrous items",
+   "rariteit": "Rare",
+   "boek": "Dungeon Master's Guide (2024)",
+   "patroon": "Feather Token (Whip)"
+  },
+  {
+   "naam": "Robe of Eyes",
+   "level": 14,
+   "groep": "Rare wondrous items",
+   "rariteit": "Rare",
+   "attunement": true,
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Rope of Entanglement",
+   "level": 14,
+   "groep": "Rare wondrous items",
+   "rariteit": "Rare",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Stone of Controlling Earth Elementals",
+   "level": 14,
+   "groep": "Rare wondrous items",
+   "rariteit": "Rare",
+   "boek": "Dungeon Master's Guide (2024)"
+  },
+  {
+   "naam": "Wings of Flying",
+   "level": 14,
+   "groep": "Rare wondrous items",
+   "rariteit": "Rare",
+   "attunement": true,
+   "boek": "Dungeon Master's Guide (2024)"
+  }
+ ]
+}

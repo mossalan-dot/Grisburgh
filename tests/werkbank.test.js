@@ -1,0 +1,225 @@
+// De werkbank van de Artificer: de plannen, de tekeningen, en wat er met je
+// Boedel gebeurt als je bouwt, vol zit, sleutelt of een plan vergeet.
+const { describe, it, before, after } = require('node:test');
+const assert = require('node:assert');
+const http = require('http'), os = require('os'), fs = require('fs'), path = require('path'), vm = require('vm');
+const { io: ioClient } = require('socket.io-client');
+const lees = (...p) => fs.readFileSync(path.join(__dirname, '..', ...p), 'utf8');
+const WB = require('../lib/werkbank');
+const plannen = JSON.parse(lees('bronnen', 'artificer-plannen.json')).plannen;
+const kaal = (f) => lees('public', 'js', f).replace(/^import .*$/gm, '').replace(/^export /gm, '');
+const c = {};
+vm.runInNewContext(`${kaal('sigil.js')}\n{ ${kaal('blauwdruk.js')}\nthis.S = { blauwdrukSvg, vormVan, tekenNaam, VORMEN, MATERIALEN, onderdelen }; }`, c);
+const { blauwdrukSvg, vormVan, tekenNaam, VORMEN, MATERIALEN, onderdelen } = c.S;
+const css = lees('public', 'css', 'theme.css').replace(/\/\*[\s\S]*?\*\//g, '');
+
+describe('De Magic Item Plans', () => {
+  it('dragen alleen namen en getallen, geen regeltekst', () => {
+    assert.ok(plannen.length > 180);
+    assert.strictEqual(new Set(plannen.map(p => p.naam)).size, plannen.length, 'geen dubbele');
+    for (const p of plannen) {
+      assert.ok([2, 6, 10, 14].includes(p.level), `${p.naam}: level ${p.level}`);
+      for (const [k, v] of Object.entries(p)) assert.ok(typeof v !== 'string' || v.length < 60, `${p.naam}.${k} leest als tekst`);
+    }
+  });
+  it('vinden hun regels in de SRD, voor elk wapen en harnas dat je mag kiezen', () => {
+    for (const p of WB.lijst()) {
+      if (!p.kies) continue;
+      assert.ok(p.uit.length, `${p.naam} heeft niets om uit te kiezen`);
+      if (p.desc) for (const k of p.uit) assert.ok(WB.kaartje(p, k, 'x').data.desc, `${p.naam} met ${k}`);
+    }
+    assert.match(WB.lijst().find(p => p.naam === 'Wand of Web').desc, /cast Web/, 'niet de tekst van de Wand of Fear');
+    assert.ok(!WB.lijst().find(p => p.naam === 'Repeating Shot').uit.includes('Longsword'));
+  });
+  it('volgen de tabel van de Artificer', () => {
+    assert.deepStrictEqual([1, 2, 6, 10, 14, 18].map(WB.plannenOp), [0, 4, 5, 6, 7, 8]);
+    assert.deepStrictEqual([1, 2, 6, 10, 14, 18].map(WB.itemsOp), [0, 2, 3, 4, 5, 6]);
+  });
+  it('worden een kaartje met alles wat de Boedel nodig heeft', () => {
+    const l = WB.lijst(), wand = WB.kaartje(l.find(p => p.naam === 'Wand of Web'), '', 'x').data, bijl = WB.kaartje(l.find(p => p.naam === 'Weapon +1'), 'Battleaxe', 'y');
+    assert.deepStrictEqual([wand.maxCharges, wand.rechargeOn, wand.rechargeRoll, wand.attunement], ['7', 'longRestRoll', '1d6+1', 'true']);
+    assert.strictEqual(bijl.name, 'Battleaxe (+1)');
+    assert.deepStrictEqual([bijl.data.damage, bijl.data.mastery, bijl.data.nietVerkoopbaar], ['1d8 slashing', 'Topple', 'true']);
+    assert.doesNotMatch(wand.desc, /\*\*_/, 'tussenkopjes in de vorm die onze opmaak kent');
+  });
+});
+
+describe('De blauwdrukken', () => {
+  it('kennen voor bijna elk plan een eigen vorm, en gebruiken ze allemaal', () => {
+    const v = plannen.map(p => vormVan(p.naam)), wapens = WB.keuzes({ kies: 'weapon' }).map(k => vormVan(`${k} weapon`));
+    assert.ok(v.filter(x => x === 'raderwerk').length <= 12, 'de rest is een ding dat we kunnen tekenen');
+    for (const x of VORMEN) assert.ok(v.includes(x) || wapens.includes(x), `${x} wordt nergens getekend`);
+    assert.deepStrictEqual(['Bowl of Commanding Water Elementals', 'Robe of Eyes', 'Ring of the Ram', 'Battleaxe weapon', 'Light Crossbow weapon', 'Rope of Climbing'].map(n => vormVan(n)), ['kruik', 'mantel', 'ring', 'bijl', 'kruisboog', 'touw']);
+  });
+  it('zijn elke keer dezelfde tekening, zonder kapotte getallen', () => {
+    for (const p of plannen) {
+      const s = blauwdrukSvg(p.naam);
+      assert.strictEqual(s, blauwdrukSvg(p.naam), p.naam);
+      assert.doesNotMatch(s, /NaN|undefined|Infinity/, p.naam);
+    }
+    assert.notStrictEqual(blauwdrukSvg('Ring of Jumping'), blauwdrukSvg('Ring of Swimming'));
+  });
+  it('bestaan uit losse onderdelen van een materiaal dat de css kan verven', () => {
+    for (const p of plannen) {
+      const d = onderdelen(p.naam);
+      assert.ok(d.length >= 3, p.naam);
+      assert.ok(d.filter(x => x.dx || x.dy).length >= d.length - 1, `${p.naam}: bijna alles moet los kunnen`);
+      for (const x of d) assert.ok(MATERIALEN.includes(x.mat), `${p.naam}: ${x.mat}`);
+    }
+    for (const m of MATERIALEN) assert.ok(css.includes(`fill: url(#bd-${m})`), m);
+    assert.ok(css.includes('.bd-deel.is-los { transform: translate(var(--dx), var(--dy))'));
+  });
+  it('client en server tekenen hetzelfde voorwerp', () => {
+    for (const [plan, k] of [['Weapon +1', 'Maul'], ['Armor +1', 'Plate Armor'], ['Bag of Holding', '']]) {
+      const p = WB.lijst().find(x => x.naam === plan);
+      assert.strictEqual(WB.kaartje(p, k, 'x').data.werkbank, tekenNaam(p, k));
+    }
+  });
+});
+
+const DATA_DIR = path.join(os.tmpdir(), `grisburgh-test-wb-${Date.now()}-${Math.random().toString(36).slice(2)}`);
+const req = (server, method, p, body, cookie) => new Promise((resolve, reject) => {
+  const json = body ? JSON.stringify(body) : null;
+  const r = http.request({ method, hostname: 'localhost', port: server.address().port, path: p, headers: { ...(json ? { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(json) } : {}), ...(cookie ? { Cookie: cookie } : {}) } }, (res) => {
+    let d = ''; res.on('data', x => d += x); res.on('end', () => { let b; try { b = JSON.parse(d); } catch { b = d; } resolve({ status: res.statusCode, body: b, cookie: res.headers['set-cookie']?.[0].split(';')[0] || cookie }); });
+  });
+  r.on('error', reject); if (json) r.write(json); r.end();
+});
+
+describe('Bouwen op de werkbank', () => {
+  let server, io, dm, speler, art, maat, storage;
+  const K = (d, als = dm, wie = art) => req(server, d.m || 'POST', `/api/characters/${wie}/klassekracht/werkbank${d.u || ''}`, d.b, als);
+  const bouw = (plan, meer = {}, als = dm) => K({ u: '/bouw', b: { plan, ...meer } }, als);
+  const tinker = (b, als) => K({ u: '/tinker', b }, als);
+  const bank = async () => (await req(server, 'GET', `/api/characters/${art}/klassekracht`, null, dm)).body.kracht.klassen.find(k => k.werkbank)?.werkbank;
+  const staat = () => storage.runInCampaign('grisburgh', () => storage.readJSON('dm-state.json'));
+  const kaarten = () => storage.runInCampaign('grisburgh', () => storage.readJSON('entities.json')).voorwerpen;
+  const wat = async () => (await bank()).gebouwd.map(b => b.plan);
+  const level = (l) => req(server, 'PATCH', `/api/player-profile/${art}`, { klasse: 'Artificer', level: l, int: 16 }, dm);
+
+  before(async () => {
+    process.env.GRISBURGH_DATA_DIR = DATA_DIR;
+    for (const m of ['../server', '../lib/storage', '../routes/api', '../routes/auth']) delete require.cache[require.resolve(m)];
+    ({ server, io } = require('../server')); storage = require('../lib/storage');
+    await new Promise(r => server.listen(0, r));
+    dm = (await req(server, 'POST', '/api/auth/login', { campagne: 'grisburgh', password: 'grisburgh-dm' })).cookie;
+    const maak = async (name) => (await req(server, 'POST', '/api/entities/personages', { name, subtype: 'speler', data: { groep: 'groep1' } }, dm)).body.id;
+    art = await maak('Tibbe Klepel'); maat = await maak('Hendrik Staal');
+    await req(server, 'PATCH', `/api/player-profile/${maat}`, { klasse: 'Fighter', level: 3 }, dm);
+    const pw = (await req(server, 'GET', '/api/groups', null, dm)).body.groups.find(g => g.id === 'groep1').password;
+    speler = (id) => req(server, 'POST', '/api/auth/player-login', { campagne: 'grisburgh', characterId: id, password: pw }).then(r => r.cookie);
+    await level(3);
+  });
+  after(async () => { await io.close(); await new Promise(r => server.close(r)); fs.rmSync(DATA_DIR, { recursive: true, force: true }); });
+
+  it('begint op level 2, ook al heeft een Artificer dan nog geen andere kracht', async () => {
+    await level(1); assert.strictEqual(await bank().catch(() => undefined), undefined);
+    await level(3); const q = await bank();
+    assert.deepStrictEqual([q.bekend, q.max, q.tinker], [4, 2, null]);
+  });
+  it('kent alleen plannen die bestaan, tot je maximum, en alleen jij mag eraan zitten', async () => {
+    const vreemd = await speler(maat), ik = await speler(art);
+    assert.strictEqual((await K({ m: 'PUT', b: { plannen: ['Bag of Holding'] } }, vreemd)).status, 403);
+    assert.strictEqual((await bouw('Bag of Holding', {}, vreemd)).status, 403);
+    assert.strictEqual((await tinker({ wat: 'leeg', id: 'x' }, vreemd)).status, 403);
+    assert.strictEqual((await K({ m: 'PUT', b: { plannen: ['Zwaard van Niks'] } })).status, 400);
+    const vier = ['Bag of Holding', 'Weapon +1', 'Wand of Web', 'Goggles of Night'];
+    assert.strictEqual((await K({ m: 'PUT', b: { plannen: [...vier, 'Sending Stones'] } })).status, 400);
+    assert.strictEqual((await K({ m: 'PUT', b: { plannen: vier } }, ik)).status, 200);
+    assert.strictEqual((await req(server, 'GET', '/api/werkbank/plannen', null)).status, 403);
+    assert.strictEqual((await req(server, 'PUT', `/api/characters/${maat}/klassekracht/werkbank`, { plannen: [] }, dm)).status, 409);
+  });
+  it('legt het voorwerp echt in de Boedel, met charges en Attunement', async () => {
+    const s = ioClient(`http://localhost:${server.address().port}`, { transports: ['polling'], forceNew: true, extraHeaders: { Cookie: dm } });
+    await new Promise(r => s.on('connect', r));
+    const melding = new Promise(r => { s.once('klasse:updated', r); setTimeout(() => r(null), 1500); });
+    assert.strictEqual((await bouw('Wand of Web', { attune: true })).status, 200);
+    const m = await melding; s.close();
+    assert.strictEqual(m?.woord, 'Wand of Web', 'de tafel hoort het');
+    const id = WB.itemId(art, 'Wand of Web'), g = staat().groups.groep1;
+    assert.ok(JSON.stringify(g.itemOwners[id]).includes(art));
+    assert.strictEqual(g.itemCharges[art][id], 7);
+    assert.deepStrictEqual(g.attunement[art], [id]);
+    assert.strictEqual(g.visibility[id], 'visible');
+    assert.strictEqual((await bouw('Wand of Web')).status, 409, 'van elk plan maar één');
+  });
+  it('vraagt bij een wapen eerst welk', async () => {
+    assert.strictEqual((await bouw('Weapon +1')).status, 400);
+    assert.strictEqual((await bouw('Weapon +1', { keuze: 'Boterham' })).status, 400);
+    assert.strictEqual((await bouw('Weapon +1', { keuze: 'Battleaxe' })).status, 200);
+    assert.deepStrictEqual((await bank()).gebouwd.map(b => b.naam), ['Wand of Web', 'Battleaxe (+1)']);
+  });
+  it('laat het oudste pas verdwijnen na een ja, ook als een ander het draagt', async () => {
+    const id = WB.itemId(art, 'Wand of Web');
+    assert.strictEqual((await req(server, 'POST', `/api/items/${id}/geef`, { targetId: maat }, await speler(art))).status, 200);
+    assert.strictEqual((await bank()).gebouwd[0].bij, 'Hendrik Staal');
+    const nee = await bouw('Bag of Holding');
+    assert.deepStrictEqual([nee.status, nee.body.verdwijnt], [409, ['Wand of Web']]);
+    assert.deepStrictEqual(await wat(), ['Wand of Web', 'Weapon +1'], 'er is nog niets gebeurd');
+    assert.strictEqual((await bouw('Bag of Holding', { toch: true })).status, 200);
+    assert.deepStrictEqual(await wat(), ['Weapon +1', 'Bag of Holding']);
+    const g = staat().groups.groep1;
+    assert.strictEqual(g.itemOwners[id], undefined);
+    assert.ok(!Object.values(g.itemCharges || {}).some(per => id in per), 'geen achtergebleven charges');
+    assert.ok(!(g.attunement[art] || []).includes(id));
+    assert.strictEqual(g.visibility[id], 'hidden');
+    assert.ok(kaarten().some(k => k.id === id), 'het kaartje blijft bewaard voor de DM');
+  });
+  it('houdt wat de DM aan het kaartje veranderde als je het opnieuw bouwt', async () => {
+    const id = WB.itemId(art, 'Wand of Web'), k = kaarten().find(x => x.id === id);
+    assert.strictEqual((await req(server, 'PUT', `/api/entities/voorwerpen/${id}`, { data: { ...k.data, desc: 'Van oma geweest.' } }, dm)).status, 200);
+    await bouw('Wand of Web', { toch: true });
+    assert.strictEqual(kaarten().filter(x => x.id === id).length, 1);
+    assert.strictEqual(kaarten().find(x => x.id === id).data.desc, 'Van oma geweest.');
+    assert.deepStrictEqual(await wat(), ['Bag of Holding', 'Wand of Web']);
+  });
+  it('telt niet meer mee wat de DM terugnam', async () => {
+    const id = WB.itemId(art, 'Bag of Holding');
+    storage.runInCampaign('grisburgh', () => { const d = storage.readJSON('dm-state.json'); delete d.groups.groep1.itemOwners[id]; storage.writeJSON('dm-state.json', d); });
+    assert.deepStrictEqual(await wat(), ['Wand of Web']);
+    assert.strictEqual((await bouw('Goggles of Night')).status, 200, 'er is weer een plek vrij');
+  });
+  it('sleutelt pas vanaf level 6: opladen kost een spell slot en stopt bij vol', async () => {
+    const id = WB.itemId(art, 'Wand of Web');
+    assert.strictEqual((await tinker({ wat: 'laad', id, slot: 1 })).status, 409);
+    await level(7);
+    const zet = (f) => storage.runInCampaign('grisburgh', () => { const d = storage.readJSON('dm-state.json'); f(d); storage.writeJSON('dm-state.json', d); });
+    zet(d => { d.playerSpellSlots = { ...(d.playerSpellSlots || {}), [art]: { 1: { max: 4, used: 0 }, 2: { max: 3, used: 0 } } }; });
+    assert.strictEqual((await tinker({ wat: 'laad', id, slot: 2 })).status, 409, 'zit al vol');
+    zet(d => { d.groups.groep1.itemCharges[art][id] = 6; });
+    assert.strictEqual((await tinker({ wat: 'laad', id, slot: 2 })).status, 200);
+    assert.strictEqual(staat().groups.groep1.itemCharges[art][id], 7);
+    assert.strictEqual(staat().playerSpellSlots[art][2].used, 1);
+  });
+  it('bouwt om op dezelfde plek, één keer per Long Rest', async () => {
+    const id = WB.itemId(art, 'Wand of Web');
+    assert.strictEqual((await tinker({ wat: 'ombouw', id, plan: 'Goggles of Night' })).status, 409, 'die staat er al');
+    assert.strictEqual((await tinker({ wat: 'ombouw', id, plan: 'Weapon +1', keuze: 'Maul' })).status, 200);
+    assert.deepStrictEqual((await bank()).gebouwd.map(b => b.naam), ['Maul (+1)', 'Goggles of Night']);
+    assert.strictEqual((await tinker({ wat: 'ombouw', id: WB.itemId(art, 'Weapon +1'), plan: 'Bag of Holding' })).status, 409);
+  });
+  it('trekt leeg voor een verbruikte spell slot, en dat ook één keer', async () => {
+    const id = WB.itemId(art, 'Goggles of Night');
+    assert.strictEqual((await tinker({ wat: 'leeg', id })).status, 200, 'Uncommon geeft level 2 terug');
+    assert.strictEqual(staat().playerSpellSlots[art][2].used, 0);
+    assert.deepStrictEqual(await wat(), ['Weapon +1']);
+    assert.strictEqual((await tinker({ wat: 'leeg', id: WB.itemId(art, 'Weapon +1') })).status, 409);
+    await req(server, 'POST', '/api/party/long-rest', {}, dm);
+    const q = await bank();
+    assert.deepStrictEqual({ ...q.tinker }, { leeg: true, ombouw: true });
+    assert.strictEqual(q.vandaag, 0);
+    assert.strictEqual((await tinker({ wat: 'leeg', id: WB.itemId(art, 'Weapon +1') })).status, 409, 'na de rust is er geen verbruikte slot');
+  });
+  it('haalt het voorwerp weg als je zijn plan vergeet, maar niet zonder te vragen', async () => {
+    const r = await K({ m: 'PUT', b: { plannen: ['Bag of Holding'] } });
+    assert.deepStrictEqual([r.status, r.body.verdwijnt], [409, ['Weapon +1']]);
+    assert.strictEqual((await K({ m: 'PUT', b: { plannen: ['Bag of Holding'], toch: true } })).status, 200);
+    assert.deepStrictEqual(await wat(), []);
+    assert.strictEqual(staat().groups.groep1.itemOwners[WB.itemId(art, 'Weapon +1')], undefined);
+  });
+  it('laat het maximum meestijgen met wat je erbij zette', async () => {
+    await K({ m: 'PUT', b: { meer: { plannen: 1, items: 2 } } });
+    let q = await bank(); assert.deepStrictEqual([q.bekend, q.max], [6, 5]);
+    await level(10); q = await bank(); assert.deepStrictEqual([q.bekend, q.max], [7, 6]);
+  });
+});

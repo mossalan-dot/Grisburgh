@@ -35,7 +35,7 @@ import './tafels.js?v=2';
 import './terugblik.js?v=17';
 import './rage.js?v=18';
 import './summons.js?v=16';
-import './klassekracht.js?v=27';
+import './klassekracht.js?v=28';
 import './bastion.js?v=18';
 import './stemronde.js?v=16';
 import './gevecht-regie.js?v=18';
@@ -7768,7 +7768,7 @@ function _boedelKaartHtml(item) {
   const id = esc(item.id);
   const klik = `window._boedelTegelKlik('${escArg(item.id)}')`;
   const beeld = `
-      <span class="tegel-icoon boedel-kaart-icoon" aria-hidden="true">${_boedelTypeIcoon(item)}</span>
+      <span class="tegel-icoon boedel-kaart-icoon" aria-hidden="true">${window._werkbankPlaatje?.(item) || _boedelTypeIcoon(item)}</span>
       <img class="tegel-img" loading="lazy" src="${api.thumbForEntity(item)}" alt=""
         style="${item.data?.imgFocus ? `object-position:${esc(item.data.imgFocus)}` : ''}"
         onerror="this.closest('.tegel')?.classList.add('no-img');this.remove()">`;
@@ -17881,6 +17881,18 @@ const HELP_CONFIG = {
       { titel: 'Zelf invullen', tekst: 'Bij **Agonizing Blast**, **Eldritch Spear** en **Repelling Blast** hoort een cantrip. Staat daar Eldritch Blast (of niets), dan telt je knop **Eldritch Blast** hem meteen mee: de Charisma bij de schade, het bereik, het duwen. Bij een Pact schrijf je je wapen, je familiar of je spreuken op.', afbeelding: null },
       { titel: 'Oudere boeken en eigen invocations', tekst: 'Van invocations uit oudere boeken kent de app alleen de naam. Een eigen invocation voegt de DM toe in het Heldenboek: *Iets toevoegen*, *Verwijzing naar elders*, bij de Warlock en de feature Eldritch Invocations.', afbeelding: null },
       { titel: 'De patron', tekst: 'Wie er bovenaan meekijkt volgt uit je subclass. Een patron die de app niet kent krijgt een oog in de rook, met zijn eigen naam eronder.', afbeelding: null },
+    ] }),
+
+  werkbank: () => ({
+    titel: 'Je werkbank',
+    stappen: [
+      { titel: 'Plannen', tekst: 'Elk Magic Item Plan dat je kent ligt opgerold bovenaan. Tik er een aan en de blauwdruk rolt uit, met ernaast wat het voorwerp doet. Een lampje zegt dat je hem gebouwd hebt.', afbeelding: null },
+      { titel: 'Bouwen', tekst: 'Na een Long Rest maak je met je Tinker\'s Tools één of twee voorwerpen. **Bouwen** legt het echt in je Boedel, met zijn charges, en je DM ziet het. Vraagt het Attunement en heb je een plek vrij, dan mag je meteen attunen. De app telt mee hoeveel je er sinds je Long Rest bouwde, maar houdt je niet tegen.', afbeelding: null },
+      { titel: 'Vol is vol', tekst: 'Je hebt 2 voorwerpen tegelijk, 3 vanaf level 6, 4 vanaf level 10, 5 vanaf level 14 en 6 vanaf level 18. Bouw je er een te veel, dan verdwijnt het oudste. De app vraagt het eerst. Van elk plan kan er maar één tegelijk bestaan.', afbeelding: null },
+      { titel: 'De manometers', tekst: 'Onderaan heeft elke plek een meter. De wijzer staat op de charges die nog over zijn. Geef je een voorwerp aan een ander, dan blijft het van jouw werkbank en staat erbij wie het draagt.', afbeelding: null },
+      { titel: 'Magic Item Tinker', tekst: 'Vanaf level 6 kun je sleutelen. **Opladen**: een spell slot geeft evenveel charges als zijn level. **Leegtrekken**: het voorwerp verdwijnt en je krijgt een spell slot terug, level 1 voor Common en level 2 voor Uncommon of Rare. **Ombouwen**: het wordt een ander plan dat je kent. Leegtrekken en ombouwen kunnen elk één keer per Long Rest.', afbeelding: null },
+      { titel: 'Beheer', tekst: 'Onder **Beheer** kies je je plannen: 4, en 5 vanaf level 6, 6 vanaf level 10, 7 vanaf level 14 en 8 vanaf level 18. Bij elke level-up mag je er een ruilen; vergeet je een plan, dan verdwijnt het voorwerp dat je ervan bouwde. Kreeg je van je DM meer plannen of voorwerpen, zet de teller dan hoger. Jouw extra stijgt mee met je level.', afbeelding: null },
+      { titel: 'Zonder regeltekst', tekst: 'Van voorwerpen buiten de SRD kent de app alleen de naam en de getallen. De DM kan de tekst op het voorwerpkaartje zetten; die blijft bewaard, ook als je het voorwerp later opnieuw bouwt. Een eigen plan voegt de DM toe in het Heldenboek: *Iets toevoegen*, *Verwijzing naar elders*, bij de Artificer en de feature Replicate Magic Item.', afbeelding: null },
     ] }),
 
   veldboek: () => ({

@@ -103,6 +103,8 @@ function attunementEis(detail) {
   return String(detail).replace(/^requires attunement\s*(by\s*)?/i, '').trim();
 }
 
+const WAND_OF_WEB = "This wand has 7 charges. While holding it, you can expend 1 charge to cast Web (save DC 13) from it.\n\n**_Regaining Charges._** The wand regains 1d6 + 1 expended charges daily at dawn. If you expend the wand's last charge, roll 1d20. On a 1, the wand crumbles into ashes and is destroyed.";
+
 (async () => {
   console.log('Ophalen bij Open5e…');
   const res = await fetch(API);
@@ -140,6 +142,11 @@ function attunementEis(detail) {
       ...(werking.length ? { werking } : {}),
     };
   });
+
+  // Open5e zet bij de Wand of Web de tekst van de Wand of Fear (en die laatste
+  // ontbreekt). De tekst hieronder is die van de SRD 5.2.
+  const web = items.find(i => i.name === 'Wand of Web');
+  if (web && /Fear/.test(web.desc)) web.desc = WAND_OF_WEB;
 
   // Ontdubbelen op naam, zoals bij de uitrusting: bij twee regels houden we die
   // met de meeste ingevulde velden.

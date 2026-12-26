@@ -636,6 +636,17 @@ window.soundManager = {
     if (!ctx) return;
     try { maak(ctx); } catch { /* stil is ook een uitkomst */ }
   },
+  // De werkbank: 'tik' per onderdeel, 'klap' als het klaar is, 'stoom' en 'laad'.
+  werkbankKlank(soort) {
+    const ctx = _audioCtx();
+    if (!ctx) return;
+    try {
+      if (soort === 'tik') { _toon(ctx, { type: 'square', van: 1150, naar: 700, vol: 0.05, duur: 0.07 }); _ruisvlaag(ctx, { filter: 'highpass', freq: 3400, vol: 0.07, duur: 0.05 }); }
+      else if (soort === 'klap') { _toon(ctx, { type: 'sine', van: 120, naar: 45, vol: 0.34, duur: 0.4 }); _toon(ctx, { type: 'triangle', van: 880, vol: 0.07, duur: 1.1 }); _ruisvlaag(ctx, { filter: 'highpass', freq: 2600, vol: 0.11, start: 0.06, duur: 1.1 }); }
+      else if (soort === 'stoom') _ruisvlaag(ctx, { filter: 'highpass', freq: 2000, vol: 0.1, duur: 0.9 });
+      else if (soort === 'laad') _toon(ctx, { type: 'sawtooth', van: 140, naar: 980, vol: 0.06, duur: 0.8 });
+    } catch { /* stil is ook een uitkomst */ }
+  },
   // Rage: 'brul' als hij erin gaat, 'doof' (een uitademing) als hij dooft.
   regieKlank(soort) {
     const ctx = _audioCtx();

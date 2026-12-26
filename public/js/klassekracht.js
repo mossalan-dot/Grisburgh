@@ -14,6 +14,8 @@
 import { api } from './api.js?v=334';
 import * as veldboek from './veldboek.js?v=4';
 import * as contract from './contract.js?v=2';
+import * as werkbank from './werkbank.js?v=1';
+import { blauwdrukSvg, zetVerf } from './blauwdruk.js?v=1';
 import { patronVan, zegel } from './patron.js?v=2';
 import { afdruk } from './sporen.js?v=2';
 
@@ -142,6 +144,7 @@ function _klasseHtml(k) {
       ${k.info.length ? `<div class="kk-info">${k.info.map(t => `<span class="kk-chip">${esc(t)}</span>`).join('')}</div>` : ''}
       ${k.wildshape ? _vormenHtml(k.wildshape) : ''}
       ${k.pact ? _pactHtml(k.pact) : ''}
+      ${k.werkbank ? _werkbankHtml(k.werkbank) : ''}
       ${k.actief.map(a => `
         <div class="kk-actief">
           <div class="kk-actief-kop">${ic(a.icoon)} <b>${esc(a.label)}</b>${a.tekst ? ` — ${esc(a.tekst)}` : ''}${a.doelNaam && a.doelNaam !== a.tekst ? ` <span>op ${esc(a.doelNaam)}</span>` : ''}
@@ -198,6 +201,22 @@ function _pactHtml(q) {
 }
 function _pactOpen(naar) {
   contract.openen({ id: window._lastCharId, naar, kracht: () => _stand, naam: () => _stand?.persoon?.naam || '', ververs: krachtBlok });
+}
+
+// Wat een Artificer gebouwd heeft, en de weg naar zijn tekentafel.
+function _werkbankHtml(q) {
+  zetVerf();
+  return `
+    <div class="kk-vormen">
+      <div class="kk-bron-kop"><span>Magic Items</span>
+        <span class="kk-bron-getal">${q.gebouwd.length} <i>/ ${q.max}</i></span></div>
+      <div class="kk-vormen-lijst">${q.gebouwd.map(b => `<button type="button" class="kk-vorm" data-kk-werkbank="${esc(b.plan)}" title="${esc(b.naam)}">
+        <span class="kk-vorm-beeld kk-vorm-beeld--druk">${blauwdrukSvg(b.tekening, { kaal: true, af: true })}</span><b>${esc(b.naam)}</b></button>`).join('')}</div>
+      <button type="button" class="kk-boek kk-boek--werkbank" data-kk-werkbank="">${ic('hammer')} De werkbank<span>${q.plannen.length ? `${q.plannen.length} plannen` : 'Kies je eerste plannen'}</span></button>
+    </div>`;
+}
+function _werkbankOpen(naar) {
+  werkbank.openen({ id: window._lastCharId, naar, kracht: () => _stand, ververs: krachtBlok, eigenKlik: () => { _eigenKlik = Date.now(); } });
 }
 
 const _wildshape = () => _stand?.klassen.find(k => k.wildshape);
@@ -334,7 +353,7 @@ async function krachtBlok() {
 
   _gedaanteBlok();
   veldboek.bijgewerkt();
-  contract.bijgewerkt();
+  contract.bijgewerkt(); werkbank.bijgewerkt();
 
   if (_open) {
     const [kid, aid] = _open.split('.');
@@ -377,6 +396,7 @@ function _binden(el, id) {
   }));
   el.querySelectorAll('[data-kk-dicht]').forEach(b => b.addEventListener('click', () => { _open = null; krachtBlok(); }));
   el.querySelectorAll('[data-kk-boek]').forEach(b => b.addEventListener('click', () => _boekOpen(b.dataset.kkBoek)));
+  el.querySelectorAll('[data-kk-werkbank]').forEach(b => b.addEventListener('click', () => _werkbankOpen(b.dataset.kkWerkbank)));
   el.querySelectorAll('[data-kk-pact]').forEach(b => b.addEventListener('click', () => _pactOpen(b.dataset.kkPact)));
   el.querySelectorAll('[data-kk-klank]').forEach(sel => sel.addEventListener('change', async () => {
     try { await api.put(`/characters/${id}/klassekracht/klank`, { sleutel: sel.dataset.kkKlank, emoteId: sel.value || null }); }
@@ -557,6 +577,8 @@ function _moment(d) {
     veldboek.wisselMoment({ mens: d.bron, beest: d.vorm, omgeving: d.omgeving, wie: d.naam, klaar: () => { if (d.actief) _merk(d, true); } });
     return;
   }
+  // De werkbank bouwt op tafel dezelfde tekening als bij de speler.
+  if (d.blauwdruk) { _emote(d); werkbank.moment(d); return; }
   const ov = document.createElement('div');
   ov.id = 'kk-moment';
   ov.className = `kk-moment kk-moment--${t.figuur}`;

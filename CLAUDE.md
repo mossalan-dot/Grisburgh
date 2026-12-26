@@ -418,6 +418,29 @@ dm-panel.js : akte-schrijven.js?v=48  api.js?v=328  combat-canvas.js?v=45
 >   Een nieuwe patron is een regel in `PATRONEN`; een onbekende krijgt het oog in rook.
 > Bewaakt door `tests/pact.test.js` en `tests/klassekracht.test.js`.
 
+> **De werkbank van de Artificer: `public/js/werkbank.js`** (26 dec 2026). Replicate
+> Magic Item als tekentafel: plannen in een rek, een blauwdruk, manometers eronder.
+> - **`blauwdruk.js` tekent elk voorwerp uit losse onderdelen.** `VORM` kiest op woorden
+>   in de naam (de volgorde telt: "Robe of Eyes" is een mantel), `BOUW` geeft de
+>   onderdelen met hun materiaal en de kant waar ze vandaan komen. Zonder `is-af` is het
+>   lijnwerk, mét `is-af` heeft het kleur, met `is-los` ligt het ernaast. De drie films
+>   (bouwen, leegtrekken, ombouwen) zijn alleen die klassen in een andere volgorde, en het
+>   tafelscherm speelt dezelfde. Een nieuwe vorm is een regel in `VORM` en in `BOUW`.
+> - **Een gebouwd voorwerp is een gewoon kaartje** (`wb_<charId>_<plan>`) in de Boedel, dus
+>   charges, attunement en weggeven werken vanzelf. `playerKracht[c].werkbank` houdt alleen
+>   bij welke plannen je kent en wat je bouwde. Wat nergens meer ligt telt niet mee
+>   (`_wbStand`), dus terugnemen door de DM hoeft niemand te melden.
+> - **Weg is van de party, niet uit de kast.** Verdwijnt een voorwerp, dan gaan eigenaar,
+>   charges en attunement weg en wordt het kaartje verborgen; bouw je het opnieuw, dan
+>   staan de afbeelding en tekst van de DM er nog.
+> - **Wat iets laat verdwijnen vraagt eerst**: de server geeft 409 met `verdwijnt`, de
+>   client vraagt het en stuurt `toch: true`. Hoeveel je er per Long Rest bouwt telt de
+>   app wel, maar houdt hij niet tegen.
+> - `bronnen/artificer-plannen.json` heeft alleen namen en getallen
+>   (`scripts/srd-2024/artificer-plannen.js`); de tekst komt uit `srd-magic-items.json`.
+>   `PAST` in `lib/werkbank.js` zegt welke wapens bij een plan horen.
+> Bewaakt door `tests/werkbank.test.js`.
+
 > **Het veldboek van de Druid: `public/js/veldboek.js`** (25 dec 2026). Dé plek voor
 > Wild Shape: kiezen, ruilen, vergeten en veranderen. De aanvinklijst en het
 > keuzepaneel in `klassekracht.js` zijn weg, en een actie met `vormen: true` krijgt

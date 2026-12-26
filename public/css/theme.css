@@ -36826,3 +36826,101 @@ button.sb-badge--conc.is-aan { color: #fff4d8; background: linear-gradient(#b874
   .pc-overlay { --sb-breed: calc(100vw - 150px); } .pc-overlay .sb-balk { position: absolute; } .pc-rol { height: calc(100vh - 14px); height: calc(100dvh - 14px); } .pc-stok { flex-basis: 14px; } .pc-stok::before, .pc-stok::after { top: -5px; width: 24px; height: 24px; }
   .pt { width: 330px; } .pc-beheer-kop { padding: 14px 0 8px; }
 }
+
+/* ════════════════════════════════════════════════════════════════════════════
+   DE WERKBANK — de tekentafel van de Artificer (werkbank.js, blauwdruk.js)
+   Een messing raam met klinknagels, blauw papier met witte lijnen, en onderin
+   een rij manometers. De tekening is één stel onderdelen: zonder `is-af` is het
+   lijnwerk, mét `is-af` heeft het zijn materiaal. */
+.blauwdruk { display: block; width: 100%; height: 100%; overflow: visible; }
+.bd-deel { transition: transform .32s cubic-bezier(.4, 0, .6, 1.35), opacity .3s, filter .4s; }
+.bd-deel :is(path, circle) { fill: rgba(170, 212, 255, .07); stroke: #e8f3ff; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+.bd-deel .bd-fijn { fill: none; stroke-width: .75; } .bd-deel .bd-draad { fill: none; stroke-width: 2; }
+.is-af :is(path, circle), .is-af:is(path, circle) { stroke: #1f1408; stroke-width: 1.1; } .is-af .bd-fijn { fill: none; stroke: rgba(30, 18, 6, .8); stroke-width: .75; } .is-af .bd-draad { fill: none; stroke: #3b2913; stroke-width: 2; }
+.is-af.bd-messing :is(path, circle):not(.bd-fijn, .bd-draad) { fill: url(#bd-messing); }
+.is-af.bd-koper :is(path, circle):not(.bd-fijn, .bd-draad) { fill: url(#bd-koper); }
+.is-af.bd-staal :is(path, circle):not(.bd-fijn, .bd-draad) { fill: url(#bd-staal); }
+.is-af.bd-goud :is(path, circle):not(.bd-fijn, .bd-draad) { fill: url(#bd-goud); }
+.is-af.bd-hout :is(path, circle):not(.bd-fijn, .bd-draad) { fill: url(#bd-hout); }
+.is-af.bd-leer :is(path, circle):not(.bd-fijn, .bd-draad) { fill: url(#bd-leer); }
+.is-af.bd-stof :is(path, circle):not(.bd-fijn, .bd-draad) { fill: url(#bd-stof); }
+.is-af.bd-glas :is(path, circle):not(.bd-fijn, .bd-draad) { fill: url(#bd-glas); }
+.is-af.bd-kristal :is(path, circle):not(.bd-fijn, .bd-draad) { fill: url(#bd-kristal); }
+.is-af.bd-touw :is(path, circle):not(.bd-fijn, .bd-draad) { fill: url(#bd-touw); }
+.is-af.bd-goud .bd-draad { stroke: #e0ae3c; } .is-af.bd-staal .bd-draad { stroke: #b9c6d0; } .is-af.bd-koper .bd-draad { stroke: #c56a35; }
+.bd-deel.is-af .bd-gat { fill: #1f1408; }
+.bd-deel.is-los { transform: translate(var(--dx), var(--dy)); transition: transform .55s cubic-bezier(.3, 0, .2, 1); }
+.bd-deel.is-vonk :is(path, circle) { stroke: #aef4ff; } .bd-deel.is-vonk { filter: drop-shadow(0 0 5px #5fe4ff) brightness(1.5); }
+.bd-hulp :is(path, circle) { fill: none; stroke: #9cc4ec; stroke-width: .5; opacity: .55; } .bd-hulp circle, .bd-hulp path:first-child { stroke-dasharray: 5 3; }
+.bd-hulp text, .bd-namen text { fill: #d6e8ff; font: 400 11px 'Kalam', cursive; }
+.bd-namen :is(path, circle) { fill: none; stroke: #d6e8ff; stroke-width: .6; } .bd-namen circle { fill: #d6e8ff; }
+
+.wb-overlay { --lak: #1c4a78; --inkt: #13304f; --wb-gl: #f0c878; gap: 12px; background: radial-gradient(ellipse 80% 70% at 50% 45%, #4a3520, #150d06 85%); }
+.wb-tafel { position: relative; display: flex; flex-direction: column; width: var(--sb-breed); height: var(--sb-hoog); padding: 16px; border-radius: 14px; background: linear-gradient(135deg, #f0cf8a, #b17f33 28%, #8a5c1e 55%, #d9ab5a 80%, #7b5017); box-shadow: inset 0 0 0 2px rgba(60, 34, 6, .75), inset 0 2px 0 3px rgba(255, 240, 200, .5), 0 22px 60px rgba(0, 0, 0, .65); opacity: 0; transform: scale(.97); transition: opacity .3s, transform .4s cubic-bezier(.2, .9, .3, 1.1); }
+.wb-overlay.sb-open .wb-tafel { opacity: 1; transform: none; }
+.wb-nagel { position: absolute; z-index: 3; width: 10px; height: 10px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff2cc, #a8762c 55%, #4e300a); box-shadow: 0 1px 2px rgba(0, 0, 0, .6); }
+.wb-nagel:nth-of-type(1) { left: 3px; top: 3px; } .wb-nagel:nth-of-type(2) { right: 3px; top: 3px; } .wb-nagel:nth-of-type(3) { left: 3px; bottom: 3px; } .wb-nagel:nth-of-type(4) { right: 3px; bottom: 3px; }
+/* De raderen steken achter het raam vandaan; een z-index onder nul blijft binnen de tafel dankzij isolation op de overlay. */
+.wb-wiel { position: absolute; z-index: -1; width: 128px; height: 128px; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .5)); } .wb-wiel--a { left: -44px; bottom: 60px; } .wb-wiel--b { right: -36px; top: 70px; width: 92px; height: 92px; }
+.wb-wiel g { animation: wb-draai 46s linear infinite; } .wb-wiel--b g { animation-direction: reverse; animation-duration: 32s; } @keyframes wb-draai { to { transform: rotate(360deg); } }
+.wb-overlay:not(.sb-open) .wb-wiel g { animation-play-state: paused; }
+
+.wb-rek { flex-shrink: 0; display: flex; gap: 6px; padding: 7px 8px; overflow-x: auto; border-radius: 6px 6px 0 0; background: linear-gradient(#2c1c0c, #46301a); box-shadow: inset 0 3px 8px rgba(0, 0, 0, .7); scrollbar-width: thin; scrollbar-color: #a8762c transparent; }
+.wb-rol { position: relative; flex-shrink: 0; display: inline-flex; align-items: center; gap: 7px; min-height: 38px; padding: 0 17px; border: 0; border-radius: 19px / 50%; background: linear-gradient(#2b5f93, #6fa3d6 26%, #2f689f 55%, #133455); box-shadow: inset 9px 0 6px -6px rgba(5, 20, 40, .75), inset -9px 0 6px -6px rgba(5, 20, 40, .75), 0 2px 4px rgba(0, 0, 0, .5); font-family: 'Crimson Text', serif; font-size: 16px; font-weight: 600; color: #fff; text-shadow: 0 1px 2px #0a2440; white-space: nowrap; cursor: pointer; }
+.wb-rol.is-op { background: linear-gradient(#fff3d0, #f0d9a0 50%, #c69c4e); color: #2a1a08; text-shadow: none; } .wb-rol i { width: 9px; height: 9px; border-radius: 50%; background: #ffd66b; box-shadow: 0 0 6px #ffb52e; } .wb-rol.is-op i { background: #c8551a; box-shadow: none; }
+.wb-rol--leeg { background: none; box-shadow: inset 0 0 0 1px rgba(240, 200, 120, .55); color: #f3ddb0; text-shadow: none; } .wb-rol .icon { width: 14px; height: 14px; }
+
+.wb-vel { position: relative; flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); overflow: hidden; background-color: #17426f; background-image: linear-gradient(rgba(190, 222, 255, .13) 1px, transparent 1px), linear-gradient(90deg, rgba(190, 222, 255, .13) 1px, transparent 1px), linear-gradient(rgba(190, 222, 255, .06) 1px, transparent 1px), linear-gradient(90deg, rgba(190, 222, 255, .06) 1px, transparent 1px), radial-gradient(ellipse at 35% 45%, #2464a0, #123860 80%); background-size: 80px 80px, 80px 80px, 16px 16px, 16px 16px, auto; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .15), inset 0 0 40px rgba(4, 20, 40, .55); color: #eef6ff; }
+.wb-tekening { position: relative; min-width: 0; min-height: 0; padding: 14px 8px; container-type: size; }
+.wb-koker { display: none; } .wb-tekening.is-vers .blauwdruk { animation: wb-ontrol .75s cubic-bezier(.3, .1, .2, 1) both; } .wb-tekening.is-vers .wb-koker { display: block; position: absolute; top: 0; bottom: 0; left: 0; width: 26px; border-radius: 13px / 6px; background: linear-gradient(90deg, #0f3152, #6fa3d6 38%, #2f689f 60%, #0c2a48); box-shadow: 8px 0 16px rgba(0, 0, 0, .45); animation: wb-koker .75s cubic-bezier(.3, .1, .2, 1) both; }
+@keyframes wb-ontrol { from { clip-path: inset(-10% 100% -10% 0); } to { clip-path: inset(-10% -10% -10% 0); } } @keyframes wb-koker { 0% { transform: none; opacity: 1; } 90% { opacity: 1; } 100% { transform: translateX(calc(100cqw + 0px)); opacity: 0; } }
+.is-gloed .bd-deel:not(.is-af) { filter: drop-shadow(0 0 4px rgba(150, 215, 255, .95)); } :is(.is-gloed .bd-namen, .blauwdruk:has(.is-los) .bd-namen) { opacity: 0; } .bd-namen { transition: opacity .3s; }
+.wb-tekening.is-klaar .blauwdruk { animation: wb-af 1.2s ease-out; } @keyframes wb-af { 0% { filter: brightness(2.1) drop-shadow(0 0 18px #ffd98a); } 100% { filter: none; } }
+.wb-tekening .blauwdruk { transition: opacity .3s, transform .4s; } .wb-tekening.is-om .blauwdruk { opacity: 0; transform: rotate(9deg) scale(.7); }
+.wb-stoom { position: absolute; left: 50%; top: 56%; pointer-events: none; } .wb-stoom i { position: absolute; width: 34px; height: 34px; margin: -17px; border-radius: 50%; background: radial-gradient(circle, rgba(255, 255, 255, .75), rgba(230, 240, 250, .3) 50%, transparent 70%); opacity: 0; animation: wb-stoom 1.7s var(--t) cubic-bezier(.1, .7, .3, 1) both; }
+@keyframes wb-stoom { 0% { opacity: 0; transform: scale(.3); } 18% { opacity: .9; } 100% { opacity: 0; transform: translate(var(--x), var(--y)) scale(calc(var(--s) * 2)); } }
+
+.wb-tekst { display: flex; flex-direction: column; min-height: 0; border-left: 1px solid rgba(200, 226, 255, .35); background: rgba(8, 32, 58, .4); }
+.wb-lees { flex: 1; min-height: 0; padding: 18px 22px 10px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #7fb0df transparent; }
+.wb-lees h1 { margin: 0 0 4px; font-family: 'Cinzel', serif; font-size: 25px; font-weight: 700; line-height: 1.15; color: #fff; overflow-wrap: anywhere; }
+.wb-feiten { margin: 0 0 10px; font-family: 'Crimson Text', serif; font-size: 17px; color: var(--wb-gl); } .wb-feiten span + span::before { content: ' · '; }
+.wb-lees :is(p, li, td, th), .wb-regels { font-family: 'Crimson Text', serif; font-size: 18px; line-height: 1.42; color: #eef6ff; } .wb-regels p { margin: 0 0 8px; } .wb-tabel { margin: 6px 0 12px; border-collapse: collapse; } .wb-tabel :is(td, th) { padding: 2px 18px 2px 0; border-bottom: 1px solid rgba(127, 176, 223, .45); font-family: 'Crimson Text', serif; font-size: 17px; text-align: left; } .wb-regels :is(strong, b) { color: #fff; }
+.wb-lees .wb-feiten { color: var(--wb-gl); font-size: 17px; } .wb-lees .wb-waar { margin: 0 0 8px; color: #a9f0dc; } .wb-lees .wb-let, .wb-doen .wb-let { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; font-family: 'Crimson Text', serif; font-size: 16px; color: #ffc9a0; } .wb-let .icon { width: 14px; height: 14px; }
+.wb-lees a, .wb-regels .sb-spell { color: #ffdf9e; text-decoration: underline; text-underline-offset: 2px; } .wb-lees a .icon { width: 13px; height: 13px; } .wb-regels .sb-gloss { color: inherit; border-color: rgba(200, 226, 255, .6); } .wb-lees .pc-srd { margin-top: 14px; font-size: 14px; color: #b7d2ee; text-align: left; } .wb-lees .pc-srd a { color: #d6e8ff; }
+.wb-keus { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; font-family: 'Cinzel', serif; font-size: 14px; font-weight: 700; color: #fff; } .wb-keus span { flex-shrink: 0; } .wb-keus select { flex: 1; min-width: 0; min-height: 40px; padding: 0 10px; border: 1px solid #c99d4d; border-radius: 6px; background: #fff6de; font-family: 'Crimson Text', serif; font-size: 17px; color: #2a1a08; }
+.wb-doen { flex-shrink: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; padding: 10px 22px 12px; border-top: 1px solid rgba(200, 226, 255, .28); } .wb-doen[hidden] { display: none; } .wb-doen .wb-let { margin: 0 auto 0 0; }
+.wb-vink { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; margin-right: auto; font-family: 'Crimson Text', serif; font-size: 17px; color: #eef6ff; cursor: pointer; } .wb-vink input { width: 19px; height: 19px; accent-color: #d79a35; }
+.wb-knop { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 0 20px; border: 1px solid #5d3a0c; border-radius: 7px; background: linear-gradient(#ffe3a4, #d49c42 55%, #a06d20); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), 0 2px 5px rgba(0, 0, 0, .4); font-family: 'Cinzel', serif; font-size: 15px; font-weight: 700; color: #2a1606; cursor: pointer; }
+.wb-knop:hover:not(:disabled) { filter: brightness(1.08); } .wb-knop:active:not(:disabled) { transform: translateY(1px); } .wb-knop:disabled { background: #6d86a0; border-color: #4d6680; box-shadow: none; color: #14283c; cursor: default; } .wb-knop .icon { width: 17px; height: 17px; }
+.wb-knop--klein { flex: 1 1 auto; padding: 0 11px; font-size: 13.5px; } .wb-knop.is-op { background: linear-gradient(#fff6de, #f0d9a0); }
+.wb-paneel { flex-basis: 100%; } .wb-paneel p { margin: 0 0 7px; font-family: 'Crimson Text', serif; font-size: 17px; line-height: 1.25; } .wb-keuzes { display: flex; flex-wrap: wrap; gap: 6px; max-height: 150px; overflow-y: auto; }
+.wb-keuzes button { min-height: 40px; padding: 3px 13px; border: 1px solid #ffdf9e; border-radius: 7px; background: rgba(255, 223, 158, .12); font-family: 'Crimson Text', serif; font-size: 17px; font-weight: 600; line-height: 1.1; color: #fff; cursor: pointer; } .wb-keuzes button:hover { background: rgba(255, 223, 158, .28); } .wb-keuzes small { display: block; font-size: 14px; font-weight: 400; color: #ffdf9e; }
+.wb-leeg { grid-column: 1 / -1; display: grid; grid-template-columns: 1.1fr 1fr; align-items: center; gap: 20px; min-height: 0; padding: 14px 24px; } .wb-leeg .blauwdruk { min-height: 0; max-height: 380px; opacity: .75; } .wb-leeg p { margin: 0 0 14px; font-family: 'Crimson Text', serif; font-size: 20px; }
+
+.wb-meters { flex-shrink: 0; display: flex; gap: 6px; padding: 8px; overflow-x: auto; border-radius: 0 0 6px 6px; background: repeating-linear-gradient(90deg, rgba(0, 0, 0, .16) 0 1px, transparent 1px 7px), linear-gradient(#6a4826, #38240f); box-shadow: inset 0 3px 7px rgba(0, 0, 0, .55); scrollbar-width: none; }
+.wb-plek { flex: 1 1 0; min-width: 148px; display: flex; align-items: center; gap: 9px; padding: 5px 9px 5px 5px; border: 1px solid rgba(240, 200, 120, .35); border-radius: 9px; background: rgba(20, 10, 2, .45); text-align: left; color: #f7e8c8; cursor: pointer; } .wb-plek.is-op { border-color: #ffd98a; background: rgba(120, 78, 24, .6); } .wb-plek--leeg { cursor: default; } .wb-plek--leeg b { font-weight: 400; color: #cdb78f; } .wb-plek--leeg .wb-meter { opacity: .65; }
+.wb-plek span { min-width: 0; } .wb-plek b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-family: 'Crimson Text', serif; font-size: 16px; font-weight: 600; line-height: 1.1; } .wb-plek small { display: block; font-family: 'Crimson Text', serif; font-size: 14.5px; line-height: 1.2; color: #ffdf9e; }
+.wb-meter { flex-shrink: 0; width: 56px; height: 56px; } .wb-meter-rand { fill: #c8963c; stroke: #4e300a; stroke-width: 1.5; } .wb-meter-plaat { fill: #fbf3dc; stroke: #7a4f14; } .wb-meter-schaal { stroke: #3a2410; stroke-width: 1.3; fill: none; } .wb-meter-wijzer { fill: #b3261a; } .wb-meter-as { fill: #3a2410; } .wb-plek--leeg .wb-meter-plaat { fill: #cbbd9b; }
+.wb-tafel.is-bezig .wb-meters { animation: wb-tril .16s linear 8; } @keyframes wb-tril { 25% { transform: translateX(-1px); } 75% { transform: translateX(1px); } }
+
+.wb-beheer { inset: 12px; z-index: 4; border-radius: 8px; } .wb-overlay .vb-dier-zet[aria-pressed="true"] { background: var(--lak); border-color: var(--lak); } .wb-beheer .vb-teller i { margin-right: 6px; }
+
+/* Op het blad en in de Boedel. */
+.kk-boek--werkbank { border-color: #4e300a; background: linear-gradient(90deg, #5d3a0c 0 7px, transparent 7px), linear-gradient(#2d689f, #17426f); color: #fff; } .kk-vorm-beeld--druk { display: grid; place-items: center; padding: 4px; background: radial-gradient(circle, #2a6aa6, #123860); }
+.boedel-kaart-icoon:has(.bd-plaatje) { inset: 0; display: grid; place-items: center; padding: 14px 8px 46px; opacity: 1; } .bd-plaatje { filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .45)); }
+
+/* Het tafelscherm. */
+.wb-moment { display: grid; place-content: center; justify-items: center; gap: 2.4vh; background: rgba(8, 5, 2, .82); opacity: 0; } .wb-moment.is-aan { opacity: 1; transition: opacity .5s; } .wb-moment.is-weg { opacity: 0; transition: opacity .9s; }
+.wb-moment-vel { width: min(74vw, 100vh); height: min(52vw, 66vh); padding: 1.4vh; border-radius: 1vh; background: linear-gradient(135deg, #f0cf8a, #8a5c1e 50%, #d9ab5a); box-shadow: 0 3vh 9vh #000; } .wb-moment-vel .wb-tekening { height: 100%; padding: 2vh; background: radial-gradient(ellipse at 50% 45%, #2464a0, #123860 80%); }
+.wb-moment-tekst { text-align: center; opacity: 0; } .wb-moment.is-aan .wb-moment-tekst { opacity: 1; transition: opacity .8s 3.4s; } .wb-moment-tekst b { display: block; font-family: 'Cinzel', serif; font-size: clamp(1.8rem, 4.6vw, 4.4rem); line-height: 1.1; color: #ffe3a4; } .wb-moment-tekst span { font-family: 'Crimson Text', serif; font-size: clamp(1.2rem, 2.2vw, 2.1rem); color: #f7e8c8; }
+
+@media (max-width: 700px) {
+  .wb-tafel { padding: 10px; } .wb-wiel { display: none; } .wb-rek { padding: 6px; scrollbar-width: none; } .wb-rol { min-height: 40px; }
+  .wb-vel { grid-template-columns: minmax(0, 1fr); grid-template-rows: 34% minmax(0, 1fr); } .wb-tekening { padding: 6px 4px; } .wb-tekst { border-left: 0; border-top: 1px solid rgba(200, 226, 255, .35); } .wb-lees { padding: 11px 15px 8px; } .wb-lees h1 { font-size: 21px; } .wb-doen { padding: 8px 12px; gap: 6px; } .wb-knop--klein { flex: 1 1 0; flex-direction: column; gap: 2px; min-height: 46px; padding: 0 4px; font-size: 12px; } .wb-tekening :is(.bd-namen, .bd-hulp text) { display: none; } .wb-tekening .blauwdruk { transform: scale(1.12); } .wb-tekening.is-om .blauwdruk { transform: rotate(9deg) scale(.7); } .wb-beheer .vb-teller em { display: none; }
+  .wb-plek { flex: 0 0 auto; min-width: 136px; max-width: 190px; } .wb-meter { width: 44px; height: 44px; } .wb-leeg { grid-template-columns: 1fr; align-content: center; } .wb-leeg .blauwdruk { height: 190px; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .wb-tafel { padding: 9px; } .wb-wiel { display: none; } .wb-rek { padding: 4px 6px; } .wb-rol { min-height: 34px; font-size: 15px; } .wb-meters { padding: 4px; } .wb-meter { width: 34px; height: 34px; } .wb-plek { padding: 2px 8px 2px 3px; } .wb-plek b { -webkit-line-clamp: 1; } .wb-lees { padding: 9px 14px; } .wb-lees h1 { font-size: 19px; } .wb-doen { padding: 6px 12px; } .wb-knop { min-height: 38px; } .wb-tekening { padding: 4px; } .wb-tekening :is(.bd-namen, .bd-hulp) text { font-size: 15px; } .wb-vel { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); } .wb-keuzes { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .wb-keuzes button { flex-shrink: 0; }
+  .wb-doen { max-height: 100%; overflow-y: auto; gap: 6px; } .wb-knop--klein { flex: 1 1 0; flex-direction: column; gap: 1px; min-height: 42px; padding: 0 4px; font-size: 11.5px; } .wb-paneel p { display: none; } .wb-beheer .vb-teller em { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .wb-wiel g, .wb-tekening .blauwdruk, .wb-koker, .wb-tafel.is-bezig .wb-meters { animation: none !important; } .wb-koker { display: none !important; } .wb-tafel, .bd-deel { transition: none; } }
