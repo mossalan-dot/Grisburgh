@@ -182,6 +182,30 @@ describe('Klassekrachten', () => {
     assert.ok(w.omgevingen.includes('arctic') && w.omgevingen.length === 11);
   });
 
+  it('Wild Shape: het maximum is te verzetten, als verschil met de regel', async () => {
+    const put = async (b) => { const r = await req(server, 'PUT', `/api/characters/${id.druid}/klassekracht/vormen`, b, dm); return [r.status, r.body.kracht?.klassen.find(k => k.wildshape).wildshape]; };
+    const [, voor] = await put({}); const namen = voor.vormen.map(b => b.naam);
+    assert.strictEqual(voor.tempHp, 2);
+    let [s, w] = await put({ meer: { bekend: 2, cr: 1 } });
+    assert.strictEqual(s, 200); assert.strictEqual(w.bekend, w.regel.bekend + 2); assert.ok(w.maxCr > w.regel.maxCr); assert.deepStrictEqual(w.vormen.map(b => b.naam), namen, 'de lijst blijft staan');
+    assert.ok(w.aanbod.length > voor.aanbod.length, 'een hogere CR geeft meer keus');
+    // Lager dan wat je al hebt: vergeten mag dan nog, erbij niet.
+    [, w] = await put({ meer: { bekend: 1 - w.regel.bekend, cr: 0 } }); assert.strictEqual(w.bekend, 1);
+    assert.strictEqual((await put({ vormen: [...namen, 'Rat'] }))[0], 400); assert.strictEqual((await put({ vormen: namen }))[0], 200);
+    [, w] = await put({ meer: { bekend: 0 } }); assert.deepStrictEqual([w.bekend, w.maxCr, w.meer.bekend], [voor.bekend, voor.maxCr, 0]);
+    // Een Ape is CR 1/2: geleerd toen het mocht, en daarna niet meer weg te jagen.
+    await put({ meer: { cr: 1 }, vormen: [...namen, 'Ape'] }); await put({ meer: { cr: 0 } });
+    assert.strictEqual((await put({ vormen: ['Ape', ...namen] }))[0], 200); await put({ vormen: namen });
+    assert.strictEqual((await put({ vormen: [...namen, 'Ape'] }))[0], 400, 'nu mag hij er niet meer bij');
+    [, w] = await put({ meer: { bekend: 'x', cr: 1.5 } }); assert.deepStrictEqual([w.bekend, w.maxCr], [voor.bekend, voor.maxCr], 'onzin verandert niets');
+  });
+
+  it('Wild Shape: een boekenlegger mag bij elk dier dat bestaat, ook een dat je niet kent', async () => {
+    const r = await req(server, 'PUT', `/api/characters/${id.druid}/klassekracht/vormen`, { linten: ['Owl', 'Owl', 'Bestaatniet'] }, dm);
+    assert.deepStrictEqual(r.body.kracht.klassen.find(k => k.wildshape).wildshape.linten, ['Owl']);
+    await req(server, 'PUT', `/api/characters/${id.druid}/klassekracht/vormen`, { linten: [] }, dm);
+  });
+
   it('Wild Shape: alleen een bekende gedaante, met een omgeving naar keuze, en een lange rust beëindigt hem', async () => {
     assert.strictEqual((await doe('druid', { klasse: 'druid', actie: 'wildshape', tekst: 'Polar Bear' })).status, 409);
     const tafel = await connect(port, dm);

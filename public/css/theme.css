@@ -33185,55 +33185,14 @@ button.player-dash-niveau-penning { cursor: pointer; }
 }
 
 /* ── Je gedaante (Wild Shape) ────────────────────────────────────────────────
-   Een strook bovenaan je blad zolang je iets anders bent. De waarden van het
-   beest staan groot, die van jezelf er klein onder — naast elkaar, niet in
-   plaats van elkaar, want er wordt niets overschreven en er valt dus ook
-   niets terug te zetten. */
+   Een strook bovenaan je blad zolang je iets anders bent. De getallen zelf zijn
+   het raster uit het veldboek (.vb-meten): groen is van het dier, blauw van jou. */
 .gedaante-blok {
   border-color: #7a9a5a;
-  background:
-    linear-gradient(135deg, rgba(122, 154, 90, 0.14), rgba(239, 227, 197, 0.55));
+  background: linear-gradient(135deg, rgba(122, 154, 90, 0.14), rgba(239, 227, 197, 0.55));
 }
 .gedaante-blok .player-dash-section-title { display: flex; align-items: center; gap: 8px; }
 .gedaante-einde { margin-left: auto; }
-.gedaante-uitleg { margin: 0 0 10px; }
-.gedaante-raster {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
-  gap: 8px;
-  margin-bottom: 10px;
-}
-.gedaante-cel {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1px;
-  padding: 7px 4px;
-  border: 1px solid rgba(122, 154, 90, 0.5);
-  border-radius: 6px;
-  background: rgba(255, 252, 243, 0.6);
-  text-align: center;
-}
-.gedaante-lbl {
-  font-family: 'Cinzel', serif;
-  font-size: .62rem;
-  letter-spacing: .1em;
-  text-transform: uppercase;
-  color: #5a7040;
-}
-.gedaante-nu {
-  font-family: 'Cinzel', serif;
-  font-size: 1.1rem;
-  font-weight: 700;
-  color: #2a1a08;
-  font-variant-numeric: tabular-nums;
-}
-.gedaante-was {
-  font-family: 'IM Fell English', Georgia, serif;
-  font-style: italic;
-  font-size: .72rem;
-  color: #8a7050;
-}
 .gedaante-regel {
   font-family: 'Crimson Text', Georgia, serif;
   font-size: .88rem;
@@ -36577,27 +36536,48 @@ button.sb-badge--conc.is-aan { color: #fff4d8; background: linear-gradient(#b874
 .vb-overlay .sb-toc-level-header { color: #3a4a1c; }
 .vb-kaft .vb-afdruk { width: 92px; margin-bottom: 6px; }
 
-/* De plaat zit met fotohoekjes op het papier. */
-.vb-plaat { position: relative; flex: 1; min-height: 0; margin: 4px 6px 0; background: color-mix(in srgb, var(--vb-a) 45%, #efe7cd); box-shadow: 0 2px 7px rgba(50, 34, 10, .4); overflow: hidden; }
+/* ── Buiten geweest ──
+   De vlekken komen uit natuur.js en staan als --n-… op de pagina. Ze liggen in de
+   hoeken, waar geen tekst komt; drie bladzijden om en om, zodat je het patroon
+   niet ziet. */
+.vb-overlay :is(.sb-page-left, .sb-page-right) {
+  --vuil: linear-gradient(transparent, transparent);
+}
+.vb-overlay .sb-page-left[data-aged="0"] { --vuil: var(--n-spat, none) right -90px bottom -60px / 300px auto no-repeat; }
+.vb-overlay .sb-page-left[data-aged="1"] { --vuil: var(--n-kring, none) left -96px bottom -70px / 230px auto no-repeat; }
+.vb-overlay .sb-page-left[data-aged="2"] { --vuil: var(--n-klodder, none) right -112px bottom -112px / 270px auto no-repeat; }
+.vb-overlay .sb-page-right[data-aged="0"] { --vuil: var(--n-varen, none) right -34px bottom -104px / 150px auto no-repeat; }
+.vb-overlay .sb-page-right[data-aged="1"] { --vuil: var(--n-spat, none) right -140px top -86px / 300px auto no-repeat; }
+.vb-overlay .sb-page-right[data-aged="2"] { --vuil: var(--n-kring, none) right -92px top -92px / 220px auto no-repeat; }
+.vb-overlay :is(.sb-page-left, .sb-page-right) { background: var(--vuil), radial-gradient(ellipse at 50% 45%, transparent 48%, rgba(104, 78, 30, .17) 88%, rgba(72, 58, 18, .34)), repeating-linear-gradient(-38deg, transparent 0 6px, rgba(110, 90, 30, .045) 6px 7px), repeating-linear-gradient(52deg, transparent 0 5px, rgba(90, 75, 25, .035) 5px 6px), var(--papier); }
+/* Mos op de kaft, dat over de rand het papier op kruipt. Het koper is hier weg. */
+.vb-overlay .sb-kaftrand > i, .vb-kaft > i { display: none; }
+.vb-mos { position: absolute; z-index: 4; pointer-events: none; background: center / 100% 100% no-repeat; transition: opacity .4s; }
+.vb-mos--hoek { left: -40px; bottom: -44px; width: 187px; height: 153px; background-image: var(--n-mos-hoek); }
+.vb-mos--rand { right: 74px; top: -36px; width: 162px; height: 108px; background-image: var(--n-mos-rand); }
+/* In het beheer moet je overal bij kunnen. */
+.sb-bak:has(.sb-manage-open) > .vb-mos { opacity: 0; }
+.sb-bak--dicht > .vb-mos--hoek { opacity: 0; transition: none; }
+.vb-kaft::after { content: ''; position: absolute; left: -10px; bottom: -14px; width: 297px; height: 243px; background: var(--n-mos-hoek) center / 100% 100% no-repeat; }
+
+/* De plaat is op het papier geschilderd: de verf houdt op waar hij ophoudt. */
+.vb-plaat { position: relative; flex: 1; min-height: 0; margin: -4px -8px 0; background: color-mix(in srgb, var(--vb-a) 45%, #efe7cd); -webkit-mask: var(--n-verf) center / 100% 100% no-repeat; mask: var(--n-verf) center / 100% 100% no-repeat; overflow: hidden; }
 .vb-plaat > img, .vb-inkt { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .vb-plaat > .vb-afdruk { display: none; position: absolute; inset: 14%; width: 72%; height: 72%; color: var(--vb-b); transition: color 1.2s ease-out, opacity 1.2s ease-out; }
 .vb-plaat--leeg > .vb-afdruk { display: block; }
 .vb-plaat--leeg { background: radial-gradient(ellipse at 50% 45%, color-mix(in srgb, var(--vb-a) 80%, #efe7cd), color-mix(in srgb, var(--vb-a) 60%, #cdbb8c)); }
 /* Een schets: hetzelfde beeld, maar alleen het potlood. */
-.vb-plaat--schets { background: #efe7cd; box-shadow: 0 0 0 1px rgba(90, 66, 30, .35); }
+.vb-plaat--schets { background: none; }
 .vb-plaat--schets > img { filter: grayscale(1) contrast(1.25) brightness(1.25) sepia(.35); opacity: .38; mix-blend-mode: multiply; }
 .vb-plaat--schets.vb-plaat--leeg > .vb-afdruk { fill: none; stroke: currentColor; stroke-width: .5; color: #7a6540; opacity: .75; }
 .vb-plaat--loopt { background: #efe7cd; } .vb-plaat--loopt > img { filter: grayscale(1) contrast(1.25) brightness(1.25) sepia(.35); opacity: .38; mix-blend-mode: multiply; }
 .vb-plaat--vers.vb-plaat--leeg > .vb-afdruk { animation: vb-stempel .55s cubic-bezier(.3, .7, .3, 1.15); }
 @keyframes vb-stempel { from { transform: scale(1.7) rotate(-9deg); opacity: 0; } 55% { transform: scale(.95); opacity: 1; } }
-.vb-hoekjes i { position: absolute; width: 26px; height: 26px; background: linear-gradient(135deg, #5d4a2a, #3c2d15); clip-path: polygon(0 0, 100% 0, 0 100%); top: -2px; left: -2px; }
-.vb-hoekjes i:nth-child(2) { left: auto; right: -2px; transform: scaleX(-1); }
-.vb-hoekjes i:nth-child(3) { top: auto; bottom: -2px; transform: scaleY(-1); }
-.vb-hoekjes i:nth-child(4) { left: auto; right: -2px; top: auto; bottom: -2px; transform: scale(-1); }
-.vb-plaat--schets .vb-hoekjes { display: none; }
 
 /* Het spoor loopt over de bladzijde zodra je hem opslaat, stap voor stap. */
-.vb-spoor { flex: 0 0 60px; margin: 8px 0 -6px; color: #5a4526; opacity: .8; }
+.vb-spoor { flex: 0 0 60px; margin: 8px 0 -6px; color: #553a18; opacity: .85; }
+/* De ene poot neemt meer modder mee dan de andere. */
+.vb-spoor-lijn .sp-stap { opacity: var(--nat, 1); }
 .vb-spoor-lijn { display: block; width: 100%; height: 100%; }
 .vb-spoor-lijn .sp-stap { animation: vb-stap .3s calc(var(--i) * 95ms + .25s) ease-out both; }
 .vb-spoor-lijn .sp-lijn { stroke-dasharray: 1; animation: sg-trek 1.5s .25s linear both; }
@@ -36616,13 +36596,17 @@ button.sb-badge--conc.is-aan { color: #fff4d8; background: linear-gradient(#b874
 .vb-tekst h3 { margin: 14px 0 4px; padding-bottom: 2px; border-bottom: 1px solid rgba(90, 100, 50, .5); font-family: 'Cinzel', serif; font-size: 15px; font-weight: 700; color: #3a4a1c; }
 .vb-tekst p { margin: 0 0 8px; font-size: 17px; line-height: 1.42; }
 .vb-regel.vb-regel { margin: 0 0 3px; } .vb-regel b { font-family: 'Cinzel', serif; font-size: 13px; color: #3a4a1c; margin-right: 4px; }
-.vb-meten { display: grid; grid-template-columns: repeat(4, 1fr); margin: 4px 0 10px; border-block: 1px solid rgba(90, 100, 50, .5); }
-.vb-maat { padding: 6px 2px 7px; text-align: center; } .vb-maat + .vb-maat { border-left: 1px solid rgba(90, 100, 50, .3); }
-.vb-maat dt { font-family: 'Cinzel', serif; font-size: 12px; font-weight: 700; color: #5a4a26; }
-.vb-maat dd { margin: 0; font-family: 'Cinzel', serif; font-size: 23px; font-weight: 700; line-height: 1.1; }
-.vb-maat dd i { margin-left: 4px; font-style: normal; font-size: 14px; }
-.vb-maat .vb-jij { margin-top: 2px; font-family: 'Kalam', cursive; font-size: 14px; font-weight: 400; color: #5c4322; }
-.vb-maat.is-hoger dd:not(.vb-jij) { color: #2f6420; } .vb-maat.is-lager dd:not(.vb-jij) { color: #8f2a18; }
+/* Groen is van het dier, blauw van jezelf. */
+.vb-meten { --dier: #38551a; --jij: #274a7d; display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin: 6px 0 5px; }
+.vb-maat { padding: 5px 2px 5px; text-align: center; border-radius: 5px; }
+.vb-maat:nth-child(-n + 3) { grid-column: span 2; display: flex; align-items: baseline; justify-content: center; gap: 6px; }
+.vb-maat.van-dier { background: rgba(110, 146, 58, .24); color: var(--dier, #38551a); } .vb-maat.van-jij { background: rgba(74, 118, 178, .19); color: var(--jij, #274a7d); }
+.vb-maat dt { font-family: 'Cinzel', serif; font-size: 12px; font-weight: 700; }
+.vb-maat dd { margin: 0; font-family: 'Cinzel', serif; font-size: 21px; font-weight: 700; line-height: 1.1; }
+.vb-maat .vb-bij { font-family: 'Crimson Text', serif; font-size: 15px; font-weight: 600; white-space: nowrap; }
+.vb-sleutel.vb-sleutel { display: flex; flex-wrap: wrap; gap: 0 16px; margin: 0 0 9px; font-family: 'Crimson Text', serif; font-size: 15px; line-height: 1.3; }
+.vb-sleutel span { display: inline-flex; align-items: center; gap: 5px; } .vb-sleutel .icon { width: 13px; height: 13px; }
+.vb-sleutel .van-dier { color: #38551a; } .vb-sleutel .van-jij { color: #274a7d; }
 
 .vb-doen { flex-shrink: 0; display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin: 0 28px 0 50px; padding: 10px 0 0; border-top: 1px solid rgba(90, 100, 50, .45); }
 .vb-zeg { margin-right: auto; font-size: 16px; line-height: 1.15; color: #5a4a26; }
@@ -36632,23 +36616,32 @@ button.sb-badge--conc.is-aan { color: #fff4d8; background: linear-gradient(#b874
 .vb-knop--leer { background: linear-gradient(#8c6a2c, #634614); border-color: #4a3209; }
 .vb-knop .icon { width: 17px; height: 17px; }
 .vb-stil { display: inline-flex; align-items: center; gap: 6px; min-height: 42px; padding: 0 10px; border: 1px solid transparent; border-radius: 7px; background: none; font-family: 'Crimson Text', serif; font-size: 16px; color: #5a4a26; cursor: pointer; }
-.vb-stil:first-child { margin-right: auto; padding-left: 0; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(90, 74, 38, .5); }
+.vb-stil:first-child { margin-right: auto; }
 .vb-stil--omg { border-color: #a99a68; background: rgba(255, 252, 236, .5); }
 .vb-stil:hover { color: #2a1a08; } .vb-stil .icon { width: 15px; height: 15px; }
 
-/* Alle dieren. */
+/* Beheer. */
+.vb-max { flex-shrink: 0; display: flex; flex-wrap: wrap; gap: 8px 28px; padding: 14px 28px 0; }
+.vb-teller { display: flex; align-items: center; gap: 7px; font-family: 'Cinzel', serif; font-size: 14px; font-weight: 700; color: #33421a; }
+.vb-teller button { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 1px solid #a99a68; border-radius: 50%; background: #fffbea; color: #3a2a10; cursor: pointer; }
+.vb-teller button:hover { border-color: #3a4f1b; } .vb-teller .icon { width: 14px; height: 14px; }
+.vb-teller b { min-width: 30px; text-align: center; font-size: 21px; } .vb-teller span { margin-right: 2px; }
+.vb-teller i { font-family: 'Crimson Text', serif; font-size: 15px; font-weight: 400; font-style: normal; color: #6a5a34; }
 .vb-filter { flex-shrink: 0; display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 28px 0; }
 .vb-filter button, .vb-keuzes button { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 12px; border: 1px solid #a99a68; border-radius: 17px; background: #fffbea; font-family: 'Crimson Text', serif; font-size: 15px; color: #3a2a10; cursor: pointer; white-space: nowrap; }
 .vb-filter .icon, .vb-keuzes .icon { width: 14px; height: 14px; }
 .vb-filter button.is-aan { background: #3a4f1b; border-color: #3a4f1b; color: #fbf8e2; }
 .vb-dieren { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 6px 14px; margin: 4px 0 18px; }
-.vb-dier { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 3px 8px 3px 4px; border: 0; border-radius: 26px 8px 8px 26px; background: none; text-align: left; color: #2a1a08; cursor: pointer; }
+.vb-dier { display: flex; align-items: center; border-radius: 26px; }
 .vb-dier:hover { background: rgba(255, 252, 236, .8); } .vb-dier.is-hier { background: rgba(94, 124, 48, .18); }
+.vb-dier-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 3px 4px; border: 0; background: none; text-align: left; color: #2a1a08; cursor: pointer; }
+.vb-dier-zet { flex: 0 0 auto; display: grid; place-items: center; width: 38px; height: 38px; margin-right: 6px; padding: 0; border: 1px solid #a99a68; border-radius: 50%; background: #fffbea; color: #3a2a10; cursor: pointer; }
+.vb-dier-zet[aria-pressed="true"] { background: #3a4f1b; border-color: #3a4f1b; color: #fbf8e2; } .vb-dier-zet .icon { width: 16px; height: 16px; }
 .vb-dier-beeld, .kk-vorm-beeld { position: relative; flex: 0 0 auto; width: 44px; height: 44px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: #dfe3b8; box-shadow: 0 0 0 2px #6d8a38; color: #3a4a1c; }
 :is(.vb-dier-beeld, .kk-vorm-beeld) img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 :is(.vb-dier-beeld, .kk-vorm-beeld) .vb-afdruk { width: 68%; }
 .vb-dier--schets .vb-dier-beeld { box-shadow: 0 0 0 1px #a99a68; background: #efe7cd; color: #7a6540; } .vb-dier--schets img { filter: grayscale(1) sepia(.35); opacity: .6; }
-.vb-dier-naam { flex: 1; min-width: 0; font-family: 'Kalam', cursive; font-size: 17px; line-height: 1.15; } .vb-dier-info { font-family: 'Crimson Text', serif; font-size: 15px; color: #5a4a26; }
+.vb-dier-naam { flex: 1; min-width: 0; font-family: 'Kalam', cursive; font-size: 17px; line-height: 1.15; } .vb-dier-naam small { display: block; font-family: 'Crimson Text', serif; font-size: 14px; color: #5a4a26; }
 
 .vb-vel { position: absolute; left: 0; right: 0; bottom: 0; z-index: 21; max-height: 78%; overflow-y: auto; padding: 18px 28px 22px; background: #f6efd8; box-shadow: 0 -8px 26px rgba(30, 20, 4, .5); animation: vb-op .22s ease-out; }
 @keyframes vb-op { from { transform: translateY(30px); opacity: 0; } }
@@ -36657,14 +36650,30 @@ button.sb-badge--conc.is-aan { color: #fff4d8; background: linear-gradient(#b874
 .vb-keuzes { display: flex; flex-wrap: wrap; gap: 8px; } .vb-keuzes button { min-height: 42px; border-radius: 21px; padding: 0 15px; font-size: 16px; }
 .vb-keuzes button.is-aan { background: var(--vb-b); border-color: var(--vb-b); color: var(--vb-a); }
 
-/* Het moment: jouw portret loopt uit in dat van het dier. */
-.vb-wissel { position: fixed; inset: 0; z-index: 9200; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; overflow: hidden; background: radial-gradient(ellipse at 50% 42%, color-mix(in srgb, var(--vb-b) 78%, var(--vb-a)), var(--vb-b) 55%, color-mix(in srgb, var(--vb-b) 45%, #000)); opacity: 0; transition: opacity .3s; cursor: pointer; }
+/* Het moment. Alles wacht op --knal: eerst zuigt de wervel zich aan, dan slaat
+   het dier eruit. Wat na de knal komt heeft hem als vertraging. */
+.vb-wissel { position: fixed; inset: 0; z-index: 9200; overflow: hidden; background: radial-gradient(ellipse at 50% 44%, color-mix(in srgb, var(--vb-b) 70%, var(--vb-a)), var(--vb-b) 52%, color-mix(in srgb, var(--vb-b) 40%, #000)); opacity: 0; transition: opacity .3s; cursor: pointer; }
 .vb-wissel.is-aan { opacity: 1; } .vb-wissel.is-weg { opacity: 0; transition-duration: .45s; }
-.vb-wissel-portret { position: relative; width: min(62vw, 46vh, 340px); aspect-ratio: 1; border-radius: 50%; overflow: hidden; background: #e8d9b4; box-shadow: 0 0 0 5px var(--vb-a), 0 0 0 8px var(--vb-b), 0 18px 60px rgba(0, 0, 0, .6); }
-.vb-portret-doek { position: absolute; inset: 0; width: 100%; height: 100%; }
-.vb-wissel-naam { font-family: 'Kalam', cursive; font-weight: 700; font-size: clamp(34px, 9vw, 60px); line-height: 1.05; text-align: center; padding: 0 20px; color: var(--vb-a); text-shadow: 0 2px 14px rgba(0, 0, 0, .6); animation: vb-naam .6s 1s ease-out both; }
-@keyframes vb-naam { from { opacity: 0; transform: translateY(12px); } }
-.vb-wissel-spoor { position: absolute; left: 0; right: 0; bottom: 7%; height: min(16vh, 130px); color: var(--vb-a); opacity: .4; }
+.vb-wissel-wervel { position: absolute; inset: 0; width: 100%; height: 100%; }
+.vb-wissel-schok { position: absolute; inset: 0; animation: vb-schok .5s var(--knal) linear both; }
+@keyframes vb-schok { 0%, 100% { transform: none; } 12% { transform: translate(-13px, 9px) rotate(-.7deg); } 28% { transform: translate(11px, -8px) rotate(.6deg); } 46% { transform: translate(-7px, -5px); } 64% { transform: translate(5px, 4px); } 82% { transform: translate(-2px, 1px); } }
+.vb-wissel-portret { position: absolute; left: 50%; top: 44%; width: min(118vw, 88vh, 760px); aspect-ratio: 1; translate: -50% -50%; filter: drop-shadow(0 16px 26px rgba(0, 0, 0, .5)); animation: vb-kom .4s ease-out both; }
+@keyframes vb-kom { from { transform: scale(.7); opacity: 0; } }
+/* De schokgolf over de grond. */
+.vb-wissel-golf { position: absolute; left: 50%; top: 44%; width: 60vmax; height: 60vmax; margin: -30vmax; border-radius: 50%; border: 2.6vmax solid var(--vb-a); opacity: 0; animation: vb-golf .8s var(--knal) cubic-bezier(.1, .7, .3, 1); }
+.vb-wissel-golf--na { border-width: .7vmax; animation-duration: 1.25s; }
+@keyframes vb-golf { from { transform: scale(.12); opacity: .85; } to { transform: scale(2.1); opacity: 0; border-width: 0; } }
+.vb-wissel-licht { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 44%, #fffef0, color-mix(in srgb, var(--vb-a) 70%, transparent) 45%, transparent 80%); opacity: 0; pointer-events: none; animation: vb-licht .55s calc(var(--knal) - 70ms) ease-out; }
+@keyframes vb-licht { 0% { opacity: 0; } 14% { opacity: .85; } 100% { opacity: 0; } }
+.vb-wissel-naam { position: absolute; left: 0; right: 0; bottom: 9%; font-family: 'Kalam', cursive; font-weight: 700; font-size: clamp(44px, 12vw, 104px); line-height: 1; text-align: center; padding: 0 16px; color: #fffdee; text-shadow: 0 3px 0 var(--vb-b), 0 5px 26px rgba(0, 0, 0, .85); animation: vb-klap .42s calc(var(--knal) + 170ms) cubic-bezier(.2, .9, .3, 1) both; }
+@keyframes vb-klap { from { opacity: 0; transform: scale(2.6) rotate(-4deg); filter: blur(7px); } 62% { opacity: 1; transform: scale(.94); filter: none; } }
+.vb-wissel-wie { position: absolute; left: 0; right: 0; bottom: calc(9% + 116px); font-family: 'Cinzel', serif; font-size: 25px; font-weight: 700; text-align: center; color: var(--vb-a); text-shadow: 0 2px 12px #000, 0 0 3px #000; animation: vb-kom .4s calc(var(--knal) + 120ms) ease-out both; }
+.vb-wissel-spoor { position: absolute; left: 0; right: 0; bottom: 0; height: min(17vh, 130px); color: #000; opacity: .3; }
+.vb-wissel-spoor .sp-stap { animation-delay: calc(var(--knal) + 250ms + var(--i) * 45ms); }
+/* Modder tegen het glas. */
+.vb-spat { position: absolute; left: 3%; top: 8%; width: min(44vw, 420px); aspect-ratio: 32 / 30; background: var(--n-spat) center / contain no-repeat; filter: brightness(.62) contrast(1.35); animation: vb-spat 2.6s calc(var(--knal) + 60ms) both; }
+.vb-spat--rechts { left: auto; right: -4%; top: 46%; width: min(52vw, 520px); rotate: 150deg; } .vb-spat--onder { left: 12%; top: 60%; width: min(30vw, 260px); rotate: 80deg; animation-delay: calc(var(--knal) + 130ms); }
+@keyframes vb-spat { 0% { opacity: 0; scale: .2; } 5% { opacity: 1; scale: 1.08; } 9% { scale: 1; } 60% { opacity: 1; } 100% { opacity: 0; transform: translateY(26px); } }
 
 /* Op het blad: je gedaantes als gezichten, en de weg naar het boek. */
 .kk-vormen-lijst { gap: 12px 10px; margin: 10px 0 12px; } .kk-vormen-lijst:empty { display: none; }
@@ -36678,12 +36687,17 @@ button.sb-badge--conc.is-aan { color: #fff4d8; background: linear-gradient(#b874
 
 @media (max-width: 700px) and (orientation: portrait) {
   /* Op een telefoon loopt het spoor tussen het bijschrift en de bolletjes door. */
-  .vb-plaat { margin: 0; transition: opacity .2s; } .sb-page-left--smal .vb-plaat { opacity: 0; } .vb-hoekjes i { width: 20px; height: 20px; }
+  .vb-plaat { margin: -4px -6px 0; transition: opacity .2s; } .sb-page-left--smal .vb-plaat { opacity: 0; }
   .vb-spoor { position: absolute; left: 144px; right: 104px; bottom: 6px; height: 34px; margin: 0; }
   .vb-overlay .sb-onder { min-height: 42px; } .vb-over { gap: 3px; }
-  .vb-overlay .sb-kop { margin: 0 16px; } .vb-overlay .vb-tekst { padding: 3px 16px 10px; }
+  /* Het lint loopt hier langs de tekst, dus daar blijft een baan vrij. */
+  .vb-overlay .sb-kop { margin: 0 14px 0 42px; } .vb-overlay .vb-tekst { padding: 3px 14px 10px 42px; }
   .vb-naam { font-size: 26px; } .vb-leeft { font-size: 14px; gap: 0 11px; }
-  .vb-maat { padding: 4px 2px 5px; } .vb-maat dd { font-size: 20px; } .vb-meten { margin-bottom: 7px; }
+  .vb-maat { padding: 4px 1px; } .vb-maat dd { font-size: 18px; } .vb-maat dt { font-size: 11px; }
+  .vb-mos--hoek { left: -16px; bottom: -22px; width: 121px; height: 99px; } .vb-mos--rand { display: none; }
+  .vb-overlay .sb-lint[aria-pressed="true"] { height: calc(100% - 106px); }
+  .vb-overlay .sb-page-left { --vuil: linear-gradient(transparent, transparent) !important; } .vb-bij span { display: none; }
+  .vb-max { padding: 12px 14px 0; gap: 8px 18px; } .vb-teller { font-size: 13px; }
   .vb-doen { margin: 0 14px; gap: 7px; padding-top: 8px; } .vb-knop { padding: 0 14px; font-size: 14px; } .vb-stil { padding: 0 8px; }
   .vb-filter { flex-wrap: nowrap; overflow-x: auto; padding: 10px 14px 2px; scrollbar-width: none; } .vb-filter button { flex: 0 0 auto; min-height: 38px; }
   .vb-dieren { grid-template-columns: 1fr; } .vb-vel { padding: 16px 16px 20px; } .vb-vel .sb-inhoud-dicht { right: 14px; }
@@ -36694,8 +36708,9 @@ button.sb-badge--conc.is-aan { color: #fff4d8; background: linear-gradient(#b874
   .vb-overlay .sb-bijschrift { margin-left: 22px; }
   /* Er is hier geen breedte voor drie knoppen met tekst: de omgeving is dan alleen haar teken. */
   .vb-stil--omg { font-size: 0; gap: 0; padding: 0 11px; } .vb-knop { padding: 0 12px; font-size: 14px; } .vb-doen { gap: 8px; } .vb-zeg { font-size: 15px; }
-  .vb-wissel { gap: 12px; }
+  .vb-wissel-naam { font-size: 54px; } .vb-mos--hoek { width: 150px; height: 123px; } .vb-mos--rand { width: 126px; height: 84px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .vb-spoor-lijn .sp-stap, .vb-spoor-lijn .sp-lijn, .vb-vel, .vb-wissel-naam, .vb-plaat--vers > .vb-afdruk { animation: none !important; }
+  .vb-spoor-lijn .sp-stap, .vb-spoor-lijn .sp-lijn, .vb-vel, .vb-wissel :is(.vb-wissel-naam, .vb-wissel-wie, .vb-wissel-schok, .vb-wissel-portret), .vb-plaat--vers > .vb-afdruk { animation: none !important; }
+  .vb-wissel :is(.vb-wissel-golf, .vb-wissel-licht, .vb-spat, .vb-wissel-wervel) { display: none; }
 }

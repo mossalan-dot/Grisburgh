@@ -33,6 +33,15 @@ describe('Sporen', () => {
     const gebruikt = new Set(beesten.map(m => soortVan(m.name)));
     for (const [k, f] of Object.entries(AFDRUK)) { assert.doesNotMatch(f(), /NaN|undefined/, k); assert.ok(gebruikt.has(k), k); }
   });
+  it('blijft met elke stap helemaal binnen zijn strook, hoe smal die ook is', () => {
+    // De afdrukken passen in 40 bij 40, dus vanuit het midden hooguit 20 (schuin iets meer).
+    for (const b of [150, 400, 900]) for (const m of beesten) {
+      for (const [, x, y, s] of spoor(m.name, m.statblock.speed, { b, h: 60 }).matchAll(/translate\(([\d.-]+) ([\d.-]+)\) rotate\([^)]*\) scale\(-?([\d.]+)/g)) {
+        const r = 19 * Number(s); assert.ok(x - r >= 0 && +x + r <= b && y - r >= 0 && +y + r <= 60, `${m.name} op ${b}: ${x},${y}`);
+      }
+    }
+    assert.match(spoor('Wolf', ''), /preserveAspectRatio="xMidYMid meet"/, 'afsnijden mag niet');
+  });
   it('loopt links en rechts om en om, telkens hetzelfde voor hetzelfde dier', () => {
     assert.strictEqual(spoor('Wolf', ''), spoor('Wolf', '')); assert.notStrictEqual(spoor('Wolf', ''), spoor('Dire Wolf', ''));
     const kant = [...spoor('Wolf', '').matchAll(/scale\((-?)/g)].map(m => m[1]);
@@ -60,6 +69,28 @@ describe('De inkt', () => {
   it('hangt het eind aan een timer, want een achtergrondtab tekent niet', () => {
     const f = boek.slice(boek.indexOf('export function inkt('), boek.indexOf('const laad ='));
     assert.match(f, /setTimeout\(af, duur/); assert.match(f, /if \(rustig\(\)\) \{ eind\(\); return/);
+  });
+});
+
+describe('Van het dier of van jou', () => {
+  const v = {}; const i = boek.indexOf('export function waarden('), j = boek.indexOf('export const watVanWieHtml');
+  vm.runInNewContext("const mod = (n) => { const m = Math.floor((n - 10) / 2); return (m >= 0 ? '+' : '') + m; };" + boek.slice(i, j).replace('export ', '') + ';this.f = waarden;', v);
+  const wolf = { ac: '12', speed: '40 ft.' }, sb = { str: 14, dex: 15, con: 12, int: 3 }, ik = { hp: 59, int: '12', wis: '18', cha: '' };
+  const bij = (l, w, e = ik, b = wolf) => v.f(b, sb, e, w).find(c => c.l === l);
+  it('neemt AC, Speed, STR, DEX en CON van het dier, en houdt HP, INT, WIS en CHA', () => {
+    const r = v.f(wolf, sb, ik, { tempHp: 8 });
+    assert.strictEqual(r.filter(c => c.van === 'dier').map(c => c.l).join(), 'AC,Speed,STR,DEX,CON');
+    assert.strictEqual(r.filter(c => c.van === 'jij').map(c => c.l).join(), 'HP,INT,WIS,CHA');
+    assert.strictEqual(bij('INT').v, '12', 'niet de 3 van de Wolf'); assert.strictEqual(bij('HP', { tempHp: 8 }).bij, '+8 temp');
+  });
+  it('laat een leeg veld leeg, en rekent de AC van Circle of the Moon alleen als die hoger is', () => {
+    assert.strictEqual(bij('CHA').v, '–'); assert.strictEqual(bij('HP', {}, {}).v, '–');
+    assert.deepStrictEqual([bij('AC', { moon: true }).v, bij('AC', { moon: true }).van], ['17', 'jij']);
+    assert.deepStrictEqual([bij('AC', { moon: true }, ik, { ac: '18' }).v, bij('AC', { moon: false }).v], ['18', '12']);
+  });
+  it('zegt in de strook op het blad hetzelfde als in het boek', () => {
+    const f = kracht.slice(kracht.indexOf('function _gedaanteHtml('), kracht.indexOf('function _eigenWaarden('));
+    assert.match(f, /veldboek\.watVanWieHtml\(veldboek\.waarden\(g, g, eigen, w\)/); assert.doesNotMatch(f, />jij/);
   });
 });
 

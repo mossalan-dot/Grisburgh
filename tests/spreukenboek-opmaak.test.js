@@ -137,10 +137,10 @@ describe('Het spreukenboek: opbouw en opmaak passen op elkaar', () => {
     for (const m of css.matchAll(/animation: (slot-\w+)/g)) assert.ok(css.includes(`@keyframes ${m[1]} `), m[1]);
   });
   it('het lint: elk verloop bestaat, en het eind onder het boek hangt buiten het boek', () => {
-    const lint = stuk('const _sbLintSvg = `', 'function _ensureSpellbookOverlay'), boek = stuk('function _ensureSpellbookOverlay', '_sbVanTab = null');
+    const lint = require('vm').runInNewContext(lees('js', 'lint.js').replace(/export /g, '') + `;lint('sb-lint') + staart('sb-lint')`), boek = stuk('function _ensureSpellbookOverlay', '_sbVanTab = null');
     for (const [, id] of (lint + boek).matchAll(/url\(#([\w-]+)\)/g)) assert.ok(lint.includes(`id="${id}"`), id);
-    assert.ok(boek.indexOf('class="sb-lint-staart"') > boek.indexOf('id="sb-toc-list"'));
-    assert.match(boek.slice(boek.indexOf('id="sb-toc-list"'), boek.indexOf('class="sb-lint-staart"')), /<\/div>\s*<\/div>\s*<\/div>/);
+    assert.ok(boek.indexOf("staart('sb-lint')") > boek.indexOf('id="sb-toc-list"'));
+    assert.match(boek.slice(boek.indexOf('id="sb-toc-list"'), boek.indexOf("staart('sb-lint')")), /<\/div>\s*<\/div>\s*<\/div>/);
     assert.match(stuk('function _sbRenderRibbon', 'function _sbRenderSnede'), /toggle\('sb-bak--lint', pinned\)/);
   });
   it('een spreuk zonder plaat toont zijn cirkel en niet het merkteken voor een ontbrekend beeld', () => {

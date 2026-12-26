@@ -410,10 +410,20 @@ dm-panel.js : akte-schrijven.js?v=48  api.js?v=328  combat-canvas.js?v=45
 >   (Heldenboek wint van bestiarium, zelfde volgorde als `_beestBeeld()`);
 >   het statblok komt uit `GET /bron/beesten`; bewaren gaat via `klassekracht/vormen`.
 > - **`inkt(canvas, {van, naar})`** laat één beeld uitlopen in een ander: een klein
->   veld met per punt het moment waarop de inkt er is (`inktVeld`). Ook gebruikt voor
->   het portret, op je eigen scherm (`wisselMoment`) en op tafel (`portretWissel`).
+>   veld met per punt het moment waarop de inkt er is (`inktVeld`).
+> - **`wisselMoment()`** is het moment op je eigen scherm én op tafel (daar met `wie`):
+>   één wervel, één klap op `--knal`, en alles erna heeft dat als vertraging.
+> - **Het maximum is een verschil, geen getal** (`playerKracht[c].meer = {bekend, cr}`),
+>   zodat het meestijgt met het level. `wildshape.regel` zegt wat de PHB geeft. Wat je
+>   al kent blijft staan als het maximum eronder zakt.
+> - **`waarden()`** zegt per getal van wie het is (`van: 'dier'|'jij'`), voor het boek én
+>   voor de strook op je blad. Groen is het dier, blauw ben jij.
+> - **`natuur.js`** schildert mos, modder en de aquarelrand één keer op een canvas en
+>   zet ze als `--n-…` op `<html>`; een bladzijde die omslaat kost dus niets extra.
+> - **`lint.js`** is de boekenlegger van beide boeken; elk boek geeft een eigen naam mee,
+>   want een `url(#…)` wijst naar het eerste element met dat id.
 > - **`sporen.js`** kiest de afdruk op woorden in de naam (Engels en Nederlands), en
->   anders op Speed. De volgorde van `WOORDEN` telt: "Wolf Spider" is een spin.
+>   anders op Speed. Geef de breedte van de strook mee, dan wordt er niets afgesneden. De volgorde van `WOORDEN` telt: "Wolf Spider" is een spin.
 > Bewaakt door `tests/veldboek.test.js` en `tests/klassekracht.test.js`.
 
 > **Lange & korte rust (party-breed, cinematisch).** DM triggert via het rust-paneel (`dm-panel.js`,

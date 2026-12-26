@@ -5621,14 +5621,34 @@ function _beesten() {
   } catch { /* geen eigen monsters */ }
   return [...uit.values()].sort((a, b) => a.crGetal - b.crGetal || a.naam.localeCompare(b.naam));
 }
-function _wildShapeRegels(lvl, profiel) {
+// De treden van CR. Een Druid mag er een paar hoger (of lager) staan dan de
+// regel zegt, en dan is "één trede" iets anders dan "plus één".
+const _CR_TREDEN = [0, 0.125, 0.25, 0.5, ...Array.from({ length: 20 }, (_, i) => i + 1)];
+/**
+ * Hoeveel gedaantes, en hoe sterk. `meer` is wat een speler of DM ervan afwijkt:
+ * een **verschil** en geen getal, zodat het meestijgt als het level omhooggaat.
+ * `regel` is wat de PHB zegt; het veldboek laat die ernaast zien.
+ */
+function _wildShapeRegels(lvl, profiel, meer = {}) {
   const moon = [profiel?.subclass, profiel?.multiSubclass].some(x => /moon/i.test(String(x || '')));
   const basis = KK.drempel({ 2: 0.25, 4: 0.5, 8: 1 }, lvl);
+  const regel = { bekend: KK.drempel({ 2: 4, 4: 6, 8: 8 }, lvl), maxCr: moon && lvl >= 3 ? Math.max(basis, Math.floor(lvl / 3)) : basis };
+  const trede = _CR_TREDEN.indexOf(regel.maxCr) + (meer.cr || 0);
   return {
-    bekend: KK.drempel({ 2: 4, 4: 6, 8: 8 }, lvl),
-    maxCr: moon && lvl >= 3 ? Math.max(basis, Math.floor(lvl / 3)) : basis,
-    vliegen: lvl >= 8, moon,
+    bekend: Math.max(1, Math.min(30, regel.bekend + (meer.bekend || 0))),
+    maxCr: _CR_TREDEN[Math.max(0, Math.min(_CR_TREDEN.length - 1, trede))],
+    vliegen: lvl >= 8, moon, regel: { ...regel, maxCrTekst: _crTekst(regel.maxCr) },
   };
+}
+// Een afwijking komt binnen als heel getal tussen -20 en 20; nul is geen afwijking.
+function _meerZetten(opslag, invoer, sleutels) {
+  const meer = { ...(opslag.meer || {}) };
+  for (const k of sleutels) {
+    const n = Number(invoer?.[k]);
+    if (!Number.isInteger(n)) continue;
+    if (n) meer[k] = Math.max(-20, Math.min(20, n)); else delete meer[k];
+  }
+  if (Object.keys(meer).length) opslag.meer = meer; else delete opslag.meer;
 }
 const _crTekst = (n) => ({ 0.125: '1/8', 0.25: '1/4', 0.5: '1/2' }[n] || String(n));
 
@@ -5737,12 +5757,14 @@ function _kkStand(dmState, charId, entities) {
       }).filter(Boolean);
     let wildshape = null;
     if (def.acties.some(a => a.vormen) && level >= 2) {
-      const regels = _wildShapeRegels(level, profiel);
+      const regels = _wildShapeRegels(level, profiel, opslag.meer);
       const alle = _beesten();
       const mag = (b) => b.crGetal <= regels.maxCr && (regels.vliegen || !b.vliegt);
       const bekend = (opslag.vormen || []).map(n => alle.find(b => b.naam === n)).filter(Boolean);
       wildshape = { ...regels, maxCrTekst: _crTekst(regels.maxCr), vormen: bekend,
-        aanbod: alle.filter(mag), omgevingen: OMGEVINGEN };
+        aanbod: alle.filter(mag), omgevingen: OMGEVINGEN,
+        tempHp: def.acties.find(a => a.vormen).tempHp(level, profiel),
+        meer: { bekend: opslag.meer?.bekend || 0, cr: opslag.meer?.cr || 0 }, linten: opslag.linten || [] };
     }
     const info = def.info ? def.info(level, profiel) : [];
     if (opslag.portent?.length) info.push(`Portent: ${opslag.portent.join(' · ')}`);
@@ -5758,7 +5780,7 @@ function _kkStand(dmState, charId, entities) {
   return {
     klassen,
     // Wie dit is: het veldboek laat zijn portret uitlopen in dat van het dier.
-    persoon: _kkPersoon(entities, charId),
+    persoon: { ..._kkPersoon(entities, charId), hp: _kkHp(dmState, _kkCombat(), charId).max ?? '' },
     // De emotes van deze speler (alleen die met een geluid), en welke bij
     // welke kracht klinkt.
     emotes: _kkEmotes(charId).map(e => ({ id: e.id, label: e.label })),
@@ -7011,7 +7033,7 @@ router.post('/characters/:characterId/klassekracht', attachRole, (req, res) => {
         uitkomst.vorm = beest ? { naam: beest.naam, ac: beest.ac, speed: beest.speed, cr: beest.cr, beeldId: beest.beeldId, focus: beest.focus } : null;
       }
       opslag.actief[sleutel] = { sinds: Date.now(), tekst: a.opties ? b.keuze : tekst, doelNaam, doelToken: doelToken?.id || null, omgeving };
-      if (a.tempHp) _tempHpGeven(dmState, characterId, String(a.tempHp(lvl)));
+      if (a.tempHp) _tempHpGeven(dmState, characterId, String(a.tempHp(lvl, profiel)));
       _kkConditie(myToken, a.conditie, true);
       _kkConditie(doelToken, a.doelConditie, true);
       uitkomst.tekst = a.vormen ? `wordt een ${tekst}` : a.opties ? b.keuze : (tekst || doelNaam || a.label);
@@ -7119,17 +7141,30 @@ router.put('/characters/:characterId/klassekracht/vormen', attachRole, (req, res
   const profiel = _kkProfiel(dmState, characterId);
   const druid = KK.klassenVan(profiel).find(k => k.id === 'druid');
   if (!druid || druid.level < 2) return res.status(409).json({ error: 'Wild Shape krijg je als Druid op level 2' });
-  const regels = _wildShapeRegels(druid.level, profiel);
+  const opslag = _kkOpslag(dmState, characterId);
+  // Subclasses en huisregels schuiven aan deze twee getallen, dus de speler mag
+  // ze zelf verzetten. Eerst het maximum, dan pas de lijst ertegenaan houden.
+  _meerZetten(opslag, req.body?.meer, ['bekend', 'cr']);
+  const regels = _wildShapeRegels(druid.level, profiel, opslag.meer);
   const alle = _beesten();
-  const namen = [...new Set((Array.isArray(req.body?.vormen) ? req.body.vormen : []).map(String))];
-  if (namen.length > regels.bekend) return res.status(400).json({ error: `Je kent er hooguit ${regels.bekend}` });
+  if (Array.isArray(req.body?.linten)) opslag.linten = [...new Set(req.body.linten.map(String))].filter(n => alle.some(b => b.naam === n));
+  if (!Array.isArray(req.body?.vormen)) {
+    storage.writeJSON('dm-state.json', dmState);
+    return res.json({ ok: true, kracht: _kkStand(dmState, characterId, storage.readJSON('entities.json')) });
+  }
+  const namen = [...new Set(req.body.vormen.map(String))];
+  // Wat je al had mag blijven, ook als het maximum er intussen onder ligt:
+  // anders kun je er met een lager maximum niet eens één vergeten.
+  const had = opslag.vormen || [];
+  if (namen.length > regels.bekend && namen.some(n => !had.includes(n))) return res.status(400).json({ error: `Je kent er hooguit ${regels.bekend}` });
   for (const n of namen) {
+    if (had.includes(n)) continue;
     const b = alle.find(x => x.naam === n);
     if (!b) return res.status(400).json({ error: `${n} is geen Beast die we kennen` });
     if (b.crGetal > regels.maxCr) return res.status(400).json({ error: `${n} is te sterk (max CR ${_crTekst(regels.maxCr)})` });
     if (b.vliegt && !regels.vliegen) return res.status(400).json({ error: `${n} vliegt — dat kan pas vanaf level 8` });
   }
-  _kkOpslag(dmState, characterId).vormen = namen;
+  opslag.vormen = namen;
   storage.writeJSON('dm-state.json', dmState);
   res.json({ ok: true, kracht: _kkStand(dmState, characterId, storage.readJSON('entities.json')) });
 });

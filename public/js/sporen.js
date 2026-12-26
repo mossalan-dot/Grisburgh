@@ -80,7 +80,9 @@ export function soortVan(naam, speed = '') {
 export const afdruk = (naam, speed) => `<svg class="vb-afdruk" viewBox="-20 -20 40 40" aria-hidden="true" fill="currentColor">${AFDRUK[soortVan(naam, speed)]()}</svg>`;
 
 /**
- * Een spoor van links naar rechts over een strook van `b` bij `h`. Zelfde naam,
+ * Een spoor van links naar rechts over een strook van `b` bij `h`. Geef `b` de
+ * verhouding van de strook op het scherm mee: dan past het precies en hoeft er
+ * niets afgesneden te worden. Zelfde naam,
  * zelfde spoor: het toeval komt uit de naam. Een zwerm loopt met velen tegelijk.
  */
 export function spoor(naam, speed, { b = 400, h = 60 } = {}) {
@@ -93,11 +95,11 @@ export function spoor(naam, speed, { b = 400, h = 60 } = {}) {
       const p = []; for (let x = 4; x < b - 4; x += 9) p.push([x, y0 + Math.sin(x / 15 + los() * .25) * h * .17]);
       return `<path class="sp-lijn" pathLength="1" d="M${kromme(p, 4).map(q => q.map(_r).join(' ')).join('L')}" fill="none" stroke="currentColor" stroke-width="${_r(6 * schaal)}" stroke-linecap="round"/>`;
     }
-    const pas = 34 * schaal, breed = ['insect', 'spin', 'krab', 'vin', 'arm'].includes(soort) ? 0 : 9.5 * schaal;
+    const pas = 36 * schaal, breed = ['insect', 'spin', 'krab', 'vin', 'arm'].includes(soort) ? 0 : 9.5 * schaal;
     let uitk = '';
     for (let x = pas * .6, i = 0; x < b - pas * .4; x += pas, i++) {
       const [y, g] = op(x), kant = i % 2 ? 1 : -1;
-      uitk += `<g class="sp-stap" style="--i:${i + van}" transform="translate(${_r(x + (los() - .5) * 4)} ${_r(y + kant * breed)}) rotate(${_r(g + 90 + kant * 5 + (los() - .5) * 12)}) scale(${_r(schaal * .62 * (kant > 0 ? -1 : 1))} ${_r(schaal * .62)})">${AFDRUK[soort]()}</g>`;
+      uitk += `<g class="sp-stap" style="--i:${i + van};--nat:${_r(.55 + los() * .45)}" transform="translate(${_r(x + (los() - .5) * 4)} ${_r(y + kant * breed)}) rotate(${_r(g + 90 + kant * 5 + (los() - .5) * 12)}) scale(${_r(schaal * .62 * (kant > 0 ? -1 : 1))} ${_r(schaal * .62)})">${AFDRUK[soort]()}</g>`;
     }
     if (soort === 'hagedis') {
       const p = []; for (let x = 4; x < b - 4; x += 16) p.push([x, op(x)[0] + Math.sin(x / 11) * 2.5]);
@@ -105,6 +107,9 @@ export function spoor(naam, speed, { b = 400, h = 60 } = {}) {
     }
     return uitk;
   };
-  const inhoud = zwerm ? [.2, .5, .8].map((y, i) => rij(h * y, h * .25, .55, i * 2)).join('') : rij(h / 2, h * .4, 1, 0);
-  return `<svg class="vb-spoor-lijn" viewBox="0 0 ${b} ${h}" preserveAspectRatio="xMidYMid slice" aria-hidden="true" fill="currentColor">${inhoud}</svg>`;
+  // Hoe ver mag het spoor op en neer? Wat er overblijft na de stap opzij en de
+  // afdruk zelf (hooguit 14 vanuit zijn midden). Anders loopt een poot half uit
+  // de strook, en dat zie je juist aan de eerste.
+  const inhoud = zwerm ? [.24, .5, .76].map((y, i) => rij(h * y, h * .06, .5, i * 2)).join('') : rij(h / 2, Math.max(0, h - 2 * (9.5 + 14)), 1, 0);
+  return `<svg class="vb-spoor-lijn" viewBox="0 0 ${_r(b)} ${h}" preserveAspectRatio="xMidYMid meet" aria-hidden="true" fill="currentColor">${inhoud}</svg>`;
 }

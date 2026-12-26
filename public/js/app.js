@@ -23,6 +23,7 @@ import './kaartsfeer.js?v=5';
 import './leven.js?v=5';
 import { slaOm, slaOpen, vellen } from './omslaan.js?v=4';
 import { sigil } from './sigil.js?v=4';
+import { lint, staart } from './lint.js?v=2';
 // Volgorde telt: dobbel3d leest de stenen van de subclasses als hij laadt.
 import './dobbel-subklassen.js?v=2';
 import './dobbel3d.js?v=2';
@@ -34,7 +35,7 @@ import './tafels.js?v=2';
 import './terugblik.js?v=17';
 import './rage.js?v=18';
 import './summons.js?v=16';
-import './klassekracht.js?v=23';
+import './klassekracht.js?v=25';
 import './bastion.js?v=18';
 import './stemronde.js?v=16';
 import './gevecht-regie.js?v=18';
@@ -4898,26 +4899,6 @@ function _sbRibbonMiniSvg() {
   return `<svg width="9" height="14" viewBox="0 0 9 14"><path d="M0 0 H9 V11 L4.5 14 L0 11 Z" fill="#c82020"/></svg>`;
 }
 
-// Het leeslint, twee keer: los (een kort eind dat uit de rug komt) en over de hele
-// bladzijde. Dat laatste rekt mee in de hoogte en niet in de breedte, dus de bocht
-// blijft een bocht. De banen licht en donker zijn de golving van satijn.
-const _sbLintSvg = `
-  <svg class="sb-lint-los" viewBox="0 0 44 78" aria-hidden="true">
-    <path class="sb-lint-slag" d="M-8-1C6 2 13 10 13 24 13 38 10 46 13.500 64L21.800 57.500 29 66C25.500 48 28 38 28 24 28 9 17 2 4-1Z" transform="translate(4 4)"/>
-    <path d="M-8-1C6 2 13 10 13 24 13 38 10 46 13.500 64L21.800 57.500 29 66C25.500 48 28 38 28 24 28 9 17 2 4-1Z" fill="url(#sb-lint-lus)"/>
-    <path class="sb-lint-zoom" d="M-6-1C7.500 3 14.500 11 14.500 24 14.500 38 11.500 46 14.600 61M2-1C16 3 26.500 10 26.500 24 26.500 38 24 48 27 62"/>
-    <defs>
-      <linearGradient id="sb-lint-lus" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a100c"/><stop offset=".16" stop-color="#b52f24"/><stop offset=".4" stop-color="#c93c30"/><stop offset=".68" stop-color="#9c1d16"/><stop offset="1" stop-color="#bd3328"/></linearGradient>
-      <linearGradient id="sb-lint-satijn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a100c"/><stop offset=".07" stop-color="#c03529"/><stop offset=".19" stop-color="#9c1d16"/><stop offset=".36" stop-color="#b72c22"/><stop offset=".5" stop-color="#cf4538"/><stop offset=".64" stop-color="#a5221a"/><stop offset=".82" stop-color="#bd3127"/><stop offset=".95" stop-color="#a0201a"/><stop offset="1" stop-color="#7d1612"/></linearGradient>
-      <linearGradient id="sb-lint-eind" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6d120e"/><stop offset=".3" stop-color="#b92e24"/><stop offset=".6" stop-color="#a5221a"/><stop offset="1" stop-color="#8a1914"/></linearGradient>
-    </defs>
-  </svg>
-  <svg class="sb-lint-lang" viewBox="0 0 44 100" preserveAspectRatio="none" aria-hidden="true">
-    <path class="sb-lint-slag" d="M-8-1C9 4 14 14 13 30 12 48 7 62 9.500 80 10.500 90 12.500 96 13.500 101L28.500 101C27.500 96 25.500 90 24.500 80 22 62 27 48 28 30 29 12 18 3 4-1Z" transform="translate(4 .3)"/>
-    <path class="sb-lint-stof" d="M-8-1C9 4 14 14 13 30 12 48 7 62 9.500 80 10.500 90 12.500 96 13.500 101L28.500 101C27.500 96 25.500 90 24.500 80 22 62 27 48 28 30 29 12 18 3 4-1Z" fill="url(#sb-lint-satijn)"/>
-    <path class="sb-lint-zoom" d="M-6-1C10.500 4 15.500 14 14.500 30 13.500 48 8.500 62 11 80 12 90 14 96 15 101M2.500-1C16.500 3 27.500 12 26.500 30 25.500 48 20.500 62 23 80 24 90 26 96 27 101"/>
-  </svg>`;
-
 function _ensureSpellbookOverlay() {
   if (document.getElementById('sb-overlay')) return;
   const el = document.createElement('div');
@@ -4954,7 +4935,7 @@ function _ensureSpellbookOverlay() {
           </div>
         </div>
         <div class="sb-page-right" id="sb-page-right">
-          <button class="sb-lint" id="sb-ribbon" onclick="window._sbTogglePin()" title="Vastpinnen">${_sbLintSvg}</button>
+          <button class="sb-lint" id="sb-ribbon" onclick="window._sbTogglePin()" title="Vastpinnen">${lint('sb-lint')}</button>
           <header class="sb-kop">
             <div class="sb-kop-tekst"><h2 class="sb-spell-name" id="sb-naam"></h2><div class="sb-spell-meta-row" id="sb-merken"></div></div>
             <div class="sb-prepared-zone" id="sb-prepared-zone"></div>
@@ -4977,7 +4958,7 @@ function _ensureSpellbookOverlay() {
         </div>
       </div>
       <!-- Het eind dat onder het boek uit hangt, dus buiten het boek. -->
-      <svg class="sb-lint-staart" viewBox="0 0 30 40" preserveAspectRatio="none" aria-hidden="true"><path d="M7.5 0H22.5L24 32 16.6 25.5 10 33Z" fill="url(#sb-lint-eind)"/><path d="M8.7 0 11.2 31M21.3 0 22.8 30" class="sb-lint-zoom"/></svg>
+      ${staart('sb-lint')}
     </div>`;
   document.body.appendChild(el);
   // Prevent scroll-through to the page behind while the overlay is open
@@ -17892,19 +17873,19 @@ const HELP_CONFIG = {
   veldboek: () => ({
     titel: 'Je veldboek',
     stappen: [
-      { titel: 'Eén bladzijde per dier', tekst: 'Elk Beast waar je in zou kunnen veranderen heeft een bladzijde. Vooraan staan de gedaantes die je kent, daarna de rest op CR. Een dier dat je nog niet kent is een vale **schets**.', afbeelding: null },
-      { titel: 'Leren en wisselen', tekst: 'Met **Leer deze gedaante** loopt de inkt erin en ken je hem. Je kent er 4, vanaf level 4 zes en vanaf level 8 acht. Zit je vol, dan kies je wie er plaatsmaakt. Volgens de regels wissel je er één na een Long Rest; de app houdt dat niet voor je bij.', afbeelding: null },
-      { titel: 'Wat er in je boek staat', tekst: 'Tot CR 1/4, vanaf level 4 tot 1/2 en vanaf level 8 tot 1. Een dier met een Fly Speed kan pas vanaf level 8. Circle of the Moon mag tot een derde van je level.', afbeelding: null },
-      { titel: 'De getallen', tekst: 'Groot staat wat het dier heeft, eronder wat jij hebt. **Groen** is hoger dan jij, **rood** is lager. Je HP staat er niet bij: die blijft van jou, en je krijgt Temporary HP gelijk aan je level.', afbeelding: null },
-      { titel: 'Veranderen', tekst: 'Kies eventueel eerst de **omgeving**: die staat al op waar het dier leeft en kleurt het moment op het tafelscherm. Tik dan op **Verander**. Dat kost één Wild Shape; de bolletjes op de linkerbladzijde laten zien hoeveel je er nog hebt.', afbeelding: null },
-      { titel: 'Iets zoeken', tekst: 'Onder **Alle dieren** zoek je op naam of kies je een omgeving. De tabjes aan de rand springen naar een CR.', afbeelding: null },
+      { titel: 'Eén bladzijde per dier', tekst: 'Elk Beast waar je in zou kunnen veranderen heeft een bladzijde. Vooraan staan de gedaantes die je kent, daarna de rest per gebied. Een dier dat je nog niet kent is een vale **schets**.', afbeelding: null },
+      { titel: 'Groen en blauw', tekst: 'De getallen bovenaan zijn die van jou in dat dier. **Groen** komt van het dier: AC, Speed, Strength, Dexterity en Constitution. **Blauw** houd je zelf: je HP, Intelligence, Wisdom en Charisma. Achter je HP staat wat je er aan Temporary HP bij krijgt. Ook je class features, feats en talen blijven van jou.', afbeelding: null },
+      { titel: 'Beheer', tekst: 'Onder **Beheer** kies je welke gedaantes in je boek staan: het plusje zet een dier erin, het vinkje haalt het eruit. Zoek op naam of kies een gebied. Zit je vol, dan vraagt het boek wie er plaatsmaakt. Volgens de regels wissel je er één na een Long Rest; de app houdt dat niet voor je bij.', afbeelding: null },
+      { titel: 'Meer of sterker', tekst: 'Je kent er 4, vanaf level 4 zes en vanaf level 8 acht, tot CR 1/4, 1/2 en 1. Circle of the Moon mag tot een derde van je level. Geeft je subclass of je DM je meer, verzet dan de tellers in **Beheer**. De regel staat er dan achter, en jouw extra stijgt mee als je een level omhooggaat. Een dier met een Fly Speed kan pas vanaf level 8.', afbeelding: null },
+      { titel: 'Boekenlegger', tekst: 'Trek aan het groene lint om een dier vooraan in je boek te leggen.', afbeelding: null },
+      { titel: 'Veranderen', tekst: 'Kies eventueel eerst de **omgeving**: die staat al op waar het dier leeft en bepaalt wat er om je heen waait, ook op het tafelscherm. Tik dan op **Verander**. Dat kost één Wild Shape; de bolletjes op de linkerbladzijde laten zien hoeveel je er nog hebt.', afbeelding: null },
       { titel: 'Afbeeldingen', rol: 'dm', tekst: 'De plaat is die van het bestiarium, of de afbeelding die je in het Heldenboek bij dat dier hing (die wint). Heeft een dier er geen, dan toont het boek zijn pootafdruk.', afbeelding: null },
     ] }),
 
   gedaante: () => ({
     titel: 'Je gedaante',
     stappen: [
-      { titel: 'Je bent even iets anders', tekst: 'Zolang je in een gedaante zit staat die bovenaan je blad, met de waarden van het dier naast die van jezelf. Zo hoef je nergens te zoeken wat er nu geldt.', afbeelding: null },
+      { titel: 'Je bent even iets anders', tekst: 'Zolang je in een gedaante zit staat die bovenaan je blad, met de getallen die nu gelden. **Groen** is van het dier, **blauw** is van jezelf.', afbeelding: null },
       { titel: 'Wat van het dier is', tekst: 'Zijn AC, zijn speed, zijn Strength, Dexterity en Constitution, en wat hij kan. Daar vecht je mee zolang de gedaante duurt.', afbeelding: null },
       { titel: 'Wat van jou blijft', tekst: 'Je HP en je Hit Dice, je Intelligence, Wisdom en Charisma, en al je class features. Die staan gewoon onder de band, want ze veranderen niet.', afbeelding: null },
       { titel: 'Terug', tekst: 'Met **Terug** ben je weer jezelf. Een gevecht dat afloopt laat je gedaante met rust: je blijft erin tot je er zelf uit stapt.', afbeelding: null },

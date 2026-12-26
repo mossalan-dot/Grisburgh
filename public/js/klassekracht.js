@@ -12,8 +12,8 @@
 // een Warlock. Zelfde opbouw als de brul van de Barbarian, andere kleur.
 
 import { api } from './api.js?v=334';
-import * as veldboek from './veldboek.js?v=1';
-import { afdruk } from './sporen.js?v=1';
+import * as veldboek from './veldboek.js?v=3';
+import { afdruk } from './sporen.js?v=2';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -90,16 +90,7 @@ const _herstelTekst = (k) => ({ alles: 'Short Rest: alles terug', een: 'Short Re
 // bewerkt de DM — en een vergeten "beëindigen" mag geen Druid met de kracht
 // van een beer achterlaten. De strook verdwijnt zodra de gedaante eindigt; er
 // is niets om terug te zetten.
-const _ABIL = [['str', 'STR'], ['dex', 'DEX'], ['con', 'CON']];
-const _mod = (n) => { const m = Math.floor((Number(n) - 10) / 2); return (m >= 0 ? '+' : '') + m; };
-
-function _gedaanteHtml(g, eigen) {
-  const cellen = [
-    ['AC', g.ac, eigen.ac],
-    ['Speed', g.speed, eigen.speed],
-    ['Size', g.size, eigen.size],
-    ..._ABIL.map(([k, lbl]) => [lbl, g[k] != null ? `${g[k]} (${_mod(g[k])})` : '', eigen[k]]),
-  ].filter(([, v]) => String(v || '').trim());
+function _gedaanteHtml(g, eigen, w) {
   return `
     <div class="player-dash-section gedaante-blok">
       <div class="player-dash-section-title"><span class="kk-vorm-beeld">${afdruk(g.naam, g.speed)}${g.beeldId ? `<img src="${api.thumbUrl(g.beeldId)}" alt="" onerror="this.remove()"${g.focus ? ` style="object-position:${esc(g.focus)}"` : ''}>` : ''}</span> Je bent een ${esc(g.naam)}
@@ -107,14 +98,8 @@ function _gedaanteHtml(g, eigen) {
           <button class="kk-mini gedaante-einde" data-kk-einde="druid.wildshape">${ic('x')} Terug</button>
           ${window._helpBtn?.('gedaante') || ''}
         </span></div>
-      <div class="gedaante-raster">
-        ${cellen.map(([lbl, nu, was]) => `
-          <div class="gedaante-cel">
-            <span class="gedaante-lbl">${esc(lbl)}</span>
-            <span class="gedaante-nu">${esc(String(nu))}</span>
-            ${String(was ?? '').trim() ? `<span class="gedaante-was">jij: ${esc(String(was))}</span>` : ''}
-          </div>`).join('')}
-      </div>
+      ${veldboek.watVanWieHtml(veldboek.waarden(g, g, eigen, w), g.naam)}
+      <div class="gedaante-regel"><b>Size</b> ${esc(g.size)}${String(g.speed).includes(',') ? ` &nbsp; <b>Speed</b> ${esc(g.speed)}` : ''}</div>
       ${g.senses ? `<div class="gedaante-regel"><b>Senses</b> ${esc(g.senses)}</div>` : ''}
       ${g.skills ? `<div class="gedaante-regel"><b>Skills</b> ${esc(g.skills)}</div>` : ''}
       ${g.aanvallen?.length ? `<div class="gedaante-regel"><b>Aanvallen</b> ${esc(g.aanvallen.join(', '))}</div>` : ''}
@@ -124,23 +109,18 @@ function _gedaanteHtml(g, eigen) {
     </div>`;
 }
 
-// Wat de Druid zélf heeft, om naast de gedaante te zetten. Komt van het blad
-// dat al geladen is; staat er niets, dan laat de cel die regel gewoon weg.
+// Jouw eigen getallen, kaal. Ze komen van het blad dat al geladen is; je HP van
+// de server, want die staat in een gevecht op je token.
 function _eigenWaarden() {
   const p = window._lastPlayerProfile || {};
-  const val = (id) => document.getElementById(id)?.value?.trim() || '';
-  return {
-    ac: p.ac || val('dash-ac') || '', speed: p.speed || val('dash-speed') || '', size: p.size || '',
-    str: p.str ? `${p.str} (${_mod(p.str)})` : '', dex: p.dex ? `${p.dex} (${_mod(p.dex)})` : '',
-    con: p.con ? `${p.con} (${_mod(p.con)})` : '',
-  };
+  return { hp: _stand?.persoon?.hp, int: p.int, wis: p.wis, cha: p.cha };
 }
 
 function _gedaanteBlok() {
   const el = document.getElementById('gedaante-blok');
   if (!el) return;
   const g = (_stand?.klassen || []).flatMap(k => k.actief || []).map(a => a.gedaante).find(Boolean);
-  el.innerHTML = g ? _gedaanteHtml(g, _eigenWaarden()) : '';
+  el.innerHTML = g ? _gedaanteHtml(g, _eigenWaarden(), _wildshape()?.wildshape) : '';
   // Deze strook staat buiten het krachtblok, dus `_binden` komt hier niet: de
   // knop Terug deed daardoor niets.
   el.querySelector('.gedaante-einde')?.addEventListener('click', () =>
@@ -551,6 +531,12 @@ function _emote(d) {
 function _moment(d) {
   const t = _themaVan(d);
   document.getElementById('kk-moment')?.remove();
+  // Een gedaante heeft zijn eigen moment, hetzelfde als op het scherm van de speler.
+  if (d.vorm) {
+    window.soundManager?.klasseKlank?.(d.thema); _emote(d);
+    veldboek.wisselMoment({ mens: d.bron, beest: d.vorm, omgeving: d.omgeving, wie: d.naam, klaar: () => { if (d.actief) _merk(d, true); } });
+    return;
+  }
   const ov = document.createElement('div');
   ov.id = 'kk-moment';
   ov.className = `kk-moment kk-moment--${t.figuur}`;
@@ -570,16 +556,13 @@ function _moment(d) {
       <div class="kk-woord">${esc(d.woord || d.label || '')}</div>
       ${d.getal != null ? `<div class="kk-getal" data-getal="${d.getal}">0</div>` : ''}
       ${d.stralen ? `<div class="kk-stralen">${d.stralen.map(s => `<span>${s}</span>`).join('')}</div>` : ''}
-      <div class="kk-regel">${esc(d.naam)}${metDoel ? ` → ${esc(d.doel.naam)}` : ''}${d.tekst ? ` ${d.vorm ? '' : '· '}${esc(d.tekst)}` : ''}${d.omgeving && OMGEVING[d.omgeving] ? ` · ${esc(OMGEVING[d.omgeving].label)}` : ''}</div>
-      ${d.vorm ? `<div class="kk-worpen">AC ${esc(d.vorm.ac)} · ${esc(d.vorm.speed)} · CR ${esc(d.vorm.cr)}</div>` : ''}
+      <div class="kk-regel">${esc(d.naam)}${metDoel ? ` → ${esc(d.doel.naam)}` : ''}${d.tekst ? ` · ${esc(d.tekst)}` : ''}</div>
       ${d.formule && d.worpen?.length ? `<div class="kk-worpen">${esc(d.formule)} · ${d.worpen.join(' + ')}</div>` : ''}
     </div>`;
   document.body.appendChild(ov);
   void ov.offsetWidth;
   ov.classList.add('is-aan');
   setTimeout(() => _telOp(ov.querySelector('.kk-getal'), d.getal), 900);
-  // Een gedaante: het portret staat er eerst even als mens, en loopt dan uit.
-  if (d.vorm) setTimeout(() => { const p = ov.querySelector('.kk-portret'); if (p) veldboek.portretWissel(p, { mens: d.bron, beest: d.vorm, kleur: t }); }, 1000);
   window.soundManager?.klasseKlank?.(d.thema);
   _emote(d);
   setTimeout(() => {
