@@ -968,7 +968,7 @@ async function _naslagkaartBewaren(soort, naam, velden, sluit = true) {
 let _openKaart = null;        // key van het kaartje dat openstaat
 const _kaartBlad = {};        // key → welke bladzijde
 
-const _KAART_BLAD_ICOON = { portret: 'image', beschrijving: 'book-open',
+const _KAART_BLAD_ICOON = { portret: 'image', schets: 'play', beschrijving: 'book-open',
                             eigenschappen: 'scroll-text', naslag: 'external-link' };
 
 
@@ -1201,6 +1201,10 @@ function _kaartBladen(it) {
   // (`render-statblock.js`), dus hier staat er geen tweede.
   const bladen = [];
   if (_beeldKeten(it).length) bladen.push({ soort: 'portret', label: 'Portret' });
+  // De schets krijgt een eigen blad: het tekstblad vervaagt onderaan, dus erboven
+  // zou hij de helft van de tekst kosten. Een kaartje zonder plaat opent ermee.
+  const schets = window.schetsen?.tegelHtml(it.naam, it.sub, it.bron);
+  if (schets) bladen.push({ soort: 'schets', label: 'Schets', html: schets });
   const tekst = _tekst(it);
   bladen.push({ soort: 'beschrijving', label: 'Beschrijving', tekst,
     html: tekst ? `<div class="tegel-tekst">${_verwijzingen(window._vaardigTekstHtml?.(tekst) ?? esc(tekst))}</div>`
@@ -3818,6 +3822,7 @@ function _paint() {
   // in het raster, niet alleen in het venster. De bibliotheek laadt lui, dus
   // dit mag niets blokkeren; hij vult de knoppen in zodra hij binnen is.
   window.glossary?.applyDom?.(grid);
+  window.schetsen?.start(grid.querySelector('.tegel--open'));
   window.spreuken?.linkInDom?.(grid);
   // **Ook de lopende tekst.** `linkInDom` doet alleen de spreukenkolommen van
   // een tabel; namen in proza gaan via `linkInProza` (twee woorden of meer —
@@ -7175,6 +7180,7 @@ window.vaardigheden = {
       el.querySelectorAll('.tegel-punt').forEach((p, j) => p.classList.toggle('is-aan', j === _kaartBlad[key]));
       el.setAttribute('aria-label', `${it.naam}, blad ${_kaartBlad[key] + 1} van ${bladen.length}`);
       window.glossary?.applyDom?.(blad);
+      window.schetsen?.start(blad);
       window.spreuken?.linkInDom?.(blad);
       window.spreuken?.linkInProza?.(blad.querySelector('.tegel-tekst'));
     };

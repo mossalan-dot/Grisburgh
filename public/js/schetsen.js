@@ -12,12 +12,12 @@
 //
 // De naam alleen is niet genoeg om een schets te kiezen: een zelfverzonnen class
 // mag ook een "Evasion" hebben die iets heel anders doet. Vandaar `van`.
-import { speelVel, velSvg } from './schets.js?v=6';
+import { speelVel, velSvg } from './schets.js?v=7';
 import { kastKlank } from './kast-klank.js?v=6';
-import { papier } from './schetspapier.js?v=6';
-import { VECHT } from './schetsen-vecht.js?v=6';
-import { MAGIE } from './schetsen-magie.js?v=6';
-import { SUB } from './schetsen-sub.js?v=3';
+import { papier } from './schetspapier.js?v=7';
+import { VECHT } from './schetsen-vecht.js?v=7';
+import { MAGIE } from './schetsen-magie.js?v=7';
+import { SUB } from './schetsen-sub.js?v=4';
 import { decorVan, kleur } from './waterverf.js?v=2';
 
 export const HERHAAL = 1.62;
@@ -52,6 +52,10 @@ export function start(el) { const knop = el?.querySelector?.('.sf-knop'); if (kn
 /** Dezelfde knop, op een eigen blaadje. */
 export const bladHtml = (...a) => { const k = knopHtml(...a); return k && `<div class="sf-blad">${k}</div>`; };
 
-window.schetsen = { bladHtml, start };
+/** En op een tegel in het Heldenboek. Een tik op de schets speelt hem opnieuw, een tik ernaast bladert verder. */
+export const tegelHtml = (...a) => { const k = knopHtml(...a); return k && `<div class="sf-tegel"><span onclick="event.stopPropagation(); window.schetsen.nogEens(this)">${k}</span></div>`; };
+const nogEens = (el) => speel(el.querySelector('.sf-knop'), { vlug: true });
+
+window.schetsen = { bladHtml, tegelHtml, nogEens, start };
 // Eén luisteraar voor alle vensters. De medaillekast heeft zijn eigen knoppen en regelt het zelf.
 document.addEventListener('click', (e) => { const knop = e.target.closest?.('.sf-knop:not([data-mk])'); if (knop) speel(knop, { vlug: true }); });

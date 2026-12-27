@@ -15,6 +15,8 @@ import { kleed, kleur } from './waterverf.js?v=2';
 
 const n = (x) => Math.round(x * 10) / 10;
 export const GROND = 130;
+/** De regel onder de tekening, waar de uitleg staat. Daar wordt nooit iets getekend, dus daar kan niets doorheen lopen. */
+export const ONDER = 163;
 export const knip = (x) => Math.max(0, Math.min(1, x)), zacht = (x) => x * x * (3 - 2 * x);
 /** Tussen a en b in: een getal, een punt of een hele houding. */
 export const meng = (a, b, f) => (Array.isArray(a) ? a.map((x, i) => meng(x, b[i], f)) : typeof a === 'object' ? Object.fromEntries(Object.keys(a).map(k => [k, meng(a[k], b[k], f)])) : a + (b - a) * f);
@@ -163,21 +165,21 @@ export function beeld(s, t, wapen = []) {
   const kopY = GROND - 92, c = raak + .3;
   if (m !== 'Graze') raakt(raak);
   ({
-    Cleave: () => { raakt(raak + .36, 54, doel + 42); zeg('1', doel - 3, kopY + 6, raak + .1); zet('rood', [[doel + 8, kopY - 2], [doel + 26, kopY - 11], [doel + 44, kopY - 3]], c + .1, .2); zet('rood', [[doel + 37, kopY - 9], [doel + 45, kopY - 2], [doel + 35, kopY + .5]], c + .3, .1); zeg('2', doel + 53, kopY + 6, c + .4); zeg(UITKOMST.Cleave, doel + 28, 20, c + .6); },
-    Graze: () => { zeg('Mis…', doel - 30, 42, raak + .05, true); [[0, 0], [5, 2], [10, 5]].forEach(([a, b], i) => zet('rood', [[dx + 3 + a, GROND - 58 + b], [dx - 5 + a, GROND - 45 + b]], raak + .7 + i * .09, .08)); zeg(UITKOMST.Graze, doel + 34, 20, raak + 1.05); },
-    Nick: () => { zeg('1', doel - 6, kopY + 6, raak + .08); raakt(raak + .75, 44); zeg('+ 1', doel + 14, kopY + 6, raak + .85); zeg(UITKOMST.Nick, doel, 20, raak + 1.3); },
-    Push: () => { const y = GROND + 10; zet('rood', [[doel, y - 4], [doel, y + 5]], c + .2, .08); zet('rood', [[doel + 2, y], [doel + 30, y + 1], [doel + 60, y]], c + .3, .25); zet('rood', [[doel + 53, y - 5], [doel + 62, y], [doel + 53, y + 5]], c + .55, .12); zeg(UITKOMST.Push, Math.min(doel + 32, 232), 22, c + .65); },
-    Sap: () => { zet('inkt', (() => { const h = [dx - Q.a[0], GROND + Q.a[1]], v = baan(t, [[raak, 24], [raak + .5, -150], [raak + .62, -138]]); return [draai([0, 5], v), draai([0, -30], v)].map(p => [h[0] + p[0], h[1] + p[1]]); })(), s.vlug ? -9 : .75, .1); zet('rood', Array.from({ length: 22 }, (_, i) => { const h = i * .75 + t * 3, r = 1.5 + i * .55; return [dx - Q.k[0] + r * 1.5 * Math.cos(h), GROND + Q.k[1] - 20 + r * .62 * Math.sin(h)]; }), c, .5); zeg(UITKOMST.Sap, doel, 20, c + .5); },
-    Slow: () => { const vx = dx + 7, bx = doel + 34; zet('inkt', rond(bx, GROND - 7, 7.5), c + .05, .2); zet('inkt', rond(bx, GROND - 7, 4.5, 0, 700), c + .22, .2); zet('inkt', Array.from({ length: 9 }, (_, i) => [meng(bx - 7, vx, i / 8), GROND - 4 + (i % 2 ? -2.4 : 1.4) + Math.sin(i / 8 * Math.PI) * 3]), c + .4, .25); zeg(UITKOMST.Slow, doel + 4, 22, c + .75); },
-    Topple: () => { if (na > .5 && na < .9) [[-4, -6], [30, -9], [66, -5]].forEach(([a, b]) => zet('dun', [[doel + a, GROND - 4], [doel + a - 5, GROND + b - 5]], raak + .5, .08)); zet('rood', [[doel + 8, kopY + 14], [doel + 34, kopY + 20], [doel + 50, kopY + 46]], c + .5, .2); zet('rood', [[doel + 42, kopY + 40], [doel + 51, kopY + 48], [doel + 55, kopY + 37]], c + .7, .1); zeg(UITKOMST.Topple, Math.min(doel + 28, 222), 24, c + .8); },
-    Vex: () => { const y = GROND - 48; zet('rood', rond(dx, y, 27), c, .3); [[-36, 0, -17, 0], [17, 0, 36, 0], [0, -36, 0, -17], [0, 17, 0, 36]].forEach(([a, b, e, f], i) => zet('rood', [[dx + a, y + b], [dx + e, y + f]], c + .3 + i * .07, .07)); zeg(UITKOMST.Vex, dx, 20, c + .65); },
+    Cleave: () => { raakt(raak + .36, 54, doel + 42); zeg('1', doel - 3, kopY + 6, raak + .1); zet('rood', [[doel + 8, kopY - 2], [doel + 26, kopY - 11], [doel + 44, kopY - 3]], c + .1, .2); zet('rood', [[doel + 37, kopY - 9], [doel + 45, kopY - 2], [doel + 35, kopY + .5]], c + .3, .1); zeg('2', doel + 53, kopY + 6, c + .4); zeg(UITKOMST.Cleave, 160, ONDER, c + .6); },
+    Graze: () => { zeg('Mis…', doel - 30, 42, raak + .05, true); [[0, 0], [5, 2], [10, 5]].forEach(([a, b], i) => zet('rood', [[dx + 3 + a, GROND - 58 + b], [dx - 5 + a, GROND - 45 + b]], raak + .7 + i * .09, .08)); zeg(UITKOMST.Graze, 160, ONDER, raak + 1.05); },
+    Nick: () => { zeg('1', doel - 6, kopY + 6, raak + .08); raakt(raak + .75, 44); zeg('+ 1', doel + 14, kopY + 6, raak + .85); zeg(UITKOMST.Nick, 160, ONDER, raak + 1.3); },
+    Push: () => { const y = GROND + 10; zet('rood', [[doel, y - 4], [doel, y + 5]], c + .2, .08); zet('rood', [[doel + 2, y], [doel + 30, y + 1], [doel + 60, y]], c + .3, .25); zet('rood', [[doel + 53, y - 5], [doel + 62, y], [doel + 53, y + 5]], c + .55, .12); zeg(UITKOMST.Push, 160, ONDER, c + .65); },
+    Sap: () => { zet('inkt', (() => { const h = [dx - Q.a[0], GROND + Q.a[1]], v = baan(t, [[raak, 24], [raak + .5, -150], [raak + .62, -138]]); return [draai([0, 5], v), draai([0, -30], v)].map(p => [h[0] + p[0], h[1] + p[1]]); })(), s.vlug ? -9 : .75, .1); zet('rood', Array.from({ length: 22 }, (_, i) => { const h = i * .75 + t * 3, r = 1.5 + i * .55; return [dx - Q.k[0] + r * 1.5 * Math.cos(h), GROND + Q.k[1] - 20 + r * .62 * Math.sin(h)]; }), c, .5); zeg(UITKOMST.Sap, 160, ONDER, c + .5); },
+    Slow: () => { const vx = dx + 7, bx = doel + 34; zet('inkt', rond(bx, GROND - 7, 7.5), c + .05, .2); zet('inkt', rond(bx, GROND - 7, 4.5, 0, 700), c + .22, .2); zet('inkt', Array.from({ length: 9 }, (_, i) => [meng(bx - 7, vx, i / 8), GROND - 4 + (i % 2 ? -2.4 : 1.4) + Math.sin(i / 8 * Math.PI) * 3]), c + .4, .25); zeg(UITKOMST.Slow, 160, ONDER, c + .75); },
+    Topple: () => { if (na > .5 && na < .9) [[-4, -6], [30, -9], [66, -5]].forEach(([a, b]) => zet('dun', [[doel + a, GROND - 4], [doel + a - 5, GROND + b - 5]], raak + .5, .08)); zet('rood', [[doel + 8, kopY + 14], [doel + 34, kopY + 20], [doel + 50, kopY + 46]], c + .5, .2); zet('rood', [[doel + 42, kopY + 40], [doel + 51, kopY + 48], [doel + 55, kopY + 37]], c + .7, .1); zeg(UITKOMST.Topple, 160, ONDER, c + .8); },
+    Vex: () => { const y = GROND - 48; zet('rood', rond(dx, y, 27), c, .3); [[-36, 0, -17, 0], [17, 0, 36, 0], [0, -36, 0, -17], [0, 17, 0, 36]].forEach(([a, b, e, f], i) => zet('rood', [[dx + a, y + b], [dx + e, y + f]], c + .3 + i * .07, .07)); zeg(UITKOMST.Vex, 160, ONDER, c + .65); },
   })[m]?.();
   return { streken: st, teksten: tk, verf };
 }
 
 /** Het lege vel. Geel en blauw zijn kleurpotloden: licht en magie. */
 const LAGEN = ['dun', 'geel', 'blauw', 'inkt', 'wapen', 'rood'];
-export const velSvg = (label, data = '', teksten = 4) => `<svg class="mk-toneel" viewBox="0 0 320 150" ${data} role="img" aria-label="${label}">
+export const velSvg = (label, data = '', teksten = 4) => `<svg class="mk-toneel" viewBox="0 0 320 170" ${data} role="img" aria-label="${label}">
   ${LAGEN.map(k => `<path class="sc-${k}"/>`).join('')}<g class="sc-tekst">${'<text text-anchor="middle"></text>'.repeat(teksten)}</g>
   <g class="sc-potlood"><path class="sc-hout" d="M0 0L3 -9L9 -5Z"/><path class="sc-lak" d="M3 -9L24 -41L30 -37L9 -5Z"/><path class="sc-gum" d="M24 -41L27 -46L33 -42L30 -37Z"/><path class="sc-punt" d="M0 0L1.2 -3.4L3.4 -2Z"/></g></svg>`;
 export const schetsSvg = (w, mastery = w.mastery) => velSvg(`Een schets laat zien wat ${mastery} doet`, `data-mastery="${mastery}"`);
@@ -199,7 +201,7 @@ export function speelVel(svg, { maak, begin = 0, eind, klanken = [], klank = () 
       if (f < 1 && t - x.van < 1.2) punt = p[p.length - 1];
     });
     for (const k of LAGEN) lagen[k].setAttribute('d', d[k]);
-    tekst.forEach((el, i) => { const x = teksten[i]; el.textContent = x?.tekst || ''; if (x) { el.setAttribute('x', n(x.x)); el.setAttribute('y', n(x.y)); if (x.bezig) punt = [x.x + x.tekst.length * 3.6, x.y - 2]; } });
+    tekst.forEach((el, i) => { const x = teksten[i]; el.textContent = x?.tekst || ''; if (x) { el.setAttribute('x', n(x.links ?? x.x)); el.style.textAnchor = x.links == null ? '' : 'start'; el.setAttribute('y', n(x.y)); el.style.fontSize = (x.maat || 1) < 1 ? `${n(18 * x.maat)}px` : ''; if (x.bezig) punt = [x.x + x.tekst.length * 3.6 * (x.maat || 1), x.y - 2]; } });
     pot.style.opacity = punt ? 1 : 0; if (punt) pot.setAttribute('transform', `translate(${n(punt[0])} ${n(punt[1])})`);
   };
   if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { zet(eind); return () => {}; }

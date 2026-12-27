@@ -37200,5 +37200,15 @@ button.sb-badge--conc.is-aan { color: #fff4d8; background: linear-gradient(#b874
 .rage-knop-icoon .sd-zegel { display: block; width: 44px; height: 44px; }
 
 /* ── Waterverf onder de schetsen: waterverf.js ──────────────────────────── */
-.sc-verf { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; } .sc-verf ~ .mk-toneel { position: relative; } .sf-blad { padding: 5px 5px 4px; } .sf-blad .mk-pop-knop { max-width: 560px; }
+.sc-verf { position: absolute; left: 0; top: 0; width: 100%; height: auto; aspect-ratio: 32 / 15; pointer-events: none; } .sc-verf ~ .mk-toneel { position: relative; } .sf-blad { padding: 5px 5px 4px; } .sf-blad .mk-pop-knop { max-width: 560px; }
 .sc-verf ~ .mk-toneel .sc-tekst text { paint-order: stroke; stroke: #fdf6e2; stroke-width: 5px; stroke-linejoin: round; fill: #a01f16; } .mk-pop-knop > .sc-verf ~ i { background: rgba(253, 246, 226, .82); }
+
+/* Dezelfde schets op een opengeklapte tegel. Hij staat in het midden van het blad,
+   zonder eigen velletje: het blad is al papier. */
+.sf-tegel { display: grid; align-content: center; height: 100%; }
+.sf-tegel > span { display: block; }
+.sf-tegel .mk-pop-knop { max-width: none; margin: 0; }
+.tegel-blad[data-soort="schets"] .tegel-vel { padding-left: 8px; padding-right: 8px; }
+.tegel-blad[data-soort="schets"] .tegel-vel-kop { margin-inline: 8px; }
+.tegel-blad[data-soort="schets"] .tegel-vel-tekst { -webkit-mask-image: none; mask-image: none; }
+.mk-pop-knop:hover > .sc-verf ~ i { background: #7a1620; }

@@ -7,7 +7,7 @@ const kaal = (f) => lees('public', 'js', f).replace(/^import .*$/gm, '').replace
 const c = { window: { icon: () => '' }, document: { addEventListener() {} } };
 // Elk bestand als eigen blok, in de volgorde waarin ze elkaar nodig hebben.
 const LAAG = ['waterverf.js', 'schets.js', 'schetspapier.js', 'schetsen-vecht.js', 'schetsen-magie.js', 'schetstoneel.js', 'schetsen-sub.js', 'schetsen.js'];
-vm.runInNewContext(`let kastKlank; ${LAAG.map(f => `{ ${kaal(f)}`).join('\n')}\nthis.X = { vind, knopHtml, SCHETS, SUB, STOF, DINGEN, WEZEN, EXTRA, DECOR, PLEK, VERF, HOED, decorVan, papier, HERHAAL }; ${'}'.repeat(LAAG.length)}`, c);
+vm.runInNewContext(`let kastKlank; ${LAAG.map(f => `{ ${kaal(f)}`).join('\n')}\nthis.X = { vind, knopHtml, tegelHtml, SCHETS, SUB, STOF, DINGEN, WEZEN, EXTRA, DECOR, PLEK, VERF, HOED, decorVan, papier, HERHAAL }; ${'}'.repeat(LAAG.length)}`, c);
 const { vind, knopHtml, SCHETS, SUB, STOF, DINGEN, WEZEN, EXTRA, DECOR, PLEK, VERF, HOED, decorVan, papier, HERHAAL } = c.X;
 const seed = JSON.parse(lees('bronnen', 'class-progression.json')).classes;
 const EIGEN = /^(Ability Score|Epic Boon)|Subclass|inspiratie$|groeien$/i;   // kiezen we elders, of een Nederlandse tussenregel
@@ -47,6 +47,40 @@ describe('De schetsen', () => {
     assert.ok(metHoed > zonder, `${metHoed} ${zonder}`); assert.ok(p.verf.some(x => x.kleur === 'rood')); assert.ok(p.verf.some(x => x.kleur === 'karmijn'));
     for (const [k, s] of Object.entries(SCHETS)) { const q = papier(s.eind * .7, {}); s.teken(q, s.van[0]); for (const x of q.verf) { assert.ok(VERF[x.kleur] || /^#/.test(x.kleur), `${k} ${x.kleur}`); assert.ok(x.p.every(([a, b]) => Number.isFinite(a) && Number.isFinite(b)), k); } }
   });
+  it('zetten de uitleg op een eigen regel, waar niets doorheen loopt', () => {
+    for (const [k, s] of Object.entries(SCHETS)) for (let t = HERHAAL; t <= s.eind; t += .3) {
+      const p = papier(t); s.teken(p, s.van[0]); const onder = p.teksten.filter(q => q.y === 163);
+      assert.ok(onder.length <= 1, `${k}: twee zinnen op één regel`); if (onder[0]) assert.ok(onder[0].x === 160 && onder[0].tekst.length * 9.4 * onder[0].maat <= 307 && onder[0].maat > .7, `${k} ${onder[0].tekst}`);
+      for (const x of p.streken) if (onder[0] && x.soort !== 'dun') assert.ok(x.p.every(([a, b]) => b < 151 || a < 0 || a > 320), `${k} ${t.toFixed(1)} ${x.soort} loopt door de uitleg`);
+      // Tekst in de plaat staat ook nooit over andere tekst heen.
+      p.teksten.forEach((q, i) => p.teksten.slice(i + 1).forEach(r => assert.ok(Math.abs(q.y - r.y) > 11 || Math.abs(q.x - r.x) > (q.tekst.length * q.maat + r.tekst.length * r.maat) * 4.4, `${k}: "${q.tekst}" en "${r.tekst}"`)));
+    }
+  });
+  it('schrijven een skill nooit door zijn vinkjes heen', () => {
+    for (const [k, wie] of [['Expertise', 'Bard'], ['Expertise', 'Rogue'], ['Scholar', 'Wizard'], ['Deft Explorer', 'Ranger']]) {
+      const p = papier(SCHETS[k].eind); SCHETS[k].teken(p, wie); const vink = Math.min(...p.streken.filter(x => x.soort === 'blauw').flatMap(x => x.p.map(q => q[0]))), rijen = p.teksten.filter(q => q.y < 150);
+      assert.ok(rijen.length >= 2 && Number.isFinite(vink), k); for (const q of rijen) assert.ok(q.x + q.tekst.length * 4.7 * q.maat < vink, `${wie} ${q.tekst}`);
+    }
+  });
+  it('schrijven woorden voluit, en maken ze liever kleiner dan korter', () => {
+    const kort = /\b(Cha|Int|Wis|Con|Dex|Str|Adv|Disadv|Resist|Conc|Bludg|Pierc|Slash|Perform|Sleight|Temp|THP|lvl|ft)\b(?! of)/;
+    for (const [k, s] of Object.entries(SCHETS)) for (const wie of s.van) for (let t = 1; t <= s.eind + .2; t += .4) { const p = papier(Math.min(t, s.eind)); s.teken(p, wie); for (const q of p.teksten) if (!q.bezig) { assert.doesNotMatch(q.tekst, kort, `${k} "${q.tekst}"`); assert.ok(q.maat > .55, `${k} "${q.tekst}" ${q.maat}`); } }
+    const p = papier(9); SCHETS['Tools of the Trade#Alchemist'].teken(p); assert.ok(p.teksten.some(q => q.tekst === 'Herbalism Kit')); assert.ok(p.teksten.find(q => q.tekst === 'Alchemist’s Supplies').maat < .8);
+    const speel = lees('public', 'js', 'schets.js').split('export function speelVel')[1]; assert.match(speel, /el\.style\.fontSize = \(x\.maat \|\| 1\) < 1/);
+  });
+  it('laten wie vlucht ook echt het beeld uit rennen', () => {
+    for (const k of ['Channel Divinity', 'Abjure Foes', 'Words of Terror#College of Whispers', 'Form of Dread#The Undead', 'Aspect of the Wyrm#Way of the Ascendant Dragon']) {
+      const vijand = (t) => { const p = papier(t, { held: 'goud' }); SCHETS[k].teken(p, SCHETS[k].van[0]); return p.verf.filter(x => x.kleur === 'karmijn' && !x.zacht).flatMap(x => x.p.map(q => q[0])); };
+      assert.ok(vijand(1.5).some(x => x < 320), `${k}: eerst staat hij er`); assert.ok(vijand(SCHETS[k].eind).every(x => x > 325), `${k}: aan het eind is hij weg`);
+    }
+  });
+  it('staan op een eigen blad van een tegel in het Heldenboek', () => {
+    const rv = lees('public', 'js', 'render-vaardigheden.js'), bladen = rv.slice(rv.indexOf('function _kaartBladen(it)'), rv.indexOf('let _talen'));
+    assert.match(bladen, /tegelHtml\(it\.naam, it\.sub, it\.bron\)/); assert.ok(bladen.indexOf("soort: 'schets'") < bladen.indexOf("soort: 'beschrijving', label: 'Beschrijving'"));
+    assert.match(rv.slice(rv.indexOf('  async naar(key, i)'), rv.indexOf('  tegelDicht()')), /schetsen\?\.start\(blad\)/); assert.match(rv, /schetsen\?\.start\(grid\.querySelector\('\.tegel--open'\)\)/);
+    // Een tik op de schets speelt hem opnieuw en bladert niet verder.
+    const html = c.X.tegelHtml('Expertise', '', 'Bard'); assert.match(html, /stopPropagation\(\); window\.schetsen\.nogEens\(this\)/); assert.strictEqual(c.X.tegelHtml('Bestaat Niet', '', 'Bard'), '');
+  });
   it('laten vriend en vijand niet door elkaar lopen', () => {
     for (const l of Object.values(DECOR)) for (const [s, r] of Object.entries(l)) assert.notStrictEqual(r.split(' ')[4], 'karmijn', `${s} draagt de kleur van de vijand`);
     const wie = (k, t = 1.5) => { const p = papier(t, { held: 'goud' }); SCHETS[k].teken(p, SCHETS[k].van[0]); return ['goud', 'karmijn', 'mos'].map(z => p.verf.filter(x => x.kleur === z && !x.zacht).length); };
@@ -66,7 +100,7 @@ describe('De schetsen', () => {
       const p = papier(t); s.teken(p, wie);
       for (const x of p.streken) { assert.ok(x.p.length > 1, `${k} ${t} lege streek`); const klaar = t >= x.van + x.duur; for (const [a, b] of x.p) { assert.ok(Number.isFinite(a) && Number.isFinite(b), `${k} ${t.toFixed(2)} ${x.soort}`); if (klaar && x.soort === 'inkt') assert.ok(a > -110 && a < 420 && b > -90 && b < 180, `${k} ${t.toFixed(2)} ${a} ${b}`); } }
       assert.ok(p.teksten.length <= 7, `${k} ${p.teksten.length} teksten`);
-      for (const q of p.teksten) assert.ok(q.y > 12 && q.y < 150 && q.x - q.tekst.length * 4.7 > -3 && q.x + q.tekst.length * 4.7 < (q.y < 36 ? 290 : 323), `${k} "${q.tekst}" ${q.x}`);
+      for (const q of p.teksten) assert.ok(q.y > 12 && (q.y < 150 || q.y === 163) && q.x - q.tekst.length * 4.7 * q.maat > -3 && q.x + q.tekst.length * 4.7 * q.maat < (q.y < 36 ? 290 : 323), `${k} "${q.tekst}" ${q.x}`);
     }
   });
   it('hebben hun opzet klaar als je hem nog eens speelt', () => {
