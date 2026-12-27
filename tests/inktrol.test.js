@@ -55,7 +55,7 @@ describe('Schilderen', () => {
     const f = lees('public', 'js', 'inktrol.js').match(/async function _gehaald[\s\S]*?\n}/)[0];
     const slot = f.indexOf('slagen - 1) return'); assert.ok(slot > 0 && slot < f.indexOf('api.post')); assert.match(f, /if \(geef\) \{[\s\S]*api\.post/); assert.match(lees('public', 'js', 'inktrol.js'), /const mag = \(\) => !_oefen && /);
   });
-  it('geeft een techniek geen tweede knop op het blad', () => assert.match(lees('public', 'js', 'klassekracht.js'), /_actiesHtml\(k, k\.acties\.filter\(a => [^)]*!a\.inkt\)/));
+  it('geeft een techniek geen tweede knop op het blad', () => assert.match(lees('public', 'js', 'klassekracht.js'), /_actiesHtml\(k, k\.acties\.filter\(a => [^)]*!a\.inkt\b/));
 });
 
 const DATA_DIR = path.join(os.tmpdir(), `grisburgh-test-ir-${Date.now()}-${Math.random().toString(36).slice(2)}`);

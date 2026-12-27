@@ -459,6 +459,26 @@ dm-panel.js : akte-schrijven.js?v=48  api.js?v=328  combat-canvas.js?v=45
 >   Disciplined Survivor, Superior Defense en `tempHp` op een flits (Patient Defense vanaf 10).
 > Bewaakt door `tests/inktrol.test.js`.
 
+> **Het schaduwpad van de Rogue: `public/js/schaduwpad.js`** (27 dec 2026). Sneak Attack
+> als sluipspel: vind je doelwit in een donker doolhof, blijf uit zijn licht, sla toe van
+> achteren.
+> - **`sluipspel.js` zijn de regels en weet niets van een scherm.** Daardoor speelt een
+>   toets het echt: een sluiper moet elk doolhof kunnen halen, en wie recht op de wacht
+>   afrent moet meestal gezien worden. Dat laatste vond bij het bouwen een blinde wacht
+>   (zijn kijkrichting was NaN) die er op het oog prima uitzag.
+> - **Een doolhof met lussen** (`maakDoolhof`): met maar één weg kom je nooit achter
+>   iemand. Een plek is `[x, y]` in vakjes, en `muur(x, y)` zegt of daar steen is. Kijken en
+>   licht gebruiken allebei `straal()`, dus wat verlicht is, is precies wat hij ziet.
+> - **Licht is een masker over een dagplaat**: `dagPlaat()` tekent de plek één keer
+>   overdag, een donkere kopie ligt eronder. Een nieuwe plek is een regel in `PLEK`
+>   (vloer, muur, schuilplek, eventueel een kamer) en zijn id in `PLEKKEN` op de server.
+> - **Cunning Strike staat in `lib/schaduwpad.js`**: prijs, level, save, met de tekst uit de
+>   SRD. De server trekt de d6'en van de worp af (`trucs` in de body) en weigert wat je
+>   niet kent of kunt betalen; het effect zelf houdt de tafel bij.
+> - *Meteen toeslaan* geeft dezelfde worp: een Rogue doet dit elke beurt. Pas bij het
+>   toeslaan gaat er een verzoek de deur uit. Het tafelscherm speelt hetzelfde doolhof na.
+> Bewaakt door `tests/schaduwpad.test.js`.
+
 > **De medaillekast van de martials: `public/js/medaillekast.js`** (26 dec 2026). Weapon
 > Mastery als vitrine: per gekozen wapen een medaille, per class feature een gouden orde,
 > en ernaast een oorkonde.

@@ -5552,6 +5552,7 @@ const WB = require('../lib/werkbank');
 const MK = require('../lib/medaillekast');
 const LB = require('../lib/liedboek');
 const IR = require('../lib/inktrol');
+const SP = require('../lib/schaduwpad');
 
 // ── Wild Shape: wat een druid kan worden ────────────────────────────────────
 // De beesten komen uit de SRD (`bronnen/srd-monsters.json`) plus wat de
@@ -5848,6 +5849,7 @@ function _kkStand(dmState, charId, entities) {
       return {
         id: a.id, label: a.label, icoon: a.icoon, bron: a.bron || null, kost: a.kost || null,
         soort: a.soort, doel: a.doel || null, bedrag: !!a.bedrag, slot: !!a.slot, tekst: a.tekst || null, vormen: !!a.vormen, lied: !!a.lied, inkt: a.inkt ? _irTechniek(opslag, a.id, level) : null,
+        sluip: a.sluip ? { dobbels: SP.dobbels(level), hooguit: SP.hooguit(level), dc: a.dc(level, profiel), trucs: SP.lijst(level, tweede ? profiel.multiSubclass : profiel.subclass), tekst: SP.tekst() } : null,
         keuze: a.keuze || null, kosten: a.kosten || null,
         opties: a.soort === 'portent-gebruik' ? (opslag.portent || []).map(String) : (a.opties || null),
         bedragVerbruik: !!a.bedragVerbruik,
@@ -7150,6 +7152,18 @@ router.post('/characters/:characterId/klassekracht', attachRole, (req, res) => {
       break;
     }
     case 'worp': {
+      // Sneak Attack: Cunning Strike haalt eerst d6'en van de worp af. Een
+      // doelwit mag, maar hoeft niet: je kunt ook buiten een gevecht toeslaan.
+      const sluip = a.sluip ? SP.kies(b.trucs, lvl, klasse.tweede ? profiel.multiSubclass : profiel.subclass) : null;
+      if (sluip?.fout) return res.status(409).json({ error: sluip.fout });
+      if (sluip) {
+        doelNaam = (combat?.combatants || []).find(c => c.id === b.doel && c.type === 'monster')?.name || '';
+        uitkomst.sluip = { plek: SP.PLEKKEN.includes(b.plek) ? b.plek : SP.PLEKKEN[0], zaad: Math.abs(parseInt(b.zaad)) % 2 ** 30 || 1 };
+        const worp = sluip.over ? _kkRol(`${sluip.over}d6`) : { worpen: [], totaal: 0, formule: '0d6' };
+        const wat = sluip.trucs.map(t => `${t.naam}${t.save ? ` (${t.save} save DC ${a.dc(lvl, profiel)})` : ''}`).join(' · ');
+        Object.assign(uitkomst, { worpen: worp.worpen, formule: worp.formule, getal: worp.totaal, tekst: `${worp.totaal} · ${wat || 'extra damage'}` });
+        break;
+      }
       let niv = null;
       if (a.slot) {
         niv = parseInt(b.slot);
@@ -7275,7 +7289,7 @@ router.post('/characters/:characterId/klassekracht', attachRole, (req, res) => {
     tekst: uitkomst.tekst, getal: uitkomst.getal, worpen: uitkomst.worpen, formule: uitkomst.formule,
     stralen: uitkomst.stralen || null, die: uitkomst.die || null,
     omgeving: uitkomst.omgeving || null, vorm: uitkomst.vorm || null, lied: uitkomst.lied || null,
-    inkt: a.inkt ? _irTechniek(opslag, a.id, lvl) : null,
+    inkt: a.inkt ? _irTechniek(opslag, a.id, lvl) : null, sluip: uitkomst.sluip || null,
     emote: _kkEmoteVoor(dmState, characterId, sleutel),
   });
   // Een Bardic Inspiration hoort als badge op het portret van wie hem kreeg.

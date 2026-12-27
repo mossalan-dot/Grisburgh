@@ -100,7 +100,7 @@ describe('Klassekrachten', () => {
     assert.strictEqual(bron(await stand('monk'), 'monk', 'focus').max, 2);
     assert.strictEqual(bron(await stand('paladin'), 'paladin', 'handen').max, 10);
     const rogue = await stand('rogue');
-    assert.deepStrictEqual(rogue.klassen[0].info, ['Sneak Attack 3d6']);
+    assert.strictEqual(rogue.klassen[0].acties.find(a => a.id === 'sneak').formule, '3d6');
   });
 
   it('een speler kan niet andermans kracht gebruiken, en geen kracht van een andere klasse', async () => {

@@ -36,7 +36,7 @@ import './terugblik.js?v=17';
 import './rage.js?v=18';
 import './summons.js?v=16';
 import './schetsen.js?v=2';
-import './klassekracht.js?v=37';
+import './klassekracht.js?v=38';
 import './bastion.js?v=18';
 import './stemronde.js?v=16';
 import './gevecht-regie.js?v=18';
@@ -17884,6 +17884,16 @@ const HELP_CONFIG = {
       { titel: 'De patron', tekst: 'Wie er bovenaan meekijkt volgt uit je subclass. Een patron die de app niet kent krijgt een oog in de rook, met zijn eigen naam eronder.', afbeelding: null },
     ] }),
 
+  schaduwpad: () => ({
+    titel: 'Het schaduwpad',
+    stappen: [
+      { titel: 'Vind je doelwit', tekst: 'Je komt binnen door het luik en het is donker. Ergens loopt je doelwit rond: de **ringen** laten horen waar zijn voetstappen klinken, en om de hoek zie je het licht van zijn lantaarn. Tik op een plek om erheen te sluipen, sleep met je vinger, of gebruik de pijltjestoetsen.', afbeelding: null },
+      { titel: 'Blijf uit het licht', tekst: 'Hij ziet alleen wat in zijn lichtkegel valt, en muren houden hem tegen. Kom je erin, dan verschijnt er een **?** boven zijn hoofd die volloopt; hoe dichterbij, hoe sneller. Glip je op tijd weg, dan loopt hij door. Ziet hij je echt, dan verdwijn je in de rook en begin je opnieuw. Dat kost niets.', afbeelding: null },
+      { titel: 'Schuilplekken', tekst: 'In een ton, een kast, achter kisten of in een struik ziet hij je niet, ook niet als hij er vlak langs loopt. Wacht tot hij voorbij is en kom erachteraan.', afbeelding: null },
+      { titel: 'Toeslaan', tekst: 'Raak je hem van achteren, dan rolt de app je **Sneak Attack** en ziet de tafel hoe je hem besloop. Geen tijd om te sluipen? **Meteen toeslaan** geeft precies dezelfde worp. De aanval zelf gooi je aan tafel, en Sneak Attack mag één keer per beurt.', afbeelding: null },
+      { titel: 'Cunning Strike', tekst: 'Vanaf level 5 lever je d6\'en in voor een effect: tik het aan en je ziet hoeveel stenen er overblijven, wat het doet en tegen welke DC je doelwit moet redden. Vanaf level 11 mag je er twee kiezen, en op level 14 komen Daze, Obscure en Knock Out erbij. Het effect zelf houd je aan tafel bij.', afbeelding: null },
+    ],
+  }),
   inktrol: () => ({
     titel: 'De inktrol',
     stappen: [
