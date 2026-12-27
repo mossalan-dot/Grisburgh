@@ -5,7 +5,7 @@
 //    nu geldt zolang hij raast, en de twee features die er later bij komen
 //    (Relentless Rage op 11, Persistent Rage op 15);
 //  • zijn eigen telefoon: een korte flits en een rode rand zolang het duurt;
-//  • het tafelscherm: de brul — klauwsporen, het portret, RAGE — en daarna een
+//  • het tafelscherm: de rotswand die breekt (rots.js), en daarna een
 //    merkteken in de hoek zolang hij raast.
 // De rest van de tafel krijgt een melding; wie raast is geen geheim.
 //
@@ -13,6 +13,7 @@
 // getekend en geklikt. Side-effect module, net als `terugblik.js`.
 
 import { api } from './api.js?v=334';
+import * as rots from './rots.js?v=1';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -94,7 +95,7 @@ async function rageBlok() {
           ${!stand.actief && stand.over <= 0 ? 'disabled' : ''}
           title="${stand.actief ? 'Rage beëindigen' : stand.over > 0 ? 'Bonus Action: ga in Rage' : 'Geen Rage meer over'}">
           <span class="rage-knop-ring"></span>
-          <span class="rage-knop-icoon">${ic('angry')}</span>
+          <span class="rage-knop-icoon">${rots.zegel()}</span>
           <span class="rage-knop-tekst">${stand.actief ? 'Raging' : 'Rage'}</span>
         </button>
         <div class="rage-info">
@@ -125,11 +126,19 @@ async function rageBlok() {
         </details>` : ''}
     </div>`;
 
-  el.querySelectorAll('[data-rage]').forEach(b => b.addEventListener('click', () => _actie(b.dataset.rage, id)));
+  // Rage begint aan de rotswand; al het andere gaat meteen.
+  el.querySelectorAll('[data-rage]').forEach(b => b.addEventListener('click', () => (b.dataset.rage === 'aan' ? _wand() : _actie(b.dataset.rage, id))));
   el.querySelector('[data-rage-klank]')?.addEventListener('change', async (ev) => {
     try { await api.put(`/characters/${id}/klassekracht/klank`, { sleutel: 'barbarian.rage', emoteId: ev.target.value || null }); }
     catch (e) { window._showToast?.(e?.message || 'Dat lukte niet'); }
   });
+}
+
+/** Open de rotswand, eventueel bij een klap die al gekozen is. */
+function _wand(naar = '') {
+  rots.openen({ id: window._lastCharId, naar, kracht: () => window._krachtStand?.(),
+    ververs: () => Promise.all([rageBlok(), window._krachtBlok?.()]),
+    eigenKlik: () => { _eigenKlik = Date.now(); window._krachtEigenKlik?.(); } });
 }
 
 async function _actie(wat, id) {
@@ -137,18 +146,17 @@ async function _actie(wat, id) {
   _bezig = true;
   try {
     const pad = {
-      aan: '', uit: '/einde', persistent: '/persistent',
+      uit: '/einde', persistent: '/persistent',
       'relentless-ja': '/relentless', 'relentless-nee': '/relentless',
     }[wat];
     const body = wat.startsWith('relentless') ? { gelukt: wat === 'relentless-ja' } : {};
-    const r = await api.post(`/characters/${id}/rage${pad}`, body);
+    await api.post(`/characters/${id}/rage${pad}`, body);
     // De knop ís het moment: niet wachten op de socket. Alleen voor de speler
     // zelf — een DM die namens hem drukt hoeft niet zelf te flitsen.
-    if ((wat === 'aan' || wat === 'relentless-ja') && mijnId() === id) {
+    if (wat === 'relentless-ja' && mijnId() === id) {
       _eigenKlik = Date.now();
-      _flits({ relentless: wat === 'relentless-ja' ? 'gelukt' : null });
+      _flits({ relentless: 'gelukt' });
     }
-    if (wat === 'aan' && r?.concentratieWeg) window._showToast?.(`${ic('brain')} Je Concentration is verbroken`);
   } catch (e) {
     window._showToast?.(e?.message || 'Dat lukte niet');
   } finally {
@@ -258,7 +266,7 @@ function _brul(d) {
 function rageDisplay(d) {
   if (!d?.characterId) return;
   if (d.actief && !d.stil) {
-    _brul(d); _klank(d, 'brul');
+    if (d.relentless) { _brul(d); _klank(d, 'brul'); } else { if (d.geluid) _klank(d, 'brul'); rots.moment(d).then(() => _merk(d, true)); }
     // Zijn eigen strijdkreet, als hij er een koos — net na de brul.
     if (d.emote) setTimeout(() => { try { new Audio(api.fileUrl(d.emote)).play().catch(() => {}); } catch { /* stil */ } }, 700);
     return;
@@ -275,13 +283,15 @@ function rageOntvang(d) {
   const isIk = mijnId() === d.characterId;
   // Het blok hertekent als het van deze persoon is (ook bij de DM die meekijkt).
   if (window._lastCharId === d.characterId) rageBlok();
+  rots.bijgewerkt();
   if (window._isDisplayMode || d.stil) return;
   if (isIk) {
     // Zelf gedrukt? Dan flitste het al. Anders drukte de DM namens jou.
     // De klank komt altijd van hier: alleen de socket weet of de DM er een
     // eigen bestand aan hing.
     if (d.actief && Date.now() - _eigenKlik > 3000) _flits(d);
-    if (d.actief) _klank(d, 'brul');
+    // Aan de rotswand klonk de brul al; alleen een eigen bestand komt er dan nog bij.
+    if (d.actief && (d.geluid || Date.now() - _eigenKlik > 3000)) _klank(d, 'brul');
     return;
   }
   if (d.actief && d.relentless === 'gelukt') {
@@ -292,5 +302,6 @@ function rageOntvang(d) {
 }
 
 window._rageBlok = rageBlok;
+window._rotsOpen = _wand;
 window._rageDisplay = rageDisplay;
 window._rageOntvang = rageOntvang;

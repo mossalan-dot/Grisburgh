@@ -37185,3 +37185,16 @@ button.sb-badge--conc.is-aan { color: #fff4d8; background: linear-gradient(#b874
 .kl-uitslag strong, .kl-moment .sd-moment-tekst strong { color: #ffe08a; }
 .kl-moment .sd-moment-tekst i { font: italic clamp(20px, 3.2vh, 40px) 'Crimson Text', serif; color: #ffe08a; }
 .kk-boek--klok { border-color: #0f1530; background: linear-gradient(90deg, #e2ab4a 0 5px, transparent 5px), linear-gradient(#33407a, #171e40); color: #f6edd6; }
+
+/* ══ De rotswand van de Barbarian ══ Zelfde tafel als de klokkentoren (.sd-, .kl-); alleen het
+   vuur en de steen zijn van hier. */
+.rw-overlay { background: radial-gradient(ellipse 80% 70% at 50% 40%, #6e2a16, #140604 85%); }
+.rw-overlay .sd-beeld canvas { cursor: pointer; } .rw-overlay .sd-beeld canvas:active { cursor: pointer; } .rw-overlay .sd-beeld canvas { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; } .rw-overlay .sd-beeld canvas:focus-visible { box-shadow: inset 0 0 0 2px #ffb060; }
+.rw-overlay .sd-brief h1 .jg-bollen { color: #8c2210; } .rw-overlay .sd-knop { background: #8c2210; border-color: #3a0c04; } .rw-overlay .sd-knop:hover { background: #a63018; }
+.rw-overlay .sd-doelen button[aria-pressed="true"], .rw-overlay .kl-soort button[aria-pressed="true"] { border-color: #6e160a; background: #6e160a; color: #f6edd6; } .rw-overlay .kl-regel b { color: #8c2210; } .rw-overlay .rw-twee { grid-template-columns: 1fr 1fr; }
+.rw-mee { margin-top: 12px; } .rw-mee h2 { margin: 0 0 6px; font: 600 17px 'Cinzel', serif; } .rw-mee .kl-regel { margin-top: 8px; }
+.rw-trucs { display: grid; gap: 6px; margin-top: 10px; } .rw-trucs button { display: grid; gap: 1px; min-height: 44px; padding: 6px 11px; border: 1px solid #8a7650; border-radius: 4px; background: rgba(255, 252, 238, .5); color: inherit; font: 17px/1.2 'Crimson Text', serif; text-align: left; cursor: pointer; } .rw-trucs button[aria-pressed="true"] { border-color: #6e160a; background: #6e160a; color: #f6edd6; } .rw-trucs b { font-weight: 700; }
+.rw-geldt { margin: 14px 0 0; padding: 0; list-style: none; font-size: 17px; line-height: 1.25; } .rw-geldt li { padding: 5px 0; border-top: 1px solid rgba(90, 60, 20, .22); }
+.rw-stop { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; margin-top: 6px; padding: 0; border: 0; background: none; color: #7a2a18; font: 17px 'Crimson Text', serif; text-decoration: underline; cursor: pointer; } .rw-stop .icon { width: 15px; height: 15px; }
+.rw-overlay .kl-uitslag strong, .rw-moment .sd-moment-tekst strong, .rw-moment .sd-moment-tekst i { color: #ffb45c; }
+.rage-knop-icoon .sd-zegel { display: block; width: 44px; height: 44px; }

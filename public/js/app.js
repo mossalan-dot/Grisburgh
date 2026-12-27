@@ -33,10 +33,10 @@ import './dagkeuze.js?v=15';
 import './wizard.js?v=25';
 import './tafels.js?v=2';
 import './terugblik.js?v=17';
-import './rage.js?v=18';
+import './rage.js?v=19';
 import './summons.js?v=16';
 import './schetsen.js?v=4';
-import './klassekracht.js?v=50';
+import './klassekracht.js?v=51';
 import './bastion.js?v=18';
 import './stemronde.js?v=16';
 import './gevecht-regie.js?v=18';
@@ -17105,7 +17105,9 @@ const HELP_CONFIG = {
     { titel: 'Warlock, Wizard en Artificer', tekst: '**Eldritch Blast** rolt elke straal apart. **Magical Cunning** haalt de helft van je Pact Magic-slots terug. **Arcane Recovery**: kies zelf welke slots, samen niet meer dan het budget. **Flash of Genius** (vanaf level 7) geef je aan wie de check of save doet.', afbeelding: null },
   ] }),
   rage: () => ({ titel: 'Rage', stappen: [
-    { titel: 'De knop', tekst: 'Een Bonus Action: druk op **Rage** en je bent erin. De app streept een use af, zet *Raging* op je token als er gevochten wordt, en op het tafelscherm brult het. Zolang je raast staat er een rode rand om je scherm en zie je onder de knop wat er nu voor je geldt.', afbeelding: null },
+    { titel: 'De rotswand', tekst: 'Druk op **Rage** en je staat voor een rotswand met de tekening van je pad. Sla hem stuk: tik, of gebruik de **spatiebalk**. Hoe sneller je slaat, hoe woester je wordt en hoe harder het aankomt. Raak je de plek die gloeit, dan telt de klap extra. Pas als de wand omvalt gaat er een use af. Heb je haast, dan doet **Meteen in Rage** het voor je.', afbeelding: null },
+    { titel: 'Zolang je raast', tekst: '*Raging* staat op je token als er gevochten wordt en er loopt een rode rand om je scherm. Moet je pad iets kiezen, zoals een dier of een gedaante, dan doe je dat vóór je de wand omslaat. Een Wild Surge rolt vanzelf mee.', afbeelding: null },
+    { titel: 'Harde klappen', tekst: 'Brutal Strike, Frenzy en wat je pad nog meer kan liggen als steen in het gat. **Houd vast** tot de ring dicht is en laat dan los. Een korte tik mag ook, dan duurt het wat langer. Brutal Strike kan ook als je niet raast: hij hoort bij Reckless Attack.', afbeelding: null },
     { titel: 'Wat de app niet doet', tekst: 'Rekenen aan je worpen. Rage Damage, Advantage op Strength en de Resistance staan in beeld; optellen doe je aan tafel. En de duur loopt niet op een klok — in de 2024-regels verleng je Rage door te blijven aanvallen, en dat ziet de app niet. Je beëindigt hem dus zelf. Een Long Rest en het einde van een gevecht doen het voor je.', afbeelding: null },
     { titel: 'Terugkrijgen', tekst: 'Na een **Short Rest** krijg je één use terug, na een **Long Rest** alles. Hoeveel je er hebt groeit met je level: 2, dan 3 op level 3, 4 op 6, 5 op 12 en 6 op 17.', afbeelding: null },
     { titel: 'Concentration', tekst: 'Wie in Rage gaat verliest zijn Concentration. Stond die op je token, dan haalt de app hem weg en zegt het je.', afbeelding: null },

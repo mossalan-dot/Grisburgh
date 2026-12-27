@@ -348,13 +348,13 @@ De app gebruikt querystring cache-busting (`?v=N`). **Vergeten = browser haalt o
 **Huidige versies (bij te houden):**
 
 ```
-index.html  : app.js?v=1633  sound-manager.js?v=17  theme.css?v=1145
+index.html  : app.js?v=1634  sound-manager.js?v=17  theme.css?v=1146
 app.js      : ac-rekenen.js?v=1  api.js?v=334  bastion.js?v=18
               conditions.js?v=8  dagkeuze.js?v=15  dm-panel.js?v=465
               dobbel-effect.js?v=2  dobbel-subklassen.js?v=2  dobbel3d.js?v=3
               geeft.js?v=61  gevecht-regie.js?v=18  kaartsfeer.js?v=5
-              klassekracht.js?v=50  leven.js?v=5  lint.js?v=2
-              media-picker.js?v=29  omslaan.js?v=5  rage.js?v=18
+              klassekracht.js?v=51  leven.js?v=5  lint.js?v=2
+              media-picker.js?v=29  omslaan.js?v=5  rage.js?v=19
               render-archief.js?v=170  render-bestiarium.js?v=57
               render-campagne.js?v=656  render-dungeon.js?v=96
               render-handleiding.js?v=2  render-kaart.js?v=51
@@ -536,6 +536,23 @@ dm-panel.js : akte-schrijven.js?v=55  api.js?v=334  combat-canvas.js?v=53
 >   scherm tekenen hetzelfde landschap.
 > - Een `lijn` uit de dobbellijst mag donker zijn; wat moet gloeien neemt dan de `inkt`.
 > Bewaakt door `tests/jacht.test.js`.
+
+> **De rotswand van de Barbarian: `public/js/rots.js`** (27 dec 2026). In Rage gaan is een
+> rotswand met de tekening van je pad stukslaan; raas je al, dan breek je er losse stenen mee.
+> - **Drie lagen.** `rotsspel.js` zijn de scherven (een Voronoi-verdeling) en de woede, en weet
+>   niets van een scherm: een toets slaat de wand echt om. `grot.js` heeft het gesteente en per
+>   pad een `schilder`, `rots.js` het beeld, de klank en het scherm (opmaak: `.sd-` en `.kl-`).
+> - **Eén tekening, twee keer gebruikt**: `schilder(c, t, l)` met `l` 0 is oker op steen, met 1
+>   dezelfde figuur levend achter de wand. Een nieuw pad is een regel in `PADEN`.
+> - **De grote Rage-knop opent de wand** (`window._rotsOpen`). Rage zelf houdt zijn eigen route;
+>   de stand komt dus uit `/rage` en de klappen uit `/klassekracht`.
+> - **In de catalogus**: `rots: true` (geen eigen knop), `bijRage` (gaat vanzelf mee als je in
+>   Rage gaat), `metRage` (dooft met de Rage, in `_rageUit`), `buiten` (kan ook zonder Rage) en
+>   `ofRage` (op? dan voor een use van Rage). Nieuw: Brutal Strike met zijn effecten
+>   (`lib/rots.js`), en zeven paden uit oudere boeken. Een `flits` kent nu `perKeuze`.
+> - Op tafel komen Rage en wat erbij hoort als losse berichten; `moment()` laat het tweede
+>   aanschuiven bij het eerste.
+> Bewaakt door `tests/rots.test.js`.
 
 > **De klokkentoren van de Cleric: `public/js/klok.js`** (27 dec 2026). Elke Channel
 > Divinity is een klok die je zelf luidt, met uitzicht op een kerkhof vol ondoden.
