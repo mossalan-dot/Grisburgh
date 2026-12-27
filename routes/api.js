@@ -5554,6 +5554,7 @@ const LB = require('../lib/liedboek');
 const IR = require('../lib/inktrol');
 const SP = require('../lib/schaduwpad');
 const OB = require('../lib/oerbron');
+const ED = require('../lib/eed');
 
 // ── Wild Shape: wat een druid kan worden ────────────────────────────────────
 // De beesten komen uit de SRD (`bronnen/srd-monsters.json`) plus wat de
@@ -5797,6 +5798,18 @@ function _obStand(opslag, level, profiel, sub) {
     gratis: level >= 20 && !!opslag.actief?.['sorcerer.innate'], gloeit: !!opslag.actief?.['sorcerer.innate'],
     slotVanaf: OB.SLOT_VANAF };
 }
+// ── De Eed van de Paladin ───────────────────────────────────────────────────
+// Zijn raam, zijn wapen op het altaar en zijn eigen woorden staan in
+// `playerKracht[c].eed`. Wat iemand nog aan HP mist gaat mee, want daar stopt
+// Lay on Hands vanzelf.
+const _edBeeld = (opslag, sub) => ({ sub: sub || '', raam: opslag.eed?.raam || '', wapen: opslag.eed?.wapen || ED.WAPENS[0], woorden: opslag.eed?.woorden || '' });
+function _edStand(dmState, charId, entities, level, profiel, sub) {
+  const combat = _kkCombat();
+  return { ..._edBeeld((dmState.playerKracht || {})[charId] || {}, sub), ramen: ED.RAMEN, wapens: ED.WAPENS,
+    aura: ED.aura(level, KK.mod(profiel, 'cha')), zeven: ED.zeven(sub, level), condities: ED.condities(level), prijs: ED.PRIJS,
+    teksten: Object.fromEntries(['handen', 'smite', 'sense', 'abjure', 'sacred', 'aura'].map(k => [k, ED.tekst(k, level, sub)])),
+    leden: _kkParty(entities, charId).map(p => { const { max, van } = _kkHp(dmState, combat, p.id), wie = _kkPersoon(entities, p.id); return { ...p, thumb: wie?.thumb || p.id, mist: max == null ? null : Math.max(0, max - van) }; }) };
+}
 // ── De medaillekast ─────────────────────────────────────────────────────────
 // Van welke wapens je de mastery property mag gebruiken: `playerKracht[c].mastery`,
 // een lijst namen. Tellen doen we over al je classes samen, want elke class die
@@ -5860,7 +5873,7 @@ function _kkStand(dmState, charId, entities) {
       if (a.slot && !Object.values(slots).some(s => s.max - s.used > 0)) { beschikbaar = false; waarom = 'Geen spell slot over'; }
       return {
         id: a.id, label: a.label, icoon: a.icoon, bron: a.bron || null, kost: a.kost || null,
-        soort: a.soort, doel: a.doel || null, bedrag: !!a.bedrag, slot: !!a.slot, tekst: a.tekst || null, vormen: !!a.vormen, lied: !!a.lied, oer: !!a.oer, inkt: a.inkt ? _irTechniek(opslag, a.id, level) : null,
+        soort: a.soort, doel: a.doel || null, bedrag: !!a.bedrag, slot: !!a.slot, tekst: a.tekst || null, vormen: !!a.vormen, lied: !!a.lied, oer: !!a.oer, eed: !!a.eed, effecten: a.eed && a.effecten ? a.effecten(level, profiel) : null, inkt: a.inkt ? _irTechniek(opslag, a.id, level) : null,
         sluip: a.sluip ? { dobbels: SP.dobbels(level), hooguit: SP.hooguit(level), dc: a.dc(level, profiel), trucs: SP.lijst(level, tweede ? profiel.multiSubclass : profiel.subclass), tekst: SP.tekst() } : null,
         keuze: a.keuze || null, kosten: a.kosten || null,
         opties: a.soort === 'portent-gebruik' ? (opslag.portent || []).map(String) : (a.opties || null),
@@ -5921,6 +5934,7 @@ function _kkStand(dmState, charId, entities) {
       bronnen, info, acties, actief, wildshape, pact: id === 'warlock' ? _pactStand(opslag, slots, { level, tweede }, profiel) : null,
       liedboek: id === 'bard' ? _lbStand(dmState, charId, entities, def.acties.find(a => a.lied).die(level)) : null,
       oerbron: id === 'sorcerer' && level >= 2 ? _obStand(opslag, level, profiel, tweede ? profiel.multiSubclass : profiel.subclass) : null,
+      eed: id === 'paladin' ? _edStand(dmState, charId, entities, level, profiel, tweede ? profiel.multiSubclass : profiel.subclass) : null,
       werkbank: id === 'artificer' ? _wbStand(dmState, charId, entities, level) : null };
   })
     // Een class zonder iets om te doen (een Barbarian zonder passende subclass:
@@ -7035,7 +7049,7 @@ router.post('/characters/:characterId/klassekracht', attachRole, (req, res) => {
   const over    = a.bron ? bronMax - Math.min(bronMax, opslag.bronnen[bronKey] || 0) : Infinity;
 
   // Wat kost het?
-  let kost = a.kost || 0;
+  let kost = a.kost || 0, weg = [], hp = null;
   if (a.keuze) {
     kost = a.keuze[b.keuze];
     if (!kost) return res.status(400).json({ error: 'Kies een optie' });
@@ -7044,6 +7058,8 @@ router.post('/characters/:characterId/klassekracht', attachRole, (req, res) => {
   }
   if (a.bedrag || a.bedragVerbruik) {
     kost = parseInt(b.bedrag) || 0;
+    // Lay on Hands: een conditie wegnemen kost ook HP uit de voorraad, maar geneest niet.
+    if (a.id === 'handen') { weg = ED.kiesCondities(b.condities, lvl); hp = Math.max(0, kost); kost = hp + weg.length * ED.PRIJS; }
     if (kost < 1) return res.status(400).json({ error: 'Hoeveel?' });
   }
   if (a.dobbels) {
@@ -7089,7 +7105,7 @@ router.post('/characters/:characterId/klassekracht', attachRole, (req, res) => {
   // Genezen op volle HP kost wel een use en levert niets op. Niet weigeren —
   // aan tafel kan daar een reden voor zijn — maar eerst vragen; de client
   // stuurt `toch: true` mee als de speler doorzet.
-  if (a.soort === 'genees' && !b.toch) {
+  if (a.soort === 'genees' && !b.toch && hp !== 0) {
     const { max, van } = _kkHp(dmState, combat, doelId || characterId);
     if (max != null && van >= max) {
       const wie = (doelId || characterId) === characterId ? 'Je hebt' : `${doelNaam} heeft`;
@@ -7169,13 +7185,15 @@ router.post('/characters/:characterId/klassekracht', attachRole, (req, res) => {
       break;
     }
     case 'genees': {
-      const worp = a.bedrag ? { totaal: kost }
+      const worp = a.bedrag ? { totaal: hp ?? kost }
         : a.dobbels ? _kkRol(`${kost}${a.dobbels.die}`)
         : a.limiet ? { totaal: Math.max(1, Math.min(parseInt(b.bedrag) || a.limiet(lvl, profiel), a.limiet(lvl, profiel))) }
         : _kkRol(a.formule(lvl, profiel));
-      const erbij = _kkGenees(req, dmState, combat, doelId, worp.totaal);
+      const erbij = worp.totaal ? _kkGenees(req, dmState, combat, doelId, worp.totaal) : 0;
+      weg.forEach(c => _kkConditie(_kkToken(combat, doelId), c.toLowerCase(), false));
       Object.assign(uitkomst, { getal: erbij, worpen: worp.worpen || null, formule: worp.formule || null,
-        tekst: `${doelId === characterId ? 'Jij krijgt' : doelNaam + ' krijgt'} ${erbij} HP` });
+        tekst: [erbij || !weg.length ? `${doelId === characterId ? 'Jij krijgt' : doelNaam + ' krijgt'} ${erbij} HP` : doelNaam, weg.length ? `niet meer ${weg.join(', ')}` : ''].filter(Boolean).join(' · ') });
+      if (!erbij && weg.length) uitkomst.getal = null;
       break;
     }
     case 'worp': {
@@ -7198,7 +7216,9 @@ router.post('/characters/:characterId/klassekracht', attachRole, (req, res) => {
         zetUsed(niv, slots[niv].used + 1);
       }
       const n = a.stralen ? a.stralen(lvl) : 1;
-      const rollen = Array.from({ length: n }, () => _kkRol(a.formule(lvl, profiel, niv)));
+      const rollen = Array.from({ length: n }, () => _kkRol(a.formule(lvl, profiel, niv, !!b.fiend)));
+      // Een smite mag op iemand uit het gevecht, maar het hoeft niet.
+      if (a.eed) doelNaam = (combat?.combatants || []).find(c => c.id === b.doel && c.type === 'monster')?.name || '';
       uitkomst.worpen = rollen.flatMap(r => r.worpen);
       uitkomst.formule = (n > 1 ? `${n}× ` : '') + rollen[0].formule;
       uitkomst.getal = rollen.reduce((s, r) => s + r.totaal, 0);
@@ -7303,6 +7323,7 @@ router.post('/characters/:characterId/klassekracht', attachRole, (req, res) => {
       return res.status(400).json({ error: 'Onbekende soort' });
   }
 
+  if (a.eed) uitkomst.eed = { id: a.id.replace('-gratis', ''), n: a.soort === 'worp' ? uitkomst.worpen.length : 0, doel: doelId ? _kkPersoon(entities, doelId) : null };
   if (bronKey && kost) opslag.bronnen[bronKey] = Math.max(0, Math.min(bronMax, (opslag.bronnen[bronKey] || 0) + kost));
   if (combat) {
     const wie = _kkToken(combat, characterId)?.name || _kkPersoon(entities, characterId)?.naam || 'Iemand';
@@ -7319,6 +7340,7 @@ router.post('/characters/:characterId/klassekracht', attachRole, (req, res) => {
     stralen: uitkomst.stralen || null, die: uitkomst.die || null,
     omgeving: uitkomst.omgeving || null, vorm: uitkomst.vorm || null, lied: uitkomst.lied || null,
     oer: uitkomst.oer ? { ...uitkomst.oer, afkomst: (klasse.tweede ? profiel.multiSubclass : profiel.subclass) || '', cha: Math.max(1, KK.mod(profiel, 'cha')) } : null,
+    eed: uitkomst.eed ? { ...uitkomst.eed, ..._edBeeld(opslag, klasse.tweede ? profiel.multiSubclass : profiel.subclass), level: lvl } : null,
     inkt: a.inkt ? _irTechniek(opslag, a.id, lvl) : null, sluip: uitkomst.sluip || null,
     emote: _kkEmoteVoor(dmState, characterId, sleutel),
   });
@@ -7529,6 +7551,19 @@ router.get('/characters/:characterId/klassekracht/oerbron', attachRole, (req, re
   const dmState = readDmState(), cha = KK.mod(_kkProfiel(dmState, characterId), 'cha');
   res.json({ spreuken: ((dmState.playerSpells || {})[characterId] || []).map(sp => ({ index: sp.index, naam: sp.name, level: Number(sp.level) || 0, schade: OB.schade(sp),
     gevolg: Object.fromEntries(OB.OPTIES.map(o => [o.id, OB.gevolg(o.naam, sp, cha)])) })).sort((x, y) => x.level - y.level || x.naam.localeCompare(y.naam)) });
+});
+router.put('/characters/:characterId/klassekracht/eed', attachRole, (req, res) => {
+  const { characterId } = req.params, b = req.body || {};
+  if (!_magKarakter(req, characterId)) return res.status(403).json({ error: 'Geen toegang' });
+  const dmState = readDmState();
+  if (!KK.klassenVan(_kkProfiel(dmState, characterId)).some(k => k.id === 'paladin')) return res.status(409).json({ error: 'Alleen een Paladin heeft een eed' });
+  if ((b.raam && !ED.RAMEN.includes(b.raam)) || (b.wapen && !ED.WAPENS.includes(b.wapen))) return res.status(400).json({ error: 'Dat kennen we niet' });
+  const opslag = _kkOpslag(dmState, characterId), e = opslag.eed = opslag.eed || {};
+  if (b.raam !== undefined) e.raam = b.raam || '';
+  if (b.wapen) e.wapen = b.wapen;
+  if (typeof b.woorden === 'string') e.woorden = b.woorden.replace(/\s+/g, ' ').trim().slice(0, 70);
+  storage.writeJSON('dm-state.json', dmState);
+  res.json({ ok: true, kracht: _kkStand(dmState, characterId, storage.readJSON('entities.json')) });
 });
 router.put('/characters/:characterId/klassekracht/metamagic', attachRole, (req, res) => {
   const { characterId } = req.params;

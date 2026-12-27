@@ -36,7 +36,7 @@ import './terugblik.js?v=17';
 import './rage.js?v=18';
 import './summons.js?v=16';
 import './schetsen.js?v=2';
-import './klassekracht.js?v=39';
+import './klassekracht.js?v=40';
 import './bastion.js?v=18';
 import './stemronde.js?v=16';
 import './gevecht-regie.js?v=18';
@@ -17093,7 +17093,7 @@ const HELP_CONFIG = {
     { titel: 'Wat dit blok is', tekst: 'Het ding waar je klasse aan tafel over gaat, met de teller erbij. Druk op een kracht en de app streept af wat het kost, doet wat er vast te doen valt (genezen, een slot terugzetten, een toestand op je token) en laat het op het tafelscherm zien. Aanvallen en saves gooi je nog steeds zelf: de app zegt de DC, de tafel rolt.', afbeelding: null },
     { titel: 'Wat er vanzelf terugkomt', tekst: 'Onder elke teller staat wat een **Short Rest** teruggeeft; een **Long Rest** zet alles terug, haalt lopende toestanden weg en laat een geschonken Bardic Inspiration vervallen.', afbeelding: null },
     { titel: 'Bard', tekst: '**Inspireer** geeft iemand uit je party een Bardic Inspiration. Die staat dan bovenaan zíjn blad met een knop **Gebruiken**: na zijn worp tikt hij erop, de die rolt, en iedereen ziet wat erbij kwam. Eén tegelijk per persoon.', afbeelding: null },
-    { titel: 'Cleric en Paladin', tekst: '**Divine Spark** geneest (de app rolt en telt het bij) of doet schade (de app rolt; het doelwit mag nog een save). **Turn Undead** en **Divine Sense** tonen de DC en het bereik. **Lay on Hands**: kies wie en hoeveel uit je voorraad. **Divine Smite** kost een spell slot naar keuze en rolt de Radiant damage.', afbeelding: null },
+    { titel: 'Cleric en Paladin', tekst: '**Divine Spark** geneest (de app rolt en telt het bij) of doet schade (de app rolt; het doelwit mag nog een save). **Turn Undead** en **Divine Sense** tonen de DC en het bereik. De krachten van een Paladin openen in **De Eed**, zijn eigen raam.', afbeelding: null },
     { titel: 'Bardic Inspiration ontvangen', tekst: 'Wie geïnspireerd is, draagt een muzieknoot op zijn portret in de partybalk én een paars kaartje bovenaan zijn blad. Tik op het portret of op het kaartje en kies **Gebruiken**: de die rolt, en iedereen ziet wat erbij kwam.', afbeelding: null },
     { titel: 'Warlock: je Pact', tekst: 'Je Eldritch Invocations staan in **Het Pact**. Tik op een naam om hem in het contract te lezen, of op **Het Pact** om er een te tekenen of te verbreken.', afbeelding: null },
     { titel: 'Druid: Wild Shape', tekst: 'Je gedaantes staan in je **Veldboek**. Tik op een gezicht om hem op die bladzijde open te slaan, of op **Veldboek** om te bladeren. Veranderen doe je ook daar.', afbeelding: null },
@@ -17849,6 +17849,17 @@ const HELP_CONFIG = {
       { titel: 'De patron', tekst: 'Wie er bovenaan meekijkt volgt uit je subclass. Een patron die de app niet kent krijgt een oog in de rook, met zijn eigen naam eronder.', afbeelding: null },
     ] }),
 
+  eed: () => ({
+    titel: 'De Eed',
+    stappen: [
+      { titel: 'Je raam', tekst: 'De figuur in het glas hoort bij je eed. De rand heeft twintig ruiten: bij elk level gaat er een aan. In de drie ronde ruiten onderaan zie je wat je nog hebt: Lay on Hands, spell slots en Channel Divinity.', afbeelding: null },
+      { titel: 'Divine Smite', tekst: 'Kies met welk spell slot je smite, of **Zonder slot** (eens per Long Rest). Pak dan de zon, trek het licht door elke ruit en breng het naar je wapen. Elke ruit is een d8. Tegen een Fiend of Undead komt er een bij. Pas als het licht je wapen raakt kost het iets.\n\n**Meteen toeslaan** slaat het gebaar over en geeft dezelfde worp.', afbeelding: null },
+      { titel: 'Lay on Hands', tekst: 'Leg je vinger op iemand en houd vast: het licht stroomt uit je schaal, steeds sneller. Het stopt vanzelf als diegene niets meer mist. Laat los, stel het getal bij als je wilt, en tik op **Geef**. Pas dan gaat het van je voorraad af.\n\nPoisoned wegnemen kost 5 HP. Vanaf level 14 kan dat ook met andere conditions.', afbeelding: null },
+      { titel: 'Channel Divinity', tekst: 'Kies een kracht en strijk van de voeten van de figuur omhoog. Hij beweegt met je mee en komt tot leven. **Doe het voor me** doet het gebaar en telt gewoon; met **Oefenen** aan kost het niets en blijft het tafelscherm stil.', afbeelding: null },
+      { titel: 'Je aura', tekst: 'Vanaf level 6 krijgt iedereen dicht bij je een bonus op saving throws. Wie er staat beslist de tafel; hier zie je hoeveel het is en hoe ver het reikt.', afbeelding: null },
+      { titel: 'Helemaal van jou', tekst: 'Onder **Beheer** schrijf je je eigen woorden, die in het altaar komen te staan. Je kiest er ook het wapen op het altaar, en een ander raam als je eed er niet bij staat.', afbeelding: null },
+    ],
+  }),
   oerbron: () => ({
     titel: 'De Bron',
     stappen: [

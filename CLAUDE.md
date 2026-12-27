@@ -459,6 +459,24 @@ dm-panel.js : akte-schrijven.js?v=48  api.js?v=328  combat-canvas.js?v=45
 >   Disciplined Survivor, Superior Defense en `tempHp` op een flits (Patient Defense vanaf 10).
 > Bewaakt door `tests/inktrol.test.js`.
 
+> **De Eed van de Paladin: `public/js/eed.js`** (27 dec 2026). Een glas-in-loodraam per
+> eed: licht vangen (Divine Smite), licht geven (Lay on Hands), de figuur wekken (Channel
+> Divinity).
+> - **Vier lagen.** `raam.js` is het glas (een eed is een regel in `EDEN`: kleuren, veld,
+>   hoofd, wat hij vasthoudt), `licht.js` weet wat een gebaar is en niets van een scherm,
+>   `kapel.js` tekent en klinkt, `eed.js` is het scherm eromheen en het tafelscherm.
+> - **De figuur is een ledenpop**: per arm twee hoeken, en `G(rust, gebaar)` ertussen. Een
+>   gebaar van je vinger is dus letterlijk zijn arm die omhoog gaat.
+> - **Het licht is het raam zelf**, heel klein getekend en steeds groter en doorzichtiger
+>   teruggelegd: gloed, bundels en vloer hebben zo altijd de kleuren van het glas.
+> - Lay on Hands verstuurt pas bij *Geef*; `condities` in de body kosten 5 HP per stuk en
+>   genezen niet (`lib/eed.js`). `mist` per partylid is waar het gebaar vanzelf stopt.
+> - Opslag: `playerKracht[c].eed = { raam, wapen, woorden }`, route
+>   `PUT …/klassekracht/eed`. Een leeg raam volgt de subclass (`eedVan()`).
+> - **Een id mag maar één keer voorkomen per class, subclass meegeteld.** *Inspiring Smite*
+>   heette ook `smite`, en `find()` gaf dan Divine Smite. Een toets loopt nu alles na.
+> Bewaakt door `tests/eed.test.js`.
+
 > **De Bron van de Sorcerer: `public/js/oerbron.js`** (27 dec 2026). Metamagic als
 > gebaar: een bol vloeibare magie die je in tweeën trekt, wegschiet of laat zwellen.
 > - **Drie lagen.** `gebaren.js` weet wat een gebaar is en niets van een scherm: het krijgt

@@ -100,7 +100,7 @@ describe('Het veld', () => {
   it('stuurt pas iets na een gelukt gebaar, en nooit bij oefenen', () => {
     const f = lees('public', 'js', 'oerbron.js').match(/async function _gelukt[\s\S]*?\n}/)[0]; assert.match(f, /geef = !_oefen && !_waarom\(\)/); assert.match(f, /if \(geef\) \{[\s\S]*api\.post/); assert.strictEqual((lees('public', 'js', 'oerbron.js').match(/api\.post\(/g) || []).length, 1);
   });
-  it('geeft Metamagic en Font of Magic geen tweede knop op het blad', () => { const s = lees('public', 'js', 'klassekracht.js'); assert.strictEqual((s.match(/_actiesHtml\(k, k\.acties\.filter\(a => [^)]*!a\.oer\)\)/g) || []).length, 2); assert.doesNotMatch(lees('public', 'js', 'app.js'), /_rollWildMagic/); });
+  it('geeft Metamagic en Font of Magic geen tweede knop op het blad', () => { const s = lees('public', 'js', 'klassekracht.js'); assert.strictEqual((s.match(/_actiesHtml\(k, k\.acties\.filter\(a => [^)]*!a\.oer\b/g) || []).length, 2); assert.doesNotMatch(lees('public', 'js', 'app.js'), /_rollWildMagic/); });
 });
 
 const DATA_DIR = path.join(os.tmpdir(), `grisburgh-test-ob-${Date.now()}-${Math.random().toString(36).slice(2)}`);
