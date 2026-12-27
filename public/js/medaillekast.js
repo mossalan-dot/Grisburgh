@@ -13,10 +13,10 @@ import { stijl, vaandel } from './subklasse.js?v=1';
 import { api } from './api.js?v=334';
 import { zetVerf } from './blauwdruk.js?v=5';
 import { afdruk, lintje, MASTERY, medaille } from './medaille.js?v=5';
-import { schetsSvg, speelSchets } from './schets.js?v=7';
-import { decorVan } from './waterverf.js?v=2';
-import { HOED } from './schetspapier.js?v=7';
-import { knopHtml as featSchets, speel as speelFeat } from './schetsen.js?v=7';
+import { schetsSvg, speelSchets } from './schets.js?v=8';
+import { decorVan } from './waterverf.js?v=3';
+import { HOED } from './schetspapier.js?v=8';
+import { knopHtml as featSchets, speel as speelFeat } from './schetsen.js?v=8';
 import { kastKlank } from './kast-klank.js?v=6';
 import { isStil, wek, zetStil } from './werkbank-klank.js?v=6';
 

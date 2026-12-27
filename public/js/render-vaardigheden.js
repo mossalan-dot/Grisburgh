@@ -15,7 +15,7 @@
  */
 
 import { api } from './api.js?v=334';
-import { naslagBron } from './render-progressie.js?v=165';
+import { naslagBron } from './render-progressie.js?v=166';
 // De condities staan op één plek, en dat is dit bestand — zie de kop daar.
 import { CONDITIONS, COND_ICON, condGroep, isEigenConditie, isAangepasteConditie } from './conditions.js?v=8';
 // Eén renderer voor elk statblok in de app — zie render-statblock.js.
@@ -3745,6 +3745,7 @@ function _hertekenRaster(alleen) {
       // haakt `_paint` normaal aan. Bij een gerichte wissel doen we dat zelf.
       for (const el of nieuw) {
         window.glossary?.applyDom?.(el);
+        window.schetsen?.start(el); // zonder plaat is de schets het eerste blad
         window.spreuken?.linkInDom?.(el);
         el.querySelectorAll('.tegel-tekst').forEach(t => window.spreuken?.linkInProza?.(t));
       }

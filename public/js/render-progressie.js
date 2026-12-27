@@ -1363,7 +1363,7 @@ function _speciesBlock(species, ctx, charId, favs) {
         name: f.name,
         desc: f.desc || _srdDesc(f.name, species.key) || '',
         level: lvl, kind: 'species', cat: _resolveCat(f, 'species'),
-        key: fKey, _fav: fav, clsName: species.key,
+        key: fKey, _fav: fav, clsName: species.key, subName: ctx.originVariant || '',
       }) - 1;
       return _progTegel(_featIndex[fi], fi, { vergrendeld: locked });
     })

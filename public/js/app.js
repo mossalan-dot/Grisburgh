@@ -1,17 +1,17 @@
 import { api, campagneUitUrl, zetCampagne } from './api.js?v=334';
 import { keuzeWoord, SPREUK_VOORWAARDEN } from './geeft.js?v=61';
-import { initCampagne, renderArchiefDeuren, renderAvontuurDeuren, renderDienstenDeuren, renderPersonages, renderLocaties, renderOrganisaties, renderVoorwerpen, renderDocumenten, openEditor, WEAPON_PROPERTIES, PARAMETERIZABLE_PROPS } from "./render-campagne.js?v=657";
+import { initCampagne, renderArchiefDeuren, renderAvontuurDeuren, renderDienstenDeuren, renderPersonages, renderLocaties, renderOrganisaties, renderVoorwerpen, renderDocumenten, openEditor, WEAPON_PROPERTIES, PARAMETERIZABLE_PROPS } from "./render-campagne.js?v=658";
 import { initArchief, renderLogboek, openLogboekEditor } from "./render-archief.js?v=170";
 import { renderKaart, queueFlyTo, verversPins, nieuweKaart } from './render-kaart.js?v=51';
 import { renderDungeon } from './render-dungeon.js?v=96';
 import { renderRelatiemap } from './render-relatiemap.js?v=57';
-import { renderProgressie, levelupFeatures } from './render-progressie.js?v=165';
+import { renderProgressie, levelupFeatures } from './render-progressie.js?v=166';
 import { acVan, AC_SOORT } from './ac-rekenen.js?v=1';
 import { renderBestiarium } from './render-bestiarium.js?v=57';
 import { renderSpreuken } from './render-spreuken.js?v=80';
 import './render-handleiding.js?v=2';
 import './render-melding.js?v=4';
-import { renderVaardigheden, zoekVaardigheden, heldenboekTekst } from './render-vaardigheden.js?v=401';
+import { renderVaardigheden, zoekVaardigheden, heldenboekTekst } from './render-vaardigheden.js?v=402';
 import { renderStatblock } from './render-statblock.js?v=10';
 import { initSocket } from "./socket-client.js?v=129";
 import { initDmPanel } from "./dm-panel.js?v=465";
@@ -35,8 +35,8 @@ import './tafels.js?v=2';
 import './terugblik.js?v=17';
 import './rage.js?v=19';
 import './summons.js?v=16';
-import './schetsen.js?v=7';
-import './klassekracht.js?v=55';
+import './schetsen.js?v=8';
+import './klassekracht.js?v=56';
 import './bastion.js?v=18';
 import './stemronde.js?v=16';
 import './gevecht-regie.js?v=18';
@@ -1912,7 +1912,7 @@ async function _landingNieuwTegel() {
   if (!host || !_groepsWachtwoord || document.getElementById('landing-nieuw')) return;
   let stand = null;
   try {
-    await import('./personage-maken.js?v=264');
+    await import('./personage-maken.js?v=265');
     stand = await window.personageMaken.stand();
   } catch { return; }
   if (stand?.instellingen && stand.instellingen.aan === false) return;
@@ -1934,7 +1934,7 @@ async function _landingNieuwTegel() {
 
 async function _landingNieuw() {
   try {
-    await import('./personage-maken.js?v=264');
+    await import('./personage-maken.js?v=265');
     const stand = await window.personageMaken.stand();
     // Ook als hij al bij de DM ligt: dan zie je dat, en kun je hem nog
     // terughalen om iets te veranderen.
@@ -10734,6 +10734,7 @@ async function renderMijnKarakter(opts = {}) {
     multiKlasseLevel: parseInt(playerProfile.multiKlasseLevel) || 0,
     multiSubclass:    playerProfile.multiSubclass || '',
     species:          playerProfile.origin || entity?.data?.ras || playerProfile.ras || '',
+    originVariant:    playerProfile.originVariant || '',
     background:        playerProfile.background || '',
     charId:           charId || null,
     favorites:        (() => { try { return JSON.parse(playerProfile.featFavorites || '[]'); } catch { return []; } })(),

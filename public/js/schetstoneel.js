@@ -9,11 +9,11 @@
 // Een scène geeft { eind, klank, teken } terug. `soort` is een regel in `STOF`: de
 // lijn, de verf en de klank die bij vuur, ijs of schaduw horen. Een `ding` is een
 // tekeningetje uit `DINGEN`; begint het met een =, dan is het tekst.
-import { baan, GROND, knip, meng, rond } from './schets.js?v=7';
-import { A, DING, H, draak, klappen, om, ren, ritme, uitleg, vechter } from './schetspapier.js?v=7';
+import { baan, GROND, knip, meng, rond } from './schets.js?v=8';
+import { A, DING, H, draak, klappen, om, ren, ritme, uitleg, vechter } from './schetspapier.js?v=8';
 
 export const STOF = {
-  vuur: ['geel', 'oranje', 'vuur'], licht: ['geel', 'goud', 'glans'], ijs: ['blauw', 'ijs', 'glans'], bliksem: ['geel', 'goud', 'schot'], gif: ['geel', 'gif', 'plons'], dood: ['dun', 'paars', 'adem'],
+  vuur: ['geel', 'oranje', 'vuur'], licht: ['geel', 'goud', 'glans'], ijs: ['blauw', 'ijs', 'glans'], bliksem: ['geel', 'goud', 'schot'], gif: ['geel', 'gif', 'plons'], zuur: ['geel', 'sap', 'plons'], donder: ['blauw', 'lood', 'val'], dood: ['dun', 'paars', 'adem'],
   geest: ['rood', 'roze', 'duizel'], zee: ['blauw', 'zee', 'plons'], schaduw: ['dun', 'nacht', 'adem'], natuur: ['geel', 'mos', 'blad'], kracht: ['blauw', 'lila', 'glans'], wind: ['blauw', 'hemel', 'vleugel'],
   steen: ['wapen', 'umber', 'schuif'], bloed: ['rood', 'karmijn', 'stro'], maan: ['blauw', 'ijs', 'glans'], fee: ['rood', 'roze', 'glans'], tijd: ['blauw', 'turq', 'rol'],
 };
@@ -241,7 +241,7 @@ export const indruk = (tekst, { hoe = 'bang', soort = 'geest', roep, n = 2, extr
 export const zie = (tekst, { wat = 'verborgen', soort = 'licht', lijst = [], ding, vriend, plus } = {}) => T(5, [[A + .2, 'glans'], [A + .9, 'doel']], (p) => {
   const b = A + .3, [, verf] = STOF[soort]; p.grond(); if (wat === 'donker') { p.gloed(214, 84, 96, 56, 'nacht', .85, .4); }
   const w = p.pop({ x: 72, q: [[0, H.sta], [A, H.sta], [b, H.wijs]], kop: [[0, 'gewoon'], [b + .8, 'blij']] }); if (vriend) maat(p, 34, b + .8, { kijk: 1 }); const [x, y] = w.kop;
-  p.was([[x + 8, y - 2], [292, 34], [300, GROND], [x + 8, y + 3]], verf, .5, b, { licht: true }); p.zet('dun', [[x + 10, y - 3], [292, 34]], b, .2); p.zet('dun', [[x + 10, y + 3], [300, GROND - 2]], b, .2); DING.oog(p, x + 2, y - 26, b - .1);
+  p.was([[x + 8, y - 2], [292, 34], [300, GROND], [x + 8, y + 3]], verf, .5, b, { licht: true }); p.zet('dun', [[x + 10, y - 3], [292, 34]], b, .2); p.zet('dun', [[x + 10, y + 3], [300, GROND - 2]], b, .2); DING.oog(p, x + 2, Math.max(13, y - 25 - w.top), b - .1);
   const gezien = p.t > b + .5; if (wat === 'ding') leg(p, ding, 226, 84, gezien ? b + .5 : 99); else p.pop({ x: 226, kijk: -1, q: wat === 'verborgen' ? [[0, H.hurk], [b + .8, H.hurk], [b + 1, H.bang]] : H.klaar, kop: [[0, 'gewoon'], [b + .7, wat === 'verborgen' ? 'o' : 'gewoon']], soort: gezien || wat === 'zwak' ? 'inkt' : 'dun', van: wat === 'zwak' ? .5 : gezien ? -9 : .5, wie: gezien || wat === 'zwak' ? 'vijand' : 'nacht' });
   if (wat !== 'zwak') p.ring(226, wat === 'verborgen' ? 98 : 88, 27, wat === 'verborgen' ? 34 : 44, b + .7); lijst.forEach((z, i) => p.zeg(z, 280, 52 + i * 23, b + .6 + i * .3, Infinity, 78)); if (ding && wat !== 'ding') leg(p, ding, 226, 32, b + .8); if (plus) p.zeg(plus, 160, 20, b + .9); uitleg(p, tekst, b + 1.3);
 });
@@ -249,8 +249,8 @@ export const zie = (tekst, { wat = 'verborgen', soort = 'licht', lijst = [], din
 export const praat = (tekst, { met = 'vriend', a = 'Hoi?', b: ant = 'Hoi!', gedachte, soort = 'geest' } = {}) => T(5.1, [[A + .1, gedachte ? 'duizel' : 'fluit'], [A + .8, met === 'dier' ? 'grom' : 'fluit']], (p) => {
   const b = A + .1, c = A + .8; p.grond(); const w = p.pop({ x: 84, q: gedachte ? [[0, H.sta], [A, H.sta], [b + .2, H.hef]] : [[0, H.sta], [b, H.wijs], [c, H.sta]], kop: [[0, 'gewoon'], [b, gedachte ? 'dicht' : 'o'], [c + .3, 'blij']] });
   if (met === 'dier') p.dier(220, 'wolf', { kijk: -1, van: .5, duur: .4 }); else if (WEZEN[met]) WEZEN[met](p, 222, GROND, .5, { kijk: -1 }); else p.pop({ x: 224, kijk: -1, van: .5, wie: met, q: [[0, H.sta], [c, H.sta], [c + .2, H.wijs], [c + .8, H.sta]], kop: [[0, 'gewoon'], [b + .1, 'o'], [c + .4, 'blij']] });
-  if (gedachte) { const l = Array.from({ length: 26 }, (_, i) => [meng(w.kop[0] + 14, met === 'dier' ? 172 : 206, i / 25), 56 + Math.sin(i * .9 - p.t * 9) * 5]); p.zet(STOF[soort][0].replace('dun', 'inkt'), l, b, .4); p.was(l, STOF[soort][1], .6, b, { dik: 9 }); DINGEN.brein(p, w.kop[0], w.kop[1] - 24, b); }
-  for (const [z, x, v] of [[a, 104, b], [ant, 226, c]]) { const h = z.length * 4.9 + 11; if (!gedachte) vlak(p, 'inkt', rond(0, 0, 1).map(([m, n]) => [x + m * h, 24 + n * 13]), v, 'ijs', .35, .15); p.zeg(z, x, 30, v + .1); } uitleg(p, tekst, c + .8);
+  if (gedachte) { const l = Array.from({ length: 26 }, (_, i) => [meng(w.kop[0] + 14, met === 'dier' ? 172 : 206, i / 25), 56 + Math.sin(i * .9 - p.t * 9) * 5]); p.zet(STOF[soort][0].replace('dun', 'inkt'), l, b, .4); p.was(l, STOF[soort][1], .6, b, { dik: 9 }); DINGEN.brein(p, w.kop[0], w.kop[1] - 20, b); }
+  for (const [z, x, v] of [[a, 104, b], [ant, 226, c]]) { const h = z.length * 4.9 + 11; if (!gedachte) vlak(p, 'inkt', rond(0, 0, 1).map(([m, n]) => [x + m * h, 24 + n * 13]), v, 'ijs', .35, .15); p.zeg(z, x, gedachte ? 21 : 30, v + .1); } uitleg(p, tekst, c + .8);
 });
 /** Neer op 0 HP, en toch weer op. */
 export const opstaan = (tekst, { soort = 'licht', vriend, plus = '1 HP', extra, knalt } = {}) => T(5.9, [[A + .3, 'stro'], [A + .8, 'val'], [A + 1.5, STOF[soort][2]]], (p) => {

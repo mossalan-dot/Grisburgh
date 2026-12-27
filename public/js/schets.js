@@ -11,7 +11,7 @@
 // van de tekenaar zit in `wiebel()`: elke lijn krijgt ruis en die ruis verspringt
 // een paar keer per seconde.
 import { blauwdrukSvg } from './blauwdruk.js?v=5';
-import { kleed, kleur } from './waterverf.js?v=2';
+import { kleed, kleur } from './waterverf.js?v=3';
 
 const n = (x) => Math.round(x * 10) / 10;
 export const GROND = 130;
@@ -65,12 +65,12 @@ export const HOUDING = {
   plat:   { h: [-2, -34], s: [0, -58], k: [0, -71], a: [22, -66], b: [-14, -74], v: [8, -1], w: [-5, 0] },
 };
 /** De streken van een figuur, in de volgorde waarin je ze tekent: hoofd, gezicht, romp, armen, benen. */
-export function figuur(q, x, kijk, rol = 0, gezicht = 'gewoon', op = 0, om = 0) {
+export function figuur(q, x, kijk, rol = 0, gezicht = 'gewoon', op = 0, om = 0, m = 1) {
   // `op`: hoe hoog van de grond. `om`: om welk punt hij draait (0 = zijn voeten, -34 = zijn heup, voor een salto).
   const zet = (p) => { const r = draai([p[0] * kijk, p[1] - om], rol); return [x + r[0], GROND + om - op + r[1] - (om ? 0 : Math.abs(rol) * .05)]; };
   const k = q.k, oog = (d) => (gezicht === 'dicht' ? [[[k[0] + d - 1.6, k[1] - 1.4], [k[0] + d + 1.4, k[1] - 1.2]]] : gezicht === 'boos' ? [[[k[0] + d - 1.8, k[1] - (d < 3 ? 5 : 2.6)], [k[0] + d + 1.8, k[1] - (d < 3 ? 2.6 : 5)]], [[k[0] + d, k[1] - 2], [k[0] + d + .3, k[1] - .4]]] : gezicht === 'x' ? [[[k[0] + d - 1.6, k[1] - 3], [k[0] + d + 1.6, k[1] + .4]], [[k[0] + d + 1.6, k[1] - 3], [k[0] + d - 1.6, k[1] + .4]]] : [[[k[0] + d, k[1] - 2.6], [k[0] + d + .3, k[1] - .6]]]);
   const mond = { gewoon: [[k[0], k[1] + 4], [k[0] + 5, k[1] + 3.4]], blij: [[k[0], k[1] + 2.6], [k[0] + 3, k[1] + 5], [k[0] + 6, k[1] + 2]], o: rond(k[0] + 3.4, k[1] + 4, 1.7), boos: rond(k[0] + 3.4, k[1] + 4, 2.4), dicht: [[k[0] + 1, k[1] + 4], [k[0] + 5, k[1] + 3.8]], x: [[k[0], k[1] + 5], [k[0] + 2, k[1] + 3.4], [k[0] + 4, k[1] + 5], [k[0] + 6, k[1] + 3.6]] }[gezicht];
-  const nek = [q.s[0] + (k[0] - q.s[0]) * .28, q.s[1] + (k[1] - q.s[1]) * .28], arm = (h) => [q.s, buig(q.s, h, 14.5, 1), h], been = (v) => [q.h, buig(q.h, v, 18.5, -1), v, [v[0] + 6, v[1] + .4]];
+  const nek = [q.s[0] + (k[0] - q.s[0]) * .28, q.s[1] + (k[1] - q.s[1]) * .28], arm = (h) => [q.s, buig(q.s, h, 14.5 * m, 1), h], been = (v) => [q.h, buig(q.h, v, 18.5 * m, -1), v, [v[0] + 6, v[1] + .4]];
   return [rond(k[0], k[1], 9), ...oog(1.2), ...oog(5), mond, [nek, q.s, q.h], arm(q.a), arm(q.b), been(q.v), been(q.w)].map(s => s.map(zet));
 }
 

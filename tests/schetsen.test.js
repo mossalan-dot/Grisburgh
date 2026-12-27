@@ -6,9 +6,9 @@ const lees = (...p) => fs.readFileSync(path.join(__dirname, '..', ...p), 'utf8')
 const kaal = (f) => lees('public', 'js', f).replace(/^import .*$/gm, '').replace(/^export \{.*$/gm, '').replace(/^export /gm, '');
 const c = { window: { icon: () => '' }, document: { addEventListener() {} } };
 // Elk bestand als eigen blok, in de volgorde waarin ze elkaar nodig hebben.
-const LAAG = ['waterverf.js', 'schets.js', 'schetspapier.js', 'schetsen-vecht.js', 'schetsen-magie.js', 'schetstoneel.js', 'schetsen-sub.js', 'schetsen.js'];
-vm.runInNewContext(`let kastKlank; ${LAAG.map(f => `{ ${kaal(f)}`).join('\n')}\nthis.X = { vind, knopHtml, tegelHtml, SCHETS, SUB, STOF, DINGEN, WEZEN, EXTRA, DECOR, PLEK, VERF, HOED, decorVan, papier, HERHAAL }; ${'}'.repeat(LAAG.length)}`, c);
-const { vind, knopHtml, SCHETS, SUB, STOF, DINGEN, WEZEN, EXTRA, DECOR, PLEK, VERF, HOED, decorVan, papier, HERHAAL } = c.X;
+const LAAG = ['waterverf.js', 'schets.js', 'schetsvolk.js', 'schetspapier.js', 'schetsen-vecht.js', 'schetsen-magie.js', 'schetstoneel.js', 'schetsen-sub.js', 'schetsen-species.js', 'schetsen.js'];
+vm.runInNewContext(`let kastKlank; ${LAAG.map(f => `{ ${kaal(f)}`).join('\n')}\nthis.X = { vind, knopHtml, tegelHtml, SCHETS, SUB, SPECIES, VOLK, volkVan, STOF, DINGEN, WEZEN, EXTRA, DECOR, PLEK, VERF, HOED, decorVan, papier, HERHAAL }; ${'}'.repeat(LAAG.length)}`, c);
+const { vind, knopHtml, SCHETS, SUB, SPECIES, VOLK, volkVan, STOF, DINGEN, WEZEN, EXTRA, DECOR, PLEK, VERF, HOED, decorVan, papier, HERHAAL } = c.X;
 const seed = JSON.parse(lees('bronnen', 'class-progression.json')).classes;
 const EIGEN = /^(Ability Score|Epic Boon)|Subclass|inspiratie$|groeien$/i;   // kiezen we elders, of een Nederlandse tussenregel
 
@@ -23,14 +23,51 @@ describe('De schetsen', () => {
     for (const [k, v] of Object.entries(seed)) for (const [s, w] of Object.entries(v.subclasses || {})) for (const l of Object.values(w.levels || {})) for (const f of l) { n++; if (!vind(f.name, s, k)) mis.push(`${s} ${f.name}`); }
     assert.ok(n > 650, String(n)); assert.deepStrictEqual(mis, []);
   });
+  const volken = JSON.parse(lees('bronnen', 'class-progression.json')).species, elders = JSON.parse(lees('bronnen', 'features-elders.json'));
+  // [naam, variant, species], uit de seed én uit de lijst van wat we alleen bij naam kennen.
+  const traits = [...Object.entries(volken).flatMap(([s, v]) => [...Object.values(v.levels || {}).flat().map(f => [f.name, '', s]), ...Object.entries(v.varianten || {}).flatMap(([n, w]) => Object.values(w.levels || {}).flat().map(f => [f.name, n, s]))]),
+    ...Object.entries(elders.species).flatMap(([s, l]) => l.map(f => [f.naam || f, '', s])), ...Object.entries(elders.varianten).flatMap(([k, l]) => l.map(f => [f.naam || f, k.split('|')[1], k.split('|')[0]]))];
+  // De seed heeft de Legacy alleen per variant; een campagne kan hem ook bij de Tiefling zelf hebben staan.
+  it('dekken elke trait van elke species en elke variant', () => {
+    assert.ok(traits.length > 500, String(traits.length)); assert.deepStrictEqual([...new Set(traits.filter(([n, v, s]) => !vind(n, v, s)).map(x => x.join(' | ')))], []);
+    const eigen = new Set(traits.map(([n, v, s]) => vind(n, v, s))); assert.deepStrictEqual(Object.keys(SPECIES).filter(k => !eigen.has(k)), ['Fiendish Legacy#Tiefling'], 'een schets waar geen trait bij hoort');
+  });
+  it('geven een variant zijn eigen schets, en niet die van een ander', () => {
+    assert.strictEqual(vind('Elven Lineage', 'Drow', 'Elf'), 'Elven Lineage#Drow'); assert.strictEqual(vind('Elven Lineage', '', 'Elf'), 'Elven Lineage#Elf');
+    assert.strictEqual(vind('Gnomish Lineage', '', 'Gnome'), 'Gnomish Lineage#Gnome'); assert.strictEqual(vind('Fey Gift', '', 'Hobgoblin'), 'Fey Gift#Hobgoblin'); assert.strictEqual(vind('Darkvision', '', 'Zelfverzonnen volk'), '');
+  });
+  it('laten elke species er anders uitzien, op zijn eigen plek', () => {
+    const beeld = (s, tak = '') => { const p = papier(HERHAAL, { held: 'ultra', hoed: s, tak }); p.pop({ x: 100 }); return JSON.stringify([p.streken, p.verf]); }, zag = new Map(), plek = new Map();
+    for (const s of Object.keys(volken)) { assert.ok(VOLK[s], s); const b = beeld(s), d = JSON.stringify(decorVan('', s)); assert.ok(!zag.has(b), `${s} is ${zag.get(b)}`); assert.ok(!plek.has(d), s); zag.set(b, s); plek.set(d, s); assert.strictEqual(decorVan('', s).klas, s);
+      const varianten = new Set([...Object.keys(volken[s].varianten || {}), ...Object.keys(elders.varianten).filter(k => k.startsWith(`${s}|`)).map(k => k.split('|')[1])]), vz = new Set();
+      for (const v of varianten) { const x = decorVan(v, s); assert.ok(x.tak, `${s} ${v} heeft geen eigen plek`); const z = JSON.stringify(x); assert.ok(!vz.has(z), `${s} ${v}`); vz.add(z); } }
+    const hoog = (s) => { const p = papier(HERHAAL, { held: 'ultra', hoed: s, tak: '' }); return 150 - p.pop({ x: 100 }).kop[1]; }; assert.ok(hoog('Gnome') < hoog('Human') - 10 && hoog('Human') < hoog('Goliath') - 3, 'een Gnome is klein, een Goliath groot');
+    assert.notStrictEqual(beeld('Dragonborn', 'Red'), beeld('Dragonborn', 'Blue')); assert.strictEqual(volkVan('Wizard'), undefined);
+    for (const v of Object.values(VOLK)) for (const k of [v.huid, ...Object.values(v.tak || {})]) if (k) assert.ok(VERF[k] || /^#[0-9a-f]{6}$/.test(k), k);
+    // Alleen de held: een vijand of vriend blijft een gewoon mens.
+    const los = (o) => { const p = papier(HERHAAL, o); p.pop({ x: 60 }); const n = p.streken.length; p.pop({ x: 200, kijk: -1 }); return p.streken.length - n; }; assert.strictEqual(los({ hoed: 'Tabaxi' }), los({}));
+  });
+  it('zetten een oog boven de oren en hoeden, en niet erdoorheen', () => {
+    const top = (s) => { const p = papier(HERHAAL, { held: 'ultra', hoed: s, tak: '' }); return p.pop({ x: 100 }).top; }; assert.ok(top('Harengon') > 8 && top('Gnome') > 8, `${top('Harengon')} ${top('Gnome')}`); assert.ok(top('Vedalken') < 4);
+  });
+  it('starten op elke weg waarlangs een kaartje opengaat, en kennen in Progressie de variant', () => {
+    const v = lees('public', 'js', 'render-vaardigheden.js'), raster = v.slice(v.indexOf('function _hertekenRaster('), v.indexOf('function _paint()')); assert.match(raster, /schetsen\?\.start\(el\)/);
+    const g = lees('public', 'js', 'render-progressie.js'), blok = g.slice(g.indexOf('function _speciesBlock('), g.indexOf('<div class="prog-species">')); assert.match(blok, /subName: ctx\.originVariant/);
+    const a = lees('public', 'js', 'app.js'), ctx = a.slice(a.indexOf('window._lastProgCtx = {')).split('};')[0]; assert.match(ctx, /originVariant:\s+playerProfile\.originVariant/);
+  });
+  it('blijven op het papier met oren, hoorns en staart eraan', () => {
+    for (const [naam, v, s] of traits) { const k = vind(naam, v, s), x = SCHETS[k], d = decorVan(v, s); for (const f of [.42, .55, .7, 1]) { const t = x.eind * f, p = papier(t, { held: d.pak, hoed: d.klas, tak: d.tak }); x.teken(p, s); const onder = p.teksten.some(q => q.y === 163);
+      for (const q of p.streken) for (const [a, b] of q.p) { assert.ok(Number.isFinite(a) && Number.isFinite(b), `${s} ${naam}`); if (q.soort === 'inkt' && t >= q.van + q.duur) assert.ok(a > -110 && a < 420 && b > -90 && b < 180, `${s} ${naam} ${a} ${b}`); if (onder && q.soort !== 'dun') assert.ok(b < 151 || a < 0 || a > 320, `${s} ${naam} loopt door de uitleg`); }
+      for (const q of p.verf) { assert.ok(VERF[q.kleur] || /^#/.test(q.kleur), `${s} ${naam} ${q.kleur}`); } for (const q of p.teksten) if (!q.bezig) assert.ok(q.maat > .55, `${s} "${q.tekst}"`); } }
+  });
   it('horen allemaal bij een feature die bestaat', () => {
     const plat = (x) => x.toLowerCase().replace(/['’]/g, ''), heeft = new Set(Object.values(seed).flatMap(v => Object.entries(v.subclasses || {}).flatMap(([s, w]) => Object.values(w.levels || {}).flat().map(f => plat(`${f.name.replace(/^Channel Divinity: /, '')}#${s}`)))));
     assert.deepStrictEqual(Object.keys(SUB).filter(k => !heeft.has(plat(k))), []);
   });
   it('gebruiken alleen dingen, wezens en stoffen die er zijn', () => {
-    const bron = lees('public', 'js', 'schetsen-sub.js'), alle = (re) => [...bron.matchAll(re)].map(m => m[1]), weg = (l, bak) => [...new Set(l)].filter(x => !(x in bak) && x[0] !== '=');
+    const bron = lees('public', 'js', 'schetsen-sub.js') + lees('public', 'js', 'schetsen-species.js').split('const DEEL = {')[1].replace(/taai\([^\n]*?\)/g, ''), alle = (re) => [...bron.matchAll(re)].map(m => m[1]), weg = (l, bak) => [...new Set(l)].filter(x => !(x in bak) && x[0] !== '=');
     assert.deepStrictEqual(weg(alle(/ ding: '([^']+)'/g), DINGEN), []); assert.deepStrictEqual(weg(alle(/dingen: \[([^\]]*)\]/g).flatMap(x => x.match(/\w+/g)), DINGEN), []); assert.deepStrictEqual(weg(alle(/wild: \[([^\]]*)\]/g).flatMap(x => x.match(/\w+/g)), DINGEN), []);
-    assert.deepStrictEqual(weg(alle(/ soort: '([^']+)'/g).filter(x => x !== 'blauw'), STOF), []); assert.deepStrictEqual(weg(alle(/ terug: '([a-z]+)'/g), STOF), []); assert.deepStrictEqual(weg(alle(/ dier: '([^']+)'/g), WEZEN), []);
+    assert.deepStrictEqual(weg(alle(/ soort: '([^']+)'/g).filter(x => x !== 'blauw' && !VERF[x]), STOF), []); assert.deepStrictEqual(weg(alle(/ terug: '([a-z]+)'/g), STOF), []); assert.deepStrictEqual(weg(alle(/ dier: '([^']+)'/g), WEZEN), []);
     assert.deepStrictEqual(weg(alle(/roep\([^\n]*?\{ wat: '([^']+)'/g), WEZEN), []); assert.deepStrictEqual(weg(alle(/extra: \[([^\]]*)\]/g).flatMap(x => x.match(/\w+/g) || []), EXTRA), []); assert.deepStrictEqual(weg(alle(/extra: '([^']+)'/g), EXTRA), []);
     assert.deepStrictEqual(weg(alle(/kies\([^\n]*?, '(\w+)', '\w+', '/g).concat(alle(/kies\([^\n]*?, '\w+', '(\w+)', '/g)), DINGEN).filter(x => !/^[A-Z]/.test(x)), []);
   });

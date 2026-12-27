@@ -6,8 +6,9 @@
 // schetsen die vaker terugkomen: "je krijgt iets terug" is één tekening, met
 // telkens iets anders erin. De schetsen zelf staan in `schetsen-vecht.js` en
 // `schetsen-magie.js`.
-import { baan, draai, figuur, GROND, HOUDING, knip, meng, ONDER, rond } from './schets.js?v=7';
-import { kleed } from './waterverf.js?v=2';
+import { baan, draai, figuur, GROND, HOUDING, knip, meng, ONDER, rond } from './schets.js?v=8';
+import { kleed } from './waterverf.js?v=3';
+import { gereedschap, opMaat, volkVan } from './schetsvolk.js?v=2';
 
 export const A = 1.9;
 export const H = {
@@ -88,12 +89,21 @@ export function papier(t, doos = {}) {
       namen.forEach((z, i) => { P.zeg(z, x + z.length * 4.7 * maat, y + i * stap, van + i * tel, Infinity, z.length * 9.4 * maat); const q = teksten.at(-1); if (q && z.startsWith(q.tekst) && q.y === y + i * stap) q.links = x; });
     },
     /** Een poppetje. Geeft terug waar zijn handen en hoofd zijn, zodat je er iets in kunt leggen. */
-    pop({ x, q = H.sta, kijk = 1, rol = 0, kop = 'gewoon', op = 0, om = 0, van = .25, duur = .5, weg, soort = 'inkt', wie }) {
-      const X = nu(x), Q = nu(q), K = stand(kijk), R = nu(rol), O = nu(op), l = figuur(Q, X, K, R, stand(kop), O, om);
+    pop({ x, q = H.sta, kijk = 1, rol = 0, kop = 'gewoon', op = 0, om = 0, van = .25, duur = .5, weg, soort = 'inkt', wie, vaag = 0 }) {
+      const K = stand(kijk), rang = wie || (soort === 'blauw' ? 'geest' : !poppen++ ? 'held' : K < 0 && !(Array.isArray(kop) && kop.some(k => k[1] === 'blij')) || kop === 'boos' ? 'vijand' : 'vriend');
+      // Bij een species trait is de held die species: `volk` kent zijn maat, zijn huid en wat er aan hem vast zit.
+      const volk = rang === 'held' && volkVan(pak.hoed, pak.tak), X = nu(x), Q = opMaat(nu(q), volk?.maat), R = nu(rol), O = nu(op), l = figuur(Q, X, K, R, stand(kop), O, om, volk?.maat);
       l.forEach((p, i) => zet(soort, p, van + i * duur / l.length, duur / l.length * .95, weg));
+      let top = 0; // hoe ver zijn oren, hoorns of hoed boven zijn hoofd uitsteken
       const plek = ([a, b]) => { const r = draai([a * K, b - om], R); return [X + r[0], GROND + om - O + r[1]]; };
-      const rang = wie || (soort === 'blauw' ? 'geest' : !poppen++ ? 'held' : stand(kijk) < 0 && !(Array.isArray(kop) && kop.some(k => k[1] === 'blij')) || kop === 'boos' ? 'vijand' : 'vriend'); if (t < (weg ?? Infinity) && t >= van) { verf.push(...kleed(l, pak[rang] || rang, van + duur * .4, rang === 'geest' ? { huid: 'ijs', broek: pak.geest, a: .45 } : rang === 'vijand' ? { broek: 'lood' } : {})); if (rang === 'held' && pak.hoed) HOED[pak.hoed]?.(P, ([a, b]) => plek([Q.k[0] + a, Q.k[1] + b]), van + duur, pak, weg); }
-      return { x: X, kijk: K, plek, hoofd: ([a, b]) => plek([Q.k[0] + a, Q.k[1] + b]), hand: plek(Q.a), hand2: plek(Q.b), kop: plek(Q.k), borst: plek(Q.s), heup: plek(Q.h) };
+      if (t < (weg ?? Infinity) && t >= van) {
+        const eerder = verf.length, D = volk && gereedschap(P, plek, van + duur, weg, { ...pak, huid: volk.huid }, soort); volk?.lijf?.(D, Q);
+        verf.push(...kleed(l, pak[rang] || rang, van + duur * .4, rang === 'geest' ? { huid: 'ijs', broek: pak.geest, a: .45 } : rang === 'vijand' ? { broek: 'lood' } : volk ? { huid: volk.huid } : {}));
+        const hoofd = ([a, b]) => plek([Q.k[0] + a, Q.k[1] + b]), kruin = streken.length; if (volk) volk.kop(gereedschap(P, hoofd, van + duur + .1, weg, { ...pak, huid: volk.huid }, soort)); else if (rang === 'held' && pak.hoed) HOED[pak.hoed]?.(P, hoofd, van + duur, pak, weg);
+        top = Math.max(0, plek(Q.k)[1] - 14 - Math.min(...streken.slice(kruin).flatMap(s => s.p.map(q => q[1])), 999));
+        if (vaag) for (const v of verf.slice(eerder)) v.a = (v.a ?? .6) * (1 - vaag);
+      }
+      return { x: X, kijk: K, top, plek, hoofd: ([a, b]) => plek([Q.k[0] + a, Q.k[1] + b]), hand: plek(Q.a), hand2: plek(Q.b), kop: plek(Q.k), borst: plek(Q.s), heup: plek(Q.h) };
     },
     pijl(a, b, van, soort = 'rood', duur = .25) {
       const h = Math.atan2(b[1] - a[1], b[0] - a[0]), punt = (d) => [b[0] - 9 * Math.cos(h + d), b[1] - 9 * Math.sin(h + d)];
@@ -286,8 +296,8 @@ export const helder = ({ tekst, boos, vriend }) => (p) => {
 export const helderKlank = [[A, 'duizel'], [A + .7, 'doel']];
 /** Wie er het eerst is. */
 export const eerst = ({ tekst, tweemaal }) => (p) => {
-  const b = A + .5; p.grond(); p.pop({ x: [[0, 60], [A + .1, 60], [b, 188]], q: ren(A + .1, b, H.klaar, H.hurk), kop: [[0, 'gewoon'], [b + .3, 'blij']] }); if (p.t > A + .1 && p.t < b + .1) [62, 82, 102].forEach(y => p.streep(p.nu([[0, 60], [A + .1, 60], [b, 188]]) - 24, y, 30));
-  p.pop({ x: 246, kijk: -1, q: [[0, H.klaar], [b, H.klaar], [b + .1, H.au], [b + .5, H.klaar]], kop: [[0, 'gewoon'], [b, 'o']], van: .5 }); zwaarden(p, 152, 40, .9); p.zeg('1', 188, 42, b + .1); p.zeg(tweemaal ? '2' : '2', 246, 42, b + .4); if (tweemaal) p.zeg('en 3', 188, 24, b + .9); else p.raak(236, 74, b, 1); uitleg(p, tekst, b + 1.1);
+  const b = A + .5; p.grond(); const w = p.pop({ x: [[0, 60], [A + .1, 60], [b, 188]], q: ren(A + .1, b, H.klaar, H.hurk), kop: [[0, 'gewoon'], [b + .3, 'blij']] }); if (p.t > A + .1 && p.t < b + .1) [62, 82, 102].forEach(y => p.streep(p.nu([[0, 60], [A + .1, 60], [b, 188]]) - 24, y, 30));
+  p.pop({ x: 246, kijk: -1, q: [[0, H.klaar], [b, H.klaar], [b + .1, H.au], [b + .5, H.klaar]], kop: [[0, 'gewoon'], [b, 'o']], van: .5 }); zwaarden(p, 152, 40, .9); p.zeg('1', 188, 42 - w.top, b + .1); p.zeg(tweemaal ? '2' : '2', 246, 42, b + .4); if (tweemaal) p.zeg('en 3', 188, 24, b + .9); else p.raak(236, 74, b, 1); uitleg(p, tekst, b + 1.1);
 };
 export const eerstKlank = [[A, 'schram'], [A + .3, 'zwiep'], [A + .9, 'doel']];
 /** Twee scores die groeien. */
