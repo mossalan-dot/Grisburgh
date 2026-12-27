@@ -1,6 +1,6 @@
 import { api, campagneUitUrl, zetCampagne } from './api.js?v=334';
 import { keuzeWoord, SPREUK_VOORWAARDEN } from './geeft.js?v=61';
-import { initCampagne, renderArchiefDeuren, renderAvontuurDeuren, renderDienstenDeuren, renderPersonages, renderLocaties, renderOrganisaties, renderVoorwerpen, renderDocumenten, openEditor, WEAPON_PROPERTIES, PARAMETERIZABLE_PROPS } from "./render-campagne.js?v=658";
+import { initCampagne, renderArchiefDeuren, renderAvontuurDeuren, renderDienstenDeuren, renderPersonages, renderLocaties, renderOrganisaties, renderVoorwerpen, renderDocumenten, openEditor, WEAPON_PROPERTIES, PARAMETERIZABLE_PROPS } from "./render-campagne.js?v=659";
 import { initArchief, renderLogboek, openLogboekEditor } from "./render-archief.js?v=170";
 import { renderKaart, queueFlyTo, verversPins, nieuweKaart } from './render-kaart.js?v=51';
 import { renderDungeon } from './render-dungeon.js?v=96';
@@ -11,7 +11,7 @@ import { renderBestiarium } from './render-bestiarium.js?v=57';
 import { renderSpreuken } from './render-spreuken.js?v=80';
 import './render-handleiding.js?v=2';
 import './render-melding.js?v=4';
-import { renderVaardigheden, zoekVaardigheden, heldenboekTekst } from './render-vaardigheden.js?v=402';
+import { renderVaardigheden, zoekVaardigheden, heldenboekTekst } from './render-vaardigheden.js?v=403';
 import { renderStatblock } from './render-statblock.js?v=10';
 import { initSocket } from "./socket-client.js?v=129";
 import { initDmPanel } from "./dm-panel.js?v=465";
@@ -1912,7 +1912,7 @@ async function _landingNieuwTegel() {
   if (!host || !_groepsWachtwoord || document.getElementById('landing-nieuw')) return;
   let stand = null;
   try {
-    await import('./personage-maken.js?v=265');
+    await import('./personage-maken.js?v=266');
     stand = await window.personageMaken.stand();
   } catch { return; }
   if (stand?.instellingen && stand.instellingen.aan === false) return;
@@ -1934,7 +1934,7 @@ async function _landingNieuwTegel() {
 
 async function _landingNieuw() {
   try {
-    await import('./personage-maken.js?v=265');
+    await import('./personage-maken.js?v=266');
     const stand = await window.personageMaken.stand();
     // Ook als hij al bij de DM ligt: dan zie je dat, en kun je hem nog
     // terughalen om iets te veranderen.
@@ -17203,6 +17203,7 @@ const HELP_CONFIG = {
 
   hulp_heldenboek_editor: () => ({ titel: 'Iets toevoegen aan de naslag', stappen: [
     { titel: 'Eerst: wát maak je?', tekst: 'De lijst bovenaan is de vraag waar de rest uit volgt. **Een regel binnen iets** is een feature: iets wat je op een bepaald level krijgt van je class, subclass, species of background. **Iets nieuws beginnen** is de houder zelf — een eigen class, subclass, species of background, nog zonder features.\n\nDaarom vraagt een houder niet om een level: hij ís geen regel op een ladder. De features hang je er daarna aan, met *Feature van een…*.', afbeelding: null },
+    { titel: 'Een lijst waaruit je kiest', tekst: 'Blood Curses, Metamagic, Arcane Shots: opties die je niet op een vast level krijgt, maar kiest. Met **Verwijzing naar elders** zet je er een bij.\n\nLaat **Subclass** leeg als de lijst van de class zelf is. Vul je hem in, dan liggen de kaartjes er pas als je die subclass aanvinkt. De **naam van de lijst** wordt de kop erboven; gebruik een naam die er al is en je optie komt daarbij te liggen.\n\nLaat je de beschrijving leeg terwijl de optie al in de tekst van een feature staat, dan haalt het kaartje zijn tekst daar vandaan. Weghalen doe je met het potlood op het kaartje.', afbeelding: null },
     { titel: 'Herkomst en waaruit', tekst: '**Herkomst** zegt alleen óf het overgenomen is. Zet je iets anders dan *zelf verzonnen*, dan komt er een veld **Waaruit?** bij: de naam van het boek, of van de tafelgenoot die het bedacht.\n\nDat is geen boekhouding om de boekhouding. Het bepaalt wat je later mag meenemen naar een andere campagne: zelf verzonnen mag mee, overgenomen tekst niet. Over een jaar weet je het niet meer.', afbeelding: null },
     { titel: 'Beschrijving', tekst: 'Bij een feature: wat het doet. Bij een houder: wat het **is** — dat staat bovenaan het kaartje, vóór de features. Een lege regel begint een nieuwe alinea, en met de knoppen erboven maak je vet, cursief of gekleurd.\n\nNeem geen tekst over uit een boek dat niet van jou is. Vat het samen in je eigen woorden; dan mag het mee en leest het bovendien korter.', afbeelding: null },
     { titel: 'Een tabel erbij', tekst: 'Sommige features zijn een tabel: wat je op welk level krijgt, of waar je op rolt. De knop met de twee kolommen zet er een neer, en de regel **boven** de tabel wordt zijn kop — die verdwijnt dan uit de lopende tekst en komt erboven te staan. Wil je geen kop, laat die regel dan weg of eindig hem op een leesteken; dan leest de app hem als een gewone zin.\n\nIn een cel werkt dezelfde opmaak als in de rest van de tekst: vet, cursief en `[[verwijzingen]]`. **Spreuknamen hoef je niet te linken** — staat er *Spells* of *Spreuken* boven die kolom, dan maakt de app er vanzelf knoppen van.', afbeelding: null },

@@ -1,10 +1,11 @@
 {
   "let_op": "Alleen namen en getallen — de tekst van een optie hoort hier niet. Wat een Blood Curse dóét staat in zijn boek; dit zegt alleen dát hij bestaat, zodat je weet waaruit je kiest. Zelfde afspraak als bij features-elders.json en subclasses-elders.json.",
-  "waarvoor": "Een class kan een lijst hebben waaruit je kiest, los van je level: Blood Curses, Eldritch Invocations, Metamagic, Maneuvers, Infusions. Die lijsten staan nergens in de app — de feature die ze geeft wél. Hier staan de namen, en het venster van de class hangt ze onder een uitklapper.",
+  "waarvoor": "Een class of een subclass kan een lijst hebben waaruit je kiest, los van je level: Blood Curses, Eldritch Invocations, Metamagic, de Arcane Shots van een Arcane Archer. Hier staan de namen; een lijst met `subklasse` hoort bij die ene subclass. Staat de tekst van een optie al in de feature zelf, dan haalt public/js/klassekeuzes.js hem daar vandaan.",
   "bronnen": {
     "wikidot": "dnd5e.wikidot.com — opgehaald 21 december 2026",
-    "srd": "System Reference Document 5.2 (CC BY 4.0); de tekst staat in srd-invocaties.json",
-    "5etools": "5etools, alleen namen en levels — opgehaald 26 december 2026"
+    "srd": "System Reference Document 5.2 (CC BY 4.0); de tekst staat in srd-invocaties.json en srd-metamagic.json",
+    "5etools": "5etools, alleen namen en levels — opgehaald 26 december 2026",
+    "kanka": "app.kanka.io/w/118466/entities/3424579 (de herziene Blood Hunter), alleen namen en levels — opgehaald 27 december 2026"
   },
   "lijsten": [
     {
@@ -32,7 +33,7 @@
       "klasse": "Warlock",
       "bij": "Eldritch Invocations",
       "label": "Eldritch Invocations",
-      "uitleg": "Je begint met \u00e9\u00e9n op level 1 en krijgt er meer naarmate je stijgt; de tabel zegt hoeveel.",
+      "uitleg": "Je begint met één op level 1 en krijgt er meer naarmate je stijgt; de tabel zegt hoeveel.",
       "bron": "srd",
       "opties": [
         { "naam": "Agonizing Blast", "level": 2 },
@@ -70,7 +71,7 @@
       "bij": "Eldritch Invocations",
       "label": "Eldritch Invocations: Player's Handbook (2014)",
       "boek": "Player's Handbook (2014)",
-      "uitleg": "Van v\u00f3\u00f3r de regels van 2024. Overleg met je DM.",
+      "uitleg": "Van vóór de regels van 2024. Overleg met je DM.",
       "bron": "5etools",
       "opties": [
         { "naam": "Beast Speech" },
@@ -93,7 +94,7 @@
       "bij": "Eldritch Invocations",
       "label": "Eldritch Invocations: Xanathar's Guide to Everything",
       "boek": "Xanathar's Guide to Everything",
-      "uitleg": "Van v\u00f3\u00f3r de regels van 2024. Overleg met je DM.",
+      "uitleg": "Van vóór de regels van 2024. Overleg met je DM.",
       "bron": "5etools",
       "opties": [
         { "naam": "Aspect of the Moon" },
@@ -115,7 +116,7 @@
       "bij": "Eldritch Invocations",
       "label": "Eldritch Invocations: Tasha's Cauldron of Everything",
       "boek": "Tasha's Cauldron of Everything",
-      "uitleg": "Van v\u00f3\u00f3r de regels van 2024. Overleg met je DM.",
+      "uitleg": "Van vóór de regels van 2024. Overleg met je DM.",
       "bron": "5etools",
       "opties": [
         { "naam": "Bond of the Talisman", "level": 12 },
@@ -123,6 +124,119 @@
         { "naam": "Protection of the Talisman", "level": 7 },
         { "naam": "Rebuke of the Talisman" },
         { "naam": "Undying Servitude", "level": 5 }
+      ]
+    },
+    {
+      "klasse": "Sorcerer",
+      "bij": "Metamagic",
+      "label": "Metamagic",
+      "uitleg": "Je kiest er twee op level 2 en krijgt er twee bij op level 10 en 17.",
+      "bron": "srd",
+      "opties": [
+        { "naam": "Careful Spell" },
+        { "naam": "Distant Spell" },
+        { "naam": "Empowered Spell" },
+        { "naam": "Extended Spell" },
+        { "naam": "Heightened Spell" },
+        { "naam": "Quickened Spell" },
+        { "naam": "Seeking Spell" },
+        { "naam": "Subtle Spell" },
+        { "naam": "Transmuted Spell" },
+        { "naam": "Twinned Spell" }
+      ]
+    },
+    {
+      "klasse": "Fighter",
+      "subklasse": "Arcane Archer",
+      "bij": "Arcane Shot",
+      "label": "Arcane Shot Options",
+      "uitleg": "Je kiest er twee op level 3 en krijgt er een bij op level 7, 10, 15 en 18.",
+      "bron": "5etools",
+      "opties": [
+        { "naam": "Banishing Shot" },
+        { "naam": "Beguiling Shot" },
+        { "naam": "Bursting Shot" },
+        { "naam": "Enfeebling Shot" },
+        { "naam": "Grasping Shot" },
+        { "naam": "Piercing Shot" },
+        { "naam": "Seeking Shot" },
+        { "naam": "Shadow Shot" }
+      ]
+    },
+    {
+      "klasse": "Fighter",
+      "subklasse": "Battle Master",
+      "bij": "Combat Superiority",
+      "label": "Maneuvers",
+      "uitleg": "Je kiest er drie op level 3 en krijgt er twee bij op level 7, 10 en 15.",
+      "bron": "5etools",
+      "opties": [
+        { "naam": "Ambush" },
+        { "naam": "Bait and Switch" },
+        { "naam": "Commander's Strike" },
+        { "naam": "Commanding Presence" },
+        { "naam": "Disarming Attack" },
+        { "naam": "Distracting Strike" },
+        { "naam": "Evasive Footwork" },
+        { "naam": "Feinting Attack" },
+        { "naam": "Goading Attack" },
+        { "naam": "Lunging Attack" },
+        { "naam": "Maneuvering Attack" },
+        { "naam": "Menacing Attack" },
+        { "naam": "Parry" },
+        { "naam": "Precision Attack" },
+        { "naam": "Pushing Attack" },
+        { "naam": "Rally" },
+        { "naam": "Riposte" },
+        { "naam": "Sweeping Attack" },
+        { "naam": "Tactical Assessment" },
+        { "naam": "Trip Attack" }
+      ]
+    },
+    {
+      "klasse": "Fighter",
+      "subklasse": "Rune Knight",
+      "bij": "Rune Carver",
+      "label": "Runes",
+      "uitleg": "Je kiest er twee op level 3 en krijgt er een bij op level 7, 10 en 15.",
+      "bron": "5etools",
+      "opties": [
+        { "naam": "Cloud Rune" },
+        { "naam": "Fire Rune" },
+        { "naam": "Frost Rune" },
+        { "naam": "Hill Rune", "level": 7 },
+        { "naam": "Stone Rune" },
+        { "naam": "Storm Rune", "level": 7 }
+      ]
+    },
+    {
+      "klasse": "Blood Hunter",
+      "subklasse": "Order of the Mutant",
+      "bij": "Mutagencraft",
+      "label": "Mutagens",
+      "uitleg": "Je kent vier formules op level 3 en leert er een bij op level 7, 11, 15 en 18.",
+      "bron": "kanka",
+      "opties": [
+        { "naam": "Aether", "level": 11 },
+        { "naam": "Alluring" },
+        { "naam": "Celerity" },
+        { "naam": "Conversant" },
+        { "naam": "Cruelty", "level": 11 },
+        { "naam": "Deftness" },
+        { "naam": "Embers" },
+        { "naam": "Gelid" },
+        { "naam": "Impermeable" },
+        { "naam": "Mobility" },
+        { "naam": "Nighteye" },
+        { "naam": "Percipient" },
+        { "naam": "Potency" },
+        { "naam": "Precision", "level": 11 },
+        { "naam": "Rapidity" },
+        { "naam": "Reconstruction", "level": 7 },
+        { "naam": "Sagacity" },
+        { "naam": "Shielded" },
+        { "naam": "Unbreakable" },
+        { "naam": "Vermillion" }
       ]
     }
   ]

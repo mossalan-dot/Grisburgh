@@ -348,7 +348,7 @@ De app gebruikt querystring cache-busting (`?v=N`). **Vergeten = browser haalt o
 **Huidige versies (bij te houden):**
 
 ```
-index.html  : app.js?v=1639  sound-manager.js?v=17  theme.css?v=1150
+index.html  : app.js?v=1640  sound-manager.js?v=17  theme.css?v=1150
 app.js      : ac-rekenen.js?v=1  api.js?v=334  bastion.js?v=18
               conditions.js?v=8  dagkeuze.js?v=15  dm-panel.js?v=465
               dobbel-effect.js?v=2  dobbel-subklassen.js?v=2  dobbel3d.js?v=3
@@ -356,11 +356,11 @@ app.js      : ac-rekenen.js?v=1  api.js?v=334  bastion.js?v=18
               klassekracht.js?v=56  leven.js?v=5  lint.js?v=2
               media-picker.js?v=29  omslaan.js?v=5  rage.js?v=19
               render-archief.js?v=170  render-bestiarium.js?v=57
-              render-campagne.js?v=658  render-dungeon.js?v=96
+              render-campagne.js?v=659  render-dungeon.js?v=96
               render-handleiding.js?v=2  render-kaart.js?v=51
               render-melding.js?v=4  render-progressie.js?v=166
               render-relatiemap.js?v=57  render-spreuken.js?v=80
-              render-statblock.js?v=10  render-vaardigheden.js?v=402
+              render-statblock.js?v=10  render-vaardigheden.js?v=403
               schetsen.js?v=8  sigil.js?v=4  socket-client.js?v=129
               stemronde.js?v=16  summons.js?v=16  tafels.js?v=2
               terugblik.js?v=17  wizard.js?v=25
@@ -3294,6 +3294,20 @@ in `_load()` (`render-spreuken.js`), ontdubbeld op `index`:
 > string `bron/keuzelijsten`. Deze bron heet daarom `klassekeuzes` en maakt
 > geen kaartjes maar een lijst namen achter een knop.
 >
+> **Ook een subclass laat kiezen** (27 dec 2026): Arcane Shots, Maneuvers, Runes, Mutagens.
+> - **`public/js/klassekeuzes.js` maakt de kaartjes** en weet niets van een scherm, dus een
+>   toets draait het echt. Een lijst met `subklasse` hoort bij die ene subclass en ligt er pas
+>   als je die aanvinkt; zonder is hij van de class. Hetzelfde veld kent `meta.klassekeuzes`.
+> - **Een optie leent haar tekst van de feature** (`optieTekst()`): staat ze daar als
+>   `***Naam.***`, dan is dat de tekst. De bron houdt dus alleen namen, en een kale campagne
+>   krijgt vanzelf alleen de naam. Totems en Starry Forms krijgen nog steeds géén kaartjes:
+>   dit is voor lijsten waar je er een aantal uit leert.
+> - Een eigen optie wint van een gelijknamige op dezelfde plek. Een class of subclass die niet
+>   in de progressie staat (weg of verborgen) levert niets op, en `GET /meta` knipt haar eruit.
+> - Koppen per subclass staan er alleen in de sectie-stand (`kopVan`); op level zou er anders
+>   bij elke wissel een kop tussen komen.
+> Bewaakt door `tests/subklassekeuzes.test.js` en `tests/eigen-class.test.js`.
+
 > **En Blood Hunter heeft nu een class table.** Die ontbrak omdat
 > `bronnen/klassetabel.json` een oogst van 5etools is en dat alleen de core
 > classes kent — maar de app levert hem wel mee, en dan las zijn kaartje "geen

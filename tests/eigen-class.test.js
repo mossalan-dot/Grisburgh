@@ -359,6 +359,28 @@ describe('Eigen class, species of background', () => {
     assert.ok(speler.body.classes?.Mosdrager, 'hij staat er nog gewoon');
   });
 
+  it('bewaart een eigen keuze-optie bij haar subclass, en verhuist en verbergt mee', async () => {
+    await req(server, 'POST', '/api/progression/houder', { soort: 'class', naam: 'Kaarsendrager' }, dm);
+    await req(server, 'POST', '/api/progression/houder', { soort: 'subclass', naam: 'Orde van Was', bron: 'Kaarsendrager' }, dm);
+    const optie = { naam: 'Druipende Lont', klasse: 'Kaarsendrager', bij: '', label: 'Lonten' };
+    const r = await req(server, 'PUT', '/api/meta/klassekeuzes', { opties: [
+      optie, { ...optie, subklasse: 'Orde van Was' }, { ...optie, naam: 'druipende lont', subklasse: 'orde van was' }] }, dm);
+    // Dezelfde naam mag bij de class én bij de subclass, maar geen twee keer op één plek.
+    assert.deepEqual(r.body.opties.map(o => o.subklasse), [undefined, 'Orde van Was']);
+
+    await req(server, 'POST', '/api/progression/houder/hernoemen',
+      { soort: 'subclass', naam: 'Orde van Was', bron: 'Kaarsendrager', nieuweNaam: 'Orde van Talg' }, dm);
+    await req(server, 'POST', '/api/progression/houder/hernoemen',
+      { soort: 'class', naam: 'Kaarsendrager', nieuweNaam: 'Kaarsenmaker' }, dm);
+    const van = async (wie) => (await req(server, 'GET', '/api/meta', null, wie)).body.klassekeuzes.map(o => `${o.klasse}/${o.subklasse || ''}`);
+    assert.deepEqual(await van(dm), ['Kaarsenmaker/', 'Kaarsenmaker/Orde van Talg']);
+
+    await req(server, 'PUT', '/api/meta/heldenboek/verborgen', { classes: [], subclasses: ['Orde van Talg'] }, dm);
+    assert.deepEqual(await van(), ['Kaarsenmaker/'], 'de naam van een verborgen subclass lekt naar de speler');
+    assert.equal((await van(dm)).length, 2);
+    await req(server, 'PUT', '/api/meta/heldenboek/verborgen', { classes: [], subclasses: [] }, dm);
+  });
+
   it('weigert een houder weg te halen die er niet is', async () => {
     const r = await req(server, 'POST', '/api/progression/houder/verwijderen',
       { soort: 'class', naam: 'Bestaat Niet' }, dm);

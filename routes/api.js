@@ -3385,9 +3385,12 @@ function _keuzeOptieUit(rauw) {
   const klasse = String(rauw?.klasse || '').trim().slice(0, 60);
   const bij = String(rauw?.bij || '').trim().slice(0, 80);
   if (!naam || !klasse) return null;
+  // Hoort de lijst bij één subclass (de Arcane Shots van een Arcane Archer),
+  // dan staat die erbij. Leeg is: van de class zelf.
+  const subklasse = String(rauw?.subklasse || '').trim().slice(0, 60);
   const level = Number(rauw?.level);
   return {
-    naam, klasse, bij,
+    naam, klasse, ...(subklasse ? { subklasse } : {}), bij,
     label: String(rauw?.label || '').trim().slice(0, 60) || 'Options',
     ...(Number.isInteger(level) && level >= 1 && level <= 20 ? { level } : {}),
     ...(rauw?.desc ? { desc: String(rauw.desc).trim().slice(0, 4000) } : {}),
@@ -3400,9 +3403,9 @@ router.put('/meta/klassekeuzes', requireDM, (req, res) => {
   for (const o of (Array.isArray(req.body?.opties) ? req.body.opties : [])) {
     const n = _keuzeOptieUit(o);
     if (!n) continue;
-    // Eén regel per naam binnen een class: twee kaartjes met dezelfde naam
+    // Eén regel per naam binnen een class of subclass: twee kaartjes met dezelfde naam
     // zijn niet uit elkaar te houden en de naslagkaart hangt aan die naam.
-    const sleutel = `${n.klasse}|${n.naam}`.toLowerCase();
+    const sleutel = `${n.klasse}|${n.subklasse || ''}|${n.naam}`.toLowerCase();
     if (gezien.has(sleutel)) continue;
     gezien.add(sleutel);
     uit.push(n);
@@ -16689,13 +16692,19 @@ router.post('/progression/houder/hernoemen', requireDM, (req, res) => {
   let metaGewijzigd = false;
   const hb = meta.heldenboek?.[velden.hb];
   if (hb?.[naam]) { hb[nieuw] = hb[naam]; delete hb[naam]; metaGewijzigd = true; }
+  const beeldMee = metaGewijzigd;
+  // En de eigen keuze-opties die onder deze class of subclass hangen.
+  for (const o of meta.klassekeuzes || []) {
+    if (soort === 'class' && gelijk(o.klasse)) { o.klasse = nieuw; metaGewijzigd = true; }
+    if (soort === 'subclass' && gelijk(o.subklasse) && String(o.klasse).toLowerCase() === bron.toLowerCase()) { o.subklasse = nieuw; metaGewijzigd = true; }
+  }
   if (metaGewijzigd) storage.writeJSON('meta.json', meta);
 
   storage.writeJSON('progression.json', { ...prog, bron: prog.bron || 'Aangepast door de DM' });
   const io_ = req.app.get('io');
   io_.to(_campagneRoom(req)).emit('progression:updated', {});
   if (metaGewijzigd) io_.to(_campagneRoom(req)).emit('meta:updated');
-  res.json({ ok: true, naam: nieuw, meegegaan: [...new Set(meegegaan)], beeld: metaGewijzigd });
+  res.json({ ok: true, naam: nieuw, meegegaan: [...new Set(meegegaan)], beeld: beeldMee });
 });
 
 router.post('/progression/houder/verwijderen', requireDM, (req, res) => {
@@ -17150,6 +17159,10 @@ router.get('/meta', attachRole, (req, res) => {
   // Welke classes de DM voor zijn spelers uitzette is zijn administratie. Een
   // speler ziet ze toch niet staan; de lijst met hun námen meesturen zou
   // precies verklappen wat er bestaat.
+  if (req.role !== 'dm' && uit.klassekeuzes?.length) {
+    const weg = _verborgenUit(meta), is = (l, n) => l.some(x => String(x).toLowerCase() === String(n || '').toLowerCase());
+    uit.klassekeuzes = uit.klassekeuzes.filter(o => !is(weg.classes, o.klasse) && !(o.subklasse && is(weg.subclasses, o.subklasse)));
+  }
   if (req.role !== 'dm' && uit.heldenboek?.verborgen) {
     uit.heldenboek = { ...uit.heldenboek };
     delete uit.heldenboek.verborgen;

@@ -42,8 +42,10 @@ describe('De klassekeuzes van een class', () => {
     for (const l of bron.lijsten) {
       const klasse = seed.classes?.[l.klasse];
       assert.ok(klasse, `${l.klasse} staat niet in de seed`);
-      const namen = Object.values(klasse.levels || {}).flat().map(f => f.name);
-      assert.ok(namen.includes(l.bij), `${l.klasse} heeft geen feature ${l.bij}`);
+      const houder = l.subklasse ? klasse.subclasses?.[l.subklasse] : klasse;
+      assert.ok(houder, `${l.klasse} kent geen subclass ${l.subklasse}`);
+      const namen = Object.values(houder.levels || {}).flat().map(f => f.name);
+      assert.ok(namen.includes(l.bij), `${l.subklasse || l.klasse} heeft geen feature ${l.bij}`);
     }
   });
 
@@ -64,13 +66,13 @@ describe('De klassekeuzes van een class', () => {
     const load = rv.slice(rv.indexOf('async function _load()'), rv.indexOf("soort: 'keuzeoptie'"));
     assert.match(load, /await api\.get\('\/bron\/klassekeuzes'\)/,
       'de bron wordt niet in _load opgehaald vóór de lus die hem leest');
-    assert.match(rv, /function _klassekeuzesVan\(klasse\)/, 'geen lezer');
-    assert.match(rv, /function _klassekeuzeHtml\(klasse\)/, 'geen renderer');
-    assert.match(rv, /klassekeuze\(klasse\) \{/, 'geen handler');
+    assert.match(rv, /function _klassekeuzesVan\(klasse, sub = ''\)/, 'geen lezer');
+    assert.match(rv, /function _klassekeuzeHtml\(klasse, label = '', sub = ''\)/, 'geen renderer');
+    assert.match(rv, /klassekeuze\(klasse, label = '', sub = ''\) \{/, 'geen handler');
     // De knop staat naast de class table, niet ergens los.
     const kaart = rv.slice(rv.indexOf("bijschrift: 'Class'"), rv.indexOf('function _subklasseKaartHtml'));
-    assert.match(kaart, /vaardigheden\.klassekeuze\(/, 'de knop staat niet op het klassekaartje');
-    assert.ok(kaart.indexOf('vaardigheden.klassekeuze') > kaart.indexOf('vaardigheden.klasseTabel'),
+    assert.match(kaart, /_klassekeuzeKnoppen\(klasse\)/, 'de knop staat niet op het klassekaartje');
+    assert.ok(kaart.indexOf('_klassekeuzeKnoppen(klasse)') > kaart.indexOf('vaardigheden.klasseTabel'),
       'de knop staat niet naast de class table');
   });
 
@@ -161,7 +163,7 @@ describe('De klassekeuzes van een class', () => {
     // óf hij voorkomt blijft groen als je de lus weghaalt. Dat gebeurde hier
     // echt — de kanarie zweeg. Derde keer in deze reeks dat die vorm toeslaat.
     const laad = rv.slice(rv.indexOf('async function _load()'), rv.indexOf('const gezien = new Set();'));
-    assert.match(laad, /for \(const o of \(window\.app\?\.state\?\.meta\?\.klassekeuzes \|\| \[\]\)\)/,
+    assert.match(laad, /eigen: window\.app\?\.state\?\.meta\?\.klassekeuzes \|\| \[\]/,
       'wat de DM toevoegt komt niet in het raster');
   });
 

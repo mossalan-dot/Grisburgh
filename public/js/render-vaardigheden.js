@@ -15,6 +15,7 @@
  */
 
 import { api } from './api.js?v=334';
+import { optieKaarten } from './klassekeuzes.js?v=1';
 import { naslagBron } from './render-progressie.js?v=166';
 // De condities staan op één plek, en dat is dit bestand — zie de kop daar.
 import { CONDITIONS, COND_ICON, condGroep, isEigenConditie, isAangepasteConditie } from './conditions.js?v=8';
@@ -619,32 +620,21 @@ async function _load() {
   // Ze dragen hun lijstnaam als `sectie`, zodat het raster er een kop boven
   // zet: dát kopje is het onderscheid met een gewone feature, en verder zijn
   // het gewone kaartjes — je moet er een plaat aan kunnen hangen.
-  for (const l of (Array.isArray(_klassekeuzes) ? _klassekeuzes : [])) {
-    for (const o of (l.opties || [])) {
-      zet({
-        soort: 'keuzeoptie', bron: l.klasse, level: o.level || 0,
-        naam: o.naam, desc: _invocatieTekst[o.naam] || '', img: '', imgFocus: '',
-        sectie: l.label, bijFeature: l.bij,
-        // Zonder eigen tekst wijst het kaartje naar buiten, net als een
-        // feature die we alleen bij naam kennen. De Eldritch Invocations van 2024
-        // staan in de SRD en hebben hun tekst dus wél.
-        elders: !_invocatieTekst[o.naam],
-      });
-    }
-  }
-  // **En wat de campagne er zelf bij verzon.** Zelfde afspraak als bij de
-  // condities: de meegeleverde lijst is van alle campagnes, een curse die jij
-  // bedenkt hoort in `meta.klassekeuzes`. Hij draagt `eigenKeuze`, want hij
-  // mag weg — een meegeleverde niet, die kun je alleen overschrijven.
-  for (const o of (window.app?.state?.meta?.klassekeuzes || [])) {
-    if (!o?.naam || !o?.klasse) continue;
-    zet({
-      soort: 'keuzeoptie', bron: o.klasse, level: o.level || 0,
-      naam: o.naam, desc: String(o.desc || ''), img: '', imgFocus: '',
-      sectie: o.label || 'Options', bijFeature: o.bij || '',
-      elders: !String(o.desc || '').trim(), eigenKeuze: true,
-    });
-  }
+  //
+  // **Een subclass heeft er net zo goed een**: de Arcane Shots van een Arcane
+  // Archer, de Maneuvers van een Battle Master. Die dragen `sub` en liggen pas
+  // in het raster als je die subclass aanvinkt. Welke kaartjes het zijn en waar
+  // hun tekst vandaan komt staat in `klassekeuzes.js`.
+  //
+  // **En wat de campagne er zelf bij verzon** hoort in `meta.klassekeuzes`,
+  // zelfde afspraak als bij de condities. Hij draagt `eigenKeuze`, want hij mag
+  // weg; een meegeleverde niet, die kun je alleen overschrijven.
+  optieKaarten({
+    lijsten: _klassekeuzes, eigen: window.app?.state?.meta?.klassekeuzes || [],
+    prog, teksten: _invocatieTekst,
+  }).forEach((o, i) => zet({
+    soort: 'keuzeoptie', img: '', imgFocus: '', ...o, optieNr: i,
+  }));
 
   for (const c of CONDITIONS) {
     const groep = condGroep(c.id);
@@ -792,7 +782,7 @@ function _filtered(opties = {}) {
     // waren dus nooit te vinden. "Tools of the Trade" (vijf Artificer-
     // subclasses) gaf nul treffers, "Bonus Proficiencies" (zeven subclasses)
     // gaf alleen een class-feature wiens tekst toevallig meematchte.
-    if (!tokens.length && (it.soort === 'subclass' || it.soort === 'variant') && !_subAan.has(it.sub)) return false;
+    if (!tokens.length && it.sub && !_subAan.has(it.sub)) return false;
     if (_filters.level !== null && !(it.levels || [it.level]).some(l => Number(l) === Number(_filters.level))) return false;
     // **Tekens: meerdere aangevinkt betekent *of*, niet *en*.** Gemeten over de
     // campagne: 681 van de 1148 features met een teken dragen er precies één,
@@ -818,11 +808,21 @@ function _filtered(opties = {}) {
   // **Per sectie**: eerst de class zelf, dan elke subclass onder zijn eigen
   // kop, en binnen een sectie gewoon op level. De volgorde van de subclasses
   // volgt de kolom ernaast (alfabetisch), zodat twee schermen hetzelfde zeggen.
+  // Elke keuzelijst blijft bij elkaar: zonder dit liepen vier lijsten Eldritch
+  // Invocations op level door elkaar en kwam hun kop telkens terug.
+  const eerste = new Map();
+  for (const x of lijst) if (x.soort === 'keuzeoptie') eerste.set(_sectieVan(x), Math.min(x.optieNr, eerste.get(_sectieVan(x)) ?? Infinity));
+  const lijstNr = (x) => (x.soort === 'keuzeoptie' ? eerste.get(_sectieVan(x)) : -1);
   if (_volgorde === 'sectie' && _volgordeKeuzeZinvol()) {
     const orde = ['', ...[..._subAan].sort((a, b) => a.localeCompare(b, 'nl'))];
-    const idx = (it) => { const i = orde.indexOf(_sectieVan(it)); return i < 0 ? orde.length : i; };
+    // De opties van een subclass staan direct onder haar eigen features, die
+    // van de class zelf helemaal onderaan.
+    const idx = (it) => {
+      const i = orde.indexOf(it.soort === 'keuzeoptie' ? (it.sub || null) : _sectieVan(it));
+      return i < 0 ? orde.length : i + (it.soort === 'keuzeoptie' ? 0.5 : 0);
+    };
     return lijst.sort((a, b) =>
-      idx(a) - idx(b) ||
+      idx(a) - idx(b) || lijstNr(a) - lijstNr(b) ||
       (a.level || 0) - (b.level || 0) ||
       SOORT_VOLGORDE.indexOf(a.soort) - SOORT_VOLGORDE.indexOf(b.soort) ||
       a.naam.localeCompare(b.naam));
@@ -837,7 +837,7 @@ function _filtered(opties = {}) {
   // tussen de features van level 15 belanden.
   const optie = (x) => (x.soort === 'keuzeoptie' ? 1 : 0);
   return lijst.sort((a, b) =>
-    optie(a) - optie(b) ||
+    optie(a) - optie(b) || lijstNr(a) - lijstNr(b) ||
     (a.level || 0) - (b.level || 0) ||
     SOORT_VOLGORDE.indexOf(a.soort) - SOORT_VOLGORDE.indexOf(b.soort) ||
     a.bron.localeCompare(b.bron) || a.naam.localeCompare(b.naam));
@@ -862,7 +862,7 @@ function _toontLevel(soort, level) {
 }
 
 function _bronRegel(it) {
-  if (it.soort === 'subclass' || it.soort === 'variant') return `${it.sub} · ${it.bron}`;
+  if (it.sub) return `${it.sub} · ${it.bron}`;
   return _EIGEN_BRON.has(it.bron) ? '' : it.bron;
 }
 
@@ -908,8 +908,8 @@ function _subKleur(it) {
   // Een regel mag zijn eigen kleur meebrengen (een conditie doet dat: dezelfde
   // kleur als zijn penning op een token).
   if (it.kleur) return it.kleur;
-  if ((it.soort !== 'subclass' && it.soort !== 'variant') || !it.sub) return null;
-  return _houderVan(it.soort, it.sub, it.bron)?.kleur
+  if (!it.sub) return null;
+  return _houderVan(it.soort === 'variant' ? 'variant' : 'subclass', it.sub, it.bron)?.kleur
     || window._subSignatureVoor?.(it.sub)?.kleur || null;
 }
 
@@ -2032,6 +2032,7 @@ function _boekVan(it) {
     species:    [['species', it?.bron]],
     variant:    [['variant', it?.sub, it?.bron], ['species', it?.bron]],
     background: [['background', it?.naam]],
+    keuzeoptie: [['subclass', it?.sub, it?.bron], ['class', it?.bron]],
   }[it?.soort] || [];
   for (const [soort, naam, bron] of ketens) {
     if (!naam) continue;
@@ -2398,6 +2399,7 @@ function _beeldKeten(it) {
     // is zijn eigen moeder: zijn naam staat in `naam`, niet in `bron` (daar
     // staat "Backgrounds", de deur waar hij achter hangt).
     background: [['background', it.naam]],
+    keuzeoptie: [['subclass', it.sub], ['class', it.bron]],
   }[it.soort] || [];
   for (const [soort, naam] of ketens) {
     if (!naam) continue;
@@ -2573,37 +2575,50 @@ function _mcTrainingTekst(mc) {
 // De tabel als tabel, niet als rijtje feiten: je leest hem van boven naar
 // beneden om te zien wat er op jouw level staat. Hij leent `.akte-tabel` —
 // de enige tabelstijl die de app heeft — en schuift mee als hij te breed is.
-// Welke klassekeuzes heeft deze class? Leeg zolang de bron nog onderweg is —
-// de knop verschijnt dan bij de volgende hertekening, en dat is goed genoeg
-// voor iets dat achter een klik zit.
-function _klassekeuzesVan(klasse) {
-  return (Array.isArray(_klassekeuzes) ? _klassekeuzes : [])
-    .filter(l => String(l.klasse || '').toLowerCase() === String(klasse || '').toLowerCase());
+// Welke lijsten heeft deze class, of deze subclass? Afgelezen aan de kaartjes
+// zelf, dus wat de campagne toevoegde staat er vanzelf bij.
+function _klassekeuzesVan(klasse, sub = '') {
+  const uit = new Map();
+  for (const it of (_all || [])) {
+    if (it.soort !== 'keuzeoptie' || it.bron !== klasse || (it.sub || '') !== sub) continue;
+    if (!uit.has(it.sectie)) uit.set(it.sectie, { label: it.sectie, bij: it.bijFeature, uitleg: it.uitleg, opties: [] });
+    uit.get(it.sectie).opties.push(it);
+  }
+  return [...uit.values()];
 }
 
-// **Alleen de namen, met een wegwijzer naar buiten.** Wat een Blood Curse
-// dóét staat in zijn boek en mag hier niet staan; dit zegt dát hij bestaat,
-// zodat je weet waaruit je kiest. Dezelfde rij als bij een feature die we
-// alleen bij naam kennen (`_eldersFeaturesHtml`), dus ze zien er hetzelfde
-// uit — want het is hetzelfde soort mededeling.
-function _klassekeuzeHtml(klasse) {
-  const lijsten = _klassekeuzesVan(klasse);
+const _klassekeuzeKnoppen = (klasse, sub = '') => _klassekeuzesVan(klasse, sub).map(l => `
+        <button class="vk-naar-spreuken" title="${l.bij ? `Waaruit ${esc(l.bij)} je laat kiezen` : 'Waaruit je kiest'}"
+          onclick="event.stopPropagation();window.vaardigheden.klassekeuze('${escArg(klasse)}','${escArg(l.label)}','${escArg(sub)}')">
+          ${icon('clipboard-list')} ${esc(l.label)}</button>`).join('');
+
+// **Een optie met tekst opent haar kaartje, een optie zonder wijst naar buiten.**
+// Van een Blood Curse mag de tekst hier niet staan; dit zegt dan alleen dát hij
+// bestaat, in dezelfde rij als een feature die we alleen bij naam kennen.
+function _klassekeuzeHtml(klasse, label = '', sub = '') {
+  const lijsten = _klassekeuzesVan(klasse, sub).filter(l => !label || l.label === label);
   if (!lijsten.length) return '';
+  // Het vakje voor het level alleen als er in deze lijst iets in te zetten is.
+  const metVak = (l) => l.opties.some(o => o.level || !_tekst(o));
   return lijsten.map(l => `
     <div class="vk-klassekeuze">
-      <p class="dm-hint vk-klassekeuze-kop">Hoort bij <strong>${esc(l.bij)}</strong>.${l.uitleg ? ` ${esc(l.uitleg)}` : ''}</p>
+      ${l.bij || l.uitleg ? `<p class="dm-hint vk-klassekeuze-kop">${l.bij ? `Hoort bij <strong>${esc(l.bij)}</strong>. ` : ''}${esc(l.uitleg || '')}</p>` : ''}
       <div class="vd-subfeatures">
         ${l.opties.map(o => {
-          const zoek = window.app?.bronLink?.(`${o.naam} ${klasse}`, 'feature') || '';
+          const lvl = `${metVak(l) ? `<span class="vd-subfeature-lvl${o.level || !_tekst(o) ? '' : ' is-leeg'}">${o.level ? esc(String(o.level)) : _tekst(o) ? '' : icon('book-open')}</span>` : ''}
+            <span class="vd-subfeature-naam">${esc(o.naam)}</span>`;
+          if (_tekst(o)) return `<button class="vd-subfeature" onclick="window.vaardigheden.uitKaartVenster('${escArg(o.key)}')">${lvl}</button>`;
+          const zoek = window.app?.bronLink?.(`${o.naam} ${sub || klasse}`, 'feature') || '';
           return `<a class="vd-subfeature vd-subfeature--elders" href="${esc(zoek)}" target="_blank" rel="noopener"
             title="${esc(o.naam)} opzoeken — de tekst staat in het boek, niet in de app">
-            <span class="vd-subfeature-lvl">${o.level ? esc(String(o.level)) : icon('book-open')}</span>
-            <span class="vd-subfeature-naam">${esc(o.naam)}</span>
+            ${lvl}
             <span class="vd-subfeature-naslag">${icon('arrow-up-right')}</span>
           </a>`;
         }).join('')}
       </div>
-      <p class="dm-hint vk-tabel-bron">Een getal is het level dat hij vraagt. De namen staan hier, hun tekst in het boek.</p>
+      ${l.opties.some(o => o.level) || l.opties.some(o => !_tekst(o)) ? `<p class="dm-hint vk-tabel-bron">${
+        l.opties.some(o => o.level) ? 'Een getal is het level dat hij vraagt. ' : ''}${
+        l.opties.some(o => !_tekst(o)) ? 'Een pijltje wijst naar het boek: die tekst staat niet in de app.' : ''}</p>` : ''}
     </div>`).join('');
 }
 
@@ -2721,10 +2736,7 @@ function _klasseKaartHtml(klasse) {
         <button class="vk-naar-spreuken" title="De spreuken die deze class kan leren"
           onclick="event.stopPropagation();window.vaardigheden.naarSpreuken('${escArg(klasse)}')">
           ${icon('book-open')} Spell list</button>` : ''}
-      ${_klassekeuzesVan(klasse).map(l => `
-        <button class="vk-naar-spreuken" title="Waaruit ${esc(l.bij)} je laat kiezen"
-          onclick="event.stopPropagation();window.vaardigheden.klassekeuze('${escArg(klasse)}')">
-          ${icon('clipboard-list')} ${esc(l.label)}</button>`).join('')}`,
+${_klassekeuzeKnoppen(klasse)}`,
   });
 }
 
@@ -2757,7 +2769,7 @@ function _subklasseKaartHtml(klasse, sub) {
     uitleg, rijen,
     extra: `
       ${n || uitleg ? '' : `<p class="vk-noot">Van deze ${laag.soort === 'variant' ? 'variant' : 'subklasse'} staat er geen tekst in de app — die komt uit het boek en mag daar niet uit overgenomen worden.</p>`}
-`,
+      ${laag.soort === 'subclass' ? _klassekeuzeKnoppen(klasse, sub) : ''}`,
   });
 }
 
@@ -3032,7 +3044,9 @@ try { if (localStorage.getItem('vdVolgorde') === 'sectie') _volgorde = 'sectie';
 // al het andere onder de class zelf.
 // Een keuzeoptie draagt de naam van zijn lijst ("Blood Curses"): die wordt de
 // kop boven zijn eigen rij, en dát kopje is het onderscheid met een feature.
-const _sectieVan = (it) => (it.soort === 'keuzeoptie' && it.sectie) ? it.sectie
+// Hoort de lijst bij een subclass, dan staat die erachter: je kunt er meer
+// naast elkaar aanvinken.
+const _sectieVan = (it) => (it.soort === 'keuzeoptie' && it.sectie) ? (it.sub ? `${it.sectie} · ${it.sub}` : it.sectie)
   : (((it.soort === 'subclass' || it.soort === 'variant') && it.sub) ? it.sub : '');
 
 // De knop heeft alleen zin als de lijst écht gemengd is: binnen één class, met
@@ -3785,19 +3799,24 @@ function _paint() {
   // Per sectie krijgt elke groep een kop over de volle breedte van het raster.
   // De kop telt zelf mee als kaartje in de opkomstanimatie, vandaar dat hij
   // gewoon in dezelfde stroom staat.
+  // Alleen in de sectie-stand krijgt een subclass een eigen kop. Op level lopen
+  // haar features door die van de class heen, en dan zou er bij elke wissel een
+  // kop tussen komen.
+  const opSectie = _volgorde === 'sectie' && _volgordeKeuzeZinvol();
+  const kopVan = (it) => (it.soort === 'keuzeoptie' || opSectie ? _sectieVan(it) : '');
   const metKoppen = () => {
     let huidig = null;
     const uit = [];
     for (const it of lijst) {
-      const sec = _sectieVan(it);
+      const sec = kopVan(it);
       if (sec !== huidig) {
         huidig = sec;
-        const n = lijst.filter(x => _sectieVan(x) === sec).length;
+        const n = lijst.filter(x => kopVan(x) === sec).length;
         // Zonder sectie is het de class zelf; binnen een class waar ook
         // keuzeopties liggen heet die groep "Class features", anders zou er
         // twee keer de classnaam staan (in de band én hier).
         const kop = sec || (lijst.some(x => x.soort === 'keuzeoptie') && _filters.bron
-          ? 'Class features' : _filters.bron);
+          ? (_subAan.size && !opSectie ? 'Features' : 'Class features') : _filters.bron);
         uit.push(`<h3 class="vd-sectiekop">${esc(kop)}
           <span class="vd-sectiekop-n">${n}</span></h3>`);
       }
@@ -3807,8 +3826,7 @@ function _paint() {
   };
   // Koppen staan er ook buiten de sectie-stand zodra er keuzeopties in beeld
   // zijn: die horen juist ónder een kop, anders lijken het features.
-  const secties = (_volgorde === 'sectie' && _volgordeKeuzeZinvol())
-    || lijst.some(x => x.soort === 'keuzeoptie');
+  const secties = opSectie || lijst.some(x => x.soort === 'keuzeoptie');
   // **`dense` moet uit zodra er koppen staan.** Het raster pakt normaal dicht
   // (`grid-auto-flow: row dense`) om de gaten te vullen die een opengeklapte
   // tegel van 2×2 achterlaat. Een kop over de volle breedte laat óók gaten
@@ -6588,7 +6606,8 @@ function _editorHtml() {
   const houder  = maaksel.houder;
   const bronnen = _bronnenVanSoort(e.soort);
   const toonBron   = houder ? (maaksel.soort === 'subclass' || maaksel.soort === 'variant') : bronnen.length > 0;
-  const toonSub    = !houder && (e.soort === 'subclass' || e.soort === 'variant');
+  // Een keuzeoptie mág bij een subclass horen (Arcane Shots), maar hoeft niet.
+  const toonSub    = !houder && (e.soort === 'subclass' || e.soort === 'variant' || e.soort === 'keuzeoptie');
   // Een houder zit niet op een level: die heeft er juist een hele reeks.
   // Bij een keuzeoptie is het level geen "wanneer krijg je hem" maar een
   // **prerequisite** ("vanaf 15"), en hij mag leeg blijven — de meeste Blood
@@ -6630,7 +6649,7 @@ function _editorHtml() {
       <div class="dm-form-row">
         <label class="dm-form-label" for="vd-sub">${e.soort === 'variant' ? (_tweedeLaag(e.bron)?.label || 'Variant') : 'Subclass'}</label>
         <input class="dm-input" id="vd-sub" list="vd-sub-dl" autocomplete="off"
-          value="${esc(e.sub || '')}" placeholder="Kies er een, of typ een nieuwe naam"
+          value="${esc(e.sub || '')}" placeholder="${e.soort === 'keuzeoptie' ? 'Leeg: van de class zelf' : 'Kies er een, of typ een nieuwe naam'}"
           onchange="window.vaardigheden.veld('sub',this.value)">
         <datalist id="vd-sub-dl">${subs.map(b => `<option value="${esc(b)}"></option>`).join('')}</datalist>
       </div>` : ''}
@@ -6649,14 +6668,16 @@ function _editorHtml() {
           placeholder="de feature die je laat kiezen, bijv. Blood Maledict"
           value="${esc(e.bijFeature || '')}">
         <datalist id="vd-keuze-bij-dl">${
-          (_all || []).filter(x => x.soort === 'class' && x.bron === e.bron)
+          (_all || []).filter(x => x.bron === e.bron && (e.sub ? x.soort === 'subclass' && x.sub === e.sub : x.soort === 'class'))
             .map(x => `<option value="${esc(x.naam)}"></option>`).join('')}</datalist>
       </div>
       <div class="dm-form-row">
         <label class="dm-form-label" for="vd-keuze-label">Naam van de lijst</label>
-        <input class="dm-input" id="vd-keuze-label" maxlength="60"
+        <input class="dm-input" id="vd-keuze-label" maxlength="60" list="vd-keuze-label-dl" autocomplete="off"
           placeholder="Blood Curses — dit wordt de kop boven hun rij"
           value="${esc(e.keuzeLabel || '')}">
+        <datalist id="vd-keuze-label-dl">${_klassekeuzesVan(e.bron, e.sub || '')
+          .map(l => `<option value="${esc(l.label)}"></option>`).join('')}</datalist>
       </div>` : ''}
       <div class="dm-form-row">
         <label class="dm-form-label">Naam</label>
@@ -6841,6 +6862,17 @@ function _schoonVoorEditor(tekst) {
     .map(r => r.replace(/^[ \t]+/, ''))
     .join('\n')
     .trim();
+}
+
+async function _bewaarOpties(opties) {
+  const r = await api.put('/meta/klassekeuzes', { opties });
+  // De lijst komt uit `window.app.state.meta`; zonder deze regel staat het
+  // kaartje er pas na een herladen.
+  if (window.app?.state?.meta) window.app.state.meta.klassekeuzes = r.opties || [];
+  window.app.closeModal();
+  _all = null;
+  await _load();
+  _bandHerteken(); _refreshFilterBar(); _paint();
 }
 
 function _editorOpen(it) {
@@ -7126,6 +7158,8 @@ function _naslagBodyHtml() {
       <div class="dm-feature-row" style="justify-content:flex-end">
         ${eigen ? `<button class="dm-btn dm-btn-danger"
           onclick="window.vaardigheden.conditieWeg('${escA(it.condId)}')">${icon('trash')} Verwijderen</button>` : ''}
+        ${it?.eigenKeuze ? `<button class="dm-btn dm-btn-danger"
+          onclick="window.vaardigheden.optieWeg('${escArg(it.key)}')">${icon('trash')} Verwijderen</button>` : ''}
         ${uitBoek && cond ? `<button class="dm-btn dm-btn-ghost"
           onclick="window.vaardigheden.conditieTerug('${escA(it.condId)}')">${icon('refresh-cw')} Terug naar het boek</button>` : ''}
         <button class="dm-btn dm-btn-ghost" onclick="window.app.closeModal()">Annuleren</button>
@@ -7936,6 +7970,13 @@ window.vaardigheden = {
       else if (m.soort === 'boon') _edit.bron = 'Epic Boons';
       else _edit.bron = _bronnenVanSoort(m.soort)[0] || '';
       if ((m.soort === 'subclass' || m.soort === 'variant') && !m.houder) _edit.sub = _subklassenVan(_edit.bron)[0] || '';
+      // Bij een optie nemen we over waar je naar kijkt: de open class, en de
+      // subclass die je aangevinkt hebt.
+      if (m.soort === 'keuzeoptie') {
+        _edit.level = 0;
+        if (_kentHouder('class', _filters.bron)) _edit.bron = _filters.bron;
+        _edit.sub = _edit.bron === _filters.bron && _subklassenVan(_edit.bron).includes(_subKaart) ? _subKaart : '';
+      }
       _editorHerteken();
       return;
     }
@@ -7946,6 +7987,7 @@ window.vaardigheden = {
       _edit.bron = waarde === 'feat' ? 'Feats' : waarde === 'boon' ? 'Epic Boons' : (b[0] || '');
       _edit.sub  = waarde === 'subclass' ? (_subklassenVan(_edit.bron)[0] || '') : '';
     }
+    if (naam === 'bron' && _edit.soort === 'keuzeoptie') _edit.sub = '';
     if (naam === 'bron' && (_edit.soort === 'subclass' || _edit.soort === 'variant')) _edit.sub = _subklassenVan(waarde)[0] || '';
     // Een feature van een subclass komt uit hetzelfde boek als die subclass.
     // Dat stond er al bij de subclass zelf, en je tikte het er per feature
@@ -7982,23 +8024,19 @@ window.vaardigheden = {
       // afspraak als bij een eigen conditie: de app levert een lijst mee en
       // wat de campagne erbij verzint staat in de campagne.
       if (maaksel.soort === 'keuzeoptie') {
-        if (!_edit.bron?.trim()) { alert('Bij welke class hoort hij?'); return; }
-        const was = (window.app?.state?.meta?.klassekeuzes || [])
-          .filter(o => !(String(o.klasse).toLowerCase() === String(_edit.bron).trim().toLowerCase()
-            && String(o.naam).toLowerCase() === String(_edit.oud?.naam || _edit.naam).trim().toLowerCase()));
-        const r = await api.put('/meta/klassekeuzes', { opties: [...was, {
-          naam: _edit.naam.trim(), klasse: _edit.bron.trim(), bij: _edit.bijFeature || '',
+        const klasse = _edit.bron?.trim() || '', sub = _edit.sub?.trim() || '';
+        // Wat nergens onder valt zou nergens te zien zijn.
+        if (!_kentHouder('class', klasse)) { alert('Bij welke class hoort hij? Kies er een uit de lijst.'); return; }
+        if (sub && !_kentTweede(klasse, sub)) { alert(`${klasse} kent geen subclass die ${sub} heet.`); return; }
+        const gelijk = (a, b) => String(a || '').toLowerCase() === String(b || '').toLowerCase();
+        const was = (window.app?.state?.meta?.klassekeuzes || []).filter(o =>
+          !(gelijk(o.klasse, klasse) && gelijk(o.subklasse, sub) && gelijk(o.naam, _edit.naam.trim())));
+        await _bewaarOpties([...was, {
+          naam: _edit.naam.trim(), klasse, ...(sub ? { subklasse: sub } : {}), bij: _edit.bijFeature || '',
           label: _edit.keuzeLabel?.trim() || 'Options',
           ...(_edit.level ? { level: Number(_edit.level) } : {}),
           ...(_edit.desc?.trim() ? { desc: _edit.desc.trim() } : {}),
-        }] });
-        // De lijst komt uit `window.app.state.meta`; zonder deze regel staat
-        // het kaartje er pas na een herladen.
-        if (window.app?.state?.meta) window.app.state.meta.klassekeuzes = r.opties || [];
-        window.app.closeModal();
-        _all = null;
-        await _load();
-        _bandHerteken(); _refreshFilterBar(); _paint();
+        }]);
         return;
       }
       // Een houder is geen regel: andere route, andere velden. Hij heeft geen
@@ -8782,12 +8820,26 @@ window.vaardigheden = {
   // De namen staan in `bronnen/klassekeuzes.json` en hun tekst nergens — die
   // komt uit een boek. Zo werd het ook gevraagd: de Blood Curses ontbraken
   // terwijl *Blood Maledict* er wel staat.
-  klassekeuze(klasse) {
-    const lijsten = _klassekeuzesVan(klasse);
-    if (!lijsten.length) return;
-    const html = _klassekeuzeHtml(klasse);
-    if (!html) return;
-    window.app.openModal(`${klasse} · ${lijsten[0].label}`, '', html);
+  klassekeuze(klasse, label = '', sub = '') {
+    const html = _klassekeuzeHtml(klasse, label, sub);
+    if (html) window.app.openModal(`${sub || klasse} · ${label || _klassekeuzesVan(klasse, sub)[0].label}`, '', html);
+  },
+  // Een eigen optie mag weg, met haar plaat en aantekening erbij.
+  async optieWeg(key) {
+    const it = (_all || []).find(x => x.key === key && x.eigenKeuze);
+    if (!it || !confirm(`${it.naam} verwijderen uit ${it.sectie}? Zijn tekst en afbeelding gaan mee.`)) return;
+    try {
+      const gelijk = (a, b) => String(a || '').toLowerCase() === String(b || '').toLowerCase();
+      // De plaat en aantekening hangen aan de naam. Draagt een andere optie die
+      // naam ook, dan blijven ze staan.
+      const sl = _bakSleutel(it), bak = window.app?.state?.meta?.naslagkaarten || {};
+      if (bak[sl] && !_all.some(x => x !== it && _bakSleutel(x) === sl)) {
+        await api.put('/meta/naslagkaart', { soort: it.soort, naam: _bakNaam(it), beeld: '', tekst: '', tags: [], acties: [] });
+        delete bak[sl];
+      }
+      await _bewaarOpties((window.app?.state?.meta?.klassekeuzes || []).filter(o =>
+        !(gelijk(o.klasse, it.bron) && gelijk(o.subklasse, it.sub) && gelijk(o.naam, it.naam))));
+    } catch (e) { alert('Verwijderen mislukt: ' + (e?.message || e)); }
   },
   naarSpreuken(klasse) {
     // Hij staat nu ook in het venster achter een kaartje; dat moet dicht, want

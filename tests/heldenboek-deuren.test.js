@@ -20,7 +20,7 @@ const path = require('path');
 const W = path.join(__dirname, '..');
 const rv = () => fs.readFileSync(path.join(W, 'public/js/render-vaardigheden.js'), 'utf8');
 
-describe('Een keuzelijst van een subclass krijgt geen eigen kaartjes', () => {
+describe('Een optie van een feature krijgt geen kaartje onder de oude soort keuze', () => {
   const deuren = () => {
     const m = rv().match(/const _DEUREN = \[([\s\S]*?)\n\];/);
     assert.ok(m, '_DEUREN staat er niet');
@@ -45,6 +45,9 @@ describe('Een keuzelijst van een subclass krijgt geen eigen kaartjes', () => {
     //
     // Wat deze toets bewaakt blijft dus overeind: géén kaartje per optie van
     // een bestaande feature.
+    //
+    // Sinds 27 dec 2026 mag zo'n lijst ook bij een subclass horen (Arcane
+    // Shots, Maneuvers), op verzoek: lijsten waar je er een aantal uit leert.
     assert.deepEqual(d.class, ['class', 'subclass', 'keuzeoptie'],
       'de deur Classes kent een soort die hier niet besproken is');
     assert.deepEqual(d.feats, ['feat', 'boon']);
