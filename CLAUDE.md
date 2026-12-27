@@ -459,6 +459,27 @@ dm-panel.js : akte-schrijven.js?v=48  api.js?v=328  combat-canvas.js?v=45
 >   Disciplined Survivor, Superior Defense en `tempHp` op een flits (Patient Defense vanaf 10).
 > Bewaakt door `tests/inktrol.test.js`.
 
+> **De Bron van de Sorcerer: `public/js/oerbron.js`** (27 dec 2026). Metamagic als
+> gebaar: een bol vloeibare magie die je in tweeën trekt, wegschiet of laat zwellen.
+> - **Drie lagen.** `gebaren.js` weet wat een gebaar is en niets van een scherm: het krijgt
+>   punten en geeft voortgang en een *vorm* terug, dus een toets speelt het echt. `druppels.js`
+>   tekent (metaballs in WebGL, met een gewoon canvas als terugval). `oerbron.js` is het
+>   scherm. Een nieuw gebaar is een regel in `GEBAREN` met zijn `doe` erbij: dat is hoe de app
+>   het voordoet, en waarmee *Doe het voor me* en het tafelscherm het uitvoeren.
+> - **Je vinger maakt een gebaar tussen twee beelden in af**, dus `maakVeld` onthoudt zelf
+>   (`gemeld`) of hij het al doorgaf. Vergelijken met het vorige beeld miste het altijd.
+> - **`lib/oerbron.js` leest wat een optie met een spreuk doet** (`gevolg()`: 150 feet → 300
+>   feet). Past het niet, dan is dat een opmerking. De tekst is SRD 5.2
+>   (`bronnen/srd-metamagic.json`, `scripts/srd-2024/srd-metamagic.js`).
+> - Opslag: `playerKracht[c].metamagic` (namen), extra in `meer.metamagic`, route
+>   `PUT …/klassekracht/metamagic`. De server weigert wel wat je niet kent. Acties met
+>   `oer: true` krijgen geen knop op het blad: Metamagic, Font of Magic en de Wild Magic Surge.
+> - **De subclass is een patroon** (`AFKOMST` in `druppels.js`): schubben, wild, raderwerk,
+>   aderen met tentakels. De kleur is die van de damage van de gekozen spreuk.
+> - In de shader nooit `smoothstep` met de grenzen omgekeerd: dat mag een videokaart zelf
+>   invullen. Gebruik `af()`.
+> Bewaakt door `tests/oerbron.test.js`.
+
 > **Het schaduwpad van de Rogue: `public/js/schaduwpad.js`** (27 dec 2026). Sneak Attack
 > als sluipspel: vind je doelwit in een donker doolhof, blijf uit zijn licht, sla toe van
 > achteren.

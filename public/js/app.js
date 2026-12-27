@@ -36,7 +36,7 @@ import './terugblik.js?v=17';
 import './rage.js?v=18';
 import './summons.js?v=16';
 import './schetsen.js?v=2';
-import './klassekracht.js?v=38';
+import './klassekracht.js?v=39';
 import './bastion.js?v=18';
 import './stemronde.js?v=16';
 import './gevecht-regie.js?v=18';
@@ -10005,20 +10005,6 @@ async function renderMijnKarakter(opts = {}) {
         <div id="dagkeuze-blok" class="pds--half"></div>
         <div id="summon-blok" class="pds--half"></div>
 
-        <!-- De d100 van de Sorcerer hoort bij zijn andere krachten, niet boven
-             zijn HP. -->
-        ${_dominantKlasse.toLowerCase().includes('sorcerer') ? `
-        <div class="player-dash-section wild-magic-section">
-          <div class="player-dash-section-title player-dash-section-title--with-btn">${icon('sparkles')} Wild Magic Surge<span class="pds-kop-hulp">${_helpBtn('personage_wildmagic')}</span></div>
-          <div class="wild-magic-roller">
-            <button class="wild-magic-btn" onclick="window._rollWildMagic()">Roll d100</button>
-            <div class="wild-magic-result hidden" id="wild-magic-result">
-              <span class="wild-magic-roll" id="wild-magic-roll"></span>
-              <span class="wild-magic-text" id="wild-magic-text"></span>
-            </div>
-          </div>
-        </div>` : ''}
-
         <!-- Combat stats strip. De kop stond er niet: de strook begon
              zomaar onder het HP-blok, en daardoor was er ook geen plek voor
              het boekje waarin de AC-rekenaar wordt uitgelegd. -->
@@ -12299,22 +12285,8 @@ async function renderMijnKarakter(opts = {}) {
     "You regain all expended sorcery points.",
   ];
 
-  window._rollWildMagic = function() {
-    const roll    = Math.floor(Math.random() * 100) + 1;
-    const idx     = Math.floor((roll - 1) / 2);
-    const low     = idx * 2 + 1;
-    const high    = low + 1;
-    const text    = WILD_MAGIC_TABLE[idx];
-    const rollEl  = document.getElementById('wild-magic-roll');
-    const textEl  = document.getElementById('wild-magic-text');
-    const result  = document.getElementById('wild-magic-result');
-    if (!rollEl || !textEl || !result) return;
-    rollEl.textContent = `${String(low).padStart(2,'0')}–${String(high).padStart(2,'0')} (jij rolde ${roll})`;
-    textEl.textContent = text;
-    result.classList.remove('hidden');
-    result.classList.add('wild-magic-result--flash');
-    setTimeout(() => result.classList.remove('wild-magic-result--flash'), 600);
-  };
+  // De d100 rolt de server, in de Bron van de Sorcerer; hier staat wat erbij hoort.
+  window._surgeTekst = (worp) => WILD_MAGIC_TABLE[Math.floor((worp - 1) / 2)] || '';
 
   // ── Trackers ──
   // Herstelt de dots en teller van één tracker in-place (zonder volledige re-render)
@@ -17129,7 +17101,7 @@ const HELP_CONFIG = {
         { titel: 'Klanken', tekst: 'Heb je emotes (die zet je DM klaar, of je kiest ze bij het maken van je personage), dan kun je onder **Klanken** per kracht een emote kiezen. Die klinkt op het tafelscherm zodra je de kracht gebruikt: je strijdkreet bij Action Surge, je lied bij Bardic Inspiration.', afbeelding: null },
     { titel: 'Fighter en Monk', tekst: '**Second Wind** rolt je genezing. **Action Surge** en **Indomitable** tellen af en laten de tafel zien wat er gebeurt. De technieken van een Monk staan in **De inktrol**: tik op een teken om die techniek te schilderen.', afbeelding: null },
     { titel: 'Ranger en Rogue', tekst: "**Hunter's Mark** kies je op een vijand uit het lopende gevecht (of je typt een naam). Het merk staat op zijn token en jouw Concentration op de jouwe; als het gevecht afloopt vervalt het. **Sneak Attack** rolt je extra dice in één keer.", afbeelding: null },
-    { titel: 'Sorcerer', tekst: '**Innate Sorcery** loopt één minuut en eindigt vanzelf met het gevecht. **Metamagic** vraagt welke optie en rekent de kosten af. Met Font of Magic smelt je een slot om tot punten, of maak je van punten een verbruikte slot weer bruikbaar.', afbeelding: null },
+    { titel: 'Sorcerer', tekst: '**Innate Sorcery** loopt één minuut en eindigt vanzelf met het gevecht. Je Metamagic staat in **De Bron**: tik op een teken om dat gebaar klaar te leggen. Spell slots smelten of maken met Font of Magic doe je daar ook.', afbeelding: null },
     { titel: 'Warlock, Wizard en Artificer', tekst: '**Eldritch Blast** rolt elke straal apart. **Magical Cunning** haalt de helft van je Pact Magic-slots terug. **Arcane Recovery**: kies zelf welke slots, samen niet meer dan het budget. **Flash of Genius** (vanaf level 7) geef je aan wie de check of save doet.', afbeelding: null },
   ] }),
   rage: () => ({ titel: 'Rage', stappen: [
@@ -17797,13 +17769,6 @@ const HELP_CONFIG = {
       { titel: 'Wie ze zet', tekst: 'Meestal je DM, vanuit het gevecht. Een paar zet je zelf aan door iets te doen: in Rage gaan, Wild Shape gebruiken, een spell waar je op concentreert. Staat er niets, dan is er niets.', afbeelding: null },
     ] }),
 
-  personage_wildmagic: () => ({
-    titel: 'Wild Magic Surge',
-    stappen: [
-      { titel: 'Alleen voor een Wild Magic Sorcerer', tekst: 'Cast je een spell van level 1 of hoger, dan kan je DM je om een d20 vragen. Een 20 laat de magie uit de hand lopen — wát er gebeurt, rolt hij op zijn eigen tafel.', afbeelding: null },
-      { titel: 'Tides of Chaos', tekst: 'Hier staat ook of je Tides of Chaos nog hebt. Gebruik je hem, dan mag je DM de volgende keer de surge afdwingen; dat is de prijs.', afbeelding: null },
-    ] }),
-
   personage_stats: () => ({
     titel: 'Gevechtswaarden',
     stappen: [
@@ -17884,6 +17849,18 @@ const HELP_CONFIG = {
       { titel: 'De patron', tekst: 'Wie er bovenaan meekijkt volgt uit je subclass. Een patron die de app niet kent krijgt een oog in de rook, met zijn eigen naam eronder.', afbeelding: null },
     ] }),
 
+  oerbron: () => ({
+    titel: 'De Bron',
+    stappen: [
+      { titel: 'Vervorm je spreuk', tekst: 'Kies onderaan een Metamagic en ernaast de spreuk die je wilt casten. De bol krijgt de kleur van zijn damage, en je ziet meteen wat er verandert: 150 feet wordt 300 feet, een Action wordt een Bonus Action. Doe daarna het gebaar. De **vinger van licht** doet het voor als je even wacht.', afbeelding: null },
+      { titel: 'Wanneer het iets kost', tekst: 'Pas als het gebaar **lukt** gaan er Sorcery Points af en ziet de tafel het. Laat je eerder los, dan is er niets gebeurd. Geen tijd? **Doe het voor me** doet het gebaar en telt gewoon. Met **Oefenen** aan kost het niets en blijft het tafelscherm stil.\n\nDe spreuk zelf cast je in je spreukenboek; daar gaat ook je spell slot af.', afbeelding: null },
+      { titel: 'Past het niet?', tekst: 'Vraagt een Metamagic iets wat de spreuk niet heeft, zoals een saving throw, dan staat dat erbij. Je mag hem dan toch gebruiken, want je DM beslist.', afbeelding: null },
+      { titel: 'Font of Magic', tekst: '**Slot smelten**: sleep het kristal in de bol en je krijgt Sorcery Points terug, evenveel als het level van het slot. **Slot maken**: knijp punten samen en een verbruikt slot is er weer. Hoger dan level 5 gaat niet.', afbeelding: null },
+      { titel: 'Welke je kent', tekst: 'Onder **Beheer** kies je je Metamagic: 2, en op level 10 en 17 steeds 2 erbij. Krijg je er van een feat of van je DM meer, zet de teller dan hoger. Jouw extra stijgt mee met je level.', afbeelding: null },
+      { titel: 'Je afkomst', tekst: 'Je subclass bepaalt hoe je magie eruitziet: schubben bij Draconic, raderen bij Clockwork, tentakels bij Aberrant. Loopt **Innate Sorcery**, dan gloeit de bol. Op level 20 is er dan één Metamagic per beurt gratis.', afbeelding: null },
+      { titel: 'Wild Magic Surge', tekst: 'Cast je als Wild Magic Sorcerer een spell met een slot, dan mag je één keer per beurt een d20 gooien. Bij een **20** breekt de magie los: prik in de bol, de app rolt een d100 en laat lezen wat er gebeurt. Heeft je DM een eigen tafel, dan gaat die voor.', afbeelding: null },
+    ],
+  }),
   schaduwpad: () => ({
     titel: 'Het schaduwpad',
     stappen: [

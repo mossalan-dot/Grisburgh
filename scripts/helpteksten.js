@@ -253,7 +253,7 @@ const SECTIES = [
     sleutels: ['party', 'stemronde',
                // Personage, in de volgorde waarin de blokken op het scherm staan.
                'personage', 'gedaante', 'personage_hp', 'personage_statussen',
-               'rage', 'klassekracht', 'dagkeuze', 'summons', 'personage_wildmagic',
+               'rage', 'klassekracht', 'dagkeuze', 'summons',
                'personage_stats', 'personage_wapens', 'personage_abilities',
                'personage_skills', 'personage_proficiencies', 'personage_talen',
                'personage_tap', 'personage_emotes', 'personage_wiejebent',

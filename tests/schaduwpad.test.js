@@ -76,7 +76,7 @@ describe('Het scherm', () => {
     const s = lees('public', 'js', 'schaduwpad.js'); assert.strictEqual((s.match(/api\.post\(/g) || []).length, 1); assert.match(s.match(/async function _sla[\s\S]*?\n}/)[0], /api\.post\(/);
     assert.deepStrictEqual([...s.matchAll(/_sla\((\w+)\)/g)].map(m => m[1]).sort(), ['false', 'gesluipt', 'true']); assert.match(s, /if \(uit === 'raak'\) _sla\(true\)/); assert.doesNotMatch(s.match(/async function _gezien[\s\S]*?\n}/)[0], /_sla|api/);
   });
-  it('geeft Sneak Attack geen tweede knop op het blad', () => assert.match(lees('public', 'js', 'klassekracht.js'), /_actiesHtml\(k, k\.acties\.filter\(a => [^)]*!a\.sluip\)/));
+  it('geeft Sneak Attack geen tweede knop op het blad', () => assert.match(lees('public', 'js', 'klassekracht.js'), /_actiesHtml\(k, k\.acties\.filter\(a => [^)]*!a\.sluip\b/));
 });
 
 describe('Cunning Strike', () => {

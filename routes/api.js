@@ -5553,6 +5553,7 @@ const MK = require('../lib/medaillekast');
 const LB = require('../lib/liedboek');
 const IR = require('../lib/inktrol');
 const SP = require('../lib/schaduwpad');
+const OB = require('../lib/oerbron');
 
 // ── Wild Shape: wat een druid kan worden ────────────────────────────────────
 // De beesten komen uit de SRD (`bronnen/srd-monsters.json`) plus wat de
@@ -5785,6 +5786,17 @@ function _lbStand(dmState, charId, entities, die) {
 // Wat er bij een techniek van de Monk op het papier staat: de regeltekst, hoeveel
 // halen Flurry of Blows heeft, en hoe de speler hem zelf noemt.
 const _irTechniek = (opslag, id, level) => ({ tekst: IR.tekst(id, level), eigen: opslag.inktrol?.[id] || '', slagen: id === 'flurry' ? (level >= 10 ? 3 : 2) : 1 });
+// ── De Bron van de Sorcerer ─────────────────────────────────────────────────
+// Welke Metamagic je kent. Net als bij de invocations is `meer` een verschil met
+// de regel, zodat je extra opties meestijgen met je level.
+function _obStand(opslag, level, profiel, sub) {
+  const regel = OB.kent(level), meer = opslag.meer?.metamagic || 0;
+  return { regel, meer, max: Math.max(1, Math.min(OB.OPTIES.length, regel + meer)), cha: Math.max(1, KK.mod(profiel, 'cha')), afkomst: sub || '',
+    kent: (opslag.metamagic || []).filter(OB.optie), opties: OB.OPTIES,
+    // Arcane Apotheosis: zolang Innate Sorcery loopt is er één per beurt gratis.
+    gratis: level >= 20 && !!opslag.actief?.['sorcerer.innate'], gloeit: !!opslag.actief?.['sorcerer.innate'],
+    slotVanaf: OB.SLOT_VANAF };
+}
 // ── De medaillekast ─────────────────────────────────────────────────────────
 // Van welke wapens je de mastery property mag gebruiken: `playerKracht[c].mastery`,
 // een lijst namen. Tellen doen we over al je classes samen, want elke class die
@@ -5848,7 +5860,7 @@ function _kkStand(dmState, charId, entities) {
       if (a.slot && !Object.values(slots).some(s => s.max - s.used > 0)) { beschikbaar = false; waarom = 'Geen spell slot over'; }
       return {
         id: a.id, label: a.label, icoon: a.icoon, bron: a.bron || null, kost: a.kost || null,
-        soort: a.soort, doel: a.doel || null, bedrag: !!a.bedrag, slot: !!a.slot, tekst: a.tekst || null, vormen: !!a.vormen, lied: !!a.lied, inkt: a.inkt ? _irTechniek(opslag, a.id, level) : null,
+        soort: a.soort, doel: a.doel || null, bedrag: !!a.bedrag, slot: !!a.slot, tekst: a.tekst || null, vormen: !!a.vormen, lied: !!a.lied, oer: !!a.oer, inkt: a.inkt ? _irTechniek(opslag, a.id, level) : null,
         sluip: a.sluip ? { dobbels: SP.dobbels(level), hooguit: SP.hooguit(level), dc: a.dc(level, profiel), trucs: SP.lijst(level, tweede ? profiel.multiSubclass : profiel.subclass), tekst: SP.tekst() } : null,
         keuze: a.keuze || null, kosten: a.kosten || null,
         opties: a.soort === 'portent-gebruik' ? (opslag.portent || []).map(String) : (a.opties || null),
@@ -5908,6 +5920,7 @@ function _kkStand(dmState, charId, entities) {
     return { id, naam: def.naam, sub: def.sub, thema: def.thema, icoon: def.icoon, level,
       bronnen, info, acties, actief, wildshape, pact: id === 'warlock' ? _pactStand(opslag, slots, { level, tweede }, profiel) : null,
       liedboek: id === 'bard' ? _lbStand(dmState, charId, entities, def.acties.find(a => a.lied).die(level)) : null,
+      oerbron: id === 'sorcerer' && level >= 2 ? _obStand(opslag, level, profiel, tweede ? profiel.multiSubclass : profiel.subclass) : null,
       werkbank: id === 'artificer' ? _wbStand(dmState, charId, entities, level) : null };
   })
     // Een class zonder iets om te doen (een Barbarian zonder passende subclass:
@@ -7026,6 +7039,8 @@ router.post('/characters/:characterId/klassekracht', attachRole, (req, res) => {
   if (a.keuze) {
     kost = a.keuze[b.keuze];
     if (!kost) return res.status(400).json({ error: 'Kies een optie' });
+    if (a.id === 'metamagic' && !(opslag.metamagic || []).includes(b.keuze)) return res.status(409).json({ error: `${b.keuze} ken je niet. Kies hem eerst onder Beheer` });
+    if (a.id === 'metamagic' && b.gratis && _obStand(opslag, lvl, profiel).gratis) kost = 0;
   }
   if (a.bedrag || a.bedragVerbruik) {
     kost = parseInt(b.bedrag) || 0;
@@ -7042,7 +7057,7 @@ router.post('/characters/:characterId/klassekracht', attachRole, (req, res) => {
   }
   if (a.soort === 'slot-maken') {
     kost = a.kosten[parseInt(b.slot)];
-    const minLvl = { 1: 2, 2: 3, 3: 5, 4: 7, 5: 9 }[parseInt(b.slot)];
+    const minLvl = OB.SLOT_VANAF[parseInt(b.slot)];
     if (!kost || lvl < minLvl) return res.status(400).json({ error: 'Dat slotniveau kun je nog niet maken' });
   }
   if (!['slot-smelten', 'bijvullen'].includes(a.soort) && kost > over) return res.status(409).json({ error: 'Niet genoeg ' + def.bronnen[a.bron].label });
@@ -7096,6 +7111,18 @@ router.post('/characters/:characterId/klassekracht', attachRole, (req, res) => {
         : a.bedragVerbruik ? `${kost} ${def.bronnen[a.bron].eenheid || ''} opgevangen`.replace('  ', ' ')
         : (a.regel ? a.regel(lvl, profiel) : a.label);
       if (a.keuze) uitkomst.woord = b.keuze;
+      if (a.id === 'metamagic') {
+        const sp = ((dmState.playerSpells || {})[characterId] || []).find(x => x.index === b.spreuk), was = sp ? OB.schade(sp) : '', g = sp ? OB.gevolg(b.keuze, sp, KK.mod(profiel, 'cha')) : null;
+        const soort = b.keuze === 'Transmuted Spell' ? OB.WISSEL.find(x => x === b.soort) : '';
+        if (soort === undefined || (soort && soort === was)) return res.status(400).json({ error: 'Kies een andere schadesoort' });
+        const wordt = soort ? [was, soort].filter(Boolean).join(' → ') : g?.past ? [g.van, g.naar].filter(Boolean).join(' → ') : '';
+        uitkomst.oer = { id: OB.optie(b.keuze).id, spreuk: sp?.name || '', schade: was, soort };
+        uitkomst.tekst = [sp?.name, wordt].filter(Boolean).join(' · ') || `${kost} Sorcery Point${kost === 1 ? '' : 's'}`;
+      }
+      if (a.id === 'surge') {
+        const worp = _kkRol('1d100');
+        Object.assign(uitkomst, { getal: worp.totaal, tekst: 'De magie breekt los', oer: { id: 'surge' } });
+      }
       // Tides of Chaos e.d.: de conditie hoort op je token.
       _kkConditie(myToken, a.conditie, true);
       // Patient Defense vanaf level 10: er komen Temporary HP bij.
@@ -7257,7 +7284,8 @@ router.post('/characters/:characterId/klassekracht', attachRole, (req, res) => {
       const niv = parseInt(b.slot);
       if (!slots[niv] || slots[niv].used < 1) return res.status(409).json({ error: 'Je hebt geen verbruikte slot van dat niveau' });
       zetUsed(niv, slots[niv].used - 1);
-      uitkomst.tekst = `Een slot van niveau ${niv}, voor ${kost} Sorcery Points`;
+      uitkomst.tekst = `Een spell slot van level ${niv}, voor ${kost} Sorcery Points`;
+      uitkomst.oer = { id: 'maken', niv };
       break;
     }
     case 'slot-smelten': {
@@ -7267,7 +7295,8 @@ router.post('/characters/:characterId/klassekracht', attachRole, (req, res) => {
       if ((opslag.bronnen[bronKey] || 0) < niv) return res.status(409).json({ error: 'Zoveel Sorcery Points passen er niet meer bij' });
       zetUsed(niv, slots[niv].used + 1);
       kost = -niv;   // een negatieve kost vult de bron, afgetopt op 0 verbruikt
-      uitkomst.tekst = `Slot van niveau ${niv} wordt ${niv} Sorcery Point${niv > 1 ? 's' : ''}`;
+      uitkomst.tekst = `Een spell slot van level ${niv} wordt ${niv} Sorcery Point${niv > 1 ? 's' : ''}`;
+      uitkomst.oer = { id: 'smelten', niv };
       break;
     }
     default:
@@ -7289,6 +7318,7 @@ router.post('/characters/:characterId/klassekracht', attachRole, (req, res) => {
     tekst: uitkomst.tekst, getal: uitkomst.getal, worpen: uitkomst.worpen, formule: uitkomst.formule,
     stralen: uitkomst.stralen || null, die: uitkomst.die || null,
     omgeving: uitkomst.omgeving || null, vorm: uitkomst.vorm || null, lied: uitkomst.lied || null,
+    oer: uitkomst.oer ? { ...uitkomst.oer, afkomst: (klasse.tweede ? profiel.multiSubclass : profiel.subclass) || '', cha: Math.max(1, KK.mod(profiel, 'cha')) } : null,
     inkt: a.inkt ? _irTechniek(opslag, a.id, lvl) : null, sluip: uitkomst.sluip || null,
     emote: _kkEmoteVoor(dmState, characterId, sleutel),
   });
@@ -7487,6 +7517,32 @@ router.put('/characters/:characterId/klassekracht/inktrol', attachRole, (req, re
   if (!namen || typeof namen !== 'object' || Object.keys(namen).some(id => !Object.hasOwn(IR.TEKST, id))) return res.status(400).json({ error: 'Die techniek kennen we niet' });
   const opslag = _kkOpslag(dmState, characterId), eigen = opslag.inktrol = opslag.inktrol || {};
   for (const [id, n] of Object.entries(namen)) { if (IR.naam(n)) eigen[id] = IR.naam(n); else delete eigen[id]; }
+  storage.writeJSON('dm-state.json', dmState);
+  res.json({ ok: true, kracht: _kkStand(dmState, characterId, storage.readJSON('entities.json')) });
+});
+// ── De Bron ──────────────────────────────────────────────────────────────────
+// Je spreuken, met per Metamagic wat die ermee doet. Los van de stand, want die
+// wordt bij elke klik opgehaald en dit alleen als je de Bron opent.
+router.get('/characters/:characterId/klassekracht/oerbron', attachRole, (req, res) => {
+  const { characterId } = req.params;
+  if (!_magKarakter(req, characterId)) return res.status(403).json({ error: 'Geen toegang' });
+  const dmState = readDmState(), cha = KK.mod(_kkProfiel(dmState, characterId), 'cha');
+  res.json({ spreuken: ((dmState.playerSpells || {})[characterId] || []).map(sp => ({ index: sp.index, naam: sp.name, level: Number(sp.level) || 0, schade: OB.schade(sp),
+    gevolg: Object.fromEntries(OB.OPTIES.map(o => [o.id, OB.gevolg(o.naam, sp, cha)])) })).sort((x, y) => x.level - y.level || x.naam.localeCompare(y.naam)) });
+});
+router.put('/characters/:characterId/klassekracht/metamagic', attachRole, (req, res) => {
+  const { characterId } = req.params;
+  if (!_magKarakter(req, characterId)) return res.status(403).json({ error: 'Geen toegang' });
+  const dmState = readDmState(), profiel = _kkProfiel(dmState, characterId), sorcerer = KK.klassenVan(profiel).find(k => k.id === 'sorcerer');
+  if (!sorcerer || sorcerer.level < 2) return res.status(409).json({ error: 'Metamagic krijg je als Sorcerer op level 2' });
+  const opslag = _kkOpslag(dmState, characterId);
+  _meerZetten(opslag, req.body?.meer, ['metamagic']);
+  if (Array.isArray(req.body?.opties)) {
+    const uit = [...new Set(req.body.opties.map(String))], had = opslag.metamagic || [], { max } = _obStand(opslag, sorcerer.level, profiel);
+    if (!uit.every(OB.optie)) return res.status(400).json({ error: 'Die Metamagic kennen we niet' });
+    if (uit.length > max && uit.length > had.length) return res.status(400).json({ error: `Je kent er hooguit ${max}` });
+    opslag.metamagic = uit;
+  }
   storage.writeJSON('dm-state.json', dmState);
   res.json({ ok: true, kracht: _kkStand(dmState, characterId, storage.readJSON('entities.json')) });
 });

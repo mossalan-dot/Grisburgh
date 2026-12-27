@@ -19,6 +19,7 @@ import * as medaillekast from './medaillekast.js?v=4';
 import * as liedboek from './liedboek.js?v=3';
 import * as inktrol from './inktrol.js?v=1';
 import * as schaduwpad from './schaduwpad.js?v=1';
+import * as oerbron from './oerbron.js?v=1';
 import { medaille } from './medaille.js?v=3';
 import { blauwdrukSvg, rang, zetVerf } from './blauwdruk.js?v=3';
 import { patronVan, zegel } from './patron.js?v=2';
@@ -153,14 +154,15 @@ function _klasseHtml(k) {
       ${k.werkbank ? _werkbankHtml(k.werkbank) : ''}
       ${k.acties.some(a => a.inkt) ? _inktHtml(k.acties.filter(a => a.inkt)) : ''}
       ${k.acties.filter(a => a.sluip).map(_sluipHtml).join('')}
+      ${k.oerbron ? _oerHtml(k.oerbron) : ''}
       ${k.actief.map(a => `
         <div class="kk-actief">
           <div class="kk-actief-kop">${ic(a.icoon)} <b>${esc(a.label)}</b>${a.tekst ? ` — ${esc(a.tekst)}` : ''}${a.doelNaam && a.doelNaam !== a.tekst ? ` <span>op ${esc(a.doelNaam)}</span>` : ''}
             <button class="kk-mini" data-kk-einde="${esc(k.id)}.${esc(a.actie)}">${ic('x')} Beëindigen</button></div>
           ${a.effecten.length ? `<ul>${a.effecten.map(e => `<li>${esc(e)}</li>`).join('')}</ul>` : ''}
         </div>`).join('')}
-      ${_actiesHtml(k, k.acties.filter(a => !a.sub && !a.vormen && !a.lied && !a.inkt && !a.sluip))}
-      ${k.sub && k.acties.some(a => a.sub) ? `<div class="kk-sub-kop">${esc(k.sub)}</div>${_actiesHtml(k, k.acties.filter(a => a.sub))}` : ''}
+      ${_actiesHtml(k, k.acties.filter(a => !a.sub && !a.vormen && !a.lied && !a.inkt && !a.sluip && !a.oer))}
+      ${k.sub && k.acties.some(a => a.sub && !a.oer) ? `<div class="kk-sub-kop">${esc(k.sub)}</div>${_actiesHtml(k, k.acties.filter(a => a.sub && !a.oer))}` : ''}
       <div class="kk-paneel-plek" data-kk-paneel="${esc(k.id)}"></div>
       ${_klankenHtml(k)}
     </div>`;
@@ -232,6 +234,14 @@ function _inktHtml(lijst) {
 function _sluipHtml(a) {
   return `
     <div class="kk-vormen"><button type="button" class="kk-boek kk-boek--sluip" data-kk-sluip>${schaduwpad.zegel()} Het schaduwpad<span>${esc(a.label)} ${a.sluip.dobbels}d6</span></button></div>`;
+}
+// De Metamagic die een Sorcerer kent: een tik legt dat gebaar klaar in de Bron.
+function _oerHtml(q) {
+  return `
+    <div class="kk-vormen">
+      <div class="kk-oer-lijst">${q.opties.filter(x => q.kent.includes(x.naam)).map(x => `<button type="button" class="kk-oer" data-kk-oer="${esc(x.id)}">${oerbron.teken(x.id)}<b>${esc(x.naam)}</b></button>`).join('')}</div>
+      <button type="button" class="kk-boek kk-boek--oer" data-kk-oer="">${oerbron.teken('bron')} De Bron<span>${q.kent.length ? 'Vervorm je spreuken' : 'Kies je Metamagic'}</span></button>
+    </div>`;
 }
 // Wat een Artificer gebouwd heeft, en de weg naar zijn tekentafel.
 function _werkbankHtml(q) {
@@ -396,7 +406,7 @@ async function krachtBlok() {
 
   _gedaanteBlok();
   veldboek.bijgewerkt();
-  contract.bijgewerkt(); werkbank.bijgewerkt(); medaillekast.bijgewerkt(); liedboek.bijgewerkt(); inktrol.bijgewerkt(); schaduwpad.bijgewerkt();
+  contract.bijgewerkt(); werkbank.bijgewerkt(); medaillekast.bijgewerkt(); liedboek.bijgewerkt(); inktrol.bijgewerkt(); schaduwpad.bijgewerkt(); oerbron.bijgewerkt();
 
   if (_open) {
     const [kid, aid] = _open.split('.');
@@ -445,6 +455,8 @@ function _binden(el, id) {
     inktrol.openen({ id: window._lastCharId, naar: b.dataset.kkInkt, kracht: () => _stand, ververs: krachtBlok, eigenKlik: () => { _eigenKlik = Date.now(); } })));
   el.querySelectorAll('[data-kk-sluip]').forEach(b => b.addEventListener('click', () =>
     schaduwpad.openen({ id: window._lastCharId, kracht: () => _stand, ververs: krachtBlok, eigenKlik: () => { _eigenKlik = Date.now(); } })));
+  el.querySelectorAll('[data-kk-oer]').forEach(b => b.addEventListener('click', () =>
+    oerbron.openen({ id: window._lastCharId, naar: b.dataset.kkOer, kracht: () => _stand, ververs: krachtBlok, eigenKlik: () => { _eigenKlik = Date.now(); } })));
   el.querySelectorAll('[data-kk-medaille]').forEach(b => b.addEventListener('click', () =>
     medaillekast.openen({ id: window._lastCharId, naar: b.dataset.kkMedaille, kracht: () => _stand, ververs: krachtBlok, eigenKlik: () => { _eigenKlik = Date.now(); } })));
   el.querySelectorAll('[data-kk-werkbank]').forEach(b => b.addEventListener('click', () => _werkbankOpen(b.dataset.kkWerkbank)));
@@ -633,6 +645,7 @@ function _moment(d) {
   if (d.medaille) { medaillekast.moment(d); return; }
   if (d.lied) { _emote(d); liedboek.moment(d); return; }
   if (d.sluip) { schaduwpad.moment(d).then(() => _emote(d)); return; }
+  if (d.oer) { _emote(d); oerbron.moment(d); return; }
   // De inktrol schildert op tafel dezelfde techniek.
   if (inktrol.kan(d)) { _emote(d); inktrol.moment(d).then(() => { if (d.actief) _merk(d, true); }); return; }
   const ov = document.createElement('div');
