@@ -36,7 +36,7 @@ import './terugblik.js?v=17';
 import './rage.js?v=19';
 import './summons.js?v=16';
 import './schetsen.js?v=7';
-import './klassekracht.js?v=54';
+import './klassekracht.js?v=55';
 import './bastion.js?v=18';
 import './stemronde.js?v=16';
 import './gevecht-regie.js?v=18';
@@ -17851,6 +17851,16 @@ const HELP_CONFIG = {
       { titel: 'De patron', tekst: 'Wie er bovenaan meekijkt volgt uit je subclass. Een patron die de app niet kent krijgt een oog in de rook, met zijn eigen naam eronder.', afbeelding: null },
     ] }),
 
+  lettertjes: () => ({
+    titel: 'De kleine lettertjes',
+    stappen: [
+      { titel: 'Iets vragen', tekst: 'Kies bovenaan wat je je patron vraagt: **Magical Cunning**, vanaf level 9 **Contact Patron**, vanaf level 11 je **Mystic Arcanum**, en wat je subclass je geeft. Vul in voor wie het is of welke spreuk het wordt.', afbeelding: null },
+      { titel: 'Doorlezen en invullen', tekst: 'De rol valt verder open zodra je hebt ingevuld waar hij bij stilhoudt. **Vink** aan, haal een **streep** door een artikel, pak het **addertje**, houd je **duim** stil of zet een **paraaf**. Het papier is elke keer anders. Wat je belooft heeft geen gevolgen in het spel, tenzij je DM er iets leuks mee doet.', afbeelding: null },
+      { titel: 'Tekenen', tekst: 'Onderaan zet je je handtekening met je vinger of je muis. Pas bij **Bezegel** gaat er een use af en ziet de tafel het, met je handtekening en je onderpand. Sluit je het papier eerder, dan is er niets gebeurd.\n\nJe handtekening wordt bewaard: de volgende keer kan hij met **Zoals altijd**, en hij staat ook onder **Het Pact**.', afbeelding: null },
+      { titel: 'Haast?', tekst: '**Teken voor me** vult alles in één keer in. Handig midden in een gevecht; het resultaat is hetzelfde.', afbeelding: null },
+      { titel: 'Wat er vanzelf goed gaat', tekst: 'Bij Magical Cunning komen je spell slots vanzelf terug (vanaf level 20 allemaal), Healing Light geneest meteen, en **Hurl Through Hell** krijg je met een spell slot eerder terug. Eldritch Blast en Dark One\'s Blessing staan gewoon als knop op je blad: daar komt geen papier aan te pas.', afbeelding: null },
+    ] }),
+
   eed: () => ({
     titel: 'De Eed',
     stappen: [
@@ -17966,7 +17976,8 @@ const HELP_CONFIG = {
       { titel: 'Beheer', tekst: 'Onder **Beheer** kies je welke gedaantes in je boek staan: het plusje zet een dier erin, het vinkje haalt het eruit. Zoek op naam of kies een gebied. Zit je vol, dan vraagt het boek wie er plaatsmaakt. Volgens de regels wissel je er één na een Long Rest; de app houdt dat niet voor je bij.', afbeelding: null },
       { titel: 'Meer of sterker', tekst: 'Je kent er 4, vanaf level 4 zes en vanaf level 8 acht, tot CR 1/4, 1/2 en 1. Circle of the Moon mag tot een derde van je level. Geeft je subclass of je DM je meer, verzet dan de tellers in **Beheer**. De regel staat er dan achter, en jouw extra stijgt mee als je een level omhooggaat. Een dier met een Fly Speed kan pas vanaf level 8.', afbeelding: null },
       { titel: 'Boekenlegger', tekst: 'Trek aan het groene lint om een dier vooraan in je boek te leggen.', afbeelding: null },
-      { titel: 'Veranderen', tekst: 'Kies eventueel eerst de **omgeving**: die staat al op waar het dier leeft en bepaalt wat er om je heen waait, ook op het tafelscherm. Tik dan op **Verander**. Dat kost één Wild Shape; de bolletjes op de linkerbladzijde laten zien hoeveel je er nog hebt.', afbeelding: null },
+      { titel: 'Veranderen', tekst: 'Kies eventueel eerst de **omgeving**: die staat al op waar het dier leeft en bepaalt wat er om je heen waait, ook op het tafelscherm. Tik dan op **Verander**.', afbeelding: null },
+      { titel: 'Meelopen', tekst: 'Voor je verandert loop je een stukje mee. Het dier doet zijn pas voor; tik daarna **links** en **rechts** op het scherm (of met de pijltjes) als de ring om de volgende afdruk dichtvalt. Onderweg worden jouw voeten zijn poten. Een Wolf draaft, een paard galoppeert, een kikker springt. Naast de maat kom je er ook, het duurt alleen wat langer.\n\nGeen tijd? **Meteen veranderen** slaat het over, en met **Toch niet** ben je niets kwijt. Veranderen kost één Wild Shape; de bolletjes op de linkerbladzijde laten zien hoeveel je er nog hebt.', afbeelding: null },
       { titel: 'Afbeeldingen', rol: 'dm', tekst: 'De plaat is die van het bestiarium, of de afbeelding die je in het Heldenboek bij dat dier hing (die wint). Heeft een dier er geen, dan toont het boek zijn pootafdruk.', afbeelding: null },
     ] }),
 

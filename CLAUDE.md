@@ -348,12 +348,12 @@ De app gebruikt querystring cache-busting (`?v=N`). **Vergeten = browser haalt o
 **Huidige versies (bij te houden):**
 
 ```
-index.html  : app.js?v=1637  sound-manager.js?v=17  theme.css?v=1148
+index.html  : app.js?v=1638  sound-manager.js?v=17  theme.css?v=1149
 app.js      : ac-rekenen.js?v=1  api.js?v=334  bastion.js?v=18
               conditions.js?v=8  dagkeuze.js?v=15  dm-panel.js?v=465
               dobbel-effect.js?v=2  dobbel-subklassen.js?v=2  dobbel3d.js?v=3
               geeft.js?v=61  gevecht-regie.js?v=18  kaartsfeer.js?v=5
-              klassekracht.js?v=54  leven.js?v=5  lint.js?v=2
+              klassekracht.js?v=55  leven.js?v=5  lint.js?v=2
               media-picker.js?v=29  omslaan.js?v=5  rage.js?v=19
               render-archief.js?v=170  render-bestiarium.js?v=57
               render-campagne.js?v=657  render-dungeon.js?v=96
@@ -420,6 +420,36 @@ dm-panel.js : akte-schrijven.js?v=55  api.js?v=334  combat-canvas.js?v=53
 > - **`patron.js`** tekent de patron uit één vorm: een lijn die krult en dunner wordt.
 >   Een nieuwe patron is een regel in `PATRONEN`; een onbekende krijgt het oog in rook.
 > Bewaakt door `tests/pact.test.js` en `tests/klassekracht.test.js`.
+
+> **De kleine lettertjes van de Warlock: `public/js/lettertjes.js`** (27 dec 2026). Wat je
+> patron je geeft vraag je op papier: een rol die alleen verder valt als je invult waar hij
+> bij stilhoudt, met onderaan je handtekening.
+> - **Drie lagen.** `clausules.js` is de tekst en de volgorde (een contract volgt uit zijn zaad),
+>   `ganzenveer.js` de pen (een brede punt in een vaste stand, dus dun mee en dik ertegenin) en
+>   `lettertjes.js` het scherm. Vel en stokken zijn die van Het Pact (`.pc-`), het eigen deel is `.vz-`.
+> - **Een nieuw soort veld** is een functie in `VELD` die zichzelf tekent, `af()` roept en een
+>   `el._vul` heeft (voor *Teken voor me* en het toetsenbord), plus zijn naam in `SOORTEN`.
+>   Een patron is een regel in `EIGEN`: drie artikelen, drie keer onderpand, drie zinnetjes.
+> - **Acties met `contract: true`** krijgen geen knop op het blad. Hoeveel plekken ze vragen staat
+>   in `STAPPEN` in `lib/lettertjes.js`; wat midden in een beurt valt vraagt er twee. Eldritch Blast
+>   en Dark One's Blessing bleven bewust een knop. Nieuw in de catalogus: Contact Patron, Mystic
+>   Arcanum per level, Eldritch Master, de Fiend, en vijf patrons uit oudere boeken.
+> - **De handtekening** staat als strepen van hele getallen in `playerKracht[c].hand` (vak van 300
+>   bij 100, `LT.hand()` keurt hem) en staat ook onder Het Pact. Tekende je nooit zelf, dan maakt
+>   `krabbel(naam)` er een, die niet bewaard wordt.
+> - Gebruik geen kale `is-af`: de werkbank geeft daar overal een lijn aan. Hier heet het `vz-af`.
+> Bewaakt door `tests/lettertjes.test.js`.
+
+> **De aanloop van de Druid: `public/js/aanloop.js`** (27 dec 2026). Vóór Wild Shape loop je mee in
+> de pas van het dier, en worden je voetafdrukken de zijne.
+> - `looppas.js` is de maat en weet niets van een scherm: `GANG` heeft per afdruk uit `sporen.js` een
+>   rij stappen (links, rechts, of met alles tegelijk). Komt er een afdruk bij, dan hoort daar een
+>   gang bij. Naast de maat telt half, dus je komt er altijd.
+> - `GROND` heeft per omgeving een vloer. Een nieuw soort versiering wordt eerst los getekend en dan
+>   neergelegd, anders zie je een naad waar het stuk zich herhaalt.
+> - `loopMee()` geeft `true` of `false`; pas daarna gaat de gewone `/klassekracht` de deur uit.
+>   Met *minder beweging* slaat het veldboek het lopen over.
+> Bewaakt door `tests/looppas.test.js`.
 
 > **Het liedboek van de Bard: `public/js/liedboek.js`** (26 dec 2026). Bardic Inspiration
 > geef je door iemands lied te spelen op je instrument.

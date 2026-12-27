@@ -5558,6 +5558,7 @@ const IR = require('../lib/inktrol');
 const SP = require('../lib/schaduwpad');
 const JA = require('../lib/jacht');
 const KL = require('../lib/klok');
+const LT = require('../lib/lettertjes');
 const RO = require('../lib/rots');
 const OB = require('../lib/oerbron');
 const ED = require('../lib/eed');
@@ -5881,6 +5882,7 @@ function _kkStand(dmState, charId, entities) {
       if (a.soort === 'portent' && (opslag.portent?.length || opslag.eenmalig?.[sleutel])) { beschikbaar = false; waarom = 'Al gerold sinds je laatste Long Rest'; }
       if (a.soort === 'portent-gebruik' && !opslag.portent?.length) { beschikbaar = false; waarom = 'Geen Portent over'; }
       if (a.soort === 'herstel' && opslag.eenmalig?.[sleutel]) { beschikbaar = false; waarom = 'Al gebruikt sinds je laatste Long Rest'; }
+      if (a.pact && beschikbaar && !Object.values(slots).some(s => s.used > 0)) { beschikbaar = false; waarom = 'Je spell slots zijn nog vol'; }
       if (a.soort === 'actief' && opslag.actief?.[sleutel]) { beschikbaar = false; waarom = 'Loopt al'; }
       if (a.slot && !Object.values(slots).some(s => s.max - s.used > 0)) { beschikbaar = false; waarom = 'Geen spell slot over'; }
       // Hunter's Mark: gratis uit Favored Enemy, of met een slot.
@@ -5891,7 +5893,7 @@ function _kkStand(dmState, charId, entities) {
       if (a.nodig && !opslag.actief?.[`${id}.${a.nodig}`]) { beschikbaar = false; waarom = 'Eerst een doelwit'; }
       return {
         id: a.id, label: a.label, icoon: a.icoon, bron: a.bron || null, kost: a.kost || null,
-        soort: a.soort, doel: a.doel || null, bedrag: !!a.bedrag, slot: !!a.slot, tekst: a.tekst || null, vormen: !!a.vormen, lied: !!a.lied, oer: !!a.oer, jacht: !!a.jacht, eed: !!a.eed, klok: !!a.klok, rots: !!a.rots, bijRage: !!a.bijRage, buiten: !!a.buiten, vrij: !!a.vrij, half: !!a.half, totaal: a.totaal ? a.totaal(level, profiel) : null, effecten: (a.eed || a.klok || a.rots) && a.effecten ? a.effecten(level, profiel) : null, inkt: a.inkt ? _irTechniek(opslag, a.id, level) : null,
+        soort: a.soort, doel: a.doel || null, bedrag: !!a.bedrag, slot: !!a.slot, tekst: a.tekst || null, vormen: !!a.vormen, lied: !!a.lied, oer: !!a.oer, jacht: !!a.jacht, eed: !!a.eed, klok: !!a.klok, contract: !!a.contract, vraag: a.vraag || null, rots: !!a.rots, bijRage: !!a.bijRage, buiten: !!a.buiten, vrij: !!a.vrij, half: !!a.half, totaal: a.totaal ? a.totaal(level, profiel) : null, effecten: (a.eed || a.klok || a.rots) && a.effecten ? a.effecten(level, profiel) : null, inkt: a.inkt ? _irTechniek(opslag, a.id, level) : null,
         sluip: a.sluip ? { dobbels: SP.dobbels(level), hooguit: SP.hooguit(level), dc: a.dc(level, profiel), trucs: SP.lijst(level, tweede ? profiel.multiSubclass : profiel.subclass), tekst: SP.tekst() } : null,
         keuze: a.keuze || null, kosten: a.kosten || null,
         opties: a.soort === 'portent-gebruik' ? (opslag.portent || []).map(String) : (a.opties || null),
@@ -5953,6 +5955,7 @@ function _kkStand(dmState, charId, entities) {
       bronnen, info, acties, actief, wildshape, pact: id === 'warlock' ? _pactStand(opslag, slots, { level, tweede }, profiel) : null,
       liedboek: id === 'bard' ? _lbStand(dmState, charId, entities, def.acties.find(a => a.lied).die(level)) : null,
       oerbron: id === 'sorcerer' && level >= 2 ? _obStand(opslag, level, profiel, tweede ? profiel.multiSubclass : profiel.subclass) : null,
+      lettertjes: id === 'warlock' ? LT.stand(def.acties.filter(a => !a.vanaf || level >= a.vanaf), _kkParty(entities, charId).map(p => { const { max, van } = _kkHp(dmState, _kkCombat(), p.id); return { ..._kkPersoon(entities, p.id), ruimte: KL.ruimte(van, max) }; }), level, opslag) : null,
       rots: id === 'barbarian' ? { effecten: RO.effecten(level), hooguit: RO.hooguit(level), tekst: RO.tekst(level) } : null,
       klok: id === 'cleric' && level >= 2 ? KL.stand(def.acties.filter(a => !a.vanaf || level >= a.vanaf), _kkParty(entities, charId).map(p => {
         const { max, van } = _kkHp(dmState, _kkCombat(), p.id); return { ..._kkPersoon(entities, p.id), ruimte: KL.ruimte(van, max), half: KL.ruimte(van, max, true) };
@@ -7345,7 +7348,7 @@ router.post('/characters/:characterId/klassekracht', attachRole, (req, res) => {
       if (a.pact) {
         // Magical Cunning: de helft van je Pact Magic-slots, naar boven afgerond.
         const totaal = Object.values(slots).reduce((s, x) => s + x.max, 0);
-        let te = Math.ceil(totaal / 2);
+        let te = a.alles?.(lvl) ? totaal : Math.ceil(totaal / 2);
         for (const niv of Object.keys(slots).map(Number).sort((x, y) => y - x)) {
           while (te > 0 && slots[niv].used > 0) { slots[niv].used--; te--; terug.push(niv); }
           zetUsed(niv, slots[niv].used);
@@ -7408,6 +7411,12 @@ router.post('/characters/:characterId/klassekracht', attachRole, (req, res) => {
     uitkomst.jacht = { id: a.id, plek: st.plek || JA.PLEKKEN[0], zaad: st.zaad || 1, doel: st.doelNaam, duur: st.duur || JA.duur(0) };
   }
   if (a.klok) uitkomst.klok = { id: a.id, slagen: KL.slagen(a.id), schade: uitkomst.schade || '', mensen: (uitkomst.mensen || (doelId ? [{ id: doelId, hp: uitkomst.getal }] : [])).map(m => ({ ..._kkPersoon(entities, m.id), hp: m.hp })) };
+  if (a.contract) {
+    // Je handtekening blijft bewaard, zodat hij de volgende keer (en onder je pact) weer jouw hand is.
+    const h = LT.hand(b.hand); if (h) opslag.hand = h;
+    if (a.id.startsWith('arcanum') && String(b.tekst || '').trim()) (opslag.arcana ||= {})[a.id] = String(b.tekst).trim().slice(0, 60);
+    uitkomst.contract = { id: a.id, hand: opslag.hand || null, onderpand: String(b.onderpand || '').trim().slice(0, 80) };
+  }
   if (a.eed) uitkomst.eed = { id: a.id.replace('-gratis', ''), n: a.soort === 'worp' ? uitkomst.worpen.length : 0, doel: doelId ? _kkPersoon(entities, doelId) : null };
   if (metRage) {
     const st = (dmState.playerRage = dmState.playerRage || {})[characterId] ||= {};
@@ -7431,7 +7440,7 @@ router.post('/characters/:characterId/klassekracht', attachRole, (req, res) => {
     omgeving: uitkomst.omgeving || null, vorm: uitkomst.vorm || null, lied: uitkomst.lied || null,
     oer: uitkomst.oer ? { ...uitkomst.oer, afkomst: (klasse.tweede ? profiel.multiSubclass : profiel.subclass) || '', cha: Math.max(1, KK.mod(profiel, 'cha')) } : null,
     eed: uitkomst.eed ? { ...uitkomst.eed, ..._edBeeld(opslag, klasse.tweede ? profiel.multiSubclass : profiel.subclass), level: lvl } : null,
-    inkt: a.inkt ? _irTechniek(opslag, a.id, lvl) : null, sluip: uitkomst.sluip || null, jacht: uitkomst.jacht || null, bijRage: !!a.bijRage, rots: a.rots ? { id: a.id, schade: uitkomst.schade || '', keuze: a.opties ? b.keuze : '' } : null, klok: uitkomst.klok || null,
+    inkt: a.inkt ? _irTechniek(opslag, a.id, lvl) : null, sluip: uitkomst.sluip || null, jacht: uitkomst.jacht || null, bijRage: !!a.bijRage, rots: a.rots ? { id: a.id, schade: uitkomst.schade || '', keuze: a.opties ? b.keuze : '' } : null, klok: uitkomst.klok || null, contract: uitkomst.contract || null,
     emote: _kkEmoteVoor(dmState, characterId, sleutel),
   });
   // Een Bardic Inspiration hoort als badge op het portret van wie hem kreeg.

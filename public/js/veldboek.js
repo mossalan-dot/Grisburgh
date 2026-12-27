@@ -10,6 +10,7 @@
 // regels die van de server (`klassekracht/vormen`). Dit bestand beslist dus
 // niets over wat mag. Het boek zelf (kaft, bladzijden, omslaan) is dat van het
 // spreukenboek: zelfde `sb-`-opmaak, met `vb-` voor wat hier anders is.
+import { loopMee } from './aanloop.js?v=2';
 import { api } from './api.js?v=334';
 import { slaOm, slaOpen, vellen } from './omslaan.js?v=5';
 import { spoor, afdruk } from './sporen.js?v=5';
@@ -522,6 +523,8 @@ async function _inktInPlaat(b) {
 
 const _word = () => _doe(async () => {
   const b = _bladen[_idx], o = _omg || thuis(b);
+  // Eerst een stukje meelopen; wie zich bedenkt is niets kwijt.
+  if (!rustig() && !(await loopMee({ beest: b, omgeving: o }))) return;
   _h.eigenKlik();
   await api.post(`/characters/${_h.id}/klassekracht`, { klasse: 'druid', actie: actie().id, tekst: b.naam, omgeving: o });
   const mens = _h.mens(); await _h.ververs(); sluit();
