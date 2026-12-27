@@ -35,8 +35,8 @@ import './tafels.js?v=2';
 import './terugblik.js?v=17';
 import './rage.js?v=18';
 import './summons.js?v=16';
-import './schetsen.js?v=3';
-import './klassekracht.js?v=41';
+import './schetsen.js?v=4';
+import './klassekracht.js?v=42';
 import './bastion.js?v=18';
 import './stemronde.js?v=16';
 import './gevecht-regie.js?v=18';
@@ -17997,7 +17997,8 @@ const HELP_CONFIG = {
         tekst: 'Je **level** en je **class** zet je DM: een level komt erbij via *Level omhoog*, een tweede class via een verzoek bij die level-up. Je **subclass** kies je zelf, één keer, op het level dat erom vraagt — daarna staat hij vast en kan alleen je DM hem nog omzetten.',
         afbeelding: null,
       },
-      { titel: 'Je subclass', tekst: 'De kleur van je blauwdruk en de krabbels in de hoeken horen bij je subclass.\n\nVanaf level 3 ligt er bij twee subclasses een extra rol vooraan in het rek. Een **Artillerist** bouwt zijn *Eldritch Cannon*: kies wielen, poten of in de hand, zet hem in elkaar en vuur hem af. De app gooit de dobbelstenen. Met de knopjes onder de HP houd je schade bij; op 0 is hij weg, net als na een Short of Long Rest. Per Long Rest krijg je er een zonder spell slot.\n\nEen **Armorer** kiest het model van zijn *Arcane Armor* en gebruikt hier het wapen dat erbij hoort. Een ander model aantrekken heet *Ombouwen*; volgens de regels doe je dat na een Short of Long Rest. Dit telt niet mee voor je Magic Item Plans.', afbeelding: null },
+      { titel: 'Je subclass', tekst: 'De kleur van je blauwdruk en de krabbels in de hoeken horen bij je subclass.\n\nVanaf level 3 ligt er bij vijf subclasses een extra rol vooraan in het rek. Een **Artillerist** bouwt zijn *Eldritch Cannon*: kies wielen, poten of in de hand, zet hem in elkaar en vuur hem af. De app gooit de dobbelstenen. Met de knopjes onder de HP houd je schade bij; op 0 is hij weg, net als na een Short of Long Rest. Per Long Rest krijg je er een zonder spell slot.\n\nEen **Armorer** kiest het model van zijn *Arcane Armor* en gebruikt hier het wapen dat erbij hoort. Een ander model aantrekken heet *Ombouwen*; volgens de regels doe je dat na een Short of Long Rest. Dit telt niet mee voor je Magic Item Plans.', afbeelding: null },
+      { titel: 'Metgezel of drankje', tekst: 'Een **Battle Smith** bouwt zijn *Steel Defender*, op vier poten of op twee benen. Hij blijft staan tot hij kapot is, en is na een Long Rest weer heel. De bolletjes achter *Repair* en *Arcane Jolt* zijn wat je nog over hebt; *Repair* gaat meteen op zijn eigen HP. Repareert hij iets anders, zet dan zijn HP terug met de knopjes.\n\nEen **Reanimator** maakt zijn *Reanimated Companion*. Vanaf level 5 kies je een aanpassing, vanaf level 9 twee, en je ziet ze aan hem. Zakt hij naar 0, dan volgt zijn *Death Burst* vanzelf. Na een Long Rest is hij weg.\n\nEen **Alchemist** brouwt zijn *Experimental Elixirs*. Bij een gratis elixer bepaalt een d6 wat het wordt, en bij een 6 kies je zelf. Geef je er een spell slot voor, dan kies je altijd zelf. Bij *Wie drinkt* wijs je iemand uit je party aan; *Healing* komt meteen bij diens HP. Wat er over is, verdwijnt na je Long Rest.', afbeelding: null },
       { titel: 'Je subclass', tekst: 'Wat er op de bladzijden groeit hoort bij je Circle.', afbeelding: null },
     ],
   }),

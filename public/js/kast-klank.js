@@ -1,6 +1,6 @@
 // Hoe de medaillekast klinkt. Dezelfde gereedschappen als de werkbank (toon,
 // vlaag, slag), andere recepten: trommels, koper, stro en een lakzegel.
-import { slag, speel, toon, vlaag } from './werkbank-klank.js?v=5';
+import { slag, speel, toon, vlaag } from './werkbank-klank.js?v=6';
 
 const trom = (c, u, op, vol = .12) => { vlaag(c, u, { f: 1900, q: .6, op, duur: .055, vol: vol * 1.7 }); toon(c, u, { f: 210, naar: 150, op, duur: .06, vol: vol * .7 }); };
 // Koper: een drietand van tonen die net na elkaar inzetten, met wat lucht erbij.

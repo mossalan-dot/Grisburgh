@@ -1,10 +1,13 @@
 // ════════════════════════════════════════════════════════════════════════════
 //  HET GESCHUT: wat een Artificer van zijn subclass bouwt
 // ════════════════════════════════════════════════════════════════════════════
-// De Eldritch Cannon van een Artillerist en de Arcane Armor van een Armorer. Het
+// De Eldritch Cannon van een Artillerist en de Arcane Armor van een Armorer. Wat leeft
+// of drupt (Steel Defender, companion, elixer) staat in maaksels.js en doet hier mee. Het
 // zijn blauwdrukken zoals de rest (`geschutBouw`, zelfde onderdelen als wapens.js),
 // maar deze doen ook iets: `vuur()` tekent het schot eroverheen, op dezelfde maat
 // en vanaf dezelfde monding als de tekening.
+import { FILMS, MAAKSELS, maakselBouw } from './maaksels.js?v=1';
+
 export function geschutBouw({ n, bol, lijn, spiegel, nagels, tandrad, D, steen }) {
   const f = (d) => lijn(d, 'bd-fijn');
   // ── Het kanon ── de loop ligt altijd op dezelfde plek, met de monding op (98, -30).
@@ -20,6 +23,7 @@ export function geschutBouw({ n, bol, lijn, spiegel, nagels, tandrad, D, steen }
   const gordel = (b) => D('leer', lijn(`M${-b * .74} 22H${b * .74}V36H${-b * .74}Z`) + lijn('M-8 20H8V38H-8Z'), 0, 34);
   const kern = (s) => [D('messing', bol(0, -26, s + 5) + nagels([[0, -26 - s - 2], [0, -24 + s]]), -58, -20), D('kristal', bol(0, -26, s), 58, -20)];
   return {
+    ...maakselBouw({ n, bol, lijn, spiegel, nagels, tandrad, D, steen }),
     'kanon-wielen': kanon((r) => [D('hout', lijn('M-30 -8L18 -10L30 18L-2 26L-104 84L-116 72L-34 12Z') + f('M-20 4L10 2M-30 22L-100 74'), -40, 40), D('hout', wiel(14, 44, 42), 30, 44), D('koper', tandrad(14, 44, 11, 9, r() * 30), 72, 40)], ['wiel', 44, 66, 104, 78]),
     'kanon-poten': kanon((r) => [D('messing', lijn('M-40 -8L34 -12L26 14H-32Z') + nagels([[-26, 4], [0, 3], [20, 2]]), 0, 36),
       D('staal', lijn('M-28 10L-70 34L-84 92L-92 92L-80 28L-34 2ZM22 8L66 30L80 92H88L76 24L30 0Z'), -64, 40), D('staal', lijn('M-14 14L-34 44L-30 92H-38L-44 42L-22 12ZM10 14L32 44L28 92H36L42 42L18 12Z'), 56, 44), D('koper', bol(-75, 31, 7) + bol(71, 27, 7) + bol(-39, 43, 6) + bol(37, 43, 6), 0, 66)], ['poot', 78, 60, 108, 62]),
@@ -28,7 +32,7 @@ export function geschutBouw({ n, bol, lijn, spiegel, nagels, tandrad, D, steen }
     'pantser-dreadnaught': (r) => ({ labels: [['stoomkap', 0, -84, 58, -104], ['schouderplaat', -58, -54, -96, -86], ['sloopkogel', 98, 52, 116, 90]], delen: [
       benen(52), romp(50), gordel(50), D('staal', lijn('M-17 -60V-80Q-16 -96 0 -97Q16 -96 17 -80V-60Z') + lijn('M-17 -84L-34 -98L-28 -74ZM17 -84L34 -98L28 -74Z') + f('M-11 -78H11M-7 -70V-62M0 -70V-62M7 -70V-62'), 0, -52),
       D('messing', spiegel(lijn('M30 -66Q62 -88 86 -60Q92 -36 74 -24Q56 -38 34 -42Z') + f('M42 -60Q64 -72 76 -50') + nagels([[70, -36], [48, -46]])), 0, -40), D('staal', lijn('M-84 -34L-66 -28L-62 34L-92 34ZM84 -34L66 -28L70 14L88 12Z') + lijn('M-94 34H-60V52H-94Z'), -60, 10),
-      ...kern(9), D('koper', tandrad(-77, 4, 12, 9, r() * 30), -80, -10), D('touw', [18, 25, 32].map(y => `<ellipse cx="${80 + (y - 18) * .5}" cy="${y}" rx="3" ry="5" class="bd-draad"/>`).join(''), 60, 20), D('staal', bol(98, 54, 20) + Array.from({ length: 8 }, (_, i) => { const h = i * Math.PI / 4, p = (s, a) => `${n(98 + s * Math.cos(h + a))} ${n(54 + s * Math.sin(h + a))}`; return lijn(`M${p(19, -.22)}L${p(29, 0)}L${p(19, .22)}Z`); }).join(''), 76, 40)] }),
+      ...kern(9), D('koper', tandrad(-77, 4, 12, 9, r() * 30), -80, -10), D('touw', [18, 25, 32].map(y => lijn(`M${77 + (y - 18) * .5} ${y}a3 5 0 1 0 6 0a3 5 0 1 0 -6 0`, 'bd-draad')).join(''), 60, 20), D('staal', bol(98, 54, 20) + Array.from({ length: 8 }, (_, i) => { const h = i * Math.PI / 4, p = (s, a) => `${n(98 + s * Math.cos(h + a))} ${n(54 + s * Math.sin(h + a))}`; return lijn(`M${p(19, -.22)}L${p(29, 0)}L${p(19, .22)}Z`); }).join(''), 76, 40)] }),
     'pantser-guardian': (r) => ({ labels: [['vizier', 8, -78, 58, -98], ['kern', 0, -26, -112, -34], ['donderhand', 84, 34, 104, 78]], delen: [
       benen(46), romp(46), gordel(46), D('staal', lijn('M-15 -58V-78Q-14 -95 0 -97Q14 -95 15 -78V-58L0 -52Z') + f('M-12 -78H12M0 -78V-56') + lijn('M0 -97Q22 -108 26 -88Q14 -94 0 -92Z'), 0, -50),
       D('messing', spiegel(lijn('M32 -62Q58 -74 72 -54L70 -30Q52 -40 36 -40Z') + f('M40 -56Q56 -62 64 -46')), 0, -40), D('staal', spiegel(lijn('M56 -36L70 -30L78 8L62 12Z')), -56, 6), D('koper', spiegel(lijn('M60 10L82 6L92 22V44Q80 54 66 46L60 30Z') + f('M66 22L88 18M74 46V32M82 45V31')), 56, 20),
@@ -39,7 +43,7 @@ export function geschutBouw({ n, bol, lijn, spiegel, nagels, tandrad, D, steen }
   };
 }
 /** Welke tekening hoort bij deze naam? Vooraan in de lijst van blauwdruk.js: "Arcane Armor" is geen gewoon harnas. */
-export const GESCHUT = [...['wielen', 'poten', 'hand'].map(v => [`kanon-${v}`, new RegExp(`eldritch cannon.*${v}`)]), ['kanon-wielen', /eldritch cannon/], ...['dreadnaught', 'guardian', 'infiltrator'].map(v => [`pantser-${v}`, new RegExp(`arcane armor.*${v}`)])];
+export const GESCHUT = [...MAAKSELS, ...['wielen', 'poten', 'hand'].map(v => [`kanon-${v}`, new RegExp(`eldritch cannon.*${v}`)]), ['kanon-wielen', /eldritch cannon/], ...['dreadnaught', 'guardian', 'infiltrator'].map(v => [`pantser-${v}`, new RegExp(`arcane armor.*${v}`)])];
 
 // ── Het schot ────────────────────────────────────────────────────────────────
 // Elk effect is een handvol vormen met hun eigen vertraging (`--t`); de css beweegt ze.
@@ -47,6 +51,7 @@ const rij = (a, f) => Array.from({ length: a }, (_, i) => f(i)).join(''), z = (x
 const zig = (x, y, tot, i) => { let d = `M${x} ${y}`; for (let k = 1; k <= 7; k++) d += `L${z(x + (tot - x) * k / 7)} ${z(y + (k === 7 ? 0 : (k % 2 ? -1 : 1) * (7 + (i * 7 + k * 5) % 11)))}`; return d; };
 const ster = (x, y, r, k = 'vf-ster') => `<path class="${k}" d="M${rij(16, i => `${i ? 'L' : ''}${z(x + Math.cos(i * Math.PI / 8) * r * (i % 2 ? .42 : 1))} ${z(y + Math.sin(i * Math.PI / 8) * r * (i % 2 ? .42 : 1))}`)}Z"/>`;
 export const VUUR = {
+  ...FILMS,
   vlammen:  () => rij(34, i => `<circle class="vf-vlam" cx="98" cy="-30" r="${7 + i * 5 % 8}" style="--x:${70 + i * 29 % 78}px;--y:${z((i * 47 % 100 - 50) * .95)}px;--t:${i * 34}ms"/>`),
   ballista: () => `${rij(3, i => `<circle class="vf-ring" cx="104" cy="-30" r="22" style="--t:${i * 90}ms"/>`)}<g class="vf-bout"><path d="M98 -30L40 -35V-25Z"/><path d="M98 -38L132 -30L98 -22L106 -30Z"/></g>`,
   schild:   () => `${rij(4, i => `<circle class="vf-koepel" cx="0" cy="0" r="104" style="--t:${i * 260}ms"/>`)}${rij(12, i => `<path class="vf-plus" d="M-5 0H5M0 -5V5" style="--x:${z(Math.cos(i * 2.4) * (40 + i * 7))}px;--y:${z(Math.sin(i * 2.4) * (30 + i * 5) + 20)}px;--t:${200 + i * 90}ms"/>`)}`,

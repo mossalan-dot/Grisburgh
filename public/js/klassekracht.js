@@ -14,15 +14,15 @@
 import { api } from './api.js?v=334';
 import * as veldboek from './veldboek.js?v=5';
 import * as contract from './contract.js?v=3';
-import * as werkbank from './werkbank.js?v=6';
-import * as medaillekast from './medaillekast.js?v=5';
-import * as liedboek from './liedboek.js?v=4';
-import * as inktrol from './inktrol.js?v=2';
-import * as schaduwpad from './schaduwpad.js?v=2';
-import * as oerbron from './oerbron.js?v=2';
-import * as eed from './eed.js?v=2';
-import { medaille } from './medaille.js?v=4';
-import { blauwdrukSvg, rang, zetVerf } from './blauwdruk.js?v=4';
+import * as werkbank from './werkbank.js?v=7';
+import * as medaillekast from './medaillekast.js?v=6';
+import * as liedboek from './liedboek.js?v=5';
+import * as inktrol from './inktrol.js?v=3';
+import * as schaduwpad from './schaduwpad.js?v=3';
+import * as oerbron from './oerbron.js?v=3';
+import * as eed from './eed.js?v=3';
+import { medaille } from './medaille.js?v=5';
+import { blauwdrukSvg, rang, zetVerf } from './blauwdruk.js?v=5';
 import { patronVan, zegel } from './patron.js?v=3';
 import { afdruk } from './sporen.js?v=2';
 

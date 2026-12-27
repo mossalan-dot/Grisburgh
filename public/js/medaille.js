@@ -7,7 +7,7 @@
 // rand hij heeft (`VORM`) en wat eromheen zit (`TOOI`). Op de penning staat het
 // wapen in reliëf, uit dezelfde tekening als op de werkbank: brons voor Simple,
 // zilver voor Martial. Een nieuw model is een regel in `MODEL`.
-import { blauwdrukSvg } from './blauwdruk.js?v=4';
+import { blauwdrukSvg } from './blauwdruk.js?v=5';
 
 const n = (x) => Math.round(x * 10) / 10;
 // Lint: banen van links naar rechts als [kleur, breedte].

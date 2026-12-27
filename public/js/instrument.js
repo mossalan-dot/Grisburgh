@@ -7,7 +7,7 @@
 // op tikt, en hoeft het liedboek niet te weten wat het voor zich heeft. Een nieuw
 // instrument is een tekening in `TEKEN`, een regel in `INSTRUMENT` en `PLEK`, en
 // een plek in lib/liedboek.js.
-import { slag, toon, vlaag } from './werkbank-klank.js?v=5';
+import { slag, toon, vlaag } from './werkbank-klank.js?v=6';
 
 const reeks = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join('');
 export const BAAN = (i) => 57 + i * 41;

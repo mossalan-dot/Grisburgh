@@ -9,8 +9,8 @@ const WB = require('../lib/werkbank');
 const plannen = JSON.parse(lees('bronnen', 'artificer-plannen.json')).plannen;
 const kaal = (f) => lees('public', 'js', f).replace(/^import .*$/gm, '').replace(/^export /gm, '');
 const c = {};
-vm.runInNewContext(`${kaal('sigil.js')}\n{ ${kaal('geschut.js')}\n${kaal('wapens.js')}\n${kaal('blauwdruk.js')}\nthis.S = { VUUR, vuur, blauwdrukSvg, vormVan, tekenNaam, VORMEN, MATERIALEN, onderdelen, rang, GLOED }; }`, c);
-const { VUUR, vuur, blauwdrukSvg, vormVan, tekenNaam, VORMEN, MATERIALEN, onderdelen, rang, GLOED } = c.S;
+vm.runInNewContext(`${kaal('sigil.js')}\n{ const { FILMS, MAAKSELS, maakselBouw, MOD_IDS, VOCHT } = (() => { ${kaal('maaksels.js')}\nreturn { FILMS, MAAKSELS, maakselBouw, MOD_IDS, VOCHT }; })();\n${kaal('geschut.js')}\n${kaal('wapens.js')}\n${kaal('blauwdruk.js')}\nthis.S = { VUUR, vuur, blauwdrukSvg, vormVan, tekenNaam, VORMEN, MATERIALEN, onderdelen, rang, GLOED, MOD_IDS, VOCHT }; }`, c);
+const { VUUR, vuur, blauwdrukSvg, vormVan, tekenNaam, VORMEN, MATERIALEN, onderdelen, rang, GLOED, MOD_IDS, VOCHT } = c.S;
 const css = lees('public', 'css', 'theme.css').replace(/\/\*[\s\S]*?\*\//g, '');
 
 describe('De Magic Item Plans', () => {
@@ -51,7 +51,7 @@ describe('De blauwdrukken', () => {
   it('kennen voor bijna elk plan een eigen vorm, en gebruiken ze allemaal', () => {
     const v = plannen.map(p => vormVan(p.naam)), wapens = WB.keuzes({ kies: 'weapon' }).map(k => vormVan(`${k} weapon`));
     assert.ok(v.filter(x => x === 'raderwerk').length <= 12, 'de rest is een ding dat we kunnen tekenen');
-    for (const x of VORMEN) if (!/^(kanon|pantser)-/.test(x)) assert.ok(v.includes(x) || wapens.includes(x), `${x} wordt nergens getekend`);
+    for (const x of VORMEN) if (!/^(kanon|pantser|defender|companion|elixer)-/.test(x)) assert.ok(v.includes(x) || wapens.includes(x), `${x} wordt nergens getekend`);
     assert.deepStrictEqual(['Bowl of Commanding Water Elementals', 'Robe of Eyes', 'Ring of the Ram', 'Battleaxe weapon', 'Light Crossbow weapon', 'Rope of Climbing'].map(n => vormVan(n)), ['kruik', 'mantel', 'ring', 'battleaxe', 'light crossbow', 'touw']);
   });
   it('zijn elke keer dezelfde tekening, zonder kapotte getallen', () => {
@@ -89,12 +89,31 @@ describe('De blauwdrukken', () => {
   });
 });
 
-describe('Kanon en harnas', () => {
-  const alle = WB.EIGEN.flatMap(e => WB.eigenStand(e.id === 'kanon' ? 'Artillerist' : 'Armorer', { level: 15, int: 3, dc: 16, raak: 8 }).vormen);
+describe('Wat je van je subclass bouwt', () => {
+  const van = (sub, level = 15) => WB.eigenStand(sub, { level, int: 3, dc: 16, raak: 8 }), SUBS = { kanon: 'Artillerist', pantser: 'Armorer', defender: 'Battle Smith', elixer: 'Alchemist', companion: 'Reanimator' };
+  const alle = WB.EIGEN.flatMap(e => { const l = [15, 5, 4].flatMap(l => van(SUBS[e.id], l).vormen), er = new Set(); return l.filter(v => !er.has(v.id) && er.add(v.id)); });
   it('hebben elk hun eigen tekening, die de css kan verven', () => {
-    assert.strictEqual(alle.length, 6); assert.strictEqual(new Set(alle.map(v => vormVan(v.tekening))).size, 6);
-    for (const v of alle) { const d = onderdelen(v.tekening); assert.ok(d.length >= 7, v.tekening); for (const x of d) { assert.ok(MATERIALEN.includes(x.mat)); assert.doesNotMatch(x.svg, /NaN|undefined/); } }
+    assert.strictEqual(alle.length, 3 + 3 + 2 + 5 + 10 + 2 + 1); assert.strictEqual(new Set(alle.map(v => vormVan(v.tekening))).size, alle.length);
+    for (const v of [...alle, { tekening: 'Experimental Elixir (open)' }]) { const d = onderdelen(v.tekening); assert.ok(d.length >= 7, v.tekening); for (const x of d) { assert.ok(MATERIALEN.includes(x.mat)); assert.doesNotMatch(x.svg, /NaN|undefined/, v.tekening); } }
     assert.strictEqual(vormVan('Chain Mail armor'), 'harnas', 'een gewoon harnas blijft een gewoon harnas');
+    const svg = alle.map(v => blauwdrukSvg(v.tekening)); assert.strictEqual(new Set(svg).size, alle.length, 'geen twee dezelfde');
+    // Een radertje staat bij elke naam anders; de rest van de companion mag alleen door zijn aanpassingen verschillen.
+    const lijf = (m) => JSON.stringify(onderdelen(`Reanimated Companion (${m})`).map(d => d.svg).filter(x => !x.includes('bd-gat'))); assert.strictEqual(new Set(['gewoon', ...MOD_IDS, 'bloated+gaunt'].map(lijf)).size, 7);
+    assert.deepStrictEqual([...MOD_IDS], van('Reanimator').mods.map(m => m.id), 'tekening en regels kennen dezelfde aanpassingen');
+    assert.deepStrictEqual(Object.keys(VOCHT).filter(k => k !== 'open'), WB.ELIXERS.map(e => e.id)); assert.strictEqual(new Set(Object.values(VOCHT)).size, 6);
+  });
+  it('rekent de Steel Defender en de Reanimated Companion uit zoals het boek', () => {
+    const d = van('Battle Smith', 9), a = (e, id, vorm) => (vorm ? e.vormen.find(v => v.id === vorm) : e.vormen[0]).acties.find(x => x.id === id);
+    assert.ok(d.feiten.includes('AC 15') && d.feiten.includes('50 HP')); assert.deepStrictEqual([a(d, 'rend').worp, a(d, 'repair').worp, a(d, 'repair').max, a(d, 'jolt').worp, a(d, 'jolt').max], ['1d8+5', '2d8+3', 3, '2d6', 3]);
+    assert.strictEqual(a(d, 'deflect').worp, undefined); assert.strictEqual(a(van('Battle Smith'), 'deflect').worp, '1d4+3'); assert.strictEqual(a(van('Battle Smith'), 'jolt').worp, '4d6'); assert.strictEqual(a(van('Battle Smith', 8), 'jolt'), undefined);
+    assert.deepStrictEqual(van('Reanimator', 4).vormen.map(v => v.id), ['gewoon']); assert.deepStrictEqual(van('Reanimator', 5).vormen.map(v => v.id), ['conduit', 'ferocity']); assert.strictEqual(van('Reanimator', 9).vormen.length, 10);
+    const c = van('Reanimator', 9); assert.deepStrictEqual([a(c, 'swipe', 'conduit+ferocity').worp, a(c, 'swipe', 'bloated+gaunt').worp, a(c, 'burst', 'bloated+gaunt').worp, a(c, 'burst', 'gaunt+moist').worp, a(van('Reanimator', 4), 'burst').worp], ['1d6+3', '1d4+3', '4d4+3', '4d4', '2d4']);
+    assert.ok(c.feiten.includes('AC 13'));
+  });
+  it('kent de vijf elixers op hun drie trappen', () => {
+    const t = (l) => van('Alchemist', l).vormen.map(v => { const x = v.acties[0]; return `${x.worp || ''} ${x.wat} ${x.regel}`.trim(); }), vrij = [3, 5, 9, 15].map(l => van('Alchemist', l).gratis);
+    assert.deepStrictEqual(vrij, [2, 3, 4, 5]); assert.deepStrictEqual(t(3), ['2d8+3 Hit Points Meteen', 'Speed +10 feet Een uur', 'AC +1 10 minuten', '+1d4 op attack rolls en saving throws Een minuut', 'Fly Speed 10 feet 10 minuten']);
+    assert.deepStrictEqual(t(15), ['4d8+3 Hit Points Meteen', 'Speed +20 feet Een uur', 'AC +1 8 uur', '+1d4 op attack rolls en saving throws Een uur', 'Fly Speed 30 feet 10 minuten']);
   });
   it('elk schot heeft een film, en elk stukje ervan beweegt', () => {
     const acties = alle.flatMap(v => v.acties); assert.deepStrictEqual([...new Set(acties.map(a => a.vuur))].sort(), Object.keys(VUUR).sort());
@@ -263,9 +282,40 @@ describe('Bouwen op de werkbank', () => {
     await req(server, 'POST', '/api/party/long-rest', { groep: 'groep1' }, dm); assert.strictEqual((await bank()).eigen.staand.length, 1, 'dat houd je aan');
     await soort('Armorer', 15); assert.deepStrictEqual((await bank()).eigen.vormen.map(v => v.acties[0].worp), ['2d6+3', '1d10+3', '2d6+3']);
   });
+  it('geeft een Battle Smith zijn Steel Defender, die een rust overleeft en zichzelf repareert', async () => {
+    await soort('Battle Smith', 9); assert.strictEqual((await mijn({ doe: 'bouw', vorm: 'vier' })).status, 200); const s = async () => (await bank()).eigen.staand[0], repair = async () => (await s()).acties.find(a => a.id === 'repair');
+    await mijn({ doe: 'hp', bij: -40 }); assert.strictEqual((await s()).hp, 10); assert.strictEqual((await repair()).over, 3);
+    const r = (await mijn({ doe: 'vuur', actie: 'repair' })).body.worp; assert.strictEqual((await s()).hp, 10 + r.totaal, 'de worp gaat op zijn eigen HP');
+    await mijn({ doe: 'vuur', actie: 'repair' }); await mijn({ doe: 'vuur', actie: 'repair' }); assert.strictEqual((await repair()).over, 0); assert.strictEqual((await mijn({ doe: 'vuur', actie: 'repair' })).status, 409, 'drie keer per dag');
+    await mijn({ doe: 'hp', bij: -5 }); await req(server, 'POST', '/api/party/short-rest', { groep: 'groep1' }, dm); assert.ok((await s()).hp < 50); assert.strictEqual((await repair()).over, 0);
+    await req(server, 'POST', '/api/party/long-rest', { groep: 'groep1' }, dm); assert.strictEqual((await s()).hp, 50, 'uitgeslapen'); assert.strictEqual((await repair()).over, 3);
+    await mijn({ doe: 'weg' });
+  });
+  it('laat de d6 je elixer kiezen, en met een spell slot jezelf', async () => {
+    await soort('Alchemist', 15); await req(server, 'POST', '/api/party/long-rest', { groep: 'groep1' }, dm);
+    const echt = Math.random; let worp = 0; Math.random = () => worp;
+    try {
+      worp = 0; let r = (await mijn({ doe: 'bouw', vorm: 'flight' })).body; assert.deepStrictEqual([r.d6, r.vorm], [1, 'healing'], 'wat je aanwijst telt niet');
+      worp = .999; r = (await mijn({ doe: 'bouw' })).body; assert.deepStrictEqual([r.d6, r.vorm], [6, 'open']);
+    } finally { Math.random = echt; }
+    let e = (await bank()).eigen; assert.strictEqual(e.gratis, 3); assert.deepStrictEqual(e.staand[1].acties, [], 'een fles zonder etiket drink je niet');
+    assert.strictEqual((await mijn({ doe: 'kies', i: 0, vorm: 'flight' })).status, 400, 'de eerste ligt vast'); await mijn({ doe: 'kies', i: 1, vorm: 'boldness' }); assert.strictEqual((await bank()).eigen.staand[1].vorm, 'boldness');
+    for (let i = 0; i < 3; i++) await mijn({ doe: 'bouw' }); assert.strictEqual((await mijn({ doe: 'bouw', vorm: 'flight' })).status, 409); assert.strictEqual((await mijn({ doe: 'bouw', vorm: 'flight', slot: 2 })).body.d6, undefined); assert.strictEqual((await bank()).eigen.staand.at(-1).vorm, 'flight');
+    // Healing komt echt bij wie hem drinkt.
+    await req(server, 'PATCH', `/api/player-hp/${maat}`, { current: 5, max: 90 }, dm); const hp = () => staat().playerHp[maat]?.current, voor = hp();
+    assert.strictEqual((await mijn({ doe: 'vuur', actie: 'drink', i: 0, wie: 'iemand' })).status, 400); const d = (await mijn({ doe: 'vuur', actie: 'drink', i: 0, wie: maat })).body.worp;
+    assert.strictEqual(d.wie, 'Hendrik Staal'); assert.strictEqual(hp() - (voor || 0), d.erbij); assert.ok(d.erbij > 0); assert.strictEqual((await bank()).eigen.staand[0].vorm, 'boldness', 'leeg is weg');
+    await req(server, 'POST', '/api/party/short-rest', { groep: 'groep1' }, dm); assert.strictEqual((await bank()).eigen.staand.length, 5, 'een Short Rest houdt hij'); await req(server, 'POST', '/api/party/long-rest', { groep: 'groep1' }, dm); e = (await bank()).eigen; assert.strictEqual(e.staand.length, 0); assert.strictEqual(e.gratis, 5);
+  });
+  it('geeft een Reanimator zijn companion met twee aanpassingen, die op nul vanzelf ontploft', async () => {
+    await soort('Reanimator', 4); await mijn({ doe: 'bouw', vorm: 'gewoon' }); await soort('Reanimator', 9); assert.strictEqual((await bank()).eigen.staand[0].vorm, 'gewoon', 'een level erbij maakt hem niet kapot'); await mijn({ doe: 'weg' });
+    assert.strictEqual((await mijn({ doe: 'bouw', vorm: 'gaunt', slot: 1 })).status, 400, 'op level 9 kies je er twee'); assert.strictEqual((await mijn({ doe: 'bouw', vorm: 'bloated+gaunt', slot: 1 })).status, 200);
+    const r = (await mijn({ doe: 'hp', bij: -99 })).body; assert.strictEqual(r.worp.naam, 'Death Burst'); assert.strictEqual(r.worp.worpen.length, 4); assert.strictEqual((await bank()).eigen.staand.length, 0);
+    await req(server, 'POST', '/api/party/long-rest', { groep: 'groep1' }, dm); await mijn({ doe: 'bouw', vorm: 'conduit+moist' }); await req(server, 'POST', '/api/party/long-rest', { groep: 'groep1' }, dm); assert.strictEqual((await bank()).eigen.staand.length, 0, "hij houdt het tot je Long Rest");
+  });
   it('en wie iets anders is, of nog geen level 3, bouwt niets eigens', async () => {
     await soort('Artillerist', 2); assert.strictEqual((await bank()).eigen, null);
-    await soort('Alchemist', 5); assert.strictEqual((await bank()).eigen, null); assert.strictEqual((await mijn({ doe: 'bouw', vorm: 'poten' })).status, 409);
+    await soort('Cartographer', 5); assert.strictEqual((await bank()).eigen, null); assert.strictEqual((await mijn({ doe: 'bouw', vorm: 'poten' })).status, 409);
     await soort('', 3);
   });
 

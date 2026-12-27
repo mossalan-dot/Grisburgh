@@ -11,12 +11,12 @@
 // komen uit medaille.js en schets.js, de klanken uit kast-klank.js.
 import { stijl, vaandel } from './subklasse.js?v=1';
 import { api } from './api.js?v=334';
-import { zetVerf } from './blauwdruk.js?v=4';
-import { afdruk, lintje, MASTERY, medaille } from './medaille.js?v=4';
-import { schetsSvg, speelSchets } from './schets.js?v=3';
-import { knopHtml as featSchets, speel as speelFeat } from './schetsen.js?v=3';
-import { kastKlank } from './kast-klank.js?v=5';
-import { isStil, wek, zetStil } from './werkbank-klank.js?v=5';
+import { zetVerf } from './blauwdruk.js?v=5';
+import { afdruk, lintje, MASTERY, medaille } from './medaille.js?v=5';
+import { schetsSvg, speelSchets } from './schets.js?v=4';
+import { knopHtml as featSchets, speel as speelFeat } from './schetsen.js?v=4';
+import { kastKlank } from './kast-klank.js?v=6';
+import { isStil, wek, zetStil } from './werkbank-klank.js?v=6';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

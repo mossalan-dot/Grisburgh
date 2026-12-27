@@ -20,6 +20,7 @@ export const MAT = {
   leer:    { f: 185, boven: [1, 1.6],           duur: .18, slag: 620,  hard: 1.9 },
   touw:    { f: 208, boven: [1],                duur: .14, slag: 1500, hard: 1.7 },
   stof:    { f: 165, boven: [1],                duur: .15, slag: 800,  hard: 1.9 },
+  huid:    { f: 117, boven: [1, 1.5],           duur: .2,  slag: 420,  hard: 2.2 },
 };
 // Vijf tonen die onderling nooit wringen, dus elke volgorde van onderdelen klinkt.
 const LADDER = [1, 9 / 8, 5 / 4, 3 / 2, 5 / 3];
@@ -79,6 +80,15 @@ export const KLANKEN = {
   hamer: (c, u) => { vlaag(c, u, { f: 300, naar: 900, in: .2, duur: .4, vol: .16 }); toon(c, u, { f: 120, naar: 38, op: .43, duur: .5, vol: .5 }); slag(c, u, 'staal', .5, .14, .43); },
   donder: (c, u) => [0, .17, .34, .51].forEach((op, i) => { toon(c, u, { f: 84, naar: 40, op, duur: .5, vol: .34 - i * .06 }); vlaag(c, u, { f: 420, soort: 'lowpass', op, duur: .3, vol: .26 - i * .05 }); }),
   bliksem: (c, u) => [0, .34, .68].forEach(op => { vlaag(c, u, { f: 5200, naar: 1700, op, duur: .16, vol: .3 }); toon(c, u, { f: 1900, naar: 240, vorm: 'sawtooth', op, duur: .12, vol: .07 }); }),
+  // Een Steel Defender, een Reanimated Companion en een elixer.
+  beet: (c, u) => { vlaag(c, u, { f: 240, naar: 700, in: .16, duur: .3, vol: .2 }); slag(c, u, 'staal', .8, .2, .3); slag(c, u, 'staal', 1.2, .12, .34); toon(c, u, { f: 150, naar: 52, op: .3, duur: .3, vol: .3 }); },
+  uithaal: (c, u) => { [0, .07, .14].forEach(op => vlaag(c, u, { f: 2600, naar: 700, op: .1 + op, in: .02, duur: .18, vol: .2 })); slag(c, u, 'staal', .6, .14, .36); toon(c, u, { f: 140, naar: 48, op: .34, duur: .3, vol: .3 }); },
+  klauw: (c, u) => { toon(c, u, { f: 92, naar: 58, vorm: 'sawtooth', in: .08, duur: .5, vol: .1 }); [0, .07, .14].forEach(op => vlaag(c, u, { f: 1300, naar: 380, op: .12 + op, in: .02, duur: .2, vol: .24 })); vlaag(c, u, { f: 420, soort: 'lowpass', op: .3, duur: .22, vol: .3 }); },
+  repareer: (c, u) => { [0, .28, .56, .84].forEach((op, i) => slag(c, u, i % 2 ? 'staal' : 'messing', trede(i), .16, op)); [1, 1.5, 2].forEach((k, i) => toon(c, u, { f: 330 * k, op: 1 + i * .1, in: .05, duur: .9, vol: .07 })); },
+  afweer: (c, u) => { vlaag(c, u, { f: 1800, naar: 3200, in: .12, duur: .24, vol: .12 }); slag(c, u, 'staal', 1.5, .24, .26); slag(c, u, 'goud', 1, .12, .3); },
+  jolt: (c, u) => { toon(c, u, { f: 82, naar: 330, vorm: 'triangle', in: .1, duur: .5, vol: .2 }); vlaag(c, u, { f: 4200, naar: 1200, op: .12, duur: .4, vol: .22 }); slag(c, u, 'kristal', .5, .16, .14); },
+  uiteen: (c, u) => { toon(c, u, { f: 96, naar: 28, duur: 1, vol: .46 }); vlaag(c, u, { f: 620, naar: 120, soort: 'lowpass', duur: 1.1, vol: .5 }); [.12, .22, .3, .42].forEach(op => vlaag(c, u, { f: 900, naar: 260, op, duur: .1, vol: .2 })); toon(c, u, { f: 220, naar: 110, vorm: 'sawtooth', op: .1, in: .1, duur: .9, vol: .05 }); },
+  slok: (c, u) => { for (let i = 0; i < 9; i++) toon(c, u, { f: 260 + (i * 97 % 220), naar: 520 + (i * 61 % 300), op: i * .13, in: .01, duur: .11, vol: .16 }); slag(c, u, 'glas', 1, .1, 1.3); },
   leeg:   (c, u) => { toon(c, u, { f: 392, naar: 65, vorm: 'triangle', in: .05, duur: 1.3, vol: .13 }); vlaag(c, u, { f: 4200, naar: 700, in: .1, duur: 1.4, vol: .13 }); },
   meter:  (c, u) => { let t = 0; for (let i = 0; i < 8; i++) { palletje(c, u, t, .03, 3100 - i * 90); t += .045 + i * .012; } },
 };

@@ -581,12 +581,17 @@ dm-panel.js : akte-schrijven.js?v=48  api.js?v=328  combat-canvas.js?v=45
 > Cannon van een Artillerist en de Arcane Armor van een Armorer. Geen Magic Item Plan: ze
 > tellen niet mee, liggen niet in de Boedel en staan in `playerKracht[c].werkbank.eigen`.
 > - **De regels staan in `EIGEN` in `lib/werkbank.js`**: vormen, HP, hoeveel er mogen staan,
->   en per actie een formule plus de naam van zijn film. Een Steel Defender of een elixer
->   zou daar een regel bij zijn, een tekening in `geschutBouw` en een film in `VUUR`.
+>   en per actie een formule plus de naam van zijn film. Iets nieuws is daar
+>   een regel bij, een tekening in `geschutBouw` en een film in `VUUR`.
+> - **`maaksels.js`** heeft wat leeft of drupt: Steel Defender, Reanimated Companion en
+>   Experimental Elixir. De companion is een bouwdoos (`vorm` is `gaunt+moist`), de d6 van
+>   een gratis elixer valt op de server. `rust` in `EIGEN` zegt welke rust iets opruimt,
+>   `max` hoe vaak per Long Rest (`eenmalig['artificer.<id>.<actie>']`), `heelt` wie er HP
+>   krijgt en `bijNul` wat er vanzelf volgt.
 > - **Een route voor alles** (`POST …/werkbank/eigen`, `doe`: bouw, vuur, hp, weg). De server
 >   gooit, zodat tafel en speler hetzelfde getal zien.
 > - **Op de client is zo'n ding een plek, geen naam**: `_plan` is dan `~0`, `~1` of `~nieuw`.
-> - Een kanon houdt het een uur vol, dus ook een Short Rest haalt hem weg (`_kkRust`).
+> - Een kanon houdt het een uur vol, dus ook een Short Rest haalt hem weg (`eigenRust`).
 > - `VUUR` tekent op de maat van de blauwdruk: verzet je de loop, verzet dan ook de monding
 >   (98, -30). Elke film heeft een klank met dezelfde naam in `werkbank-klank.js`.
 > Bewaakt door `tests/werkbank.test.js`.

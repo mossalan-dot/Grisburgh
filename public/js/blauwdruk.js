@@ -10,7 +10,7 @@
 // Wat er te variëren valt (tanden, klinknagels, hoe een radertje staat) komt uit
 // `reeks()` van de zegelcirkel: hetzelfde plan geeft altijd dezelfde tekening.
 import { reeks } from './sigil.js?v=4';
-import { GESCHUT, geschutBouw } from './geschut.js?v=1';
+import { GESCHUT, geschutBouw } from './geschut.js?v=2';
 import { wapenBouw } from './wapens.js?v=1';
 
 const n = (x) => Math.round(x * 10) / 10;
@@ -136,7 +136,7 @@ export const onderdelen = (naam) => BOUW[vormVan(naam)](reeks(naam)).delen;
 
 // Kleuren als het af is. Eén keer op de pagina: een verloop wijst naar een id.
 const STOF = { messing: ['#ffe9a8', '#c8963c', '#7a4f14'], koper: ['#ffcfa0', '#c56a35', '#6f2f12'], staal: ['#f4f8fb', '#9fb0bd', '#4c5b68'], goud: ['#fff3bd', '#e0ae3c', '#8d5e10'], hout: ['#b98a58', '#7d5230', '#472a14'],
-  leer: ['#a9713f', '#74451f', '#432510'], stof: ['#7f9bc4', '#40598c', '#212f57'], glas: ['#eefcffcc', '#9ed7e699', '#5a9db577'], kristal: ['#eafffb', '#5fd9cf', '#14766f'], touw: ['#e9d3a0', '#b7935a', '#73552b'] };
+  leer: ['#a9713f', '#74451f', '#432510'], stof: ['#7f9bc4', '#40598c', '#212f57'], glas: ['#eefcffcc', '#9ed7e699', '#5a9db577'], kristal: ['#eafffb', '#5fd9cf', '#14766f'], touw: ['#e9d3a0', '#b7935a', '#73552b'], huid: ['#cdd6ab', '#8b9b6d', '#46533a'] };
 export const MATERIALEN = Object.keys(STOF);
 // Zeldzaamheid als trede: 0 is Common, 4 is Legendary. De gloed erachter heeft
 // de kleur die de app overal aan die zeldzaamheid geeft, maar lichter: hij moet

@@ -5744,7 +5744,7 @@ function _wbStand(dmState, charId, entities, level) {
 function _wbEigen(dmState, charId, level) {
   const p = _kkProfiel(dmState, charId), o = (dmState.playerKracht || {})[charId] || {}, int = KK.mod(p, 'int');
   const pb = 2 + Math.floor((Math.max(1, KK.klassenVan(p).reduce((n, k) => n + k.level, 0)) - 1) / 4);
-  return WB.eigenStand(_kkPad(dmState, charId, 'artificer'), { level, int, dc: 8 + pb + int, raak: pb + int }, o.werkbank, Number(o.eenmalig?.['artificer.kanon']) || 0);
+  return WB.eigenStand(_kkPad(dmState, charId, 'artificer'), { level, int, dc: 8 + pb + int, raak: pb + int }, o.werkbank, o.eenmalig);
 }
 /** Een gebouwd voorwerp houdt op te bestaan, bij wie het ook ligt. */
 function _wbWeg(dmState, charId, id) {
@@ -7621,8 +7621,9 @@ router.put('/characters/:characterId/klassekracht/mastery', attachRole, (req, re
   if (nieuw) _kkMeld(req, characterId, entities, { klasse, thema: klasse, actie: 'mastery', soort: 'medaille', label: 'Weapon Mastery', woord: nieuw.naam, tekst: nieuw.mastery, medaille: { naam: nieuw.naam, mastery: nieuw.mastery, soort: nieuw.soort }, emote: null });
   res.json({ ok: true, kracht: _kkStand(dmState, characterId, entities) });
 });
-// Het kanon van een Artillerist, het harnas van een Armorer. Bouwen, vuren, schade
-// bijhouden en weghalen; de server gooit, zodat tafel en speler hetzelfde zien.
+// Wat je van je subclass bouwt: kanon, harnas, Steel Defender, elixer of Reanimated Companion.
+// Bouwen, gebruiken, schade bijhouden en weghalen; de server gooit, zodat tafel en speler
+// hetzelfde zien.
 router.post('/characters/:characterId/klassekracht/werkbank/eigen', attachRole, (req, res) => {
   if (!_magKarakter(req, req.params.characterId)) return res.status(403).json({ error: 'Geen toegang' });
   const c = _wbBegin(req, res); if (!c) return;
@@ -7630,32 +7631,54 @@ router.post('/characters/:characterId/klassekracht/werkbank/eigen', attachRole, 
   if (!e) return res.status(409).json({ error: 'Je subclass bouwt niets eigens' });
   c.w.eigen = c.w.eigen || {}; const rij = c.w.eigen[e.id] = c.w.eigen[e.id] || [], s = e.staand[i];
   const druk = (wat, x, meer = {}) => ({ wat, naam: x.tekening, rariteit: '', maker: c.stand().maker, model: '', ...meer });
+  const tel = (wat) => { const k = WB.eigenTeller(e.id, wat); c.opslag.eenmalig[k] = (Number(c.opslag.eenmalig[k]) || 0) + 1; };
   if (b.doe === 'bouw') {
-    const v = e.vormen.find(x => x.id === b.vorm); if (!v) return res.status(400).json({ error: `Kies eerst: ${e.vraag.toLowerCase()}` });
+    const n = parseInt(b.slot, 10) || 0, slots = _slotsVoorSpeler(c.dmState, c.characterId);
+    // Een gratis elixer bepaalt de d6; pas als je er een spell slot voor geeft kies je zelf.
+    const d6 = e.worp && !n ? 1 + Math.floor(Math.random() * 6) : 0;
+    const v = d6 ? { id: WB.ELIXERS[d6 - 1]?.id || 'open' } : e.vormen.find(x => x.id === b.vorm);
+    if (!v) return res.status(400).json({ error: `Kies eerst: ${e.vraag.toLowerCase()}` });
     // Een harnas heb je aan: een ander model bouwt het om.
     const was = e.vast ? s : null;
     if (was?.vorm === v.id) return res.status(409).json({ error: `Je draagt de ${v.naam} al` });
     if (!was && e.staand.length >= e.plek) return res.status(409).json({ error: e.plek > 1 ? `Je hebt er al ${e.plek} staan` : 'Er staat er al een' });
-    const n = parseInt(b.slot, 10) || 0, slots = _slotsVoorSpeler(c.dmState, c.characterId);
     if (n ? !slots[n] || slots[n].max - slots[n].used < 1 : e.gratis === 0) return res.status(409).json({ error: n ? 'Geen spell slot van dat level over' : 'Dat kost nu een spell slot' });
     if (b.proef === true) return res.json({ ok: true, proef: true });
     if (n) { const bak = c.dmState.playerSpellSlots = c.dmState.playerSpellSlots || {}, mijn = bak[c.characterId] = bak[c.characterId] || {}; mijn[n] = { ...(mijn[n] || { max: slots[n].max }), used: slots[n].used + 1 }; }
-    else if (!e.vast) c.opslag.eenmalig['artificer.kanon'] = (Number(c.opslag.eenmalig['artificer.kanon']) || 0) + 1;
-    if (was) rij[i] = { vorm: v.id }; else rij.push({ vorm: v.id });
-    return _wbKlaar(req, res, c, { bericht: { label: e.naam, woord: e.vast ? `${v.naam} Armor` : e.naam, tekst: e.vast ? 'past zijn Arcane Armor aan' : `${v.naam.toLowerCase()}, klaar om te vuren`, blauwdruk: druk(was ? 'ombouw' : 'bouw', v, was ? { was: was.tekening } : {}) } });
+    else if (!e.vast) tel('');
+    if (was) rij[was.rij] = { vorm: v.id }; else rij.push({ vorm: v.id });
+    const x = nu().staand.at(-1), tekst = { kanon: `${x.vormNaam.toLowerCase()}, klaar om te vuren`, pantser: 'past zijn Arcane Armor aan', defender: 'staat op en wacht op je teken', elixer: x.vorm === 'open' ? 'een 6: zelf kiezen' : 'vers gebrouwen', companion: 'slaat zijn ogen op' }[e.id];
+    return _wbKlaar(req, res, c, { uit: d6 ? { d6, vorm: v.id } : {}, bericht: { label: e.naam, woord: e.vast ? `${x.vormNaam} Armor` : e.drank && x.vorm !== 'open' ? `Elixir: ${x.vormNaam}` : e.naam, tekst, blauwdruk: druk(was ? 'ombouw' : 'bouw', x, was ? { was: was.tekening } : {}) } });
   }
   if (!s) return res.status(404).json({ error: `${e.naam} staat er niet` });
+  if (b.doe === 'kies') {
+    const v = s.vorm === 'open' && e.vormen.find(x => x.id === b.vorm); if (!v) return res.status(400).json({ error: `Kies eerst: ${e.vraag.toLowerCase()}` });
+    rij[s.rij] = { vorm: v.id }; return _wbKlaar(req, res, c);
+  }
   if (b.doe === 'vuur') {
     const a = s.acties.find(x => x.id === b.actie); if (!a) return res.status(400).json({ error: 'Dat kan hij niet' });
-    const worp = _kkRol(a.worp); if (a.weg) rij.splice(i, 1);
-    return _wbKlaar(req, res, c, { uit: { worp: { ...worp, naam: a.naam, wat: a.wat, regel: a.regel } }, bericht: { label: a.naam, woord: `${worp.totaal} ${a.wat}`, tekst: a.naam, blauwdruk: druk('vuur', s, { vuur: a.vuur, regel: a.regel }) } });
+    if (a.over === 0) return res.status(409).json({ error: `${a.naam} kan weer na je Long Rest` });
+    const doel = a.heelt === 'doel' ? _kkParty(c.entities, c.characterId).find(p => p.id === (b.wie || c.characterId)) : null;
+    if (a.heelt === 'doel' && !doel) return res.status(400).json({ error: 'Wie drinkt het?' });
+    const worp = a.worp ? _kkRol(a.worp) : null, combat = doel && worp ? _kkCombat() : null;
+    if (a.max) tel(a.id);
+    if (a.heelt === 'zelf') rij[s.rij].hp = Math.min(s.max, s.hp + worp.totaal);
+    const erbij = doel && worp ? _kkGenees(req, c.dmState, combat, doel.id, worp.totaal) : null;
+    if (combat) { storage.writeJSON('combat.json', combat); _zendCombat(req, combat); }
+    if (a.weg) rij.splice(s.rij, 1);
+    return _wbKlaar(req, res, c, { uit: { worp: { ...(worp || {}), naam: a.naam, wat: a.wat, regel: a.regel, ...(doel ? { wie: doel.naam, erbij } : {}) } },
+      bericht: { label: a.naam, woord: `${worp ? `${worp.totaal} ` : ''}${a.wat}`, tekst: doel ? `${doel.naam} drinkt ${a.naam}` : a.naam, blauwdruk: druk('vuur', s, { vuur: a.vuur, regel: a.regel }) } });
   }
   if (b.doe === 'hp' && s.max && Number.isInteger(b.bij)) {
     const hp = Math.max(0, Math.min(s.max, s.hp + b.bij));  // Mending telt op, tot het maximum
-    if (hp) rij[i].hp = hp; else rij.splice(i, 1);
-    return _wbKlaar(req, res, c, hp ? {} : { bericht: { label: e.naam, woord: e.naam, tekst: 'is kapotgeschoten', blauwdruk: druk('leeg', s) } });
+    if (hp) { rij[s.rij].hp = hp; return _wbKlaar(req, res, c); }
+    rij.splice(s.rij, 1);
+    // Een Reanimated Companion gaat niet stil: dan volgt meteen zijn Death Burst.
+    const a = s.acties.find(x => x.bijNul), worp = a && _kkRol(a.worp);
+    return _wbKlaar(req, res, c, a ? { uit: { worp: { ...worp, naam: a.naam, wat: a.wat, regel: a.regel } }, bericht: { label: a.naam, woord: `${worp.totaal} ${a.wat}`, tekst: a.naam, blauwdruk: druk('vuur', s, { vuur: a.vuur, regel: a.regel }) } }
+      : { bericht: { label: e.naam, woord: e.naam, tekst: 'is kapot', blauwdruk: druk('leeg', s) } });
   }
-  if (b.doe === 'weg') { rij.splice(i, 1); return _wbKlaar(req, res, c); }
+  if (b.doe === 'weg') { rij.splice(s.rij, 1); return _wbKlaar(req, res, c); }
   res.status(400).json({ error: 'Onbekende handeling' });
 });
 // Magic Item Tinker (level 6): opladen, leegtrekken of ombouwen.
@@ -7785,8 +7808,8 @@ function _kkRust(dmState, spelers, soort) {
     const opslag = (dmState.playerKracht || {})[s.id];
     if (soort === 'long' && dmState.inspiratieDie?.[s.id]) delete dmState.inspiratieDie[s.id];
     if (!opslag) continue;
-    // Een Eldritch Cannon houdt het een uur vol: ook een Short Rest overleeft hij niet.
-    if (opslag.werkbank?.eigen) delete opslag.werkbank.eigen.kanon;
+    // Een Eldritch Cannon houdt het een uur vol, een elixer tot je Long Rest.
+    WB.eigenRust(opslag.werkbank, soort);
     for (const { id, level, tweede } of KK.klassenVan(profiel)) {
       for (const [k, b] of Object.entries(KK.definitie(id, profiel, tweede).bronnen)) {
         const key = `${id}.${k}`;

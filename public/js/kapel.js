@@ -9,7 +9,7 @@
 // en de gekleurde vlekken op de vloer, altijd in de kleuren van jouw glas.
 import { DING, EDEN, ruis, schilder, tint, top } from './raam.js?v=1';
 import { maakGebaar, SCHAAL, WAPEN, ZON } from './licht.js?v=1';
-import { slag, speel, toon, vlaag } from './werkbank-klank.js?v=5';
+import { slag, speel, toon, vlaag } from './werkbank-klank.js?v=6';
 
 const TAU = Math.PI * 2, klem = (x) => Math.max(0, Math.min(1, x)), zacht = (x) => { x = klem(x); return x * x * (3 - 2 * x); }, mix = (a, b, t) => a + (b - a) * t;
 const rustig = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
