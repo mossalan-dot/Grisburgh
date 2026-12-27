@@ -1320,6 +1320,7 @@ function _classTimeline(prog, cls, subclassName, charLevel, isMulti, charId, fav
         // `_isChoiceFeat`. Zonder dit verdwijnt het keuzeblad van de tegel.
         choice: _isChoiceFeat(f),
         cat, img: f.img, imgKind: f.imgKind, key: fKey, _fav: fav, clsName: cls.key,
+        subName: f._kind === 'sub' || f._kind === 'subclass' ? subclass?.key || '' : '',
       }) - 1;
 
       // De naam van de subclass hoort onder de featurenaam en niet erachter
@@ -2006,6 +2007,7 @@ window.progressie = {
             <span class="prog-detail-chip prog-chip--${f.kind || 'class'}">${_kindLabel(f.kind)}</span>
             ${favBtn}
           </div>
+          ${window.schetsen?.bladHtml(f.ruweNaam || f.name, f.subName, f.clsName) || ''}
           ${(() => {
             const tekst = f.desc || _srdDesc(f.name, f.clsName);
             if (tekst) return `<div class="prog-detail-desc">${_md(tekst)}</div>`;
@@ -2033,7 +2035,7 @@ window.progressie = {
           })()}
         </div>
       </div>`);
-    _applyGlossaryToModal();
+    _applyGlossaryToModal(); window.schetsen?.start(document.getElementById('m-body'));
     // **Zodat een handler de kaart opnieuw kan tekenen.** Het bijhoudenblok
     // verandert van vórm als je iets aanraakt (een keuzelijst verschijnt, het
     // levelvakje komt erbij), dus een losse DOM-bewerking zou per veld anders

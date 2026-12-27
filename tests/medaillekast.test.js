@@ -80,10 +80,10 @@ describe('Medaille en schets', () => {
     const svg = schetsSvg(MK.wapen('Maul')); for (const k of ['dun', 'inkt', 'wapen', 'rood', 'tekst', 'potlood']) assert.ok(svg.includes(`sc-${k}`), k);
   });
   it('gebruiken alleen klanken die bestaan', () => {
-    const recepten = [...lees('public', 'js', 'kast-klank.js').matchAll(/^ {2}(\w+): \(c, u/gm)].map(m => m[1]), sch = lees('public', 'js', 'schets.js');
+    const recepten = [...lees('public', 'js', 'kast-klank.js').matchAll(/^ {2}(\w+): \(c, u/gm)].map(m => m[1]), sch = lees('public', 'js', 'schets.js'), feat = ['schetsen-vecht.js', 'schetsen-magie.js', 'schetspapier.js'].map(f => lees('public', 'js', f)).join('\n');
     const gevraagd = [...[...sch.matchAll(/op\([^;]*?\);/g)].flatMap(m => [...m[0].matchAll(/'(\w+)'/g)].map(x => x[1])), ...[...lees('public', 'js', 'medaillekast.js').matchAll(/kastKlank\('(\w+)'/g)].map(m => m[1])].filter(k => !/^(schiet|Nick|Graze)$/.test(k));
     for (const k of gevraagd) assert.ok(recepten.includes(k), k);
-    for (const k of recepten) assert.ok(gevraagd.includes(k), `${k} klinkt nergens`);
+    for (const k of recepten) assert.ok(gevraagd.includes(k) || new RegExp(`, '${k}'\\]`).test(feat), `${k} klinkt nergens`);
   });
 });
 

@@ -12,8 +12,9 @@
 import { api } from './api.js?v=334';
 import { zetVerf } from './blauwdruk.js?v=3';
 import { afdruk, lintje, MASTERY, medaille } from './medaille.js?v=3';
-import { schetsSvg, speelSchets } from './schets.js?v=1';
-import { kastKlank } from './kast-klank.js?v=3';
+import { schetsSvg, speelSchets } from './schets.js?v=2';
+import { knopHtml as featSchets, speel as speelFeat } from './schetsen.js?v=2';
+import { kastKlank } from './kast-klank.js?v=4';
 import { isStil, wek, zetStil } from './werkbank-klank.js?v=4';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c =>
@@ -114,7 +115,7 @@ function _tekenOorkonde() {
   }
   if (_op[0] === 'o') {
     const o = _orden.find(x => x.naam === _op.slice(2));
-    el.innerHTML = `<div class="mk-vel">${kop}<h1>${esc(o.naam)}</h1><p class="mk-feiten"><span>${esc(o.van)}</span><span>Level ${o.level}</span></p>${o.heeft ? '' : `<p class="mk-straks">Verdien je op level ${o.level}</p>`}<div class="mk-tekst mk-tekst--lang">${o.html}</div>${o.heeft ? voet('#7a1620') : ''}</div>`;
+    el.innerHTML = `<div class="mk-vel">${kop}<h1>${esc(o.naam)}</h1><p class="mk-feiten"><span>${esc(o.van)}</span><span>Level ${o.level}</span></p>${o.heeft ? '' : `<p class="mk-straks">Verdien je op level ${o.level}</p>`}${featSchets(o.naam, o.van, o.klasse).replace('data-schets', 'data-mk="pop" data-schets')}<div class="mk-tekst mk-tekst--lang">${o.html}</div>${o.heeft ? voet('#7a1620') : ''}</div>`;
     window.glossary?.applyDom?.(el.querySelector('.mk-tekst')); return;
   }
   const w = wapen(_op.slice(2)), m = _als || w.mastery, keus = q.tactical.length ? [w.mastery, ...q.tactical.filter(t => t !== w.mastery)] : [];
@@ -132,7 +133,7 @@ function _tekenOorkonde() {
 function _speel(na = 0, vlug = false) {
   _stop?.(); _stop = null;
   const svg = $('mk-oorkonde').querySelector('.mk-toneel'); if (!svg) return;
-  const w = wapen(_op.slice(2)), t = setTimeout(() => { if (svg.isConnected) _stop = speelSchets(svg, w, kastKlank, vlug); }, na); _stop = () => clearTimeout(t);
+  const orde = svg.closest('.sf-knop'), t = setTimeout(() => { if (svg.isConnected) _stop = orde ? speelFeat(orde, { vlug }) : speelSchets(svg, wapen(_op.slice(2)), kastKlank, vlug); }, na); _stop = () => clearTimeout(t);
 }
 
 // ── Beheer ───────────────────────────────────────────────────────────────────

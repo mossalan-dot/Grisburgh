@@ -466,7 +466,7 @@ dm-panel.js : akte-schrijven.js?v=48  api.js?v=328  combat-canvas.js?v=45
 >   streeppatroon), `MODEL` geeft elk wapen zijn eigen model: hoe hij hangt (`HANG`), welke
 >   rand (`VORM`) en wat eromheen zit (`TOOI`). `ORDEN` doet dat voor de gouden orden, op
 >   volgorde. Een nieuw wapen vraagt dus een regel in `MODEL`.
-> - **`schets.js` tekent de slag uit met poppetjes.** Alles volgt uit de tijd: `beeld(s, t)`
+> - **`schets.js` tekent de slag uit met poppetjes.** (Voor class features: zie `schetsen.js`.) Alles volgt uit de tijd: `beeld(s, t)`
 >   geeft de streken op moment `t`, `speelSchets()` zet ze op papier. Een houding is een regel
 >   in `HOUDING` (knieën en ellebogen rekent `buig()` uit), het wapen is de omtrek van de
 >   blauwdruk (`omtrek()`), en `wiebel()` is de onvaste hand. `manier()` zegt of een wapen
@@ -484,6 +484,22 @@ dm-panel.js : akte-schrijven.js?v=48  api.js?v=328  combat-canvas.js?v=45
 > - **`kast-klank.js`** gebruikt de gereedschappen van `werkbank-klank.js` (`speel(recept)`),
 >   en dus ook dezelfde geluidsschakelaar.
 > Bewaakt door `tests/medaillekast.test.js`.
+
+> **De schetsen van class features: `public/js/schetsen.js`** (27 dec 2026). Dezelfde
+> tekenaar als bij de masteries, maar voor elke class feature: 14 classes, plus de
+> subclasses uit de SRD. Ze hangen in het venster van een feature (Heldenboek en
+> Progressie) en op de gouden orden van de medaillekast.
+> - **`schets.js` is de hand** (`speelVel()` weet niet wát hij tekent), **`schetspapier.js`
+>   het gereedschap** (`papier(t)`: poppetje, zwaard, vlam, dobbelsteen, plus houdingen in
+>   `H`), en `schetsen-vecht.js` / `schetsen-magie.js` zijn de lijst. Wat op elkaar lijkt
+>   deelt een hele tekening: `hervul`, `boek`, `lijst`, `keuze`, `weerstand`, `worp`.
+> - **Een nieuwe schets is een regel in die lijst**: van wie, hoeveel seconden, welke
+>   klanken op welke tijd, en een functie. De opzet moet klaar zijn vóór 1,62 s: daar
+>   begint de herhaling. Een `#` in de naam is een tweede feature met dezelfde naam.
+> - **`vind(naam, ...wie)` kijkt naar naam én class of subclass**, want een zelfbedachte
+>   class mag ook een "Evasion" hebben. Geen schets is geen blaadje.
+> - Een venster speelt hem zonder geluid; pas een tik klinkt.
+> Bewaakt door `tests/schetsen.test.js`.
 
 > **De werkbank van de Artificer: `public/js/werkbank.js`** (26 dec 2026). Replicate
 > Magic Item als tekentafel: plannen in een rek, een blauwdruk, manometers eronder.

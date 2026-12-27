@@ -12,10 +12,12 @@
 // een paar keer per seconde.
 import { blauwdrukSvg } from './blauwdruk.js?v=3';
 
-const n = (x) => Math.round(x * 10) / 10, GROND = 130;
-const knip = (x) => Math.max(0, Math.min(1, x)), zacht = (x) => x * x * (3 - 2 * x);
-const meng = (a, b, f) => (Array.isArray(a) ? a.map((x, i) => meng(x, b[i], f)) : a + (b - a) * f);
-const draai = ([x, y], g) => { const h = g * Math.PI / 180, c = Math.cos(h), s = Math.sin(h); return [x * c - y * s, x * s + y * c]; };
+const n = (x) => Math.round(x * 10) / 10;
+export const GROND = 130;
+export const knip = (x) => Math.max(0, Math.min(1, x)), zacht = (x) => x * x * (3 - 2 * x);
+/** Tussen a en b in: een getal, een punt of een hele houding. */
+export const meng = (a, b, f) => (Array.isArray(a) ? a.map((x, i) => meng(x, b[i], f)) : typeof a === 'object' ? Object.fromEntries(Object.keys(a).map(k => [k, meng(a[k], b[k], f)])) : a + (b - a) * f);
+export const draai = ([x, y], g) => { const h = g * Math.PI / 180, c = Math.cos(h), s = Math.sin(h); return [x * c - y * s, x * s + y * c]; };
 const ruis = (i, z) => { const x = Math.sin(i * 127.1 + z * 311.7) * 43758.5453; return (x - Math.floor(x)) * 2 - 1; };
 
 // ── De hand ──────────────────────────────────────────────────────────────────
@@ -36,7 +38,7 @@ export function tot(p, deel) {
   return uit;
 }
 const pad = (p) => { let d = `M${n(p[0][0])} ${n(p[0][1])}`; if (p.length < 3) return `${d}L${p.slice(1).map(q => `${n(q[0])} ${n(q[1])}`).join('L')}`; for (let i = 1; i < p.length - 1; i++) d += `Q${n(p[i][0])} ${n(p[i][1])} ${n((p[i][0] + p[i + 1][0]) / 2)} ${n((p[i][1] + p[i + 1][1]) / 2)}`; const z = p[p.length - 1]; return `${d}L${n(z[0])} ${n(z[1])}`; };
-const rond = (x, y, r, van = -100, om = 385) => Array.from({ length: 13 }, (_, i) => { const h = (van + om * i / 12) * Math.PI / 180, s = r * (1 + i * .006); return [x + s * Math.cos(h), y + s * Math.sin(h)]; });
+export const rond = (x, y, r, van = -100, om = 385) => Array.from({ length: 13 }, (_, i) => { const h = (van + om * i / 12) * Math.PI / 180, s = r * (1 + i * .006); return [x + s * Math.cos(h), y + s * Math.sin(h)]; });
 
 // ── Het figuur ───────────────────────────────────────────────────────────────
 // Waar de knik zit tussen twee punten, met twee even lange stukken. `kant` zegt welke kant hij op buigt.
@@ -60,10 +62,11 @@ export const HOUDING = {
   plat:   { h: [-2, -34], s: [0, -58], k: [0, -71], a: [22, -66], b: [-14, -74], v: [8, -1], w: [-5, 0] },
 };
 /** De streken van een figuur, in de volgorde waarin je ze tekent: hoofd, gezicht, romp, armen, benen. */
-function figuur(q, x, kijk, rol = 0, gezicht = 'gewoon') {
-  const zet = (p) => { const r = draai([p[0] * kijk, p[1]], rol); return [x + r[0], GROND + r[1] - Math.abs(rol) * .05]; };
-  const k = q.k, oog = (d) => (gezicht === 'x' ? [[[k[0] + d - 1.6, k[1] - 3], [k[0] + d + 1.6, k[1] + .4]], [[k[0] + d + 1.6, k[1] - 3], [k[0] + d - 1.6, k[1] + .4]]] : [[[k[0] + d, k[1] - 2.6], [k[0] + d + .3, k[1] - .6]]]);
-  const mond = { gewoon: [[k[0], k[1] + 4], [k[0] + 5, k[1] + 3.4]], blij: [[k[0], k[1] + 2.6], [k[0] + 3, k[1] + 5], [k[0] + 6, k[1] + 2]], o: rond(k[0] + 3.4, k[1] + 4, 1.7), x: [[k[0], k[1] + 5], [k[0] + 2, k[1] + 3.4], [k[0] + 4, k[1] + 5], [k[0] + 6, k[1] + 3.6]] }[gezicht];
+export function figuur(q, x, kijk, rol = 0, gezicht = 'gewoon', op = 0, om = 0) {
+  // `op`: hoe hoog van de grond. `om`: om welk punt hij draait (0 = zijn voeten, -34 = zijn heup, voor een salto).
+  const zet = (p) => { const r = draai([p[0] * kijk, p[1] - om], rol); return [x + r[0], GROND + om - op + r[1] - (om ? 0 : Math.abs(rol) * .05)]; };
+  const k = q.k, oog = (d) => (gezicht === 'dicht' ? [[[k[0] + d - 1.6, k[1] - 1.4], [k[0] + d + 1.4, k[1] - 1.2]]] : gezicht === 'boos' ? [[[k[0] + d - 1.8, k[1] - (d < 3 ? 5 : 2.6)], [k[0] + d + 1.8, k[1] - (d < 3 ? 2.6 : 5)]], [[k[0] + d, k[1] - 2], [k[0] + d + .3, k[1] - .4]]] : gezicht === 'x' ? [[[k[0] + d - 1.6, k[1] - 3], [k[0] + d + 1.6, k[1] + .4]], [[k[0] + d + 1.6, k[1] - 3], [k[0] + d - 1.6, k[1] + .4]]] : [[[k[0] + d, k[1] - 2.6], [k[0] + d + .3, k[1] - .6]]]);
+  const mond = { gewoon: [[k[0], k[1] + 4], [k[0] + 5, k[1] + 3.4]], blij: [[k[0], k[1] + 2.6], [k[0] + 3, k[1] + 5], [k[0] + 6, k[1] + 2]], o: rond(k[0] + 3.4, k[1] + 4, 1.7), boos: rond(k[0] + 3.4, k[1] + 4, 2.4), dicht: [[k[0] + 1, k[1] + 4], [k[0] + 5, k[1] + 3.8]], x: [[k[0], k[1] + 5], [k[0] + 2, k[1] + 3.4], [k[0] + 4, k[1] + 5], [k[0] + 6, k[1] + 3.6]] }[gezicht];
   const nek = [q.s[0] + (k[0] - q.s[0]) * .28, q.s[1] + (k[1] - q.s[1]) * .28], arm = (h) => [q.s, buig(q.s, h, 14.5, 1), h], been = (v) => [q.h, buig(q.h, v, 18.5, -1), v, [v[0] + 6, v[1] + .4]];
   return [rond(k[0], k[1], 9), ...oog(1.2), ...oog(5), mond, [nek, q.s, q.h], arm(q.a), arm(q.b), been(q.v), been(q.w)].map(s => s.map(zet));
 }
@@ -105,7 +108,7 @@ export function scene(w, mastery = w.mastery, vlug = false) {
   return { m: mastery, hoe, ver, x, twee: /two-handed/i.test(w.eigenschappen || ''), sling: hoe === 'zwaai' && !!w.afstand, vlug, van, raak: van + SLAG, eind: van + SLAG + (mastery === 'Nick' ? 3 : 2.5), doel: ver ? 204 : hoe === 'steek' ? 164 : 160 };
 }
 // Een baan: op deze tijden deze waarden, en ertussen vloeiend.
-const baan = (t, punten) => { if (t <= punten[0][0]) return punten[0][1]; for (let i = 1; i < punten.length; i++) if (t < punten[i][0]) { const [a, p] = punten[i - 1], [b, q] = punten[i], f = zacht((t - a) / (b - a)); return Array.isArray(p) || typeof p === 'number' ? meng(p, q, f) : Object.fromEntries(Object.keys(p).map(k => [k, meng(p[k], q[k], f)])); } return punten[punten.length - 1][1]; };
+export const baan = (t, punten) => { if (t <= punten[0][0]) return punten[0][1]; for (let i = 1; i < punten.length; i++) if (t < punten[i][0]) { const [a, p] = punten[i - 1], [b, q] = punten[i], f = zacht((t - a) / (b - a)); return meng(p, q, f); } return punten[punten.length - 1][1]; };
 
 /** Alles wat er op tijd `t` op het papier staat. */
 export function beeld(s, t, wapen = []) {
@@ -168,17 +171,22 @@ export function beeld(s, t, wapen = []) {
   return { streken: st, teksten: tk };
 }
 
-/** Het lege vel. */
-export const schetsSvg = (w, mastery = w.mastery) => `<svg class="mk-toneel" viewBox="0 0 320 150" data-mastery="${mastery}" role="img" aria-label="Een schets laat zien wat ${mastery} doet">
-  ${['dun', 'inkt', 'wapen', 'rood'].map(k => `<path class="sc-${k}"/>`).join('')}<g class="sc-tekst">${'<text text-anchor="middle"></text>'.repeat(4)}</g>
+/** Het lege vel. Geel en blauw zijn kleurpotloden: licht en magie. */
+const LAGEN = ['dun', 'geel', 'blauw', 'inkt', 'wapen', 'rood'];
+export const velSvg = (label, data = '', teksten = 4) => `<svg class="mk-toneel" viewBox="0 0 320 150" ${data} role="img" aria-label="${label}">
+  ${LAGEN.map(k => `<path class="sc-${k}"/>`).join('')}<g class="sc-tekst">${'<text text-anchor="middle"></text>'.repeat(teksten)}</g>
   <g class="sc-potlood"><path class="sc-hout" d="M0 0L3 -9L9 -5Z"/><path class="sc-lak" d="M3 -9L24 -41L30 -37L9 -5Z"/><path class="sc-gum" d="M24 -41L27 -46L33 -42L30 -37Z"/><path class="sc-punt" d="M0 0L1.2 -3.4L3.4 -2Z"/></g></svg>`;
+export const schetsSvg = (w, mastery = w.mastery) => velSvg(`Een schets laat zien wat ${mastery} doet`, `data-mastery="${mastery}"`);
 
-/** Teken en speel. Geeft een stopknop terug. */
-export function speelSchets(svg, w, klank = () => {}, vlug = false) {
-  const m = svg.dataset.mastery, s = { ...scene(w, m, vlug), naam: w.naam }, wapen = omtrek(w), rustig = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  const $ = (k) => svg.querySelector(k), lagen = Object.fromEntries(['dun', 'inkt', 'wapen', 'rood'].map(k => [k, $(`.sc-${k}`)])), tekst = [...svg.querySelectorAll('.sc-tekst text')], pot = $('.sc-potlood');
+/**
+ * Teken en speel. `maak(t)` geeft wat er op tijd `t` op het papier staat, `klanken`
+ * is een lijst [tijd, soort]. Wat er te zien is weet deze functie niet, dus een
+ * wapen en een class feature gaan er allebei doorheen. Geeft een stopknop terug.
+ */
+export function speelVel(svg, { maak, begin = 0, eind, klanken = [], klank = () => {} }) {
+  const $ = (k) => svg.querySelector(k), lagen = Object.fromEntries(LAGEN.map(k => [k, $(`.sc-${k}`)])), tekst = [...svg.querySelectorAll('.sc-tekst text')], pot = $('.sc-potlood');
   const zet = (t) => {
-    const { streken, teksten } = beeld(s, t, wapen), d = { dun: '', inkt: '', wapen: '', rood: '' }, zaad = Math.floor(t * 6); let punt = null;
+    const { streken, teksten } = maak(t), d = Object.fromEntries(LAGEN.map(k => [k, ''])), zaad = Math.floor(t * 6); let punt = null;
     streken.forEach((x, i) => {
       const f = knip((t - x.van) / x.duur); if (f <= 0) return;
       const p = tot(wiebel(x.p, i * 7 + zaad, x.soort === 'wapen' ? .5 : 1.15), f); if (p.length < 2) return; d[x.soort] += pad(p);
@@ -186,22 +194,27 @@ export function speelSchets(svg, w, klank = () => {}, vlug = false) {
       if (f >= 1 && x.soort === 'inkt' && x.p.length < 5) d.dun += pad(wiebel(x.p, i * 13 + zaad + 3, 1.9));
       if (f < 1 && t - x.van < 1.2) punt = p[p.length - 1];
     });
-    for (const k of Object.keys(d)) lagen[k].setAttribute('d', d[k]);
+    for (const k of LAGEN) lagen[k].setAttribute('d', d[k]);
     tekst.forEach((el, i) => { const x = teksten[i]; el.textContent = x?.tekst || ''; if (x) { el.setAttribute('x', n(x.x)); el.setAttribute('y', n(x.y)); if (x.bezig) punt = [x.x + x.tekst.length * 3.6, x.y - 2]; } });
     pot.style.opacity = punt ? 1 : 0; if (punt) pot.setAttribute('transform', `translate(${n(punt[0])} ${n(punt[1])})`);
   };
-  if (rustig) { zet(s.eind); return () => {}; }
-  const begin = performance.now(), wachtrij = [], op = (t, soort, wat) => wachtrij.push([t, soort, wat]);
-  if (!vlug) [.02, .25, .5, .8, 1.02, 1.2, 1.4].forEach(t => op(t, 'kras'));
-  for (const b of m === 'Nick' ? [s.raak, s.raak + .75] : [s.raak]) { op(b - .28, s.hoe === 'schiet' ? 'schot' : 'zwiep'); op(b, m === 'Graze' ? 'schram' : 'stro'); }
-  if (m === 'Cleave') op(s.raak + .36, 'stro'); if (m === 'Push') op(s.raak + .06, 'schuif'); if (m === 'Topple') op(s.raak + .48, 'val'); if (m === 'Slow') op(s.raak + .5, 'ketting'); if (m === 'Sap') op(s.raak + .3, 'duizel'); if (m === 'Vex') op(s.raak + .4, 'doel');
-  op(s.raak + 1, 'kras'); wachtrij.sort((a, b) => a[0] - b[0]);
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { zet(eind); return () => {}; }
+  const start = performance.now(), wachtrij = klanken.filter(k => k[0] >= begin).sort((a, b) => a[0] - b[0]);
   let id = 0, laatst = -1;
   const stap = (nu) => {
-    const t = (nu - begin) / 1000; if (!svg.isConnected) return;
+    const t = begin + (nu - start) / 1000; if (!svg.isConnected) return;
     while (wachtrij.length && t >= wachtrij[0][0]) klank(wachtrij.shift()[1]);
-    if (t - laatst > .06) { laatst = t; zet(Math.min(t, s.eind)); }
-    if (t < s.eind) id = requestAnimationFrame(stap);
+    if (t - laatst > .06) { laatst = t; zet(Math.min(t, eind)); }
+    if (t < eind) id = requestAnimationFrame(stap); else zet(eind);
   };
   id = requestAnimationFrame(stap); return () => cancelAnimationFrame(id);
+}
+/** Een wapen met zijn mastery. */
+export function speelSchets(svg, w, klank = () => {}, vlug = false) {
+  const m = svg.dataset.mastery, s = { ...scene(w, m, vlug), naam: w.naam }, wapen = omtrek(w), klanken = [], op = (t, soort) => klanken.push([t, soort]);
+  if (!vlug) [.02, .25, .5, .8, 1.02, 1.2, 1.4].forEach(t => op(t, 'kras'));
+  for (const b of m === 'Nick' ? [s.raak, s.raak + .75] : [s.raak]) { op(Math.max(0, b - .28), s.hoe === 'schiet' ? 'schot' : 'zwiep'); op(b, m === 'Graze' ? 'schram' : 'stro'); }
+  if (m === 'Cleave') op(s.raak + .36, 'stro'); if (m === 'Push') op(s.raak + .06, 'schuif'); if (m === 'Topple') op(s.raak + .48, 'val'); if (m === 'Slow') op(s.raak + .5, 'ketting'); if (m === 'Sap') op(s.raak + .3, 'duizel'); if (m === 'Vex') op(s.raak + .4, 'doel');
+  op(s.raak + 1, 'kras');
+  return speelVel(svg, { maak: (t) => beeld(s, t, wapen), eind: s.eind, klanken, klank });
 }

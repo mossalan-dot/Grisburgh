@@ -15,7 +15,7 @@
  */
 
 import { api } from './api.js?v=334';
-import { naslagBron } from './render-progressie.js?v=164';
+import { naslagBron } from './render-progressie.js?v=165';
 // De condities staan op één plek, en dat is dit bestand — zie de kop daar.
 import { CONDITIONS, COND_ICON, condGroep, isEigenConditie, isAangepasteConditie } from './conditions.js?v=8';
 // Eén renderer voor elk statblok in de app — zie render-statblock.js.
@@ -5668,7 +5668,7 @@ function _open(key, vanWaar = null) {
   // deze platgeslagen vorm niet, en een merkteken overleeft hem ongeschonden.
   const stuk = _tabellenUit(tekst);
   _tabelBak = stuk.tabellen;
-  const body = (tekst
+  const body = (window.schetsen?.bladHtml(it.naam, it.sub, it.bron) || '') + (tekst
     ? `<div class="prog-detail-desc">${_verwijzingen(_bron?.md?.(stuk.tekst) ?? esc(stuk.tekst))
         .replace(/@@tafel(\d+)@@/g, (m, n) => _tabelHtml(stuk.tabellen[n], Number(n)))}</div>`
     : (_bron?.geenTekstBlok?.(it.naam) ?? ''))
@@ -5819,7 +5819,7 @@ function _open(key, vanWaar = null) {
   };
   // Het lexicon leest mee, net als in het spreukdetail en het statblok.
   const el = document.querySelector('#modal-overlay .prog-detail');
-  if (el) window.glossary?.applyDom?.(el);
+  if (el) { window.glossary?.applyDom?.(el); window.schetsen?.start(el); }
   // En de spreuknamen worden knoppen naar het spreukenboek. Twee stappen, net
   // als in een statblok: de weergave markeert hierboven wélke stukken een
   // spreukenlijst zijn, en de bibliotheek — die lui laadt — maakt daarbinnen
