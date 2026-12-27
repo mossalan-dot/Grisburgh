@@ -5,8 +5,8 @@
 // erbij hoort en een paar woorden uitleg. Dit zijn onze eigen samenvattingen, geen
 // regeltekst. Een nieuwe subclass is dus een blokje hieronder; zijn plek en zijn
 // kleuren staan in `DECOR` in `waterverf.js`.
-import { boek, boekKlank, eerst, eerstKlank, erbij, erbijKlank, helder, helderKlank, hervul, hervulKlank, keuze, keuzeKlank, lijst, lijstKlank, loop, weerstand, weerstandKlank, worp, worpKlank } from './schetspapier.js?v=5';
-import { A, aura, beide, dubbel, drink, echo, grijp, indruk, kamp, kegel, knal, maak, merk, opstaan, praat, roep, schenk, schiet, slaan, spring, steen, vang, vlieg, vorm, zie, zweef } from './schetstoneel.js?v=2';
+import { boek, boekKlank, eerst, eerstKlank, erbij, erbijKlank, helder, helderKlank, hervul, hervulKlank, keuze, keuzeKlank, lijst, lijstKlank, loop, weerstand, weerstandKlank, worp, worpKlank } from './schetspapier.js?v=6';
+import { A, aura, beide, dubbel, drink, echo, grijp, indruk, kamp, kegel, knal, maak, merk, opstaan, praat, roep, schenk, schiet, slaan, spring, steen, vang, vlieg, vorm, zie, zweef } from './schetstoneel.js?v=3';
 
 const T = (eind, klank, teken) => ({ eind, klank, teken });
 const skills = (tekst, rijen, dubbeltje) => T(5.2, lijstKlank, lijst({ rijen, dubbel: dubbeltje, tekst }));

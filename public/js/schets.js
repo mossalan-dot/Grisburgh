@@ -145,7 +145,9 @@ export function beeld(s, t, wapen = []) {
   const hoek = baan(t, A), los = hoe === 'gooi' && t > raak - .16, hand = [ax + q.a[0], GROND + q.a[1]];
   const vlucht = knip((t - (raak - .16)) / .16), pw = los ? [meng(hand[0], dx - (m === 'Graze' ? -46 : 26), vlucht), meng(hand[1], GROND - (m === 'Graze' ? 78 : 50), vlucht)] : hand;
   if (s.twee && hoe !== 'schiet') { const b = draai([0, hoe === 'zwaai' ? 9 : 0], hoek); q = { ...q, b: [q.a[0] + b[0] - (hoe === 'steek' ? 13 : 0), q.a[1] + b[1]] }; }
-  mens(figuur(q, ax, 1, 0, na > .4 ? 'blij' : 'gewoon'), 1, 1.35, pak);
+  mens(figuur(q, ax, 1, 0, na > .4 ? 'blij' : 'gewoon'), 1, 1.25, pak);
+  // Wat jouw class op zijn hoofd heeft. De hoed rekent vanaf het midden van het hoofd en gaat dus in elke houding mee.
+  s.hoed?.({ t, zet, was: (p, kleur, a = .5, begin = 0, { dik } = {}) => { if (t >= begin) verf.push({ p, kleur, a, dik, van: begin }); } }, ([a, b]) => [ax + q.k[0] + a, GROND + q.k[1] + b], s.vlug ? -9 : 1.24, { held: pak });
   const toon = !(los && m === 'Graze' && vlucht >= 1 && na > .5);
   // Is de pijl weg, dan ligt hij ook niet meer op de boog.
   const over = /bow$/i.test(s.naam || '') && !KANTEL.test(s.naam) && t > raak - .2 ? wapen.filter(p => p.some(z => Math.abs(z[1]) > 3.4)) : wapen;
@@ -213,7 +215,7 @@ export function speelVel(svg, { maak, begin = 0, eind, klanken = [], klank = () 
 }
 /** Een wapen met zijn mastery. */
 export function speelSchets(svg, w, klank = () => {}, vlug = false, decor = null) {
-  const m = svg.dataset.mastery, doek = svg.parentElement.querySelector('.sc-verf'), s = { ...scene(w, m, vlug), naam: w.naam, pak: decor?.pak }, wapen = omtrek(w), klanken = [], op = (t, soort) => klanken.push([t, soort]);
+  const m = svg.dataset.mastery, doek = svg.parentElement.querySelector('.sc-verf'), s = { ...scene(w, m, vlug), naam: w.naam, pak: decor?.pak, hoed: decor?.hoed }, wapen = omtrek(w), klanken = [], op = (t, soort) => klanken.push([t, soort]);
   if (!vlug) [.02, .25, .5, .8, 1.02, 1.2, 1.4].forEach(t => op(t, 'kras'));
   for (const b of m === 'Nick' ? [s.raak, s.raak + .75] : [s.raak]) { op(Math.max(0, b - .28), s.hoe === 'schiet' ? 'schot' : 'zwiep'); op(b, m === 'Graze' ? 'schram' : 'stro'); }
   if (m === 'Cleave') op(s.raak + .36, 'stro'); if (m === 'Push') op(s.raak + .06, 'schuif'); if (m === 'Topple') op(s.raak + .48, 'val'); if (m === 'Slow') op(s.raak + .5, 'ketting'); if (m === 'Sap') op(s.raak + .3, 'duizel'); if (m === 'Vex') op(s.raak + .4, 'doel');

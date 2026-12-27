@@ -348,12 +348,12 @@ De app gebruikt querystring cache-busting (`?v=N`). **Vergeten = browser haalt o
 **Huidige versies (bij te houden):**
 
 ```
-index.html  : app.js?v=1635  sound-manager.js?v=17  theme.css?v=1147
+index.html  : app.js?v=1636  sound-manager.js?v=17  theme.css?v=1147
 app.js      : ac-rekenen.js?v=1  api.js?v=334  bastion.js?v=18
               conditions.js?v=8  dagkeuze.js?v=15  dm-panel.js?v=465
               dobbel-effect.js?v=2  dobbel-subklassen.js?v=2  dobbel3d.js?v=3
               geeft.js?v=61  gevecht-regie.js?v=18  kaartsfeer.js?v=5
-              klassekracht.js?v=52  leven.js?v=5  lint.js?v=2
+              klassekracht.js?v=53  leven.js?v=5  lint.js?v=2
               media-picker.js?v=29  omslaan.js?v=5  rage.js?v=19
               render-archief.js?v=170  render-bestiarium.js?v=57
               render-campagne.js?v=656  render-dungeon.js?v=96
@@ -361,7 +361,7 @@ app.js      : ac-rekenen.js?v=1  api.js?v=334  bastion.js?v=18
               render-melding.js?v=4  render-progressie.js?v=165
               render-relatiemap.js?v=57  render-spreuken.js?v=80
               render-statblock.js?v=10  render-vaardigheden.js?v=400
-              schetsen.js?v=5  sigil.js?v=4  socket-client.js?v=129
+              schetsen.js?v=6  sigil.js?v=4  socket-client.js?v=129
               stemronde.js?v=16  summons.js?v=16  tafels.js?v=2
               terugblik.js?v=17  wizard.js?v=25
 dm-panel.js : akte-schrijven.js?v=55  api.js?v=334  combat-canvas.js?v=53
@@ -644,6 +644,8 @@ dm-panel.js : akte-schrijven.js?v=55  api.js?v=334  combat-canvas.js?v=53
 >   regels krijgt hij geen schets, en een class feature de plek van de class.
 > - Gloed ligt achter de figuren en wit onder hun kleren, anders verdwijnen ze in de plaat.
 > - De masteries in `schets.js` gebruiken dezelfde verf, met de plek van je eigen subclass.
+>   Je hoed komt uit dezelfde `HOED`-tabel; `medaillekast.js` geeft hem mee in `decor.hoed`, want
+>   `schetspapier.js` leest `schets.js` en andersom zou een kring zijn.
 > Bewaakt door `tests/schetsen.test.js` en `tests/medaillekast.test.js`.
 
 > **Kanon en harnas op de werkbank: `public/js/geschut.js`** (27 dec 2026). De Eldritch

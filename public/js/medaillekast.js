@@ -13,9 +13,10 @@ import { stijl, vaandel } from './subklasse.js?v=1';
 import { api } from './api.js?v=334';
 import { zetVerf } from './blauwdruk.js?v=5';
 import { afdruk, lintje, MASTERY, medaille } from './medaille.js?v=5';
-import { schetsSvg, speelSchets } from './schets.js?v=5';
+import { schetsSvg, speelSchets } from './schets.js?v=6';
 import { decorVan } from './waterverf.js?v=2';
-import { knopHtml as featSchets, speel as speelFeat } from './schetsen.js?v=5';
+import { HOED } from './schetspapier.js?v=6';
+import { knopHtml as featSchets, speel as speelFeat } from './schetsen.js?v=6';
 import { kastKlank } from './kast-klank.js?v=6';
 import { isStil, wek, zetStil } from './werkbank-klank.js?v=6';
 
@@ -135,7 +136,7 @@ function _tekenOorkonde() {
     ${voet(MASTERY[m].email)}${SRD}</div>`;
 }
 // De plek achter de slag is die van je eigen (sub)class.
-const _decor = () => { const k = kast().klassen[0]; return decorVan(k?.sub, k?.naam || 'Fighter'); };
+const _decor = () => { const k = kast().klassen[0]; const d = decorVan(k?.sub, k?.naam || 'Fighter'); return { ...d, hoed: HOED[d.klas] }; };
 // `vlug`: de tekening staat er al, dus alleen de slag nog een keer.
 function _speel(na = 0, vlug = false) {
   _stop?.(); _stop = null;

@@ -9,8 +9,8 @@
 // Een scène geeft { eind, klank, teken } terug. `soort` is een regel in `STOF`: de
 // lijn, de verf en de klank die bij vuur, ijs of schaduw horen. Een `ding` is een
 // tekeningetje uit `DINGEN`; begint het met een =, dan is het tekst.
-import { baan, GROND, knip, meng, rond } from './schets.js?v=5';
-import { A, DING, H, draak, klappen, om, ren, ritme, uitleg, vechter } from './schetspapier.js?v=5';
+import { baan, GROND, knip, meng, rond } from './schets.js?v=6';
+import { A, DING, H, draak, klappen, om, ren, ritme, uitleg, vechter } from './schetspapier.js?v=6';
 
 export const STOF = {
   vuur: ['geel', 'oranje', 'vuur'], licht: ['geel', 'goud', 'glans'], ijs: ['blauw', 'ijs', 'glans'], bliksem: ['geel', 'goud', 'schot'], gif: ['geel', 'gif', 'plons'], dood: ['dun', 'paars', 'adem'],

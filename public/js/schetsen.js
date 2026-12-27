@@ -12,12 +12,12 @@
 //
 // De naam alleen is niet genoeg om een schets te kiezen: een zelfverzonnen class
 // mag ook een "Evasion" hebben die iets heel anders doet. Vandaar `van`.
-import { speelVel, velSvg } from './schets.js?v=5';
+import { speelVel, velSvg } from './schets.js?v=6';
 import { kastKlank } from './kast-klank.js?v=6';
-import { papier } from './schetspapier.js?v=5';
-import { VECHT } from './schetsen-vecht.js?v=5';
-import { MAGIE } from './schetsen-magie.js?v=5';
-import { SUB } from './schetsen-sub.js?v=2';
+import { papier } from './schetspapier.js?v=6';
+import { VECHT } from './schetsen-vecht.js?v=6';
+import { MAGIE } from './schetsen-magie.js?v=6';
+import { SUB } from './schetsen-sub.js?v=3';
 import { decorVan, kleur } from './waterverf.js?v=2';
 
 export const HERHAAL = 1.62;
