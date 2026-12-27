@@ -178,7 +178,7 @@ function _uitslag(u) {
   const el = $('ed-uitslag'), b = $('ed-beeld').getBoundingClientRect();
   return new Promise(ok => {
     const toon = () => { el.className = 'ob-uitslag'; el.innerHTML = `<b>${esc(u.eed?.id === 'smite' ? 'Divine Smite' : actieVan(_op)?.label || '')}</b>${u.getal != null ? `<em>${u.getal}</em>` : ''}<span>${esc(u.tekst === actieVan(_op)?.label ? '' : u.tekst)}</span>`; void el.offsetWidth; el.classList.add('is-aan'); ok(); };
-    if (_op !== 'smite' || !u.worpen?.length || !window._dobbel3d?.gooi({ worp: u.worpen.map(waarde => ({ zijden: 8, waarde })), soort: 'Radiant', bak: { left: b.left, top: b.top + b.height * .12, width: b.width, height: b.height * .66 }, klaar: toon })) toon();
+    if (_op !== 'smite' || !u.worpen?.length || !window._dobbel3d?.gooi({ worp: u.worpen.map(waarde => ({ zijden: 8, waarde })), kleur: 'Radiant', bak: { left: b.left, top: b.top + b.height * .12, width: b.width, height: b.height * .66 }, klaar: toon })) toon();
   });
 }
 

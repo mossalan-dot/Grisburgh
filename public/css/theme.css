@@ -37172,3 +37172,16 @@ button.sb-badge--conc.is-aan { color: #fff4d8; background: linear-gradient(#b874
 .kk-boek--jacht { border-color: #1b230b; background: linear-gradient(90deg, #d8c88a 0 5px, transparent 5px), linear-gradient(#4a5a28, #222b12); color: #f6edd6; }
 .jg-overlay .sd-doelen + .sd-knop, .jg-naam + .sd-knop { margin-top: 12px; } .jg-moment .sd-moment-tekst strong { color: #c9f08a; }
 .player-hd-groep { flex-wrap: wrap; }
+
+/* ══ De klokkentoren van de Cleric ══ Zelfde tafel als het schaduwpad (.sd-): beeld links,
+   blad rechts. Alleen de kleuren van de nacht en het verdelen van HP zijn van hier. */
+.kl-overlay { background: radial-gradient(ellipse 80% 70% at 50% 35%, #2c3560, #070a18 85%); }
+.kl-overlay .sd-tafel { border-color: #2c2620; background: #070a18; } .kl-overlay .sd-brief { border-color: #2c2620; } .kl-overlay .sd-beeld canvas { cursor: grab; touch-action: none; } .kl-overlay .sd-beeld canvas:active { cursor: grabbing; } .kl-overlay .sd-beeld canvas:focus-visible { box-shadow: inset 0 0 0 2px #e2ab4a; }
+.kl-overlay .sd-brief h1 { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; } .kl-overlay .sd-brief h1 .jg-bollen { color: #8a5a10; font-style: normal; } .kl-overlay .sd-brief h1 .jg-bollen u { width: 13px; height: 13px; }
+.kl-overlay .sd-knop { margin-top: 14px; background: #26305c; border-color: #0f1530; } .kl-overlay .sd-knop:hover { background: #36437a; } .kl-overlay .sd-knop:disabled { opacity: .45; cursor: default; } .kl-overlay .sd-doelen button[aria-pressed="true"], .kl-soort button[aria-pressed="true"] { border-color: #26305c; background: #26305c; color: #f6edd6; } .kl-overlay .sd-doelen button i { margin-left: 4px; font-size: 15px; opacity: .75; }
+.kl-keuzes { margin-top: 12px; } .kl-soort { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 8px; border: 1px solid #8a7650; border-radius: 4px; overflow: hidden; } .kl-soort button { min-height: 40px; border: 0; background: rgba(255, 252, 238, .5); color: inherit; font: 17px 'Crimson Text', serif; cursor: pointer; } .kl-soort button + button { border-left: 1px solid #8a7650; }
+.kl-regel { margin: 12px 0 0; font-size: 18px; line-height: 1.3; text-wrap: pretty; } .kl-regel b { font-family: 'Cinzel', serif; font-size: 17px; color: #26305c; white-space: nowrap; }
+.kl-verdeel { margin-top: 12px; } .kl-verdeel div { display: grid; grid-template-columns: minmax(0, 1fr) 40px 38px 40px; align-items: center; min-height: 44px; } .kl-verdeel b { font-size: 18px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .kl-verdeel strong { font-size: 20px; text-align: center; font-variant-numeric: tabular-nums; } .kl-verdeel button { display: grid; place-items: center; height: 38px; border: 1px solid #8a7650; border-radius: 4px; background: rgba(255, 252, 238, .5); color: inherit; cursor: pointer; } .kl-verdeel button:disabled { opacity: .35; cursor: default; } .kl-verdeel .icon { width: 17px; height: 17px; }
+.kl-uitslag strong, .kl-moment .sd-moment-tekst strong { color: #ffe08a; }
+.kl-moment .sd-moment-tekst i { font: italic clamp(20px, 3.2vh, 40px) 'Crimson Text', serif; color: #ffe08a; }
+.kk-boek--klok { border-color: #0f1530; background: linear-gradient(90deg, #e2ab4a 0 5px, transparent 5px), linear-gradient(#33407a, #171e40); color: #f6edd6; }

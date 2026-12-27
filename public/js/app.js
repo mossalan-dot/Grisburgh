@@ -36,7 +36,7 @@ import './terugblik.js?v=17';
 import './rage.js?v=18';
 import './summons.js?v=16';
 import './schetsen.js?v=4';
-import './klassekracht.js?v=45';
+import './klassekracht.js?v=50';
 import './bastion.js?v=18';
 import './stemronde.js?v=16';
 import './gevecht-regie.js?v=18';
@@ -17892,6 +17892,17 @@ const HELP_CONFIG = {
       { titel: 'Raak', tekst: 'Raak je je doelwit met een aanval, tik dan op **Raak** (of op het landschap). De app rolt de extra Force damage: 1d6, en 1d10 vanaf level 20. De aanval zelf gooi je aan tafel.', afbeelding: null },
       { titel: 'Een nieuw doelwit', tekst: 'Valt je doelwit, dan gaat je merkteken met een Bonus Action mee naar een ander: **Nieuw doelwit**. Dat kost niets. De app houdt dat niet tegen als je huidige doelwit nog staat, want wat er aan tafel gebeurt weet jij beter. **Loslaten** beëindigt de spreuk.', afbeelding: null },
       { titel: 'Je subclass', tekst: 'Wat er aan je boog hangt, wat je pijl achterlaat en welk teken je in je doelwit brandt horen bij je subclass.', afbeelding: null },
+    ],
+  }),
+  klok: () => ({
+    titel: 'De klokkentoren',
+    stappen: [
+      { titel: 'Luid de klok', tekst: 'Kies wat je met **Channel Divinity** doet en trek aan het touw: een tik op het beeld, of de **spatiebalk**. Een zware klok krijg je niet in één ruk rond. Trek opnieuw als het touw **zakt** (de greep licht dan op), dan slingert hij elke keer hoger tot de klepel aanslaat. Trek je tegen hem in, dan rem je hem af.\n\nDe bolletjes onderaan zijn de slagen die je nodig hebt: één voor Divine Spark, twee voor je domein, drie voor Turn Undead en vier voor Divine Intervention.', afbeelding: null },
+      { titel: 'Wanneer het iets kost', tekst: 'Pas bij de **laatste slag** gaat er een use af en ziet de tafel het. Stop je eerder, dan is er niets gebeurd. Een Short Rest geeft één Channel Divinity terug, een Long Rest allemaal. Is alles op, dan mag je de klok nog gewoon luiden, maar er gebeurt niets.\n\nHeb je haast, dan doet **Luid het voor me** hetzelfde in een paar tellen.', afbeelding: null },
+      { titel: 'Divine Spark', tekst: 'Kies **Genezen** en wie, of **Radiant** of **Necrotic** damage. De app rolt en schrijft de Hit Points bij. De Constitution save gooi je doelwit aan tafel; lukt die, dan is het de helft.', afbeelding: null },
+      { titel: 'Turn Undead', tekst: 'Undead binnen 30 voet maken een Wisdom save tegen jouw DC. Wie faalt is een minuut Frightened en Incapacitated en vlucht. Vanaf level 5 rolt de app **Sear Undead** erbij: die Radiant damage krijgt elke Undead die faalde.', afbeelding: null },
+      { titel: 'Je domein', tekst: 'De Channel Divinity van je domein staat erbij. Bij **Preserve Life** staan de Hit Points al verdeeld over wie ze het hardst nodig heeft, tot de helft van zijn maximum; met min en plus verdeel je ze anders. De klok, de lucht, de toon en wat er na een slag door de lucht komt horen bij je domein.', afbeelding: null },
+      { titel: 'Divine Intervention', tekst: 'Vanaf level 10, één keer per Long Rest: een Cleric spell tot level 5 zonder slot. Vul in welke het werd, dan staat dat op het tafelscherm. Kies je vanaf level 20 Wish, dan duurt het 2d4 Long Rests voor je het weer kunt; dat houd je zelf bij.', afbeelding: null },
     ],
   }),
   inktrol: () => ({

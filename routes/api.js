@@ -5554,6 +5554,7 @@ const LB = require('../lib/liedboek');
 const IR = require('../lib/inktrol');
 const SP = require('../lib/schaduwpad');
 const JA = require('../lib/jacht');
+const KL = require('../lib/klok');
 const OB = require('../lib/oerbron');
 const ED = require('../lib/eed');
 
@@ -5883,7 +5884,7 @@ function _kkStand(dmState, charId, entities) {
       if (a.nodig && !opslag.actief?.[`${id}.${a.nodig}`]) { beschikbaar = false; waarom = 'Eerst een doelwit'; }
       return {
         id: a.id, label: a.label, icoon: a.icoon, bron: a.bron || null, kost: a.kost || null,
-        soort: a.soort, doel: a.doel || null, bedrag: !!a.bedrag, slot: !!a.slot, tekst: a.tekst || null, vormen: !!a.vormen, lied: !!a.lied, oer: !!a.oer, jacht: !!a.jacht, eed: !!a.eed, effecten: a.eed && a.effecten ? a.effecten(level, profiel) : null, inkt: a.inkt ? _irTechniek(opslag, a.id, level) : null,
+        soort: a.soort, doel: a.doel || null, bedrag: !!a.bedrag, slot: !!a.slot, tekst: a.tekst || null, vormen: !!a.vormen, lied: !!a.lied, oer: !!a.oer, jacht: !!a.jacht, eed: !!a.eed, klok: !!a.klok, vrij: !!a.vrij, half: !!a.half, totaal: a.totaal ? a.totaal(level, profiel) : null, effecten: (a.eed || a.klok) && a.effecten ? a.effecten(level, profiel) : null, inkt: a.inkt ? _irTechniek(opslag, a.id, level) : null,
         sluip: a.sluip ? { dobbels: SP.dobbels(level), hooguit: SP.hooguit(level), dc: a.dc(level, profiel), trucs: SP.lijst(level, tweede ? profiel.multiSubclass : profiel.subclass), tekst: SP.tekst() } : null,
         keuze: a.keuze || null, kosten: a.kosten || null,
         opties: a.soort === 'portent-gebruik' ? (opslag.portent || []).map(String) : (a.opties || null),
@@ -5945,6 +5946,9 @@ function _kkStand(dmState, charId, entities) {
       bronnen, info, acties, actief, wildshape, pact: id === 'warlock' ? _pactStand(opslag, slots, { level, tweede }, profiel) : null,
       liedboek: id === 'bard' ? _lbStand(dmState, charId, entities, def.acties.find(a => a.lied).die(level)) : null,
       oerbron: id === 'sorcerer' && level >= 2 ? _obStand(opslag, level, profiel, tweede ? profiel.multiSubclass : profiel.subclass) : null,
+      klok: id === 'cleric' && level >= 2 ? KL.stand(def.acties.filter(a => !a.vanaf || level >= a.vanaf), _kkParty(entities, charId).map(p => {
+        const { max, van } = _kkHp(dmState, _kkCombat(), p.id); return { ..._kkPersoon(entities, p.id), ruimte: KL.ruimte(van, max), half: KL.ruimte(van, max, true) };
+      }), level) : null,
       eed: id === 'paladin' ? _edStand(dmState, charId, entities, level, profiel, tweede ? profiel.multiSubclass : profiel.subclass) : null,
       jacht: id === 'ranger' ? JA.stand(opslag, slots, level, (_kkCombat()?.combatants || []).find(c => c.id === opslag.actief?.[JA.MARK]?.doelToken)) : null,
       werkbank: id === 'artificer' ? _wbStand(dmState, charId, entities, level) : null };
@@ -7110,6 +7114,9 @@ router.post('/characters/:characterId/klassekracht', attachRole, (req, res) => {
 
   // Op wie?
   const party = _kkParty(entities, characterId);
+  // Genezing voor meer mensen: een bedrag dat je verdeelt, of een worp voor elk.
+  const mensen = a.soort === 'verdeel' ? KL.verdeel(b.mensen, party, a.totaal ? a.totaal(lvl, profiel) : Infinity) : null;
+  if (a.soort === 'verdeel' && !mensen) return res.status(400).json({ error: a.totaal ? `Verdeel samen hooguit ${a.totaal(lvl, profiel)} HP` : 'Kies wie je geneest' });
   let doelId = null, doelNaam = '';
   if (a.doel === 'zelf') doelId = characterId;
   if (a.doel === 'bondgenoot') {
@@ -7148,7 +7155,7 @@ router.post('/characters/:characterId/klassekracht', attachRole, (req, res) => {
   const myToken = _kkToken(combat, characterId);
 
   switch (a.soort) {
-    case 'flits':
+    case 'flits': {
       uitkomst.tekst = a.keuze ? b.keuze
         : a.bedragVerbruik ? `${kost} ${def.bronnen[a.bron].eenheid || ''} opgevangen`.replace('  ', ' ')
         : (a.regel ? a.regel(lvl, profiel) : a.label);
@@ -7165,6 +7172,11 @@ router.post('/characters/:characterId/klassekracht', attachRole, (req, res) => {
         const worp = _kkRol('1d100');
         Object.assign(uitkomst, { getal: worp.totaal, tekst: 'De magie breekt los', oer: { id: 'surge' } });
       }
+      // Sear Undead en Tenacious Spell: de regel blijft, er komt een worp bij.
+      const erbij = a.rolt?.(lvl, profiel);
+      if (erbij) { const worp = _kkRol(erbij.formule); Object.assign(uitkomst, { getal: worp.totaal, worpen: worp.worpen, formule: worp.formule, tekst: `${uitkomst.tekst} · ${worp.totaal} ${erbij.wat}` }); }
+      // Divine Intervention: welke spreuk het werd mag je erbij zeggen.
+      if (a.vrij && String(b.tekst || '').trim()) uitkomst.tekst = String(b.tekst).trim().slice(0, 60);
       // Tides of Chaos e.d.: de conditie hoort op je token.
       _kkConditie(myToken, a.conditie, true);
       // Patient Defense vanaf level 10: er komen Temporary HP bij.
@@ -7175,6 +7187,14 @@ router.post('/characters/:characterId/klassekracht', attachRole, (req, res) => {
         Object.assign(uitkomst, { getal: worp.totaal, worpen: worp.worpen, formule: worp.formule, tekst: `${uitkomst.tekst} · ${worp.totaal} Temporary HP` });
       }
       break;
+    }
+    case 'verdeel': {
+      const kreeg = mensen.map(m => { const worp = a.formule ? _kkRol(a.formule(lvl, profiel)) : null; return { ...m, worpen: worp?.worpen || null, hp: _kkGenees(req, dmState, combat, m.id, worp ? worp.totaal : m.hp) }; });
+      uitkomst.mensen = kreeg;
+      Object.assign(uitkomst, { getal: kreeg.reduce((n, m) => n + m.hp, 0), worpen: kreeg.flatMap(m => m.worpen || []), formule: a.formule ? a.formule(lvl, profiel) : null, tekst: kreeg.map(m => `${m.naam} ${m.hp} HP`).join(' · ') });
+      if (!uitkomst.worpen.length) uitkomst.worpen = null;
+      break;
+    }
     case 'temp': {
       const worp = _kkRol(a.formule(lvl, profiel));
       const doel = doelId || characterId;
@@ -7245,13 +7265,15 @@ router.post('/characters/:characterId/klassekracht', attachRole, (req, res) => {
       const rollen = Array.from({ length: n }, () => _kkRol(a.formule(lvl, profiel, niv, !!b.fiend)));
       // Een smite mag op iemand uit het gevecht, maar het hoeft niet.
       if (a.jacht) doelNaam = opslag.actief[JA.MARK].doelNaam;
-      if (a.eed) doelNaam = (combat?.combatants || []).find(c => c.id === b.doel && c.type === 'monster')?.name || '';
+      if (a.eed || a.klok) doelNaam = (combat?.combatants || []).find(c => c.id === b.doel && c.type === 'monster')?.name || '';
       uitkomst.worpen = rollen.flatMap(r => r.worpen);
       uitkomst.formule = (n > 1 ? `${n}× ` : '') + rollen[0].formule;
       uitkomst.getal = rollen.reduce((s, r) => s + r.totaal, 0);
       uitkomst.stralen = n > 1 ? rollen.map(r => r.totaal) : null;
+      const soortSchade = a.id === 'spark-dmg' ? (KL.SCHADE.includes(b.keuze) ? b.keuze : KL.SCHADE[0]) : a.soortSchade;
+      if (a.klok) uitkomst.schade = soortSchade;
       uitkomst.tekst = a.opties ? `${b.keuze} · ${uitkomst.getal}`
-        : a.soortSchade || !a.regel ? `${uitkomst.getal} ${a.soortSchade ? a.soortSchade + ' ' : ''}damage${a.regel ? ' · ' + a.regel(lvl, profiel) : ''}`
+        : a.soortSchade || !a.regel ? `${uitkomst.getal} ${soortSchade ? soortSchade + ' ' : ''}damage${a.regel ? ' · ' + a.regel(lvl, profiel) : ''}`
         : `${uitkomst.getal} · ${a.regel(lvl, profiel)}`;
       if (a.opties) uitkomst.woord = b.keuze;
       break;
@@ -7273,7 +7295,7 @@ router.post('/characters/:characterId/klassekracht', attachRole, (req, res) => {
       if (a.tempHp) _tempHpGeven(dmState, characterId, String(a.tempHp(lvl, profiel)));
       _kkConditie(myToken, a.conditie, true);
       _kkConditie(doelToken, a.doelConditie, true);
-      uitkomst.tekst = a.vormen ? `wordt een ${tekst}` : a.opties ? b.keuze : (tekst || doelNaam || a.label);
+      uitkomst.tekst = a.vormen ? `wordt een ${tekst}` : a.opties ? b.keuze : (tekst || doelNaam || (a.klok && a.effecten?.(lvl, profiel)[0]) || a.label);
       if (a.jacht) {
         if (jachtSlot) zetUsed(jachtSlot, slots[jachtSlot].used + 1);
         const plek = JA.plekUit(b.plek, JA.plekUit(opslag.jacht?.plek, JA.PLEKKEN[0]));
@@ -7371,6 +7393,7 @@ router.post('/characters/:characterId/klassekracht', attachRole, (req, res) => {
     const st = opslag.actief[JA.MARK];
     uitkomst.jacht = { id: a.id, plek: st.plek || JA.PLEKKEN[0], zaad: st.zaad || 1, doel: st.doelNaam, duur: st.duur || JA.duur(0) };
   }
+  if (a.klok) uitkomst.klok = { id: a.id, slagen: KL.slagen(a.id), schade: uitkomst.schade || '', mensen: (uitkomst.mensen || (doelId ? [{ id: doelId, hp: uitkomst.getal }] : [])).map(m => ({ ..._kkPersoon(entities, m.id), hp: m.hp })) };
   if (a.eed) uitkomst.eed = { id: a.id.replace('-gratis', ''), n: a.soort === 'worp' ? uitkomst.worpen.length : 0, doel: doelId ? _kkPersoon(entities, doelId) : null };
   if (bronKey && kost) opslag.bronnen[bronKey] = Math.max(0, Math.min(bronMax, (opslag.bronnen[bronKey] || 0) + kost));
   if (combat) {
@@ -7389,7 +7412,7 @@ router.post('/characters/:characterId/klassekracht', attachRole, (req, res) => {
     omgeving: uitkomst.omgeving || null, vorm: uitkomst.vorm || null, lied: uitkomst.lied || null,
     oer: uitkomst.oer ? { ...uitkomst.oer, afkomst: (klasse.tweede ? profiel.multiSubclass : profiel.subclass) || '', cha: Math.max(1, KK.mod(profiel, 'cha')) } : null,
     eed: uitkomst.eed ? { ...uitkomst.eed, ..._edBeeld(opslag, klasse.tweede ? profiel.multiSubclass : profiel.subclass), level: lvl } : null,
-    inkt: a.inkt ? _irTechniek(opslag, a.id, lvl) : null, sluip: uitkomst.sluip || null, jacht: uitkomst.jacht || null,
+    inkt: a.inkt ? _irTechniek(opslag, a.id, lvl) : null, sluip: uitkomst.sluip || null, jacht: uitkomst.jacht || null, klok: uitkomst.klok || null,
     emote: _kkEmoteVoor(dmState, characterId, sleutel),
   });
   // Een Bardic Inspiration hoort als badge op het portret van wie hem kreeg.

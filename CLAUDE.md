@@ -348,12 +348,12 @@ De app gebruikt querystring cache-busting (`?v=N`). **Vergeten = browser haalt o
 **Huidige versies (bij te houden):**
 
 ```
-index.html  : app.js?v=1628  sound-manager.js?v=17  theme.css?v=1143
+index.html  : app.js?v=1633  sound-manager.js?v=17  theme.css?v=1145
 app.js      : ac-rekenen.js?v=1  api.js?v=334  bastion.js?v=18
               conditions.js?v=8  dagkeuze.js?v=15  dm-panel.js?v=465
               dobbel-effect.js?v=2  dobbel-subklassen.js?v=2  dobbel3d.js?v=3
               geeft.js?v=61  gevecht-regie.js?v=18  kaartsfeer.js?v=5
-              klassekracht.js?v=45  leven.js?v=5  lint.js?v=2
+              klassekracht.js?v=50  leven.js?v=5  lint.js?v=2
               media-picker.js?v=29  omslaan.js?v=5  rage.js?v=18
               render-archief.js?v=170  render-bestiarium.js?v=57
               render-campagne.js?v=656  render-dungeon.js?v=96
@@ -536,6 +536,24 @@ dm-panel.js : akte-schrijven.js?v=55  api.js?v=334  combat-canvas.js?v=53
 >   scherm tekenen hetzelfde landschap.
 > - Een `lijn` uit de dobbellijst mag donker zijn; wat moet gloeien neemt dan de `inkt`.
 > Bewaakt door `tests/jacht.test.js`.
+
+> **De klokkentoren van de Cleric: `public/js/klok.js`** (27 dec 2026). Elke Channel
+> Divinity is een klok die je zelf luidt, met uitzicht op een kerkhof vol ondoden.
+> - **Drie lagen.** `klokspel.js` is een echte slinger en weet niets van een scherm: een ruk
+>   op het goede moment telt op, een ruk ertegenin remt, en pas hoog genoeg slaat hij aan (een
+>   toets luidt hem echt). `toren.js` heeft de klok, de boog, het kerkhof en de ondoden,
+>   `klok.js` het beeld, de klank en het scherm. De opmaak leunt op `.sd-` van het schaduwpad.
+> - **Een domein is een regel in `TORENS`**: metaal, lucht, toon, teken en `weer` (wat de laatste
+>   slag met de lucht doet; de beweging staat in `GANG`). Een onbekend domein krijgt de kleuren
+>   van zijn dobbelsteen.
+> - **Acties met `klok: true`** krijgen geen knop op het blad. Hoeveel slagen ze vragen staat in
+>   `SLAGEN` in `lib/klok.js`; een domein vraagt er twee. Nieuw in de catalogus: Divine
+>   Intervention (eigen bron), tien domeinen, en op een `flits` `rolt` voor een worp erbij.
+> - **`soort: 'verdeel'`** geneest meer mensen voor één use: met `totaal` verdeel je een bedrag
+>   (Preserve Life, `body.mensen = {id: hp}`), met `formule` krijgt elk een eigen worp.
+> - De klank is een rij boventonen die niet netjes op elkaar passen (`DELEN`), met een kleine
+>   terts erin: dat hoort je oor als "klok".
+> Bewaakt door `tests/klok.test.js`.
 
 > **Het schaduwpad van de Rogue: `public/js/schaduwpad.js`** (27 dec 2026). Sneak Attack
 > als sluipspel: vind je doelwit in een donker doolhof, blijf uit zijn licht, sla toe van
