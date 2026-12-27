@@ -751,4 +751,4 @@ export function gooi({ worp, bak, stijl = keuze(), kleur = '', soort = '', klaar
   return true;
 }
 
-if (typeof window !== 'undefined') window._dobbel3d = { gooi, ruim: () => _loopt?.afmaken(), STIJLEN, portret, wie, kies, keuze, eigenStijl };
+if (typeof window !== 'undefined') window._dobbel3d = { PATROON, gooi, ruim: () => _loopt?.afmaken(), STIJLEN, portret, wie, kies, keuze, eigenStijl };

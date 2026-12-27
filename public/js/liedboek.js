@@ -8,9 +8,10 @@
 //
 // De noten komen van de server (lib/liedboek.js), zodat het tafelscherm hetzelfde
 // lied speelt. Tekening, klank en notenbalk staan in instrument.js.
+import { college, decor, patroonPad, stijl, vormSvg } from './subklasse.js?v=1';
 import { api } from './api.js?v=334';
-import { akkoord, balk, graad, INSTRUMENT, instrumentSvg, noot, raakpunt, tril } from './instrument.js?v=2';
-import { isStil, speel, wek, zetStil } from './werkbank-klank.js?v=4';
+import { akkoord, balk, graad, INSTRUMENT, instrumentSvg, noot, raakpunt, tril } from './instrument.js?v=3';
+import { isStil, speel, wek, zetStil } from './werkbank-klank.js?v=5';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -29,6 +30,10 @@ const bard = () => _h?.kracht()?.klassen.find(k => k.liedboek), boek = () => bar
 const uses = () => bard()?.bronnen.find(b => b.key === 'inspiratie') || { over: 0, max: 0 };
 const lied = () => boek()?.liederen.find(l => l.id === _wie), voornaam = (l) => String(l?.naam || '').trim().split(/\s+/)[0];
 const mag = () => { const l = lied(); return l && !l.heeft && uses().over > 0; };
+/** Het gordijn van een college op `el`. Zonder college blijft het gewoon paars. */
+function kleed(el, c) { el.classList.toggle('lb-kleed', !!c); if (c) { c.doek.forEach((k, i) => el.style.setProperty(`--lb-doek${i}`, k)); el.style.setProperty('--lb-licht', c.licht); } }
+/** Het watermerk in het papier: het patroon van je dobbelsteen. */
+const merk = (sub) => { const s = stijl('bard', sub); return s ? `<svg class="lb-merk" viewBox="-110 -110 220 220" aria-hidden="true" style="color:${s.kleur}">${patroonPad(s.patroon, s.sleutel)}</svg>` : ''; };
 export const portret = (p, klas = '') => `<span class="lb-portret ${klas}"><i>${esc((p?.naam || '?').trim().charAt(0).toUpperCase())}</i>${p ? `<img src="${api.thumbUrl(p.thumb)}" alt="" onerror="this.remove()"${p.focus ? ` style="object-position:${esc(p.focus)}"` : ''}>` : ''}</span>`;
 const _klink = (soort, ladder, trede, vol = 1) => { const n = noot(soort, ladder, trede); speel((c, u) => n.klink(c, u, { f: n.f, vol })); };
 
@@ -43,6 +48,7 @@ function _bouw() {
         <button class="sb-balk-knop sb-balk-knop--icoon" id="lb-dicht" title="Sluit het liedboek" aria-label="Sluit het liedboek">${ic('x')}</button></span>
     </div>
     <div class="lb-podium" id="lb-podium">
+      <div id="lb-decor"></div>
       <div class="lb-publiek" id="lb-publiek" role="group" aria-label="Voor wie speel je?"></div>
       <div class="lb-blad" id="lb-blad"></div>
       <div class="lb-instrument" id="lb-instrument"></div>
@@ -89,6 +95,7 @@ function _tekenGeluid() {
 function _teken() {
   const b = boek(); if (!b) return;
   if (_wie && !lied()) _wie = '';
+  const sub = bard().pad || '', po = $('lb-podium'); if (po.dataset.sub !== sub) { po.dataset.sub = sub; kleed(po, college(sub)); $('lb-decor').innerHTML = decor(college(sub)); }
   $('lb-publiek').innerHTML = b.liederen.map(l => `<button class="lb-lid${l.id === _wie ? ' is-op' : ''}" data-lb="wie" data-w="${esc(l.id)}" aria-pressed="${l.id === _wie}">${portret(l)}${l.heeft ? `<b class="lb-die" title="Heeft Bardic Inspiration">${l.heeft}</b>` : ''}<span>${esc(voornaam(l))}</span></button>`).join('') || '<p class="lb-stil">Nog niemand om voor te spelen.</p>';
   const v = $('lb-instrument'); if (v.dataset.soort !== b.instrument) { v.dataset.soort = b.instrument; v.innerHTML = instrumentSvg(b.instrument); }
   v.setAttribute('aria-label', INSTRUMENT[b.instrument].naam);
@@ -98,7 +105,7 @@ function _tekenBlad() {
   const l = lied(), el = $('lb-blad');
   el.innerHTML = _schrijf ? `<h2>Een lied voor ${esc(voornaam(l))}</h2>${balk(_schrijf, { leeg: _schrijf.length ? '' : 'Speel je eerste noot' })}`
     : l ? `<h2>${esc(l.titel)}</h2>${balk(l.noten)}` : `<h2>Vrij spel</h2>${balk([], { leeg: 'Voor wie speel je?' })}`;
-  _stand();
+  el.insertAdjacentHTML('afterbegin', merk(bard().pad)); _stand();
 }
 /** Welke noten er al klonken, waar de volgende ligt, en vast een schim van die erna. */
 function _stand() {
@@ -170,8 +177,9 @@ async function _uit() {
 /** De noten laten los van het papier en vliegen naar het portret. */
 async function _vlieg() {
   const naar = $('lb-publiek').querySelector('.is-op .lb-portret')?.getBoundingClientRect(); if (!naar || rustig()) return wacht(300);
+  const c = college(bard()?.pad), vlieg = c?.vorm ? vormSvg(c.vorm) : ic('music');
   const op = [...$('lb-blad').querySelectorAll('.lb-kop')].map((k, i) => {
-    const r = k.getBoundingClientRect(), s = document.createElement('i'); s.className = 'lb-vlieger'; s.innerHTML = ic('music');
+    const r = k.getBoundingClientRect(), s = document.createElement('i'); s.className = 'lb-vlieger'; s.innerHTML = vlieg;
     s.style.left = `${r.left + r.width / 2}px`; s.style.top = `${r.top + r.height / 2}px`; document.body.append(s);
     const x = naar.left + naar.width / 2 - r.left - r.width / 2, y = naar.top + naar.height / 2 - r.top - r.height / 2;
     return s.animate([{ transform: 'translate(-50%, -50%) scale(.6)', opacity: 0 }, { transform: `translate(calc(-50% + ${x * .3 + (i % 2 ? 50 : -50)}px), calc(-50% + ${y * .25 + 46}px)) scale(1.35)`, opacity: 1, offset: .38 }, { transform: `translate(calc(-50% + ${x}px), calc(-50% + ${y}px)) scale(.35)`, opacity: .9 }],
@@ -230,9 +238,9 @@ async function _bewaar(wat, na) {
 export async function moment(d) {
   const l = d.lied; document.getElementById('kk-moment')?.remove();
   const el = document.createElement('div'); el.id = 'kk-moment'; el.className = 'kk-moment lb-moment';
-  const wie = d.doel || d.bron, vn = voornaam(wie);
-  el.innerHTML = `<div class="lb-moment-wie">${d.doel ? `${portret(d.bron)}<span class="lb-moment-pad">${ic('music')}${ic('music')}${ic('music')}</span>` : ''}${portret(wie, 'lb-portret--doel')}</div>
-    <div class="lb-blad"><h2>${esc(l.titel)}</h2>${balk(l.noten)}</div>
+  const wie = d.doel || d.bron, vn = voornaam(wie), c = college(l.college); kleed(el, c);
+  el.innerHTML = `${decor(c)}<div class="lb-moment-wie">${d.doel ? `${portret(d.bron)}<span class="lb-moment-pad">${(c?.vorm ? vormSvg(c.vorm) : ic('music')).repeat(3)}</span>` : ''}${portret(wie, 'lb-portret--doel')}</div>
+    <div class="lb-blad">${merk(l.college)}<h2>${esc(l.titel)}</h2>${balk(l.noten)}</div>
     <div class="lb-moment-slot">${d.getal != null ? `<b>+${d.getal}</b><span>${esc(vn)} · ${esc(String(d.tekst || 'Bardic Inspiration').replace(/^\+\d+ /, ''))}</span>` : `<b>${esc(d.die || '')}</b><span>Bardic Inspiration voor ${esc(vn)}</span>`}</div>`;
   document.body.append(el); void el.offsetWidth; el.classList.add('is-aan');
   await wacht(700);

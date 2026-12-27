@@ -71,6 +71,14 @@ export const KLANKEN = {
   stoom:  (c, u) => vlaag(c, u, { f: 2200, naar: 5200, soort: 'highpass', in: .09, duur: .85, vol: .09 }),
   laad:   (c, u) => { toon(c, u, { f: 98, naar: 392, vorm: 'triangle', in: .2, duur: 1.1, vol: .13 }); toon(c, u, { f: 99.5, naar: 396, vorm: 'triangle', in: .2, duur: 1.1, vol: .1 }); },
   vonk:   (c, u, { i = 0 }) => { vlaag(c, u, { f: 5200, q: 3, duur: .03, vol: .2 }); vlaag(c, u, { f: 3600, q: 4, op: .045, duur: .02, vol: .14 }); toon(c, u, { f: 587 * trede(i), duur: .4, vol: .09 }); },
+  // Het geschut van een Artillerist en de wapens van een Armorer.
+  vlammen: (c, u) => { vlaag(c, u, { f: 500, naar: 1500, q: .5, in: .08, duur: 1.4, vol: .34 }); vlaag(c, u, { f: 2600, q: .6, op: .06, in: .1, duur: 1.1, vol: .13 }); toon(c, u, { f: 70, naar: 46, in: .05, duur: 1.1, vol: .2 }); },
+  ballista: (c, u) => { toon(c, u, { f: 210, naar: 48, duur: .4, vol: .42 }); toon(c, u, { f: 1500, naar: 260, vorm: 'triangle', duur: .5, vol: .16 }); vlaag(c, u, { f: 1400, naar: 400, duur: .28, vol: .32 }); },
+  schild: (c, u) => [0, 1, 2, 3].forEach(i => toon(c, u, { f: 262 * [1, 1.25, 1.5, 2][i], op: i * .16, in: .1, duur: 1.3, vol: .1 })),
+  ontplof: (c, u) => { toon(c, u, { f: 110, naar: 30, duur: 1.1, vol: .5 }); vlaag(c, u, { f: 1100, naar: 160, soort: 'lowpass', duur: 1.3, vol: .5 }); slag(c, u, 'staal', .6, .1, .18); slag(c, u, 'koper', 1.4, .08, .34); },
+  hamer: (c, u) => { vlaag(c, u, { f: 300, naar: 900, in: .2, duur: .4, vol: .16 }); toon(c, u, { f: 120, naar: 38, op: .43, duur: .5, vol: .5 }); slag(c, u, 'staal', .5, .14, .43); },
+  donder: (c, u) => [0, .17, .34, .51].forEach((op, i) => { toon(c, u, { f: 84, naar: 40, op, duur: .5, vol: .34 - i * .06 }); vlaag(c, u, { f: 420, soort: 'lowpass', op, duur: .3, vol: .26 - i * .05 }); }),
+  bliksem: (c, u) => [0, .34, .68].forEach(op => { vlaag(c, u, { f: 5200, naar: 1700, op, duur: .16, vol: .3 }); toon(c, u, { f: 1900, naar: 240, vorm: 'sawtooth', op, duur: .12, vol: .07 }); }),
   leeg:   (c, u) => { toon(c, u, { f: 392, naar: 65, vorm: 'triangle', in: .05, duur: 1.3, vol: .13 }); vlaag(c, u, { f: 4200, naar: 700, in: .1, duur: 1.4, vol: .13 }); },
   meter:  (c, u) => { let t = 0; for (let i = 0; i < 8; i++) { palletje(c, u, t, .03, 3100 - i * 90); t += .045 + i * .012; } },
 };

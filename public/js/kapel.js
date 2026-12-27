@@ -9,7 +9,7 @@
 // en de gekleurde vlekken op de vloer, altijd in de kleuren van jouw glas.
 import { DING, EDEN, ruis, schilder, tint, top } from './raam.js?v=1';
 import { maakGebaar, SCHAAL, WAPEN, ZON } from './licht.js?v=1';
-import { slag, speel, toon, vlaag } from './werkbank-klank.js?v=4';
+import { slag, speel, toon, vlaag } from './werkbank-klank.js?v=5';
 
 const TAU = Math.PI * 2, klem = (x) => Math.max(0, Math.min(1, x)), zacht = (x) => { x = klem(x); return x * x * (3 - 2 * x); }, mix = (a, b, t) => a + (b - a) * t;
 const rustig = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -41,7 +41,7 @@ const rgba = (h, a) => tint(h, 0).replace('rgb', 'rgba').replace(')', `,${a})`);
  */
 export function maakKapel(canvas, { klaar = () => {}, tel = () => {}, wijs = true } = {}) {
   const c = canvas.getContext('2d');
-  let W = 0, H = 0, S = 1, raf = 0, vorig = 0, t = 0, stil = 0, raam = 'geen', lvl = 20, wapen = 'zwaard', woorden = '', med = [], leden = [], aura = null, geb = null, opt = {}, gemeld = false, meld = null, trap = 0, fig = 0, figNu = -1, op = 0, scherf = [], flits = 0, telling = 0;
+  let W = 0, H = 0, S = 1, raf = 0, vorig = 0, t = 0, stil = 0, raam = 'geen', lvl = 20, wapen = 'zwaard', woorden = '', med = [], leden = [], aura = null, geb = null, opt = {}, gemeld = false, meld = null, trap = 0, fig = 0, figNu = -1, op = 0, scherf = [], flits = 0, telling = 0, letters = 1;
   let glas = null, klein = null, muur = null, vers = true; const prent = new Map();
   // De woorden in het altaar wachten niet op hun letter, maar krijgen hem wel zodra hij er is.
   document.fonts?.load?.('600 7px Cinzel').then(() => { vers = true; }).catch(() => {});
@@ -68,7 +68,6 @@ export function maakKapel(canvas, { klaar = () => {}, tel = () => {}, wijs = tru
     // Vloer en altaar.
     let g = k.createLinearGradient(0, 160, 0, ONDER); g.addColorStop(0, '#191a24'); g.addColorStop(1, '#0b0b11'); k.fillStyle = g; k.fillRect(-b, 164, b * 2, 60);
     g = k.createLinearGradient(0, 166, 0, 192); g.addColorStop(0, '#5d5f70'); g.addColorStop(1, '#2c2d39'); k.fillStyle = g; k.fillRect(-44, 164, 88, 23); k.fillStyle = '#8c8ea0'; k.fillRect(-49, 157, 98, 7.4); k.fillStyle = 'rgba(255,255,255,.2)'; k.fillRect(-49, 157, 98, 1); k.fillStyle = 'rgba(0,0,0,.35)'; k.fillRect(-44, 164.4, 88, 1.8);
-    if (woorden) { /* gebeiteld in de voorkant */ let f = 7; k.textAlign = 'center'; k.textBaseline = 'middle'; const zetF = () => { k.font = `600 ${f}px "Cinzel", serif`; }; zetF(); while (k.measureText(woorden).width > 82 && f > 2.4) { f -= .2; zetF(); } k.fillStyle = 'rgba(0,0,0,.6)'; k.fillText(woorden, 0, 175.4); k.fillStyle = rgba(L, .82); k.fillText(woorden, 0, 176); }
   }
   function bouwGlas() {
     const w = Math.round(102 * S), h = Math.round(152 * S); if (glas?.width !== w || glas.height !== h) { glas = doek(w, h); klein = doek(51, 76); }
@@ -100,13 +99,18 @@ export function maakKapel(canvas, { klaar = () => {}, tel = () => {}, wijs = tru
     c.globalCompositeOperation = 'source-over'; if (!s.klaar) { steen(...ZON, 5.4, e().halo, 1, true); s.plek.forEach(([x, y], i) => steen(x, y, s.pad.includes(i) ? 5.4 : 4.6 + p * .5, gl[i % gl.length], .75 + p * .25, s.pad.includes(i))); }
     if (!s.klaar && s.pad.length === s.plek.length) { c.strokeStyle = `rgba(255,250,225,${.4 + p * .5})`; c.lineWidth = .9; c.setLineDash([3, 3]); c.beginPath(); c.ellipse(0, WAPEN[1] - 2, 38, 8, 0, 0, TAU); c.stroke(); c.setLineDash([]); }
   }
+  // Gebeiteld in de voorkant van het altaar. Staan daar de mensen van je party, dan maken de woorden plaats.
+  function beitel(id, dt) {
+    letters += (((id === 'handen' || id === 'aura') && leden.length ? 0 : 1) - letters) * Math.min(1, dt * 9); if (!woorden || letters < .02) return;
+    const k = c, L = EDEN[raam].licht; k.save(); k.globalAlpha *= letters; let f = 7; k.textAlign = 'center'; k.textBaseline = 'middle'; const zetF = () => { k.font = `600 ${f}px "Cinzel", serif`; }; zetF(); while (k.measureText(woorden).width > 82 && f > 2.4) { f -= .2; zetF(); } k.fillStyle = 'rgba(0,0,0,.6)'; k.fillText(woorden, 0, 175.4); k.fillStyle = rgba(L, .82); k.fillText(woorden, 0, 176); k.restore();
+  }
   function mensen(id, s) {
     const R = leden.length < 2 ? 11.4 : Math.min(11.4, (plaats(1)[0] - plaats(0)[0]) / 2 - .4); leden.forEach((l, i) => {
       const [x, y] = plaats(i), aan = id === 'aura' || (s?.wie === i && (s.vast || s.klaar)) || opt.wie === i; c.save(); if (aan) { c.shadowColor = e().licht; c.shadowBlur = 9 * S; }
       c.beginPath(); c.arc(x, y, R, 0, TAU); c.fillStyle = aan ? tint(e().halo, 0) : '#6f5a30'; c.fill(); c.shadowBlur = 0; c.beginPath(); c.arc(x, y, R - 1.4, 0, TAU); c.fillStyle = '#2a2735'; c.fill(); c.clip(); const im = prent.get(l.id);
       if (im?.complete && im.naturalWidth) { const v = 2 * R * Math.max(1 / im.naturalWidth, 1 / im.naturalHeight), w = im.naturalWidth * v, h = im.naturalHeight * v; c.drawImage(im, x - w / 2, y - R - (h - 2 * R) * .15, w, h); } else { c.fillStyle = '#f2e2ba'; c.font = `700 ${R * .95}px "Cinzel", serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText((l.naam || '?')[0], x, y + .6); }
       c.restore(); const tekst = id === 'aura' ? `+${aura?.bonus ?? ''}` : s?.wie === i && s.n ? `+${s.n}` : '';
-      if (tekst) { c.font = `700 ${id === 'aura' ? 8 : 11}px "Cinzel", serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 2.4; c.lineJoin = 'round'; c.strokeStyle = 'rgba(10,9,16,.92)'; const ty = id === 'aura' ? y - 9 : y + .8; c.strokeText(tekst, x, ty); c.fillStyle = '#fff3c4'; c.fillText(tekst, x, ty); }
+      if (tekst) { c.font = `700 ${id === 'aura' ? 8 : 11}px "Cinzel", serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 2.4; c.lineJoin = 'round'; c.strokeStyle = 'rgba(10,9,16,.92)'; const ty = id === 'aura' ? y - Math.max(9, R + 3.6) : y + .8; c.strokeText(tekst, x, ty); c.fillStyle = '#fff3c4'; c.fillText(tekst, x, ty); }
       if (id === 'handen' && l.mist === 0 && !aan) { c.fillStyle = 'rgba(10,10,16,.5)'; c.beginPath(); c.arc(x, y, R - 1.4, 0, TAU); c.fill(); }
     });
   }
@@ -140,7 +144,7 @@ export function maakKapel(canvas, { klaar = () => {}, tel = () => {}, wijs = tru
     strook(.2 * f, -62, 158, 124, 34); c.globalAlpha = 1; for (let i = 0; i < 26; i++) { const x = (ruis(i) - .5) * 120 + Math.sin(t * .2 + i) * 5, y = ((ruis(i + 50) * 190 - t * (1 + ruis(i + 9) * 2)) % 190 + 190) % 190; bol(x, y, .9, e().licht, .32 * a * (.5 + .5 * Math.sin(t + i))); }
     c.globalCompositeOperation = 'source-over';
     if (id === 'aura') { c.globalCompositeOperation = 'lighter'; for (let i = 0; i < 4; i++) { const u = (t * .16 + i / 4) % 1; c.strokeStyle = rgba(e().halo, (1 - u) * .7); c.lineWidth = 2.6 * (1 - u) + .4; c.beginPath(); c.ellipse(0, 172, 18 + u * (aura?.feet > 10 ? 130 : 78), 5 + u * 20, 0, 0, TAU); c.stroke(); } bol(0, 80, 62, e().licht, .22); c.globalCompositeOperation = 'source-over'; }
-    altaar(id); if (id === 'handen' || id === 'aura') mensen(id, s); if (id === 'handen') handen(s); if (id === 'smite') smite(s);
+    beitel(id, dt); altaar(id); if (id === 'handen' || id === 'aura') mensen(id, s); if (id === 'handen') handen(s); if (id === 'smite') smite(s);
     if (id === 'kracht' && fig > .04) { const [x, y] = top(raam, fig); c.globalCompositeOperation = 'lighter'; bol(x, y, 12 + fig * 20 + flits * 30, e().licht, fig * .85); if (s.klaar) for (let i = 0; i < 10; i++) { const h = i / 10 * TAU + t * .25, r = 26 + 90 * zacht(s.sinds); const lg = c.createRadialGradient(x, y, 0, x, y, r); lg.addColorStop(0, rgba(e().licht, .4 * (1 - zacht(s.sinds / NA)))); lg.addColorStop(1, rgba(e().licht, 0)); c.fillStyle = lg; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(h) * r, y + Math.sin(h) * r); c.lineTo(x + Math.cos(h + .22) * r, y + Math.sin(h + .22) * r); c.fill(); } c.globalCompositeOperation = 'source-over'; }
     if (id === 'kracht' && s && !s.klaar && wijs && s.v < .05) { c.strokeStyle = `rgba(255,250,230,${.35 + Math.sin(t * 3) * .2})`; c.lineWidth = 1.2; c.setLineDash([3, 4]); c.beginPath(); c.moveTo(0, 112); c.lineTo(0, 46); c.stroke(); c.setLineDash([]); }
     scherven(dt); if (s) vinger(s);

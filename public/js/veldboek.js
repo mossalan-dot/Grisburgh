@@ -14,7 +14,7 @@ import { api } from './api.js?v=334';
 import { slaOm, slaOpen, vellen } from './omslaan.js?v=5';
 import { spoor, afdruk } from './sporen.js?v=2';
 import { lint, staart, GRAS } from './lint.js?v=2';
-import { schilder } from './natuur.js?v=2';
+import { schilder } from './natuur.js?v=3';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -237,7 +237,7 @@ function _barst(canvas, { mens, beest, k, knal, terug }) {
  * Het moment over het hele scherm: op dat van de speler en, met `wie`, op tafel.
  * Tikken slaat hem over.
  */
-export async function wisselMoment({ mens, beest, omgeving, terug, wie, klaar }) {
+export async function wisselMoment({ mens, beest, omgeving, terug, wie, klaar, pad = '' }) {
   const k = _omgeving[omgeving] || _omgeving.forest;
   const [m, d] = await Promise.all([mensPlaat(mens), beestPlaat(beest, k)]);
   $('vb-wissel')?.remove();
@@ -255,7 +255,7 @@ export async function wisselMoment({ mens, beest, omgeving, terug, wie, klaar })
     </div>
     ${terug ? '' : '<i class="vb-spat"></i><i class="vb-spat vb-spat--rechts"></i><i class="vb-spat vb-spat--onder"></i>'}
     <div class="vb-wissel-licht"></div>`;
-  document.body.append(ov); schilder(document.documentElement);
+  document.body.append(ov); schilder(document.documentElement, pad);
   void ov.offsetWidth; ov.classList.add('is-aan');
   const duur = terug ? 2500 : wie ? 5000 : 4000;
   if (!rustig()) _wervel(ov.querySelector('.vb-wissel-wervel'), { soort: WAAIT[omgeving] || 'blad', kleur: k, knal, duur });
@@ -535,7 +535,7 @@ export function openen(h) {
   _idx = Math.max(0, _bladen.findIndex(b => b.naam === (h.naam || nu()?.naam)));
   const ov = $('vb-overlay');
   const leer = window._dobbel3d?.STIJLEN?.druid?.rgb; if (leer) ov.style.setProperty('--sb-leer', `rgb(${leer.join(' ')})`);
-  ov.style.display = ''; schilder(document.documentElement);
+  ov.style.display = ''; schilder(document.documentElement, klasse().pad);
   _inhoud(false); _vel(''); _teken();
   // De statblokken komen erachteraan; de bladzijde staat er dan al.
   if (!_bron) api.get('/bron/beesten').then(r => {

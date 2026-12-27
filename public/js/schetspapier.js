@@ -6,7 +6,7 @@
 // schetsen die vaker terugkomen: "je krijgt iets terug" is één tekening, met
 // telkens iets anders erin. De schetsen zelf staan in `schetsen-vecht.js` en
 // `schetsen-magie.js`.
-import { baan, draai, figuur, GROND, HOUDING, knip, meng, rond } from './schets.js?v=2';
+import { baan, draai, figuur, GROND, HOUDING, knip, meng, rond } from './schets.js?v=3';
 
 export const A = 1.9;
 export const H = {

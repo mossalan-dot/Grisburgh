@@ -459,6 +459,23 @@ dm-panel.js : akte-schrijven.js?v=48  api.js?v=328  combat-canvas.js?v=45
 >   Disciplined Survivor, Superior Defense en `tempHp` op een flits (Patient Defense vanaf 10).
 > Bewaakt door `tests/inktrol.test.js`.
 
+> **Je subclass kleurt je klassespel: `public/js/subklasse.js`** (27 dec 2026). Kleur,
+> inkt en patroon komen uit `dobbel-subklassen.js`, dezelfde lijst als de dobbelstenen;
+> daarbovenop heeft elk spel zijn eigen tekeningen.
+> - **Waar wat staat.** Monk: `paden.js` (het landschap op de rol en de tweede kleur).
+>   Druid: `cirkels.js` (vier plaatjes, op de maat van `natuur.js`, want ze steken over de
+>   rand van het boek). Rogue: `sluiers.js` (mantel, hoofd, wapen, spoor). Bard en Artificer:
+>   `COLLEGE` en `ATELIER` in `subklasse.js`. De martials krijgen een `vaandel()`, dat zich
+>   uit het patroon van hun dobbelsteen tekent en dus nergens een eigen regel vraagt.
+> - **Een nieuwe subclass** is een regel met `re` in de goede lijst. Zonder regel krijgt hij
+>   de kleur van zijn dobbelsteen, en een zelfverzonnen subclass het gewone spel.
+> - **Lees `pad`, niet `sub`.** `klassen[].sub` is er alleen als de subclass eigen krachten
+>   heeft; `pad` is altijd wat er op het blad staat. Op het contactvel zag alles er goed uit,
+>   op het echte scherm had alleen de Druid zijn stijl.
+> - Een lied draagt `college`, want het tafelscherm speelt het ook af als een ander het gebruikt.
+> - Geen `ctx.filter` om iets te kleuren: dat kent Safari niet. `was()` legt er een kleur over.
+> Bewaakt door `tests/subklassen.test.js`.
+
 > **De Eed van de Paladin: `public/js/eed.js`** (27 dec 2026). Een glas-in-loodraam per
 > eed: licht vangen (Divine Smite), licht geven (Lay on Hands), de figuur wekken (Channel
 > Divinity).
@@ -559,6 +576,20 @@ dm-panel.js : akte-schrijven.js?v=48  api.js?v=328  combat-canvas.js?v=45
 >   class mag ook een "Evasion" hebben. Geen schets is geen blaadje.
 > - Een venster speelt hem zonder geluid; pas een tik klinkt.
 > Bewaakt door `tests/schetsen.test.js`.
+
+> **Kanon en harnas op de werkbank: `public/js/geschut.js`** (27 dec 2026). De Eldritch
+> Cannon van een Artillerist en de Arcane Armor van een Armorer. Geen Magic Item Plan: ze
+> tellen niet mee, liggen niet in de Boedel en staan in `playerKracht[c].werkbank.eigen`.
+> - **De regels staan in `EIGEN` in `lib/werkbank.js`**: vormen, HP, hoeveel er mogen staan,
+>   en per actie een formule plus de naam van zijn film. Een Steel Defender of een elixer
+>   zou daar een regel bij zijn, een tekening in `geschutBouw` en een film in `VUUR`.
+> - **Een route voor alles** (`POST …/werkbank/eigen`, `doe`: bouw, vuur, hp, weg). De server
+>   gooit, zodat tafel en speler hetzelfde getal zien.
+> - **Op de client is zo'n ding een plek, geen naam**: `_plan` is dan `~0`, `~1` of `~nieuw`.
+> - Een kanon houdt het een uur vol, dus ook een Short Rest haalt hem weg (`_kkRust`).
+> - `VUUR` tekent op de maat van de blauwdruk: verzet je de loop, verzet dan ook de monding
+>   (98, -30). Elke film heeft een klank met dezelfde naam in `werkbank-klank.js`.
+> Bewaakt door `tests/werkbank.test.js`.
 
 > **De werkbank van de Artificer: `public/js/werkbank.js`** (26 dec 2026). Replicate
 > Magic Item als tekentafel: plannen in een rek, een blauwdruk, manometers eronder.

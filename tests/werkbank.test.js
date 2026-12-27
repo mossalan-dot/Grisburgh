@@ -9,8 +9,8 @@ const WB = require('../lib/werkbank');
 const plannen = JSON.parse(lees('bronnen', 'artificer-plannen.json')).plannen;
 const kaal = (f) => lees('public', 'js', f).replace(/^import .*$/gm, '').replace(/^export /gm, '');
 const c = {};
-vm.runInNewContext(`${kaal('sigil.js')}\n{ ${kaal('wapens.js')}\n${kaal('blauwdruk.js')}\nthis.S = { blauwdrukSvg, vormVan, tekenNaam, VORMEN, MATERIALEN, onderdelen, rang, GLOED }; }`, c);
-const { blauwdrukSvg, vormVan, tekenNaam, VORMEN, MATERIALEN, onderdelen, rang, GLOED } = c.S;
+vm.runInNewContext(`${kaal('sigil.js')}\n{ ${kaal('geschut.js')}\n${kaal('wapens.js')}\n${kaal('blauwdruk.js')}\nthis.S = { VUUR, vuur, blauwdrukSvg, vormVan, tekenNaam, VORMEN, MATERIALEN, onderdelen, rang, GLOED }; }`, c);
+const { VUUR, vuur, blauwdrukSvg, vormVan, tekenNaam, VORMEN, MATERIALEN, onderdelen, rang, GLOED } = c.S;
 const css = lees('public', 'css', 'theme.css').replace(/\/\*[\s\S]*?\*\//g, '');
 
 describe('De Magic Item Plans', () => {
@@ -51,7 +51,7 @@ describe('De blauwdrukken', () => {
   it('kennen voor bijna elk plan een eigen vorm, en gebruiken ze allemaal', () => {
     const v = plannen.map(p => vormVan(p.naam)), wapens = WB.keuzes({ kies: 'weapon' }).map(k => vormVan(`${k} weapon`));
     assert.ok(v.filter(x => x === 'raderwerk').length <= 12, 'de rest is een ding dat we kunnen tekenen');
-    for (const x of VORMEN) assert.ok(v.includes(x) || wapens.includes(x), `${x} wordt nergens getekend`);
+    for (const x of VORMEN) if (!/^(kanon|pantser)-/.test(x)) assert.ok(v.includes(x) || wapens.includes(x), `${x} wordt nergens getekend`);
     assert.deepStrictEqual(['Bowl of Commanding Water Elementals', 'Robe of Eyes', 'Ring of the Ram', 'Battleaxe weapon', 'Light Crossbow weapon', 'Rope of Climbing'].map(n => vormVan(n)), ['kruik', 'mantel', 'ring', 'battleaxe', 'light crossbow', 'touw']);
   });
   it('zijn elke keer dezelfde tekening, zonder kapotte getallen', () => {
@@ -89,6 +89,20 @@ describe('De blauwdrukken', () => {
   });
 });
 
+describe('Kanon en harnas', () => {
+  const alle = WB.EIGEN.flatMap(e => WB.eigenStand(e.id === 'kanon' ? 'Artillerist' : 'Armorer', { level: 15, int: 3, dc: 16, raak: 8 }).vormen);
+  it('hebben elk hun eigen tekening, die de css kan verven', () => {
+    assert.strictEqual(alle.length, 6); assert.strictEqual(new Set(alle.map(v => vormVan(v.tekening))).size, 6);
+    for (const v of alle) { const d = onderdelen(v.tekening); assert.ok(d.length >= 7, v.tekening); for (const x of d) { assert.ok(MATERIALEN.includes(x.mat)); assert.doesNotMatch(x.svg, /NaN|undefined/); } }
+    assert.strictEqual(vormVan('Chain Mail armor'), 'harnas', 'een gewoon harnas blijft een gewoon harnas');
+  });
+  it('elk schot heeft een film, en elk stukje ervan beweegt', () => {
+    const acties = alle.flatMap(v => v.acties); assert.deepStrictEqual([...new Set(acties.map(a => a.vuur))].sort(), Object.keys(VUUR).sort());
+    for (const k of Object.keys(VUUR)) { const s = vuur(k); assert.doesNotMatch(s, /NaN|undefined/); for (const [, kl] of s.matchAll(/class="(vf-\w+)/g)) assert.match(css, new RegExp(`\\.${kl} \\{[^}]*animation: `), kl); }
+    // Bliksem flitst hooguit drie keer per seconde.
+    const t = [...vuur('bliksem').matchAll(/--t:(\d+)ms/g)].map(m => Number(m[1])); t.slice(1).forEach((x, i) => assert.ok(x - t[i] >= 333));
+  });
+});
 describe('Zelf bouwen', () => {
   it('stuurt pas iets op als alles op zijn plek zit', () => {
     const wb = lees('public', 'js', 'werkbank.js'), maak = wb.slice(wb.indexOf('const _maak = '), wb.indexOf('const _tinker = '));
@@ -153,8 +167,10 @@ describe('Het geluid van de werkbank', () => {
     const { KLANKEN, klank, stand } = laad(), wb = lees('public', 'js', 'werkbank.js');
     const gevraagd = [...wb.matchAll(/\b_?klank\((?:el, )?'(\w+)'/g)].map(m => m[1]);
     assert.ok(gevraagd.length > 10);
+    // Een schot geeft zijn eigen naam door: elke film heeft dus een klank.
+    assert.match(wb, /_klank\(el, soort\);/); gevraagd.push(...Object.keys(VUUR));
     for (const k of new Set(gevraagd)) { assert.ok(KLANKEN[k], k); const voor = stand.n; klank(k, { mat: 'hout', i: 3 }); assert.ok(stand.n > voor, `${k} maakt geluid`); }
-    for (const k of Object.keys(KLANKEN)) assert.ok(gevraagd.includes(k) || k === 'tandwiel', `${k} wordt nergens gespeeld`);
+    for (const k of Object.keys(KLANKEN)) assert.ok(gevraagd.includes(k) || k === 'tandwiel' || VUUR[k], `${k} wordt nergens gespeeld`);
     assert.deepStrictEqual(stand.fout, []);
   });
   it('speelt een voller slotakkoord naarmate het zeldzamer is', () => {
@@ -206,6 +222,52 @@ describe('Bouwen op de werkbank', () => {
     await level(3);
   });
   after(async () => { await io.close(); await new Promise(r => server.close(r)); fs.rmSync(DATA_DIR, { recursive: true, force: true }); });
+
+  const mijn = (b, als = dm) => K({ u: '/eigen', b }, als);
+  const soort = (sub, l, meer = {}) => req(server, 'PATCH', `/api/player-profile/${art}`, { klasse: 'Artificer', subclass: sub, level: l, int: 16, ...meer }, dm);
+  it('geeft een Artillerist zijn kanon: een keer gratis, daarna voor een spell slot', async () => {
+    await soort('Artillerist', 5); let e = (await bank()).eigen;
+    assert.strictEqual(e.id, 'kanon'); assert.strictEqual(e.gratis, 1); assert.deepStrictEqual(e.staand, []);
+    assert.strictEqual((await mijn({ doe: 'bouw', vorm: 'vleugels' })).status, 400);
+    assert.strictEqual((await mijn({ doe: 'bouw', vorm: 'poten' }, await speler(maat))).status, 403);
+    assert.ok((await mijn({ doe: 'bouw', vorm: 'poten', proef: true })).body.proef); assert.strictEqual((await bank()).eigen.staand.length, 0, 'een proef bewaart niets');
+    assert.strictEqual((await mijn({ doe: 'bouw', vorm: 'poten' })).status, 200);
+    e = (await bank()).eigen; assert.strictEqual(e.staand[0].hp, 25); assert.strictEqual(e.gratis, 0);
+    assert.ok(!e.staand[0].acties.some(a => a.id === 'detonate'), 'Detonate komt op level 9');
+    assert.strictEqual((await mijn({ doe: 'bouw', vorm: 'wielen', slot: 1 })).status, 409, 'er staat er al een');
+    for (let i = 0; i < 12; i++) { const r = (await mijn({ doe: 'vuur', actie: 'protector' })).body.worp; assert.ok(r.totaal >= 4 && r.totaal <= 11, `1d8+3 gaf ${r.totaal}`); assert.strictEqual(r.totaal, r.worpen[0] + 3); }
+    await mijn({ doe: 'hp', bij: -10 }); assert.strictEqual((await bank()).eigen.staand[0].hp, 15); await mijn({ doe: 'hp', bij: 99 }); assert.strictEqual((await bank()).eigen.staand[0].hp, 25, 'nooit boven het maximum');
+    assert.strictEqual(staat().playerKracht[art].werkbank.eigen.kanon[0].hp, 25);
+    await soort('Artillerist', 4); assert.strictEqual((await bank()).eigen.staand[0].hp, 20, 'zakt je level, dan zakt hij mee'); await soort('Artillerist', 5);
+    await mijn({ doe: 'hp', bij: -25 }); assert.strictEqual((await bank()).eigen.staand.length, 0, 'op nul is hij weg');
+    assert.strictEqual((await mijn({ doe: 'bouw', vorm: 'wielen' })).status, 409, 'nu kost het een spell slot');
+    const slot = async () => (await req(server, 'GET', `/api/characters/${art}/klassekracht`, null, dm)).body.kracht.slots[1].used, voor = await slot();
+    assert.strictEqual((await mijn({ doe: 'bouw', vorm: 'wielen', slot: 1 })).status, 200); assert.strictEqual(await slot(), voor + 1);
+    // Hij houdt het een uur vol, en dat is een Short Rest.
+    await req(server, 'POST', '/api/party/short-rest', { groep: 'groep1' }, dm); e = (await bank()).eigen; assert.strictEqual(e.staand.length, 0); assert.strictEqual(e.gratis, 0, 'een Short Rest geeft geen nieuwe');
+    await req(server, 'POST', '/api/party/long-rest', { groep: 'groep1' }, dm); assert.strictEqual((await bank()).eigen.gratis, 1);
+  });
+  it('geeft er op level 15 twee, en ontploffen kost je het kanon dat je aanwees', async () => {
+    await soort('Artillerist', 15);
+    for (const vorm of ['wielen', 'hand']) assert.strictEqual((await mijn({ doe: 'bouw', vorm })).status, 200);
+    assert.strictEqual((await mijn({ doe: 'bouw', vorm: 'poten', slot: 1 })).status, 409);
+    const r = await mijn({ doe: 'vuur', actie: 'detonate', i: 0 }); assert.strictEqual(r.body.worp.worpen.length, 3);
+    assert.deepStrictEqual((await bank()).eigen.staand.map(s => s.vorm), ['hand']); assert.strictEqual((await bank()).eigen.staand[0].acties[0].worp, '3d8', 'Firepower: een dobbelsteen erbij');
+  });
+  it('geeft een Armorer een harnas dat je ombouwt, met het wapen van dat model', async () => {
+    await soort('Armorer', 3); assert.strictEqual((await bank()).eigen.id, 'pantser');
+    await mijn({ doe: 'bouw', vorm: 'guardian' }); assert.strictEqual((await mijn({ doe: 'bouw', vorm: 'guardian' })).status, 409);
+    await mijn({ doe: 'bouw', vorm: 'infiltrator' }); const [s, ...rest] = (await bank()).eigen.staand;
+    assert.strictEqual(rest.length, 0, 'je draagt er een'); assert.deepStrictEqual([s.vorm, s.acties[0].naam, s.acties[0].worp], ['infiltrator', 'Lightning Launcher', '1d6+3']);
+    assert.strictEqual((await mijn({ doe: 'hp', bij: -5 })).status, 400, 'een harnas heeft geen HP');
+    await req(server, 'POST', '/api/party/long-rest', { groep: 'groep1' }, dm); assert.strictEqual((await bank()).eigen.staand.length, 1, 'dat houd je aan');
+    await soort('Armorer', 15); assert.deepStrictEqual((await bank()).eigen.vormen.map(v => v.acties[0].worp), ['2d6+3', '1d10+3', '2d6+3']);
+  });
+  it('en wie iets anders is, of nog geen level 3, bouwt niets eigens', async () => {
+    await soort('Artillerist', 2); assert.strictEqual((await bank()).eigen, null);
+    await soort('Alchemist', 5); assert.strictEqual((await bank()).eigen, null); assert.strictEqual((await mijn({ doe: 'bouw', vorm: 'poten' })).status, 409);
+    await soort('', 3);
+  });
 
   it('begint op level 2, ook al heeft een Artificer dan nog geen andere kracht', async () => {
     await level(1); assert.strictEqual(await bank().catch(() => undefined), undefined);

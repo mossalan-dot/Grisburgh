@@ -5737,8 +5737,14 @@ function _wbStand(dmState, charId, entities, level) {
     plannen: w.plannen || [], gebouwd, vandaag: gebouwd.filter(b => b.rust === rust).length,
     tinker: level >= WB.TINKER ? { leeg: !o.eenmalig?.['artificer.leeg'], ombouw: !o.eenmalig?.['artificer.ombouw'] } : null,
     attunementVrij: g && char ? Math.max(0, _attunementMax(dmState, char) - _attunementVan(g, charId).length) : 0,
-    party: !!g, maker: char?.name || '',
+    party: !!g, maker: char?.name || '', eigen: _wbEigen(dmState, charId, level),
   };
+}
+/** Het kanon of het harnas dat bij je subclass hoort. */
+function _wbEigen(dmState, charId, level) {
+  const p = _kkProfiel(dmState, charId), o = (dmState.playerKracht || {})[charId] || {}, int = KK.mod(p, 'int');
+  const pb = 2 + Math.floor((Math.max(1, KK.klassenVan(p).reduce((n, k) => n + k.level, 0)) - 1) / 4);
+  return WB.eigenStand(_kkPad(dmState, charId, 'artificer'), { level, int, dc: 8 + pb + int, raak: pb + int }, o.werkbank, Number(o.eenmalig?.['artificer.kanon']) || 0);
 }
 /** Een gebouwd voorwerp houdt op te bestaan, bij wie het ook ligt. */
 function _wbWeg(dmState, charId, id) {
@@ -5930,7 +5936,8 @@ function _kkStand(dmState, charId, entities) {
     }
     const info = def.info ? def.info(level, profiel) : [];
     if (opslag.portent?.length) info.push(`Portent: ${opslag.portent.join(' · ')}`);
-    return { id, naam: def.naam, sub: def.sub, thema: def.thema, icoon: def.icoon, level,
+    // `sub` is er alleen als de subclass eigen krachten heeft; `pad` is altijd wat er op je blad staat.
+    return { id, naam: def.naam, sub: def.sub, pad: (tweede ? profiel.multiSubclass : profiel.subclass) || '', thema: def.thema, icoon: def.icoon, level,
       bronnen, info, acties, actief, wildshape, pact: id === 'warlock' ? _pactStand(opslag, slots, { level, tweede }, profiel) : null,
       liedboek: id === 'bard' ? _lbStand(dmState, charId, entities, def.acties.find(a => a.lied).die(level)) : null,
       oerbron: id === 'sorcerer' && level >= 2 ? _obStand(opslag, level, profiel, tweede ? profiel.multiSubclass : profiel.subclass) : null,
@@ -5998,6 +6005,11 @@ function _kkRol(formule) {
   return r ? { formule, worpen: r.worpen, mod: r.mod, totaal: r.totaal } : null;
 }
 
+/** De subclass bij deze class: die bepaalt hoe het klassespel eruitziet, ook op tafel. */
+function _kkPad(dmState, charId, klasse) {
+  const p = (dmState.playerProfiles || {})[charId] || {}, k = KK.klassenVan(p).find(x => x.id === klasse);
+  return (k?.tweede ? p.multiSubclass : k && p.subclass) || '';
+}
 function _kkMeld(req, charId, entities, bericht) {
   const io = req.app.get('io');
   if (!io) return;
@@ -7253,7 +7265,7 @@ router.post('/characters/:characterId/klassekracht', attachRole, (req, res) => {
       if (!dmState.inspiratieDie) dmState.inspiratieDie = {};
       if (dmState.inspiratieDie[doelId]) return res.status(409).json({ error: `${doelNaam} heeft al een Bardic Inspiration` });
       const die = a.die(lvl);
-      uitkomst.lied = _lbLied(dmState, characterId, entities, doelId);
+      uitkomst.lied = { ..._lbLied(dmState, characterId, entities, doelId), college: _kkPad(dmState, characterId, 'bard') };
       dmState.inspiratieDie[doelId] = { die, vanId: characterId, vanNaam: _kkPersoon(entities, characterId)?.naam || '', lied: uitkomst.lied };
       _kkConditie(_kkToken(combat, doelId), 'bardic-inspiration', true);
       uitkomst.tekst = `${doelNaam} krijgt een ${die}`;
@@ -7333,7 +7345,7 @@ router.post('/characters/:characterId/klassekracht', attachRole, (req, res) => {
   storage.writeJSON('dm-state.json', dmState);
   if (combat) _zendCombat(req, combat);
   _kkMeld(req, characterId, entities, {
-    klasse: klasse.id, thema: a.thema || def.thema, actie: a.id, label: a.label, sub: a.sub || null,
+    klasse: klasse.id, thema: a.thema || def.thema, actie: a.id, label: a.label, sub: a.sub || null, pad: _kkPad(dmState, characterId, klasse.id),
     woord: uitkomst.woord || a.woord || a.label, soort: a.soort,
     actief: a.soort === 'actief', doelId, doelNaam,
     tekst: uitkomst.tekst, getal: uitkomst.getal, worpen: uitkomst.worpen, formule: uitkomst.formule,
@@ -7440,7 +7452,7 @@ function _wbBegin(req, res) {
   opslag.werkbank.gebouwd = (opslag.werkbank.gebouwd || []).filter(b => er.has(b.id));
   return { characterId, dmState, entities, opslag, stand, level: k.level, w: opslag.werkbank };
 }
-function _wbKlaar(req, res, c, { bericht = null, geraakt = [] } = {}) {
+function _wbKlaar(req, res, c, { bericht = null, geraakt = [], uit = {} } = {}) {
   if (geraakt.length) storage.writeJSON('entities.json', c.entities);
   storage.writeJSON('dm-state.json', c.dmState);
   const io = req.app.get('io'), room = _campagneRoom(req), gid = _playerGroupId(c.dmState, c.characterId), g = gid ? getGroup(c.dmState, gid) : null;
@@ -7449,8 +7461,8 @@ function _wbKlaar(req, res, c, { bericht = null, geraakt = [] } = {}) {
     io?.to(room).emit('player:items-updated', {});
     for (const id of new Set(geraakt)) io?.to(room).emit('entity:updated', { type: 'voorwerpen', id });
   }
-  if (bericht) _kkMeld(req, c.characterId, c.entities, { klasse: 'artificer', thema: 'artificer', actie: 'werkbank', soort: 'werkbank', ...bericht, emote: null });
-  res.json({ ok: true, kracht: _kkStand(c.dmState, c.characterId, c.entities) });
+  if (bericht) _kkMeld(req, c.characterId, c.entities, { klasse: 'artificer', thema: 'artificer', actie: 'werkbank', soort: 'werkbank', pad: _kkPad(c.dmState, c.characterId, 'artificer'), ...bericht, emote: null });
+  res.json({ ok: true, ...uit, kracht: _kkStand(c.dmState, c.characterId, c.entities) });
 }
 // Welke plannen je kent. Vervang je een plan, dan houdt het voorwerp dat eruit
 // kwam op te bestaan; dat gebeurt pas na een ja (`toch`).
@@ -7609,6 +7621,43 @@ router.put('/characters/:characterId/klassekracht/mastery', attachRole, (req, re
   if (nieuw) _kkMeld(req, characterId, entities, { klasse, thema: klasse, actie: 'mastery', soort: 'medaille', label: 'Weapon Mastery', woord: nieuw.naam, tekst: nieuw.mastery, medaille: { naam: nieuw.naam, mastery: nieuw.mastery, soort: nieuw.soort }, emote: null });
   res.json({ ok: true, kracht: _kkStand(dmState, characterId, entities) });
 });
+// Het kanon van een Artillerist, het harnas van een Armorer. Bouwen, vuren, schade
+// bijhouden en weghalen; de server gooit, zodat tafel en speler hetzelfde zien.
+router.post('/characters/:characterId/klassekracht/werkbank/eigen', attachRole, (req, res) => {
+  if (!_magKarakter(req, req.params.characterId)) return res.status(403).json({ error: 'Geen toegang' });
+  const c = _wbBegin(req, res); if (!c) return;
+  const nu = () => _wbEigen(c.dmState, c.characterId, c.level), e = nu(), b = req.body || {}, i = Number.isInteger(b.i) ? b.i : 0;
+  if (!e) return res.status(409).json({ error: 'Je subclass bouwt niets eigens' });
+  c.w.eigen = c.w.eigen || {}; const rij = c.w.eigen[e.id] = c.w.eigen[e.id] || [], s = e.staand[i];
+  const druk = (wat, x, meer = {}) => ({ wat, naam: x.tekening, rariteit: '', maker: c.stand().maker, model: '', ...meer });
+  if (b.doe === 'bouw') {
+    const v = e.vormen.find(x => x.id === b.vorm); if (!v) return res.status(400).json({ error: `Kies eerst: ${e.vraag.toLowerCase()}` });
+    // Een harnas heb je aan: een ander model bouwt het om.
+    const was = e.vast ? s : null;
+    if (was?.vorm === v.id) return res.status(409).json({ error: `Je draagt de ${v.naam} al` });
+    if (!was && e.staand.length >= e.plek) return res.status(409).json({ error: e.plek > 1 ? `Je hebt er al ${e.plek} staan` : 'Er staat er al een' });
+    const n = parseInt(b.slot, 10) || 0, slots = _slotsVoorSpeler(c.dmState, c.characterId);
+    if (n ? !slots[n] || slots[n].max - slots[n].used < 1 : e.gratis === 0) return res.status(409).json({ error: n ? 'Geen spell slot van dat level over' : 'Dat kost nu een spell slot' });
+    if (b.proef === true) return res.json({ ok: true, proef: true });
+    if (n) { const bak = c.dmState.playerSpellSlots = c.dmState.playerSpellSlots || {}, mijn = bak[c.characterId] = bak[c.characterId] || {}; mijn[n] = { ...(mijn[n] || { max: slots[n].max }), used: slots[n].used + 1 }; }
+    else if (!e.vast) c.opslag.eenmalig['artificer.kanon'] = (Number(c.opslag.eenmalig['artificer.kanon']) || 0) + 1;
+    if (was) rij[i] = { vorm: v.id }; else rij.push({ vorm: v.id });
+    return _wbKlaar(req, res, c, { bericht: { label: e.naam, woord: e.vast ? `${v.naam} Armor` : e.naam, tekst: e.vast ? 'past zijn Arcane Armor aan' : `${v.naam.toLowerCase()}, klaar om te vuren`, blauwdruk: druk(was ? 'ombouw' : 'bouw', v, was ? { was: was.tekening } : {}) } });
+  }
+  if (!s) return res.status(404).json({ error: `${e.naam} staat er niet` });
+  if (b.doe === 'vuur') {
+    const a = s.acties.find(x => x.id === b.actie); if (!a) return res.status(400).json({ error: 'Dat kan hij niet' });
+    const worp = _kkRol(a.worp); if (a.weg) rij.splice(i, 1);
+    return _wbKlaar(req, res, c, { uit: { worp: { ...worp, naam: a.naam, wat: a.wat, regel: a.regel } }, bericht: { label: a.naam, woord: `${worp.totaal} ${a.wat}`, tekst: a.naam, blauwdruk: druk('vuur', s, { vuur: a.vuur, regel: a.regel }) } });
+  }
+  if (b.doe === 'hp' && s.max && Number.isInteger(b.bij)) {
+    const hp = Math.max(0, Math.min(s.max, s.hp + b.bij));  // Mending telt op, tot het maximum
+    if (hp) rij[i].hp = hp; else rij.splice(i, 1);
+    return _wbKlaar(req, res, c, hp ? {} : { bericht: { label: e.naam, woord: e.naam, tekst: 'is kapotgeschoten', blauwdruk: druk('leeg', s) } });
+  }
+  if (b.doe === 'weg') { rij.splice(i, 1); return _wbKlaar(req, res, c); }
+  res.status(400).json({ error: 'Onbekende handeling' });
+});
 // Magic Item Tinker (level 6): opladen, leegtrekken of ombouwen.
 router.post('/characters/:characterId/klassekracht/werkbank/tinker', attachRole, (req, res) => {
   if (!_magKarakter(req, req.params.characterId)) return res.status(403).json({ error: 'Geen toegang' });
@@ -7736,6 +7785,8 @@ function _kkRust(dmState, spelers, soort) {
     const opslag = (dmState.playerKracht || {})[s.id];
     if (soort === 'long' && dmState.inspiratieDie?.[s.id]) delete dmState.inspiratieDie[s.id];
     if (!opslag) continue;
+    // Een Eldritch Cannon houdt het een uur vol: ook een Short Rest overleeft hij niet.
+    if (opslag.werkbank?.eigen) delete opslag.werkbank.eigen.kanon;
     for (const { id, level, tweede } of KK.klassenVan(profiel)) {
       for (const [k, b] of Object.entries(KK.definitie(id, profiel, tweede).bronnen)) {
         const key = `${id}.${k}`;

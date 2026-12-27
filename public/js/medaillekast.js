@@ -9,13 +9,14 @@
 //
 // De server zegt hoeveel wapens je kent (`klassekracht/mastery`), de tekeningen
 // komen uit medaille.js en schets.js, de klanken uit kast-klank.js.
+import { stijl, vaandel } from './subklasse.js?v=1';
 import { api } from './api.js?v=334';
-import { zetVerf } from './blauwdruk.js?v=3';
-import { afdruk, lintje, MASTERY, medaille } from './medaille.js?v=3';
-import { schetsSvg, speelSchets } from './schets.js?v=2';
-import { knopHtml as featSchets, speel as speelFeat } from './schetsen.js?v=2';
-import { kastKlank } from './kast-klank.js?v=4';
-import { isStil, wek, zetStil } from './werkbank-klank.js?v=4';
+import { zetVerf } from './blauwdruk.js?v=4';
+import { afdruk, lintje, MASTERY, medaille } from './medaille.js?v=4';
+import { schetsSvg, speelSchets } from './schets.js?v=3';
+import { knopHtml as featSchets, speel as speelFeat } from './schetsen.js?v=3';
+import { kastKlank } from './kast-klank.js?v=5';
+import { isStil, wek, zetStil } from './werkbank-klank.js?v=5';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -94,8 +95,11 @@ function _teken() {
   if (!_op || !bestaat(_op)) { _op = q.wapens[0] ? `w:${q.wapens[0].naam}` : ''; _als = ''; }
   const leeg = Math.max(0, q.max - q.wapens.length), bak = $('mk-fluweel'), y = bak.scrollTop, x = bak.querySelector('.mk-rij--wapens')?.scrollLeft || 0;
   const knop = (s, inhoud, label, klas = '') => `<button class="mk-stuk${s === _op ? ' is-op' : ''} ${klas}" data-mk="op" data-w="${esc(s)}" aria-pressed="${s === _op}">${inhoud}<span>${label}</span></button>`;
+  // Je vaandel hangt aan weerszijden van je naam; wie twee subclasses heeft, hangt ze allebei op.
+  const vlag = (k) => vaandel(k.id, k.sub, ic(window.vaardigheden?.iconen?.klasse?.[k.naam] || 'shield')), v = q.klassen.map(vlag).filter(Boolean);
+  bak.style.setProperty('--mk-tint', q.klassen.map(k => stijl(k.id, k.sub)?.kleur).find(Boolean) || 'transparent');
   bak.innerHTML = `
-    <div class="mk-plaatje"><b>${esc(naam())}</b><span>${q.klassen.map(k => `${esc(k.naam)} ${k.level}${k.sub ? `, ${esc(k.sub)}` : ''}`).join(' · ')}</span></div>
+    <div class="mk-kop">${v[0] || ''}<div class="mk-plaatje"><b>${esc(naam())}</b><span>${q.klassen.map(k => `${esc(k.naam)} ${k.level}${k.sub ? `, ${esc(k.sub)}` : ''}`).join(' · ')}</span></div>${v[1] || (v[0] ? vlag(q.klassen.find(k => stijl(k.id, k.sub))) : '')}</div>
     <div class="mk-rij mk-rij--wapens">${q.wapens.map(w => knop(`w:${w.naam}`, medaille({ mastery: w.mastery, wapen: w.naam, soort: w.soort }), `${esc(w.naam)}<small>${esc(w.mastery)}</small>`, _vers === w.naam ? 'is-vers' : '')).join('')}${Array.from({ length: leeg }, () => `<button class="mk-stuk mk-stuk--leeg" data-mk="beheer" title="Kies een wapen">${afdruk()}<span>${ic('plus')} Kies</span></button>`).join('')}</div>
     ${orden.length ? `<div class="mk-rij mk-rij--orden">${orden.map((o, i) => knop(`o:${o.naam}`, o.heeft ? medaille({ orde: ic(o.icoon === 'hexagon' ? 'award' : o.icoon), nr: i }) : afdruk(String(o.level)), esc(o.naam), o.heeft ? '' : 'mk-stuk--straks')).join('')}</div>` : ''}
     <div class="mk-lintjes">${q.training.map(t => `<span class="mk-baret mk-baret--${t.soort}"><i></i>${esc(t.naam)}</span>`).join('')}</div>`;

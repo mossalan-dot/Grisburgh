@@ -66,18 +66,18 @@ export function spat(ctx, x, y, { maat = 16, hoek = 0, zaad = 'v', kleur = INKT,
 
 // ── Het landschap ────────────────────────────────────────────────────────────
 /** Rijstpapier met bergen in verdunde inkt en een rode zon. Eén keer schilderen, dan blijft het staan. */
-export function landschap(ctx, b, h, zaad = 'berg') {
-  const r = reeks(zaad), licht = ctx.createLinearGradient(0, 0, 0, h); licht.addColorStop(0, '#f3ead3'); licht.addColorStop(1, '#e9dcbc'); ctx.fillStyle = licht; ctx.fillRect(0, 0, b, h);
+export function landschap(ctx, b, h, pad = null, zaad = 'berg') {
+  const r = reeks(zaad), licht = ctx.createLinearGradient(0, 0, 0, h); const [boven, onder] = pad?.papier || ['#f3ead3', '#e9dcbc'], kleur = pad?.kam || '38,44,48'; licht.addColorStop(0, boven); licht.addColorStop(1, onder); ctx.fillStyle = licht; ctx.fillRect(0, 0, b, h);
   ctx.lineWidth = .7; for (let i = 0; i < b * h / 2600; i++) { const x = r() * b, y = r() * h, l = 5 + r() * 16, a = r() * 3; ctx.strokeStyle = r() > .5 ? 'rgba(120,90,45,.10)' : 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + l * .5, y + a, x + l, y - a); ctx.stroke(); }
-  const z = Math.min(b, h) * .1; ctx.save(); ctx.fillStyle = 'rgba(178,46,30,.72)'; ctx.beginPath(); ctx.arc(b * .84, h * .2, z, 0, 7); ctx.fill(); ctx.restore();
+  const z = Math.min(b, h) * .1; if (pad?.zon) pad.zon(ctx, b * .84, h * .2, z); else { ctx.save(); ctx.fillStyle = 'rgba(178,46,30,.72)'; ctx.beginPath(); ctx.arc(b * .84, h * .2, z, 0, 7); ctx.fill(); ctx.restore(); }
   // Van ver naar dichtbij. Verdunde inkt is donker op de kam en verdwijnt naar beneden in de mist.
   [[.4, .2, .13], [.52, .17, .19], [.66, .11, .26]].forEach(([y0, hoog, sterk], laag) => {
     const fase = r() * 9, kam = (x) => { const t = x / b; return h * (y0 - hoog * (.55 * Math.max(0, Math.sin(t * (4.2 + laag * 1.7) + fase)) ** 1.6 + .3 * Math.abs(Math.sin(t * 9.7 + fase * 2)) + .07 * Math.sin(t * 41 + fase) + .03 * Math.sin(t * 97))); };
-    const verf = ctx.createLinearGradient(0, h * (y0 - hoog), 0, h * (y0 + .2)); verf.addColorStop(0, `rgba(38,44,48,${sterk})`); verf.addColorStop(.45, `rgba(38,44,48,${sterk * .5})`); verf.addColorStop(1, 'rgba(38,44,48,0)');
+    const verf = ctx.createLinearGradient(0, h * (y0 - hoog), 0, h * (y0 + .2)); verf.addColorStop(0, `rgba(${kleur},${sterk})`); verf.addColorStop(.45, `rgba(${kleur},${sterk * .5})`); verf.addColorStop(1, `rgba(${kleur},0)`);
     ctx.fillStyle = verf; ctx.beginPath(); ctx.moveTo(0, h); for (let x = 0; x <= b; x += 3) ctx.lineTo(x, kam(x)); ctx.lineTo(b, h); ctx.fill();
   });
   // Bamboe in de hoek: geledingen en bladeren.
-  const s = Math.min(b, h) / 400;
+  const s = Math.min(b, h) / 400; pad?.voor?.(ctx, b, h, s, r); if (pad?.bamboe === false) return;
   for (const [x, d, tot] of [[b * .035, 9 * s, .04], [b * .075, 6 * s, .16]]) { for (let y = h * 1.02, i = 0; y > h * tot; y -= 62 * s, i++) haal(ctx, vloei([[x + Math.sin(i) * 2, y], [x + Math.sin(i + 1) * 2.5, y - 56 * s]], 5), { dikte: d, droog: .35, druk: 'vol', zaad: `b${x}${i}`, alpha: .3 }); }
   for (let i = 0; i < 13; i++) { const x = b * (.02 + r() * .1), y = h * (.05 + r() * .5), g = .25 + r() * 1.1, l = (34 + r() * 26) * s; haal(ctx, vloei([[x, y], [x + l * .5 * Math.cos(g), y + l * .5 * Math.sin(g) - 3], [x + l * Math.cos(g), y + l * Math.sin(g)]], 4), { dikte: 7 * s, druk: 'spits', droog: .2, zaad: `l${i}`, alpha: .3 }); }
 }
@@ -104,8 +104,8 @@ export const meng = (a, b, f) => (Array.isArray(a) ? a.map((x, i) => meng(x, b[i
 export const zacht = (x) => { const t = knip(x); return t * t * (3 - 2 * t); };
 /** Tussen twee houdingen in. */
 export const houding = (a, b, f) => { const p = STAND[a], q = STAND[b], uit = {}; for (const k of ['h', 's', 'k', 'a', 'b', 'v', 'w']) uit[k] = meng(p[k], q[k], f); if (p.kv && q.kv) { uit.kv = p.kv; uit.kw = p.kw; } else if ((q.kv && f > .6) || (p.kv && f < .4)) { uit.kv = (q.kv ? q : p).kv; uit.kw = (q.kv ? q : p).kw; } return uit; };
-export function figuur(ctx, q, x, y, { maat = 2, kijk = 1, alpha = 1, t = 0, spook = false } = {}) {
-  const z = (p) => [x + p[0] * maat * kijk, y + p[1] * maat], lijn = (...p) => vloei(p.map(z), 4), m = maat, inkt = { alpha: alpha * (spook ? .5 : 1), droog: spook ? .9 : .16 };
+export function figuur(ctx, q, x, y, { maat = 2, kijk = 1, alpha = 1, t = 0, spook = false, band = ROOD, verf = INKT } = {}) {
+  const z = (p) => [x + p[0] * maat * kijk, y + p[1] * maat], lijn = (...p) => vloei(p.map(z), 4), m = maat, inkt = { kleur: verf, alpha: alpha * (spook ? .5 : 1), droog: spook ? .9 : .16 };
   const arm = (h) => { const e = buig(q.s, h, 14.5, 1); return lijn(q.s, e, h); }, been = (v, k) => lijn(q.h, k || buig(q.h, v, 18.8, -1), v);
   haal(ctx, arm(q.b), { ...inkt, dikte: 6.2 * m, druk: 'pijp', zaad: 'ab' });
   haal(ctx, been(q.w, q.kw), { ...inkt, dikte: 9.6 * m, druk: 'pijp', zaad: 'bw' }); haal(ctx, been(q.v, q.kv), { ...inkt, dikte: 9.6 * m, druk: 'pijp', zaad: 'bv' });
@@ -113,10 +113,10 @@ export function figuur(ctx, q, x, y, { maat = 2, kijk = 1, alpha = 1, t = 0, spo
   haal(ctx, lijn([q.s[0], q.s[1] + 3], [q.k[0], q.k[1] + 3]), { ...inkt, dikte: 5 * m, druk: 'vol', droog: 0, zaad: 'ha' });   // de hals
   haal(ctx, arm(q.a), { ...inkt, dikte: 6.6 * m, druk: 'pijp', zaad: 'aa' });
   const k = z(q.k), wip = q.k[0] - q.s[0];
-  ctx.save(); ctx.globalAlpha *= inkt.alpha; ctx.fillStyle = INKT; ctx.beginPath(); ctx.ellipse(k[0], k[1], 6.6 * m, 7.8 * m, wip * .02 * kijk, 0, 7); ctx.fill();
+  ctx.save(); ctx.globalAlpha *= inkt.alpha; ctx.fillStyle = verf; ctx.beginPath(); ctx.ellipse(k[0], k[1], 6.6 * m, 7.8 * m, wip * .02 * kijk, 0, 7); ctx.fill();
   ctx.beginPath(); ctx.arc(k[0] - 2.5 * m * kijk, k[1] - 9 * m, 3 * m, 0, 7); ctx.fill(); ctx.restore();
   // De band: het enige rood, en hij waait na.
   const g = z([q.h[0], q.h[1] - 5]), zw = (i) => Math.sin(t * 5 - i * 1.3) * 3.2 * m;
-  haal(ctx, vloei([z([q.h[0] - 7, q.h[1] - 5]), z([q.h[0] + 7, q.h[1] - 4])], 3), { alpha: inkt.alpha, dikte: 4 * m, kleur: ROOD, droog: .1, druk: 'vol', zaad: 'ba' });
-  for (const d of [0, 1]) haal(ctx, vloei([g, [g[0] - 13 * m * kijk, g[1] + (3 + d * 5) * m + zw(1)], [g[0] - (25 - d * 5) * m * kijk, g[1] + (2 + d * 8) * m + zw(2 + d)]], 4), { alpha: inkt.alpha, dikte: 3.4 * m, kleur: ROOD, droog: .5, druk: 'spits', zaad: `s${d}` });
+  haal(ctx, vloei([z([q.h[0] - 7, q.h[1] - 5]), z([q.h[0] + 7, q.h[1] - 4])], 3), { alpha: inkt.alpha, dikte: 4 * m, kleur: band, droog: .1, druk: 'vol', zaad: 'ba' });
+  for (const d of [0, 1]) haal(ctx, vloei([g, [g[0] - 13 * m * kijk, g[1] + (3 + d * 5) * m + zw(1)], [g[0] - (25 - d * 5) * m * kijk, g[1] + (2 + d * 8) * m + zw(2 + d)]], 4), { alpha: inkt.alpha, dikte: 3.4 * m, kleur: band, droog: .5, druk: 'spits', zaad: `s${d}` });
 }

@@ -9,7 +9,7 @@
 // `GET /pact/invocaties`. Een prerequisite houdt hier niets tegen: het contract
 // schrijft hem erbij, en de tafel beslist. Wie er naar je kijkt staat in patron.js.
 import { api } from './api.js?v=334';
-import { patronVan, patronSvg, kijk, zegel } from './patron.js?v=2';
+import { patronVan, patronSvg, kijk, zegel } from './patron.js?v=3';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

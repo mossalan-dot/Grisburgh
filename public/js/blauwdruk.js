@@ -10,6 +10,7 @@
 // Wat er te variëren valt (tanden, klinknagels, hoe een radertje staat) komt uit
 // `reeks()` van de zegelcirkel: hetzelfde plan geeft altijd dezelfde tekening.
 import { reeks } from './sigil.js?v=4';
+import { GESCHUT, geschutBouw } from './geschut.js?v=1';
 import { wapenBouw } from './wapens.js?v=1';
 
 const n = (x) => Math.round(x * 10) / 10;
@@ -33,6 +34,7 @@ const steen = (x, y, b, h) => `${lijn(`M${x} ${y - h}L${x + b} ${y - h * .35}L${
 
 // Welk ding is het? De eerste die past wint, dus het bijzondere staat vooraan.
 const VORM = [
+  ...GESCHUT,
   ['ring', /\bring\b/], ['schild', /shield/], ['longbow', /bow\b/], ['light crossbow', /\bshot\b|ammunition/], ['veer', /feather|\bfan\b/],
   ['battleaxe', /axe\b/], ['warhammer', /hammer/], ['staf', /staff|cane|\bpole\b|\brod\b/],
   ['touw', /rope|bands|shackles/], ['dagger', /talon|knife/], ['longsword', /weapon|sword|blade|flame tongue/],
@@ -121,6 +123,7 @@ const BOUW = {
     D('hout', lijn('M-66 -56L66 -56L66 74L-66 74Z') + lijn('M-58 -48L58 -48L58 66L-58 66Z', 'bd-fijn'), 0, 30), D('koper', tandrad(-22, -2, 30, 16, r() * 20), -70, 0), D('messing', tandrad(24, 22, 24, 13, 8 + r() * 20), 70, 0), D('staal', tandrad(28, -26, 14, 9, r() * 40), 60, -40), D('messing', lijn('M-74 74L74 74L80 90L-80 90Z') + nagels([[-62, 82], [62, 82]]), 0, 56),
     D('messing', lijn('M-4 -56L-4 -74Q-22 -98 -4 -96L0 -84L4 -96Q22 -98 4 -74L4 -56Z'), 0, -44)] }),
 };
+Object.assign(BOUW, geschutBouw({ n, bol, lijn, spiegel, nagels, tandrad, D, steen }));
 const WAPEN = wapenBouw({ n, bol, lijn, spiegel, nagels, tandrad, D });
 export const WAPENS = Object.keys(WAPEN);
 const WAPEN_RE = new RegExp(`\\b(${[...WAPENS].sort((a, b) => b.length - a.length).join('|')})\\b`);

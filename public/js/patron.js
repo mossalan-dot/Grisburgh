@@ -71,6 +71,7 @@ const PATRONEN = [
   { re: /fathomless/i, naam: 'Fathomless', lak: '#13506e', gloed: '#48bdf0', pupil: 'rond', teken: 'tentakels' },
   { re: /hexblade/i, naam: 'Hexblade', lak: '#3b3b55', gloed: '#a9a6ff', pupil: 'spleet', teken: 'klingen' },
   { re: /undead|undying/i, naam: 'Undead', lak: '#47523a', gloed: '#a5e87c', pupil: 'rond', teken: 'botten' },
+  { re: /vestige/i, naam: 'Vestige', lak: '#5a4a66', gloed: '#d8b4f0', pupil: 'zon', teken: 'botten' },
   { re: /genie/i, naam: 'Genie', lak: '#1a6072', gloed: '#4fdcd6', pupil: 'spleet', teken: 'rook' },
 ];
 const ONBEKEND = { naam: '', lak: '#47336b', gloed: '#b48cff', pupil: 'spleet', teken: 'rook', ogen: [[168, 20, .18]] };

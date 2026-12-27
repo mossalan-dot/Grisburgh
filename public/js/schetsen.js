@@ -11,11 +11,11 @@
 //
 // De naam alleen is niet genoeg om een schets te kiezen: een zelfverzonnen class
 // mag ook een "Evasion" hebben die iets heel anders doet. Vandaar `van`.
-import { speelVel, velSvg } from './schets.js?v=2';
-import { kastKlank } from './kast-klank.js?v=4';
-import { papier } from './schetspapier.js?v=2';
-import { VECHT } from './schetsen-vecht.js?v=2';
-import { MAGIE } from './schetsen-magie.js?v=2';
+import { speelVel, velSvg } from './schets.js?v=3';
+import { kastKlank } from './kast-klank.js?v=5';
+import { papier } from './schetspapier.js?v=3';
+import { VECHT } from './schetsen-vecht.js?v=3';
+import { MAGIE } from './schetsen-magie.js?v=3';
 
 export const HERHAAL = 1.62;
 export const SCHETS = { ...VECHT, ...MAGIE };

@@ -1,10 +1,11 @@
 // Het schaduwpad van de Rogue: vind je doelwit in het donker, blijf uit het
 // licht van zijn lantaarn en sla toe van achteren. De regels staan in
 // sluipspel.js; hier staan de plekken, het licht en het scherm eromheen.
+import { GEWOON, hoofd, sluier, spoor, wapen } from './sluiers.js?v=1';
 import { api } from './api.js?v=334';
 import { reeks } from './sigil.js?v=4';
 import { DIK, HALF, P, VER, maakDoolhof, maakSpel, midden, straal, vak, verschil, ziet } from './sluipspel.js?v=1';
-import { isStil, slag, speel, toon, vlaag, wek, zetStil } from './werkbank-klank.js?v=4';
+import { isStil, slag, speel, toon, vlaag, wek, zetStil } from './werkbank-klank.js?v=5';
 
 const $ = (id) => document.getElementById(id), ic = (n, o) => window.icon?.(n, o) || '', wacht = (ms) => new Promise(ok => setTimeout(ok, ms));
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -73,18 +74,20 @@ function dagPlaat(d, plek, zaad, u, schuil, begin) {
 }
 
 // ── De figuren, van bovenaf ──────────────────────────────────────────────────
-function sluiper(c, u, o, t, { weg = 0 } = {}) {
-  c.save(); c.translate(o.x * u, o.y * u); c.rotate(o.hoek); c.scale(u, u); c.globalAlpha *= 1 - weg;
+function sluiper(c, u, o, t, { weg = 0, S = GEWOON } = {}) {
+  c.save(); c.translate(o.x * u, o.y * u); c.rotate(o.hoek); c.scale(u, u); c.globalAlpha *= (1 - weg) * (S.ijl || 1);
   const gang = o.loopt ? Math.sin(t * 13) : 0, w = Math.sin(t * (o.loopt ? 9 : 2.2)) * (o.loopt ? .05 : .02);
   c.fillStyle = '#0c0a12'; for (const k of [-1, 1]) { c.beginPath(); c.ellipse(.03 + k * gang * .1, k * .09, .09, .045, 0, 0, 7); c.fill(); }
   // De mantel sleept in drie punten achter hem aan.
-  c.fillStyle = '#251e38'; c.strokeStyle = '#7a6ba3'; c.lineWidth = .02; c.lineJoin = 'round'; c.beginPath(); c.moveTo(.1, -.2); c.quadraticCurveTo(-.08, -.31, -.24, -.24 + w); c.lineTo(-.4, -.2 + w * 2); c.quadraticCurveTo(-.33, -.1 + w, -.46, w * 2.4); c.quadraticCurveTo(-.33, .1 + w, -.4, .2 + w * 2); c.lineTo(-.24, .24 + w); c.quadraticCurveTo(-.08, .31, .1, .2); c.closePath(); c.fill(); c.stroke();
+  c.fillStyle = S.mantel; c.strokeStyle = S.rand; c.lineWidth = .02; c.lineJoin = 'round'; c.beginPath(); c.moveTo(.1, -.2); c.quadraticCurveTo(-.08, -.31, -.24, -.24 + w); c.lineTo(-.4, -.2 + w * 2); c.quadraticCurveTo(-.33, -.1 + w, -.46, w * 2.4); c.quadraticCurveTo(-.33, .1 + w, -.4, .2 + w * 2); c.lineTo(-.24, .24 + w); c.quadraticCurveTo(-.08, .31, .1, .2); c.closePath(); c.fill(); c.stroke();
   c.strokeStyle = 'rgba(8,5,14,.6)'; c.beginPath(); for (const k of [-.13, 0, .13]) { c.moveTo(-.1, k * .8); c.lineTo(-.34, k * 1.2 + w * 1.6); } c.stroke();
-  // Twee handen vooruit, de dolk in de rechter.
-  c.fillStyle = '#e8eef4'; c.strokeStyle = '#4d5866'; c.lineWidth = .012; c.beginPath(); c.moveTo(.26, .15); c.lineTo(.47, .14); c.lineTo(.27, .2); c.closePath(); c.fill(); c.stroke(); c.fillStyle = '#c9a24a'; c.fillRect(.225, .115, .028, .12);
+  S.extra?.(c, t);
+  // Twee handen vooruit, zijn wapen in de rechter.
+  wapen(c, S.wapen, t);
   c.fillStyle = '#c69a6c'; for (const [x, y] of [[.2, .175], [.19, -.18]]) { c.beginPath(); c.arc(x, y, .045, 0, 7); c.fill(); }
-  // Een ronde kap, met het gezicht in de schaduw.
-  c.fillStyle = '#453a66'; c.strokeStyle = '#9484c0'; c.lineWidth = .02; c.beginPath(); c.arc(.01, 0, .155, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#352c50'; c.beginPath(); c.moveTo(-.13, -.07); c.quadraticCurveTo(-.24, 0, -.13, .07); c.fill();
+  // Een hoed, of een ronde kap met het gezicht in de schaduw.
+  if (hoofd(c, S, t)) { c.restore(); return; }
+  c.fillStyle = S.kap; c.strokeStyle = S.kapRand; c.lineWidth = .02; c.beginPath(); c.arc(.01, 0, .155, 0, 7); c.fill(); c.stroke(); c.fillStyle = S.mantel; c.beginPath(); c.moveTo(-.13, -.07); c.quadraticCurveTo(-.24, 0, -.13, .07); c.fill();
   c.fillStyle = '#0b0810'; c.beginPath(); c.ellipse(.085, 0, .055, .1, 0, 0, 7); c.fill(); c.restore();
 }
 function bewaker(c, u, o, t, { jas = '#7a3a2e', val = 0 } = {}) {
@@ -104,7 +107,7 @@ function bewaker(c, u, o, t, { jas = '#7a3a2e', val = 0 } = {}) {
 /** Tekent een stand van het spel: het donker, het licht dat eruit gehaald wordt, en wie erin loopt. */
 export function maakVeld(doek) {
   const ctx = doek.getContext('2d'), masker = document.createElement('canvas'), mc = masker.getContext('2d');
-  let S = null, plek = 'kerker', zaad = 1, dag = null, nacht = null, maat = '', u = 1, ox = 0, oy = 0, zien = 0, ringen = [], rook = [];
+  let S = null, plek = 'kerker', zaad = 1, dag = null, nacht = null, maat = '', u = 1, ox = 0, oy = 0, zien = 0, ringen = [], rook = [], wie = GEWOON, sporen = [], gelegd = 0;
   const past = () => {
     const r = doek.getBoundingClientRect(), dp = Math.min(2, window.devicePixelRatio || 1), b = Math.round(r.width * dp), h = Math.round(r.height * dp); if (!b || !h || !S) return false;
     if (maat !== `${b}x${h}|${plek}|${zaad}`) {
@@ -133,16 +136,21 @@ export function maakVeld(doek) {
     ringen = ringen.filter(r => tijd - r.van < 1100); for (const r of ringen) { const f = (tijd - r.van) / 1100; ctx.save(); ctx.globalAlpha = (1 - f) * .75 * (1 - zien * .75); ctx.strokeStyle = '#ffd99a'; ctx.lineWidth = u * .035; for (const k of [0, .22]) if (f > k) { ctx.beginPath(); ctx.arc(r.x * u, r.y * u, (f - k) * .95 * u, 0, 7); ctx.stroke(); } ctx.restore(); }
     if (S.pad?.length) { ctx.save(); ctx.fillStyle = 'rgba(190,178,235,.75)'; S.pad.forEach((a, i) => { const [x, y] = S.d.plek(a), eind = i === S.pad.length - 1; ctx.beginPath(); ctx.arc(x * u, y * u, u * (eind ? .11 : .045), 0, 7); ctx.fill(); if (eind) { ctx.strokeStyle = 'rgba(190,178,235,.6)'; ctx.lineWidth = u * .025; ctx.beginPath(); ctx.arc(x * u, y * u, u * (.2 + (rustig() ? 0 : .03 * Math.sin(t * 6))), 0, 7); ctx.stroke(); } }); ctx.restore(); }
     if (zien > .02) { ctx.save(); ctx.globalAlpha = zien; bewaker(ctx, u, w, t, { jas: PLEK[plek].jas, val: S.val || 0 }); ctx.restore(); }
-    const weggedoken = S.verstopt?.(); ctx.save(); if (weggedoken) ctx.globalAlpha = .38; if (S.foetsie !== 1) sluiper(ctx, u, ik, rustig() ? 0 : t, { weg: S.foetsie || 0 }); ctx.restore();
+    // Wat hij onderweg laat liggen.
+    if (wie.spoor && ik.loopt && !rustig() && tijd - gelegd > 170) { gelegd = tijd; sporen.push({ x: ik.x - Math.cos(ik.hoek) * .3 + (Math.random() - .5) * .2, y: ik.y - Math.sin(ik.hoek) * .3 + (Math.random() - .5) * .2, van: tijd, h: wie.spoor === 'stap' ? ik.hoek : Math.random() * 6 }); }
+    sporen = sporen.filter(p => tijd - p.van < 1900); for (const p of sporen) { ctx.save(); ctx.translate(p.x * u, p.y * u); ctx.scale(u, u); spoor(ctx, wie.spoor, (tijd - p.van) / 1900, p.h); ctx.restore(); }
+    const weggedoken = S.verstopt?.(); ctx.save(); if (weggedoken) ctx.globalAlpha = .38; if (S.foetsie !== 1) sluiper(ctx, u, ik, rustig() ? 0 : t, { weg: S.foetsie || 0, S: wie }); ctx.restore();
     if (weggedoken) { ctx.save(); ctx.strokeStyle = 'rgba(190,178,235,.9)'; ctx.lineWidth = u * .03; ctx.setLineDash([u * .09, u * .08]); ctx.beginPath(); ctx.arc(ik.x * u, ik.y * u, u * .43, 0, 7); ctx.stroke(); ctx.restore(); }
     rook = rook.filter(r => tijd - r.van < r.ms); for (const r of rook) { const f = (tijd - r.van) / r.ms; ctx.save(); ctx.globalAlpha = (1 - f) * .62; ctx.fillStyle = r.kleur; ctx.beginPath(); ctx.arc((r.x + r.dx * f) * u, (r.y + r.dy * f) * u, r.r * (.4 + f) * u, 0, 7); ctx.fill(); ctx.restore(); }
     // De haal van de dolk.
-    if (S.haal > 0 && S.haal < 1) { const f = S.haal, h = Math.atan2(w.y - ik.y, w.x - ik.x), v = knip(f * 3), uit = 1 - zacht((f - .35) / .65); ctx.save(); ctx.translate(w.x * u, w.y * u); ctx.rotate(h + .75); ctx.globalAlpha = uit; const l = u * 1.5; ctx.fillStyle = '#fff'; ctx.shadowColor = '#c23a4a'; ctx.shadowBlur = u * .35; ctx.beginPath(); ctx.moveTo(-l, 0); ctx.quadraticCurveTo(-l + l * v, -u * .13, -l + 2 * l * v, 0); ctx.quadraticCurveTo(-l + l * v, u * .07, -l, 0); ctx.fill(); ctx.restore(); }
+    if (S.haal > 0 && S.haal < 1) { const f = S.haal, h = Math.atan2(w.y - ik.y, w.x - ik.x), v = knip(f * 3), uit = 1 - zacht((f - .35) / .65); ctx.save(); ctx.translate(w.x * u, w.y * u); ctx.rotate(h + .75); ctx.globalAlpha = uit; const l = u * 1.5; ctx.fillStyle = '#fff'; ctx.shadowColor = wie.haal; ctx.shadowBlur = u * .35; ctx.beginPath(); ctx.moveTo(-l, 0); ctx.quadraticCurveTo(-l + l * v, -u * .13, -l + 2 * l * v, 0); ctx.quadraticCurveTo(-l + l * v, u * .07, -l, 0); ctx.fill(); ctx.restore(); }
     // Wat hij ervan denkt.
     if (S.alarm > .06 && !S.val) { const vol = S.alarm >= 1, x = w.x * u, y = (w.y - .72) * u, r = u * .27; ctx.save(); ctx.fillStyle = '#17121c'; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.strokeStyle = vol ? '#ff5a45' : '#ffc65e'; ctx.lineWidth = u * .06; ctx.beginPath(); ctx.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * S.alarm); ctx.stroke(); ctx.fillStyle = ctx.strokeStyle; ctx.font = `700 ${Math.round(u * .4)}px Cinzel, serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(vol ? '!' : '?', x, y + u * .02); ctx.restore(); }
   }
   return {
-    zet(stand, p, z) { S = stand; plek = PLEK[p] ? p : 'kerker'; zaad = z; zien = 0; ringen = []; rook = []; maat = ''; }, teken,
+    /** Welke subclass er sluipt. */
+    wie(sub) { const n = sluier(sub); if (n.re !== wie.re) sporen = []; wie = n; },
+    zet(stand, p, z) { S = stand; plek = PLEK[p] ? p : 'kerker'; zaad = z; zien = 0; ringen = []; rook = []; sporen = []; maat = ''; }, teken,
     ring() { ringen.push({ x: S.wacht.x, y: S.wacht.y, van: performance.now() }); },
     rook(x, y) { if (rustig()) return; for (let i = 0; i < 16; i++) { const a = i * .9, r = .2 + (i % 5) * .11; rook.push({ x, y, dx: Math.cos(a) * r, dy: Math.sin(a) * r, r: .2 + (i % 4) * .05, ms: 600 + (i % 5) * 110, van: performance.now(), kleur: i % 2 ? '#8d86a8' : '#5f587a' }); } },
     /** Welk vakje ligt er onder de vinger? */
@@ -217,7 +225,7 @@ function _truc(id) {
 
 function _nieuw() {
   const r = $('sd-doek').getBoundingClientRect(), [k, h] = maten(r.width || 640, r.height || 440), al = Object.keys(PLEK).filter(p => p !== _plek);
-  _plek = al[(Math.random() * al.length) | 0]; _zaad = 1 + ((Math.random() * 2 ** 30) | 0); _spel = maakSpel(_zaad, k, h); _spel.maat = `${k}x${h}`; _veld.zet(_spel, _plek, _zaad); $('sd-uitslag').className = 'sd-uitslag'; _zeg(`${PLEK[_plek].naam}. Luister waar hij loopt, en kom van achteren.`); klank('open'); $('sd-doek').focus({ preventScroll: true });
+  _plek = al[(Math.random() * al.length) | 0]; _zaad = 1 + ((Math.random() * 2 ** 30) | 0); _spel = maakSpel(_zaad, k, h); _spel.maat = `${k}x${h}`; _veld.wie(rogue().pad); _veld.zet(_spel, _plek, _zaad); $('sd-uitslag').className = 'sd-uitslag'; _zeg(`${PLEK[_plek].naam}. Luister waar hij loopt, en kom van achteren.`); klank('open'); $('sd-doek').focus({ preventScroll: true });
 }
 function _lus(tijd) {
   _raf = 0; if (!aan()) return; const dt = Math.min(.05, (tijd - _laatst) / 1000 || 0); _laatst = tijd;
@@ -265,7 +273,7 @@ export async function moment(d) {
   document.body.append(el); void el.offsetWidth; el.classList.add('is-aan');
   const doek = el.querySelector('canvas'), [k, h] = innerWidth > innerHeight ? [8, 5] : [5, 7], dh = maakDoolhof(d.sluip.zaad, k, h), p = route(dh), veld = maakVeld(doek), eind = p.length - 1.4;
   const S = { d: dh, begin: p[0], schuil: new Set(), ik: {}, wacht: {}, pad: [], alarm: 0, alles: true }; const kijk = { ik: null, w: null };
-  veld.zet(S, d.sluip.plek, d.sluip.zaad); let stappen = 0, raak = false; const van = performance.now(), duur = rustig() ? 1 : 4200;
+  veld.wie(d.pad); veld.zet(S, d.sluip.plek, d.sluip.zaad); let stappen = 0, raak = false; const van = performance.now(), duur = rustig() ? 1 : 4200;
   await new Promise(ok => { const n = () => {
     const t = (performance.now() - van) / duur, f = knip(t), w = langs(dh, p, 1.9 + (eind - 1.9) * f), i = langs(dh, p, f * f * (eind - .62) + (1 - f) * .02), na = knip((t - 1) * 3.4);
     kijk.w = kijk.w == null ? w.hoek : kijk.w + verschil(kijk.w, w.hoek) * .14; kijk.ik = kijk.ik == null ? i.hoek : kijk.ik + verschil(kijk.ik, i.hoek) * .2;
@@ -283,6 +291,6 @@ export function openen(h) {
 }
 export function sluit() { const ov = $('sd-overlay'); if (!ov) return; ov.classList.remove('sb-open'); document.body.classList.remove('sb-boek-open'); cancelAnimationFrame(_raf); setTimeout(() => { if (!ov.classList.contains('sb-open')) ov.style.display = 'none'; }, 520); }
 /** Er kwam een nieuwe stand binnen (een vijand erbij, een level): alleen de brief verandert, het spel loopt door. */
-export function bijgewerkt() { if (!aan() || _bezig) return; if (!actie()) return sluit(); _tekenBrief(); }
+export function bijgewerkt() { if (!aan() || _bezig) return; if (!actie()) return sluit(); _veld.wie(rogue().pad); _tekenBrief(); }
 /** Het lopende spel, zodat een toets het zelf kan spelen. */
 export const stand = () => _spel;

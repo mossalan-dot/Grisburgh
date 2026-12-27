@@ -6,7 +6,8 @@ const lees = (...p) => fs.readFileSync(path.join(__dirname, '..', ...p), 'utf8')
 const ED = require('../lib/eed'), KK = require('../lib/klassekrachten');
 const kaal = (f) => lees('public', 'js', f).replace(/^import .*$/gm, '').replace(/^export /gm, '');
 class Pad { constructor(d) { this.d = d; } }
-const ctx = () => new Proxy({}, { get: (_, k) => (/Gradient$/.test(String(k)) ? () => ({ addColorStop() {} }) : k === 'measureText' ? () => ({ width: 10 }) : () => {}), set: () => true });
+const geschreven = [];
+const ctx = () => new Proxy({}, { get: (_, k) => (k === 'fillText' ? (t) => geschreven.push(t) : /Gradient$/.test(String(k)) ? () => ({ addColorStop() {} }) : k === 'measureText' ? () => ({ width: 10 }) : () => {}), set: () => true });
 const doek = () => ({ width: 0, height: 0, clientWidth: 800, clientHeight: 800, isConnected: true, getContext: ctx, getBoundingClientRect: () => ({ left: 0, top: 0, width: 800, height: 800 }) });
 const c = { window: {}, document: { getElementById: () => null, createElement: doek }, Path2D: Pad, Image: class {}, performance: { now: () => 0 }, setTimeout, clearTimeout, cancelAnimationFrame() {}, requestAnimationFrame: () => 0, console };
 vm.runInNewContext(`const R = (() => { ${kaal('raam.js')}\nreturn { EDEN, eedVan, figuur, rand, omtrek, top, DING, schilder }; })();
@@ -49,6 +50,10 @@ describe('De kapel', () => {
   const maak = (id, o) => { const uit = [], v = K.maakKapel(doek(), { klaar: (i) => uit.push(i) }); v.eed('glory', { level: 9 }); v.voorraad([{ id: 'handen', vol: 1 }]); v.mensen([{ id: 'a', naam: 'A' }, { id: 'b', naam: 'B' }], () => ''); v.schets(.016); v.zet(id, o); v.schets(.016); return { v, uit }; };
   it('meldt een gebaar van je eigen vinger precies één keer', () => { const { v, uit } = maak('smite', { n: 2 }); v.neer(op(L.ZON)); for (const p of [...L.ruiten(2), L.WAPEN]) { v.trek(op(p)); v.schets(.016); } v.los(); for (let i = 0; i < 30; i++) v.schets(.016); assert.deepStrictEqual(uit, ['smite']); });
   it('meldt wat het voordoet, en niets als je alleen kijkt', () => { for (const [id, o] of [['smite', { n: 3 }], ['handen', { max: 9, wil: 5, wie: 0 }], ['kracht', {}]]) { let { v, uit } = maak(id, o); v.speel(); for (let i = 0; i < 260; i++) v.schets(.016); assert.deepStrictEqual(uit, [id]); ({ v, uit } = maak(id, o)); for (let i = 0; i < 260; i++) v.schets(.016); assert.deepStrictEqual(uit, [], id); } });
+  it('laat je eigen woorden plaatsmaken voor je party', () => {
+    const staat = (id) => { const { v } = maak(id, { n: 2, max: 9 }); v.eed('glory', { woorden: 'Sta op' }); for (let i = 0; i < 90; i++) v.schets(.016); geschreven.length = 0; v.schets(.016); return geschreven.includes('Sta op'); };
+    assert.ok(staat('smite')); assert.ok(staat('kracht')); assert.ok(!staat('handen')); assert.ok(!staat('aura'));
+  });
   it('verstuurt bij Lay on Hands pas iets na Geef, en bij oefenen nooit', () => {
     const s = lees('public', 'js', 'eed.js'), g = s.match(/async function _gelukt[\s\S]*?\n}/)[0]; assert.match(g, /if \(id === 'handen'\) \{[^\n]*return; \}/); assert.doesNotMatch(g.match(/if \(id === 'handen'\) \{[^\n]*/)[0], /_stuur/); assert.match(g, /geef = \(meteen \|\| !_oefen\) && !_waarom\(\)/); assert.strictEqual((s.match(/api\.post\(/g) || []).length, 1);
   });

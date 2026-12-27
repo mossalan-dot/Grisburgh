@@ -6,7 +6,7 @@ const lees = (...p) => fs.readFileSync(path.join(__dirname, '..', ...p), 'utf8')
 const MK = require('../lib/medaillekast');
 const kaal = (f) => lees('public', 'js', f).replace(/^import .*$/gm, '').replace(/^export /gm, '');
 const c = {};
-vm.runInNewContext(`${kaal('sigil.js')}\n{ ${kaal('wapens.js')}\n${kaal('blauwdruk.js')}\nthis.B = { WAPENS, vormVan, blauwdrukSvg, onderdelen }; { ${kaal('medaille.js').replace(/^const n = .*$/m, '')}\nthis.M = { MASTERY, MODEL, VORM, medaille, lintje }; }\n{ ${kaal('schets.js').replace(/^const n = /m, 'const n2 = ').replace('const n2 = (x) => Math.round(x * 10) / 10, GROND', 'const GROND')}\nthis.Z = { UITKOMST, HOUDING, manier, scene, beeld, wiebel, tot, schetsSvg }; } }`, c);
+vm.runInNewContext(`${kaal('sigil.js')}\n{ ${kaal('geschut.js')}\n${kaal('wapens.js')}\n${kaal('blauwdruk.js')}\nthis.B = { WAPENS, vormVan, blauwdrukSvg, onderdelen }; { ${kaal('medaille.js').replace(/^const n = .*$/m, '')}\nthis.M = { MASTERY, MODEL, VORM, medaille, lintje }; }\n{ ${kaal('schets.js').replace(/^const n = /m, 'const n2 = ').replace('const n2 = (x) => Math.round(x * 10) / 10, GROND', 'const GROND')}\nthis.Z = { UITKOMST, HOUDING, manier, scene, beeld, wiebel, tot, schetsSvg }; } }`, c);
 const { WAPENS, vormVan, blauwdrukSvg, onderdelen } = c.B, { MASTERY, MODEL, medaille, lintje } = c.M, { UITKOMST, manier, scene, beeld, wiebel, tot, schetsSvg } = c.Z;
 
 describe('De regels van Weapon Mastery', () => {

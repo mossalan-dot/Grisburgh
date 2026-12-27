@@ -11,6 +11,7 @@
 // liggen. Die twee dingen doen meer dan welke kleur ook.
 import { reeks } from './sigil.js?v=4';
 
+import { cirkel, was } from './cirkels.js?v=1';
 const TAU = Math.PI * 2;
 /** Een ruwe cirkel: de straal in elke richting, met een paar golven eroverheen. */
 export function rand(los, ruw = .25) {
@@ -128,14 +129,19 @@ const PLATEN = {
   varen: [220, 330, (c, l) => varen(c, l, 78, 322, 300, .22)],
   verf: [300, 300, (c, l) => verfrand(c, l, 300, 300)],
 };
-let _klaar = null;
-/** Schilder alles één keer en zet het als `--n-<naam>` op `el`. */
-export function schilder(el) {
-  if (_klaar) return _klaar;
-  _klaar = Promise.all(Object.entries(PLATEN).map(([naam, [b, h, f]]) => new Promise(ok => {
+let _klaar = null, _wie = null;
+const DEEL = { 'mos-hoek': 'hoek', 'mos-rand': 'rand', varen: 'plant', spat: 'spat' };
+/** Schilder alles en zet het als `--n-<naam>` op `el`. Eén keer per Circle: daarna staat het klaar. */
+export function schilder(el, sub = '') {
+  const o = cirkel(sub), wie = o ? String(o.re || o.naam) : ''; if (_klaar && wie === _wie) return _klaar;
+  const eerst = !_klaar; _wie = wie;
+  if (o?.inkt) el.style.setProperty('--vb-inkt', o.inkt); else el.style.removeProperty('--vb-inkt');
+  if (o?.grond) { el.style.setProperty('--vb-grond', `rgba(${o.grond[0]}, .94)`); el.style.setProperty('--vb-diep', `rgba(${o.grond[1]}, .97)`); } else for (const v of ['--vb-grond', '--vb-diep']) el.style.removeProperty(v);
+  // De verfrand en de kring van je beker zijn voor iedereen gelijk.
+  _klaar = Promise.all(Object.entries(PLATEN).filter(([naam]) => eerst || DEEL[naam] || naam === 'klodder').map(([naam, [b, h, f]]) => new Promise(ok => {
     const c = document.createElement('canvas'), s = naam === 'verf' ? 1 : 1.5; c.width = b * s; c.height = h * s;
-    const ctx = c.getContext('2d'); ctx.scale(s, s); f(ctx, reeks(naam));
-    c.toBlob(blob => { if (blob) el.style.setProperty(`--n-${naam}`, `url(${URL.createObjectURL(blob)})`); ok(); });
+    const ctx = c.getContext('2d'), eigen = o?.[DEEL[naam]]; ctx.scale(s, s); (eigen || f)(ctx, reeks(naam)); if (!eigen && o?.was && naam !== 'verf' && naam !== 'kring') was(ctx, ...o.was);
+    c.toBlob(blob => { if (blob && _wie === wie) el.style.setProperty(`--n-${naam}`, `url(${URL.createObjectURL(blob)})`); ok(); });
   })));
   return _klaar;
 }

@@ -12,18 +12,18 @@
 // een Warlock. Zelfde opbouw als de brul van de Barbarian, andere kleur.
 
 import { api } from './api.js?v=334';
-import * as veldboek from './veldboek.js?v=4';
-import * as contract from './contract.js?v=2';
-import * as werkbank from './werkbank.js?v=5';
-import * as medaillekast from './medaillekast.js?v=4';
-import * as liedboek from './liedboek.js?v=3';
-import * as inktrol from './inktrol.js?v=1';
-import * as schaduwpad from './schaduwpad.js?v=1';
-import * as oerbron from './oerbron.js?v=1';
-import * as eed from './eed.js?v=1';
-import { medaille } from './medaille.js?v=3';
-import { blauwdrukSvg, rang, zetVerf } from './blauwdruk.js?v=3';
-import { patronVan, zegel } from './patron.js?v=2';
+import * as veldboek from './veldboek.js?v=5';
+import * as contract from './contract.js?v=3';
+import * as werkbank from './werkbank.js?v=6';
+import * as medaillekast from './medaillekast.js?v=5';
+import * as liedboek from './liedboek.js?v=4';
+import * as inktrol from './inktrol.js?v=2';
+import * as schaduwpad from './schaduwpad.js?v=2';
+import * as oerbron from './oerbron.js?v=2';
+import * as eed from './eed.js?v=2';
+import { medaille } from './medaille.js?v=4';
+import { blauwdrukSvg, rang, zetVerf } from './blauwdruk.js?v=4';
+import { patronVan, zegel } from './patron.js?v=3';
 import { afdruk } from './sporen.js?v=2';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c =>
@@ -261,7 +261,8 @@ function _werkbankHtml(q) {
     <div class="kk-vormen">
       <div class="kk-bron-kop"><span>Magic Items</span>
         <span class="kk-bron-getal">${q.gebouwd.length} <i>/ ${q.max}</i></span></div>
-      <div class="kk-vormen-lijst">${q.gebouwd.map(b => `<button type="button" class="kk-vorm" data-kk-werkbank="${esc(b.plan)}" title="${esc(b.naam)}">
+      <div class="kk-vormen-lijst">${(q.eigen?.staand || []).map((s, i) => `<button type="button" class="kk-vorm" data-kk-werkbank="~${i}" title="${esc(q.eigen.naam)}">
+        <span class="kk-vorm-beeld kk-vorm-beeld--druk">${blauwdrukSvg(s.tekening, { kaal: true, af: true })}</span><b>${esc(q.eigen.vast ? `${s.vormNaam} Armor` : q.eigen.naam)}</b></button>`).join('')}${q.gebouwd.map(b => `<button type="button" class="kk-vorm" data-kk-werkbank="${esc(b.plan)}" title="${esc(b.naam)}">
         <span class="kk-vorm-beeld kk-vorm-beeld--druk">${blauwdrukSvg(b.tekening, { kaal: true, af: true, rang: rang(b.rariteit) })}</span><b>${esc(b.naam)}</b></button>`).join('')}</div>
       <button type="button" class="kk-boek kk-boek--werkbank" data-kk-werkbank="">${ic('hammer')} De werkbank<span>${q.plannen.length ? `${q.plannen.length} plannen` : 'Kies je eerste plannen'}</span></button>
     </div>`;
@@ -295,7 +296,7 @@ async function _mensWorden(id) {
   _eigenKlik = Date.now();
   await api.post(`/characters/${id}/klassekracht/einde`, { klasse: 'druid', actie: 'wildshape' });
   await krachtBlok();
-  if (a) veldboek.wisselMoment({ mens, beest: a.gedaante, omgeving: a.omgeving, terug: true });
+  if (a) veldboek.wisselMoment({ mens, beest: a.gedaante, omgeving: a.omgeving, terug: true, pad: _stand?.klassen.find(k => k.id === 'druid')?.pad });
 }
 
 // Welke emote er bij een kracht klinkt. Alleen als je emotes hebt; anders
@@ -650,7 +651,7 @@ function _moment(d) {
   // Een gedaante heeft zijn eigen moment, hetzelfde als op het scherm van de speler.
   if (d.vorm) {
     window.soundManager?.klasseKlank?.(d.thema); _emote(d);
-    veldboek.wisselMoment({ mens: d.bron, beest: d.vorm, omgeving: d.omgeving, wie: d.naam, klaar: () => { if (d.actief) _merk(d, true); } });
+    veldboek.wisselMoment({ mens: d.bron, beest: d.vorm, omgeving: d.omgeving, wie: d.naam, pad: d.pad, klaar: () => { if (d.actief) _merk(d, true); } });
     return;
   }
   // De werkbank bouwt op tafel dezelfde tekening als bij de speler.
@@ -720,7 +721,7 @@ function krachtOntvang(d) {
   if (ik === d.characterId) {
     // Zelf gedrukt? Dan flitste het al. Anders deed de DM het namens jou.
     if (Date.now() - _eigenKlik > 3000) {
-      if (d.vorm) veldboek.wisselMoment({ mens: _ik(), beest: d.vorm, omgeving: d.omgeving });
+      if (d.vorm) veldboek.wisselMoment({ mens: _ik(), beest: d.vorm, omgeving: d.omgeving, pad: d.pad });
       else _flits(d.thema, d.woord, d.getal);
     }
     return;

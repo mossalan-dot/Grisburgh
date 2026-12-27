@@ -9,9 +9,11 @@
 // De server beslist (`klassekracht/werkbank`), de tekeningen komen uit
 // blauwdruk.js. Wat verdwijnt vraagt eerst om een ja: de server weigert met een
 // lijst (`verdwijnt`), en pas na die ja sturen we `toch` mee.
+import { atelier, kantlijn } from './subklasse.js?v=1';
 import { api } from './api.js?v=334';
-import { blauwdrukSvg, GLOED, rang, tandrad, tekenNaam, zetVerf } from './blauwdruk.js?v=3';
-import { isStil, klank, loopwerk, wek, zetStil } from './werkbank-klank.js?v=4';
+import { blauwdrukSvg, GLOED, rang, tandrad, tekenNaam, zetVerf } from './blauwdruk.js?v=4';
+import { vuur } from './geschut.js?v=1';
+import { isStil, klank, loopwerk, wek, zetStil } from './werkbank-klank.js?v=5';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -41,6 +43,12 @@ const _regels = (t) => String(t).split(/((?:^\|.*\|[ \t]*(?:\n|$))+)/m).map((s, 
 }).join('');
 const vind = (naam) => _cat?.plannen.find(p => p.naam === naam) || { naam };
 const staat = (naam) => bank()?.gebouwd.find(b => b.plan === naam);
+// Wat je van je subclass bouwt ligt als eigen rol in hetzelfde rek. Zijn naam is geen
+// plan maar een plek: `~0` is het eerste kanon dat er staat, `~nieuw` een vrije plek.
+let _vorm = '', _worp = null, _deuk = 0, _deukT = null;
+const eigen = () => bank()?.eigen, isEigen = (n = _plan) => n.startsWith('~');
+const _plekken = (e = eigen()) => (e ? [...e.staand.map((_, i) => `~${i}`), ...(e.staand.length < e.plek ? ['~nieuw'] : [])] : []);
+const staatEr = (n = _plan) => (isEigen(n) ? eigen()?.staand[Number(n.slice(1))] : null);
 const feiten = (p) => [p.rariteit, p.attunement && 'Attunement', p.charges && `${p.charges} charges`].filter(Boolean);
 
 // ── Het meubel ───────────────────────────────────────────────────────────────
@@ -82,7 +90,7 @@ function _bouw() {
     // Halverwege het bouwen kun je twee dingen: de rest laten doen, of iets anders pakken.
     if (_hand) { if (k.dataset.wb === 'rest') _hand.rest(); else if (k.dataset.wb === 'plan' && w !== _plan) { _plan = w; _hand.stop(); } return; }
     if (_speelt) return;
-    ({ plan: () => _kies(w), beheer: () => _beheer(true), bouw: () => _maak(), paneel: () => { _paneel = _paneel === w ? '' : w; _tekenDoen(); },
+    ({ plan: () => _kies(w), beheer: () => _beheer(true), bouw: () => _maak(), smeed: () => _smeed(0), smeedslot: () => _smeed(Number(w)), vorm: () => { _vorm = w; _paneel = ''; _vel = ''; _tekenVel(); }, vuur: () => _vuur(w), weg: () => _haalWeg(), deuk: () => _schade(Number(w)), paneel: () => { _paneel = _paneel === w ? '' : w; _tekenDoen(); },
       laad: () => _tinker('laad', { slot: Number(w) }), leeg: () => _tinker('leeg'), ombouw: () => _tinker('ombouw', { plan: w }),
       zet: () => _zet(w), los: () => _los(w), uitleg: () => { _uitleg = _uitleg === w ? '' : w; _tekenLijst(); },
       meer: () => _meer(w, 1), minder: () => _meer(w, -1) })[k.dataset.wb]?.();
@@ -102,18 +110,48 @@ function _tekenGeluid() {
 }
 const _open = () => $('wb-beheer').classList.contains('is-open');
 
+/** De kleur van het vel. Zonder subclass blijft het gewoon blauw. */
+function kleur(el, a) { [a?.vel[0], a?.vel[1], a?.lijn].forEach((k, i) => { const v = ['--wb-licht', '--wb-diep', '--wb-lijn'][i]; if (k) el.style.setProperty(v, k); else el.style.removeProperty(v); }); }
 // ── Tekenen ──────────────────────────────────────────────────────────────────
 function _teken() {
-  const q = bank(); if (!q) return;
-  if (!q.plannen.includes(_plan)) _plan = q.gebouwd.at(-1)?.plan || q.plannen[0] || '';
+  const q = bank(); if (!q) return; kleur($('wb-overlay'), atelier(artificer().pad));
+  const mijn = _plekken(q.eigen);
+  if (isEigen() && mijn.length && !mijn.includes(_plan)) _plan = mijn.at(-1);
+  if (!q.plannen.includes(_plan) && !mijn.includes(_plan)) _plan = q.gebouwd.at(-1)?.plan || q.plannen[0] || mijn[0] || '';
   const open = Math.max(0, q.bekend - q.plannen.length);
   const rek = $('wb-rek'), links = rek.scrollLeft;
-  rek.innerHTML = q.plannen.map(n => `<button class="wb-rol${n === _plan ? ' is-op' : ''}${staat(n) ? ' is-af' : ''}" data-wb="plan" data-w="${esc(n)}" aria-pressed="${n === _plan}">${staat(n) ? '<i title="Gebouwd"></i>' : ''}<span>${esc(n)}</span></button>`).join('')
+  rek.innerHTML = mijn.map(n => { const s = staatEr(n); return `<button class="wb-rol wb-rol--eigen${n === _plan ? ' is-op' : ''}${s ? ' is-af' : ''}" data-wb="plan" data-w="${n}" aria-pressed="${n === _plan}">${s ? '<i title="Gebouwd"></i>' : ''}<span>${esc(q.eigen.naam)}${q.eigen.plek > 1 ? ` ${s ? Number(n.slice(1)) + 1 : q.eigen.staand.length + 1}` : ''}</span></button>`; }).join('') + q.plannen.map(n => `<button class="wb-rol${n === _plan ? ' is-op' : ''}${staat(n) ? ' is-af' : ''}" data-wb="plan" data-w="${esc(n)}" aria-pressed="${n === _plan}">${staat(n) ? '<i title="Gebouwd"></i>' : ''}<span>${esc(n)}</span></button>`).join('')
     + (open ? `<button class="wb-rol wb-rol--leeg" data-wb="beheer">${ic('plus')}<span>${open === 1 ? 'Nog 1 plan te kiezen' : `Nog ${open} plannen te kiezen`}</span></button>` : '');
   rek.scrollLeft = links;
   _tekenVel(); _tekenMeters();
 }
+/** Het vel van je kanon of je harnas: zelfde papier, andere knoppen. */
+function _tekenEigen() {
+  const e = eigen(), s = staatEr(), vel = $('wb-vel'), v = e.vormen.find(x => x.id === (_vorm || s?.vorm)) || e.vormen[0]; _vorm = v.id;
+  // Kijk je bij je harnas naar een ander model, dan ligt dat als tekening op tafel.
+  const af = s?.vorm === v.id, teken = v.tekening, sleutel = `${_plan}|${teken}`, vers = sleutel !== _vel, lees = vel.querySelector('.wb-lees')?.scrollTop || 0; _vel = sleutel; if (vers) _worp = null;
+  const kies = !s || e.vast, a = af ? s.acties : v.acties;
+  vel.innerHTML = `
+    <div class="wb-tekening${vers ? ' is-vers' : ''}" id="wb-tekening">${kantlijn(atelier(artificer().pad))}${blauwdrukSvg(teken, { af })}${af ? stempelHtml(bank().maker, '') : ''}<i class="wb-koker"></i></div>
+    <div class="wb-tekst"><div class="wb-lees">
+        <h1>${esc(e.vast ? `${v.naam} Armor` : e.naam)}</h1>
+        <p class="wb-feiten">${e.feiten.map(f => `<span>${esc(f)}</span>`).join('')}</p>
+        ${kies ? `<div class="wb-keuzes wb-vormen" role="group" aria-label="${esc(e.vraag)}">${e.vormen.map(x => `<button data-wb="vorm" data-w="${x.id}" aria-pressed="${x.id === v.id}">${esc(x.naam)}${s?.vorm === x.id ? '<small>draag je nu</small>' : ''}</button>`).join('')}</div>` : ''}
+        ${af && s.max ? `<div class="wb-hp"><span class="wb-hp-balk"><i style="width:${100 * s.hp / s.max}%"></i></span><b id="wb-hp">${s.hp}</b><small>van ${s.max} HP</small><span class="wb-hp-knop">${[-5, -1, 1, 5].map(n => `<button data-wb="deuk" data-w="${n}" aria-label="${n > 0 ? '+' : ''}${n} HP">${n > 0 ? '+' : '−'}${Math.abs(n)}</button>`).join('')}</span></div>` : ''}
+        ${_worp ? `<p class="wb-worp" role="status"><b>${_worp.totaal}</b> ${esc(_worp.wat)}<small>${esc(_worp.naam)} · ${esc(_worp.formule)}: ${_worp.worpen.join(' + ')}${_worp.mod ? ` ${_worp.mod > 0 ? '+' : '−'} ${Math.abs(_worp.mod)}` : ''}</small></p>` : ''}
+        <dl class="wb-vuurlijst">${a.map(x => `<div><dt>${ic(x.icoon)} ${esc(x.naam)} <b>${esc(x.worp)}</b></dt><dd>${esc(x.wat)}. ${esc(x.regel)}</dd></div>`).join('')}</dl>
+      </div>
+      <div class="wb-doen" id="wb-doen"></div></div>`;
+  if (vers && !_speelt) klank('papier');
+  vel.querySelector('.wb-lees').scrollTop = vers ? 0 : lees;
+  const doen = $('wb-doen');
+  if (af) { doen.innerHTML = s.acties.map(x => `<button class="wb-knop wb-knop--klein" data-wb="vuur" data-w="${x.id}">${ic(x.icoon)} ${esc(x.naam)}</button>`).join('') + (e.vast ? '' : `<button class="wb-knop wb-knop--klein wb-knop--stil" data-wb="weg">${ic('x')} Weghalen</button>`); return; }
+  if (e.vast || e.gratis) { doen.innerHTML = `<button class="wb-knop" data-wb="smeed">${ic(s ? 'refresh-cw' : 'hammer')} ${s ? 'Ombouwen' : 'Bouwen'}</button>`; return; }
+  const slots = Object.entries(_h.kracht().slots || {}).filter(([, x]) => x.max - x.used > 0);
+  doen.innerHTML = slots.length ? `<div class="wb-paneel"><p>Nog een voor je Long Rest kost een spell slot.</p><div class="wb-keuzes">${slots.map(([l, x]) => `<button data-wb="smeedslot" data-w="${l}">Level ${l}<small>${x.max - x.used} over</small></button>`).join('')}</div></div>` : `<p class="wb-let">${ic('flag')} weer na een Long Rest</p>`;
+}
 function _tekenVel() {
+  if (isEigen()) return _tekenEigen();
   const q = bank(), vel = $('wb-vel'), p = vind(_plan), b = staat(_plan);
   if (!_plan) {
     vel.innerHTML = `<div class="wb-leeg">${blauwdrukSvg('raderwerk')}<div><p>Er ligt nog niets op tafel. Je kent ${q.bekend} plannen.</p><button class="wb-knop" data-wb="beheer">${ic('plus')} Kies je plannen</button></div></div>`;
@@ -123,7 +161,7 @@ function _tekenVel() {
   const lijst = p.uit || [], lees = vel.querySelector('.wb-lees')?.scrollTop || 0;
   const elders = window.app?.bronLink ? ` <a href="${esc(window.app.bronLink(p.naam, 'Magic Item'))}" target="_blank" rel="noopener">Lees hem elders ${ic('arrow-up-right')}</a>` : '';
   vel.innerHTML = `
-    <div class="wb-tekening${vers ? ' is-vers' : ''}" id="wb-tekening">${blauwdrukSvg(teken, { af: !!b, rang: rang(b?.rariteit || p.rariteit) })}${b ? stempelHtml(q.maker, b.model) : ''}<i class="wb-koker"></i></div>
+    <div class="wb-tekening${vers ? ' is-vers' : ''}" id="wb-tekening">${kantlijn(atelier(artificer().pad))}${blauwdrukSvg(teken, { af: !!b, rang: rang(b?.rariteit || p.rariteit) })}${b ? stempelHtml(q.maker, b.model) : ''}<i class="wb-koker"></i></div>
     <div class="wb-tekst"><div class="wb-lees">
         <h1>${esc(b?.naam || p.naam)}</h1>
         <p class="wb-feiten">${feiten(p).map(f => `<span>${esc(f)}</span>`).join('')}</p>
@@ -168,7 +206,9 @@ const _schaal = Array.from({ length: 11 }, (_, i) => { const a = (_graad(i / 10)
 const _meter = (id) => `<svg class="wb-meter" viewBox="-34 -34 68 68" aria-hidden="true"><circle class="wb-meter-rand" r="32"/><circle class="wb-meter-plaat" r="27.5"/><path class="wb-meter-schaal" d="${_schaal}"/><path class="wb-meter-wijzer" data-id="${esc(id)}" d="M-2 6L0 -22L2 6Z"/><circle class="wb-meter-as" r="3.4"/></svg>`;
 function _tekenMeters() {
   const q = bank(), leeg = Math.max(0, q.max - q.gebouwd.length), el = $('wb-meters'), links = el.scrollLeft;
-  el.innerHTML = q.gebouwd.map(b => `<button class="wb-plek${b.plan === _plan ? ' is-op' : ''}" data-wb="plan" data-w="${esc(b.plan)}">${_meter(b.id)}<span><b>${esc(b.naam)}</b><small>${b.charges ? `${b.charges.nu} van ${b.charges.max} charges` : b.bij ? `bij ${esc(b.bij)}` : 'op druk'}</small></span></button>`).join('')
+  // Een kanon heeft HP; dan staat zijn wijzer daarop.
+  const mijn = (q.eigen?.staand || []).map((s, i) => ({ id: `~${i}`, plan: `~${i}`, naam: q.eigen.vast ? `${s.vormNaam} Armor` : q.eigen.naam, hp: s.max ? { nu: s.hp, max: s.max } : null }));
+  el.innerHTML = mijn.map(b => `<button class="wb-plek wb-plek--eigen${b.plan === _plan ? ' is-op' : ''}" data-wb="plan" data-w="${b.plan}">${_meter(b.id)}<span><b>${esc(b.naam)}</b><small>${b.hp ? `${b.hp.nu} van ${b.hp.max} HP` : 'aan je lijf'}</small></span></button>`).join('') + q.gebouwd.map(b => `<button class="wb-plek${b.plan === _plan ? ' is-op' : ''}" data-wb="plan" data-w="${esc(b.plan)}">${_meter(b.id)}<span><b>${esc(b.naam)}</b><small>${b.charges ? `${b.charges.nu} van ${b.charges.max} charges` : b.bij ? `bij ${esc(b.bij)}` : 'op druk'}</small></span></button>`).join('')
     + Array.from({ length: leeg }, (_, i) => `<div class="wb-plek wb-plek--leeg">${_meter(`leeg${i}`)}<span><b>Vrij</b></span></div>`).join('');
   el.scrollLeft = links;
   // Op een telefoon passen ze niet allemaal: de meter van wat er op tafel ligt hoort in beeld.
@@ -176,7 +216,7 @@ function _tekenMeters() {
   if (op && (op.left < bak.left || op.right > bak.right)) el.scrollLeft += op.left - bak.left - (bak.width - op.width) / 2;
   let draait = false;
   for (const w of el.querySelectorAll('.wb-meter-wijzer')) {
-    const b = q.gebouwd.find(x => x.id === w.dataset.id), naar = _graad(!b ? 0 : b.charges ? b.charges.nu / b.charges.max : .86), van = _wijzer.get(w.dataset.id) ?? _graad(0);
+    const b = q.gebouwd.find(x => x.id === w.dataset.id) || mijn.find(x => x.id === w.dataset.id), vol = b?.charges || b?.hp, naar = _graad(!b ? 0 : vol ? vol.nu / vol.max : .86), van = _wijzer.get(w.dataset.id) ?? _graad(0);
     w.style.transform = `rotate(${naar}deg)`; _wijzer.set(w.dataset.id, naar);
     if (van !== naar) draait = true;
     if (van !== naar && !rustig()) w.animate([{ transform: `rotate(${van}deg)` }, { transform: `rotate(${naar + (naar > van ? 14 : -10)}deg)`, offset: .55 }, { transform: `rotate(${naar - 5}deg)`, offset: .78 }, { transform: `rotate(${naar}deg)` }], { duration: 1100, easing: 'ease-out' });
@@ -184,7 +224,7 @@ function _tekenMeters() {
   if (draait) klank('meter');
   for (const id of _wijzer.keys()) if (!el.querySelector(`[data-id="${CSS.escape(id)}"]`)) _wijzer.delete(id);
 }
-function _kies(naam) { _plan = naam; _paneel = ''; if (_open()) _beheer(false); _teken(); $('wb-rek').querySelector('.is-op')?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: rustig() ? 'auto' : 'smooth' }); }
+function _kies(naam) { if (naam !== _plan) { _vorm = ''; _worp = null; } _plan = naam; _paneel = ''; if (_open()) _beheer(false); _teken(); $('wb-rek').querySelector('.is-op')?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: rustig() ? 'auto' : 'smooth' }); }
 
 // ── Beheer ───────────────────────────────────────────────────────────────────
 function _beheer(aan) {
@@ -257,6 +297,47 @@ const _maak = () => _doe(async () => {
     const b = staat(plan); await _afronden(el, { rang: g, maker: bank().maker, model: b?.model });
   } finally { _speelt = false; $('wb-vel').classList.remove('is-bouwt'); $('wb-tafel').classList.remove('is-bezig'); _teken(); }
 });
+const _smeed = (slot) => _doe(async () => {
+  const e = eigen(), vorm = _vorm, v = e.vormen.find(x => x.id === vorm), om = e.vast && e.staand[0], wat = { doe: 'bouw', vorm, ...(slot ? { slot } : {}) };
+  _speelt = true;
+  try {
+    const el = $('wb-tekening'), kant = kantlijn(atelier(artificer().pad)), maker = { rang: 0, maker: bank().maker, model: '' };
+    if (om) {
+      if (!await _stuur('/eigen', 'post', wat)) return;
+      $('wb-tafel').classList.add('is-bezig'); el.innerHTML = kant + blauwdrukSvg(om.tekening, { af: true }); await ombouwFilm(el, blauwdrukSvg(v.tekening), maker);
+    } else {
+      await _vraag('/eigen', wat); el.innerHTML = kant + blauwdrukSvg(v.tekening);
+      if (!await _zelf(el)) { window._showToast?.('Nog niet af: er is niets gebouwd'); return; }
+      if (!await _stuur('/eigen', 'post', wat)) return;
+      _plan = `~${eigen().staand.length - 1}`; $('wb-tafel').classList.add('is-bezig'); _tekenMeters(); await _afronden(el, maker);
+    }
+    _vel = `${_plan}|${v.tekening}`;
+  } finally { _speelt = false; $('wb-vel').classList.remove('is-bouwt'); $('wb-tafel').classList.remove('is-bezig'); _teken(); }
+});
+const _eigenPost = async (wat) => { _h.eigenKlik?.(); const r = await api.post(`/characters/${_h.id}/klassekracht/werkbank/eigen`, { i: Number(_plan.slice(1)) || 0, ...wat }); await _h.ververs(); return r; };
+const _vuur = (id) => _doe(async () => {
+  const a = staatEr()?.acties.find(x => x.id === id); if (!a) return;
+  if (a.weg && !window.confirm(`${a.naam}: het kanon ontploft en is daarna weg. Doorgaan?`)) return;
+  _speelt = true; _worp = null; $('wb-tafel').classList.add('is-bezig');
+  try {
+    // De server gooit; terwijl het antwoord onderweg is gaat het schot al af.
+    const [r] = await Promise.all([_eigenPost({ doe: 'vuur', actie: id }), vuurFilm($('wb-tekening'), a.vuur)]);
+    if (a.weg) { window._showToast?.(`${a.naam}: ${r.worp.totaal} ${a.wat}`); _vel = ''; } else _worp = r.worp;
+  } finally { _speelt = false; $('wb-tafel').classList.remove('is-bezig'); _teken(); if (_worp) $('wb-vel').querySelector('.wb-worp')?.scrollIntoView({ block: 'nearest' }); }
+});
+const _haalWeg = () => _doe(async () => { if (!window.confirm('Het kanon weghalen? Je hebt het pas weer na een Long Rest, of voor een spell slot.')) return; await _eigenPost({ doe: 'weg' }); _vel = ''; _teken(); });
+/** Schade aan je kanon. Snel tikken telt op en gaat in een keer de deur uit. */
+function _schade(n) {
+  const s = staatEr(); if (!s) return;
+  _deuk = Math.max(-s.hp, Math.min(s.max - s.hp, _deuk + n));
+  const hp = s.hp + _deuk; $('wb-hp').textContent = hp; $('wb-vel').querySelector('.wb-hp-balk i').style.width = `${100 * hp / s.max}%`; klank('meter');
+  // Leg je intussen iets anders op tafel, dan hoort de schade nog steeds bij dit kanon.
+  const i = Number(_plan.slice(1)); clearTimeout(_deukT); _deukT = setTimeout(() => _doe(async () => {
+    const bij = _deuk; _deuk = 0; if (!bij) return;
+    if (!hp && _plan === `~${i}`) { _speelt = true; try { await leegFilm($('wb-tekening')); } finally { _speelt = false; } _vel = ''; window._showToast?.('Je kanon is kapot'); }
+    await _eigenPost({ doe: 'hp', bij, i }); _teken();
+  }), 700);
+}
 const _tinker = (wat, extra = {}) => _doe(async () => {
   const b = staat(_plan), doel = extra.plan || '', keuze = _keuze[doel] || '';
   _speelt = true;
@@ -441,6 +522,16 @@ export async function bouwFilm(el, svg, wat) {
   if (rustig()) { _delen(el).forEach(d => d.classList.add('is-af')); return _afronden(el, wat); }
   await _losmaken(el); await _inElkaar(el, wat); el.classList.remove('is-gloed');
 }
+/** Vuren: de tekening schuift opzij, krijgt een terugslag, en het schot komt uit de monding. */
+export async function vuurFilm(el, soort) {
+  el.querySelector('.wb-vuur')?.remove(); _klank(el, soort);
+  el.insertAdjacentHTML('beforeend', vuur(soort)); el.classList.add('is-vuurt'); if (rustig()) { await wacht(900); el.classList.remove('is-vuurt'); el.querySelector('.wb-vuur')?.remove(); return; }
+  const g = el.querySelector('.blauwdruk'), sla = { ballista: [-17, 110], vlammen: [-5, 90], hamer: [6, 470], ontplof: [0, 0] }[soort];
+  if (sla?.[0]) g.animate([{ translate: '0 0' }, { translate: `${sla[0]}px 0` }, { translate: '0 0' }], { duration: soort === 'vlammen' ? 1300 : 420, delay: sla[1], easing: 'ease-out' });
+  if (soort === 'ontplof') { _hussel(el); _delen(el).forEach(d => { d.classList.remove('is-af'); d.classList.add('is-los'); }); }
+  if (soort === 'ontplof' || soort === 'hamer') { await wacht(soort === 'hamer' ? 430 : 60); _klap(el.closest('.wb-vel, .wb-moment-vel') || el); }
+  await wacht(2000); el.classList.remove('is-vuurt'); el.querySelector('.wb-vuur')?.remove();
+}
 /** Opladen: een vonk door elk onderdeel. */
 export async function laadFilm(el) {
   _klank(el, 'laad'); if (rustig()) return;
@@ -471,13 +562,13 @@ export async function ombouwFilm(el, svg, wat) {
 export async function moment(d) {
   zetVerf(); document.getElementById('kk-moment')?.remove();
   const b = d.blauwdruk, ov = document.createElement('div'), begin = b.wat === 'ombouw' ? b.was : b.naam, g = rang(b.rariteit), wat = { rang: g, maker: b.maker, model: b.model };
-  ov.id = 'kk-moment'; ov.className = 'kk-moment wb-moment';
-  ov.innerHTML = `<div class="wb-moment-vel"><div class="wb-tekening">${blauwdrukSvg(begin, { af: b.wat !== 'bouw', rang: b.wat === 'ombouw' ? rang(b.wasRariteit) : g })}${['laad', 'leeg'].includes(b.wat) ? stempelHtml(b.maker, b.model) : ''}</div></div>
+  ov.id = 'kk-moment'; ov.className = `kk-moment wb-moment${b.wat === 'vuur' ? ' wb-moment--vuur' : ''}`;
+  ov.innerHTML = `<div class="wb-moment-vel"><div class="wb-tekening">${kantlijn(atelier(d.pad))}${blauwdrukSvg(begin, { af: b.wat !== 'bouw', rang: b.wat === 'ombouw' ? rang(b.wasRariteit) : g })}${['laad', 'leeg', 'vuur'].includes(b.wat) ? stempelHtml(b.maker, b.model) : ''}</div></div>
     <div class="wb-moment-tekst"><b>${esc(d.woord)}</b><span>${esc(d.naam)}${d.tekst ? ` · ${esc(d.tekst)}` : ''}</span></div>`;
-  document.body.append(ov); void ov.offsetWidth; ov.classList.add('is-aan');
+  kleur(ov, atelier(d.pad)); document.body.append(ov); void ov.offsetWidth; ov.classList.add('is-aan');
   const el = ov.querySelector('.wb-tekening');
   await wacht(rustig() ? 0 : 900);
-  await ({ bouw: () => bouwFilm(el, '', wat), laad: () => laadFilm(el), leeg: () => leegFilm(el), ombouw: () => ombouwFilm(el, blauwdrukSvg(b.naam, { rang: g }), wat) })[b.wat]?.();
+  await ({ bouw: () => bouwFilm(el, '', wat), laad: () => laadFilm(el), leeg: () => leegFilm(el), vuur: () => vuurFilm(el, b.vuur), ombouw: () => ombouwFilm(el, blauwdrukSvg(b.naam, { rang: g }), wat) })[b.wat]?.();
   await wacht(2200); ov.classList.add('is-weg'); setTimeout(() => ov.remove(), 900);
 }
 /** Een gebouwd voorwerp zonder afbeelding tekent zichzelf in de Boedel. */
@@ -489,7 +580,7 @@ window._werkbankPlaatje = (item) => {
 
 export function openen(h) {
   _h = h; if (!bank()) return;
-  _bouw(); wek(); _tekenGeluid(); _uitleg = ''; _paneel = ''; _vel = ''; _plan = h.naar || ''; _wijzer.clear();
+  _bouw(); wek(); _tekenGeluid(); _uitleg = ''; _paneel = ''; _vel = ''; _vorm = ''; _worp = null; _deuk = 0; _plan = h.naar || ''; _wijzer.clear();
   $('wb-beheer').classList.remove('is-open'); $('wb-beheer-knop').classList.remove('active');
   const ov = $('wb-overlay'); ov.style.display = '';
   _teken(); void ov.offsetWidth; ov.classList.add('sb-open'); document.body.classList.add('sb-boek-open');
@@ -504,7 +595,7 @@ export function sluit() {
 }
 /** Er kwam een nieuwe stand binnen: teken bij, behalve midden in iets van jezelf. */
 export function bijgewerkt() {
-  const ov = $('wb-overlay'); if (!ov?.classList.contains('sb-open') || _bezig || _speelt) return;
+  const ov = $('wb-overlay'); if (!ov?.classList.contains('sb-open') || _bezig || _speelt || _deuk) return;
   if (!bank()) return sluit();
   if (_open()) _tekenLijst(); else if (!ov.contains(document.activeElement?.closest?.('select'))) _teken();
 }

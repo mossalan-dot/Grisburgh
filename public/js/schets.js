@@ -10,7 +10,7 @@
 // knieën en ellebogen rekent `buig()` uit, dus een houding is één regel. De hand
 // van de tekenaar zit in `wiebel()`: elke lijn krijgt ruis en die ruis verspringt
 // een paar keer per seconde.
-import { blauwdrukSvg } from './blauwdruk.js?v=3';
+import { blauwdrukSvg } from './blauwdruk.js?v=4';
 
 const n = (x) => Math.round(x * 10) / 10;
 export const GROND = 130;

@@ -10,8 +10,9 @@
 // penseel.js. Het tafelscherm gebruikt hetzelfde vel (`maakVel`), dus daar zie je
 // dezelfde beweging.
 import { api } from './api.js?v=334';
-import { figuur, haal, houding, landschap, INKT, ROOD, spat, STAND, vloei, zacht } from './penseel.js?v=1';
-import { isStil, slag, speel, toon, vlaag, wek, zetStil } from './werkbank-klank.js?v=4';
+import { pad as padVan } from './paden.js?v=2';
+import { figuur, haal, houding, landschap, INKT, ROOD, spat, STAND, vloei, zacht } from './penseel.js?v=2';
+import { isStil, slag, speel, toon, vlaag, wek, zetStil } from './werkbank-klank.js?v=5';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -85,10 +86,10 @@ export const teken = (id, n = 1) => { const l = TECHNIEK[id].halen(n), al = l.fl
  */
 export function maakVel(doek, { klaar = () => {}, stem = klank } = {}) {
   const ctx = doek.getContext('2d'), berg = document.createElement('canvas');
-  let id = '', n = 1, halen = [], gidsen = [], af = 0, eigen = [], nu = null, spook = null, film = null, stopt = false, maat = '', x0 = 0, y0 = 0, s = 1, raf = 0, laatst = 0, auto = 0, bleek = 0;
+  let id = '', n = 1, halen = [], gidsen = [], af = 0, eigen = [], nu = null, spook = null, film = null, stopt = false, maat = '', x0 = 0, y0 = 0, s = 1, raf = 0, laatst = 0, auto = 0, bleek = 0, pad = null;
   const past = () => {
     const r = doek.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1), b = Math.round(r.width * d), h = Math.round(r.height * d); if (!b || !h) return false;
-    if (maat !== `${b}x${h}`) { maat = `${b}x${h}`; doek.width = berg.width = b; doek.height = berg.height = h; landschap(berg.getContext('2d'), b, h); }
+    if (maat !== `${b}x${h}`) { maat = `${b}x${h}`; doek.width = berg.width = b; doek.height = berg.height = h; landschap(berg.getContext('2d'), b, h, pad); }
     s = Math.min(b / 560, h / 360); x0 = (b - 560 * s) / 2; y0 = (h - 360 * s) / 2; return true;
   };
   const op = (e) => { const r = doek.getBoundingClientRect(), d = doek.width / r.width; return [((e.clientX - r.left) * d - x0) / s, ((e.clientY - r.top) * d - y0) / s]; };
@@ -101,7 +102,7 @@ export function maakVel(doek, { klaar = () => {}, stem = klank } = {}) {
     if (id && af < n && !auto) for (let i = n - 1; i >= af; i--) {
       const g = gidsen[i]; ctx.save(); ctx.globalAlpha = i === af ? 1 : .35; ctx.strokeStyle = 'rgba(60,48,34,.5)'; ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.setLineDash([1, 9]); ctx.beginPath(); g.forEach((p, k) => (k ? ctx.lineTo(...p) : ctx.moveTo(...p))); ctx.stroke(); ctx.setLineDash([]);
       if (i === af && !nu) {
-        const adem = rustig() ? 0 : Math.sin(t * 3.4) * 2.4, v = rustig() ? .3 : (t * .42) % 1.25; ctx.fillStyle = ROOD; ctx.beginPath(); ctx.arc(...g[0], 9 + adem, 0, 7); ctx.fill();
+        const adem = rustig() ? 0 : Math.sin(t * 3.4) * 2.4, v = rustig() ? .3 : (t * .42) % 1.25; ctx.fillStyle = pad?.kleur || ROOD; ctx.beginPath(); ctx.arc(...g[0], 9 + adem, 0, 7); ctx.fill();
         if (v < 1) { ctx.globalAlpha = .75 * Math.sin(v * Math.PI); ctx.fillStyle = INKT; ctx.beginPath(); ctx.arc(...g[Math.round(v * (g.length - 1))], 5, 0, 7); ctx.fill(); }
       }
       ctx.restore();
@@ -110,9 +111,15 @@ export function maakVel(doek, { klaar = () => {}, stem = klank } = {}) {
     eigen.forEach((p, i) => haal(ctx, p, { dikte: dikte(), droog: .42, zaad: `${id}${i}`, alpha: n > 1 && i === eigen.length - 1 && ft < .5 ? 1 : flets }));
     if (nu && nu.p.length > 1) haal(ctx, vloei(nu.p, 5), { dikte: dikte(), droog: .4, zaad: `${id}${af}` });
     if (spook) { const f = 1 - knip((tijd - spook.van) / 420); if (f > 0) haal(ctx, spook.p, { dikte: dikte() * (1 + (1 - f) * .3), droog: .7, zaad: `${id}${af}`, alpha: f * .6 }); else spook = null; }
-    for (const r of beeld.ring || []) if (r.r > 1 && r.alpha > .01) { ctx.save(); ctx.globalAlpha = r.alpha; ctx.strokeStyle = INKT; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, 7); ctx.stroke(); ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(r.x, r.y, r.r * .93, .6, 6); ctx.stroke(); ctx.restore(); }
+    for (const r of beeld.ring || []) if (r.r > 1 && r.alpha > .01) { ctx.save(); ctx.globalAlpha = r.alpha; ctx.strokeStyle = pad?.kleur || INKT; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, 7); ctx.stroke(); ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(r.x, r.y, r.r * .93, .6, 6); ctx.stroke(); ctx.restore(); }
     for (const h of beeld.haal || []) haal(ctx, vloei(h.p, 4), { droog: .5, druk: 'spits', ...h });
-    for (const f of beeld.fig) if ((f.alpha ?? 1) > .02) figuur(ctx, f.q, f.x, f.y, { ...f, t: rustig() ? 0 : t });
+    const band = pad?.kleur || ROOD, tel = rustig() ? 0 : t;
+    for (const f of beeld.fig) if ((f.alpha ?? 1) > .02) {
+      // Astral Self: een tweede lichaam, veel groter, achter het eerste. Shadow: hij is nooit op één plek.
+      if (pad?.echo && !f.spook) figuur(ctx, f.q, f.x, f.y + 6, { ...f, maat: 2 * pad.echo, spook: true, alpha: (f.alpha ?? 1) * (film ? .75 : .4), band, verf: pad.kleur, t: tel });
+      if (pad?.spook && !f.spook) for (let k = pad.spook; k; k--) figuur(ctx, f.q, f.x - (film ? 24 : 9) * k * (f.kijk || 1) + Math.sin(tel * 1.7 + k * 2) * 3, f.y, { ...f, spook: true, alpha: (f.alpha ?? 1) * .5 / k, band, verf: pad.kleur, t: tel });
+      figuur(ctx, f.q, f.x, f.y, { ...f, band, t: tel });
+    }
     for (const p of beeld.spat || []) if (p.groei > 0) spat(ctx, p.x, p.y, { ...p, alpha: 1 - knip((ft - .8) / .2) });
     if (film && ft >= 1) { const f = film; film = null; if (f.i === n - 1) bleek = 1; f.ok(); }
   }
@@ -129,6 +136,8 @@ export function maakVel(doek, { klaar = () => {}, stem = klank } = {}) {
     klaar(i, speelFilm(i));
   }
   const vel = {
+    /** Welke subclass: dat bepaalt het landschap en de tweede kleur. */
+    pad(sub) { const p = padVan(sub); if (p?.re !== pad?.re || p?.kleur !== pad?.kleur) { pad = p; maat = ''; } },
     zet(naar, slagen = 1) { auto = 0; id = naar; n = slagen; halen = id ? TECHNIEK[id].halen(n) : []; gidsen = halen.map(h => vloei(h, 6)); vel.schoon(); },
     schoon() { af = 0; eigen = []; nu = null; film?.ok(); film = null; bleek = 0; auto = 0; },
     get af() { return af; }, get bezig() { return !!(film || auto || nu); },
@@ -199,7 +208,7 @@ const _leeg = () => { $('ir-uitslag').innerHTML = ''; $('ir-uitslag').className 
 const _zeg = (t) => { $('ir-uitslag').className = 'ir-uitslag is-aan is-zacht'; $('ir-uitslag').innerHTML = `<span>${esc(t)}</span>`; };
 
 function _teken() {
-  if (!lijst().length) return; if (!actie()) { _op = lijst()[0].id; _vel.zet(_op, actie().inkt.slagen); }
+  if (!lijst().length) return; _vel.pad(monk().pad); if (!actie()) { _op = lijst()[0].id; _vel.zet(_op, actie().inkt.slagen); }
   _tekenFocus(); _tekenZij(); const rij = $('ir-rij'), x = rij.scrollLeft;
   rij.innerHTML = lijst().map(a => `<button class="ir-zegel${a.id === _op ? ' is-op' : ''}${a.beschikbaar ? '' : ' is-op-is-op'}" data-ir="kies" data-w="${a.id}" aria-pressed="${a.id === _op}">${teken(a.id, a.inkt.slagen)}<span>${esc(a.inkt.eigen || a.label)}</span></button>`).join(''); rij.scrollLeft = x;
   const op = rij.querySelector('.is-op'); if (op) { const a = op.getBoundingClientRect(), b = rij.getBoundingClientRect(); if (a.left < b.left || a.right > b.right) rij.scrollLeft += a.left - b.left - (b.width - a.width) / 2; }
@@ -253,7 +262,7 @@ export async function moment(d) {
   document.getElementById('kk-moment')?.remove(); const el = document.createElement('div'); el.id = 'kk-moment'; el.className = 'kk-moment ir-moment';
   el.innerHTML = `<canvas></canvas><div class="ir-moment-tekst"><b>${esc(d.inkt.eigen || d.woord)}</b>${d.getal != null ? `<em>${d.getal}</em>` : ''}<span>${esc(d.naam)} · ${esc(d.inkt.eigen ? `${d.woord} · ` : '')}${esc(String(d.tekst || '').replace(/^\d+ · /, ''))}</span></div>`;
   document.body.append(el); void el.offsetWidth; el.classList.add('is-aan');
-  let laatste = Promise.resolve(); const vel = maakVel(el.querySelector('canvas'), { klaar: (i, film) => { laatste = film; } }); vel.zet(d.actie, d.inkt.slagen); vel.start(); await wacht(rustig() ? 0 : 650);
+  let laatste = Promise.resolve(); const vel = maakVel(el.querySelector('canvas'), { klaar: (i, film) => { laatste = film; } }); vel.pad(d.pad); vel.zet(d.actie, d.inkt.slagen); vel.start(); await wacht(rustig() ? 0 : 650);
   await vel.vanzelf(); await Promise.race([laatste, wacht(4000)]); el.classList.add('is-vol'); await wacht(d.getal != null ? 3400 : 2600); el.classList.add('is-weg'); await wacht(900); vel.stop(); el.remove();
 }
 /** Hoort dit bericht bij de inktrol? */
@@ -263,7 +272,7 @@ export function openen(h) {
   _h = h; if (!lijst().length) return;
   _bouw(); wek(); _tekenGeluid(); _oefen = false; _op = lijst().some(a => a.id === h.naar) ? h.naar : lijst()[0].id; _leeg();
   $('ir-beheer').classList.remove('is-open'); $('ir-beheer-knop').classList.remove('active');
-  const ov = $('ir-overlay'); ov.style.display = ''; _vel.zet(_op, actie().inkt.slagen); _teken(); void ov.offsetWidth; ov.classList.add('sb-open'); document.body.classList.add('sb-boek-open'); _vel.start(); klank('streek');
+  const ov = $('ir-overlay'); ov.style.display = ''; _vel.pad(monk().pad); _vel.zet(_op, actie().inkt.slagen); _teken(); void ov.offsetWidth; ov.classList.add('sb-open'); document.body.classList.add('sb-boek-open'); _vel.start(); klank('streek');
 }
 export function sluit() {
   const ov = $('ir-overlay'); if (!ov) return;

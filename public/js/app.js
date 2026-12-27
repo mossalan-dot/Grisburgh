@@ -26,7 +26,7 @@ import { sigil } from './sigil.js?v=4';
 import { lint, staart } from './lint.js?v=2';
 // Volgorde telt: dobbel3d leest de stenen van de subclasses als hij laadt.
 import './dobbel-subklassen.js?v=2';
-import './dobbel3d.js?v=2';
+import './dobbel3d.js?v=3';
 import './dobbel-effect.js?v=2';
 // Wat je elke dag opnieuw kiest; hangt zichzelf op aan window.
 import './dagkeuze.js?v=15';
@@ -35,8 +35,8 @@ import './tafels.js?v=2';
 import './terugblik.js?v=17';
 import './rage.js?v=18';
 import './summons.js?v=16';
-import './schetsen.js?v=2';
-import './klassekracht.js?v=40';
+import './schetsen.js?v=3';
+import './klassekracht.js?v=41';
 import './bastion.js?v=18';
 import './stemronde.js?v=16';
 import './gevecht-regie.js?v=18';
@@ -17880,6 +17880,7 @@ const HELP_CONFIG = {
       { titel: 'Schuilplekken', tekst: 'In een ton, een kast, achter kisten of in een struik ziet hij je niet, ook niet als hij er vlak langs loopt. Wacht tot hij voorbij is en kom erachteraan.', afbeelding: null },
       { titel: 'Toeslaan', tekst: 'Raak je hem van achteren, dan rolt de app je **Sneak Attack** en ziet de tafel hoe je hem besloop. Geen tijd om te sluipen? **Meteen toeslaan** geeft precies dezelfde worp. De aanval zelf gooi je aan tafel, en Sneak Attack mag één keer per beurt.', afbeelding: null },
       { titel: 'Cunning Strike', tekst: 'Vanaf level 5 lever je d6\'en in voor een effect: tik het aan en je ziet hoeveel stenen er overblijven, wat het doet en tegen welke DC je doelwit moet redden. Vanaf level 11 mag je er twee kiezen, en op level 14 komen Daze, Obscure en Knock Out erbij. Het effect zelf houd je aan tafel bij.', afbeelding: null },
+      { titel: 'Je subclass', tekst: 'Je mantel, je wapen en wat je achterlaat horen bij je subclass.', afbeelding: null },
     ],
   }),
   inktrol: () => ({
@@ -17889,6 +17890,7 @@ const HELP_CONFIG = {
       { titel: 'Wanneer het iets kost', tekst: 'Pas als de **laatste haal** erop staat gaat er een Focus Point af en ziet de tafel het. Laat je eerder los, dan vervaagt de inkt en is er niets gebeurd. Een Short Rest geeft al je Focus Points terug.\n\nMet **Oefenen** aan kost het nooit iets en blijft het tafelscherm stil. Geen tijd? **Schilder het voor me** doet de halen voor je, en telt gewoon.', afbeelding: null },
       { titel: 'Wat de app rolt', tekst: 'Deflect Attacks, Redirect Attack, de Temporary HP van Patient Defense (vanaf level 10) en de genezing van **Uncanny Metabolism** worden voor je gerold. Aanvallen en saves gooi je zelf aan tafel. Uncanny Metabolism vult al je Focus Points, één keer per Long Rest, en je doet het als je Initiative rolt.', afbeelding: null },
       { titel: 'Je eigen namen', tekst: 'Onder **Beheer** geef je een techniek de naam die hij in jouw klooster heeft. Die staat dan op de rol, op je blad en op het tafelscherm. Leeg maken geeft de gewone naam terug.', afbeelding: null },
+      { titel: 'Je subclass', tekst: 'Het landschap en de tweede kleur horen bij je subclass.', afbeelding: null },
     ],
   }),
   liedboek: () => ({
@@ -17901,6 +17903,7 @@ const HELP_CONFIG = {
       { titel: 'Font of Inspiration', tekst: 'Vanaf level 5 krijg je alles terug na een Short Rest. Je mag dan ook een spell slot inzetten voor één use. Zijn ze op, dan staan je slots onder het instrument.', afbeelding: null },
       { titel: 'Instrument en liederen', tekst: 'Onder **Beheer** kies je je instrument. Per persoon kies je de sfeer: dezelfde melodie, maar dan bijvoorbeeld duister. Je kunt ook een ander lied vragen of er zelf een schrijven: speel het voor en de app schrijft de noten op, met de lengte die je speelde. Met **Lied van de …** krijg je dat van de class terug.', afbeelding: null },
       { titel: 'Gewoon spelen', tekst: 'Kies niemand en je speelt vrij. Dat kost niets en niemand anders hoort het.', afbeelding: null },
+      { titel: 'Je subclass', tekst: 'Het gordijn hoort bij je college, en na je lied vliegt er iets van jouw college naar het portret.', afbeelding: null },
     ],
   }),
   medaillekast: () => ({
@@ -17914,6 +17917,7 @@ const HELP_CONFIG = {
       { titel: 'Tactical Master', tekst: 'Een Fighter vanaf level 9 mag de mastery van een wapen bij een aanval vervangen door Push, Sap of Slow. Op de oorkonde staan ze naast elkaar, zodat je ze kunt vergelijken.', afbeelding: null },
       { titel: 'Lintjes', tekst: 'Onderaan staat waarin je class je traint: wapens, armor en saves.', afbeelding: null },
       { titel: 'Geluid', tekst: 'Met het luidsprekertje bovenaan zet je het geluid uit. Dat geldt voor dit apparaat, en ook voor de werkbank van een Artificer.', afbeelding: null },
+      { titel: 'Je subclass', tekst: 'Het vaandel naast je naam is dat van je subclass. Heb je er twee, dan hangen ze er allebei.', afbeelding: null },
     ],
   }),
   werkbank: () => ({
@@ -17993,6 +17997,8 @@ const HELP_CONFIG = {
         tekst: 'Je **level** en je **class** zet je DM: een level komt erbij via *Level omhoog*, een tweede class via een verzoek bij die level-up. Je **subclass** kies je zelf, één keer, op het level dat erom vraagt — daarna staat hij vast en kan alleen je DM hem nog omzetten.',
         afbeelding: null,
       },
+      { titel: 'Je subclass', tekst: 'De kleur van je blauwdruk en de krabbels in de hoeken horen bij je subclass.\n\nVanaf level 3 ligt er bij twee subclasses een extra rol vooraan in het rek. Een **Artillerist** bouwt zijn *Eldritch Cannon*: kies wielen, poten of in de hand, zet hem in elkaar en vuur hem af. De app gooit de dobbelstenen. Met de knopjes onder de HP houd je schade bij; op 0 is hij weg, net als na een Short of Long Rest. Per Long Rest krijg je er een zonder spell slot.\n\nEen **Armorer** kiest het model van zijn *Arcane Armor* en gebruikt hier het wapen dat erbij hoort. Een ander model aantrekken heet *Ombouwen*; volgens de regels doe je dat na een Short of Long Rest. Dit telt niet mee voor je Magic Item Plans.', afbeelding: null },
+      { titel: 'Je subclass', tekst: 'Wat er op de bladzijden groeit hoort bij je Circle.', afbeelding: null },
     ],
   }),
 
