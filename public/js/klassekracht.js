@@ -12,19 +12,20 @@
 // een Warlock. Zelfde opbouw als de brul van de Barbarian, andere kleur.
 
 import { api } from './api.js?v=334';
-import * as veldboek from './veldboek.js?v=5';
+import * as veldboek from './veldboek.js?v=8';
 import * as contract from './contract.js?v=3';
 import * as werkbank from './werkbank.js?v=7';
 import * as medaillekast from './medaillekast.js?v=6';
 import * as liedboek from './liedboek.js?v=5';
 import * as inktrol from './inktrol.js?v=3';
 import * as schaduwpad from './schaduwpad.js?v=3';
+import * as jacht from './jacht.js?v=4';
 import * as oerbron from './oerbron.js?v=3';
 import * as eed from './eed.js?v=3';
 import { medaille } from './medaille.js?v=5';
 import { blauwdrukSvg, rang, zetVerf } from './blauwdruk.js?v=5';
 import { patronVan, zegel } from './patron.js?v=3';
-import { afdruk } from './sporen.js?v=2';
+import { afdruk } from './sporen.js?v=5';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -155,6 +156,7 @@ function _klasseHtml(k) {
       ${k.werkbank ? _werkbankHtml(k.werkbank) : ''}
       ${k.acties.some(a => a.inkt) ? _inktHtml(k.acties.filter(a => a.inkt)) : ''}
       ${k.acties.filter(a => a.sluip).map(_sluipHtml).join('')}
+      ${k.jacht ? _jachtHtml(k.jacht) : ''}
       ${k.oerbron ? _oerHtml(k.oerbron) : ''}
       ${k.eed ? _eedHtml(k) : ''}
       ${k.actief.map(a => `
@@ -163,7 +165,7 @@ function _klasseHtml(k) {
             <button class="kk-mini" data-kk-einde="${esc(k.id)}.${esc(a.actie)}">${ic('x')} Beëindigen</button></div>
           ${a.effecten.length ? `<ul>${a.effecten.map(e => `<li>${esc(e)}</li>`).join('')}</ul>` : ''}
         </div>`).join('')}
-      ${_actiesHtml(k, k.acties.filter(a => !a.sub && !a.vormen && !a.lied && !a.inkt && !a.sluip && !a.oer && !a.eed))}
+      ${_actiesHtml(k, k.acties.filter(a => !a.sub && !a.vormen && !a.lied && !a.inkt && !a.sluip && !a.jacht && !a.oer && !a.eed))}
       ${k.sub && k.acties.some(a => a.sub && !a.oer && !a.eed) ? `<div class="kk-sub-kop">${esc(k.sub)}</div>${_actiesHtml(k, k.acties.filter(a => a.sub && !a.oer && !a.eed))}` : ''}
       <div class="kk-paneel-plek" data-kk-paneel="${esc(k.id)}"></div>
       ${_klankenHtml(k)}
@@ -231,6 +233,11 @@ function _inktHtml(lijst) {
       <div class="kk-inkt-lijst">${lijst.map(a => `<button type="button" class="kk-inkt${a.beschikbaar ? '' : ' is-op'}" data-kk-inkt="${esc(a.id)}" title="${esc(a.beschikbaar ? a.regel || a.label : a.waarom)}">${inktrol.teken(a.id, a.inkt.slagen)}<b>${esc(a.inkt.eigen || a.label)}</b></button>`).join('')}</div>
       <button type="button" class="kk-boek kk-boek--inkt" data-kk-inkt="">${inktrol.teken('metabolism')} De inktrol<span>Schilder een techniek</span></button>
     </div>`;
+}
+// Hunter's Mark: zoeken wie je markeert, en daarna elke treffer.
+function _jachtHtml(j) {
+  return `
+    <div class="kk-vormen"><button type="button" class="kk-boek kk-boek--jacht" data-kk-jacht>${jacht.zegel()} De jacht<span>${j.prooi ? `${esc(j.prooi.naam || 'Je prooi')}${j.prooi.gevallen ? ' is gevallen' : ` · ${j.dobbel} Force`}` : "Hunter's Mark"}</span></button></div>`;
 }
 // De Sneak Attack van een Rogue: sluipen, of meteen toeslaan.
 function _sluipHtml(a) {
@@ -418,7 +425,7 @@ async function krachtBlok() {
 
   _gedaanteBlok();
   veldboek.bijgewerkt();
-  contract.bijgewerkt(); werkbank.bijgewerkt(); medaillekast.bijgewerkt(); liedboek.bijgewerkt(); inktrol.bijgewerkt(); schaduwpad.bijgewerkt(); oerbron.bijgewerkt(); eed.bijgewerkt();
+  contract.bijgewerkt(); werkbank.bijgewerkt(); medaillekast.bijgewerkt(); liedboek.bijgewerkt(); inktrol.bijgewerkt(); schaduwpad.bijgewerkt(); jacht.bijgewerkt(); oerbron.bijgewerkt(); eed.bijgewerkt();
 
   if (_open) {
     const [kid, aid] = _open.split('.');
@@ -467,6 +474,8 @@ function _binden(el, id) {
     inktrol.openen({ id: window._lastCharId, naar: b.dataset.kkInkt, kracht: () => _stand, ververs: krachtBlok, eigenKlik: () => { _eigenKlik = Date.now(); } })));
   el.querySelectorAll('[data-kk-sluip]').forEach(b => b.addEventListener('click', () =>
     schaduwpad.openen({ id: window._lastCharId, kracht: () => _stand, ververs: krachtBlok, eigenKlik: () => { _eigenKlik = Date.now(); } })));
+  el.querySelectorAll('[data-kk-jacht]').forEach(b => b.addEventListener('click', () =>
+    jacht.openen({ id: window._lastCharId, kracht: () => _stand, ververs: krachtBlok, eigenKlik: () => { _eigenKlik = Date.now(); } })));
   el.querySelectorAll('[data-kk-oer]').forEach(b => b.addEventListener('click', () =>
     oerbron.openen({ id: window._lastCharId, naar: b.dataset.kkOer, kracht: () => _stand, ververs: krachtBlok, eigenKlik: () => { _eigenKlik = Date.now(); } })));
   el.querySelectorAll('[data-kk-eed]').forEach(b => b.addEventListener('click', () =>
@@ -659,6 +668,8 @@ function _moment(d) {
   if (d.medaille) { medaillekast.moment(d); return; }
   if (d.lied) { _emote(d); liedboek.moment(d); return; }
   if (d.sluip) { schaduwpad.moment(d).then(() => _emote(d)); return; }
+  // Gaat het merkteken mee naar een ander, dan eerst het oude doelwit uit de hoek.
+  if (d.jacht) { _emote(d); jacht.moment(d).then(() => { if (!d.actief) return; const m = { ...d, actie: 'mark' }; _merken().querySelectorAll('.kk-merk').forEach(x => { if (x.dataset.sleutel === `${m.characterId}|${m.klasse}|mark`) x.remove(); }); _merk(m, true); }); return; }
   if (d.oer) { _emote(d); oerbron.moment(d); return; }
   if (d.eed) { _emote(d); eed.moment(d).then(() => { if (d.actief) _merk(d, true); }); return; }
   // De inktrol schildert op tafel dezelfde techniek.

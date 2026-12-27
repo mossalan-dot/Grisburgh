@@ -5553,6 +5553,7 @@ const MK = require('../lib/medaillekast');
 const LB = require('../lib/liedboek');
 const IR = require('../lib/inktrol');
 const SP = require('../lib/schaduwpad');
+const JA = require('../lib/jacht');
 const OB = require('../lib/oerbron');
 const ED = require('../lib/eed');
 
@@ -5877,9 +5878,12 @@ function _kkStand(dmState, charId, entities) {
       if (a.soort === 'herstel' && opslag.eenmalig?.[sleutel]) { beschikbaar = false; waarom = 'Al gebruikt sinds je laatste Long Rest'; }
       if (a.soort === 'actief' && opslag.actief?.[sleutel]) { beschikbaar = false; waarom = 'Loopt al'; }
       if (a.slot && !Object.values(slots).some(s => s.max - s.used > 0)) { beschikbaar = false; waarom = 'Geen spell slot over'; }
+      // Hunter's Mark: gratis uit Favored Enemy, of met een slot.
+      if (a.ofSlot && !beschikbaar && waarom === 'Niets meer over' && Object.values(slots).some(s => s.max - s.used > 0)) { beschikbaar = true; waarom = ''; }
+      if (a.nodig && !opslag.actief?.[`${id}.${a.nodig}`]) { beschikbaar = false; waarom = 'Eerst een doelwit'; }
       return {
         id: a.id, label: a.label, icoon: a.icoon, bron: a.bron || null, kost: a.kost || null,
-        soort: a.soort, doel: a.doel || null, bedrag: !!a.bedrag, slot: !!a.slot, tekst: a.tekst || null, vormen: !!a.vormen, lied: !!a.lied, oer: !!a.oer, eed: !!a.eed, effecten: a.eed && a.effecten ? a.effecten(level, profiel) : null, inkt: a.inkt ? _irTechniek(opslag, a.id, level) : null,
+        soort: a.soort, doel: a.doel || null, bedrag: !!a.bedrag, slot: !!a.slot, tekst: a.tekst || null, vormen: !!a.vormen, lied: !!a.lied, oer: !!a.oer, jacht: !!a.jacht, eed: !!a.eed, effecten: a.eed && a.effecten ? a.effecten(level, profiel) : null, inkt: a.inkt ? _irTechniek(opslag, a.id, level) : null,
         sluip: a.sluip ? { dobbels: SP.dobbels(level), hooguit: SP.hooguit(level), dc: a.dc(level, profiel), trucs: SP.lijst(level, tweede ? profiel.multiSubclass : profiel.subclass), tekst: SP.tekst() } : null,
         keuze: a.keuze || null, kosten: a.kosten || null,
         opties: a.soort === 'portent-gebruik' ? (opslag.portent || []).map(String) : (a.opties || null),
@@ -5942,6 +5946,7 @@ function _kkStand(dmState, charId, entities) {
       liedboek: id === 'bard' ? _lbStand(dmState, charId, entities, def.acties.find(a => a.lied).die(level)) : null,
       oerbron: id === 'sorcerer' && level >= 2 ? _obStand(opslag, level, profiel, tweede ? profiel.multiSubclass : profiel.subclass) : null,
       eed: id === 'paladin' ? _edStand(dmState, charId, entities, level, profiel, tweede ? profiel.multiSubclass : profiel.subclass) : null,
+      jacht: id === 'ranger' ? JA.stand(opslag, slots, level, (_kkCombat()?.combatants || []).find(c => c.id === opslag.actief?.[JA.MARK]?.doelToken)) : null,
       werkbank: id === 'artificer' ? _wbStand(dmState, charId, entities, level) : null };
   })
     // Een class zonder iets om te doen (een Barbarian zonder passende subclass:
@@ -7088,6 +7093,14 @@ router.post('/characters/:characterId/klassekracht', attachRole, (req, res) => {
     const minLvl = OB.SLOT_VANAF[parseInt(b.slot)];
     if (!kost || lvl < minLvl) return res.status(400).json({ error: 'Dat slotniveau kun je nog niet maken' });
   }
+  // Hunter's Mark mag ook met een spell slot; dan blijft Favored Enemy staan.
+  const jachtSlot = a.ofSlot ? parseInt(b.slot) || 0 : 0;
+  if (jachtSlot) {
+    const s = _slotsVoorSpeler(dmState, characterId)[jachtSlot];
+    if (!s || s.max - s.used < 1) return res.status(409).json({ error: `Geen slot van level ${jachtSlot} over` });
+    kost = 0;
+  }
+  if (a.nodig && !opslag.actief[`${klasse.id}.${a.nodig}`]) return res.status(409).json({ error: 'Je hebt nog geen doelwit gemarkeerd' });
   if (!['slot-smelten', 'bijvullen'].includes(a.soort) && kost > over) return res.status(409).json({ error: 'Niet genoeg ' + def.bronnen[a.bron].label });
   if (a.soort === 'herstel' && opslag.eenmalig[sleutel]) return res.status(409).json({ error: 'Al gebruikt sinds je laatste Long Rest' });
   if (a.soort === 'actief' && opslag.actief[sleutel]) return res.status(409).json({ error: 'Loopt al' });
@@ -7111,7 +7124,8 @@ router.post('/characters/:characterId/klassekracht', attachRole, (req, res) => {
   if (a.doel === 'vijand') {
     doelToken = combat ? (combat.combatants || []).find(c => c.id === b.doel) : null;
     doelNaam = doelToken?.name || String(b.tekst || '').trim().slice(0, 60);
-    if (!doelNaam) return res.status(400).json({ error: 'Op wie?' });
+    // Een Ranger hoeft zijn prooi geen naam te geven.
+    if (!doelNaam && !a.jacht) return res.status(400).json({ error: 'Op wie?' });
   }
 
   // Genezen op volle HP kost wel een use en levert niets op. Niet weigeren —
@@ -7230,6 +7244,7 @@ router.post('/characters/:characterId/klassekracht', attachRole, (req, res) => {
       const n = a.stralen ? a.stralen(lvl) : 1;
       const rollen = Array.from({ length: n }, () => _kkRol(a.formule(lvl, profiel, niv, !!b.fiend)));
       // Een smite mag op iemand uit het gevecht, maar het hoeft niet.
+      if (a.jacht) doelNaam = opslag.actief[JA.MARK].doelNaam;
       if (a.eed) doelNaam = (combat?.combatants || []).find(c => c.id === b.doel && c.type === 'monster')?.name || '';
       uitkomst.worpen = rollen.flatMap(r => r.worpen);
       uitkomst.formule = (n > 1 ? `${n}× ` : '') + rollen[0].formule;
@@ -7259,6 +7274,23 @@ router.post('/characters/:characterId/klassekracht', attachRole, (req, res) => {
       _kkConditie(myToken, a.conditie, true);
       _kkConditie(doelToken, a.doelConditie, true);
       uitkomst.tekst = a.vormen ? `wordt een ${tekst}` : a.opties ? b.keuze : (tekst || doelNaam || a.label);
+      if (a.jacht) {
+        if (jachtSlot) zetUsed(jachtSlot, slots[jachtSlot].used + 1);
+        const plek = JA.plekUit(b.plek, JA.plekUit(opslag.jacht?.plek, JA.PLEKKEN[0]));
+        opslag.jacht = { plek };
+        Object.assign(opslag.actief[sleutel], { plek, zaad: (parseInt(b.zaad) || 1) >>> 0, duur: JA.duur(jachtSlot), tekst: '' });
+      }
+      break;
+    }
+    case 'volg': {
+      // Je doelwit is gevallen: het merkteken gaat mee naar een nieuw doelwit, zonder dat het iets kost.
+      const st = opslag.actief[JA.MARK], mark = def.acties.find(x => x.id === 'mark');
+      if (st.doelToken) _kkConditie((combat?.combatants || []).find(c => c.id === st.doelToken), mark.doelConditie, false);
+      _kkConditie(doelToken, mark.doelConditie, true);
+      const plek = JA.plekUit(b.plek, JA.plekUit(st.plek, JA.PLEKKEN[0]));
+      opslag.jacht = { plek };
+      Object.assign(st, { doelNaam, doelToken: doelToken?.id || null, plek, zaad: (parseInt(b.zaad) || 1) >>> 0 });
+      uitkomst.tekst = doelNaam || 'een nieuwe prooi';
       break;
     }
     case 'inspiratie': {
@@ -7335,6 +7367,10 @@ router.post('/characters/:characterId/klassekracht', attachRole, (req, res) => {
       return res.status(400).json({ error: 'Onbekende soort' });
   }
 
+  if (a.jacht) {
+    const st = opslag.actief[JA.MARK];
+    uitkomst.jacht = { id: a.id, plek: st.plek || JA.PLEKKEN[0], zaad: st.zaad || 1, doel: st.doelNaam, duur: st.duur || JA.duur(0) };
+  }
   if (a.eed) uitkomst.eed = { id: a.id.replace('-gratis', ''), n: a.soort === 'worp' ? uitkomst.worpen.length : 0, doel: doelId ? _kkPersoon(entities, doelId) : null };
   if (bronKey && kost) opslag.bronnen[bronKey] = Math.max(0, Math.min(bronMax, (opslag.bronnen[bronKey] || 0) + kost));
   if (combat) {
@@ -7347,13 +7383,13 @@ router.post('/characters/:characterId/klassekracht', attachRole, (req, res) => {
   _kkMeld(req, characterId, entities, {
     klasse: klasse.id, thema: a.thema || def.thema, actie: a.id, label: a.label, sub: a.sub || null, pad: _kkPad(dmState, characterId, klasse.id),
     woord: uitkomst.woord || a.woord || a.label, soort: a.soort,
-    actief: a.soort === 'actief', doelId, doelNaam,
+    actief: a.soort === 'actief' || a.soort === 'volg', doelId, doelNaam,
     tekst: uitkomst.tekst, getal: uitkomst.getal, worpen: uitkomst.worpen, formule: uitkomst.formule,
     stralen: uitkomst.stralen || null, die: uitkomst.die || null,
     omgeving: uitkomst.omgeving || null, vorm: uitkomst.vorm || null, lied: uitkomst.lied || null,
     oer: uitkomst.oer ? { ...uitkomst.oer, afkomst: (klasse.tweede ? profiel.multiSubclass : profiel.subclass) || '', cha: Math.max(1, KK.mod(profiel, 'cha')) } : null,
     eed: uitkomst.eed ? { ...uitkomst.eed, ..._edBeeld(opslag, klasse.tweede ? profiel.multiSubclass : profiel.subclass), level: lvl } : null,
-    inkt: a.inkt ? _irTechniek(opslag, a.id, lvl) : null, sluip: uitkomst.sluip || null,
+    inkt: a.inkt ? _irTechniek(opslag, a.id, lvl) : null, sluip: uitkomst.sluip || null, jacht: uitkomst.jacht || null,
     emote: _kkEmoteVoor(dmState, characterId, sleutel),
   });
   // Een Bardic Inspiration hoort als badge op het portret van wie hem kreeg.

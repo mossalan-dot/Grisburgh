@@ -348,21 +348,24 @@ De app gebruikt querystring cache-busting (`?v=N`). **Vergeten = browser haalt o
 **Huidige versies (bij te houden):**
 
 ```
-index.html  : app.js?v=1403  sound-manager.js?v=15  theme.css?v=1019
-app.js      : ac-rekenen.js?v=1  api.js?v=328  bastion.js?v=11
-              conditions.js?v=7  dagkeuze.js?v=8  dm-panel.js?v=445
-              gevecht-regie.js?v=10  kaartsfeer.js?v=5  klassekracht.js?v=15
-              media-picker.js?v=22  personage-maken.js?v=87  rage.js?v=11
-              render-archief.js?v=158  render-bestiarium.js?v=48
-              render-campagne.js?v=480  render-dungeon.js?v=83
-              render-handleiding.js?v=2  render-kaart.js?v=42
-              render-melding.js?v=4  render-progressie.js?v=83
-              render-relatiemap.js?v=45  render-spreuken.js?v=70
-              render-statblock.js?v=10  render-vaardigheden.js?v=229
-              socket-client.js?v=114  stemronde.js?v=9  summons.js?v=6
-              tafels.js?v=2  terugblik.js?v=11  wizard.js?v=19
-dm-panel.js : akte-schrijven.js?v=48  api.js?v=328  combat-canvas.js?v=45
-              conditions.js?v=7  render-statblock.js?v=10
+index.html  : app.js?v=1628  sound-manager.js?v=17  theme.css?v=1143
+app.js      : ac-rekenen.js?v=1  api.js?v=334  bastion.js?v=18
+              conditions.js?v=8  dagkeuze.js?v=15  dm-panel.js?v=465
+              dobbel-effect.js?v=2  dobbel-subklassen.js?v=2  dobbel3d.js?v=3
+              geeft.js?v=61  gevecht-regie.js?v=18  kaartsfeer.js?v=5
+              klassekracht.js?v=45  leven.js?v=5  lint.js?v=2
+              media-picker.js?v=29  omslaan.js?v=5  rage.js?v=18
+              render-archief.js?v=170  render-bestiarium.js?v=57
+              render-campagne.js?v=656  render-dungeon.js?v=96
+              render-handleiding.js?v=2  render-kaart.js?v=51
+              render-melding.js?v=4  render-progressie.js?v=165
+              render-relatiemap.js?v=57  render-spreuken.js?v=80
+              render-statblock.js?v=10  render-vaardigheden.js?v=400
+              schetsen.js?v=4  sigil.js?v=4  socket-client.js?v=129
+              stemronde.js?v=16  summons.js?v=16  tafels.js?v=2
+              terugblik.js?v=17  wizard.js?v=25
+dm-panel.js : akte-schrijven.js?v=55  api.js?v=334  combat-canvas.js?v=53
+              conditions.js?v=8  render-statblock.js?v=10
 ```
 
 > **Een importeur moet zelf ook opschuiven.** `index.html` vraagt om `app.js?v=N`.
@@ -514,6 +517,25 @@ dm-panel.js : akte-schrijven.js?v=48  api.js?v=328  combat-canvas.js?v=45
 > - In de shader nooit `smoothstep` met de grenzen omgekeerd: dat mag een videokaart zelf
 >   invullen. Gebruik `af()`.
 > Bewaakt door `tests/oerbron.test.js`.
+
+> **De jacht van de Ranger: `public/js/jacht.js`** (27 dec 2026). Hunter's Mark als
+> jacht: kijk rond in een landschap, volg het spoor, houd je blik stil en brand je teken erin.
+> - **Vier lagen.** `jachtveld.js` zijn de regels en weet niets van een scherm (een toets
+>   speelt het echt: wie het spoor volgt vindt hem altijd, wie wild zwaait nooit).
+>   `landschap.js` heeft de plekken en de silhouetten, `jagers.js` wat elke subclass aan zijn
+>   boog hangt, `jacht.js` de camera en het scherm. De opmaak leunt op `.sd-` van het schaduwpad.
+> - **Alles op de x-as is in "beelden"**: 1 is wat je tegelijk ziet. Diepte is niets meer dan
+>   lagen die elk op hun eigen snelheid schuiven (`GANG`). Een nieuwe plek is een regel in `PLEK`
+>   en zijn id in `PLEKKEN` op de server; een nieuw dier vaak alleen een rij maten in `VIER`.
+> - **De naam kiest het silhouet** (`lijfVan()`, bovenop de woorden van `sporen.js`). Een dier
+>   gaat voor "giant": een Giant Spider is een spin. Wat niets zegt loopt op twee benen.
+> - **Drie acties in de catalogus** met `jacht: true`, dus zonder eigen knop: `mark`, `raak` en
+>   `volg`. `nodig: 'mark'` zegt dat er een doelwit moet zijn, `ofSlot: true` dat het ook met een
+>   spell slot mag als Favored Enemy op is (de duur volgt uit het slot, `lib/jacht.js`).
+> - De plek en het zaad staan bij `actief['ranger.mark']`, dus het tafelscherm en een heropend
+>   scherm tekenen hetzelfde landschap.
+> - Een `lijn` uit de dobbellijst mag donker zijn; wat moet gloeien neemt dan de `inkt`.
+> Bewaakt door `tests/jacht.test.js`.
 
 > **Het schaduwpad van de Rogue: `public/js/schaduwpad.js`** (27 dec 2026). Sneak Attack
 > als sluipspel: vind je doelwit in een donker doolhof, blijf uit zijn licht, sla toe van

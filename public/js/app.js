@@ -36,7 +36,7 @@ import './terugblik.js?v=17';
 import './rage.js?v=18';
 import './summons.js?v=16';
 import './schetsen.js?v=4';
-import './klassekracht.js?v=42';
+import './klassekracht.js?v=45';
 import './bastion.js?v=18';
 import './stemronde.js?v=16';
 import './gevecht-regie.js?v=18';
@@ -17881,6 +17881,17 @@ const HELP_CONFIG = {
       { titel: 'Toeslaan', tekst: 'Raak je hem van achteren, dan rolt de app je **Sneak Attack** en ziet de tafel hoe je hem besloop. Geen tijd om te sluipen? **Meteen toeslaan** geeft precies dezelfde worp. De aanval zelf gooi je aan tafel, en Sneak Attack mag één keer per beurt.', afbeelding: null },
       { titel: 'Cunning Strike', tekst: 'Vanaf level 5 lever je d6\'en in voor een effect: tik het aan en je ziet hoeveel stenen er overblijven, wat het doet en tegen welke DC je doelwit moet redden. Vanaf level 11 mag je er twee kiezen, en op level 14 komen Daze, Obscure en Knock Out erbij. Het effect zelf houd je aan tafel bij.', afbeelding: null },
       { titel: 'Je subclass', tekst: 'Je mantel, je wapen en wat je achterlaat horen bij je subclass.', afbeelding: null },
+    ],
+  }),
+  jacht: () => ({
+    titel: 'De jacht',
+    stappen: [
+      { titel: 'Volg het spoor', tekst: "Kies op wie je jaagt en in welk gebied. **Sleep** om rond te kijken (of gebruik de pijltjestoetsen). De glans over de voetafdrukken loopt de kant op waar je doelwit heen ging, en waar de struiken bewegen en vogels opvliegen zit iets.\n\nWat je ziet lopen volgt uit de naam: een Wolf is een wolf, een Ogre een ogre. Zegt de naam niets, dan is het iemand met een mantel en een staf.", afbeelding: null },
+      { titel: 'Houd je blik stil', tekst: 'Heb je hem in het midden, dan spant je boog vanzelf. Blijf ongeveer een tel op hem gericht en de pijl gaat los. Zwaai je vlakbij te wild, dan schrikt hij en rent hij een eind verder. Dat kost niets: pas als hij geraakt is gaat er een use af.\n\nGeen tijd? **Meteen markeren** doet precies hetzelfde.', afbeelding: null },
+      { titel: 'Waarmee je het betaalt', tekst: "**Favored Enemy** geeft je een aantal gratis castings per Long Rest. Zijn die op, of wil je langer Concentration kunnen houden, kies dan een spell slot: een uur bij level 1 en 2, acht uur bij 3 en 4, een etmaal vanaf 5.\n\nIn een gevecht krijgt je doelwit het merkteken op zijn token en jij Concentration.", afbeelding: null },
+      { titel: 'Raak', tekst: 'Raak je je doelwit met een aanval, tik dan op **Raak** (of op het landschap). De app rolt de extra Force damage: 1d6, en 1d10 vanaf level 20. De aanval zelf gooi je aan tafel.', afbeelding: null },
+      { titel: 'Een nieuw doelwit', tekst: 'Valt je doelwit, dan gaat je merkteken met een Bonus Action mee naar een ander: **Nieuw doelwit**. Dat kost niets. De app houdt dat niet tegen als je huidige doelwit nog staat, want wat er aan tafel gebeurt weet jij beter. **Loslaten** beëindigt de spreuk.', afbeelding: null },
+      { titel: 'Je subclass', tekst: 'Wat er aan je boog hangt, wat je pijl achterlaat en welk teken je in je doelwit brandt horen bij je subclass.', afbeelding: null },
     ],
   }),
   inktrol: () => ({

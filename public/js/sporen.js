@@ -67,6 +67,8 @@ const WOORDEN = [
   ['klein',     /\brats?\b|weasel|wezel|\bbats?\b|vleermuis|mouse|muis|squirrel|eekhoorn|otter|ferret|fret|hedgehog|egel|rabbit|konijn|hare\b/i],
   ['hond',      /wolf|wolves|\bdog|hond|mastiff|hyena|jackal|jakhals|\bfox|\bvos\b/i],
 ];
+/** Wat de naam zelf verraadt, of null als hij niets zegt. */
+export const woordVan = (naam) => WOORDEN.find(([, re]) => re.test(String(naam || '')))?.[0] || null;
 /** De soort afdruk bij een naam; `speed` beslist als de naam niets zegt. */
 export function soortVan(naam, speed = '') {
   const raak = WOORDEN.find(([, re]) => re.test(String(naam || '')));
