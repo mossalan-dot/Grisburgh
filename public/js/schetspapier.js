@@ -6,7 +6,8 @@
 // schetsen die vaker terugkomen: "je krijgt iets terug" is één tekening, met
 // telkens iets anders erin. De schetsen zelf staan in `schetsen-vecht.js` en
 // `schetsen-magie.js`.
-import { baan, draai, figuur, GROND, HOUDING, knip, meng, rond } from './schets.js?v=4';
+import { baan, draai, figuur, GROND, HOUDING, knip, meng, rond } from './schets.js?v=5';
+import { kleed } from './waterverf.js?v=2';
 
 export const A = 1.9;
 export const H = {
@@ -37,28 +38,55 @@ export const H = {
   luit:   { h: [0, -34], s: [0, -58], k: [2, -71], a: [15, -48], b: [-3, -40], v: [9, 0], w: [-9, 0] },
 };
 
+// ── Wat hij op zijn hoofd heeft ──────────────────────────────────────────────
+// Eén teken per class, zodat je ziet wie het voordoet. Gerekend vanaf het midden van zijn hoofd.
+const muts = (P, z, p, van, kleur, weg, soort = 'inkt') => { P.zet(soort, p.map(z), van, .08, weg); if (kleur) P.was(p.map(z), kleur, .75, van, { weg }); };
+export const HOED = {
+  Barbarian(P, z, van, k, weg) { muts(P, z, [[-10, -2], [-8, -9], [0, -12.5], [8, -9], [10, -2], [-10, -2]], van, 'grijs', weg); for (const s of [-1, 1]) muts(P, z, [[8 * s, -7], [15 * s, -9], [17 * s, -18], [12 * s, -13], [7 * s, -10], [8 * s, -7]], van + .05, 'zand', weg); },
+  Bard(P, z, van, k, weg) { muts(P, z, [[-13, -5], [-11, -12], [0, -16], [10, -11], [10, -5], [-1, -7], [-13, -5]], van, k.held, weg); muts(P, z, [[-8, -13], [-17, -20], [-24, -18], [-16, -15], [-8, -12]], van + .06, 'goud', weg); },
+  Cleric(P, z, van, k, weg) { P.zet('geel', rond(0, 0, 1).map(([a, b]) => z([a * 9.5, b * 2.6 - 15])), van, .1, weg); muts(P, z, [[-9.6, 3], [-11, -7], [0, -12], [9, -7], [4, -7], [-5, -3], [-9.6, 3]], van, 'zand', weg); },
+  Druid(P, z, van, k, weg) { for (const s of [-1, 1]) { P.zet('inkt', [z([4 * s, -8]), z([9 * s, -16]), z([8 * s, -24])], van, .07, weg); P.zet('inkt', [z([8.6 * s, -16]), z([15 * s, -20])], van + .05, .04, weg); } muts(P, z, [[-10, -3], [-7, -9], [0, -11], [7, -9], [10, -3], [0, -7], [-10, -3]], van, 'mos', weg); },
+  Fighter(P, z, van, k, weg) { muts(P, z, [[-10, 4], [-10, -6], [0, -12], [9, -6], [9, -2], [-4, -2], [-5, 6], [-10, 4]], van, 'grijs', weg); muts(P, z, [[0, -12], [-4, -20], [-15, -18], [-17, -9], [-10, -12], [0, -12]], van + .06, 'rood', weg); },
+  Monk(P, z, van, k, weg) { const w = Math.sin(P.t * 5) * 2; P.was([z([-9, -4]), z([9, -4])], 'rood', .9, van, { dik: 3, weg }); P.zet('rood', [z([-8.5, -4]), z([-16, -5 + w]), z([-23, -2 - w])], van, .07, weg); P.zet('rood', [z([-8.5, -3]), z([-15, 0 - w]), z([-20, 4 + w])], van + .04, .06, weg); P.zet('inkt', rond(0, 0, 3.4).map(([a, b]) => z([a - 2, b - 11.6])), van, .06, weg); },
+  Paladin(P, z, van, k, weg) { muts(P, z, [[-10, 6], [-10, -6], [0, -13], [9, -6], [9, -2], [2, -2], [2, 7], [-4, 9], [-10, 6]], van, 'ijs', weg); for (const s of [-1, 1]) muts(P, z, [[-3, -8], [-10 * s - 3, -13], [-13 * s - 3, -21], [-6 * s - 3, -17], [-3, -8]], van + .06, 'goud', weg); },
+  Ranger(P, z, van, k, weg) { muts(P, z, [[-14, -1], [-9, -10], [2, -15], [8, -9], [18, -5], [2, -5], [-14, -1]], van, k.held, weg); muts(P, z, [[-4, -10], [-12, -20], [-18, -23], [-11, -13], [-4, -10]], van + .06, 'rood', weg); },
+  Rogue(P, z, van, k, weg) { muts(P, z, [[-10, 11], [-13, 0], [-11, -9], [-3, -15], [9, -9], [6, -6], [-2, -8], [-6, 0], [-3, 9], [-10, 11]], van, k.held, weg); },
+  Sorcerer(P, z, van, k, weg) { muts(P, z, [[-10, 2], [-17, -5], [-11, -7], [-14, -16], [-5, -12], [-2, -21], [3, -12], [11, -17], [9, -5], [0, -8], [-10, 2]], van, k.held, weg); },
+  Warlock(P, z, van, k, weg) { muts(P, z, [[-12, 12], [-13, -2], [-8, -12], [0, -14], [9, -8], [3, -8], [-5, -2], [-4, 9], [-12, 12]], van, 'nacht', weg); for (const s of [-1, 1]) P.zet('inkt', [z([5 * s - 1, -12]), z([10 * s - 1, -17]), z([8 * s - 1, -25])], van + .06, .06, weg); },
+  Wizard(P, z, van, k, weg) { muts(P, z, [[-16, -3], [-7, -8], [-3, -22], [-9, -30], [4, -24], [8, -9], [16, -6], [0, -4], [-16, -3]], van, k.held, weg); P.zet('geel', [z([-2, -14]), z([2, -12])], van + .08, .03, weg); },
+  Artificer(P, z, van, k, weg) { muts(P, z, [[-10, 1], [-13, -8], [-4, -13], [7, -12], [9, -5], [0, -7], [-10, 1]], van, 'umber', weg); for (const x of [0, 7]) { P.zet('wapen', rond(0, 0, 3.6).map(([a, b]) => z([a + x, b - 5])), van + .05, .05, weg); } },
+  'Blood Hunter'(P, z, van, k, weg) { muts(P, z, [[-19, -5], [-9, -8], [-8, -18], [7, -18], [8, -9], [18, -7], [0, -4], [-19, -5]], van, 'lood', weg); P.was([z([-8, -9]), z([8, -10])], 'rood', .9, van, { dik: 2.6, weg }); },
+};
+
 // ── Het papier ───────────────────────────────────────────────────────────────
 const spoor = (v) => Array.isArray(v) && Array.isArray(v[0]);
 /** Alles wat een schets nodig heeft, op tijd `t`. Een maat mag een getal zijn, een functie van `t`, of een spoor [[tijd, waarde], …]. */
-export function papier(t) {
-  const streken = [], teksten = [];
+export function papier(t, doos = {}) {
+  const streken = [], teksten = [], verf = [], pak = { held: 'ultra', vriend: 'mos', vijand: 'karmijn', geest: 'hemel', ...doos }; let poppen = 0;
+  // Potlood dat een dicht vlak omlijnt, wordt vanzelf ingekleurd.
+  const VUL = { geel: 'goud', blauw: 'hemel', rood: 'rood', wapen: 'grijs' };
   const nu = (v) => (typeof v === 'function' ? v(t) : spoor(v) ? baan(t, v) : v);
   const stand = (v) => (Array.isArray(v) ? v.reduce((w, [b, x]) => (t >= b ? x : w), v[0][1]) : v);
-  const zet = (soort, p, van = 0, duur = .2, weg = Infinity) => { if (t < weg && t >= van) streken.push({ soort, p, van, duur }); };
+  const zet = (soort, p, van = 0, duur = .2, weg = Infinity) => { if (t < weg && t >= van) { streken.push({ soort, p, van, duur }); const e = p.at(-1); if (VUL[soort] && p.length > 4 && Math.hypot(p[0][0] - e[0], p[0][1] - e[1]) < 4) { const xs = p.map(q => q[0]), groot = soort === 'wapen' && Math.max(...xs) - Math.min(...xs) > 60; verf.push({ p, kleur: groot ? '#f7e2b0' : VUL[soort], a: groot ? .8 : .5, van: van + duur * .7 }); } } };
   const P = {
-    t, nu, zet,
+    t, nu, zet, verf, pak,
+    /** Alleen kleur, zonder lijn eromheen. Met `dik` is het een streek, met `licht` valt het over wat er al staat. */
+    was(p, kleur, a = .5, van = 0, { dik, weg = Infinity, licht } = {}) { if (t >= van && t < weg) verf.push({ p, kleur, a, dik, van, licht }); },
+    /** Een zachte schijf kleur. */
+    gloed(x, y, rx, ry, kleur, a = .4, van = 0, weg) { if (t >= van && t < (weg ?? Infinity)) verf.push({ p: [[x - rx, y], [x + rx, y]], zacht: [x, y, rx, ry], kleur, a: a * 1.25, van }); },
     grond: (a = 8, b = 312) => zet('dun', [[a, GROND + 1], [a + (b - a) * .3, GROND + 2.4], [a + (b - a) * .65, GROND + .6], [b, GROND + 2]], 0, .25),
-    /** Tekst in het rood, die altijd binnen het vel blijft. */
+    /** Tekst in het rood, die altijd binnen het vel blijft. Rechtsboven zit de afspeelknop. */
     zeg(tekst, x, y, van, weg = Infinity) {
       const f = knip((t - van) / (tekst.length * .035)), half = tekst.length * 4.7 + 3;
-      if (f > 0 && t < weg) teksten.push({ tekst: tekst.slice(0, Math.ceil(tekst.length * f)), x: Math.max(half, Math.min(320 - half, x)), y, bezig: f < 1 });
+      if (f > 0 && t < weg) teksten.push({ tekst: tekst.slice(0, Math.ceil(tekst.length * f)), x: Math.max(half, Math.min((y < 36 ? 286 : 320) - half, x)), y, bezig: f < 1 });
     },
     /** Een poppetje. Geeft terug waar zijn handen en hoofd zijn, zodat je er iets in kunt leggen. */
-    pop({ x, q = H.sta, kijk = 1, rol = 0, kop = 'gewoon', op = 0, om = 0, van = .25, duur = .5, weg, soort = 'inkt' }) {
+    pop({ x, q = H.sta, kijk = 1, rol = 0, kop = 'gewoon', op = 0, om = 0, van = .25, duur = .5, weg, soort = 'inkt', wie }) {
       const X = nu(x), Q = nu(q), K = stand(kijk), R = nu(rol), O = nu(op), l = figuur(Q, X, K, R, stand(kop), O, om);
       l.forEach((p, i) => zet(soort, p, van + i * duur / l.length, duur / l.length * .95, weg));
       const plek = ([a, b]) => { const r = draai([a * K, b - om], R); return [X + r[0], GROND + om - O + r[1]]; };
-      return { x: X, kijk: K, hand: plek(Q.a), hand2: plek(Q.b), kop: plek(Q.k), borst: plek(Q.s), heup: plek(Q.h) };
+      const rang = wie || (soort === 'blauw' ? 'geest' : !poppen++ ? 'held' : stand(kijk) < 0 && !(Array.isArray(kop) && kop.some(k => k[1] === 'blij')) || kop === 'boos' ? 'vijand' : 'vriend'); if (t < (weg ?? Infinity) && t >= van) { verf.push(...kleed(l, pak[rang] || rang, van + duur * .4, rang === 'geest' ? { huid: 'ijs', broek: pak.geest, a: .45 } : rang === 'vijand' ? { broek: 'lood' } : {})); if (rang === 'held' && pak.hoed) HOED[pak.hoed]?.(P, ([a, b]) => plek([Q.k[0] + a, Q.k[1] + b]), van + duur, pak, weg); }
+      return { x: X, kijk: K, plek, hoofd: ([a, b]) => plek([Q.k[0] + a, Q.k[1] + b]), hand: plek(Q.a), hand2: plek(Q.b), kop: plek(Q.k), borst: plek(Q.s), heup: plek(Q.h) };
     },
     pijl(a, b, van, soort = 'rood', duur = .25) {
       const h = Math.atan2(b[1] - a[1], b[0] - a[0]), punt = (d) => [b[0] - 9 * Math.cos(h + d), b[1] - 9 * Math.sin(h + d)];
@@ -82,14 +110,14 @@ export function papier(t) {
       if (f < 1) zet('dun', [[x - l * c * 3.2, y - l * s * 3.2 + 2], [x - l * c * 1.4, y - l * s * 1.4 + 1]], -9);
     },
     /** Een dobbelsteen van twintig, met een getal erop. */
-    d20(x, y, r, getal, van, weg) { const hoek = Array.from({ length: 7 }, (_, i) => { const h = (i * 60 - 90) * Math.PI / 180; return [x + r * Math.cos(h), y + r * Math.sin(h)]; }), d = [[x, y - r * .62], [x + r * .56, y + r * .36], [x - r * .56, y + r * .36], [x, y - r * .62]]; zet('inkt', hoek, van, .2, weg); zet('dun', d, van + .15, .12, weg); if (getal !== '') P.zeg(String(getal), x, y + 7, van + .25, weg); },
+    d20(x, y, r, getal, van, weg) { const hoek = Array.from({ length: 7 }, (_, i) => { const h = (i * 60 - 90) * Math.PI / 180; return [x + r * Math.cos(h), y + r * Math.sin(h)]; }), d = [[x, y - r * .62], [x + r * .56, y + r * .36], [x - r * .56, y + r * .36], [x, y - r * .62]]; zet('inkt', hoek, van, .2, weg); zet('dun', d, van + .15, .12, weg); P.was(hoek, pak.held, .34, van + .1, { weg }); if (getal !== '') P.zeg(String(getal), x, y + 7, van + .25, weg); },
     /** Een steentje dat rolt: het draait en het getal wisselt. */
-    d6(x, y, r, hoek, van, weg, soort = 'inkt') { const z = (p) => { const q = draai(p, hoek); return [x + q[0], y + q[1]]; }; zet(soort, [z([-r, -r]), z([r, -r]), z([r, r]), z([-r, r]), z([-r, -r])], van, .15, weg); for (const [a, b] of [[-.45, -.45], [0, 0], [.45, .45]]) zet(soort, [z([a * r, b * r]), z([a * r + 1.6, b * r + .6])], van + .15, .03, weg); },
-    vlam(x, y, h, van, { soort = 'geel', weg } = {}) { const z = Math.sin(t * 13 + x) * h * .09; zet(soort, [[x - h * .3, y], [x - h * .36, y - h * .35], [x - h * .1 + z, y - h * .62], [x + z, y - h], [x + h * .16 + z, y - h * .55], [x + h * .36, y - h * .3], [x + h * .28, y]], van, .18, weg); },
+    d6(x, y, r, hoek, van, weg, soort = 'inkt') { const z = (p) => { const q = draai(p, hoek); return [x + q[0], y + q[1]]; }; zet(soort, [z([-r, -r]), z([r, -r]), z([r, r]), z([-r, r]), z([-r, -r])], van, .15, weg); P.was([z([-r, -r]), z([r, -r]), z([r, r]), z([-r, r])], 'ijs', .5, van, { weg }); for (const [a, b] of [[-.45, -.45], [0, 0], [.45, .45]]) zet(soort, [z([a * r, b * r]), z([a * r + 1.6, b * r + .6])], van + .15, .03, weg); },
+    vlam(x, y, h, van, { soort = 'geel', weg } = {}) { const z = Math.sin(t * 13 + x) * h * .09; zet(soort, [[x - h * .3, y], [x - h * .36, y - h * .35], [x - h * .1 + z, y - h * .62], [x + z, y - h], [x + h * .16 + z, y - h * .55], [x + h * .36, y - h * .3], [x + h * .28, y]], van, .18, weg); P.was([[x - h * .3, y], [x - h * .42, y - h * .35], [x - h * .12 + z, y - h * .66], [x + z, y - h * 1.06], [x + h * .2 + z, y - h * .55], [x + h * .42, y - h * .3], [x + h * .3, y]], { blauw: 'turq', rood: 'rood' }[soort] || 'oranje', .6, van + .1, { weg }); },
     /** Een ontploffing: een gekartelde rand die uitdijt. */
     knal(x, y, r, van, weg) { const f = knip((t - van) / .22), R = r * (.35 + .65 * f); for (const [k, s] of [[1, 'rood'], [.72, 'geel'], [.42, 'geel']]) zet(s, Array.from({ length: 27 }, (_, i) => { const h = i / 26 * Math.PI * 2, q = R * k * (i % 2 ? .78 : 1); return [x + q * Math.cos(h), y + q * Math.sin(h) * .8]; }), van - .001, .02, weg); },
     /** Een bol magie die van a naar b gaat. */
-    bol(a, b, van, duur, r = 6, soort = 'blauw') { const f = (t - van) / duur; if (f < 0 || f > 1) return; const [x, y] = meng(a, b, f); zet(soort, Array.from({ length: 15 }, (_, i) => { const h = i * .9 + t * 20, q = r * (.35 + .65 * i / 14); return [x + q * Math.cos(h), y + q * Math.sin(h)]; }), -9); zet(soort, [meng(a, b, Math.max(0, f - .3)), [x, y]], -9); },
+    bol(a, b, van, duur, r = 6, soort = 'blauw') { const f = (t - van) / duur; if (f < 0 || f > 1) return; const [x, y] = meng(a, b, f); zet(soort, Array.from({ length: 15 }, (_, i) => { const h = i * .9 + t * 20, q = r * (.35 + .65 * i / 14); return [x + q * Math.cos(h), y + q * Math.sin(h)]; }), -9); zet(soort, [meng(a, b, Math.max(0, f - .3)), [x, y]], -9); P.gloed(x, y, r * 1.7, r * 1.7, { geel: 'goud', rood: 'rood', blauw: 'hemel' }[soort] || 'hemel', .5, van); },
     noot(x, y, van, soort = 'blauw', weg) { zet(soort, rond(x, y, 3.2), van, .08, weg); zet(soort, [[x + 3, y], [x + 3.4, y - 15], [x + 9, y - 11]], van + .06, .08, weg); },
     /** Een spell slot: een rondje dat volgekrast wordt. */
     slot(x, y, vol, van = .8, r = 7) { zet('inkt', rond(x, y, r), van, .12); if (vol != null) zet('blauw', Array.from({ length: 9 }, (_, i) => [x + (i % 2 ? 1 : -1) * r * .72 * Math.cos((i - 4) / 5), y + (i - 4) / 4 * r * .72]), vol, .22); },
@@ -98,13 +126,15 @@ export function papier(t) {
       const X = nu(x), z = Math.sin(stap), zw = (p) => p.map(([a, b]) => [X + a * kijk, GROND + b - op]);
       const l = soort === 'wolf' ? [[[15, -28], [20, -33], [21, -43], [26, -36], [30, -43], [32, -34], [45, -27], [44, -23], [32, -22], [22, -15]], [[-22, -26], [-6, -26], [15, -28]], [[-20, -14], [0, -13], [22, -15]], [[-22, -26], [-32, -31], [-45, -25], [-36, -20], [-22, -20]], [[33, -31], [34, -30]], [[-19, -20], [-23 + z * 7, -9], [-19 + z * 11, 0]], [[-15, -16], [-12 - z * 7, -9], [-15 - z * 11, 0]], [[15, -20], [16 + z * 8, -9], [15 + z * 11, 0]], [[11, -16], [11 - z * 8, -9], [11 - z * 11, 0]]]
         : [[[20, -46], [32, -68], [35, -76], [39, -69], [52, -58], [49, -53], [38, -57], [29, -36]], [[-28, -44], [-4, -40], [20, -46]], [[-26, -28], [0, -25], [29, -36]], [[-28, -44], [-39, -36], [-41, -18]], [[33, -71], [26, -62], [20, -50]], [[41, -66], [42, -65]], [[-25, -34], [-29 + z * 9, -16], [-25 + z * 15, 0]], [[-19, -28], [-15 - z * 9, -15], [-19 - z * 15, 0]], [[23, -34], [25 + z * 10, -17], [23 + z * 15, 0]], [[17, -29], [17 - z * 10, -15], [17 - z * 15, 0]]];
+      const vel = soort === 'wolf' ? [[-22, -26], [-6, -27], [15, -30], [21, -40], [32, -34], [45, -27], [44, -23], [30, -20], [22, -14], [0, -12], [-20, -13]] : [[-28, -44], [-4, -40], [20, -46], [33, -70], [40, -69], [52, -58], [49, -53], [38, -57], [29, -34], [0, -25], [-26, -28]];
+      if (t < (weg ?? Infinity)) { P.was(zw(vel), laag === 'blauw' ? 'hemel' : soort === 'wolf' ? 'umber' : 'sienna', .55, van + duur * .5); for (const i of [5, 6, 7, 8]) P.was(zw(l[i]), laag === 'blauw' ? 'hemel' : soort === 'wolf' ? 'umber' : 'sienna', .45, van + duur * .6, { dik: 4 }); }
       l.forEach((p, i) => zet(laag, zw(p), van + i * duur / l.length, duur / l.length, weg)); return X;
     },
     vogel(x, y, kijk = 1, van = .3) { const f = Math.sin(t * 16) * 9, z = (p) => p.map(([a, b]) => [x + a * kijk, y + b]); zet('blauw', rond(0, 0, 1).map(([a, b]) => [x + a * 9, y + b * 6.5]), van, .12); zet('blauw', z([[8, -4], [12, -8], [16, -4], [21, -3], [15, -1], [9, 2]]), van + .1, .1); zet('blauw', z([[2, -4], [-4, -12 - f], [-15, -13 - f], [-5, -2]]), van + .18, .08); zet('blauw', z([[-8, 0], [-18, 2], [-9, 3]]), van + .24, .06); zet('blauw', z([[13, -5], [13.6, -4.4]]), van + .28, .04); },
     muur(x, van = .5, top = 14) { zet('inkt', [[x, GROND], [x + 1, 90], [x - 1, 50], [x, top]], van, .3); for (let i = 0; i < 7; i++) zet('dun', [[x + 2, GROND - 8 - i * 16], [x + 13 - (i % 2) * 5, GROND - 8 - i * 16]], van + .3 + i * .03, .04); },
     streep(x, y, l, van = -9, weg) { zet('dun', [[x, y], [x - l, y + 1]], van, .05, weg); },
     duizel(kop, van) { zet('rood', Array.from({ length: 22 }, (_, i) => { const h = i * .75 + t * 3, r = 1.5 + i * .55; return [kop[0] + r * 1.5 * Math.cos(h), kop[1] - 20 + r * .62 * Math.sin(h)]; }), van, .5); },
-    aura(x, r, van, soort = 'geel') { const z = 1 + Math.sin(t * 3) * .03; P.ring(x, GROND + 1, r * z, 11, van, soort, .45); for (let i = 0; i < 6; i++) { const px = x + r * .9 * Math.cos(i / 5 * Math.PI), hoog = 14 + ((t * 22 + i * 17) % 40); zet(soort, [[px, GROND - hoog], [px, GROND - hoog - 7]], van + .3, .05); } },
+    aura(x, r, van, soort = 'geel') { const z = 1 + Math.sin(t * 3) * .03; P.ring(x, GROND + 1, r * z, 11, van, soort, .45); P.gloed(x, GROND - 34, r, 46, { geel: 'goud', rood: 'rood', blauw: 'turq' }[soort] || soort, .16, van); for (let i = 0; i < 6; i++) { const px = x + r * .9 * Math.cos(i / 5 * Math.PI), hoog = 14 + ((t * 22 + i * 17) % 40); zet(soort, [[px, GROND - hoog], [px, GROND - hoog - 7]], van + .3, .05); } },
     streken, teksten,
   };
   return P;
@@ -143,7 +173,7 @@ export const verjaag = ({ tekst, roep, wie = 'gewoon', symbool, vuur }) => (p) =
   if (symbool) { const [x, y] = w.hand; p.zet('wapen', [[x + 4, y - 11], [x + 4, y + 8]], .75, .08); p.zet('wapen', [[x - 2, y - 5], [x + 10, y - 5]], .83, .08); p.stralen(x + 4, y - 4, 13, 27, b, { n: 9 }); }
   for (let i = 0; i < 3; i++) p.zet(symbool ? 'geel' : 'rood', Array.from({ length: 7 }, (_, j) => { const h = (-38 + j * 12.6) * Math.PI / 180, r = 34 + i * 15 + ((p.t * 26) % 15); return [76 + r * Math.cos(h), 68 + r * Math.sin(h)]; }), b + .05 + i * .1, .1, b + 1.5);
   [[176, 0], [232, .12]].forEach(([x, d], i) => {
-    const e = p.pop({ x: [[0, x], [b + .5 + d, x], [b + 1.6, x + 44]], q: (t) => (t < b + .1 ? H.sta : t < b + .5 + d ? H.bang : ritme(H.ren1, H.ren2, 15)(t)), kijk: [[0, -1], [b + .5 + d, 1]], kop: [[0, wie], [b, wie === 'x' ? 'x' : 'o']], van: .5 + i * .25 });
+    const e = p.pop({ wie: 'vijand', x: [[0, x], [b + .5 + d, x], [b + 1.6, x + 44]], q: (t) => (t < b + .1 ? H.sta : t < b + .5 + d ? H.bang : ritme(H.ren1, H.ren2, 15)(t)), kijk: [[0, -1], [b + .5 + d, 1]], kop: [[0, wie], [b, wie === 'x' ? 'x' : 'o']], van: .5 + i * .25 });
     if (wie === 'x') for (const k of [9, 14, 19]) p.zet('inkt', [[e.borst[0] - 6, e.borst[1] + k - 4], [e.borst[0] + 6, e.borst[1] + k - 5]], .7 + i * .25, .05);
     if (vuur) { p.vlam(e.x - 4, e.kop[1] - 5, 17, b + .75 + d); p.vlam(e.x + 7, e.borst[1] + 6, 14, b + .85 + d); }
   });
@@ -236,7 +266,7 @@ export const weerstand = ({ soort = 'geel', tekst, schub, roep }) => (p) => {
   const b = A + .6, c = b + .6; p.grond(); const w = p.pop({ x: 208, q: [[0, H.sta], [A, H.sta], [A + .3, H.brul], [c + .5, H.brul], [c + .8, H.klaar]], kijk: -1, kop: [[0, 'gewoon'], [c + .6, 'blij']] }); p.pop({ x: 52, q: [[0, H.klaar], [b - .3, H.klaar], [b - .2, H.wijs]], kop: 'boos', van: .5 });
   if (schub) [[0, 6], [0, 13], [0, 20], [-5, 34], [5, 38]].forEach(([a, d], i) => p.zet('rood', [[w.borst[0] - 6 + a, w.borst[1] + d], [w.borst[0] + a, w.borst[1] + d + 5], [w.borst[0] + 6 + a, w.borst[1] + d]], A + i * .06, .06));
   p.zet('blauw', Array.from({ length: 11 }, (_, i) => { const h = (118 + i * 12.4) * Math.PI / 180; return [214 + 46 * Math.cos(h), 84 + 48 * Math.sin(h)]; }), A + .2, .3); for (const [k, v] of [[b, 0], [c, 12]]) { p.bol([78, 68], [168, 74 + v], k - .22, .22, 7, soort); p.raak(168, 74 + v, k, 1.1, soort); }
-  if (roep) p.zeg(roep, 214, 147, A + .3); uitleg(p, tekst, c + .5, 180);
+  if (roep) p.zeg(roep, 214, 143, A + .3); uitleg(p, tekst, c + .5, 180);
 };
 export const weerstandKlank = [[A + .2, 'glans'], [A + .6, 'schram'], [A + 1.2, 'schram']];
 /** Iets kruipt je hoofd in, en je schudt het eruit. */
@@ -256,7 +286,7 @@ export const eerstKlank = [[A, 'schram'], [A + .3, 'zwiep'], [A + .9, 'doel']];
 /** Twee scores die groeien. */
 export const staven = (een, twee) => (p) => {
   p.grond(); p.pop({ x: 82, q: [[0, H.sta], [A, H.sta], [A + .3, H.hurk], [A + .9, H.juich]], kop: [[0, 'gewoon'], [A + .3, 'boos'], [A + 1, 'blij']] }); const o = p.nu([[0, 0], [A + .3, 0], [A + .9, 1]]); p.zet('wapen', [[54, GROND - 24 - o * 66], [112, GROND - 24 - o * 66]], .8, .1); for (const x of [54, 112]) p.ring(x, GROND - 24 - o * 66, 6, 11, .9, 'wapen', .1);
-  [[een, 186], [twee, 252]].forEach(([naam, x], i) => { const v = p.nu([[0, 40], [A + .9 + i * .3, 40], [A + 1.5 + i * .3, 66]]); p.zet('inkt', [[x - 14, GROND], [x - 14, GROND - v], [x + 14, GROND - v], [x + 14, GROND]], .7 + i * .2, .2); for (let k = 0; k < 5; k++) p.zet('blauw', [[x - 11, GROND - 4 - k * (v - 10) / 4], [x + 11, GROND - 8 - k * (v - 10) / 4]], .95 + i * .2 + k * .02, .03); p.zeg(naam, x, 147, 1.1 + i * .15); p.zeg('+4', x, 54, A + 1.5 + i * .3); }); uitleg(p, 'Tot een maximum van 25', A + 2.1, 200);
+  [[een, 186], [twee, 252]].forEach(([naam, x], i) => { const v = p.nu([[0, 40], [A + .9 + i * .3, 40], [A + 1.5 + i * .3, 66]]); p.zet('inkt', [[x - 14, GROND], [x - 14, GROND - v], [x + 14, GROND - v], [x + 14, GROND]], .7 + i * .2, .2); for (let k = 0; k < 5; k++) p.zet('blauw', [[x - 11, GROND - 4 - k * (v - 10) / 4], [x + 11, GROND - 8 - k * (v - 10) / 4]], .95 + i * .2 + k * .02, .03); p.zeg(naam, x, 143, 1.1 + i * .15); p.zeg('+4', x, 54, A + 1.5 + i * .3); }); uitleg(p, 'Tot een maximum van 25', A + 2.1, 200);
 };
 export const stavenKlank = [[A + .3, 'adem'], [A + .9, 'glans'], [A + 1.4, 'glans']];
 /** Zoveel voorwerpen met een band. */

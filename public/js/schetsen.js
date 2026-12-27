@@ -7,31 +7,34 @@
 //
 // De eerste 1,6 seconde is de opzet: dan verschijnt alles wat er al staat. Vanaf
 // `A` gebeurt er iets. Speel je hem nog eens, dan begint hij bij `A`. Zorg dus dat
-// alles uit de opzet klaar is vóór die tijd.
+// alles uit de opzet klaar is vóór die tijd. Onder de inkt ligt waterverf (`waterverf.js`):
+// waar het zich afspeelt en in welke kleuren hangt aan de subclass, niet aan de schets.
 //
 // De naam alleen is niet genoeg om een schets te kiezen: een zelfverzonnen class
 // mag ook een "Evasion" hebben die iets heel anders doet. Vandaar `van`.
-import { speelVel, velSvg } from './schets.js?v=4';
+import { speelVel, velSvg } from './schets.js?v=5';
 import { kastKlank } from './kast-klank.js?v=6';
-import { papier } from './schetspapier.js?v=4';
-import { VECHT } from './schetsen-vecht.js?v=4';
-import { MAGIE } from './schetsen-magie.js?v=4';
+import { papier } from './schetspapier.js?v=5';
+import { VECHT } from './schetsen-vecht.js?v=5';
+import { MAGIE } from './schetsen-magie.js?v=5';
+import { SUB } from './schetsen-sub.js?v=2';
+import { decorVan, kleur } from './waterverf.js?v=2';
 
 export const HERHAAL = 1.62;
-export const SCHETS = { ...VECHT, ...MAGIE };
+export const SCHETS = { ...VECHT, ...MAGIE, ...SUB };
 
-const plat = (s) => String(s || '').toLowerCase().replace(/['’`]/g, '').replace(/\s*\([^)]*\)\s*$/, '').trim();
+const plat = (s) => String(s || '').toLowerCase().replace(/['’`]/g, '').replace(/^channel divinity: /, '').replace(/\s*\([^)]*\)\s*$/, '').trim();
 const INDEX = {}; for (const k of Object.keys(SCHETS)) (INDEX[plat(k.split('#')[0])] ||= []).push(k);
 // "Berserker" en "Path of the Berserker" zijn dezelfde: zo zoekt de tijdlijn subclasses ook.
 const zelfde = (a, b) => a === b || (Math.min(a.length, b.length) > 4 && (a.includes(b) || b.includes(a)));
 const past = (k, w) => SCHETS[k].van.some(v => zelfde(plat(v), plat(w)));
 /** De sleutel van de schets bij een feature, of '' als er geen is. `wie`: de class en de subclass waar hij vandaan komt. */
-export const vind = (naam, ...wie) => (INDEX[plat(naam)] || []).find(k => wie.some(w => w && past(k, w))) || (/ spells$/i.test(naam) && wie.filter(Boolean).length > 1 ? 'Subclass Spells' : '');
+export const vind = (naam, ...wie) => wie.map(w => w && (INDEX[plat(naam)] || []).find(k => past(k, w))).find(Boolean) || (/ spells$/i.test(naam) && wie.filter(Boolean).length > 1 ? 'Subclass Spells' : '');
 /** Een knop met een leeg vel, of niets. */
 export function knopHtml(naam, ...wie) {
   const k = vind(naam, ...wie); if (!k) return '';
   const e = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;'), klasse = wie.find(w => w && past(k, w)) || '';
-  return `<button type="button" class="mk-pop-knop sf-knop" data-schets="${e(k)}" data-wie="${e(klasse)}" title="Speel het nog eens" aria-label="Laat nog eens zien wat ${e(naam)} doet">${velSvg(`Een schets laat zien wat ${e(naam)} doet`, '', 7)}<i>${window.icon('play')}</i></button>`;
+  return `<button type="button" class="mk-pop-knop sf-knop" data-schets="${e(k)}" data-wie="${e(klasse)}" data-van="${e(wie.filter(Boolean).join('|'))}" title="Speel het nog eens" aria-label="Laat nog eens zien wat ${e(naam)} doet"><canvas class="sc-verf" width="640" height="300"></canvas>${velSvg(`Een schets laat zien wat ${e(naam)} doet`, '', 7)}<i>${window.icon('play')}</i></button>`;
 }
 const _loopt = new WeakMap();
 /** Teken de schets. `vlug`: de opzet staat er al. */
@@ -39,7 +42,8 @@ export function speel(knop, { vlug = false, stil = false } = {}) {
   const k = knop?.dataset.schets, s = SCHETS[k]; if (!s) return () => {};
   _loopt.get(knop)?.();
   const klanken = [...[.02, .4, .8, 1.2].map(t => [t, 'kras']), ...s.klank, [s.eind - 1.2, 'kras']];
-  const stop = speelVel(knop.querySelector('svg'), { maak: (t) => { const p = papier(t); s.teken(p, knop.dataset.wie); return p; }, begin: vlug ? HERHAAL : 0, eind: s.eind, klanken, klank: stil ? undefined : kastKlank });
+  const { plek, kleuren, pak, klas } = decorVan(...(knop.dataset.van || '').split('|')), doos = { held: pak, licht: kleuren[2], hoed: klas }, verf = knop.querySelector('.sc-verf'), om = [...k].reduce((n, c) => n + c.charCodeAt(0), 0) % 2 > 0;
+  const stop = speelVel(knop.querySelector('svg'), { maak: (t) => { const p = papier(t, doos); s.teken(p, knop.dataset.wie); if (verf) kleur(verf, { plek, kleuren }, vlug ? t + 1.6 : t, p.verf, om); return p; }, begin: vlug ? HERHAAL : 0, eind: s.eind, klanken, klank: stil ? undefined : kastKlank });
   _loopt.set(knop, stop); return stop;
 }
 /** Voor een venster: zet hem aan zonder geluid. Wie er een tik op geeft, hoort hem wel. */

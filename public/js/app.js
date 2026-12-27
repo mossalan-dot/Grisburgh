@@ -35,8 +35,8 @@ import './tafels.js?v=2';
 import './terugblik.js?v=17';
 import './rage.js?v=19';
 import './summons.js?v=16';
-import './schetsen.js?v=4';
-import './klassekracht.js?v=51';
+import './schetsen.js?v=5';
+import './klassekracht.js?v=52';
 import './bastion.js?v=18';
 import './stemronde.js?v=16';
 import './gevecht-regie.js?v=18';
@@ -17937,7 +17937,7 @@ const HELP_CONFIG = {
       { titel: 'De schets', tekst: 'Op de oorkonde tekent iemand voor je uit wat de mastery doet: Push schuift de ander weg, Topple gooit hem om, Vex zet er een doelwit op. Tik op de schets om de slag nog eens te zien. Bij Topple staat jouw Save DC erbij, bij Graze hoeveel damage je doet als je mist.', afbeelding: null },
       { titel: 'Wapens kiezen', tekst: 'Onder **Beheer** kies je je wapens, ingedeeld op mastery. Een Fighter begint met 3 en krijgt er een bij op level 4, 10 en 16; een Barbarian begint met 2 en krijgt er een bij op level 4 en 10; een Paladin, Ranger en Rogue hebben er 2. Na een Long Rest mag je wisselen: een Fighter en een Barbarian één wapen, de anderen allemaal. De app houdt niet bij wanneer je dat deed.', afbeelding: null },
       { titel: 'Buiten je class', tekst: 'Een Barbarian kiest Melee wapens, een Rogue Simple wapens en Martial wapens met Finesse of Light. Bij de andere staat dat ze buiten je class vallen, maar kiezen kan: misschien heb je een feat of een DM die het goedvindt. Mag je er meer kennen, zet de teller dan hoger. Jouw extra stijgt mee met je level.', afbeelding: null },
-      { titel: 'Gouden orden', tekst: 'Daaronder hangt een orde voor elke feature van je class en subclass. Een afdruk in het fluweel met een getal is een orde die je op dat level verdient. Tik hem aan om te lezen wat het wordt. Ook hier tekent iemand het voor je uit; tik op de schets om hem nog eens te zien, met geluid. Dezelfde schetsen staan bij de class features in het Heldenboek en in je Progressie.', afbeelding: null },
+      { titel: 'Gouden orden', tekst: 'Daaronder hangt een orde voor elke feature van je class en subclass. Een afdruk in het fluweel met een getal is een orde die je op dat level verdient. Tik hem aan om te lezen wat het wordt. Ook hier tekent iemand het voor je uit; tik op de schets om hem nog eens te zien, met geluid. De waterverf erachter hoort bij je subclass: een Gloom Stalker loopt door een grot, een Hunter door de heuvels. Dezelfde schetsen staan bij de class features in het Heldenboek en in je Progressie.', afbeelding: null },
       { titel: 'Tactical Master', tekst: 'Een Fighter vanaf level 9 mag de mastery van een wapen bij een aanval vervangen door Push, Sap of Slow. Op de oorkonde staan ze naast elkaar, zodat je ze kunt vergelijken.', afbeelding: null },
       { titel: 'Lintjes', tekst: 'Onderaan staat waarin je class je traint: wapens, armor en saves.', afbeelding: null },
       { titel: 'Geluid', tekst: 'Met het luidsprekertje bovenaan zet je het geluid uit. Dat geldt voor dit apparaat, en ook voor de werkbank van een Artificer.', afbeelding: null },

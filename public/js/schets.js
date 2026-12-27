@@ -11,6 +11,7 @@
 // van de tekenaar zit in `wiebel()`: elke lijn krijgt ruis en die ruis verspringt
 // een paar keer per seconde.
 import { blauwdrukSvg } from './blauwdruk.js?v=5';
+import { kleed, kleur } from './waterverf.js?v=2';
 
 const n = (x) => Math.round(x * 10) / 10;
 export const GROND = 130;
@@ -112,7 +113,7 @@ export const baan = (t, punten) => { if (t <= punten[0][0]) return punten[0][1];
 
 /** Alles wat er op tijd `t` op het papier staat. */
 export function beeld(s, t, wapen = []) {
-  const H = HOUDING, { m, hoe, x, van, raak, doel } = s, st = [], tk = [], na = t - raak;
+  const H = HOUDING, { m, hoe, x, van, raak, doel } = s, st = [], tk = [], verf = [], na = t - raak, pak = s.pak || 'ultra';
   // Een streek: soort, punten, wanneer hij begint, hoe lang hij duurt, en eventueel tot wanneer hij blijft staan.
   const zet = (soort, p, begin = 0, duur = .2, weg = Infinity) => { if (t < weg) st.push({ soort, p, van: begin, duur }); };
   const zeg = (tekst, tx, ty, begin, klein = false) => { const f = knip((t - begin) / (tekst.length * .035)); if (f > 0) tk.push({ tekst: tekst.slice(0, Math.ceil(tekst.length * f)), x: tx, y: ty, klein, bezig: f < 1 }); };
@@ -129,8 +130,9 @@ export function beeld(s, t, wapen = []) {
   if (m === 'Push') X.push([raak, 0], [raak + .3, 48], [raak + .6, 62]);
   if (na > 0) kop = m === 'Topple' ? 'x' : m === 'Graze' ? (na < .5 ? 'o' : 'gewoon') : 'o'; else if (m === 'Graze' && na > -.2) kop = 'o';
   const dx = doel + baan(t, X), Q = baan(t, D), rol = baan(t, R);
-  intro(figuur(Q, dx, -1, rol, kop), .2, .75, 'inkt');
-  if (m === 'Cleave') intro(figuur(baan(t, [[0, H.sta], [raak + .34, H.sta], [raak + .44, H.au], [raak + .95, H.sta]]), doel + 52, -1, 0, na > .34 ? 'o' : 'gewoon'), .75, 1, 'inkt');
+  const mens = (l, begin, eind, k, b) => { intro(l, begin, eind, 'inkt'); verf.push(...kleed(l, k, s.vlug ? -9 : begin, b)); };
+  mens(figuur(Q, dx, -1, rol, kop), .2, .75, 'karmijn', { broek: 'lood' });
+  if (m === 'Cleave') mens(figuur(baan(t, [[0, H.sta], [raak + .34, H.sta], [raak + .44, H.au], [raak + .95, H.sta]]), doel + 52, -1, 0, na > .34 ? 'o' : 'gewoon'), .75, 1, 'karmijn', { broek: 'lood' });
 
   // Wie het voordoet, met het wapen in de hand.
   const [een, twee] = hoe === 'zwaai' ? [H.zwaai1, H.zwaai2] : hoe === 'steek' ? [H.steek1, H.steek2] : hoe === 'gooi' ? [H.gooi1, H.gooi2] : [H.mik, H.mik], rust = hoe === 'schiet' ? H.mik : H.klaar;
@@ -143,7 +145,7 @@ export function beeld(s, t, wapen = []) {
   const hoek = baan(t, A), los = hoe === 'gooi' && t > raak - .16, hand = [ax + q.a[0], GROND + q.a[1]];
   const vlucht = knip((t - (raak - .16)) / .16), pw = los ? [meng(hand[0], dx - (m === 'Graze' ? -46 : 26), vlucht), meng(hand[1], GROND - (m === 'Graze' ? 78 : 50), vlucht)] : hand;
   if (s.twee && hoe !== 'schiet') { const b = draai([0, hoe === 'zwaai' ? 9 : 0], hoek); q = { ...q, b: [q.a[0] + b[0] - (hoe === 'steek' ? 13 : 0), q.a[1] + b[1]] }; }
-  intro(figuur(q, ax, 1, 0, na > .4 ? 'blij' : 'gewoon'), 1, 1.35, 'inkt');
+  mens(figuur(q, ax, 1, 0, na > .4 ? 'blij' : 'gewoon'), 1, 1.35, pak);
   const toon = !(los && m === 'Graze' && vlucht >= 1 && na > .5);
   // Is de pijl weg, dan ligt hij ook niet meer op de boog.
   const over = /bow$/i.test(s.naam || '') && !KANTEL.test(s.naam) && t > raak - .2 ? wapen.filter(p => p.some(z => Math.abs(z[1]) > 3.4)) : wapen;
@@ -168,7 +170,7 @@ export function beeld(s, t, wapen = []) {
     Topple: () => { if (na > .5 && na < .9) [[-4, -6], [30, -9], [66, -5]].forEach(([a, b]) => zet('dun', [[doel + a, GROND - 4], [doel + a - 5, GROND + b - 5]], raak + .5, .08)); zet('rood', [[doel + 8, kopY + 14], [doel + 34, kopY + 20], [doel + 50, kopY + 46]], c + .5, .2); zet('rood', [[doel + 42, kopY + 40], [doel + 51, kopY + 48], [doel + 55, kopY + 37]], c + .7, .1); zeg(UITKOMST.Topple, Math.min(doel + 28, 222), 24, c + .8); },
     Vex: () => { const y = GROND - 48; zet('rood', rond(dx, y, 27), c, .3); [[-36, 0, -17, 0], [17, 0, 36, 0], [0, -36, 0, -17], [0, 17, 0, 36]].forEach(([a, b, e, f], i) => zet('rood', [[dx + a, y + b], [dx + e, y + f]], c + .3 + i * .07, .07)); zeg(UITKOMST.Vex, dx, 20, c + .65); },
   })[m]?.();
-  return { streken: st, teksten: tk };
+  return { streken: st, teksten: tk, verf };
 }
 
 /** Het lege vel. Geel en blauw zijn kleurpotloden: licht en magie. */
@@ -210,11 +212,11 @@ export function speelVel(svg, { maak, begin = 0, eind, klanken = [], klank = () 
   id = requestAnimationFrame(stap); return () => cancelAnimationFrame(id);
 }
 /** Een wapen met zijn mastery. */
-export function speelSchets(svg, w, klank = () => {}, vlug = false) {
-  const m = svg.dataset.mastery, s = { ...scene(w, m, vlug), naam: w.naam }, wapen = omtrek(w), klanken = [], op = (t, soort) => klanken.push([t, soort]);
+export function speelSchets(svg, w, klank = () => {}, vlug = false, decor = null) {
+  const m = svg.dataset.mastery, doek = svg.parentElement.querySelector('.sc-verf'), s = { ...scene(w, m, vlug), naam: w.naam, pak: decor?.pak }, wapen = omtrek(w), klanken = [], op = (t, soort) => klanken.push([t, soort]);
   if (!vlug) [.02, .25, .5, .8, 1.02, 1.2, 1.4].forEach(t => op(t, 'kras'));
   for (const b of m === 'Nick' ? [s.raak, s.raak + .75] : [s.raak]) { op(Math.max(0, b - .28), s.hoe === 'schiet' ? 'schot' : 'zwiep'); op(b, m === 'Graze' ? 'schram' : 'stro'); }
   if (m === 'Cleave') op(s.raak + .36, 'stro'); if (m === 'Push') op(s.raak + .06, 'schuif'); if (m === 'Topple') op(s.raak + .48, 'val'); if (m === 'Slow') op(s.raak + .5, 'ketting'); if (m === 'Sap') op(s.raak + .3, 'duizel'); if (m === 'Vex') op(s.raak + .4, 'doel');
   op(s.raak + 1, 'kras');
-  return speelVel(svg, { maak: (t) => beeld(s, t, wapen), eind: s.eind, klanken, klank });
+  return speelVel(svg, { maak: (t) => { const b = beeld(s, t, wapen); if (doek && decor) kleur(doek, decor, vlug ? t + 1.6 : t, b.verf); return b; }, eind: s.eind, klanken, klank });
 }

@@ -6,7 +6,7 @@ const lees = (...p) => fs.readFileSync(path.join(__dirname, '..', ...p), 'utf8')
 const MK = require('../lib/medaillekast');
 const kaal = (f) => lees('public', 'js', f).replace(/^import .*$/gm, '').replace(/^export /gm, '');
 const c = {};
-vm.runInNewContext(`${kaal('sigil.js')}\n{ const { FILMS, MAAKSELS, maakselBouw, MOD_IDS, VOCHT } = (() => { ${kaal('maaksels.js')}\nreturn { FILMS, MAAKSELS, maakselBouw, MOD_IDS, VOCHT }; })();\n${kaal('geschut.js')}\n${kaal('wapens.js')}\n${kaal('blauwdruk.js')}\nthis.B = { WAPENS, vormVan, blauwdrukSvg, onderdelen }; { ${kaal('medaille.js').replace(/^const n = .*$/m, '')}\nthis.M = { MASTERY, MODEL, VORM, medaille, lintje }; }\n{ ${kaal('schets.js').replace(/^const n = /m, 'const n2 = ').replace('const n2 = (x) => Math.round(x * 10) / 10, GROND', 'const GROND')}\nthis.Z = { UITKOMST, HOUDING, manier, scene, beeld, wiebel, tot, schetsSvg }; } }`, c);
+vm.runInNewContext(`${kaal('sigil.js')}\n{ const { FILMS, MAAKSELS, maakselBouw, MOD_IDS, VOCHT } = (() => { ${kaal('maaksels.js')}\nreturn { FILMS, MAAKSELS, maakselBouw, MOD_IDS, VOCHT }; })();\n${kaal('geschut.js')}\n${kaal('wapens.js')}\n${kaal('blauwdruk.js')}\nthis.B = { WAPENS, vormVan, blauwdrukSvg, onderdelen }; { ${kaal('medaille.js').replace(/^const n = .*$/m, '')}\nthis.M = { MASTERY, MODEL, VORM, medaille, lintje }; }\n{ const { kleed, kleur, decorVan } = (() => { ${kaal('waterverf.js')}\nreturn { kleed, kleur, decorVan }; })();\n${kaal('schets.js').replace(/^const n = /m, 'const n2 = ').replace('const n2 = (x) => Math.round(x * 10) / 10, GROND', 'const GROND')}\nthis.Z = { UITKOMST, HOUDING, manier, scene, beeld, wiebel, tot, schetsSvg }; } }`, c);
 const { WAPENS, vormVan, blauwdrukSvg, onderdelen } = c.B, { MASTERY, MODEL, medaille, lintje } = c.M, { UITKOMST, manier, scene, beeld, wiebel, tot, schetsSvg } = c.Z;
 
 describe('De regels van Weapon Mastery', () => {
@@ -78,6 +78,13 @@ describe('Medaille en schets', () => {
     const p = [[0, 0], [10, 0], [10, 10]]; assert.deepStrictEqual([...tot(p, .5)].map(q => [...q]), [[0, 0], [10, 0]]); assert.deepStrictEqual([...tot(p, .75)].map(q => [...q]), [[0, 0], [10, 0], [10, 5]]);
     assert.deepStrictEqual(wiebel(p, 3), wiebel(p, 3)); assert.notDeepStrictEqual(wiebel(p, 3), wiebel(p, 4));
     const svg = schetsSvg(MK.wapen('Maul')); for (const k of ['dun', 'inkt', 'wapen', 'rood', 'tekst', 'potlood']) assert.ok(svg.includes(`sc-${k}`), k);
+  });
+  it('kleden beide poppetjes aan, jou in de kleur van je subclass', () => {
+    for (const m of Object.keys(MASTERY)) {
+      const s = { ...scene(MK.wapen('Maul'), m), pak: 'goud' }, tel = (t, k) => beeld(s, t).verf.filter(x => x.kleur === k).length;
+      assert.ok(tel(s.eind, 'goud') >= 3, m); assert.strictEqual(tel(s.eind, 'karmijn'), tel(s.eind, 'goud') * (m === 'Cleave' ? 2 : 1), m);
+      for (let t = 0; t <= s.eind; t += .2) assert.ok(beeld(s, t).verf.every(x => x.p.flat().every(Number.isFinite)), m);
+    }
   });
   it('gebruiken alleen klanken die bestaan', () => {
     const recepten = [...lees('public', 'js', 'kast-klank.js').matchAll(/^ {2}(\w+): \(c, u/gm)].map(m => m[1]), sch = lees('public', 'js', 'schets.js'), feat = ['schetsen-vecht.js', 'schetsen-magie.js', 'schetspapier.js'].map(f => lees('public', 'js', f)).join('\n');

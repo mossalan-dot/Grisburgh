@@ -348,12 +348,12 @@ De app gebruikt querystring cache-busting (`?v=N`). **Vergeten = browser haalt o
 **Huidige versies (bij te houden):**
 
 ```
-index.html  : app.js?v=1634  sound-manager.js?v=17  theme.css?v=1146
+index.html  : app.js?v=1635  sound-manager.js?v=17  theme.css?v=1147
 app.js      : ac-rekenen.js?v=1  api.js?v=334  bastion.js?v=18
               conditions.js?v=8  dagkeuze.js?v=15  dm-panel.js?v=465
               dobbel-effect.js?v=2  dobbel-subklassen.js?v=2  dobbel3d.js?v=3
               geeft.js?v=61  gevecht-regie.js?v=18  kaartsfeer.js?v=5
-              klassekracht.js?v=51  leven.js?v=5  lint.js?v=2
+              klassekracht.js?v=52  leven.js?v=5  lint.js?v=2
               media-picker.js?v=29  omslaan.js?v=5  rage.js?v=19
               render-archief.js?v=170  render-bestiarium.js?v=57
               render-campagne.js?v=656  render-dungeon.js?v=96
@@ -361,7 +361,7 @@ app.js      : ac-rekenen.js?v=1  api.js?v=334  bastion.js?v=18
               render-melding.js?v=4  render-progressie.js?v=165
               render-relatiemap.js?v=57  render-spreuken.js?v=80
               render-statblock.js?v=10  render-vaardigheden.js?v=400
-              schetsen.js?v=4  sigil.js?v=4  socket-client.js?v=129
+              schetsen.js?v=5  sigil.js?v=4  socket-client.js?v=129
               stemronde.js?v=16  summons.js?v=16  tafels.js?v=2
               terugblik.js?v=17  wizard.js?v=25
 dm-panel.js : akte-schrijven.js?v=55  api.js?v=334  combat-canvas.js?v=53
@@ -619,8 +619,8 @@ dm-panel.js : akte-schrijven.js?v=55  api.js?v=334  combat-canvas.js?v=53
 > Bewaakt door `tests/medaillekast.test.js`.
 
 > **De schetsen van class features: `public/js/schetsen.js`** (27 dec 2026). Dezelfde
-> tekenaar als bij de masteries, maar voor elke class feature: 14 classes, plus de
-> subclasses uit de SRD. Ze hangen in het venster van een feature (Heldenboek en
+> tekenaar als bij de masteries, maar voor elke feature van alle 14 classes en alle 135
+> subclasses, op een ondergrond van waterverf. Ze hangen in het venster van een feature (Heldenboek en
 > Progressie) en op de gouden orden van de medaillekast.
 > - **`schets.js` is de hand** (`speelVel()` weet niet wát hij tekent), **`schetspapier.js`
 >   het gereedschap** (`papier(t)`: poppetje, zwaard, vlam, dobbelsteen, plus houdingen in
@@ -632,7 +632,19 @@ dm-panel.js : akte-schrijven.js?v=55  api.js?v=334  combat-canvas.js?v=53
 > - **`vind(naam, ...wie)` kijkt naar naam én class of subclass**, want een zelfbedachte
 >   class mag ook een "Evasion" hebben. Geen schets is geen blaadje.
 > - Een venster speelt hem zonder geluid; pas een tik klinkt.
-> Bewaakt door `tests/schetsen.test.js`.
+> - **De subclasses staan in `schetsen-sub.js`**: per subclass een blok in `ALLES`, per
+>   feature een regel die een toneeltje uit `schetstoneel.js` kiest (`slaan`, `schenk`,
+>   `spring`, `roep`, …). Een toneeltje regelt zelf zijn tijden en klanken; jij geeft de
+>   uitleg en wat erin voorkomt (`DINGEN`, `WEZEN`, `STOF`). Uitleg hooguit 29 tekens.
+> - **`waterverf.js` is de kleur**, op een canvas onder de lijntjes. `plaat()` schildert de
+>   plek één keer (veel doorzichtige lagen van dezelfde, telkens anders ingedeukte vlek) en
+>   bewaart hem; `kleur()` laat hem uitlopen en legt de kleren en gloed erop. Een plek is
+>   een regel in `PLEK`, een subclass een regel in `DECOR`: plek, drie kleuren, kleding.
+> - **Een nieuwe subclass** is dus een blok in `ALLES` en een regel in `DECOR`. Zonder die
+>   regels krijgt hij geen schets, en een class feature de plek van de class.
+> - Gloed ligt achter de figuren en wit onder hun kleren, anders verdwijnen ze in de plaat.
+> - De masteries in `schets.js` gebruiken dezelfde verf, met de plek van je eigen subclass.
+> Bewaakt door `tests/schetsen.test.js` en `tests/medaillekast.test.js`.
 
 > **Kanon en harnas op de werkbank: `public/js/geschut.js`** (27 dec 2026). De Eldritch
 > Cannon van een Artillerist en de Arcane Armor van een Armorer. Geen Magic Item Plan: ze
