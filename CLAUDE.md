@@ -348,7 +348,7 @@ De app gebruikt querystring cache-busting (`?v=N`). **Vergeten = browser haalt o
 **Huidige versies (bij te houden):**
 
 ```
-index.html  : app.js?v=1652  sound-manager.js?v=18  theme.css?v=1161
+index.html  : app.js?v=1653  sound-manager.js?v=18  theme.css?v=1161
 app.js      : ac-rekenen.js?v=1  api.js?v=334  bastion.js?v=19  beurt.js?v=3
               bord.js?v=2  conditions.js?v=8  dagkeuze.js?v=15  dm-panel.js?v=470
               dobbel-effect.js?v=2  dobbel-subklassen.js?v=2  dobbel3d.js?v=4

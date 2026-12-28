@@ -17222,7 +17222,7 @@ const HELP_CONFIG = {
     { titel: 'Van de speler, niet van jou', tekst: 'Laat ze er zelf een kiezen. Het is het enige geluid in de app dat van hén is, en dat is precies waarom het werkt.', afbeelding: null },
   ] }),
   dm_geluiden_diensten: () => ({ titel: 'Geluid per dienst', stappen: [
-    { titel: 'Begint vanzelf', tekst: 'Loopt iemand een dienst binnen — de herberg, de tempel, het gokhuis — dan begint deze loop op zijn eigen toestel. Daar is geen sessie of tafelscherm voor nodig. Naast het boekje van die dienst staat een **luidsprekertje** waarmee hij het zelf kan dempen; die keuze blijft op zijn toestel staan en geldt voor alle loops, ook die van de rust. Heb je voor een dienst niets ingesteld, dan staat die knop er niet.', afbeelding: null },
+    { titel: 'Begint vanzelf', tekst: 'Loopt iemand een dienst binnen, zoals de herberg, de tempel of het gokhuis, dan begint de sfeer op zijn eigen toestel. Zonder bestand maakt de app die zelf: een haard, regen, klankschalen. Kies je een geluid, dan komt dat ervoor in de plaats, en het doorgestreepte luidsprekertje maakt een dienst stil. Een speler regelt met het **luidsprekertje** bovenin zelf hoe hard hij de sfeer hoort.', afbeelding: null },
     { titel: 'Een decor gaat voor', tekst: 'Speelt er een decor voor de hele tafel, dan heeft dat voorrang: dat is het geluid van de scène waar jullie samen in zitten.', afbeelding: null },
     { titel: 'Ook per factie', tekst: 'Elke factie kan een eigen loop hebben, zodat het gildehuis anders klinkt dan de tempel.', afbeelding: null },
   ] }),
@@ -17231,7 +17231,7 @@ const HELP_CONFIG = {
     { titel: 'Kies iets dat mag herhalen', tekst: 'Het speelt in een lus zolang dat scherm openstaat, dus kies iets zonder duidelijk begin en eind. Een fanfare van acht seconden wordt na drie keer een grap.', afbeelding: null },
   ] }),
   dm_geluiden_rust: () => ({ titel: 'Geluid bij de rust', stappen: [
-    { titel: 'Drie momenten', tekst: 'Een loop voor de rust in het veld, een voor de herberg en een voor de korte rust. Die klinkt zolang het rustscherm in beeld is — bij de spelers en op het tafelscherm.', afbeelding: null },
+    { titel: 'Drie momenten', tekst: 'Een loop voor de rust in het veld, een voor de herberg en een voor de korte rust. Zonder bestand maakt de app die zelf. De loop klinkt zolang het rustscherm in beeld is — bij de spelers en op het tafelscherm.', afbeelding: null },
     { titel: 'Zachter is beter', tekst: 'Onder een rustscherm wordt er gepraat: dit is achtergrond, geen muziek om naar te luisteren. Krekels, een haardvuur, regen op een dak.', afbeelding: null },
   ] }),
 
