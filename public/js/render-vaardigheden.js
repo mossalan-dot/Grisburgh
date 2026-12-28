@@ -7178,6 +7178,34 @@ function _naslagBodyHtml() {
       </div>`;
 }
 
+// **Vegen tussen de bladen van een open kaartje.** Op een telefoon zijn de
+// bolletjes onderaan klein, en links/rechts vegen is daar het gebaar dat je
+// verwacht — zo werd het ook gevraagd. Hergebruikt `window._veegNavigatie`,
+// dat al weet wat het níét moet doen: een gebaar dat begint in iets dat zelf
+// horizontaal schuift of in een invoerveld hoort daar en niet hier.
+//
+// **Zonder pijltjestoetsen** (`toetsen: false`): die zijn in het Heldenboek al
+// van het bladeren door kaartjes, en twee betekenissen voor één toets is er
+// één te veel. Zelfde keuze als in het spreukenboek en het beurtscherm.
+//
+// De binding gaat er bij elke hertekening af (de tegel wordt opnieuw
+// opgebouwd), dus hij wordt opnieuw gelegd na elk blad — anders stapelen de
+// luisteraars zich op, de fout die het hulpvenster ooit drie stappen per
+// pijltje liet nemen.
+let _veegAf = null;
+function _veegBinden(el, key, aantal) {
+  _veegAf?.();
+  _veegAf = null;
+  if (!el || aantal < 2) return;
+  const stap = (d) => {
+    const nu = _kaartBlad[key] || 0;
+    window.vaardigheden.naar(key, (nu + d + aantal) % aantal);
+  };
+  _veegAf = window._veegNavigatie?.(el, {
+    vorige: () => stap(-1), volgende: () => stap(1), toetsen: false,
+  }) || null;
+}
+
 // ── Publieke API ──────────────────────────────────────────────────
 window.vaardigheden = {
   open: _open,
@@ -7197,8 +7225,11 @@ window.vaardigheden = {
       const i = q ? bladen.findIndex(b => b.tekst && window._normSearch(b.tekst).includes(q)) : -1;
       _kaartBlad[key] = i > 0 ? i : 0;
       _hertekenRaster([vorige, key]);
-      setTimeout(() => document.querySelector(`#vaardig-grid .tegel[data-sleutel="${CSS.escape(key)}"]`)
-        ?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 360);
+      setTimeout(() => {
+        const el = document.querySelector(`#vaardig-grid .tegel[data-sleutel="${CSS.escape(key)}"]`);
+        el?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        _veegBinden(el, key, bladen.length);
+      }, 360);
       return;
     }
     const n = _kaartBladen(it).length;
@@ -7230,6 +7261,7 @@ window.vaardigheden = {
     };
     if (window._tegelBlader) await window._tegelBlader(el, _kaartBlad[key] > vorige ? 1 : -1, wissel);
     else wissel();
+    _veegBinden(el, key, bladen.length);
   },
   tegelDicht() { if (_openKaart) { const v = _openKaart; _openKaart = null; _hertekenRaster([v]); } },
   // Het venster groeit uit de tegel, zoals in het archief — zolang het nog

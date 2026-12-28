@@ -35194,7 +35194,12 @@ body:has(#sb-overlay.sb-open) .spreuk-detail-overlay { z-index: 9200; }
    schuift bij het bladeren mee. */
 .vaardig-card.tegel--open[data-blad]:not([data-blad="portret"]) .vaardig-card-nivs,
 .vaardig-card.tegel--open[data-blad]:not([data-blad="portret"]) .vaardig-card-acties,
-.vaardig-card.tegel--open[data-blad]:not([data-blad="portret"]) .vaardig-card-worpen {
+.vaardig-card.tegel--open[data-blad]:not([data-blad="portret"]) .vaardig-card-worpen,
+/* **En de merkenstrook.** Die hoorde in dit rijtje en stond er niet: de tekens
+   liggen in dezelfde hoek over de plaat, dus op een tekst- of schetsblad bleven
+   ze als enige staan — op elk blad hetzelfde zeshoekje linksboven, dwars door
+   wat eronder ligt. Zo werd het ook gemeld. */
+.vaardig-card.tegel--open[data-blad]:not([data-blad="portret"]) .vaardig-merken {
   display: none;
 }
 
@@ -37488,3 +37493,25 @@ body.herberg-actief .herberg-scene[style] { background-color: transparent; }
 .gv-daad p { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: 0; min-height: 34px; font: 16px/1.2 'Crimson Text', serif; color: #3a2410; } .gv-daad b { margin-right: 4px; }
 .gv-keer { padding: 2px 9px; border: 1px solid #c4a87a; border-radius: 4px; background: rgba(255, 250, 240, .7); } .gv-keer i { font-style: normal; font-weight: 600; } .gv-keer--spell { border-color: #9c85d6; } .gv-keer--kracht, .gv-keer--feature { border-color: #b8604a; } .gv-keer--inspiratie { border-color: #b07a14; background: #ffeebc; }
 .bt-vak-kop h4 em { display: block; font: italic 400 15px/1.1 'Crimson Text', serif; color: #8c1f12; } .bt-vak-kop h4 { line-height: 1.15; }
+
+/* ── De afspeelknop van een schets, op de tegel ──────────────────────────────
+   Hij lag rechtsboven **over** de tekening (`right: 2px; top: 2px`), en op een
+   telefoon valt hij daar precies in de lucht boven het tafereel. Onder de
+   schets was ruimte zat — zo werd het ook gevraagd. Dus daar staat hij nu, met
+   lucht eronder, en hij overlapt niets meer van wat er speelt.
+
+   Alleen op de tegel in het Heldenboek (`.sf-tegel`): in de medaillekast en de
+   klassespellen hangt dezelfde knop ergens anders, en die hoort daar te
+   blijven. Onderaan de stylesheet, want `.mk-pop-knop > i` staat rond regel
+   36931 en wint anders op volgorde. */
+.sf-tegel .mk-pop-knop { padding-bottom: 42px; }
+.sf-tegel .mk-pop-knop > i {
+  right: 50%;
+  top: auto;
+  bottom: 4px;
+  transform: translateX(50%);
+  width: 34px;
+  height: 34px;
+  background: rgba(253, 246, 226, .92);
+}
+.sf-tegel .mk-pop-knop > i .icon { width: 16px; height: 16px; }
