@@ -11064,7 +11064,9 @@ function _renderCombatOverlay(combat) {
   // tafelvenster. Een balkje dat om aandacht vraagt is genoeg.
   const _mijnId = window.app?.state?.characterId;
   const isMijnBeurt = !!_mijnId && turnGroup.some(i => cs[i]?.entityId === _mijnId);
-  overlay.classList.toggle('co-mijn-beurt', !isDM && !isDisplay && isMijnBeurt);
+  const _aanZet = !isDM && !isDisplay && isMijnBeurt;
+  if (_aanZet && !overlay.classList.contains('co-mijn-beurt')) window._overgang?.tril('beurt');   // je telefoon ligt naast je bord
+  overlay.classList.toggle('co-mijn-beurt', _aanZet);
 
   // Compute initiative groups for visual grouping
   const initGroups = new Map();

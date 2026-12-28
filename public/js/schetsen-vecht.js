@@ -1,8 +1,8 @@
 // De schetsen van wie met wapens vecht: Barbarian, Fighter, Monk, Rogue, Paladin, Ranger en Blood Hunter. Wat elk stuk gereedschap doet staat in
 // `schetspapier.js`; hoe je er een kiest en afspeelt in `schetsen.js`. Een naam met een
 // # erin is een tweede feature met dezelfde naam, bij een andere class.
-import { baan, figuur, GROND, knip, meng, rond } from './schets.js?v=9';
-import { A, DING, H, S, banden, bandenKlank, boek, boekKlank, boogje, eerst, eerstKlank, erbij, erbijKlank, golf, helder, helderKlank, hervul, hervulKlank, houw, keuze, keuzeKlank, klappen, licht, lijst, lijstKlank, loop, meer, meerKlank, om, ren, ritme, sluip, staven, stavenKlank, terug, uitleg, vechter, verjaag, weerstand, weerstandKlank, worp, worpKlank } from './schetspapier.js?v=10';
+import { baan, figuur, GROND, knip, meng, rond } from './schets.js?v=10';
+import { A, DING, H, S, banden, bandenKlank, boek, boekKlank, boogje, eerst, eerstKlank, erbij, erbijKlank, golf, helder, helderKlank, hervul, hervulKlank, houw, keuze, keuzeKlank, klappen, licht, lijst, lijstKlank, loop, meer, meerKlank, om, ren, ritme, sluip, staven, stavenKlank, terug, uitleg, vechter, verjaag, weerstand, weerstandKlank, worp, worpKlank } from './schetspapier.js?v=11';
 
 export const VECHT = {
   // Barbarian

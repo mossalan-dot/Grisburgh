@@ -1,10 +1,10 @@
 import { api, campagneUitUrl, zetCampagne } from './api.js?v=334';
 import { keuzeWoord, SPREUK_VOORWAARDEN } from './geeft.js?v=61';
 import { initCampagne, renderArchiefDeuren, renderAvontuurDeuren, renderDienstenDeuren, renderPersonages, renderLocaties, renderOrganisaties, renderVoorwerpen, renderDocumenten, openEditor, WEAPON_PROPERTIES, PARAMETERIZABLE_PROPS } from "./render-campagne.js?v=666";
-import { initArchief, renderLogboek, openLogboekEditor } from "./render-archief.js?v=171";
-import { renderKaart, queueFlyTo, verversPins, nieuweKaart } from './render-kaart.js?v=51';
+import { initArchief, renderLogboek, openLogboekEditor } from "./render-archief.js?v=172";
+import { renderKaart, queueFlyTo, verversPins, nieuweKaart } from './render-kaart.js?v=52';
 import { renderDungeon } from './render-dungeon.js?v=96';
-import { renderRelatiemap } from './render-relatiemap.js?v=57';
+import { renderRelatiemap } from './render-relatiemap.js?v=58';
 import { renderProgressie, levelupFeatures } from './render-progressie.js?v=169';
 import { acVan, AC_SOORT } from './ac-rekenen.js?v=1';
 import { renderBestiarium } from './render-bestiarium.js?v=59';
@@ -13,8 +13,8 @@ import './render-handleiding.js?v=2';
 import './render-melding.js?v=4';
 import { renderVaardigheden, zoekVaardigheden, heldenboekTekst } from './render-vaardigheden.js?v=408';
 import { renderStatblock } from './render-statblock.js?v=10';
-import { initSocket } from "./socket-client.js?v=131";
-import { initDmPanel } from "./dm-panel.js?v=468";
+import { initSocket } from "./socket-client.js?v=132";
+import { initDmPanel } from "./dm-panel.js?v=469";
 import { COND_INFO, COND_LABEL, COND_MET_PLAATJE, COND_ICON } from './conditions.js?v=8';
 import './media-picker.js?v=29';
 // Sfeer bij het vergroten van een kaart; hangt zichzelf op aan window.
@@ -22,7 +22,8 @@ import './kaartsfeer.js?v=5';
 // Wat er beweegt als er iets verandert (HP, beurs, slots, mist); idem.
 import './leven.js?v=5';
 import './schuif.js?v=2';
-import './overgang.js?v=2';
+import './overgang.js?v=3';
+import './bord.js?v=1';
 import { slaOm, slaOpen, vellen } from './omslaan.js?v=6';
 import { sigil } from './sigil.js?v=4';
 import { lint, staart } from './lint.js?v=2';
@@ -37,7 +38,7 @@ import './tafels.js?v=2';
 import './terugblik.js?v=17';
 import './rage.js?v=21';
 import './summons.js?v=16';
-import './klassekracht.js?v=61';
+import './klassekracht.js?v=62';
 import './bastion.js?v=19';
 import './stemronde.js?v=16';
 import './gevecht-regie.js?v=18';
@@ -7508,6 +7509,7 @@ window._briefCinematic = (msg) => {
     </div>`;
   const openLetter = () => {
     clearTimeout(autoT);
+    window._overgang?.tril('zegel');
     ov.querySelector('.brief-cinematic-sealed')?.classList.add('hidden');
     ov.querySelector('.brief-cinematic-open')?.classList.remove('hidden');
     ov.classList.add('brief-cinematic-overlay--geopend');
@@ -8929,6 +8931,7 @@ window._luDoen = async function () {
 // — je wilt lezen wat je erbij kreeg.
 function _levelUpCinematic(lu, kiezen = []) {
   if (!lu) return;
+  window._overgang?.tril('level');
   // Het moment waarop je een spreuk gaat kiezen is nú — je hebt net gelevaled.
   // De knop springt naar de bibliotheek met de zeef alvast goed, zodat je niet
   // tussen 500 spreuken hoeft te zoeken welke van jouw klasse en niveau zijn.
@@ -12878,6 +12881,7 @@ async function refreshAll() {
       });
       // Viering op de box bij een natural 20 (gouden uitbarsting) of 1 (rode huiver).
       if (histEntry.crit || histEntry.fumble) {
+        window._overgang?.tril(histEntry.crit ? 'twintig' : 'een');
         const cls = histEntry.crit ? 'dice-crit-burst' : 'dice-fumble-shudder';
         boxEls.forEach(box => {
           box.classList.remove('dice-crit-burst', 'dice-fumble-shudder');
@@ -13682,7 +13686,7 @@ async function _uitnodigingAfhandelen() {
 // `import` bovenaan maar hier: zodra de app er staat, op een moment dat de browser niets doet.
 // Ligt het spreukenboek dan al open op een schets, dan tekent die zich alsnog.
 function _schetsenLaden() {
-  const haal = () => import('./schetsen.js?v=10').then(() => {
+  const haal = () => import('./schetsen.js?v=11').then(() => {
     if (document.getElementById('sb-overlay')?.classList.contains('sb-open') && _sbBeeld() === 'schets') _sbRender();
   }).catch(() => {});
   if (window.requestIdleCallback) requestIdleCallback(haal, { timeout: 2500 }); else setTimeout(haal, 800);

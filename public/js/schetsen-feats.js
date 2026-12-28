@@ -5,8 +5,8 @@
 // een paar woorden uitleg in eigen woorden. Een feat hoort bij geen enkele class, dus
 // zijn plek komt niet uit `DECOR`: de feats liggen hier in groepjes, en de sleutel van
 // een groepje is de plek met zijn drie kleuren (lucht, grond, accent).
-import { aura, beide, dubbel, echo, grijp, indruk, kamp, kegel, kiesUit, knal, maak, merk, opstaan, poort, praat, roep, schenk, schiet, slaan, spring, steen, tik, tover, vang, vorm, wand, wolk, zie, zweef, zuil } from './schetstoneel.js?v=7';
-import { immuun, kies, leer, nogeens, opnieuw, plus, rap, skills, spells, taai, voorop } from './schetsen-sub.js?v=7';
+import { aura, beide, dubbel, echo, grijp, indruk, kamp, kegel, kiesUit, knal, maak, merk, opstaan, poort, praat, roep, schenk, schiet, slaan, spring, steen, tik, tover, vang, vorm, wand, wolk, zie, zweef, zuil } from './schetstoneel.js?v=8';
+import { immuun, kies, leer, nogeens, opnieuw, plus, rap, skills, spells, taai, voorop } from './schetsen-sub.js?v=8';
 
 // ── Wat elke class te kiezen krijgt ──────────────────────────────────────────
 // `van: ['*']` is van iedereen, ook van een class die de campagne zelf verzon.

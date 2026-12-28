@@ -196,6 +196,7 @@ function _initZoom() {
   wrapper?.addEventListener('wheel', (ev) => {
     ev.preventDefault();
     ev.stopPropagation();
+    window._bord?.stopZoom();
     const delta = ev.deltaY < 0 ? ZOOM_STEP : -ZOOM_STEP;
     zoomLevel = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, zoomLevel + delta));
     _applyZoom();
@@ -226,12 +227,20 @@ function _zoomTrap(img) {
     .filter(z => z <= ZOOM_MAX);
 }
 
+// Een stap zoomen loopt erheen in plaats van te verspringen; het wiel niet, dat
+// geeft zelf al tientallen kleine stapjes.
+function _vloeiend(doe) {
+  const w = document.getElementById('map-wrapper');
+  if (window._bord && w) window._bord.zoomNaar(w, doe); else doe();
+}
+
 // Zoomen met een vast punt: de plek waar je klikt blijft onder je muis staan.
 // Meten ná het toepassen van de zoom is de eenvoudigste manier — het doek
 // centreert zichzelf, dus vooraf uitrekenen waar het beland is gaat mis.
 function _zoomNaarPunt(nieuweZoom, clientX, clientY) {
   const wrapper = document.getElementById('map-wrapper');
   if (!wrapper) return;
+  _vloeiend(() => {
   const voor = wrapper.getBoundingClientRect();
   const fx = (clientX - voor.left) / voor.width;
   const fy = (clientY - voor.top)  / voor.height;
@@ -241,6 +250,7 @@ function _zoomNaarPunt(nieuweZoom, clientX, clientY) {
   panX += clientX - (na.left + fx * na.width);
   panY += clientY - (na.top  + fy * na.height);
   _applyPan();
+  });
 }
 
 // Speldmodus: aan via de knop in de balk, uit na één plaatsing of Escape. Eén
@@ -270,19 +280,18 @@ function _attachNavEvents() {
 
   document.getElementById('map-zoom-in')?.addEventListener('click', () => {
     zoomLevel = Math.min(ZOOM_MAX, zoomLevel + ZOOM_STEP);
-    _applyZoom();
+    _vloeiend(_applyZoom);
   });
   document.getElementById('map-zoom-out')?.addEventListener('click', () => {
     zoomLevel = Math.max(ZOOM_MIN, zoomLevel - ZOOM_STEP);
-    _applyZoom();
+    _vloeiend(_applyZoom);
   });
   document.getElementById('map-zoom-fit')?.addEventListener('click', () => {
     const img = document.getElementById('map-img');
     if (!img?.naturalWidth) return;
     zoomLevel = _fitZoom(img);
     panX = 0; panY = 0;
-    _applyZoom();
-    _applyPan();
+    _vloeiend(() => { _applyZoom(); _applyPan(); });
   });
 
   const pinKnop = document.getElementById('map-pin-mode');

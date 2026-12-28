@@ -250,7 +250,7 @@ export async function renderLogboek() {
   if (_logboekActiveTab === 'prikbord') {
     tabContent.style.cssText = 'flex:1; min-height:0; overflow:hidden; display:flex; flex-direction:column;';
     tabContent.innerHTML = `<div id="pb-relatiemap-container" style="flex:1;display:flex;flex-direction:column;overflow:hidden;min-height:0;"></div>`;
-    const { renderRelatiemap } = await import('./render-relatiemap.js?v=57');
+    const { renderRelatiemap } = await import('./render-relatiemap.js?v=58');
     await renderRelatiemap(document.getElementById('pb-relatiemap-container'));
     return;
   }
@@ -586,6 +586,7 @@ async function _renderPrikbord(container) {
   // niet — een `touchstart` wordt hier nooit een drag, en dat is precies waarom
   // de knop blijft.
   if (isDm) _prikbordSlepen(bodyEl.querySelector('.prikbord'));
+  window._bord?.hang(bodyEl.querySelector('.prikbord'));
 
   window._questNew    = (status) => _openQuestModal(null, status);
   window._questEdit   = (id) => { const q = quests.find(x => x.id === id); if (q) _openQuestModal(q); };

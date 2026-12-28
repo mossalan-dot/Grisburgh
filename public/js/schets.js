@@ -133,10 +133,16 @@ export function beeld(s, t, wapen = []) {
   else if (m === 'Nick') { klap(raak); klap(raak + .75); } else klap(raak);
   if (m === 'Push') X.push([raak, 0], [raak + .3, 48], [raak + .6, 62]);
   if (na > 0) kop = m === 'Topple' ? 'x' : m === 'Graze' ? (na < .5 ? 'o' : 'gewoon') : 'o'; else if (m === 'Graze' && na > -.2) kop = 'o';
-  const dx = doel + baan(t, X), Q = baan(t, D), rol = baan(t, R);
+  const krimp = (q) => (s.tegen?.maat ? Object.fromEntries(Object.entries(q).map(([k, [a, b]]) => [k, [a * s.tegen.maat, b * s.tegen.maat]])) : q), dx = doel + baan(t, X), Q = krimp(baan(t, D)), rol = baan(t, R);
   const mens = (l, begin, eind, k, b) => { intro(l, begin, eind, 'inkt'); verf.push(...kleed(l, k, s.vlug ? -9 : begin, b)); };
-  mens(figuur(Q, dx, -1, rol, kop), .2, .75, 'karmijn', { broek: 'lood' });
-  if (m === 'Cleave') mens(figuur(baan(t, [[0, H.sta], [raak + .34, H.sta], [raak + .44, H.au], [raak + .95, H.sta]]), doel + 52, -1, 0, na > .34 ? 'o' : 'gewoon'), .75, 1, 'karmijn', { broek: 'lood' });
+  // Wie er tegenover je staat (schetsvijand.js). Zijn kop en staart rekenen vanaf zijn eigen plek en vallen dus mee om.
+  const wie = s.tegen, vijand = (q, vx, r, blik, begin, eind) => {
+    const kq = q.k, doos = { t, zet, was: (p, kleur, a = .5, b = 0, { dik } = {}) => { if (t >= b) verf.push({ p, kleur, a, dik, van: b }); }, gloed: (gx, gy, rx, ry, kleur, a = .4, b = 0) => { if (t >= b) verf.push({ p: [[gx - rx, gy], [gx + rx, gy]], zacht: [gx, gy, rx, ry], kleur, a: a * 1.25, van: b }); } };
+    const plek = ([a, b]) => { const v = draai([-a, b], r); return [vx + v[0], r > 40 ? Math.min(GROND + 4, GROND + v[1]) : GROND + v[1]]; }, D = (z) => s.tooi(doos, z, s.vlug ? -9 : eind, Infinity, { huid: wie.huid });
+    if (wie) wie.lijf?.(D(plek), q); mens(figuur(q, vx, -1, r, blik, 0, 0, wie?.maat), begin, eind, 'karmijn', { broek: 'lood', ...(wie ? { huid: wie.huid } : {}) }); if (wie) wie.kop(D(([a, b]) => plek([kq[0] + a, kq[1] + b])));
+  };
+  vijand(Q, dx, rol, kop, .2, .75);
+  if (m === 'Cleave') vijand(krimp(baan(t, [[0, H.sta], [raak + .34, H.sta], [raak + .44, H.au], [raak + .95, H.sta]])), doel + 52, 0, na > .34 ? 'o' : 'gewoon', .75, 1);
 
   // Wie het voordoet, met het wapen in de hand.
   const [een, twee] = hoe === 'zwaai' ? [H.zwaai1, H.zwaai2] : hoe === 'steek' ? [H.steek1, H.steek2] : hoe === 'gooi' ? [H.gooi1, H.gooi2] : [H.mik, H.mik], rust = hoe === 'schiet' ? H.mik : H.klaar;
@@ -164,7 +170,7 @@ export function beeld(s, t, wapen = []) {
   // Wat de tekenaar erbij zet, met het rode potlood.
   const mx = dx - 10, raakt = (b, ty = 54, wx = mx) => { [[-12, -10], [-15, 1], [-10, 11], [2, -15]].forEach(([a, c], i) => zet('rood', [[wx + a * .5, GROND - ty + c * .5], [wx + a * 1.25, GROND - ty + c * 1.25]], b + i * .02, .05, b + .5)); };
   if (hoe === 'zwaai' && !s.sling) for (const b of m === 'Nick' ? [raak, raak + .75] : [raak]) zet('dun', Array.from({ length: 8 }, (_, i) => { const v = draai([0, -52], -50 + i * 18); return [x + 24 + v[0], GROND - 52 + v[1]]; }), b - .16, .14, b + .3);
-  const kopY = GROND - 92, c = raak + .3;
+  const kopY = GROND - 102, c = raak + .3;
   if (m !== 'Graze') raakt(raak);
   ({
     Cleave: () => { raakt(raak + .36, 54, doel + 42); zeg('1', doel - 3, kopY + 6, raak + .1); zet('rood', [[doel + 8, kopY - 2], [doel + 26, kopY - 11], [doel + 44, kopY - 3]], c + .1, .2); zet('rood', [[doel + 37, kopY - 9], [doel + 45, kopY - 2], [doel + 35, kopY + .5]], c + .3, .1); zeg('2', doel + 53, kopY + 6, c + .4); zeg(UITKOMST.Cleave, 160, ONDER, c + .6); },
@@ -224,7 +230,7 @@ export function speelVel(svg, { maak, begin = 0, eind, klanken = [], klank = () 
 }
 /** Een wapen met zijn mastery. */
 export function speelSchets(svg, w, klank = () => {}, vlug = false, decor = null) {
-  const m = svg.dataset.mastery, doek = svg.parentElement.querySelector('.sc-verf'), s = { ...scene(w, m, vlug), naam: w.naam, pak: decor?.pak, hoed: decor?.hoed, tekst: TEKSTEN[`mastery:${m}`] }, wapen = omtrek(w), klanken = [], op = (t, soort) => klanken.push([t, soort]);
+  const m = svg.dataset.mastery, doek = svg.parentElement.querySelector('.sc-verf'), s = { ...scene(w, m, vlug), naam: w.naam, pak: decor?.pak, hoed: decor?.hoed, tegen: decor?.tegen, tooi: decor?.tooi, tekst: TEKSTEN[`mastery:${m}`] }, wapen = omtrek(w), klanken = [], op = (t, soort) => klanken.push([t, soort]);
   if (!vlug) [.02, .25, .5, .8, 1.02, 1.2, 1.4].forEach(t => op(t, 'kras'));
   for (const b of m === 'Nick' ? [s.raak, s.raak + .75] : [s.raak]) { op(Math.max(0, b - .28), s.hoe === 'schiet' ? 'schot' : 'zwiep'); op(b, m === 'Graze' ? 'schram' : 'stro'); }
   if (m === 'Cleave') op(s.raak + .36, 'stro'); if (m === 'Push') op(s.raak + .06, 'schuif'); if (m === 'Topple') op(s.raak + .48, 'val'); if (m === 'Slow') op(s.raak + .5, 'ketting'); if (m === 'Sap') op(s.raak + .3, 'duizel'); if (m === 'Vex') op(s.raak + .4, 'doel');

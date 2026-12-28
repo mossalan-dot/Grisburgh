@@ -9,7 +9,7 @@
 //   lijf  wat er achter hem hangt: een staart, vleugels, een paardenlijf
 // `D` is het gereedschap: `vlak` (een lijn met verf erin), `lijn`, en `twee` voor
 // alles wat links en rechts hetzelfde is.
-import { rond } from './schets.js?v=9';
+import { rond } from './schets.js?v=10';
 
 const om = (l, s) => l.map(([a, b]) => [a * s, b]);
 export const gereedschap = (P, z, van, weg, k, soort = 'inkt') => {
@@ -25,20 +25,20 @@ export const gereedschap = (P, z, van, weg, k, soort = 'inkt') => {
   return D;
 };
 // ── Stukjes die vaker terugkomen ─────────────────────────────────────────────
-const punt = (D, l = 9, h = 7) => D.twee([[7.5, -3], [8 + l, -h], [8.6, 3]]);
-const kat = (D, kleur = 'huid', h = 17) => D.twee([[9, -3], [10, -h], [2, -8.6]], kleur);
+export const punt = (D, l = 9, h = 7) => D.twee([[7.5, -3], [8 + l, -h], [8.6, 3]]);
+export const kat = (D, kleur = 'huid', h = 17) => D.twee([[9, -3], [10, -h], [2, -8.6]], kleur);
 const haas = (D) => { const w = Math.sin(D.t * 3) * 2; D.vlak([[-7, -6], [-13 + w, -24], [-9 + w, -30], [-5, -25], [-1, -9]]); D.vlak([[1, -9], [3 - w, -27], [7 - w, -31], [9, -24], [6, -7]]); };
-const haar = (D, kleur, l = 0) => D.vlak([[-9.6, 3 + l], [-12, -5], [-6, -13], [4, -13], [10, -6], [8, -4], [1, -7.4], [-5, -4], [-6, 3 + l]], kleur);
+export const haar = (D, kleur, l = 0) => D.vlak([[-9.6, 3 + l], [-12, -5], [-6, -13], [4, -13], [10, -6], [8, -4], [1, -7.4], [-5, -4], [-6, 3 + l]], kleur);
 const manen = (D, kleur) => D.vlak(Array.from({ length: 19 }, (_, i) => { const h = (100 + i * 14.4) * Math.PI / 180, r = i % 2 ? 19 : 14.5; return [r * Math.cos(h) - 1, r * Math.sin(h)]; }).concat([[8, -7], [1, -9], [-7, -5], [-8, 4], [-3, 9]]), kleur);
-const baard = (D, kleur, l = 15) => D.vlak([[-9, 2], [-8, 11], [-1, 5 + l], [6, 4 + l * .8], [9, 7], [8.6, 2.6], [5, 6.5], [-2, 6]], kleur, .04);
-const snuit = (D, l = 8, kleur = 'huid') => { D.vlak([[8, -3], [9 + l, .4], [9 + l, 5], [6.5, 7]], kleur, .04); D.lijn([[9 + l - 2, 1.4], [9 + l - 1, 1.8]], .08); };
-const snavel = (D, l = 11, kleur = 'goud', krom = 3) => D.vlak([[8, -3.4], [8 + l * .7, -2], [8 + l, 2 + krom], [8 + l * .5, 3], [7.6, 5]], kleur, .04);
-const horens = (D, l = [[4, -8], [11, -11], [13, -21], [8, -14]], kleur = 'zand') => D.twee(l, kleur, .04);
-const slagtand = (D) => { for (const x of [1, 6.4]) D.vlak([[x - 1.2, 5], [x, 0.6], [x + 1.4, 5]], 'zand', .05); };
-const staart = (kleur = 'huid', { l = 1, dik = 4, op = 7, pluim } = {}) => (D, Q) => {
+export const baard = (D, kleur, l = 15) => D.vlak([[-9, 2], [-8, 11], [-1, 5 + l], [6, 4 + l * .8], [9, 7], [8.6, 2.6], [5, 6.5], [-2, 6]], kleur, .04);
+export const snuit = (D, l = 8, kleur = 'huid') => { D.vlak([[8, -3], [9 + l, .4], [9 + l, 5], [6.5, 7]], kleur, .04); D.lijn([[9 + l - 2, 1.4], [9 + l - 1, 1.8]], .08); };
+export const snavel = (D, l = 11, kleur = 'goud', krom = 3) => D.vlak([[8, -3.4], [8 + l * .7, -2], [8 + l, 2 + krom], [8 + l * .5, 3], [7.6, 5]], kleur, .04);
+export const horens = (D, l = [[4, -8], [11, -11], [13, -21], [8, -14]], kleur = 'zand') => D.twee(l, kleur, .04);
+export const slagtand = (D) => { for (const x of [1, 6.4]) D.vlak([[x - 1.2, 5], [x, 0.6], [x + 1.4, 5]], 'zand', .05); };
+export const staart = (kleur = 'huid', { l = 1, dik = 4, op = 7, pluim } = {}) => (D, Q) => {
   const p = Array.from({ length: 8 }, (_, i) => [Q.h[0] - 5 - i * 4.4 * l, Q.h[1] + 3 + i * .9 - op * (i / 7) ** 2 * 1.6 + Math.sin(i * .7 + D.t * 3.4) * 2.6 * i / 7]); D.streek(p, kleur, dik); if (pluim) { const [x, y] = p[7]; D.vlak([[x + 3, y - 2], [x - 6, y - 6], [x - 9, y + 2], [x, y + 4]], pluim, .06); }
 };
-const vlerk = (D, Q, kleur, l) => { const f = Math.sin(D.t * 9) * 3; for (const [k, m] of l) D.vlak(k.map(([a, b]) => [Q.s[0] - 3 + a, Q.s[1] + 5 + b - f * (a / -20)]), kleur, m); };
+export const vlerk = (D, Q, kleur, l) => { const f = Math.sin(D.t * 9) * 3; for (const [k, m] of l) D.vlak(k.map(([a, b]) => [Q.s[0] - 3 + a, Q.s[1] + 5 + b - f * (a / -20)]), kleur, m); };
 
 const ELF = (haarkleur, l = 10, lang = 9) => (D) => { punt(D, l); haar(D, haarkleur, lang); };
 const KRUL = [[4, -7], [12, -13], [18, -7], [15, -1], [12, -5], [9, -8]];

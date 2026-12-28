@@ -4983,3 +4983,9 @@ benefits, waaronder een voorwaardelijke en een zonder vakje op het blad.
 - [ ] **Venster omlaag trekken** (ALL, telefoon) — sleep een open kaartje aan de bovenkant omlaag: het volgt je vinger en het waas wordt lichter. Kort en traag veert terug, ver of met een zwiep sluit het, terug in zijn tegel. Heb je iets getypt, of sta je in de editor, dan gebeurt er niets
 - [ ] **Snelle veeg** (ALL, telefoon) — een kort, snel tikje opzij bladert al naar het volgende kaartje. Duw je het blad halverwege terug, dan blijf je waar je was
 - [ ] **Halverwege omkeren** (ALL) — tik een kaartje open en meteen weer dicht: het keert om vanaf waar het was, zonder te verspringen. Ook van kaartje naar venster
+- [ ] **Vijanden met een gezicht** (ALL) — open een paar features met een gevecht erin: op een kerkhof staat een skelet of zombie, in een kamp een orc of goblin, in een steeg een boef. Dezelfde feature heeft altijd dezelfde vijand; vrienden blijven gewone mensen in het groen. *Channel Divinity* van de Cleric verjaagt skeletten, *Hold Person* houdt een mens vast. Valt er een om, dan ligt zijn staart plat op de grond
+- [ ] **Vijand in de medaillekast** (ALL) — open een Weapon Mastery: ook daar staat een herkenbare tegenstander, die bij Topple met kop en al omvalt
+- [ ] **Missie verhangen** (DM) — sleep een missie naar een andere kolom: hij zwaait uit aan zijn punaise en de rest schuift op. De speler die meekijkt ziet hetzelfde
+- [ ] **Zoomen op de wereldkaart** (ALL) — dubbelklik, + en −, en *passend*: de kaart loopt naar de nieuwe stand, de spelden blijven even groot. Met het wiel gaat het direct
+- [ ] **Relatiemap** (DM) — open het prikbord: eerst de kaartjes, dan lopen de draden ertussen. *Alles passend* reist ernaartoe; pak je het bord vast, dan stopt hij meteen
+- [ ] **Trillen** (ALL, Android) — een Natural 20 of 1, een lakzegel dat breekt, een level-up, en het moment dat jij aan zet bent. Op een iPhone gebeurt er niets, dat kan Safari niet

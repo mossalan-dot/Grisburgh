@@ -13,10 +13,12 @@ import { stijl, vaandel } from './subklasse.js?v=1';
 import { api } from './api.js?v=334';
 import { zetVerf } from './blauwdruk.js?v=5';
 import { afdruk, lintje, MASTERY, medaille } from './medaille.js?v=5';
-import { schetsSvg, speelSchets } from './schets.js?v=9';
+import { schetsSvg, speelSchets } from './schets.js?v=10';
 import { decorVan } from './waterverf.js?v=4';
-import { HOED } from './schetspapier.js?v=10';
-import { knopHtml as featSchets, speel as speelFeat } from './schetsen.js?v=10';
+import { HOED } from './schetspapier.js?v=11';
+import { gereedschap } from './schetsvolk.js?v=4';
+import { tegenVan, vijandVan } from './schetsvijand.js?v=2';
+import { knopHtml as featSchets, speel as speelFeat } from './schetsen.js?v=11';
 import { kastKlank } from './kast-klank.js?v=6';
 import { isStil, wek, zetStil } from './werkbank-klank.js?v=6';
 
@@ -136,12 +138,12 @@ function _tekenOorkonde() {
     ${voet(MASTERY[m].email)}${SRD}</div>`;
 }
 // De plek achter de slag is die van je eigen (sub)class.
-const _decor = () => { const k = kast().klassen[0]; const d = decorVan(k?.sub, k?.naam || 'Fighter'); return { ...d, hoed: HOED[d.klas] }; };
+const _decor = (naam) => { const k = kast().klassen[0]; const d = decorVan(k?.sub, k?.naam || 'Fighter'); return { ...d, hoed: HOED[d.klas], tegen: vijandVan(tegenVan(wapen(naam)?.naam, d.plek)), tooi: gereedschap }; };
 // `vlug`: de tekening staat er al, dus alleen de slag nog een keer.
 function _speel(na = 0, vlug = false) {
   _stop?.(); _stop = null;
   const svg = $('mk-oorkonde').querySelector('.mk-toneel'); if (!svg) return;
-  const orde = svg.closest('.sf-knop'), t = setTimeout(() => { if (svg.isConnected) _stop = orde ? speelFeat(orde, { vlug }) : speelSchets(svg, wapen(_op.slice(2)), kastKlank, vlug, _decor()); }, na); _stop = () => clearTimeout(t);
+  const orde = svg.closest('.sf-knop'), t = setTimeout(() => { if (svg.isConnected) _stop = orde ? speelFeat(orde, { vlug }) : speelSchets(svg, wapen(_op.slice(2)), kastKlank, vlug, _decor(_op.slice(2))); }, na); _stop = () => clearTimeout(t);
 }
 
 // ── Beheer ───────────────────────────────────────────────────────────────────

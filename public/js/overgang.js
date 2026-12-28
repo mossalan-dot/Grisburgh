@@ -228,4 +228,14 @@ export function teller(el, naar) {
   _klokken.set(el, setTimeout(() => { el.textContent = el.dataset.stand; }, 280));
 }
 
-if (typeof window !== 'undefined') window._overgang = { binnen, laden, dicht, skelet, wacht, ster, oog, teller };
+/**
+ * Een trilling bij een groot moment. Alleen op een telefoon die het kan (Safari op een iPhone niet), en
+ * nooit met *minder beweging*. Klein houden: wie bij elke knop trilt, trilt nergens meer om.
+ */
+export const TRIL = { twintig: [40, 50, 40, 50, 160], een: [220], zegel: [25, 30, 60], beurt: [70, 60, 70], level: [50, 60, 50, 60, 50, 60, 240] };
+export function tril(soort) {
+  if (_stil() || !TRIL[soort]) return false;
+  try { return !!globalThis.navigator?.vibrate?.(TRIL[soort]); } catch { return false; }
+}
+
+if (typeof window !== 'undefined') window._overgang = { tril, binnen, laden, dicht, skelet, wacht, ster, oog, teller };

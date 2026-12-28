@@ -1,8 +1,8 @@
 // De schetsen van wie met magie werkt: Cleric, Druid, Bard, Sorcerer, Warlock, Wizard en Artificer. Wat elk stuk gereedschap doet staat in
 // `schetspapier.js`; hoe je er een kiest en afspeelt in `schetsen.js`. Een naam met een
 // # erin is een tweede feature met dezelfde naam, bij een andere class.
-import { baan, draai, GROND, knip, meng, rond } from './schets.js?v=9';
-import { A, DING, H, S, banden, bandenKlank, boek, boekKlank, draak, eerst, erbij, erbijKlank, hervul, hervulKlank, houw, keuze, keuzeKlank, klappen, licht, lijst, lijstKlank, om, ritme, terug, terugKlank, uitleg, verjaag, weerstand, weerstandKlank, worp } from './schetspapier.js?v=10';
+import { baan, draai, GROND, knip, meng, rond } from './schets.js?v=10';
+import { A, DING, H, S, banden, bandenKlank, boek, boekKlank, draak, eerst, erbij, erbijKlank, hervul, hervulKlank, houw, keuze, keuzeKlank, klappen, licht, lijst, lijstKlank, om, ritme, terug, terugKlank, uitleg, verjaag, weerstand, weerstandKlank, worp } from './schetspapier.js?v=11';
 
 const hemel = (p, roep) => {
     const b = A + .8; p.grond(50, 270); p.pop({ x: 128, q: [[0, H.buiging], [b, H.buiging], [b + .3, H.kniel], [b + 1, H.kniel], [b + 1.4, H.juich]], kop: [[0, 'dicht'], [b + .3, 'o'], [b + 1.2, 'blij']] });

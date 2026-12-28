@@ -9,8 +9,8 @@
 // Een scène geeft { eind, klank, teken } terug. `soort` is een regel in `STOF`: de
 // lijn, de verf en de klank die bij vuur, ijs of schaduw horen. Een `ding` is een
 // tekeningetje uit `DINGEN`; begint het met een =, dan is het tekst.
-import { baan, GROND, knip, meng, rond } from './schets.js?v=9';
-import { A, DING, H, draak, klappen, om, ren, ritme, uitleg, vechter } from './schetspapier.js?v=10';
+import { baan, GROND, knip, meng, rond } from './schets.js?v=10';
+import { A, DING, H, draak, klappen, om, ren, ritme, uitleg, vechter } from './schetspapier.js?v=11';
 
 export const STOF = {
   vuur: ['geel', 'oranje', 'vuur'], licht: ['geel', 'goud', 'glans'], ijs: ['blauw', 'ijs', 'glans'], bliksem: ['geel', 'goud', 'schot'], gif: ['geel', 'gif', 'plons'], zuur: ['geel', 'sap', 'plons'], donder: ['blauw', 'lood', 'val'], dood: ['dun', 'paars', 'adem'],
@@ -64,7 +64,7 @@ export const WEZEN = {
   wolf(p, x, y, v, { kijk = 1, blauw, stap = 0 } = {}) { p.dier(x, 'wolf', { kijk, van: v, duur: .3, laag: blauw ? 'blauw' : 'inkt', stap, op: GROND - y }); },
   paard(p, x, y, v, { kijk = 1, blauw, stap = 0 } = {}) { p.dier(x, 'paard', { kijk, van: v, duur: .3, laag: blauw ? 'blauw' : 'inkt', stap, op: GROND - y }); },
   geest(p, x, y, v, { s = 1, soort = 'blauw', kleur = 'ijs' } = {}) { const w = Math.sin(p.t * 4) * 2, z = (l) => los(x, y - 10 * s + w, l, s); vlak(p, soort, z([[-15, 4], [-16, -24], [-8, -42], [6, -44], [15, -28], [16, 2], [10, -4 + w], [5, 5], [-1, -3 - w], [-7, 5], [-15, 4]]), v, kleur, .6, .22); for (const q of [-5, 5]) p.zet(soort, z([[q, -30], [q + .4, -26]]), v + .2, .04); p.zet(soort, z([[-2, -20], [2, -18]]), v + .22, .03); },
-  skelet(p, x, y, v, { kijk = 1 } = {}) { const w = p.pop({ x, kijk, op: GROND - y, van: v, duur: .25, kop: 'x', wie: 'grijs', q: ritme(H.suf, H.wijs, 3) }); for (const k of [8, 13, 18]) p.zet('inkt', [[w.borst[0] - 6, w.borst[1] + k - 4], [w.borst[0] + 6, w.borst[1] + k - 5]], v + .22, .04); },
+  skelet(p, x, y, v, { kijk = 1 } = {}) { p.pop({ x, kijk, op: GROND - y, van: v, duur: .25, wie: 'grijs', als: 'skelet', q: ritme(H.suf, H.wijs, 3) }); },
   zwerm(p, x, y, v, { soort = 'inkt', kleur = 'oker', n = 16, r = 26 } = {}) { p.gloed(x, y - 34, r, r * .9, kleur, .3, v); for (let i = 0; i < n; i++) { const h = i * 2.4 + p.t * (2 + i % 3), q = r * (.35 + (i * 37 % 60) / 90), a = x + q * Math.cos(h), b = y - 34 + q * .8 * Math.sin(h * 1.3); p.zet(soort, [[a - 2.5, b - 2 - Math.sin(p.t * 30 + i)], [a, b], [a + 2.5, b - 2 - Math.sin(p.t * 30 + i)]], v + i * .012, .03); } },
   vuurgeest(p, x, y, v, { soort = 'geel' } = {}) { p.vlam(x, y - 6, 44, v, { soort }); p.vlam(x + 2, y - 6, 24, v + .1, { soort: 'rood' }); ogen(p, x, y - 22, v + .2); },
   tentakel(p, x, y, v, { soort = 'blauw', kleur = 'paars', h = 62, naar = 1 } = {}) { const lijn = (d) => Array.from({ length: 10 }, (_, i) => { const f = i / 9; return [x + Math.sin(f * 3.6 + p.t * 3) * 9 * f * naar + naar * f * f * 24 + d * (1 - f), y - h * f]; }), l = [...lijn(-6), ...lijn(6).reverse()]; vlak(p, soort, [...l, l[0]], v, kleur, .7, .3); for (let i = 2; i < 7; i += 2) { const q = lijn(0)[i]; p.zet(soort, rond(q[0], q[1], 1.6), v + .28, .03); } },

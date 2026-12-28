@@ -19528,10 +19528,14 @@ body.sb-boek-open { overflow: hidden; }
    beweging. `forwards` zou hem rechts laten staan — dat hoeft niet, want de
    beginstand is al onzichtbaar. */
 .entity-card:hover .kaart-glans--hover::before { animation: card-sheen var(--glans-duur, 2.4s) ease-out 1; }
+/* `translate` en niet `left`: een verschuiving hoeft de browser alleen te schuiven,
+   met `left` rekende hij bij elk beeld de pagina opnieuw uit. Een procent is hier een
+   procent van de baan zelf, dus tweemaal het kaartje is 200 gedeeld door zijn breedte. */
 @keyframes card-sheen {
-  0%        { left: -70%; }
-  55%, 100% { left: 130%; }
+  0%        { translate: 0; }
+  55%, 100% { translate: var(--glans-reis, 445%); }
 }
+.kaart-glans::before { --glans-reis: 364%; }
 
 /* Wie geen beweging wil, krijgt de informatie wel. De baan verdwijnt en het
    kaartje kleurt kort naar de tint van wat hij te zeggen had — bij een hover,
@@ -37553,3 +37557,8 @@ body.herberg-actief .herberg-scene[style] { background-color: transparent; }
 /* ── De tekstbubbel onder een schets ─────────────────────────────────────── */
 .sc-bel { fill: #fffdf3; stroke: #2b2118; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
 .mk-toneel .sc-tekst text.sc-uitleg, .sc-verf ~ .mk-toneel .sc-tekst text.sc-uitleg { fill: #33200c; stroke: none; }
+
+/* ── De Meesterkamer: een ander tabblad komt even op, meer niet. Hier wordt gewerkt. ── */
+.dm-tab-content.active { animation: dm-tab-op var(--duur-tik) var(--vaart); }
+@keyframes dm-tab-op { from { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .dm-tab-content.active { animation: none; } }

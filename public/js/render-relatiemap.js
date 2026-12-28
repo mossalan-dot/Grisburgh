@@ -137,6 +137,7 @@ export async function renderRelatiemap(containerEl) {
     ? prevSelected : null;
 
   _renderGraph();
+  if (!alreadyBuilt) window._bord?.spanDraden(_svg);
 
   // Herstel paneel — maar niet als de gebruiker actief aan het typen is
   const active = document.activeElement;
@@ -604,6 +605,7 @@ function _onEdgeClick(id, e) {
 
 // ── Drag & Drop ──
 function _onNodeMouseDown(e) {
+  window._bord?.stopReis();   // je pakt het zelf vast
   if (e.button !== 0) return;
   e.preventDefault();
   e.stopPropagation();
@@ -662,12 +664,14 @@ function _onSvgMouseUp() {
 }
 
 function _onSvgMouseDown(e) {
+  window._bord?.stopReis();   // je pakt het zelf vast
   if (e.button !== 0 || e.target.closest('.rel-node')) return;
   _panning = { startX: e.clientX, startY: e.clientY, origVBx: _viewBox.x, origVBy: _viewBox.y };
 }
 
 // ── Touch-ondersteuning ──
 function _onSvgTouchStart(e) {
+  window._bord?.stopReis();   // je pakt het zelf vast
   e.preventDefault();
   if (e.touches.length === 1) {
     const t      = e.touches[0];
@@ -786,6 +790,7 @@ function _attachSvgEvents() {
 }
 
 function _onSvgWheel(e) {
+  window._bord?.stopReis();   // je pakt het zelf vast
   e.preventDefault();
   const r   = _svg.getBoundingClientRect();
   const mx  = (e.clientX - r.left) / r.width  * _viewBox.w + _viewBox.x;
@@ -804,6 +809,7 @@ function _zoomFit() {
   const minY = Math.min(..._board.nodes.map(n => n.y)) - pad;
   const maxX = Math.max(..._board.nodes.map(n => n.x)) + NODE_W + pad;
   const maxY = Math.max(..._board.nodes.map(n => n.y)) + NODE_H + pad;
-  _viewBox   = { x: minX, y: minY, w: maxX - minX, h: maxY - minY };
-  _svg.setAttribute('viewBox', `${_viewBox.x} ${_viewBox.y} ${_viewBox.w} ${_viewBox.h}`);
+  const zet = (v) => { _viewBox = v; _svg?.setAttribute('viewBox', `${v.x} ${v.y} ${v.w} ${v.h}`); };
+  const naar = { x: minX, y: minY, w: maxX - minX, h: maxY - minY };
+  if (window._bord) window._bord.reis(_viewBox, naar, zet); else zet(naar);
 }

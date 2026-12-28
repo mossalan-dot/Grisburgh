@@ -348,20 +348,20 @@ De app gebruikt querystring cache-busting (`?v=N`). **Vergeten = browser haalt o
 **Huidige versies (bij te houden):**
 
 ```
-index.html  : app.js?v=1650  sound-manager.js?v=17  theme.css?v=1159
+index.html  : app.js?v=1651  sound-manager.js?v=17  theme.css?v=1160
 app.js      : ac-rekenen.js?v=1  api.js?v=334  bastion.js?v=19  beurt.js?v=3
-              conditions.js?v=8  dagkeuze.js?v=15  dm-panel.js?v=468
+              bord.js?v=1  conditions.js?v=8  dagkeuze.js?v=15  dm-panel.js?v=469
               dobbel-effect.js?v=2  dobbel-subklassen.js?v=2  dobbel3d.js?v=3
               geeft.js?v=61  gevecht-regie.js?v=18  kaartsfeer.js?v=5
-              klassekracht.js?v=61  leven.js?v=5  lint.js?v=2
-              media-picker.js?v=29  omslaan.js?v=6  overgang.js?v=2  rage.js?v=21
-              render-archief.js?v=171  render-bestiarium.js?v=59
+              klassekracht.js?v=62  leven.js?v=5  lint.js?v=2
+              media-picker.js?v=29  omslaan.js?v=6  overgang.js?v=3  rage.js?v=21
+              render-archief.js?v=172  render-bestiarium.js?v=59
               render-campagne.js?v=666  render-dungeon.js?v=96
-              render-handleiding.js?v=2  render-kaart.js?v=51
+              render-handleiding.js?v=2  render-kaart.js?v=52
               render-melding.js?v=4  render-progressie.js?v=169
-              render-relatiemap.js?v=57  render-spreuken.js?v=83
+              render-relatiemap.js?v=58  render-spreuken.js?v=83
               render-statblock.js?v=10  render-vaardigheden.js?v=408
-              schetsen.js?v=10  schuif.js?v=2  sigil.js?v=4  socket-client.js?v=131
+              schetsen.js?v=11  schuif.js?v=2  sigil.js?v=4  socket-client.js?v=132
               stemronde.js?v=16  summons.js?v=16  tafels.js?v=2
               terugblik.js?v=17  wizard.js?v=25
 dm-panel.js : akte-schrijven.js?v=55  api.js?v=334  combat-canvas.js?v=55
@@ -738,6 +738,10 @@ dm-panel.js : akte-schrijven.js?v=55  api.js?v=334  combat-canvas.js?v=55
 >   afloop staat het verhaal stil en loopt alleen `leef` nog twaalf seconden door. Een nieuwe plek is ook een regel in `LUCHT`.
 > - **De uitleg staat in een tekstbubbel** (`bel()`), met een staartje naar de held. Eindigt de zin op `?` dan is het een
 >   wolkje, op `!` een ster.
+> - **Elke vijand is iemand: `schetsvijand.js`** (28 dec 2026). Een schets zegt alleen "hier staat een vijand"; `tegenVan(naam, plek)`
+>   kiest wie dat is, uit `WAAR` (per plek een paar) of uit `VAST` als de naam het al zegt (Undead, Person, Beast). De keuze hangt aan de
+>   naam en blijft dus gelijk. Een vijand heeft dezelfde vorm als een species in `VOLK` en houdt altijd zijn rode tuniek. Eén vast
+>   wezen tekenen kan met `als: 'skelet'` in `P.pop`. `geel` en `blauw` zijn potloden, geen verf: in `vlak()` heet geel `goud`.
 > - **Teksten pas je aan in Excel.** `python3 scripts/schets-teksten.py maak` speelt elke schets af en schrijft op wat er
 >   verschijnt; `lees <bestand> --schrijf` zet *Jouw tekst* in `schetsteksten.js`. Die wint van de tekst in de schets en hangt
 >   aan de oorspronkelijke zin: verander je die in de code, dan vervalt de eigen tekst.
@@ -1183,6 +1187,18 @@ dm-panel.js : akte-schrijven.js?v=55  api.js?v=334  combat-canvas.js?v=55
 >   `_vensterTrekken` in `app.js`). Nooit in `#entity-form`, en niet als je ergens iets typte. Vegen kijkt ook naar
 >   snelheid (`veeg()`), en keer je een beweging halverwege om, dan gaat hij verder vanaf waar hij was.
 > Bewaakt door `tests/overgang.test.js`.
+
+> **Missiebord, wereldkaart, relatiemap en trillen: `public/js/bord.js`** (28 dec 2026). Wat er een plek heeft,
+> zie je ernaartoe gaan.
+> - **`hang(bord)` na elke tekening van het missiebord** onthoudt buiten de pagina waar elk briefje hing, dus een tweede
+>   hertekening (de melding van de server) pakt de vlucht op waar hij was. Een ander formaat of een andere kolom op een
+>   telefoon telt niet als verhuizing.
+> - **`zoomNaar(doek, doe)`** loopt naar de nieuwe zoom en houdt de spelden even groot. Het wiel gaat direct (`stopZoom`).
+> - **`reis()`** is hetzelfde voor de relatiemap; wie het bord zelf vastpakt wint (`stopReis`).
+> - **`window._overgang.tril(soort)`** staat in `TRIL`: alleen grote momenten, alleen Android.
+> - **Meet eerst voordat je animaties stilzet.** De honderd eindeloze animaties bleken in rust niets te kosten. Alleen de glans
+>   wel, want die verschoof `left`; met `translate` ging hij van 54 naar 2 ms per seconde.
+> Bewaakt door `tests/bord.test.js`.
 
 > **Een teller loopt nooit terug** (26 nov 2026). `bronnen/srd-spreukentellers.json`
 > zei dat een Druid op level 7 vier cantrips kent en op level 8 nog maar drie —
