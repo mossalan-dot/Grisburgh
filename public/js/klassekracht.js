@@ -12,6 +12,7 @@
 // een Warlock. Zelfde opbouw als de brul van de Barbarian, andere kleur.
 
 import { api } from './api.js?v=334';
+import { bestand } from './klankbord.js?v=1';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -66,19 +67,19 @@ let afdruk, patronVan, zegel, medaille, blauwdrukSvg, rang, zetVerf;
 const _patron = () => import('./patron.js?v=3').then(m => { ({ patronVan, zegel } = m); });
 const _druk = () => import('./blauwdruk.js?v=5').then(m => { ({ blauwdrukSvg, rang, zetVerf } = m); });
 const SPEL = {
-  veldboek:     () => Promise.all([import('./veldboek.js?v=10'), import('./sporen.js?v=5')]).then(([m, s]) => { veldboek = m; afdruk = s.afdruk; veldboek.zetOmgeving(OMGEVING); }),
-  contract:     () => Promise.all([import('./contract.js?v=4').then(m => { contract = m; }), _patron()]),
-  lettertjes:   () => Promise.all([import('./lettertjes.js?v=2').then(m => { lettertjes = m; }), _patron()]),
-  werkbank:     () => Promise.all([import('./werkbank.js?v=7').then(m => { werkbank = m; }), _druk()]),
-  medaillekast: () => Promise.all([import('./medaillekast.js?v=13').then(m => { medaillekast = m; }), import('./medaille.js?v=5').then(m => { medaille = m.medaille; }), _druk()]),
-  liedboek:     () => import('./liedboek.js?v=5').then(m => { liedboek = m; }),
-  inktrol:      () => import('./inktrol.js?v=3').then(m => { inktrol = m; }),
-  schaduwpad:   () => import('./schaduwpad.js?v=3').then(m => { schaduwpad = m; }),
-  jacht:        () => import('./jacht.js?v=5').then(m => { jacht = m; }),
-  klok:         () => import('./klok.js?v=6').then(m => { klok = m; }),
-  rots:         () => import('./rots.js?v=1').then(m => { rots = m; }),
-  oerbron:      () => import('./oerbron.js?v=3').then(m => { oerbron = m; }),
-  eed:          () => import('./eed.js?v=4').then(m => { eed = m; }),
+  veldboek:     () => Promise.all([import('./veldboek.js?v=11'), import('./sporen.js?v=5')]).then(([m, s]) => { veldboek = m; afdruk = s.afdruk; veldboek.zetOmgeving(OMGEVING); }),
+  contract:     () => Promise.all([import('./contract.js?v=5').then(m => { contract = m; }), _patron()]),
+  lettertjes:   () => Promise.all([import('./lettertjes.js?v=3').then(m => { lettertjes = m; }), _patron()]),
+  werkbank:     () => Promise.all([import('./werkbank.js?v=8').then(m => { werkbank = m; }), _druk()]),
+  medaillekast: () => Promise.all([import('./medaillekast.js?v=14').then(m => { medaillekast = m; }), import('./medaille.js?v=5').then(m => { medaille = m.medaille; }), _druk()]),
+  liedboek:     () => import('./liedboek.js?v=6').then(m => { liedboek = m; }),
+  inktrol:      () => import('./inktrol.js?v=4').then(m => { inktrol = m; }),
+  schaduwpad:   () => import('./schaduwpad.js?v=4').then(m => { schaduwpad = m; }),
+  jacht:        () => import('./jacht.js?v=6').then(m => { jacht = m; }),
+  klok:         () => import('./klok.js?v=7').then(m => { klok = m; }),
+  rots:         () => import('./rots.js?v=2').then(m => { rots = m; }),
+  oerbron:      () => import('./oerbron.js?v=4').then(m => { oerbron = m; }),
+  eed:          () => import('./eed.js?v=5').then(m => { eed = m; }),
 };
 const _geladen = {};
 /** Haal deze spellen op. Eén keer: een tweede aanroep krijgt dezelfde belofte. Mislukt het, dan mag het opnieuw. */
@@ -728,7 +729,7 @@ const _themaVan = (d) => {
 function _emote(d) {
   if (!d?.emote) return;
   // Iets later dan de flits: eerst het beeld, dan de stem.
-  setTimeout(() => { try { new Audio(api.fileUrl(d.emote)).play().catch(() => {}); } catch { /* stil */ } }, 450);
+  setTimeout(() => bestand(api.fileUrl(d.emote)), 450);
 }
 
 function _moment(d) {

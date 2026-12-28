@@ -7,6 +7,9 @@
 // Elk volgend onderdeel klinkt een trede hoger op een toonladder, dus een
 // voorwerp speelt zichzelf in elkaar en de klap aan het eind is het slotakkoord.
 
+import { isStil, speel, wek, zetStil } from './klankbord.js?v=1';
+export { isStil, speel, wek, zetStil };
+
 // f: grondtoon, boven: de tonen erboven (als veelvoud), duur: naklank in
 // seconden, slag: hoe helder de tik zelf is, hard: hoe sterk die tik is.
 export const MAT = {
@@ -93,37 +96,8 @@ export const KLANKEN = {
   meter:  (c, u) => { let t = 0; for (let i = 0; i < 8; i++) { palletje(c, u, t, .03, 3100 - i * 90); t += .045 + i * .012; } },
 };
 
-// ── De uitgang ───────────────────────────────────────────────────────────────
-// Eén kraan voor alles, met een begrenzer erachter: tien onderdelen die door
-// elkaar naklinken mogen niet gaan kraken.
-export function uitgang(c, vol = 2) {
-  const g = c.createGain(), b = c.createDynamicsCompressor();
-  g.gain.value = vol; b.threshold.value = -14; b.ratio.value = 6; b.attack.value = .002; g.connect(b).connect(c.destination);
-  return g;
-}
-const SLEUTEL = 'werkbankStil';
-let _c = null, _uit = null, _stil = null;
-export const isStil = () => { if (_stil === null) try { _stil = localStorage.getItem(SLEUTEL) === '1'; } catch { _stil = false; } return _stil; };
-export function zetStil(aan) { _stil = !!aan; try { localStorage.setItem(SLEUTEL, aan ? '1' : '0'); } catch { /* dan alleen voor nu */ } }
-
-/** Roep dit aan bij een tik: een telefoon laat pas geluid door na een aanraking. */
-export function wek() {
-  try {
-    const C = window.AudioContext || window.webkitAudioContext; if (!C) return null;
-    if (!_c) { _c = new C(); _uit = uitgang(_c); }
-    return _c.state === 'running' ? null : _c.resume().catch(() => {});
-  } catch { return null; }
-}
-/** Speel een klank. Mag de browser nog niet, dan vervalt hij in plaats van later alsnog te komen. */
+/** Speel een klank uit dit bestand. De uitgang zelf staat in klankbord.js. */
 export const klank = (soort, wat = {}) => speel(KLANKEN[soort], wat);
-/** Hetzelfde voor een recept van elders; de medaillekast heeft haar eigen klanken. */
-export function speel(recept, wat = {}) {
-  if (isStil()) return;
-  const doe = () => { try { recept?.(_c, _uit, wat); } catch { /* stil is ook een uitkomst */ } };
-  const wacht = wek(), toen = performance.now();
-  if (!_c) return;
-  if (!wacht) doe(); else wacht.then(() => { if (_c.state === 'running' && performance.now() - toen < 250) doe(); });
-}
 /** Het raderwerk dat zacht meeloopt zolang er gebouwd wordt. Geeft een stopknop terug. */
 export function loopwerk() {
   let i = 0; const t = setInterval(() => klank('tandwiel', { i: i++ }), 125);

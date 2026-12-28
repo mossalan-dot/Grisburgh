@@ -19967,14 +19967,6 @@ video.prog-detail-art { width: 100%; height: 180px; object-fit: cover; border-ra
 @media (max-width: 680px) { .discovery-chip-bar { display: none; } }
 
 /* ── Ambiance-dempknop in de header (feature #2) ── */
-.ambiance-toggle { display: inline-flex; align-items: center; justify-content: center; gap: 0; padding: 5px 8px; border-radius: 999px; background: rgba(184,134,11,0.14); border: 1px solid rgba(184,134,11,0.4); color: #7a5a10; cursor: pointer; white-space: nowrap; transition: opacity var(--duur-paneel) var(--vaart), background var(--duur-paneel) var(--vaart); }
-.ambiance-toggle.hidden { display: none; }
-.ambiance-toggle:hover { background: rgba(184,134,11,0.24); }
-.ambiance-toggle-icon { display: inline-flex; align-items: center; }
-.ambiance-toggle-icon .icon { width: 15px; height: 15px; }
-/* Loop-naam niet meer tonen — icoon volstaat; de naam staat nog in de title-tooltip. */
-.ambiance-toggle-label { display: none; }
-.ambiance-toggle--muted { opacity: 0.45; }
 
 /* ── Geluidsdecors / ambiance — DM-paneel (feature #2) ── */
 .dm-amb-volume { display: flex; align-items: center; gap: 8px; margin: 6px 0 10px; }
@@ -37562,3 +37554,26 @@ body.herberg-actief .herberg-scene[style] { background-color: transparent; }
 .dm-tab-content.active { animation: dm-tab-op var(--duur-tik) var(--vaart); }
 @keyframes dm-tab-op { from { opacity: .35; } }
 @media (prefers-reduced-motion: reduce) { .dm-tab-content.active { animation: none; } }
+
+/* ── Het geluidspaneel ───────────────────────────────────────────────────── */
+.geluidpaneel {
+  position: fixed; z-index: 3050; width: min(300px, calc(100vw - 16px)); box-sizing: border-box; padding: 12px 14px 14px;
+  background: #f7edd6; border: 1px solid #c4a87a; border-radius: 10px; box-shadow: 0 14px 34px rgba(30, 18, 4, .34);
+  color: #3a2410; font-family: 'Crimson Text', serif; font-size: 16px;
+  animation: gp-op var(--duur-tik) var(--vaart);
+}
+@keyframes gp-op { from { opacity: 0; transform: translateY(-6px); } }
+.gp-kop, .gp-nu { display: flex; align-items: center; gap: 8px; }
+.gp-kop > span:first-child { flex: 1; font-family: 'Cinzel', serif; font-size: 14px; font-weight: 600; }
+.gp-kop .icon, .gp-rij .icon { width: 16px; height: 16px; vertical-align: -3px; color: #8b5e1a; }
+.gp-aan { min-height: 32px; padding: 4px 12px; border: 1px solid #b08a4c; border-radius: 6px; background: #fdf6e4; color: #4a2e08; font: 600 13px 'Cinzel', serif; cursor: pointer; }
+.gp-aan:hover { background: #f1e0b8; }
+.gp-rij { display: block; margin-top: 12px; }
+.gp-rij.is-uit { opacity: .5; }
+.gp-rij input { display: block; width: 100%; height: 26px; margin: 0; accent-color: #9a6a1e; cursor: pointer; }
+.gp-nu { margin-top: 12px; padding-top: 10px; border-top: 1px dashed rgba(139, 94, 26, .4); font-style: italic; }
+.gp-nu > span { flex: 1; min-width: 0; }
+.app-header-icon-btn.is-stil { opacity: .55; }
+.display-geluid-btn { right: 60px; }
+.display-geluid-btn .icon { width: 16px; height: 16px; }
+@media (prefers-reduced-motion: reduce) { .geluidpaneel { animation: none; } }

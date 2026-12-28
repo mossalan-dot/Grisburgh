@@ -13,9 +13,10 @@
 // getekend en geklikt. Side-effect module, net als `terugblik.js`.
 
 import { api } from './api.js?v=334';
+import { bestand, eigen } from './klankbord.js?v=1';
 // De rotswand komt pas als er iemand raast; zie `laad()` in klassekracht.js.
 let rots, _halen;
-const rotsLaden = () => (_halen ||= import('./rots.js?v=1').then(m => { rots = m; }, e => { _halen = null; throw e; }));
+const rotsLaden = () => (_halen ||= import('./rots.js?v=2').then(m => { rots = m; }, e => { _halen = null; throw e; }));
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -44,10 +45,7 @@ function _vonken(n) {
 }
 
 function _klank(d, soort) {
-  if (d?.geluid && soort === 'brul') {
-    try { new Audio(api.fileUrl(d.geluid)).play().catch(() => {}); return; } catch { /* synthese dan */ }
-  }
-  window.soundManager?.rageKlank?.(soort);
+  eigen(soort === 'brul' && d?.geluid && api.fileUrl(d.geluid), () => window.soundManager?.rageKlank?.(soort));
 }
 
 // ── Het blok op het blad ─────────────────────────────────────────────────────
@@ -275,7 +273,7 @@ function rageDisplay(d) {
   if (d.actief && !d.stil) {
     if (d.relentless) { _brul(d); _klank(d, 'brul'); } else { if (d.geluid) _klank(d, 'brul'); rotsLaden().then(() => rots.moment(d)).catch(() => {}).then(() => _merk(d, true)); }
     // Zijn eigen strijdkreet, als hij er een koos — net na de brul.
-    if (d.emote) setTimeout(() => { try { new Audio(api.fileUrl(d.emote)).play().catch(() => {}); } catch { /* stil */ } }, 700);
+    if (d.emote) setTimeout(() => bestand(api.fileUrl(d.emote)), 700);
     return;
   }
   if (!d.actief) {
@@ -298,7 +296,8 @@ function rageOntvang(d) {
     // eigen bestand aan hing.
     if (d.actief && Date.now() - _eigenKlik > 3000) _flits(d);
     // Aan de rotswand klonk de brul al; alleen een eigen bestand komt er dan nog bij.
-    if (d.actief && (d.geluid || Date.now() - _eigenKlik > 3000)) _klank(d, 'brul');
+    // Ligt er een tafelscherm, dan klinkt dat bestand daar.
+    if (d.actief && !(d.geluid && window.soundManager?.heeftTafel?.()) && (d.geluid || Date.now() - _eigenKlik > 3000)) _klank(d, 'brul');
     return;
   }
   if (d.actief && d.relentless === 'gelukt') {

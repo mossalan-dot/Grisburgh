@@ -60,7 +60,7 @@
       },
     }
   </script>
-  <link rel="stylesheet" href="/css/theme.css?v=1160">
+  <link rel="stylesheet" href="/css/theme.css?v=1161">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script>pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';</script>
   <script src="/socket.io/socket.io.js"></script>
@@ -183,12 +183,9 @@
           <span id="active-akte-label"></span>
           <button class="active-akte-stop" onclick="window.app.stopAkte()" title="Stop akte">×</button>
         </div>
-        <!-- Ambiance-dempknop (feature #2): zichtbaar als er een scène speelt -->
-        <button id="ambiance-toggle" class="ambiance-toggle hidden"
-          onclick="window.soundManager?.toggleAmbiance()" title="Ambiance">
-          <span class="ambiance-toggle-icon" id="ambiance-toggle-icon"></span>
-          <span class="ambiance-toggle-label" id="ambiance-toggle-label"></span>
-        </button>
+        <!-- Geluid: drie schuiven voor dit toestel (geluidpaneel.js). Ook de dempknop
+             voor een decor zit erin. -->
+        <button type="button" class="app-header-icon-btn" data-geluidpaneel onclick="window._geluidPaneel?.open(this)" title="Geluid" aria-label="Geluid"><svg class="icon" aria-hidden="true" focusable="false"><use href="/img/icons.svg?v=36#icon-volume-2"/></svg></button>
         <!-- Ontdekkings-meter voor de huidige archiefcategorie (feature #5) -->
         <div id="discovery-chip" class="discovery-chip hidden" title="Ontdekt in deze categorie">
           <span class="discovery-chip-icon" id="discovery-chip-icon"></span>
@@ -498,6 +495,7 @@
 
   <!-- iPad kiosk display canvas — visible when ?display=1 -->
   <div id="display-canvas" class="display-canvas hidden">
+    <button type="button" class="display-exit-btn display-geluid-btn" data-geluidpaneel onclick="window._geluidPaneel?.open(this)" title="Geluid" aria-label="Geluid"></button>
     <button class="display-exit-btn" onclick="window._displayExit()" title="Verlaat iPad-modus">✕</button>
     <div id="display-idle" class="display-screen display-screen--idle">
       <div class="display-idle-glow" aria-hidden="true"></div>
@@ -618,7 +616,7 @@
 
   <!-- DM Instellingen modal -->
 
-  <script type="module" src="/js/sound-manager.js?v=17"></script>
-  <script type="module" src="/js/app.js?v=1651"></script>
+  <script type="module" src="/js/sound-manager.js?v=18"></script>
+  <script type="module" src="/js/app.js?v=1652"></script>
 </body>
 </html>

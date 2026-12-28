@@ -15,6 +15,7 @@
 // dit bestand tekent alleen. Side-effect import in app.js, net als rage.js.
 
 import { api } from './api.js?v=334';
+import { eigen } from './klankbord.js?v=1';
 
 const ic = (n, o) => window.icon?.(n, o) || '';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c =>
@@ -70,15 +71,7 @@ function _letters(tekst) {
 }
 
 // Een eigen bestand uit de Geluiden-tab (Momenten) wint van de gemaakte klank.
-function _bestand(fileId) {
-  if (!fileId) return false;
-  try {
-    const a = new Audio(api.fileUrl(fileId));
-    a.volume = 0.85;
-    a.play().catch(() => {});
-    return true;
-  } catch { return false; }
-}
+const _klinkt = (fileId, soort) => eigen(fileId && api.fileUrl(fileId), () => klank(soort));
 
 // Kaartjes die kort in beeld komen (lair, death saves) wachten op elkaar:
 // twee tegelijk in het midden van het scherm leest niemand.
@@ -165,7 +158,7 @@ async function opening(d = {}) {
   el.addEventListener('click', sluit);
   // De zwarte tegels blijven liggen tot de opening eroverheen ligt.
   if (dicht) setTimeout(() => _weg(dicht, 600), 700);
-  if (!_bestand(d.geluid)) klank('opening');
+  _klinkt(d.geluid, 'opening');
   await wacht(2300);
   if (!klaar) klank('vs');
   await wacht(4600);
@@ -391,7 +384,7 @@ async function genade(d = {}) {
   if (_genadeId === id) _genadeSluit();
 }
 function _klap(bestand) {
-  if (!_bestand(bestand)) klank('slag');
+  _klinkt(bestand, 'slag');
   _flits('klap');
 }
 function _genadeSluit() {

@@ -5545,6 +5545,7 @@ function _tegelsWisselen(grid, sleutels, html) {
     const n = doos.firstElementChild;
     if (!n) continue;
     el.replaceWith(n);
+    if (n.classList.contains('tegel--open') && !el.classList.contains('tegel--open')) window._hoor?.('kaartje');
     nieuwe.push(n);
   }
   return nieuwe;

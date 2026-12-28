@@ -225,6 +225,7 @@ function _ververOpenKaartje(id) {
   });
 
   socket.on('missie:voltooid', (data) => {
+    window.soundManager?.groep?.('', 'voltooid');
     const msg = data.nieuweRang
       ? `${window.icon?.('sparkles') || ''} Missie voltooid! Nieuwe rang: <strong>${data.nieuweRang}</strong>`
       : `${window.icon?.('check') || ''} Missie <strong>${data.titel}</strong> voltooid. +${data.renownBeloning} renown.`;
@@ -233,6 +234,7 @@ function _ververOpenKaartje(id) {
   });
 
   socket.on('missie:gefaald', (data) => {
+    window.soundManager?.groep?.('', 'mislukt');
     if (!window.app?.isDM?.()) {
       window.app?._tsToast?.(`${window.icon?.('skull') || ''} Missie <strong>${data.titel}</strong> is gefaald.`);
       if (window.app?.state?.activeSection === 'facties') _refreshSectionDebounced('facties');
@@ -284,6 +286,7 @@ function _ververOpenKaartje(id) {
     if (!window.app.isDM()) {
       if (window._isDisplayMode) {
         // iPad: afbeelding vol scherm tonen
+        window._hoor?.('onthul');
         if (imageId) window._displayShowImage?.(`/api/files/${imageId}`, caption || samenvatting || '');
       } else {
         // Telefoon: alleen toast, geen lightbox
@@ -371,6 +374,7 @@ function _ververOpenKaartje(id) {
   // Dungeon: kamer onthuld → iPad toont kaart; spelers herladen als ze er al zijn
   socket.on('dungeon:revealed', (data) => {
     window._leven?.mistMelding(data);
+    window.soundManager?.groep?.('', 'steen');
     if (window._isDisplayMode) {
       window._displayShowDungeon?.();
       return;
@@ -549,6 +553,9 @@ function _ververOpenKaartje(id) {
     window.soundManager?.refreshConfig?.();
   });
 
+  // Ligt er een tafelscherm? Dan klinkt wat voor de hele groep is alleen daar.
+  socket.on('tafel:stand', ({ aan } = {}) => { window.soundManager?.tafel?.(aan); });
+
   socket.on('sound:emote', (data) => {
     window.soundManager?.playEmote(data);
   });
@@ -597,6 +604,7 @@ function _ververOpenKaartje(id) {
     const ik = window.app?.state?.characterId;
     if (!ik || !tegoed?.[ik]) return;
     window._levelUpBalkVers?.();
+    window._hoor?.('post');
     _showToast(`${window.icon?.('sparkles') || ''} Je mag een level omhoog — tik om te beginnen.`,
       () => window._levelUpOpen?.(), 9000);
   });
@@ -700,6 +708,7 @@ function _ververOpenKaartje(id) {
   socket.on('verzoek:nieuw', ({ soort, wie, wat } = {}) => {
     if (!window.app?.isDM?.()) return;
     window._verzoekenTeller?.();
+    window._hoor?.('klop');
     const maak = _VERZOEK_TEKST[soort];
     if (!maak) return;
     _showToast(
@@ -713,6 +722,7 @@ function _ververOpenKaartje(id) {
     window.spreuken?.setVerzoeken?.(data.requests || []);
     window._verzoekenTeller?.();
     if (window.app.isDM() && data.requesterName) {
+      window._hoor?.('klop');
       _showToast(
         `${window.icon('mail')} <strong>${data.requesterName}</strong> wil <em>${data.spellName || 'een spreuk'}</em> in zijn spreukenboek`,
         () => { window.app.switchSection('spreuken'); },
@@ -775,6 +785,7 @@ function _ververOpenKaartje(id) {
     window._verzoekenTeller?.();
     // DM: toast met het verzoek
     if (window.app.isDM() && data.requesterName) {
+      window._hoor?.('klop');
       _showToast(
         `${window.icon('mail')} <strong>${data.requesterName}</strong> wil <em>${data.itemName || 'een voorwerp'}</em> claimen`,
         () => { window.app.switchSection('voorwerpen'); },
@@ -841,6 +852,7 @@ function _ververOpenKaartje(id) {
   socket.on('loot:aangeboden', () => {
     if (window.app?.isDM?.()) { window.dmPanel?.refreshLoot?.(); return; }
     window._renderPlayerLoot?.();
+    window.soundManager?.groep?.('lootReveal', 'post');
     // Een klik op de melding brengt je er meteen heen; "open je Boedel" was een
     // opdracht die je zelf moest uitvoeren, terwijl de melding wegging.
     _showToast(`${window.icon?.('coins') || ''} Er is buit te verdelen — tik om je Boedel te openen.`, () => {
@@ -873,6 +885,7 @@ function _ververOpenKaartje(id) {
     if (geannuleerd) return;
     // Toon wat ík ontving (items naar mij + mijn goudaandeel)
     const myId = window.app?.state?.characterId;
+    if ((uitslag?.items || []).some(i => i.winnaar === myId)) window._hoor?.('leer');
     (uitslag?.items || []).filter(i => i.winnaar === myId).forEach(i => _showToast(`${window.icon?.('sparkles') || ''} Je ontvangt: <strong>${i.naam}</strong>`));
     if (uitslag?.goud && !uitslag.goud.gedeeld && uitslag.goud[myId]) {
       const g = uitslag.goud[myId];
@@ -887,6 +900,7 @@ function _ververOpenKaartje(id) {
   socket.on('player:inspiration', ({ characterId, inspired, name } = {}) => {
     const isMe = characterId && characterId === window.app?.state?.characterId;
     if (inspired && isMe) {
+      window._hoor?.('inspiratie');
       _showToast(`${window.icon('sparkles')} Je hebt inspiratie gekregen!`, null, 6000);
     } else if (!inspired && isMe) {
       // geen toast bij verbruiken, dat doet de speler zelf
@@ -929,6 +943,7 @@ function _ververOpenKaartje(id) {
     if (msg.cinematic && window._briefCinematic) {
       window._briefCinematic(msg);
     } else {
+      window._hoor?.('post');
       const toastLabel = isBrief
         ? `${window.icon?.('mail') || ''} <strong>${msg.titel ? `Brief: ${msg.titel}` : 'Nieuwe brief ontvangen'}</strong>`
         : `${window.icon?.('message-circle') || ''} <strong>Geheim bericht van de DM</strong>`;
@@ -1080,6 +1095,7 @@ function _inhalenNaOnderbreking() {
 }
 
 function _showDramaticReveal(doc) {
+  window.soundManager?.groep?.('', 'onthul');
   document.getElementById('dramatic-reveal-overlay')?.remove();
 
   const overlay = document.createElement('div');
@@ -1112,6 +1128,7 @@ function _showDramaticReveal(doc) {
 }
 
 function _showEntityReveal({ id, type, name, icon, label }) {
+  window.soundManager?.groep?.('', 'onthul');
   document.getElementById('entity-reveal-overlay')?.remove();
 
   const eName = (name || '').replace(/</g, '&lt;');

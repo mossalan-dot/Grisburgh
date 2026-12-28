@@ -160,7 +160,7 @@ describe('Zelf bouwen', () => {
 });
 
 describe('Het geluid van de werkbank', () => {
-  const bron = lees('public', 'js', 'werkbank-klank.js').replace(/^export /gm, '');
+  const bron = ['klankbord.js', 'werkbank-klank.js'].map(f => lees('public', 'js', f).replace(/^import .*$/gm, '').replace(/^export \{.*$/gm, '').replace(/^export /gm, '')).join('\n');
   // Een nagemaakt AudioContext dat alleen telt wat er gestart wordt.
   const laad = (staat = 'running', bewaard = {}) => {
     const stand = { n: 0, fout: [] };

@@ -1,6 +1,16 @@
 // ── Sound Manager ─────────────────────────────────────────────────────────────
-// Plays sounds ONLY on the DM's browser.
-// Socket events are handled by socket-client.js, which calls window.soundManager.*
+// Alles wat op tafel of voor de hele groep klinkt. De uitgang (hoe hard, en of het
+// mag) staat in klankbord.js, de gewone klanken in klanken.js.
+//
+// **Eén luidspreker.** Een moment voor de hele groep hoort op één plek te
+// klinken: op het tafelscherm als dat er ligt, en anders bij de DM. Dat liep door
+// elkaar: schade klonk op de laptop, een conditie alleen op het tafelscherm, en
+// een level-up uit alle toestellen tegelijk, net niet gelijk.
+import { bestand, context, eigen, isStil, kraan, opWijzig, sterkte, wek, zetStil } from './klankbord.js?v=1';
+import { CONDITIE, hoor, LUCHT, lucht } from './klanken.js?v=2';
+
+let _tafelErIs = false;
+const _luidspreker = () => !!window._isDisplayMode || (!_tafelErIs && !!window.app?.isDM?.());
 
 let _sounds     = { standard: { damage: null, healing: null, win: null, loss: null, nextRound: null, nextTurn: null }, emotes: {}, playerTurn: {}, conditions: {} };
 let _prevHp     = {};   // combatantId → hp
@@ -25,10 +35,7 @@ function _previewStop() {
 
 function _play(fileId) {
   if (!fileId) return;
-  try {
-    const audio = new Audio(`/api/files/${fileId}`);
-    audio.play().catch(() => {});
-  } catch { /* ignore */ }
+  bestand(fileId, { vol: 1 });
 }
 
 // ── Klanken bij een tafelscherm-effect ───────────────────────────────────────
@@ -38,19 +45,20 @@ function _play(fileId) {
 // laadtijd, het werkt offline en bij een nieuwe DM meteen. Het klinkt gemaakt —
 // voor een dreun of een tik is dat prima, en wie een echte donderslag wil hangt
 // er in de Geluiden-tab een eigen bestand aan (dat wint, zie `playFx`).
-let _ac = null;
 function _audioCtx() {
-  if (!_ac) {
-    const C = window.AudioContext || window.webkitAudioContext;
-    if (!C) return null;
-    _ac = new C();
-  }
-  // Browsers zetten de context in de wacht tot er één keer geklikt is. Het
-  // tafelscherm wordt door de DM omgezet, dus dat gebaar is er — maar na een
-  // herstart van de tablet niet meer; dan blijft het stil in plaats van te
-  // klappen zodra iemand hem aanraakt.
-  if (_ac.state === 'suspended') _ac.resume().catch(() => {});
-  return _ac;
+  if (!sterkte('spel')) return null;
+  const c = context();
+  // Na een herstart van de tablet blijft het stil tot iemand hem aanraakt, in
+  // plaats van te klappen zodra dat gebeurt.
+  if (c && c.state !== 'running') wek();
+  return c;
+}
+// De recepten in dit bestand zijn op volle sterkte geschreven en de kraan staat
+// op 2, dus halverwege zit een knoop die hem halveert.
+let _half = null;
+function _uit(ctx) {
+  if (!_half) { _half = ctx.createGain(); _half.gain.value = .5; _half.connect(kraan('spel')); }
+  return _half;
 }
 
 // Een ruisbuffer van een seconde; hergebruikt, want hem elke keer vullen kost
@@ -76,7 +84,7 @@ function _toon(ctx, { type = 'sine', van, naar, vol = 0.3, start = 0, duur = 0.3
   g.gain.setValueAtTime(0.0001, t);
   g.gain.exponentialRampToValueAtTime(vol, t + Math.min(0.04, duur / 4));
   g.gain.exponentialRampToValueAtTime(0.0001, t + duur);
-  osc.connect(g).connect(ctx.destination);
+  osc.connect(g).connect(_uit(ctx));
   osc.start(t); osc.stop(t + duur + 0.05);
 }
 
@@ -92,7 +100,7 @@ function _ruisvlaag(ctx, { filter = 'lowpass', freq = 900, q = 1, vol = 0.25, st
   g.gain.setValueAtTime(0.0001, t);
   g.gain.exponentialRampToValueAtTime(vol, t + Math.min(0.08, duur / 3));
   g.gain.exponentialRampToValueAtTime(0.0001, t + duur);
-  src.connect(f).connect(g).connect(ctx.destination);
+  src.connect(f).connect(g).connect(_uit(ctx));
   src.start(t); src.stop(t + duur + 0.05);
   return src;
 }
@@ -138,7 +146,7 @@ function _tbDreun(ctx, zacht) {
   g.gain.exponentialRampToValueAtTime(vol, t + 0.06);
   g.gain.exponentialRampToValueAtTime(vol * 0.5, t + 0.9);
   g.gain.exponentialRampToValueAtTime(0.0001, t + duur);
-  f.connect(g).connect(ctx.destination);
+  f.connect(g).connect(_uit(ctx));
   for (const [hz, type] of [[55, 'sawtooth'], [55.6, 'sawtooth'], [110.3, 'square']]) {
     const o = ctx.createOscillator();
     o.type = type; o.frequency.setValueAtTime(hz, t);
@@ -156,7 +164,7 @@ function _tbDrone(ctx) {
   uit.gain.exponentialRampToValueAtTime(0.09, t + 4);
   const f = ctx.createBiquadFilter();
   f.type = 'lowpass'; f.frequency.value = 520; f.Q.value = 0.8;
-  f.connect(uit).connect(ctx.destination);
+  f.connect(uit).connect(_uit(ctx));
   const bronnen = [];
   for (const [hz, v] of [[55, 0.5], [82.41, 0.35], [110, 0.3], [164.8, 0.12]]) {
     const o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.value = hz;
@@ -205,7 +213,7 @@ function _rageBrul(ctx) {
   const lfo = ctx.createOscillator(); lfo.frequency.value = 32;
   const diepte = ctx.createGain(); diepte.gain.value = 0.4;
   lfo.connect(diepte).connect(grom.gain);
-  grom.connect(uit).connect(ctx.destination);
+  grom.connect(uit).connect(_uit(ctx));
   // de klinker: een bandfilter dat van "oo" naar "aa" en terug zwaait
   const klinker = ctx.createBiquadFilter();
   klinker.type = 'bandpass'; klinker.Q.value = 2.2;
@@ -281,7 +289,7 @@ function _koper(ctx, hz, start, duur, vol) {
   g.gain.setValueAtTime(0.0001, t);
   g.gain.exponentialRampToValueAtTime(vol, t + 0.18);
   g.gain.exponentialRampToValueAtTime(0.0001, t + duur);
-  f.connect(g).connect(ctx.destination);
+  f.connect(g).connect(_uit(ctx));
   for (const d of [0, 0.7]) {
     const o = ctx.createOscillator(); o.type = 'sawtooth';
     o.frequency.value = hz + d;
@@ -348,6 +356,8 @@ let _svcAudio  = null;   // dienst-loop
 let _restAudio = null;   // rust-overlay-loop (transient)
 let _ambFileId = null, _ambLabel = null;
 let _svcFileId = null, _svcLabel = null, _svcSection = null;
+let _svcLucht = null;    // naam in LUCHT: wat de app zelf maakt als er geen bestand is
+let _luchtNu = null, _luchtUit = null, _rustUit = null;
 let _ambVolume = 0.5;    // mastervolume (door DM gezet)
 let _ambGestureArmed = false;
 
@@ -359,13 +369,14 @@ function _ambReadEnabled() {
 let _ambEnabled = _ambReadEnabled();
 
 // Broadcast: opt-in (tablet standaard aan, rest uit tot expliciet aan).
-function _ambBroadcastAllowed() { return _ambEnabled === true || (_ambEnabled === null && !!window._isDisplayMode); }
+function _ambBroadcastAllowed() { return sterkte('sfeer') > 0 && (_ambEnabled === true || (_ambEnabled === null && !!window._isDisplayMode)); }
 // Dienst-loop: opt-out (speelt tenzij expliciet gedempt).
-function _ambServiceAllowed()   { return _ambEnabled !== false; }
+function _ambServiceAllowed()   { return sterkte('sfeer') > 0 && _ambEnabled !== false; }
 // Hoort deze client nu iets (effectief)?
 function _ambEffectivePlaying() {
+  if (!sterkte('sfeer')) return false;
   if (_ambFileId) return _ambBroadcastAllowed();
-  if (_svcFileId) return _ambServiceAllowed();
+  if (_svcFileId || _svcLucht) return _ambServiceAllowed();
   return false;
 }
 
@@ -387,7 +398,7 @@ function _ambSet(a, fileId, shouldPlay) {
   if (fileId && shouldPlay) {
     const src = `/api/files/${fileId}`;
     if (!a.src.endsWith(src)) { a.src = src; a.volume = 0; }
-    a.play().then(() => _ambFade(a, _ambVolume)).catch(() => _ambArmGesture());
+    a.play().then(() => _ambFade(a, _ambVolume * sterkte('sfeer'))).catch(() => _ambArmGesture());
   } else {
     _ambFade(a, 0, () => { try { a.pause(); } catch { /* ok */ } });
   }
@@ -405,12 +416,20 @@ function _ambApplyAll() {
   if (!_svcAudio) { _svcAudio = new Audio(); _svcAudio.loop = true; _svcAudio.preload = 'auto'; }
   _ambSet(_ambAudio, _ambFileId, !!_ambFileId && _ambBroadcastAllowed());
   _ambSet(_svcAudio, _svcFileId, !!_svcFileId && !_ambFileId && _ambServiceAllowed());
-  window._onAmbianceChange?.({
-    active:  !!(_ambFileId || _svcFileId),
-    label:   _ambFileId ? _ambLabel : _svcLabel,
-    enabled: _ambEffectivePlaying(),
-  });
+  _luchtZet(!_ambFileId && _ambServiceAllowed() ? _svcLucht : null);
+  window._onAmbianceChange?.(window.soundManager.ambianceState());
 }
+// De gemaakte sfeer: hetzelfde als de lus hierboven, zonder bestand.
+function _luchtZet(naam) {
+  if (naam === _luchtNu) return;
+  _luchtUit?.(); _luchtUit = null; _luchtNu = naam;
+  if (!naam) return;
+  // Nog niets aangeraakt sinds het laden? Dan begint hij bij de eerste tik.
+  const c = context(); if (!c) return;
+  const w = wek(), doe = () => { if (_luchtNu !== naam || _luchtUit) return; if (c.state === 'running') _luchtUit = lucht(naam); else { _luchtNu = null; _ambArmGesture(); } };
+  if (w) Promise.race([w, new Promise(k => setTimeout(k, 300))]).then(doe); else doe();
+}
+opWijzig(() => _ambApplyAll());
 
 // ── Load config ───────────────────────────────────────────────────────────────
 
@@ -434,10 +453,6 @@ async function _loadSounds() {
 }
 
 // ── Conditie-geluiden ─────────────────────────────────────────────────────────
-// Spelen bewust op het TAFELSCHERM en niet op de DM-laptop: het geluid hoort bij
-// de spelers aan tafel te klinken. Daarom draait dit vóór de DM-guard in
-// _onCombatUpdated, en alleen in display-modus — zo klinkt het ook niet dubbel
-// wanneer de DM tegelijk een venster open heeft.
 let _prevConds   = {};      // combatantId → Set van conditie-id's
 let _condsPrimed = false;   // eerste update na laden: alleen vastleggen, niet spelen
 let _condRound   = undefined;  // laatst gehoorde ronde (voor de concentration-reminder)
@@ -456,7 +471,6 @@ const _condRank = (id) => {
 };
 
 function _onConditionsUpdated(combat) {
-  if (!window._isDisplayMode) return;
   if (!combat?.active) { _prevConds = {}; _condsPrimed = false; _condRound = undefined; return; }
 
   const nieuwe = [];
@@ -484,8 +498,9 @@ function _onConditionsUpdated(combat) {
   // Nieuwe conditie? Zwaarste met een ingesteld geluid wint.
   if (nieuwe.length) {
     nieuwe.sort((a, b) => _condRank(a) - _condRank(b));
-    const zwaarste = nieuwe.find(id => map[id]);
-    if (zwaarste) { _condRound = combat.round; _play(map[zwaarste]); return; }
+    // Een eigen bestand gaat voor, daarna de zwaarste die we zelf kunnen maken.
+    const zwaarste = nieuwe.find(id => map[id] && map[id] !== 'stil') || nieuwe.find(id => !map[id] && CONDITIE[id]);
+    if (zwaarste) { _condRound = combat.round; eigen(map[zwaarste], () => hoor(CONDITIE[zwaarste]), { vol: 1 }); return; }
   }
 
   // Concentration-reminder: zolang er iemand concentreert klinkt hij bij elke
@@ -501,21 +516,18 @@ function _onConditionsUpdated(combat) {
 
 // ── Combat state tracking (HP changes + winner) ───────────────────────────────
 
+function _standaard(key, soort) { eigen(_sounds.standard?.[key], () => hoor(soort), { vol: 1 }); }
+
 function _onCombatUpdated(combat) {
-  // Conditie-geluiden horen op het tafelscherm, dus vóór de DM-guard hieronder.
-  // _loadSounds() is fire-and-forget: bij de allereerste update speelt er toch
-  // niets (_condsPrimed), dus tegen de tweede update is de config binnen.
-  if (window._isDisplayMode) { _loadSounds(); _onConditionsUpdated(combat); }
-
-  if (!window.app?.isDM?.()) return;
-
+  if (!_luidspreker()) { _prevHp = {}; _prevTurn = _prevRound = undefined; _condsPrimed = false; _prevConds = {}; return; }
   _loadSounds();
+  _onConditionsUpdated(combat);
 
   if (!combat?.active) {
     if (combat?.winner && combat.winner !== _prevWinner) {
       _prevWinner = combat.winner;
-      if (combat.winner === 'players')  _play(_sounds.standard.win);
-      if (combat.winner === 'monsters') _play(_sounds.standard.loss);
+      if (combat.winner === 'players')  _standaard('win', 'zege');
+      if (combat.winner === 'monsters') _standaard('loss', 'nederlaag');
     }
     _prevHp = {};
     _prevTurn = undefined;
@@ -525,52 +537,52 @@ function _onCombatUpdated(combat) {
 
   _prevWinner = combat.winner ?? null;
 
-  // ── Turn / round change sounds ─────────────────────────────────────────────
+  // ── De beurt en de ronde ──
   const turnKey  = combat.currentTurn;
   const roundKey = combat.round;
-
   if (_prevTurn !== undefined && (_prevTurn !== turnKey || _prevRound !== roundKey)) {
-    if (_prevRound !== undefined && roundKey > _prevRound) {
-      // New round — play nextRound sound (takes priority)
-      _play(_sounds.standard.nextRound);
-    } else {
-      // Same round, new turn — play per-player or generic nextTurn sound
-      const current = (combat.combatants || [])[turnKey];
-      const isPlayer = current?.type === 'player';
-      const playerSnd = isPlayer ? _sounds.playerTurn?.[current.entityId] : null;
-      if (playerSnd) {
-        _play(playerSnd);
-      } else {
-        _play(_sounds.standard.nextTurn);
-      }
+    if (_prevRound !== undefined && roundKey > _prevRound) _standaard('nextRound', 'ronde');
+    else {
+      const wie = (combat.combatants || [])[turnKey];
+      const zijn = wie?.type === 'player' ? _sounds.playerTurn?.[wie.entityId] : null;
+      eigen(zijn || _sounds.standard?.nextTurn, () => hoor('volgende'), { vol: 1 });
     }
   }
-
   _prevTurn  = turnKey;
   _prevRound = roundKey;
 
-  // ── HP change sounds ───────────────────────────────────────────────────────
-  let tookDamage = false;
-  let gotHealing = false;
-
+  // ── Schade en genezing ──
+  let geraakt = false, genezen = false;
   (combat.combatants || []).forEach(c => {
-    const prev = _prevHp[c.id];
-    if (prev !== undefined && typeof c.hp === 'number') {
-      if (c.hp < prev) tookDamage = true;
-      if (c.hp > prev) gotHealing = true;
+    // Wie de cijfers niet krijgt (het tafelscherm, van een vijand) ziet de HP op
+    // tienden, dus een kleine klap verzet daar niets. Daarvoor telt de server mee
+    // wie er geraakt is.
+    const nu = typeof c.hp === 'number' ? c.hp : c.hpPct, was = _prevHp[c.id];
+    if (was) {
+      if (c.geraakt?.nr !== was.nr && c.geraakt?.nr !== undefined || nu < was.hp) geraakt = true;
+      else if (nu > was.hp) genezen = true;
     }
-    _prevHp[c.id] = c.hp;
+    _prevHp[c.id] = { hp: nu, nr: c.geraakt?.nr };
   });
-
-  if (tookDamage) _play(_sounds.standard.damage);
-  else if (gotHealing) _play(_sounds.standard.healing);
+  // Flitst het scherm al met een eigen klank bij deze klap, dan niet nog een.
+  if (geraakt) setTimeout(() => { if (performance.now() - _fxNet > 500) _standaard('damage', 'klap'); }, 140);
+  else if (genezen) _standaard('healing', 'heelt');
 }
+let _fxNet = -1e9;
 
 // ── Public API (called by socket-client.js) ───────────────────────────────────
 
+// Welke gemaakte klank er bij een plek hoort, voor de Geluiden-tab.
+const GEMAAKT = {
+  standard: { damage: 'klap', healing: 'heelt', win: 'zege', loss: 'nederlaag', nextRound: 'ronde', nextTurn: 'volgende' },
+  momenten: { lootReveal: 'kist', levelUp: 'level', terugblik: 'terugblik', rage: 'rage', gevechtOpening: 'regie:opening', genadeslag: 'regie:slag', aliasOnthuld: 'masker' },
+  conditions: CONDITIE,
+};
+
 window.soundManager = {
+  gemaakt: (blok, key) => blok === 'serviceAmbiance' ? (LUCHT[key] ? 'lucht:' + key : '') : GEMAAKT[blok]?.[key] || '',
   playEmote({ entityId, index, emoteId }) {
-    if (!window.app?.isDM?.()) return;
+    if (!_luidspreker()) return;
     const data = _sounds.emotes?.[entityId];
     if (data?.library) {
       // Zoek op emoteId (nieuw) of via selected[index] (gevechtsoverlay)
@@ -607,14 +619,20 @@ window.soundManager = {
   setServiceAmbiance(section, label) {
     _svcSection = section || null;
     const fid = section ? (_sounds.serviceAmbiance?.[section] || null) : null;
-    _svcFileId = fid;
-    _svcLabel  = fid ? (label || section) : null;
+    // Zonder bestand (of met een dat verdwenen is) maakt de app de sfeer zelf.
+    const weg = (_sounds._ontbreekt || []).includes('serviceAmbiance.' + section);
+    _svcFileId = weg || fid === 'stil' ? null : fid;
+    _svcLucht  = !_svcFileId && fid !== 'stil' && LUCHT[section] ? section : null;
+    _svcLabel  = _svcFileId || _svcLucht ? (label || section) : null;
     _ambApplyAll();
   },
   // Geluid bij een reveal (regie-balk). loop → wordt de (loopende) ambiance op
   // de tablet; anders een eenmalige sting over de huidige ambiance heen.
   playReveal({ fileId, label, loop } = {}) {
-    if (!fileId) return;
+    if (!fileId || fileId === 'stil') return;
+    // Ligt er een tafelscherm, dan klinkt het daar en nergens anders. Ligt er geen,
+    // dan zit de groep misschien ieder thuis: dan hoort iedereen het.
+    if (_tafelErIs && !window._isDisplayMode) return;
     if (loop) this.setAmbiance({ actief: 'reveal', fileId, label: label || 'Reveal', volume: _ambVolume });
     else _play(fileId);
   },
@@ -622,12 +640,35 @@ window.soundManager = {
   // wint; staat er niets, dan synthetiseren we het recept uit de catalogus.
   // Niets ingesteld én geen recept → stilte, en dat is een geldige uitkomst.
   playFx({ fileId, klank } = {}) {
+    _fxNet = performance.now();
     if (fileId) { _play(fileId); return; }
     const maak = klank && _FX_KLANKEN[klank];
     if (!maak) return;
     const ctx = _audioCtx();
     if (!ctx) return;
     try { maak(ctx); } catch { /* een stil effect is beter dan een fout */ }
+  },
+  // Ligt er een tafelscherm in deze campagne? De server vertelt het bij elke wissel.
+  tafel(erIs) { _tafelErIs = !!erIs; },
+  // Een moment waar de DM een eigen bestand voor mag kiezen. Heeft hij dat gedaan,
+  // dan stuurt de server het zelf (`sound:reveal`) en zwijgt de gemaakte klank.
+  moment(key, soort) { if (!_sounds.momenten?.[key]) hoor(soort); },
+  // Hetzelfde, maar alleen waar de groep het hoort: op tafel, of anders op je eigen toestel.
+  groep(key, soort) { if (!_tafelErIs || window._isDisplayMode) this.moment(key, soort); },
+  // Een klank die bij een eigen bestand mag blijven klinken, maar niet als de DM voor stil koos.
+  mits(key, soort) { if (_sounds.momenten?.[key] !== 'stil') hoor(soort); },
+  heeftTafel: () => _tafelErIs,
+  // Een gemaakte klank voorproeven in de Geluiden-tab. Een sfeer geeft een stopknop terug.
+  proef(soort) {
+    if (isStil()) { zetStil(false); }
+    const [waar, naam] = soort.split(':');
+    if (waar === 'lucht') { wek(); return lucht(naam); }
+    if (waar === 'regie') this.regieKlank(naam);
+    else if (waar === 'fx') this.playFx({ klank: naam });
+    else if (soort === 'rage') this.rageKlank('brul');
+    else if (soort === 'terugblik') this.terugblikKlank('dreun');
+    else hoor(soort);
+    return null;
   },
   // Het accent bij een klassekracht op het tafelscherm.
   klasseKlank(thema) {
@@ -664,12 +705,17 @@ window.soundManager = {
   },
   // Rust-sfeerloop tijdens de rust-overlay (party-breed, transient). Eigen audio,
   // los van broadcast/dienst-loop; respecteert dezelfde dempvoorkeur als de dienst-loop.
-  playRestLoop(fileId) {
+  playRestLoop(fileId, soort) {
+    _rustUit?.(); _rustUit = null;
+    // Als spelers met een tafelscherm erbij rusten, knettert het vuur alleen daar.
+    if (_tafelErIs && !window._isDisplayMode) return;
+    if ((!fileId || (_sounds._ontbreekt || []).includes('serviceAmbiance.' + soort)) && LUCHT[soort] && _ambServiceAllowed()) { wek(); _rustUit = lucht(soort); return; }
+    if (fileId === 'stil') return;
     if (!_restAudio) { _restAudio = new Audio(); _restAudio.loop = true; _restAudio.preload = 'auto'; }
     if (!fileId || !_ambServiceAllowed()) { _ambSet(_restAudio, null, false); return; }
     _ambSet(_restAudio, fileId, true);
   },
-  stopRestLoop() { if (_restAudio) _ambSet(_restAudio, null, false); },
+  stopRestLoop() { _rustUit?.(); _rustUit = null; if (_restAudio) _ambSet(_restAudio, null, false); },
 
   // Lokale preview (DM) van een geluidsbestand zonder broadcast.
   // Werkt als toggle: dezelfde knop nog eens indrukken stopt het. Voorheen maakte
@@ -692,12 +738,14 @@ window.soundManager = {
   previewingId() { return _previewId; },
   toggleAmbiance() {
     _ambEnabled = !_ambEffectivePlaying(); // speelt iets → dempen; stil → aanzetten
+    // Aanzetten terwijl alles uit staat: dan bedoel je ook echt aan.
+    if (_ambEnabled && !sterkte('sfeer')) zetStil(false);
     try { localStorage.setItem('ambianceEnabled', _ambEnabled ? '1' : '0'); } catch { /* ok */ }
     _ambApplyAll();
     return _ambEnabled;
   },
   ambianceState() {
-    return { active: !!(_ambFileId || _svcFileId), label: _ambFileId ? _ambLabel : _svcLabel, enabled: _ambEffectivePlaying() };
+    return { active: !!(_ambFileId || _svcFileId || _svcLucht), label: _ambFileId ? _ambLabel : _svcLabel, enabled: _ambEffectivePlaying() };
   },
 };
 

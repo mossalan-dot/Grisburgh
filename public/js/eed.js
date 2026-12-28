@@ -9,8 +9,8 @@
 // dezelfde kapel (`moment`) en doet het gebaar vanzelf.
 import { api } from './api.js?v=334';
 import { DING, EDEN, eedVan, schilder } from './raam.js?v=1';
-import { klank, maakKapel } from './kapel.js?v=3';
-import { isStil, wek, zetStil } from './werkbank-klank.js?v=6';
+import { klank, maakKapel } from './kapel.js?v=4';
+import { isStil, wek, zetStil } from './werkbank-klank.js?v=8';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

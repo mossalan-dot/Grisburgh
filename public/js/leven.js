@@ -82,6 +82,7 @@ function blad(el, { charId, hp, pct, munten, gedeeld }) {
     const vp = verloop(`${hpSleutel(charId)}:pct`, pct);
     if (!stil && vp) _speel(el.querySelector('.player-dash-hp-bar'),
       [{ width: `${vp.van}%` }, { width: `${pct}%` }], { duration: DUUR, easing: 'cubic-bezier(.2,.7,.3,1)' }, vp.t);
+    if (v?.t === 0) globalThis._hoor?.(hp < v.van ? 'hpAf' : 'hpBij', { deel: Math.abs(hp - v.van) / Math.max(1, hp, v.van) });
     if (!stil && v) {
       const held = el.querySelector('.player-hp-hero');
       const kleur = hp < v.van ? '178,40,26' : '214,160,40';
@@ -107,6 +108,7 @@ function blad(el, { charId, hp, pct, munten, gedeeld }) {
   for (const m of ['fl', 'kn', 'cl']) {
     const nu = Number(munten?.[m]) || 0;
     const v  = verloop(muntSleutel(charId, gedeeld, m), nu);
+    if (v?.t === 0) globalThis._hoor?.('munt', { bij: nu > v.van });
     if (stil || !v) continue;
     const item = el.querySelector(`#dash-cur-${m}`)?.closest('.player-currency-item');
     // De munt tolt om zijn as.
@@ -130,6 +132,7 @@ function beurzen() {
     const v = verloop(`pil:${pil.dataset.beursVan}`, naar);
     const tekst = pil.querySelector('.dienst-beurs-tel');
     if (!v || !tekst || pil.dataset.loopt) return;
+    if (v.t === 0) globalThis._hoor?.('munt', { bij: naar > v.van });
     pil.dataset.loopt = '1';
     pil.classList.add(naar < v.van ? 'dienst-beurs--af' : 'dienst-beurs--bij');
     const eind = tekst.textContent, t0 = _nu() - v.t;
@@ -153,6 +156,7 @@ function beurzen() {
 function slots(zone, { charId, lvl, used }) {
   if (!zone || !charId) return;
   const v = verloop(`slot:${charId}:${lvl}`, used, DUUR + 600);
+  if (v?.t === 0) globalThis._hoor?.(used > v.van ? 'slotAf' : 'slotVol', { aantal: Math.abs(used - v.van) });
   if (!v || _stil()) return;
   const [a, b] = [Math.min(v.van, used), Math.max(v.van, used)];
   const klasse = used > v.van ? 'sb-slot-dot--leeg' : 'sb-slot-dot--vol';
@@ -361,7 +365,9 @@ function spelden(laag, sleutel) {
     return;
   }
   const els = new Map([...laag.querySelectorAll('.map-pin')].map(p => [p.dataset.pinId, p]));
-  for (const [id, t] of speldenNieuw(sleutel, [...els.keys()])) {
+  const vers = speldenNieuw(sleutel, [...els.keys()]);
+  if ([...vers.values()].some(t => t <= 0)) globalThis._hoor?.('speld');
+  for (const [id, t] of vers) {
     if (_stil()) continue;
     const el = els.get(id);
     el.style.setProperty('--val-wacht', `${-t}ms`);

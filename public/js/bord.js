@@ -41,7 +41,9 @@ export function hang(bord) {
   const was = _hing; _hing = { breed: b.width, kolom: bord.dataset.kolom, plek };
   // Een ander formaat of een andere kolom op je telefoon is geen verhuizing.
   if (_stil() || !was || was.breed !== b.width || was.kolom !== bord.dataset.kolom) { _loopt.clear(); return; }
-  for (const v of verhuisd(was.plek, plek)) _loopt.set(v.id, { ...v, t0: _nu() });
+  const weg = verhuisd(was.plek, plek);
+  if (weg.some(v => v.ver)) globalThis._hoor?.('prikker');
+  for (const v of weg) _loopt.set(v.id, { ...v, t0: _nu() });
   for (const [id, v] of _loopt) {
     const k = el.get(id), t = _nu() - v.t0, duur = v.ver ? VLUCHT : SCHUIF;
     if (!k?.animate || t > duur) { _loopt.delete(id); continue; }

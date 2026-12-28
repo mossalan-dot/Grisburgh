@@ -12,7 +12,7 @@
 import { api } from './api.js?v=334';
 import { pad as padVan } from './paden.js?v=2';
 import { figuur, haal, houding, landschap, INKT, ROOD, spat, STAND, vloei, zacht } from './penseel.js?v=2';
-import { isStil, slag, speel, toon, vlaag, wek, zetStil } from './werkbank-klank.js?v=6';
+import { isStil, slag, speel, toon, vlaag, wek, zetStil } from './werkbank-klank.js?v=8';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

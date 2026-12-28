@@ -37,6 +37,7 @@ export function binnen(doos) {
     if (!scene || scene.dataset.binnen) return;
     scene.dataset.binnen = '1';
     if (b.t0 === null) {
+      globalThis._hoor?.('deur');
       b.t0 = _nu();
       b.klok = setTimeout(() => b.kijk.disconnect(), 1600);
     }
@@ -168,6 +169,7 @@ export function wacht(el, html, sel) {
 
 /** De ster springt op (aan) of zakt even in (uit). */
 export function ster(vind, aan) {
+  if (aan) globalThis._hoor?.('ster');
   if (_stil()) return () => {};
   const t0 = _nu();
   const speel = () => {

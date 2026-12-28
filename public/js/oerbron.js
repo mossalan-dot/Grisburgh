@@ -11,7 +11,7 @@
 import { api } from './api.js?v=334';
 import { DOEL, GEBAREN, maakGebaar, plekVan, SOORTEN, TAU } from './gebaren.js?v=1';
 import { afkomst, KLEUR, maakDruppels, maakSchilder } from './druppels.js?v=1';
-import { isStil, speel, toon, vlaag, wek, zetStil } from './werkbank-klank.js?v=6';
+import { isStil, speel, toon, vlaag, wek, zetStil } from './werkbank-klank.js?v=8';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

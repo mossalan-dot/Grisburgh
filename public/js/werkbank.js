@@ -13,7 +13,7 @@ import { atelier, kantlijn } from './subklasse.js?v=1';
 import { api } from './api.js?v=334';
 import { blauwdrukSvg, GLOED, rang, tandrad, tekenNaam, zetVerf } from './blauwdruk.js?v=5';
 import { vuur } from './geschut.js?v=2';
-import { isStil, klank, loopwerk, wek, zetStil } from './werkbank-klank.js?v=6';
+import { isStil, klank, loopwerk, wek, zetStil } from './werkbank-klank.js?v=8';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

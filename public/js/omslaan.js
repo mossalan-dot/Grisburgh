@@ -89,6 +89,7 @@ function vel({ n, breed, spil, voor, achter, oud, tot, z, terug, opties, speel }
  * die alles meteen laat landen, of null als er niets draait (minder beweging).
  */
 export function slaOm({ boek, links, rechts, richting, aantal = 1, ververs, klaar }) {
+  globalThis._hoor?.('blad', { aantal });
   if (!boek?.animate || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { ververs(); return null; }
   const verder = richting > 0;
   const staand = getComputedStyle(boek).flexDirection === 'column';

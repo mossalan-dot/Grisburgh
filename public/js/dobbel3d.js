@@ -742,6 +742,12 @@ export function gooi({ worp, bak, stijl = keuze(), kleur = '', soort = '', klaar
   // De uitslag hangt aan een timer en niet aan het tekenen: een tabblad op de
   // achtergrond tekent niet, en dan zou het getal nooit komen.
   const timers = [setTimeout(meld, duur)];
+  // Elke tik hoort bij een echte botsing uit de worp hierboven. Bij een hand vol
+  // stenen alleen de hardste, anders wordt het geruis.
+  const tikken = lijst.flatMap(l => l.hits).sort((p, q) => q.kracht - p.kracht).slice(0, 36);
+  for (const h of tikken) timers.push(setTimeout(() => globalThis._hoor?.('dobbel', { kracht: h.kracht }), h.t * 1000));
+  const stof = globalThis._schadeKlank?.(schadeVoor(kleur));
+  if (stof && tikken.length) timers.push(setTimeout(() => globalThis._hoor?.(stof), Math.min(...tikken.map(h => h.t)) * 1000 + 60));
   const weg = () => { cancelAnimationFrame(frame); timers.forEach(clearTimeout); if (eigen) canvas.remove(); if (_loopt === zelf) _loopt = null; };
   if (eigen && Number.isFinite(na)) {
     timers.push(setTimeout(() => canvas.classList.add('dobbel3d--weg'), duur + na - 350), setTimeout(weg, duur + na));

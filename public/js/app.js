@@ -1,6 +1,6 @@
 import { api, campagneUitUrl, zetCampagne } from './api.js?v=334';
 import { keuzeWoord, SPREUK_VOORWAARDEN } from './geeft.js?v=61';
-import { initCampagne, renderArchiefDeuren, renderAvontuurDeuren, renderDienstenDeuren, renderPersonages, renderLocaties, renderOrganisaties, renderVoorwerpen, renderDocumenten, openEditor, WEAPON_PROPERTIES, PARAMETERIZABLE_PROPS } from "./render-campagne.js?v=666";
+import { initCampagne, renderArchiefDeuren, renderAvontuurDeuren, renderDienstenDeuren, renderPersonages, renderLocaties, renderOrganisaties, renderVoorwerpen, renderDocumenten, openEditor, WEAPON_PROPERTIES, PARAMETERIZABLE_PROPS } from "./render-campagne.js?v=667";
 import { initArchief, renderLogboek, openLogboekEditor } from "./render-archief.js?v=172";
 import { renderKaart, queueFlyTo, verversPins, nieuweKaart } from './render-kaart.js?v=52';
 import { renderDungeon } from './render-dungeon.js?v=96';
@@ -13,35 +13,37 @@ import './render-handleiding.js?v=2';
 import './render-melding.js?v=4';
 import { renderVaardigheden, zoekVaardigheden, heldenboekTekst } from './render-vaardigheden.js?v=408';
 import { renderStatblock } from './render-statblock.js?v=10';
-import { initSocket } from "./socket-client.js?v=132";
-import { initDmPanel } from "./dm-panel.js?v=469";
+import { initSocket } from "./socket-client.js?v=133";
+import { initDmPanel } from "./dm-panel.js?v=470";
 import { COND_INFO, COND_LABEL, COND_MET_PLAATJE, COND_ICON } from './conditions.js?v=8';
 import './media-picker.js?v=29';
 // Sfeer bij het vergroten van een kaart; hangt zichzelf op aan window.
 import './kaartsfeer.js?v=5';
 // Wat er beweegt als er iets verandert (HP, beurs, slots, mist); idem.
-import './leven.js?v=5';
+import './leven.js?v=6';
 import './schuif.js?v=2';
-import './overgang.js?v=3';
-import './bord.js?v=1';
-import { slaOm, slaOpen, vellen } from './omslaan.js?v=6';
+import './overgang.js?v=4';
+import './bord.js?v=2';
+import './klanken.js?v=2';
+import './geluidpaneel.js?v=2';
+import { slaOm, slaOpen, vellen } from './omslaan.js?v=7';
 import { sigil } from './sigil.js?v=4';
 import { lint, staart } from './lint.js?v=2';
 // Volgorde telt: dobbel3d leest de stenen van de subclasses als hij laadt.
 import './dobbel-subklassen.js?v=2';
-import './dobbel3d.js?v=3';
+import './dobbel3d.js?v=4';
 import './dobbel-effect.js?v=2';
 // Wat je elke dag opnieuw kiest; hangt zichzelf op aan window.
 import './dagkeuze.js?v=15';
 import './wizard.js?v=25';
 import './tafels.js?v=2';
-import './terugblik.js?v=17';
-import './rage.js?v=21';
+import './terugblik.js?v=18';
+import './rage.js?v=22';
 import './summons.js?v=16';
-import './klassekracht.js?v=62';
+import './klassekracht.js?v=63';
 import './bastion.js?v=19';
 import './stemronde.js?v=16';
-import './gevecht-regie.js?v=18';
+import './gevecht-regie.js?v=19';
 import './beurt.js?v=3';
 
 // De labels bij de voorwaarden op een gekregen spreuk ("Eén keer per Long Rest
@@ -924,6 +926,7 @@ window._alsSpelerKies = (id) => {
 const _DIENST_AMB_LABELS = {
   herberg: 'De Herberg', tweespalt: 'Het gokhuis', gock: 'De detective',
   ursula: 'De waarzegger', tempel: 'De Tempel', magizoo: 'De Magizoöloog', woekeraar: 'De geldschieter',
+  markt: 'De Markt',
   // 'facties' heeft géén sectie-loop: de loop schakelt per geopende factie (zie _factieOpen).
 };
 
@@ -971,28 +974,10 @@ window._updateDiscoveryChip = async function(force) {
   _scheduleFitHeader();
 };
 
-// ── Ambiance-dempknop in de header (feature #2) ──
-// Aangeroepen door sound-manager.js wanneer een scène start/stopt of de
-// dempstatus wisselt. Toont de knop alleen als er een scène actief is.
-window._onAmbianceChange = function({ active, label, enabled } = {}) {
-  window._geluidBtnVerversen?.({ active, label, enabled });
-  const btn = document.getElementById('ambiance-toggle');
-  if (!btn) return;
-  if (!active) { btn.classList.add('hidden'); _scheduleFitHeader(); return; }
-  btn.classList.remove('hidden');
-  btn.classList.toggle('ambiance-toggle--muted', !enabled);
-  _scheduleFitHeader();
-  const iconEl  = document.getElementById('ambiance-toggle-icon');
-  const labelEl = document.getElementById('ambiance-toggle-label');
-  // Hetzelfde icoon als elke andere dempknop (zie `_geluidBtnVerversen`). Dit
-  // stond hard op `volume-2` en leunde voor "gedempt" alleen op een CSS-klasse,
-  // dus de kopbalk toonde een luidsprekertje mét golven terwijl het geluid uit
-  // stond — en naast een knop die wél een streep door de luidspreker had.
-  if (iconEl)  iconEl.innerHTML = icon(enabled ? 'volume-2' : 'volume-x');
-  if (labelEl) labelEl.textContent = label || '';
-  btn.title = enabled
-    ? `Ambiance: ${label || ''} — tik om te dempen`
-    : 'Ambiance gedempt — tik om aan te zetten';
+// Aangeroepen door sound-manager.js als er een sfeer begint, stopt of gedempt wordt.
+window._onAmbianceChange = function(staat = {}) {
+  window._geluidBtnVerversen?.(staat);
+  window._geluidPaneel?.teken();
 };
 
 // ── Toon locatie op de kaart (aanroepbaar vanuit entity-cards en detail) ──
@@ -4577,31 +4562,6 @@ function _preparedLimit(klasse, level, mod) {
 }
 let _sbOpenRafId = null;        // rAF token for the open animation — cancelled on close
 
-// ── Subtle sound effects (Web Audio — no files needed) ──
-const _sbAudio = (() => {
-  let ctx = null;
-  const gc = () => { if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)(); return ctx; };
-  return {
-    page() {
-      try {
-        const c = gc(), buf = c.createBuffer(1, c.sampleRate * 0.20, c.sampleRate), d = buf.getChannelData(0);
-        for (let i = 0; i < d.length; i++) d[i] = (Math.random()*2-1) * Math.pow(1-i/d.length,2.2) * 0.10;
-        const src = c.createBufferSource(), f = c.createBiquadFilter();
-        f.type = 'bandpass'; f.frequency.value = 900; f.Q.value = 0.7;
-        src.buffer = buf; src.connect(f); f.connect(c.destination); src.start();
-      } catch(e) {}
-    },
-    write() {
-      try {
-        const c = gc(), osc = c.createOscillator(), g = c.createGain();
-        osc.frequency.value = 1800+Math.random()*600; g.gain.setValueAtTime(0.012,c.currentTime);
-        g.gain.exponentialRampToValueAtTime(0.001,c.currentTime+0.025);
-        osc.connect(g); g.connect(c.destination); osc.start(); osc.stop(c.currentTime+0.025);
-      } catch(e) {}
-    },
-  };
-})();
-
 let   _sbBlad      = null;     // laat het draaiende blad meteen landen (zie omslaan.js)
 
 // Glossary: D&D terms → Dutch explanation (shown as hover tooltip)
@@ -5280,6 +5240,7 @@ window._sbFlashKaart = function(kop, formule, total, tickMin, tickMax, opties = 
     resEl.textContent = total;
     resEl.classList.remove('rolling');
     resEl.classList.add('settled');
+    if (afloop) { const w = afloop === 'crit' ? 'twintig' : 'een'; window._overgang?.tril(w); window._hoor?.(w); }
     setTimeout(() => resEl.classList.remove('settled'), 400);
     // Highlight matching table row (if any table has numeric first column)
     const content = document.getElementById('sb-right-content');
@@ -5314,6 +5275,7 @@ window._sbFlashKaart = function(kop, formule, total, tickMin, tickMax, opties = 
   // Anders: ratelende getallen die stilvallen.
   const span = Math.max(1, (tickMax ?? total) - (tickMin ?? 1));
   let ticks = _minderBeweging() ? 13 : 0;
+  window._hoor?.('ratel');
   el._ratel = setInterval(() => {
     resEl.textContent = Math.floor(Math.random() * (span + 1)) + (tickMin ?? 1);
     resEl.classList.toggle('rolling', ticks % 2 === 0);
@@ -7258,30 +7220,6 @@ function _briefLetterhead(m) {
   }
 }
 
-// Subtiel "brief valt + zegel" geluid via Web Audio (geen asset nodig).
-function _briefCinematicSound() {
-  try {
-    const Ctx = window.AudioContext || window.webkitAudioContext;
-    if (!Ctx) return;
-    const ac = new Ctx();
-    const now = ac.currentTime;
-    // zachte papier-/plof-ruis
-    const dur = 0.5;
-    const buf = ac.createBuffer(1, ac.sampleRate * dur, ac.sampleRate);
-    const d = buf.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3);
-    const src = ac.createBufferSource(); src.buffer = buf;
-    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900;
-    const g = ac.createGain(); g.gain.setValueAtTime(0.18, now); g.gain.exponentialRampToValueAtTime(0.001, now + dur);
-    src.connect(lp); lp.connect(g); g.connect(ac.destination); src.start(now);
-    // korte "zegel-druk" toon
-    const o = ac.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(180, now + 0.42); o.frequency.exponentialRampToValueAtTime(70, now + 0.62);
-    const og = ac.createGain(); og.gain.setValueAtTime(0.0001, now + 0.42); og.gain.exponentialRampToValueAtTime(0.12, now + 0.46); og.gain.exponentialRampToValueAtTime(0.001, now + 0.68);
-    o.connect(og); og.connect(ac.destination); o.start(now + 0.42); o.stop(now + 0.7);
-    setTimeout(() => ac.close().catch(() => {}), 1200);
-  } catch { /* stilte is ook goed */ }
-}
-
 // Cinematische aankomst van een verzegelde factie-uitnodiging.
 // ── Een voorwerp aan een medespeler geven ───────────────────────────────────
 // Direct, zonder tussenkomst van de DM: aan tafel schuif je een ding over de
@@ -7327,6 +7265,7 @@ window._geefItem = async (itemId, targetId) => {
   document.getElementById('geef-menu')?.remove();
   try {
     const r = await api.geefItem(itemId, targetId);
+    window._hoor?.('leer');
     window._melding?.(`${window.icon?.('package') || ''} <strong>${esc(r.itemNaam)}</strong> is nu van ${esc(r.naar)}`);
     window._knapzakCarouselItems = (window._knapzakCarouselItems || []).filter(i => i.id !== itemId);
     window._knapzakCarouselIdx = 0;
@@ -7440,6 +7379,7 @@ window._lootCinematic = (data = {}) => {
     const video = ov.querySelector('#loot-cin-video');
     kist.addEventListener('click', () => {
       kist.classList.add('loot-cin-kist--weg');
+      window.soundManager?.mits?.('lootReveal', 'kist');
       video.classList.add('loot-cin-video--aan');
       // Stil afspelen: het onthullingsgeluid komt uit de geluidenbibliotheek,
       // niet uit de videotrack — anders lopen ze door elkaar.
@@ -7510,6 +7450,7 @@ window._briefCinematic = (msg) => {
   const openLetter = () => {
     clearTimeout(autoT);
     window._overgang?.tril('zegel');
+    window._hoor?.('zegel');
     ov.querySelector('.brief-cinematic-sealed')?.classList.add('hidden');
     ov.querySelector('.brief-cinematic-open')?.classList.remove('hidden');
     ov.classList.add('brief-cinematic-overlay--geopend');
@@ -7535,7 +7476,7 @@ window._briefCinematic = (msg) => {
     dismiss(false);
   });
   document.body.appendChild(ov);
-  setTimeout(_briefCinematicSound, 650);
+  setTimeout(() => window._hoor?.('brief'), 650);
 };
 
 // ── Hit Dice (afgeleid uit klasse + level, incl. multiklasse) ────────────────
@@ -7707,6 +7648,7 @@ window._itemGebruik = async function (knop) {
 
   try {
     const r = await api.gebruikItem(itemId, charId);
+    window._hoor?.(d.verbruikt && !max ? 'slok' : 'kracht');
     // De worp laten zien met dezelfde flits als het dobbelpaneel, zodat het
     // voelt als gooien en niet als een getal dat zomaar verschijnt.
     if (r.formule) window.dice?.rollFlash?.(r.formule, r.naam, 'heal', r.worpen);
@@ -8205,7 +8147,10 @@ window._rustCinematic = (payload) => {
   // Haak voor de socket: een 'party:rest-close' van de DM sluit dit scherm.
   window._rustSluitLokaal = dismiss;
 
-  if (loopFileId) window.soundManager?.playRestLoop?.(loopFileId);
+  // Eerst de klank van het gaan liggen, dan het vuur of de nacht eronder. Zonder
+  // eigen bestand maakt de app die sfeer zelf.
+  window.soundManager?.groep?.('', isLong ? 'nacht' : 'adempauze');
+  window.soundManager?.playRestLoop?.(loopFileId, isLong ? (locatie === 'herberg' ? 'rust-herberg' : 'rust-veld') : 'rust-kort');
   const sluitActie = isDM ? dismissAlles : dismiss;
   ov.querySelector('.rust-cinematic-sluit')?.addEventListener('click', sluitActie);
   // Klik buiten de scene sluit ook; alleen de interactieve korte rust met het
@@ -8932,6 +8877,7 @@ window._luDoen = async function () {
 function _levelUpCinematic(lu, kiezen = []) {
   if (!lu) return;
   window._overgang?.tril('level');
+  window.soundManager?.groep?.('levelUp', 'level');
   // Het moment waarop je een spreuk gaat kiezen is nú — je hebt net gelevaled.
   // De knop springt naar de bibliotheek met de zeef alvast goed, zodat je niet
   // tussen 500 spreuken hoeft te zoeken welke van jouw klasse en niveau zijn.
@@ -9045,6 +8991,7 @@ let _aliasDisplayTimer = null;
 window._aliasDisplay = function (d) {
   if (!d?.alias?.naam || !d?.echt?.naam) return;
   document.getElementById('alias-display')?.remove();
+  window.soundManager?.moment?.('aliasOnthuld', 'masker');
   clearTimeout(_aliasDisplayTimer);
 
   const plaat = (p, cls) => p.thumb
@@ -9098,6 +9045,7 @@ window._levelUpDisplay = function (d) {
     void ov.offsetWidth;          // geen rAF: die staat stil in een achtergrondtab
     ov.classList.add('is-open');
   }
+  window.soundManager?.moment?.('levelUp', 'level');
   const rij = ov.querySelector('.levelup-display-rij');
   // Twee keer klikken mag geen twee portretten geven.
   rij.querySelector(`[data-char="${d.characterId}"]`)?.remove();
@@ -12028,7 +11976,7 @@ async function renderMijnKarakter(opts = {}) {
     } else {
       // Buiten gevecht: speel geluid af op het eigen apparaat
       const item = emoteLibrary.find(e => e.id === emoteId);
-      if (item?.fileId) new Audio(`/api/files/${item.fileId}`).play().catch(() => {});
+      window._geluidBestand?.(item?.fileId);
     }
   };
 
@@ -12882,6 +12830,7 @@ async function refreshAll() {
       // Viering op de box bij een natural 20 (gouden uitbarsting) of 1 (rode huiver).
       if (histEntry.crit || histEntry.fumble) {
         window._overgang?.tril(histEntry.crit ? 'twintig' : 'een');
+        window._hoor?.(histEntry.crit ? 'twintig' : 'een');
         const cls = histEntry.crit ? 'dice-crit-burst' : 'dice-fumble-shudder';
         boxEls.forEach(box => {
           box.classList.remove('dice-crit-burst', 'dice-fumble-shudder');
@@ -12908,6 +12857,7 @@ async function refreshAll() {
       return;
     }
 
+    window._hoor?.('ratel');
     const delays = _minderBeweging() ? [] : [45, 55, 65, 80, 100, 125, 155];
     let i = 0;
     const tick = () => {
@@ -13686,7 +13636,7 @@ async function _uitnodigingAfhandelen() {
 // `import` bovenaan maar hier: zodra de app er staat, op een moment dat de browser niets doet.
 // Ligt het spreukenboek dan al open op een schets, dan tekent die zich alsnog.
 function _schetsenLaden() {
-  const haal = () => import('./schetsen.js?v=11').then(() => {
+  const haal = () => import('./schetsen.js?v=12').then(() => {
     if (document.getElementById('sb-overlay')?.classList.contains('sb-open') && _sbBeeld() === 'schets') _sbRender();
   }).catch(() => {});
   if (window.requestIdleCallback) requestIdleCallback(haal, { timeout: 2500 }); else setTimeout(haal, 800);
@@ -15937,6 +15887,7 @@ window._tempelEedCinema = () => {
     btnsEl.style.display = 'none';
     // Fase 1: goudkleurige lichtflits
     overlay.classList.add('tempel-eed-flits');
+    window._hoor?.('eed');
     await new Promise(r => setTimeout(r, 600));
     // Fase 2: bezegelingstekst
     textEl.className = 'tempel-eed-bezegeld';
@@ -15965,6 +15916,7 @@ window._tempelEedCinema = () => {
 window._tempelVloekCinema = async (godNaam, vloekEffect) => {
   const overlay = document.createElement('div');
   overlay.id = 'tempel-vloek-cinema';
+  window._hoor?.('vloek');
   overlay.innerHTML = `
     <div class="tempel-vloek-body">
       ${icon('skull')}
@@ -17198,21 +17150,26 @@ const HELP_CONFIG = {
     { titel: 'Opnieuw gebruiken', tekst: 'Een eerdere brief is de snelste opzet voor de volgende: open hem, pas de tekst aan en stuur hem naar iemand anders.', afbeelding: null },
   ] }),
 
+  geluid: () => ({ titel: 'Geluid', stappen: [
+    { titel: 'Alleen op dit toestel', tekst: 'De schuiven gelden voor het scherm waar je nu op kijkt. Je telefoon kan dus zacht staan terwijl het tafelscherm hard staat.', afbeelding: null },
+    { titel: 'Drie schuiven', tekst: '**Momenten en spellen** is alles wat een moment is: een level-up, een lakzegel, een klassespel, een emote. **Kleine klanken** hoor je bij wat je zelf doet: een dobbelsteen, je beurs, een spell slot. **Sfeer** is wat blijft klinken, zoals de haard in de herberg.', afbeelding: null },
+    { titel: 'Wat stil blijft', tekst: 'Bladeren door tabbladen, zoeken en scrollen maken met opzet geen geluid. Dat doe je te vaak.', afbeelding: null },
+    { titel: 'Ik hoor niets', tekst: 'Een browser laat pas geluid door nadat je het scherm één keer hebt aangeraakt. Bij een iPhone telt ook het schuifje aan de zijkant: staat die op stil, dan is de app het ook.', afbeelding: null },
+  ] }),
   dm_geluiden_decors: () => ({ titel: 'Decors', stappen: [
-    { titel: 'Wat een decor is', tekst: 'Een sfeerloop die je aanzet voor de hele tafel: regen op een dak, een drukke markt, wind over een vlakte. Hij klinkt vooral op het **tafelscherm** (dat is de speaker die iedereen hoort); een speler kan hem op zijn eigen toestel aanzetten met de dempknop in de kop.', afbeelding: null },
-    { titel: 'Eén tegelijk', tekst: 'Er speelt één decor. Zet je een ander aan, dan vervangt die de vorige — je hoeft dus niets uit te zetten voor je iets anders kiest.', afbeelding: null },
-    { titel: 'Momenten en diensten', tekst: 'Daaronder staan de klanken die de app **zelf** op het juiste moment speelt: een korte klank bij het onthullen van buit of een level-up, de loop tijdens een rust, en een sfeerloop per dienst die begint zodra iemand daar binnenloopt.', afbeelding: null },
+    { titel: 'Wat een decor is', tekst: 'Een sfeerlus die je aanzet voor de hele tafel: regen op een dak, een drukke markt, wind over een vlakte. Hij klinkt op het **tafelscherm**. Een speler kan hem op zijn eigen toestel aanzetten met de geluidsknop in de kopbalk.', afbeelding: null },
+    { titel: 'Eén tegelijk', tekst: 'Er speelt één decor. Zet je een ander aan, dan vervangt die de vorige.', afbeelding: null },
+    { titel: 'Rust en diensten', tekst: 'Daaronder staat wat de app **zelf** begint: de sfeer tijdens een rust en die van elke dienst. Daar hoef je niets voor te doen, want de app maakt ze zelf. Met een eigen bestand vervang je ze.', afbeelding: null },
   ] }),
   dm_geluiden_standaard: () => ({ titel: 'Vaste geluiden', stappen: [
-    { titel: 'Wanneer ze klinken', tekst: 'Deze spelen vanzelf: bij schade en genezing, bij een beurtwisseling, en aan het eind van een gevecht. Je hoeft er tijdens het spelen niets voor te doen.', afbeelding: null },
-    { titel: 'Laat ze kort zijn', tekst: 'Ze klinken bovenop wat er al speelt en soms een paar keer per ronde. Een klank van een halve seconde werkt; een fanfare gaat irriteren.', afbeelding: null },
-    { titel: 'Ook op een vast moment', tekst: 'Onderaan staan de klanken die bij één gebeurtenis horen: als de spelers de buit te zien krijgen, en als iemand een level omhoog gaat. Die klinken één keer — geen loop.', afbeelding: null },
-    { titel: 'Leeg mag ook', tekst: 'Wat je niet invult, klinkt niet. Er komt geen vervanging uit de app — stilte is een keuze.', afbeelding: null },
+    { titel: 'Van de app, van jou, of stil', tekst: 'Bij elke plek staat waar de klank vandaan komt. **Van de app** betekent dat de browser hem zelf maakt. Kies je een bestand, dan vervangt dat de klank. Met het doorgestreepte luidsprekertje maak je hem stil. Beluister er een met ▶.', afbeelding: null },
+    { titel: 'Waar ze klinken', tekst: 'Op één plek: het **tafelscherm** als dat aan staat, en anders jouw scherm. Zo klinkt een klap niet uit zes telefoons tegelijk. Speelt iedereen thuis, dan hoort elke speler je level-up en je buit op zijn eigen toestel.', afbeelding: null },
+    { titel: 'Laat ze kort zijn', tekst: 'Ze klinken bovenop wat er al speelt, soms een paar keer per ronde. Een klank van een halve seconde werkt, een fanfare gaat irriteren.', afbeelding: null },
   ] }),
   dm_geluiden_condities: () => ({ titel: 'Conditiegeluiden', stappen: [
-    { titel: 'Alle condities die de app kent', tekst: 'De lijst komt uit dezelfde bron als de conditiekaartjes en de tokens, dus elke condition die je op een deelnemer kunt zetten staat hier — je hoeft niet meer te kiezen uit een handvol.', afbeelding: null },
-    { titel: 'De zwaarste wint', tekst: 'Staan er meerdere tegelijk op iemand, dan klinkt alleen de zwaarste. Anders zou het bij een goede ronde een kakofonie worden.', afbeelding: null },
-    { titel: 'Concentration is de uitzondering', tekst: 'Die klinkt niet bij het toepassen maar bij het begin van elke nieuwe ronde, zolang er iemand concentreert — het is een herinnering, geen gebeurtenis.', afbeelding: null },
+    { titel: 'Alle condities die de app kent', tekst: 'De lijst komt uit dezelfde bron als de conditiekaartjes en de tokens. De meeste hebben al een klank van de app: vuur bij *Burning*, ketting bij *Grappled*.', afbeelding: null },
+    { titel: 'De zwaarste wint', tekst: 'Komen er meerdere tegelijk op iemand, dan klinkt alleen de zwaarste. Anders wordt een goede ronde een kakofonie.', afbeelding: null },
+    { titel: 'Concentration is de uitzondering', tekst: 'Die klinkt alleen als je er zelf een bestand voor kiest, en dan aan het begin van elke ronde zolang er iemand concentreert. Het is een herinnering, geen gebeurtenis.', afbeelding: null },
   ] }),
   dm_geluiden_fx: () => ({ titel: 'Klanken bij een effect', stappen: [
     { titel: 'Ze maken zichzelf', tekst: 'Deze klanken worden in de browser gemaakt met een paar tonen en wat ruis — er staat geen bestand tegenover. Dat scheelt laadtijd en licentiegedoe, en bij een nieuwe campagne klinkt het meteen zonder dat jij iets hoeft te vullen. Voor een dreun of een tik is dat prima; een overtuigende donderslag krijg je er niet mee.', afbeelding: null },

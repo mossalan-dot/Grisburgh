@@ -433,8 +433,16 @@ io.on('connection', (socket) => {
     const sess = socket.request.session;
     if (!sess || (sess.role !== 'dm' && !sess.characterId)) return;
     socket.join('display:' + campaignId);
+    _tafelStand();
   });
-  socket.on('display:unregister', () => socket.leave('display:' + campaignId));
+  socket.on('display:unregister', () => { socket.leave('display:' + campaignId); _tafelStand(); });
+
+  // Ligt er een tafelscherm? Dan klinkt wat voor de hele groep is alleen daar, en
+  // niet nog eens uit elke telefoon eromheen (zie sound-manager.js). Wie
+  // binnenkomt hoort de stand meteen; een vertrekkend scherm is bij `disconnect`
+  // al uit zijn room, dus dan klopt de telling.
+  const _tafelStand = () => io.to(campaignId).emit('tafel:stand', { aan: !!io.sockets.adapter.rooms.get('display:' + campaignId)?.size });
+  socket.emit('tafel:stand', { aan: !!io.sockets.adapter.rooms.get('display:' + campaignId)?.size });
 
   // Relay player emote trigger — only to sockets in the same campaign room.
   // #14: entityId is session-authoritatief. Een speler kan alleen namens
@@ -450,6 +458,7 @@ io.on('connection', (socket) => {
 
   socket.on('disconnect', () => {
     console.log('Client disconnected:', socket.id);
+    _tafelStand();
     // Clean up socket registration
     for (const [cid, sid] of playerSockets.entries()) {
       if (sid === socket.id) { playerSockets.delete(cid); break; }

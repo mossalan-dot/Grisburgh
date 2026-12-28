@@ -9259,21 +9259,26 @@ async function _renderGeluiden() {
     { key: 'nextTurn',  label: `${icon('play')} Volgende beurt (standaard)` },
   ];
 
-  const standardRows = STANDARD_SLOTS.map(({ key, label }) => {
-    const fileId = sounds.standard?.[key];
+  // Eén rij voor elke plek waar een geluid kan staan. Drie standen: van de app (de
+  // gemaakte klank), van jou (een bestand) of stil. Is er voor deze plek niets
+  // gemaakt, dan blijven er twee over.
+  const weg = new Set(sounds._ontbreekt || []);
+  const rij = (blok, key, label, kies, titel = '', proef = window.soundManager?.gemaakt?.(blok, key) || '') => {
+    const id = sounds[blok]?.[key], arg = `'${blok}','${escArg(key)}'`;
+    const knop = (doe, teken, tip) => `<button class="dm-btn dm-btn-sm dm-btn-ghost" title="${tip}" aria-label="${tip}" onclick="${doe}">${teken}</button>`;
+    const terug = proef ? 'Terug naar de klank van de app' : 'Weghalen';
+    const wat = id === 'stil' ? `<span class="dm-sound-empty">Stil</span>${knop(`window._sndZet(${arg},null)`, icon('volume-2'), terug)}`
+      : id && weg.has(`${blok}.${key}`) ? `<span class="dm-sound-missing" title="Dit bestand bestaat niet meer">Bestand weg</span>${knop(`window._sndZet(${arg},null)`, icon('x'), terug)}`
+      : id ? `${knop(`window._sndPlay('${escArg(id)}', this)`, '▶', 'Beluister')}<span class="dm-sound-set">Eigen klank</span>${knop(`window._sndZet(${arg},null)`, icon('x'), terug)}`
+      : proef ? `${knop(`window._sndProef('${escArg(proef)}', this)`, '▶', 'Beluister')}<span class="dm-sound-empty">Van de app</span>${knop(`window._sndZet(${arg},'stil')`, icon('volume-x'), 'Stil maken')}`
+      : '<span class="dm-sound-empty">Geen geluid</span>';
     return `
-      <div class="dm-sound-row">
-        <span class="dm-sound-slot-label">${label}</span>
-        <div class="dm-sound-controls">
-          ${fileId
-            ? `<button class="dm-btn dm-btn-sm dm-btn-ghost" title="Testplay" onclick="window._sndPlay('${fileId}', this)">▶</button>
-               <span class="dm-sound-set">✓ Ingesteld</span>
-               <button class="dm-btn dm-btn-sm dm-btn-ghost" onclick="window._sndRemoveStd('${key}')">${icon('x')}</button>`
-            : `<span class="dm-sound-empty">Geen geluid</span>`}
-          ${_sndKiesKnop(`window._sndKiesStd('${key}')`, !!fileId)}
-        </div>
+      <div class="dm-sound-row${id && weg.has(`${blok}.${key}`) ? ' dm-sound-row--weg' : ''}">
+        <span class="dm-sound-slot-label"${titel ? ` title="${esc(titel)}"` : ''}>${label}</span>
+        <div class="dm-sound-controls">${wat}${_sndKiesKnop(kies, !!id && id !== 'stil')}</div>
       </div>`;
-  }).join('');
+  };
+  const standardRows = STANDARD_SLOTS.map(({ key, label }) => rij('standard', key, label, `window._sndKiesStd('${key}')`)).join('');
 
   const playerBlocks = spelers.map(p => {
     const { library } = _sndPlayerData(sounds, p.id);
@@ -9348,21 +9353,7 @@ async function _renderGeluiden() {
     key: c.id,
     label: `${icon(COND_ICON[c.id]?.[0] || 'circle-dashed')} ${esc(c.label)}`,
   }));
-  const conditionRows = CONDITION_SLOTS.map(({ key, label }) => {
-    const fileId = sounds.conditions?.[key];
-    return `
-      <div class="dm-sound-row">
-        <span class="dm-sound-slot-label">${label}</span>
-        <div class="dm-sound-controls">
-          ${fileId
-            ? `<button class="dm-btn dm-btn-sm dm-btn-ghost" title="Testplay" onclick="window._sndPlay('${fileId}', this)">▶</button>
-               <span class="dm-sound-set">✓ Ingesteld</span>
-               <button class="dm-btn dm-btn-sm dm-btn-ghost" onclick="window._sndRemoveCond('${key}')">${icon('x')}</button>`
-            : `<span class="dm-sound-empty">Geen geluid</span>`}
-          ${_sndKiesKnop(`window._sndKiesCond('${key}')`, !!fileId)}
-        </div>
-      </div>`;
-  }).join('');
+  const conditionRows = CONDITION_SLOTS.map(({ key, label }) => rij('conditions', key, label, `window._sndKiesCond('${key}')`)).join('');
   // ── Geluidsdecors (ambiance, feature #2) ──
   const amb = sounds.ambiance || { scenes: [], actief: null, volume: 0.5 };
   const ambScenes = (amb.scenes || []).map(s => `
@@ -9390,44 +9381,12 @@ async function _renderGeluiden() {
     </div>`;
 
   // ── Diensten-sfeerloops (lokaal per dienst/factie/rust) ──
-  const svcAmb = sounds.serviceAmbiance || {};
-  // De server zegt welke ingestelde geluiden naar een verdwenen bestand wijzen.
-  // Zonder dat stond er "✓ Ingesteld" bij een dienst die in stilte opengaat —
-  // en een geluid dat niet speelt meldt zichzelf nergens.
-  const _weg = new Set(sounds._ontbreekt || []);
-  const svcRow = (key, label) => {
-    const fid = svcAmb[key];
-    if (fid && _weg.has('serviceAmbiance.' + key)) {
-      return `
-      <div class="dm-sound-row dm-sound-row--weg">
-        <span class="dm-sound-slot-label">${esc(label)}</span>
-        <div class="dm-sound-controls">
-          <span class="dm-sound-missing" title="Het bestand bestaat niet meer — deze dienst opent in stilte">
-            ${icon('volume-2')} Bestand weg
-          </span>
-          <button class="dm-btn dm-btn-sm dm-btn-ghost" onclick="window._svcAmbRemove('${escArg(key)}')">${icon('x')}</button>
-          ${_sndKiesKnop(`window._sndKiesDienst('${esc(key)}','${escJS(label)}')`, true)}
-        </div>
-      </div>`;
-    }
-    return `
-      <div class="dm-sound-row">
-        <span class="dm-sound-slot-label">${esc(label)}</span>
-        <div class="dm-sound-controls">
-          ${fid
-            ? `<button class="dm-btn dm-btn-sm dm-btn-ghost" title="Testplay" onclick="window._sndPlay('${escArg(fid)}', this)">▶</button>
-               <span class="dm-sound-set">✓ Ingesteld</span>
-               <button class="dm-btn dm-btn-sm dm-btn-ghost" onclick="window._svcAmbRemove('${escArg(key)}')">${icon('x')}</button>`
-            : `<span class="dm-sound-empty">Geen loop</span>`}
-          ${_sndKiesKnop(`window._sndKiesDienst('${esc(key)}','${escJS(label)}')`, false)}
-        </div>
-      </div>`;
-  };
+  const svcRow = (key, label) => rij('serviceAmbiance', key, esc(label), `window._sndKiesDienst('${esc(key)}','${escJS(label)}')`);
   const _DIENSTEN = [
     { key: 'herberg', label: 'Herberg' }, { key: 'tempel', label: 'Tempels' },
     { key: 'tweespalt', label: 'Gokhuis' }, { key: 'gock', label: 'Detective' },
     { key: 'ursula', label: 'Waarzegger' }, { key: 'magizoo', label: 'Magizoöloog' },
-    { key: 'woekeraar', label: 'Geldschieter' },
+    { key: 'woekeraar', label: 'Geldschieter' }, { key: 'markt', label: 'Markt' },
   ];
   const facties = window.app?.state?.meta?.facties || [];
   const _REST = [
@@ -9444,22 +9403,7 @@ async function _renderGeluiden() {
 
   // Eenmalige geluiden bij een moment: geen sfeerloop maar een korte klank die
   // één keer klinkt. Nu alleen de lootonthulling; hier kunnen er later meer bij.
-  const momenten = sounds.momenten || {};
-  const momentRow = (key, label, uitleg) => {
-    const fid = momenten[key];
-    return `
-      <div class="dm-sound-row">
-        <span class="dm-sound-slot-label" title="${esc(uitleg)}">${esc(label)}</span>
-        <div class="dm-sound-controls">
-          ${fid
-            ? `<button class="dm-btn dm-btn-sm dm-btn-ghost" title="Testplay" onclick="window._sndPlay('${escArg(fid)}', this)">▶</button>
-               <span class="dm-sound-set">${icon('check')} Ingesteld</span>
-               <button class="dm-btn dm-btn-sm dm-btn-ghost" onclick="window._momentRemove('${escArg(key)}')" title="Verwijderen">${icon('x')}</button>`
-            : `<span class="dm-sound-empty">Geen geluid</span>`}
-          ${_sndKiesKnop(`window._sndKiesMoment('${esc(key)}')`, !!fid)}
-        </div>
-      </div>`;
-  };
+  const momentRow = (key, label, uitleg) => rij('momenten', key, esc(label), `window._sndKiesMoment('${esc(key)}')`, uitleg);
   // Eenmalige klanken op een vast moment (buit, level-up) horen bij de
   // standaardgeluiden: ook die speelt de app zelf, zonder dat jij iets doet.
   const momentRijen = `
@@ -9475,18 +9419,8 @@ async function _renderGeluiden() {
   // hier staat niets leeg te wachten: wat je kiest vervángt de gemaakte klank.
   // De lijst komt uit de catalogus op de server, zodat een nieuw effect vanzelf
   // een rij krijgt. Alleen effecten die überhaupt geluid maken staan erbij.
-  const fxRijen = (_fxCatalogus || []).filter(f => f.klank).map(f => `
-    <div class="dm-sound-row">
-      <span class="dm-sound-slot-label" title="klinkt bij het effect ${esc(f.label)} op het tafelscherm">${icon(f.icoon)} ${esc(f.label)}</span>
-      <div class="dm-sound-controls">
-        ${(sounds.momenten || {})['fx-' + f.id]
-          ? `<button class="dm-btn dm-btn-sm dm-btn-ghost" title="Testplay" onclick="window._sndPlay('${escArg((sounds.momenten || {})['fx-' + f.id])}', this)">▶</button>
-             <span class="dm-sound-set">${icon('check')} Eigen klank</span>
-             <button class="dm-btn dm-btn-sm dm-btn-ghost" onclick="window._momentRemove('fx-${esc(f.id)}')" title="Terug naar de gemaakte klank">${icon('x')}</button>`
-          : `<span class="dm-sound-empty">Gemaakt in de browser</span>`}
-        ${_sndKiesKnop(`window._sndKiesMoment('fx-${esc(f.id)}')`, !!(sounds.momenten || {})['fx-' + f.id])}
-      </div>
-    </div>`).join('');
+  const fxRijen = (_fxCatalogus || []).filter(f => f.klank).map(f =>
+    rij('momenten', 'fx-' + f.id, `${icon(f.icoon)} ${esc(f.label)}`, `window._sndKiesMoment('fx-${esc(f.id)}')`, `klinkt bij het effect ${f.label} op het tafelscherm`, 'fx:' + f.klank)).join('');
 
   // Wat blijft is de rust: dat is een loop die speelt zolang het rustscherm
   // staat, en dus sfeer.
@@ -9564,6 +9498,23 @@ async function _renderGeluiden() {
       if (speelt) { btn.textContent = '■'; btn.title = 'Stoppen'; }
       else herstel();
     }
+  };
+
+  // Een klank van de app. Een sfeer loopt door tot je nog eens drukt, of tot de knop weg is.
+  let sfeerUit = null, sfeerKnop = null;
+  window._sndProef = (soort, btn) => {
+    const zelfde = sfeerKnop === btn;
+    sfeerUit?.(); sfeerUit = null; if (sfeerKnop) sfeerKnop.textContent = '▶'; sfeerKnop = null;
+    if (zelfde) return;
+    sfeerUit = window.soundManager?.proef?.(soort) || null;
+    if (!sfeerUit) return;
+    sfeerKnop = btn; btn.textContent = '■';
+    const stop = sfeerUit, wacht = setInterval(() => { if (sfeerUit !== stop) clearInterval(wacht); else if (!btn.offsetParent) { clearInterval(wacht); window._sndProef('', btn); } }, 500);
+  };
+  // Eén plek zet een geluid op een bestand, op stil, of terug naar de app.
+  window._sndZet = async (blok, key, waarde) => {
+    await _sndPatch({ [blok]: { [key]: waarde } });
+    _renderGeluiden();
   };
 
   // ── Geluidsdecors (ambiance, feature #2) — scènebeheer ──
@@ -9660,30 +9611,16 @@ async function _renderGeluiden() {
     await _sndPatch({ momenten: { [key]: fileId } });
     _renderGeluiden();
   };
-  window._momentRemove = async (key) => {
-    await _sndPatch({ momenten: { [key]: null } });
-    _renderGeluiden();
-  };
   window._svcAmbUpload = async (key, input) => {
     const file = input.files[0]; if (!file) return;
     const fileId = await _sndUploadFile(file); if (!fileId) return;
     await _sndPatch({ serviceAmbiance: { [key]: fileId } });
     _renderGeluiden();
   };
-  window._svcAmbRemove = async (key) => {
-    await _sndPatch({ serviceAmbiance: { [key]: null } });
-    _renderGeluiden();
-  };
-
   window._sndUploadStd = async (key, input) => {
     const file = input.files[0]; if (!file) return;
     const fileId = await _sndUploadFile(file); if (!fileId) return;
     await _sndPatch({ standard: { [key]: fileId } });
-    _renderGeluiden();
-  };
-
-  window._sndRemoveStd = async (key) => {
-    await _sndPatch({ standard: { [key]: null } });
     _renderGeluiden();
   };
 
@@ -9692,12 +9629,6 @@ async function _renderGeluiden() {
     const file = input.files[0]; if (!file) return;
     const fileId = await _sndUploadFile(file); if (!fileId) return;
     await _sndPatch({ conditions: { [key]: fileId } });
-    _renderGeluiden();
-  };
-
-  window._sndRemoveCond = async (key) => {
-    _sndOpenPid = '__cond__';
-    await _sndPatch({ conditions: { [key]: null } });
     _renderGeluiden();
   };
 
@@ -11065,7 +10996,7 @@ function _renderCombatOverlay(combat) {
   const _mijnId = window.app?.state?.characterId;
   const isMijnBeurt = !!_mijnId && turnGroup.some(i => cs[i]?.entityId === _mijnId);
   const _aanZet = !isDM && !isDisplay && isMijnBeurt;
-  if (_aanZet && !overlay.classList.contains('co-mijn-beurt')) window._overgang?.tril('beurt');   // je telefoon ligt naast je bord
+  if (_aanZet && !overlay.classList.contains('co-mijn-beurt')) { window._overgang?.tril('beurt'); window._hoor?.('beurt'); }   // je telefoon ligt naast je bord
   overlay.classList.toggle('co-mijn-beurt', _aanZet);
 
   // Compute initiative groups for visual grouping
@@ -11707,7 +11638,7 @@ async function _populateDmEmoteBar(combat) {
       ${active.map(e => {
         const icon  = e.item.icon  || '';
         const label = e.item.label || '';
-        return `<button class="co-emote-btn" onclick="new Audio('/api/files/${esc(e.item.fileId)}').play()" title="${esc(label)}">
+        return `<button class="co-emote-btn" onclick="window._geluidBestand?.('${escArg(e.item.fileId)}')" title="${esc(label)}">
           ${icon ? `<span class="co-emote-icon">${esc(icon)}</span>` : ''}
           ${label ? `<span class="co-emote-text">${esc(label)}</span>` : ''}
         </button>`;

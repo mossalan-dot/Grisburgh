@@ -204,7 +204,7 @@ describe('Terugblik: tekst naar ondertitels', () => {
     // knip de import eruit, dan draait hij zonder browser.
     const vm = require('vm');
     const bron = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'terugblik.js'), 'utf8')
-      .replace(/^import .*$/m, 'const api = {};')
+      .replace(/^import .*$/m, 'const api = {};').replace(/^import .*$/gm, '')
       .replace(/^export const _intern = /m, 'globalThis.__tb = ');
     const ctx = { window: {}, globalThis: {}, document: {}, setTimeout, clearTimeout };
     ctx.globalThis = ctx;

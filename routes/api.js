@@ -14518,7 +14518,7 @@ function _ensureAmbiance(data) {
 // client vraagt dus om zijn loop) maar niet hier en niet in de Geluiden-tab,
 // dus de DM kon hem er nooit een geven en de server zou hem geweigerd
 // hebben. Precies de 3-plekken-regel, op één plek nagekomen.
-const _DIENST_SVC_KEYS = ['herberg', 'tweespalt', 'gock', 'ursula', 'tempel', 'magizoo', 'woekeraar'];
+const _DIENST_SVC_KEYS = ['herberg', 'tweespalt', 'gock', 'ursula', 'tempel', 'magizoo', 'woekeraar', 'markt'];
 // Eenmalige geluiden bij een moment in het spel — geen sfeerloop, dus een eigen
 // plek in sounds.json (`momenten`) i.p.v. serviceAmbiance.
 // Korte klanken bij één moment. Bewust géén sfeerloop (zie serviceAmbiance):
@@ -14555,7 +14555,7 @@ function _ontbrekendeGeluiden(data) {
   const weg = [];
   const kijk = (pad, v) => {
     const id = String(typeof v === 'object' && v ? (v.fileId || v.id || '') : (v || ''));
-    if (!id) return;
+    if (!id || id === 'stil') return;      // de DM koos hier bewust voor niets
     if (!storage.bestandBestaat(id)) weg.push(pad);
   };
   for (const [k, v] of Object.entries(data.standard        || {})) kijk('standard.' + k, v);
@@ -14592,7 +14592,8 @@ const _CONDITION_SOUND_KEYS = new Set([
   'prone', 'restrained', 'stunned', 'unconscious', 'bleeding', 'burning', 'flying',
   'raging', 'wild-shape', 'hunters-mark', 'innate-sorcery',
   'dodging', 'hidden', 'readied', 'cover-half', 'cover-three-quarters',
-  'grappling', 'mounted', 'underwater', 'haste',
+  'grappling', 'mounted', 'underwater', 'haste', 'resistance', 'tides-of-chaos',
+  'blessed', 'bardic-inspiration', 'twilight-sanctuary', 'patient-defense', 'steady-aim', 'vigilant-blessing',
 ]);
 
 router.put('/sounds', requireDM, (req, res) => {

@@ -5,7 +5,7 @@ import { GEWOON, hoofd, sluier, spoor, wapen } from './sluiers.js?v=1';
 import { api } from './api.js?v=334';
 import { reeks } from './sigil.js?v=4';
 import { DIK, HALF, P, VER, maakDoolhof, maakSpel, midden, straal, vak, verschil, ziet } from './sluipspel.js?v=1';
-import { isStil, slag, speel, toon, vlaag, wek, zetStil } from './werkbank-klank.js?v=6';
+import { isStil, slag, speel, toon, vlaag, wek, zetStil } from './werkbank-klank.js?v=8';
 
 const $ = (id) => document.getElementById(id), ic = (n, o) => window.icon?.(n, o) || '', wacht = (ms) => new Promise(ok => setTimeout(ok, ms));
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');

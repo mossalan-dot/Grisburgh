@@ -19,6 +19,7 @@
 // en `window._terugblikSluit`.
 
 import { api } from './api.js?v=334';
+import { bestand, sterkte } from './klankbord.js?v=1';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -178,10 +179,10 @@ function _geluid(d) {
   const sm = window.soundManager;
   if (d.geluid) {
     try {
-      const a = new Audio(api.fileUrl(d.geluid));
-      a.volume = 0; a.play().catch(() => {});
-      let v = 0;
-      const op = setInterval(() => { v = Math.min(0.85, v + 0.05); a.volume = v; if (v >= 0.85) clearInterval(op); }, 120);
+      const a = bestand(api.fileUrl(d.geluid)), top = .85 * sterkte();
+      if (!a) return { dreun: () => {}, tik: () => {}, stop: () => {} };
+      let v = a.volume = 0;
+      const op = setInterval(() => { v = Math.min(top, v + 0.05); a.volume = v; if (v >= top) clearInterval(op); }, 120);
       return {
         dreun: () => {}, tik: () => {},
         stop: () => {

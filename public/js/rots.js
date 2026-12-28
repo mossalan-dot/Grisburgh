@@ -5,7 +5,7 @@ import { api } from './api.js?v=334';
 import { binnen, maakRots, reeks } from './rotsspel.js?v=1';
 import { beschilder, hand, OKER, pad, sein, steen, wand } from './grot.js?v=1';
 import { meng } from './subklasse.js?v=1';
-import { isStil, speel, toon, vlaag, wek, zetStil } from './werkbank-klank.js?v=6';
+import { isStil, speel, toon, vlaag, wek, zetStil } from './werkbank-klank.js?v=8';
 
 const $ = (id) => document.getElementById(id), ic = (n, o) => window.icon?.(n, o) || '', wacht = (ms) => new Promise(ok => setTimeout(ok, ms));
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');

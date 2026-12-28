@@ -13,7 +13,7 @@
 // De naam alleen is niet genoeg om een schets te kiezen: een zelfverzonnen class
 // mag ook een "Evasion" hebben die iets heel anders doet. Vandaar `van`.
 import { speelVel, velSvg } from './schets.js?v=10';
-import { kastKlank } from './kast-klank.js?v=6';
+import { kastKlank } from './kast-klank.js?v=7';
 import { papier } from './schetspapier.js?v=11';
 import { VECHT } from './schetsen-vecht.js?v=11';
 import { MAGIE } from './schetsen-magie.js?v=11';

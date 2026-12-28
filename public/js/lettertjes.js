@@ -10,7 +10,7 @@ import { reeks } from './sigil.js?v=4';
 import { kijk, patronSvg, patronVan, zegel } from './patron.js?v=3';
 import { handSvg, inkt, krabbel, lengte, maakPen } from './ganzenveer.js?v=2';
 import { maakContract, stem } from './clausules.js?v=2';
-import { isStil, speel, toon, vlaag, wek, zetStil } from './werkbank-klank.js?v=6';
+import { isStil, speel, toon, vlaag, wek, zetStil } from './werkbank-klank.js?v=8';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ic = (n, o) => window.icon?.(n, o) || '', $ = (id) => document.getElementById(id);

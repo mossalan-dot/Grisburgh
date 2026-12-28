@@ -18,9 +18,9 @@ import { decorVan } from './waterverf.js?v=4';
 import { HOED } from './schetspapier.js?v=11';
 import { gereedschap } from './schetsvolk.js?v=4';
 import { tegenVan, vijandVan } from './schetsvijand.js?v=2';
-import { knopHtml as featSchets, speel as speelFeat } from './schetsen.js?v=11';
-import { kastKlank } from './kast-klank.js?v=6';
-import { isStil, wek, zetStil } from './werkbank-klank.js?v=6';
+import { knopHtml as featSchets, speel as speelFeat } from './schetsen.js?v=12';
+import { kastKlank } from './kast-klank.js?v=7';
+import { isStil, wek, zetStil } from './werkbank-klank.js?v=8';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

@@ -4,7 +4,7 @@
 import { AFDRUK, soortVan } from './sporen.js?v=5';
 import { reeks } from './sigil.js?v=4';
 import { maakLoop } from './looppas.js?v=2';
-import { speel, toon, vlaag, wek } from './werkbank-klank.js?v=6';
+import { speel, toon, vlaag, wek } from './werkbank-klank.js?v=8';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ic = (n) => window.icon?.(n) || '', TAU = Math.PI * 2, klem = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));

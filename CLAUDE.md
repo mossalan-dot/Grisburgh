@@ -348,22 +348,23 @@ De app gebruikt querystring cache-busting (`?v=N`). **Vergeten = browser haalt o
 **Huidige versies (bij te houden):**
 
 ```
-index.html  : app.js?v=1651  sound-manager.js?v=17  theme.css?v=1160
+index.html  : app.js?v=1652  sound-manager.js?v=18  theme.css?v=1161
 app.js      : ac-rekenen.js?v=1  api.js?v=334  bastion.js?v=19  beurt.js?v=3
-              bord.js?v=1  conditions.js?v=8  dagkeuze.js?v=15  dm-panel.js?v=469
-              dobbel-effect.js?v=2  dobbel-subklassen.js?v=2  dobbel3d.js?v=3
-              geeft.js?v=61  gevecht-regie.js?v=18  kaartsfeer.js?v=5
-              klassekracht.js?v=62  leven.js?v=5  lint.js?v=2
-              media-picker.js?v=29  omslaan.js?v=6  overgang.js?v=3  rage.js?v=21
+              bord.js?v=2  conditions.js?v=8  dagkeuze.js?v=15  dm-panel.js?v=470
+              dobbel-effect.js?v=2  dobbel-subklassen.js?v=2  dobbel3d.js?v=4
+              geeft.js?v=61  geluidpaneel.js?v=2
+              gevecht-regie.js?v=19  kaartsfeer.js?v=5
+              klanken.js?v=2  klassekracht.js?v=63  leven.js?v=6  lint.js?v=2
+              media-picker.js?v=29  omslaan.js?v=7  overgang.js?v=4  rage.js?v=22
               render-archief.js?v=172  render-bestiarium.js?v=59
-              render-campagne.js?v=666  render-dungeon.js?v=96
+              render-campagne.js?v=667  render-dungeon.js?v=96
               render-handleiding.js?v=2  render-kaart.js?v=52
               render-melding.js?v=4  render-progressie.js?v=169
               render-relatiemap.js?v=58  render-spreuken.js?v=83
               render-statblock.js?v=10  render-vaardigheden.js?v=408
-              schetsen.js?v=11  schuif.js?v=2  sigil.js?v=4  socket-client.js?v=132
+              schetsen.js?v=12  schuif.js?v=2  sigil.js?v=4  socket-client.js?v=133
               stemronde.js?v=16  summons.js?v=16  tafels.js?v=2
-              terugblik.js?v=17  wizard.js?v=25
+              terugblik.js?v=18  wizard.js?v=25
 dm-panel.js : akte-schrijven.js?v=55  api.js?v=334  combat-canvas.js?v=55
               conditions.js?v=8  render-statblock.js?v=10
 ```
@@ -1187,6 +1188,22 @@ dm-panel.js : akte-schrijven.js?v=55  api.js?v=334  combat-canvas.js?v=55
 >   `_vensterTrekken` in `app.js`). Nooit in `#entity-form`, en niet als je ergens iets typte. Vegen kijkt ook naar
 >   snelheid (`veeg()`), en keer je een beweging halverwege om, dan gaat hij verder vanaf waar hij was.
 > Bewaakt door `tests/overgang.test.js`.
+
+> **Geluid: `klankbord.js`, `klanken.js`, `sound-manager.js`, `geluidpaneel.js`** (28 dec 2026). Er waren vier
+> systemen naast elkaar, elk met een eigen sterkte. Nu gaat alles door één mengpaneel met drie kranen: `spel`
+> (momenten, klassespellen, emotes, eigen bestanden), `klein` (wat je zelf aanraakt) en `sfeer`. De stand hoort bij het toestel.
+> - **Een nieuwe klank is een regel in `KLANK`** en je vraagt hem met `window._hoor?.('naam')`. Drie afspraken: alles is
+>   van een materiaal gemaakt (papier, hout, metaal, glas), **navigeren is stil**, en een moment voor de groep klinkt op één plek.
+> - **Eén luidspreker**: het tafelscherm als dat er ligt (`tafel:stand` van de server), anders de DM. Voor een moment dat
+>   ook iemand thuis moet horen is er `soundManager.groep(key, soort)`: op tafel, en zonder tafel op elk toestel.
+> - **Overal waar een bestand kan staan zijn er drie standen**: leeg (de klank van de app), een bestand-id, of `'stil'`. Speel zoiets
+>   met `eigen(id, anders)`; een verdwenen bestand valt dan vanzelf terug op de klank van de app. Nooit `new Audio` of een
+>   eigen `AudioContext`: die luisteren niet naar de schuiven.
+> - **`LUCHT` is de sfeer van een dienst of rust zonder bestand**: ruis die ademt plus losse geluidjes op een
+>   willekeurig moment. Een nieuwe dienst vraagt daar een regel.
+> - De tikken van een dobbelsteen zijn de botsingen uit `simuleer()` in `dobbel3d.js`.
+> - Meet een nieuwe klank met een `OfflineAudioContext`: piek onder 1, en op een telefoon hoor je onder de 200 Hz bijna niets.
+> Bewaakt door `tests/klank.test.js`.
 
 > **Missiebord, wereldkaart, relatiemap en trillen: `public/js/bord.js`** (28 dec 2026). Wat er een plek heeft,
 > zie je ernaartoe gaan.
@@ -5936,10 +5953,11 @@ plaats van twee — elke rust één te veel.
 - **DM en speler dezelfde browser** → session cookie gedeeld. Gebruik incognito of ander apparaat voor gelijktijdig testen.
 - **Socket-event naar verkeerde campagne** → altijd `io.to(campaignId).emit()`, nooit `io.emit()`.
 - **Dangling module-import na een revert** → als een feature wordt teruggedraaid, verwijder óók de `import`-regel in `app.js`. Een import van een verwijderd `.js`-bestand laat de node-server `index.html` (HTML) terugsturen i.p.v. JS → **de hele app.js module-graaf faalt stil** (`window.app` half-geïnitialiseerd, `window.progressie`/andere globals undefined, geen console-error). Symptoom: spelerstab half kapot, sync/handlers werken niet. Zo ging het mis met `glossary.js` (juni 2026): productie bleef werken omdat het oude bestand daar nog stond, maar een verse checkout was stuk.
-- **Nieuwe dienst toevoegen → Geluiden-tab meenemen.** Een nieuwe dienst-sectie (zoals herberg/tempel/magizoo) heeft een sfeerloop nodig op drie plekken, anders speelt 'm niet en/of staat de lijst scheef:
+- **Nieuwe dienst toevoegen → Geluiden-tab meenemen.** Een nieuwe dienst-sectie (zoals herberg/tempel/magizoo) heeft een sfeerloop nodig op vier plekken, anders speelt 'm niet en/of staat de lijst scheef:
   1. `routes/api.js` → `_DIENST_SVC_KEYS` (validator voor `serviceAmbiance`-keys in `PUT /sounds`).
   2. `public/js/app.js` → `_DIENST_AMB_LABELS` (section-key → label; `switchSection` triggert hierop `setServiceAmbiance`).
   3. `public/js/dm-panel.js` → `_DIENSTEN` in `_renderGeluiden` (rij waar de DM de loop instelt).
+  4. `public/js/klanken.js` → `LUCHT` (wat de app zelf laat horen zolang er geen bestand is).
   Facties zijn al dynamisch (uit `meta.facties`, key `factie:<id>`); rust-loops zijn vast (`rust-veld|rust-herberg|rust-kort`). Een sectie zonder per-stuk-wisseling (zoals het Facties-overzicht) krijgt géén entry in `_DIENST_AMB_LABELS` — de loop schakelt dan in de open-handler (bv. `_factieOpen`).
 
 ---
