@@ -30,6 +30,26 @@ describe('Bladeren', () => {
     assert.equal(S.gebaar(-30, 6), 'opzij');
     assert.equal(S.gebaar(20, 18), 'omlaag');
   });
+  it('leest een korte snelle tik als veeg, en terugduwen als bedenken', () => {
+    assert.equal(S.veeg(-60, 4, 500), 1); assert.equal(S.veeg(60, 4, 500), -1);
+    assert.equal(S.veeg(-24, 3, 40), 1, 'kort maar snel');
+    assert.equal(S.veeg(-24, 3, 600), 0, 'kort en traag');
+    assert.equal(S.veeg(-90, 4, 500, 0.6), 0, 'hij duwde het blad weer terug');
+    assert.equal(S.veeg(-60, 55, 100), 0, 'schuin is lezen');
+    assert.ok(Math.abs(S.tempo([[0, 0], [100, 400], [140, 440], [180, 480]], 485) - 1) < .01, 'alleen het laatste stukje telt');
+    assert.equal(S.tempo([[0, 0], [90, 100]], 600), 0, 'stilgehouden is geen zwiep');
+  });
+  it('laat een venster vallen als je ver of snel genoeg trekt', () => {
+    assert.ok(S.laatVallen(170, 0, 700)); assert.ok(S.laatVallen(40, 1, 700));
+    assert.ok(!S.laatVallen(60, .1, 700)); assert.ok(!S.laatVallen(170, -.5, 700), 'hij ging weer omhoog'); assert.ok(!S.laatVallen(10, 2, 700));
+  });
+  it('ziet het verschil tussen een leeg veld en getypte tekst', () => {
+    const met = (...v) => S.ingevuld({ querySelectorAll: () => v });
+    assert.equal(met({ type: 'textarea', value: 'a', defaultValue: 'a' }), false);
+    assert.equal(met({ type: 'textarea', value: 'ab', defaultValue: 'a' }), true);
+    assert.equal(met({ type: 'checkbox', checked: true, defaultChecked: false }), true);
+    const m = lees('js', 'schuif.js').split('export function magTrekken')[1].split('\n}')[0]; assert.match(m, /#entity-form'\) \|\| ingevuld\(modal\)\) return false/); assert.match(m, /n\.scrollTop > 0\) return false/);
+  });
   it('volgt je vinger eerst precies en daarna stroever', () => {
     assert.equal(S.sleep(-50), -50);
     assert.ok(S.sleep(200) < 130 && S.sleep(200) > 80);
@@ -125,6 +145,12 @@ describe('Een tegel die groeit of krimpt', () => {
   it('laat het bij het krimpen van een venster juist verschijnen', () => {
     const f = gezicht({ traag: true, ms: 320 }).oud.anims[0].frames;
     assert.equal(f[0].opacity, 0); assert.equal(f.at(-1).opacity, 1);
+  });
+  it('laat bij omkeren het gezicht dat nog oploste staan, en de weg terug begint waar het venster was', () => {
+    const f = s.slice(van, tot); assert.match(f, /querySelectorAll\('\.tegel-vorig \.tegel-vorig'\)\.forEach\(x => x\.remove/); assert.doesNotMatch(f, /oud\.querySelectorAll\('\.tegel-vorig'\)\.forEach/);
+    assert.match(f, /closest\('\.tegel-vorig'\) === oud/);
+    const w = s.split('async function _vensterUitTegel')[1].split('window._tegelVensterUit =')[0];
+    assert.ok(w.indexOf('const begin =') < w.indexOf('_groeiA?.cancel()') && w.indexOf('_groeiA?.cancel()') < w.indexOf('const r1 =')); assert.match(w, /transform: begin, opacity: 1/);
   });
   it('doet niets zonder maat', () => { assert.equal(gezicht({}, null).r, null); });
   it('meet de tegel vóór de wissel, en laat buren gelijk oplopen', () => {

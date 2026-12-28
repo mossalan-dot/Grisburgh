@@ -11,12 +11,14 @@
 // van de tekenaar zit in `wiebel()`: elke lijn krijgt ruis en die ruis verspringt
 // een paar keer per seconde.
 import { blauwdrukSvg } from './blauwdruk.js?v=5';
-import { kleed, kleur } from './waterverf.js?v=3';
+import { kleed, kleur } from './waterverf.js?v=4';
 
 const n = (x) => Math.round(x * 10) / 10;
 export const GROND = 130;
 /** De regel onder de tekening, waar de uitleg staat. Daar wordt nooit iets getekend, dus daar kan niets doorheen lopen. */
 export const ONDER = 163;
+import { BEL, bel, belScheef, camera, doorCam, plop, doorschiet } from './schetsleven.js?v=1';
+import { TEKSTEN } from './schetsteksten.js?v=1';
 export const knip = (x) => Math.max(0, Math.min(1, x)), zacht = (x) => x * x * (3 - 2 * x);
 /** Tussen a en b in: een getal, een punt of een hele houding. */
 export const meng = (a, b, f) => (Array.isArray(a) ? a.map((x, i) => meng(x, b[i], f)) : typeof a === 'object' ? Object.fromEntries(Object.keys(a).map(k => [k, meng(a[k], b[k], f)])) : a + (b - a) * f);
@@ -111,14 +113,14 @@ export function scene(w, mastery = w.mastery, vlug = false) {
   return { m: mastery, hoe, ver, x, twee: /two-handed/i.test(w.eigenschappen || ''), sling: hoe === 'zwaai' && !!w.afstand, vlug, van, raak: van + SLAG, eind: van + SLAG + (mastery === 'Nick' ? 3 : 2.5), doel: ver ? 204 : hoe === 'steek' ? 164 : 160 };
 }
 // Een baan: op deze tijden deze waarden, en ertussen vloeiend.
-export const baan = (t, punten) => { if (t <= punten[0][0]) return punten[0][1]; for (let i = 1; i < punten.length; i++) if (t < punten[i][0]) { const [a, p] = punten[i - 1], [b, q] = punten[i], f = zacht((t - a) / (b - a)); return meng(p, q, f); } return punten[punten.length - 1][1]; };
+export const baan = (t, punten) => { if (t <= punten[0][0]) return punten[0][1]; for (let i = 1; i < punten.length; i++) if (t < punten[i][0]) { const [a, p] = punten[i - 1], [b, q] = punten[i], u = (t - a) / (b - a); if (p?.h) { const h = meng(p, q, doorschiet(u, b - a)); h.v[1] = Math.min(h.v[1], Math.max(p.v[1], q.v[1])); h.w[1] = Math.min(h.w[1], Math.max(p.w[1], q.w[1])); return h; } return meng(p, q, zacht(u)); } return punten[punten.length - 1][1]; };
 
 /** Alles wat er op tijd `t` op het papier staat. */
 export function beeld(s, t, wapen = []) {
   const H = HOUDING, { m, hoe, x, van, raak, doel } = s, st = [], tk = [], verf = [], na = t - raak, pak = s.pak || 'ultra';
   // Een streek: soort, punten, wanneer hij begint, hoe lang hij duurt, en eventueel tot wanneer hij blijft staan.
   const zet = (soort, p, begin = 0, duur = .2, weg = Infinity) => { if (t < weg) st.push({ soort, p, van: begin, duur }); };
-  const zeg = (tekst, tx, ty, begin, klein = false) => { const f = knip((t - begin) / (tekst.length * .035)); if (f > 0) tk.push({ tekst: tekst.slice(0, Math.ceil(tekst.length * f)), x: tx, y: ty, klein, bezig: f < 1 }); };
+  const zeg = (tekst, tx, ty, begin, klein = false) => { tekst = s.tekst?.[tekst] ?? tekst; const f = knip((t - begin) / (tekst.length * .035)), maat = ty === ONDER ? Math.min(1, 280 / (tekst.length * 9.4)) : 1; if (f > 0) tk.push({ vol: tekst, van: begin, maat, tekst: tekst.slice(0, Math.ceil(tekst.length * f)), x: tx, y: ty, klein, bezig: f < 1 }); };
   const intro = (lijst, begin, eind, soort) => lijst.forEach((p, i) => { const d = (eind - begin) / lijst.length; zet(soort, p, s.vlug ? -9 : begin + i * d, d * .95); });
   zet('dun', [[8, GROND + 1], [90, GROND + 2.4], [190, GROND + .6], [312, GROND + 2]], s.vlug ? -9 : 0, .25);
 
@@ -174,13 +176,13 @@ export function beeld(s, t, wapen = []) {
     Topple: () => { if (na > .5 && na < .9) [[-4, -6], [30, -9], [66, -5]].forEach(([a, b]) => zet('dun', [[doel + a, GROND - 4], [doel + a - 5, GROND + b - 5]], raak + .5, .08)); zet('rood', [[doel + 8, kopY + 14], [doel + 34, kopY + 20], [doel + 50, kopY + 46]], c + .5, .2); zet('rood', [[doel + 42, kopY + 40], [doel + 51, kopY + 48], [doel + 55, kopY + 37]], c + .7, .1); zeg(UITKOMST.Topple, 160, ONDER, c + .8); },
     Vex: () => { const y = GROND - 48; zet('rood', rond(dx, y, 27), c, .3); [[-36, 0, -17, 0], [17, 0, 36, 0], [0, -36, 0, -17], [0, 17, 0, 36]].forEach(([a, b, e, f], i) => zet('rood', [[dx + a, y + b], [dx + e, y + f]], c + .3 + i * .07, .07)); zeg(UITKOMST.Vex, 160, ONDER, c + .65); },
   })[m]?.();
-  return { streken: st, teksten: tk, verf };
+  return { streken: st, teksten: tk, verf, wieX: x };
 }
 
 /** Het lege vel. Geel en blauw zijn kleurpotloden: licht en magie. */
 const LAGEN = ['dun', 'geel', 'blauw', 'inkt', 'wapen', 'rood'];
-export const velSvg = (label, data = '', teksten = 4) => `<svg class="mk-toneel" viewBox="0 0 320 170" ${data} role="img" aria-label="${label}">
-  ${LAGEN.map(k => `<path class="sc-${k}"/>`).join('')}<g class="sc-tekst">${'<text text-anchor="middle"></text>'.repeat(teksten)}</g>
+export const velSvg = (label, data = '', teksten = 4) => `<svg class="mk-toneel" viewBox="0 0 320 178" ${data} role="img" aria-label="${label}">
+  <g class="sc-doek">${LAGEN.map(k => `<path class="sc-${k}"/>`).join('')}</g><path class="sc-bel"/><g class="sc-tekst">${'<text text-anchor="middle"></text>'.repeat(teksten)}</g>
   <g class="sc-potlood"><path class="sc-hout" d="M0 0L3 -9L9 -5Z"/><path class="sc-lak" d="M3 -9L24 -41L30 -37L9 -5Z"/><path class="sc-gum" d="M24 -41L27 -46L33 -42L30 -37Z"/><path class="sc-punt" d="M0 0L1.2 -3.4L3.4 -2Z"/></g></svg>`;
 export const schetsSvg = (w, mastery = w.mastery) => velSvg(`Een schets laat zien wat ${mastery} doet`, `data-mastery="${mastery}"`);
 
@@ -189,10 +191,11 @@ export const schetsSvg = (w, mastery = w.mastery) => velSvg(`Een schets laat zie
  * is een lijst [tijd, soort]. Wat er te zien is weet deze functie niet, dus een
  * wapen en een class feature gaan er allebei doorheen. Geeft een stopknop terug.
  */
+const NALEVEN = 12;
 export function speelVel(svg, { maak, begin = 0, eind, klanken = [], klank = () => {} }) {
-  const $ = (k) => svg.querySelector(k), lagen = Object.fromEntries(LAGEN.map(k => [k, $(`.sc-${k}`)])), tekst = [...svg.querySelectorAll('.sc-tekst text')], pot = $('.sc-potlood');
-  const zet = (t) => {
-    const { streken, teksten } = maak(t), d = Object.fromEntries(LAGEN.map(k => [k, ''])), zaad = Math.floor(t * 6); let punt = null;
+  const $ = (k) => svg.querySelector(k), lagen = Object.fromEntries(LAGEN.map(k => [k, $(`.sc-${k}`)])), tekst = [...svg.querySelectorAll('.sc-tekst text')], pot = $('.sc-potlood'), doek = $('.sc-doek'), wolk = $('.sc-bel');
+  const zet = (t, leef = t) => {
+    const { streken, teksten, cam, wieX } = maak(t, leef), zin = teksten.find(x => x.y === ONDER), d = Object.fromEntries(LAGEN.map(k => [k, ''])), zaad = Math.floor(leef * 6); let punt = null;
     streken.forEach((x, i) => {
       const f = knip((t - x.van) / x.duur); if (f <= 0) return;
       const p = tot(wiebel(x.p, i * 7 + zaad, x.soort === 'wapen' ? .5 : 1.15), f); if (p.length < 2) return; d[x.soort] += pad(p);
@@ -201,7 +204,10 @@ export function speelVel(svg, { maak, begin = 0, eind, klanken = [], klank = () 
       if (f < 1 && t - x.van < 1.2) punt = p[p.length - 1];
     });
     for (const k of LAGEN) lagen[k].setAttribute('d', d[k]);
-    tekst.forEach((el, i) => { const x = teksten[i]; el.textContent = x?.tekst || ''; if (x) { el.setAttribute('x', n(x.links ?? x.x)); el.style.textAnchor = x.links == null ? '' : 'start'; el.setAttribute('y', n(x.y)); el.style.fontSize = (x.maat || 1) < 1 ? `${n(18 * x.maat)}px` : ''; if (x.bezig) punt = [x.x + x.tekst.length * 3.6 * (x.maat || 1), x.y - 2]; } });
+    if (cam && doek) { const [x, y] = doorCam([0, 0], cam); doek.setAttribute('transform', `translate(${n(x)} ${n(y)}) scale(${cam.z.toFixed(4)})`); if (punt) punt = doorCam(punt, cam); }
+    // De bubbel om de uitleg. Hij plopt open; de woorden worden er daarna in geschreven.
+    if (wolk) { if (!zin) wolk.setAttribute('d', ''); else { const b = bel(zin.vol, zin.vol.length * 4.7 * zin.maat, wieX && cam ? doorCam([wieX, 0], cam)[0] : wieX), g = Math.max(.02, plop(t - zin.van + .12)); wolk.setAttribute('d', pad(wiebel([...b.om, b.om[0], b.om[1]], zaad, .5)) + 'Z' + b.los.map(([x, y, q]) => pad(rond(x, y, q))).join('')); wolk.setAttribute('transform', `rotate(${n(belScheef(zin.vol))} ${BEL.x} ${BEL.y}) translate(${n(BEL.x * (1 - g))} ${n(BEL.y * (1 - g))}) scale(${g.toFixed(3)})`); } }
+    tekst.forEach((el, i) => { let x = teksten[i]; if (x && cam && x.y < 150) { const [a, b] = doorCam([x.x, x.y], cam), h = x.tekst.length * 4.7 * (x.maat || 1); x = { ...x, x: Math.max(Math.min(h, x.x), Math.min(Math.max(320 - h, x.x), a)), y: b, links: x.links == null ? undefined : doorCam([x.links, 0], cam)[0] }; } el.textContent = x?.tekst || ''; const uit = x && x === zin; el.classList.toggle('sc-uitleg', !!uit); uit ? el.setAttribute('transform', `rotate(${n(belScheef(x.vol))} ${BEL.x} ${BEL.y}) translate(0 3.2)`) : el.removeAttribute('transform'); if (x) { el.setAttribute('x', n(x.links ?? x.x)); el.style.textAnchor = x.links == null ? '' : 'start'; el.setAttribute('y', n(x.y)); el.style.fontSize = (x.maat || 1) < 1 ? `${n(18 * x.maat)}px` : ''; if (x.bezig) punt = [x.x + x.tekst.length * 3.6 * (x.maat || 1), x.y - 2]; } });
     pot.style.opacity = punt ? 1 : 0; if (punt) pot.setAttribute('transform', `translate(${n(punt[0])} ${n(punt[1])})`);
   };
   if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { zet(eind); return () => {}; }
@@ -210,17 +216,18 @@ export function speelVel(svg, { maak, begin = 0, eind, klanken = [], klank = () 
   const stap = (nu) => {
     const t = begin + (nu - start) / 1000; if (!svg.isConnected) return;
     while (wachtrij.length && t >= wachtrij[0][0]) klank(wachtrij.shift()[1]);
-    if (t - laatst > .06) { laatst = t; zet(Math.min(t, eind)); }
-    if (t < eind) id = requestAnimationFrame(stap); else zet(eind);
+    // Na afloop staat het verhaal stil, maar het blaadje leeft nog even door.
+    if (t - laatst > (t < eind ? .045 : .09)) { laatst = t; zet(Math.min(t, eind), t); }
+    if (t < eind + NALEVEN) id = requestAnimationFrame(stap);
   };
   id = requestAnimationFrame(stap); return () => cancelAnimationFrame(id);
 }
 /** Een wapen met zijn mastery. */
 export function speelSchets(svg, w, klank = () => {}, vlug = false, decor = null) {
-  const m = svg.dataset.mastery, doek = svg.parentElement.querySelector('.sc-verf'), s = { ...scene(w, m, vlug), naam: w.naam, pak: decor?.pak, hoed: decor?.hoed }, wapen = omtrek(w), klanken = [], op = (t, soort) => klanken.push([t, soort]);
+  const m = svg.dataset.mastery, doek = svg.parentElement.querySelector('.sc-verf'), s = { ...scene(w, m, vlug), naam: w.naam, pak: decor?.pak, hoed: decor?.hoed, tekst: TEKSTEN[`mastery:${m}`] }, wapen = omtrek(w), klanken = [], op = (t, soort) => klanken.push([t, soort]);
   if (!vlug) [.02, .25, .5, .8, 1.02, 1.2, 1.4].forEach(t => op(t, 'kras'));
   for (const b of m === 'Nick' ? [s.raak, s.raak + .75] : [s.raak]) { op(Math.max(0, b - .28), s.hoe === 'schiet' ? 'schot' : 'zwiep'); op(b, m === 'Graze' ? 'schram' : 'stro'); }
   if (m === 'Cleave') op(s.raak + .36, 'stro'); if (m === 'Push') op(s.raak + .06, 'schuif'); if (m === 'Topple') op(s.raak + .48, 'val'); if (m === 'Slow') op(s.raak + .5, 'ketting'); if (m === 'Sap') op(s.raak + .3, 'duizel'); if (m === 'Vex') op(s.raak + .4, 'doel');
   op(s.raak + 1, 'kras');
-  return speelVel(svg, { maak: (t) => { const b = beeld(s, t, wapen); if (doek && decor) kleur(doek, decor, vlug ? t + 1.6 : t, b.verf); return b; }, eind: s.eind, klanken, klank });
+  return speelVel(svg, { maak: (t, leef) => { const b = beeld(s, t, wapen); b.cam = camera(t, [s.raak, ...(m === 'Nick' ? [s.raak + .75] : []), ...(m === 'Cleave' ? [s.raak + .36] : [])].map(van => ({ x: s.doel, van, r: m === 'Graze' ? 0 : .8 }))); if (doek && decor) kleur(doek, decor, vlug ? t + 1.6 : t, b.verf, false, b.cam, leef); return b; }, eind: s.eind, klanken, klank });
 }

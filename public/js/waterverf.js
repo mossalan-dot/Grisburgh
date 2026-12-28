@@ -11,6 +11,7 @@
 // Een plaat wordt een keer geschilderd en daarna alleen nog neergelegd. Welke plek
 // en welke kleuren bij een subclass horen staat in `DECOR`; een nieuwe plek is een
 // regel in `PLEK`. Alles blijft licht: er staat inkt overheen, en tekst.
+import { doorCam, weer } from './schetsleven.js?v=1';
 const GROND = 130, B = 320, HOOG = 150, MAAT = 2;
 export const VERF = {
   ultra: '#4a6cb3', indigo: '#3a4c78', hemel: '#8dbbe0', turq: '#4bb0a8', zee: '#2f8aa0', sap: '#8fb04a', mos: '#5f8040', den: '#336a52',
@@ -168,7 +169,7 @@ const golfje = (i, z) => { const x = Math.sin(i * 91.7 + z * 47.3) * 24634.6; re
  * de eerste seconde op, uit een paar natte plekken die naar elkaar toe lopen.
  */
 let _nat = null;
-export function kleur(canvas, decor, t, verf = [], spiegel = false) {
+export function kleur(canvas, decor, t, verf = [], spiegel = false, cam = null, leef = t) {
   const c = canvas.getContext('2d'); if (canvas.width !== B * MAAT) { canvas.width = B * MAAT; canvas.height = HOOG * MAAT; }
   c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.clearRect(0, 0, canvas.width, canvas.height); let pl = plaat(decor);
   if (t < 1.5) {
@@ -176,7 +177,9 @@ export function kleur(canvas, decor, t, verf = [], spiegel = false) {
     [[50, 40], [150, 24], [262, 44], [96, 112], [220, 116], [310, 120], [8, 104]].forEach(([x, y], i) => { const f = Math.max(0, t - .1 - i * .09), s = 96 * (1 - (1 - Math.min(1, f / 1.05)) ** 2); if (s < 1) return; m.globalAlpha = .4; for (let k = 0; k < 3; k++) { volg(m, ellips(x * 2, y * 2, s * 2 * (1 - k * .06), s * 2 * (1 - k * .06), 26).map(([a, b], j) => [a + golfje(j + k * 40, i) * s * .24, b + golfje(j + 80 + k, i) * s * .24])); m.fill(); } if (f > .95) { m.globalAlpha = Math.min(1, (f - .95) * 3); m.fillRect(0, 0, _nat.width, _nat.height); } });
     m.globalAlpha = 1; m.globalCompositeOperation = 'source-in'; m.drawImage(pl, 0, 0); pl = _nat;
   }
-  if (spiegel) { c.setTransform(-1, 0, 0, 1, canvas.width, 0); } c.globalAlpha = .8; c.drawImage(pl, 0, 0); c.setTransform(MAAT, 0, 0, MAAT, 0, 0); c.lineCap = c.lineJoin = 'round';
+  // De achtergrond beweegt een kwart mee met de camera, de figuren helemaal: dat geeft diepte.
+  const kijk = (diep, om = 1) => { if (!cam) return c.setTransform(om * MAAT, 0, 0, MAAT, om < 0 ? canvas.width : 0, 0); const [x, y] = doorCam([0, 0], cam, diep), z = 1 + (cam.z - 1) * diep; c.setTransform(om * z * MAAT, 0, 0, z * MAAT, (om < 0 ? x + B * z : x) * MAAT, y * MAAT); };
+  kijk(.25, spiegel ? -1 : 1); c.globalAlpha = .8; c.drawImage(pl, 0, 0, B, HOOG); kijk(.5); weer(c, decor, leef, hex); kijk(1); c.lineCap = c.lineJoin = 'round';
   const z = Math.floor(t * 3);
   // Gloed ligt achter de figuren: zo licht hij ze op in plaats van ze te bedekken.
   c.globalCompositeOperation = 'multiply';
@@ -192,7 +195,7 @@ export function kleur(canvas, decor, t, verf = [], spiegel = false) {
 }
 
 /** De kleren van een figuur, uit de streken die `figuur()` gaf: huid, tuniek, mouwen en broek. */
-export function kleed(l, kleurPak, van = 0, { a = .7, huid = '#eab98d', broek = 'umber' } = {}) {
-  const [romp, arm, arm2, been, been2] = l.slice(-5), [nek, s, h] = romp, dx = h[0] - s[0], dy = h[1] - s[1], n = Math.hypot(dx, dy) || 1, ux = -dy / n, uy = dx / n, z = ([x, y], b, langs = 0) => [x + ux * b + dx / n * langs, y + uy * b + dy / n * langs];
-  return [...[been2, been].map(p => ({ p, kleur: broek, a: a * .8, dik: 5, van: van + .3 })), { p: arm2, kleur: kleurPak, a: a * .8, dik: 5, van: van + .2 }, { p: [z(nek, 2.4), z(s, 7), z(h, 7, 0), z(h, 10, 9), z(h, -10, 9), z(h, -7, 0), z(s, -7), z(nek, -2.4)], kleur: kleurPak, a, van: van + .12 }, { p: arm, kleur: kleurPak, a, dik: 5, van: van + .2 }, { p: l[0], kleur: huid, a: .8, van }];
+export function kleed(l, kleurPak, van = 0, { a = .7, huid = '#eab98d', broek = 'umber', sleep = 0 } = {}) {
+  const [romp, arm, arm2, been, been2] = l.slice(-5), [nek, s, h] = romp, dx = h[0] - s[0], dy = h[1] - s[1], n = Math.hypot(dx, dy) || 1, ux = -dy / n, uy = dx / n, z = ([x, y], b, langs = 0, mee = 0) => [x + ux * b + dx / n * langs + sleep * mee, y + uy * b + dy / n * langs - Math.abs(sleep) * mee * .3];
+  return [...[been2, been].map(p => ({ p, kleur: broek, a: a * .8, dik: 5, van: van + .3 })), { p: arm2, kleur: kleurPak, a: a * .8, dik: 5, van: van + .2 }, { p: [z(nek, 2.4), z(s, 7), z(h, 7, 0, .35), z(h, 10, 9, 1), z(h, -10, 9, 1), z(h, -7, 0, .35), z(s, -7), z(nek, -2.4)], kleur: kleurPak, a, van: van + .12 }, { p: arm, kleur: kleurPak, a, dik: 5, van: van + .2 }, { p: l[0], kleur: huid, a: .8, van }];
 }

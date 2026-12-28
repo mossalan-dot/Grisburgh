@@ -34,6 +34,26 @@ export function gebaar(dx, dy) {
   return x > y * 1.5 ? 'opzij' : 'omlaag';
 }
 
+/**
+ * Je vinger ging omhoog: was dit een veeg? -1 is terug, 1 is verder, 0 is niets.
+ * Ver genoeg telt altijd. Een korte tik opzij telt ook, als hij maar snel was.
+ * `eind` is de snelheid op het laatste moment (pixels per milliseconde): wie het
+ * blad halverwege weer terugduwt, bedenkt zich en blijft waar hij was.
+ */
+export function veeg(dx, dy, ms, eind = dx / Math.max(1, ms)) {
+  const x = Math.abs(dx);
+  if (x < Math.abs(dy) * 1.5) return 0;
+  if (eind * dx < 0 && Math.abs(eind) > 0.2) return 0;
+  return x >= 50 || (x >= 18 && Math.abs(eind) > 0.4) ? -Math.sign(dx) : 0;
+}
+/** Hoe snel ging je vinger de laatste honderdste seconden? `punten`: [plek, tijd]. */
+export function tempo(punten, nu) {
+  const l = punten.filter(p => nu - p[1] < 90), a = l[0], b = l.at(-1);
+  return a && b[1] - a[1] > 8 ? (b[0] - a[0]) / (b[1] - a[1]) : 0;
+}
+/** Een venster dat je omlaag trok: gaat het dicht? Ver genoeg, of met een zwiep. */
+export const laatVallen = (dy, snel, hoog) => snel > -0.15 && (dy > Math.min(150, hoog * 0.24) || (dy > 24 && snel > 0.5));
+
 /** Waar het streepje begint, uitgedrukt in het streepje van de nieuwe tab. */
 export function streepVan(oud, nieuw, inzet = 10) {
   const bOud = Math.max(4, oud.width - 2 * inzet), bNieuw = Math.max(4, nieuw.width - 2 * inzet);
@@ -88,6 +108,49 @@ export function volg(dx, plek = VENSTER) {
   _dx = sleep(dx);
   plek.bak()?.classList.add('schuif-klem');
   el.style.transform = `translateX(${_dx}px)`;
+}
+
+// ── Een venster omlaag trekken ─────────────────────────────────────────────
+// Op een telefoon ligt een venster als een blad papier over het scherm, en het
+// kruisje zit in de verste hoek. Vanaf de bovenkant trek je het dus gewoon weg.
+let _valt = null;
+/** Staat hier iets in wat je zelf typte? Een leeg of onaangeraakt veld telt niet: bijna elk kaartje van de DM heeft er een. */
+export const ingevuld = (el) => [...el.querySelectorAll('textarea, input, [contenteditable="true"]')].some(v =>
+  v.isContentEditable || (/^(checkbox|radio)$/.test(v.type) ? v.checked !== v.defaultChecked : v.type !== 'hidden' && v.value !== v.defaultValue));
+/** Mag dit gebaar het venster meenemen? Niet als je leest, en niet als je iets invult. */
+export function magTrekken(doel, modal, lijf) {
+  if (_stil() || !modal || !globalThis.matchMedia?.('(pointer: coarse)').matches) return false;
+  if (modal.querySelector('#entity-form') || ingevuld(modal)) return false;
+  for (let n = doel; n && n !== modal; n = n.parentElement) {
+    if (n.dataset?.geenVeeg !== undefined || /^(input|select|canvas|video|audio)$/i.test(n.tagName) || n.classList?.contains('leaflet-container')) return false;
+    if (n.scrollTop > 0) return false;
+  }
+  return !lijf?.contains(doel) || lijf.scrollTop <= 0;
+}
+export function trek(dy, modal, waas) {
+  _valt = Math.max(0, dy);
+  modal.style.transform = `translateY(${_valt}px)`;
+  modal.style.transition = 'none';
+  if (waas) waas.style.setProperty('--trek', Math.min(1, _valt / 420).toFixed(3));
+}
+/** Losgelaten. `sluit` brengt hem weg; doen we niets, dan veert hij terug. */
+export function trekLos(snel, modal, waas, sluit) {
+  const dy = _valt; _valt = null;
+  if (dy === null || !modal) return false;
+  const weg = laatVallen(dy, snel, modal.offsetHeight);
+  modal.style.transition = '';
+  if (weg) { sluit(dy); waas?.style.removeProperty('--trek'); return true; }
+  modal.style.transform = '';
+  waas?.style.removeProperty('--trek');
+  if (dy > 1) modal.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 260, easing: EIND });
+  return false;
+}
+/** Geen tegel om naar terug te gaan: het blad valt verder van het scherm, vanaf waar je hem losliet. */
+export function valWeg(modal, dy) {
+  modal.style.transform = '';
+  const a = modal.animate([{ transform: `translateY(${dy}px)` }, { transform: `translateY(${Math.max(dy + 160, modal.offsetHeight)}px)` }], { duration: 200, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' });
+  // Pas loslaten als hij echt dicht is, anders staat hij een beeldje lang terug.
+  setTimeout(() => a.cancel(), 240);
 }
 
 /** Vinger los zonder dat er iets kwam: het blad veert terug. */
@@ -286,5 +349,5 @@ if (typeof document !== 'undefined') {
   document.addEventListener('click', (e) => {
     tab(e.target.closest?.('.detail-tab, .dm-subtab-btn'));
   }, true);
-  window._schuif = { blader, wissel, volg, los, stop, tab, gebaar, VENSTER };
+  window._schuif = { blader, wissel, volg, los, stop, tab, gebaar, veeg, tempo, magTrekken, trek, trekLos, valWeg, VENSTER };
 }

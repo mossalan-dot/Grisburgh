@@ -7,8 +7,8 @@
 //
 // Een spell die hier niet staat (uit de campagne zelf, bijvoorbeeld) krijgt een schets uit
 // zijn eigen gegevens: `uitSpell` kijkt naar damage, range en een paar woorden in de tekst.
-import { aura, bui, dubbel, echo, grijp, indruk, kamp, kegel, kiesUit, knal, maak, merk, opstaan, poort, praat, roep, schenk, schiet, slaan, spring, tik, tover, vang, vlieg, vorm, wand, wolk, zie, zuil, zweef } from './schetstoneel.js?v=6';
-import { immuun, nogeens, opnieuw, plus, rap, skills, taai, voorop } from './schetsen-sub.js?v=6';
+import { aura, bui, dubbel, echo, grijp, indruk, kamp, kegel, kiesUit, knal, maak, merk, opstaan, poort, praat, roep, schenk, schiet, slaan, spring, tik, tover, vang, vlieg, vorm, wand, wolk, zie, zuil, zweef } from './schetstoneel.js?v=7';
+import { immuun, nogeens, opnieuw, plus, rap, skills, taai, voorop } from './schetsen-sub.js?v=7';
 
 /** De kleren van wie hem cast, per school. */
 export const KLEED = { Abjuration: 'hemel', Conjuration: 'oker', Divination: 'ultra', Enchantment: 'roze', Evocation: 'oranje', Illusion: 'lila', Necromancy: 'lood', Transmutation: 'turq' };

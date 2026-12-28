@@ -4,6 +4,17 @@
    keuzelijst onder een `list=`-veld, donkere scrollbars en donkere
    systeemknoppen, midden in een licht venster. Deze app heeft maar één thema,
    dus dat zeggen we hier ook. */
+/* ── Het ritme van de app ────────────────────────────────────────────────────
+   Eén plek voor het tempo. `tik` is een knop die antwoordt, `paneel` iets dat
+   open- of dichtgaat, `groot` een kaartje dat groeit. Bijna alles komt met
+   dezelfde vaart tot stilstand. schuif.js, overgang.js en render-campagne.js
+   rekenen met dezelfde getallen (bewaakt door tests/ritme.test.js). De
+   klassespellen en het tafelscherm houden hun eigen tempo. */
+:root {
+  --duur-tik: 150ms; --duur-paneel: 240ms; --duur-groot: 420ms;
+  --vaart: cubic-bezier(.2, .75, .25, 1); --vaart-groei: cubic-bezier(.32, .08, .18, 1);
+}
+
 :root { color-scheme: light; }
 
 /* Achtergrond: verlichte tafeloppervlak met radiale vignette */
@@ -116,7 +127,7 @@ html {
   border: none;
   border-radius: 6px;
   cursor: pointer;
-  transition: color 0.15s ease, background 0.15s ease;
+  transition: color var(--duur-tik) var(--vaart), background var(--duur-tik) var(--vaart);
   /* Verticale uitlijning: emoji + tekst op gelijke hoogte */
   display: inline-flex;
   align-items: center;
@@ -327,7 +338,7 @@ html {
   font-size: 10px;
   opacity: 0.6;
   line-height: 1;
-  transition: transform 0.2s ease;
+  transition: transform var(--duur-paneel) var(--vaart);
 }
 
 .archief-tab:not(.hidden) ~ #archief-menu:not(.hidden) .archief-arrow,
@@ -383,7 +394,7 @@ html {
   letter-spacing: 0.04em;
   position: relative;
   overflow: hidden;
-  transition: background 0.16s ease, color 0.16s ease;
+  transition: background var(--duur-tik) var(--vaart), color var(--duur-tik) var(--vaart);
   animation: archiefItemIn 0.24s cubic-bezier(.2,.8,.3,1) backwards;
 }
 /* Accentkleur per sectie (RGB-triple → eigen alpha's hieronder) */
@@ -406,7 +417,7 @@ html {
 .archief-menu-item .icon {
   width: 16px; height: 16px; flex-shrink: 0;
   color: #9a7a48;
-  transition: color 0.16s ease, transform 0.16s ease;
+  transition: color var(--duur-tik) var(--vaart), transform var(--duur-tik) var(--vaart);
 }
 /* Linker accent-bar die ingroeit */
 .archief-menu-item::after {
@@ -415,7 +426,7 @@ html {
   border-radius: 0 3px 3px 0;
   background: rgb(var(--sect-c));
   transform: scaleY(0); transform-origin: center;
-  transition: transform 0.2s cubic-bezier(.2,.8,.3,1);
+  transition: transform var(--duur-paneel) var(--vaart);
 }
 /* **Hover verschuift niets.** Hier stond `padding-left: 19px` tegen een basis
    van 15px: de tekst sprong vier pixels opzij én kreeg vier pixels minder
@@ -553,7 +564,7 @@ html {
   background: none; border: none;
   cursor: pointer; border-radius: 6px;
   flex-shrink: 0;
-  transition: color 0.15s, background 0.15s;
+  transition: color var(--duur-tik) var(--vaart), background var(--duur-tik) var(--vaart);
 }
 .modal-back:hover { color: #2a1a08; background: rgba(60,40,10,0.07); }
 .modal-close {
@@ -593,7 +604,7 @@ html {
   border-radius: 20px;
   cursor: pointer;
   flex-shrink: 0;
-  transition: background 0.15s, border-color 0.15s;
+  transition: background var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart);
 }
 .party-chip:hover { background: rgba(196,147,10,0.18); border-color: rgba(196,147,10,0.55); }
 .party-chip--absent { opacity: 0.45; }
@@ -618,7 +629,7 @@ html {
   cursor: pointer;
   padding: 0;
   flex-shrink: 0;
-  transition: transform 0.12s ease;
+  transition: transform var(--duur-tik) var(--vaart);
 }
 .party-presence-dot:hover { transform: scale(1.4); }
 .party-presence-dot.present { background: #3a9a4a; }
@@ -635,7 +646,7 @@ html {
   background: rgba(180,140,60,0.07);
   color: #8a7050;
   cursor: pointer;
-  transition: background 0.15s, color 0.15s, border-color 0.15s;
+  transition: background var(--duur-tik) var(--vaart), color var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart);
   white-space: nowrap;
 }
 .group-tab:hover { background: rgba(180,140,60,0.18); color: #4a2e08; }
@@ -651,7 +662,7 @@ html {
   border-radius: 4px;
   background: none;
   cursor: pointer;
-  transition: background 0.15s, color 0.15s;
+  transition: background var(--duur-tik) var(--vaart), color var(--duur-tik) var(--vaart);
   flex-shrink: 0;
 }
 .group-tab-add { border: 1px dashed rgba(180,140,60,0.45); color: #9a8060; }
@@ -667,7 +678,7 @@ html {
   border: 1px solid transparent;
   cursor: pointer;
   color: #9a8060;
-  transition: background 0.15s, color 0.15s, border-color 0.15s;
+  transition: background var(--duur-tik) var(--vaart), color var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart);
   flex-shrink: 0;
   opacity: 0;
 }
@@ -689,12 +700,12 @@ html {
   color: #4a2e08; cursor: pointer; white-space: nowrap; max-width: 180px;
   background: color-mix(in srgb, var(--grp-c, #b8860b) 15%, transparent);
   border: 1px solid color-mix(in srgb, var(--grp-c, #b8860b) 55%, transparent);
-  transition: background 0.15s, border-color 0.15s;
+  transition: background var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart);
 }
 .group-pill:hover { background: color-mix(in srgb, var(--grp-c, #b8860b) 24%, transparent); }
 .group-pill-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--grp-c, #b8860b); flex-shrink: 0; box-shadow: 0 0 0 1px rgba(0,0,0,0.12); }
 .group-pill-name { overflow: hidden; text-overflow: ellipsis; letter-spacing: 0.03em; }
-.group-pill-caret { font-size: 9px; opacity: 0.55; transition: transform 0.18s; }
+.group-pill-caret { font-size: 9px; opacity: 0.55; transition: transform var(--duur-tik) var(--vaart); }
 .group-pill-wrap.open .group-pill-caret { transform: rotate(180deg); }
 
 .group-dropdown {
@@ -712,7 +723,7 @@ html {
   display: flex; align-items: center; gap: 8px; width: 100%;
   padding: 7px 9px; border-radius: 7px; border: none; background: none;
   font-family: 'Cinzel', serif; font-size: 12.5px; font-weight: 600; color: #3a2408;
-  cursor: pointer; text-align: left; transition: background 0.12s;
+  cursor: pointer; text-align: left; transition: background var(--duur-tik) var(--vaart);
 }
 .group-dd-row:hover { background: color-mix(in srgb, var(--grp-c) 18%, transparent); }
 .group-dd-rowdot { width: 10px; height: 10px; border-radius: 50%; background: var(--grp-c); flex-shrink: 0; box-shadow: 0 0 0 1px rgba(0,0,0,0.12); }
@@ -782,7 +793,7 @@ html {
     0 4px 12px rgba(60,40,10,0.13),
     0 14px 36px rgba(60,40,10,0.09),
     inset 0 0 0 1px rgba(255,255,255,0.32);
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  transition: transform var(--duur-paneel) var(--vaart), box-shadow var(--duur-paneel) var(--vaart);
 }
 .entity-card:hover {
   transform: translateY(-4px) rotate(0.25deg);
@@ -1400,7 +1411,7 @@ html {
   color: rgba(245,235,210,.9);
   text-shadow: 0 0 8px #000;
   cursor: pointer;
-  transition: background .15s ease, color .15s ease, transform .15s ease, box-shadow .15s ease, border-color .15s ease;
+  transition: background var(--duur-tik) var(--vaart), color var(--duur-tik) var(--vaart), transform var(--duur-tik) var(--vaart), box-shadow var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart);
 }
 .lb-pijl:hover {
   background: rgba(196,168,122,.95);
@@ -1431,7 +1442,7 @@ html {
   font-size: 20px;
   line-height: 1;
   cursor: pointer;
-  transition: background .15s ease, color .15s ease, transform .15s ease, box-shadow .15s ease;
+  transition: background var(--duur-tik) var(--vaart), color var(--duur-tik) var(--vaart), transform var(--duur-tik) var(--vaart), box-shadow var(--duur-tik) var(--vaart);
   z-index: 2;
 }
 .ec-pijl--links  { left: 6px; }
@@ -1490,7 +1501,7 @@ html {
   font-size: 7px;
   color: #7a5010;
   cursor: pointer;
-  transition: background 0.15s, color 0.15s;
+  transition: background var(--duur-tik) var(--vaart), color var(--duur-tik) var(--vaart);
   line-height: 1;
 }
 .flavour-audio-btn:hover,
@@ -1542,7 +1553,7 @@ html {
      op 10px van voor de laatste afronding. */
   border-radius: 13px 13px 0 0;
   flex-shrink: 0;
-  transition: background 0.2s ease;
+  transition: background var(--duur-paneel) var(--vaart);
 }
 
 /* ── Detail hero portrait ── */
@@ -1719,7 +1730,7 @@ html {
   background: #e6d5ad;
   color: #6a5030;
   border: 1px solid rgba(196,168,100,0.4);
-  transition: background 0.15s, border-color 0.15s, box-shadow 0.15s;
+  transition: background var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart), box-shadow var(--duur-tik) var(--vaart);
 }
 .dm-btn:hover {
   background: #d4bf92;
@@ -2020,7 +2031,7 @@ html {
   background: transparent;
   color: #8a5a3a;
   cursor: pointer;
-  transition: background 0.15s, color 0.15s;
+  transition: background var(--duur-tik) var(--vaart), color var(--duur-tik) var(--vaart);
 }
 .item-give-minus:hover { background: rgba(160,60,40,0.12); color: #a03c28; }
 .item-give-minus svg { width: 14px; height: 14px; }
@@ -2087,7 +2098,7 @@ html {
   border-radius: 20px;
   padding: 6px 18px 6px 14px;
   cursor: pointer;
-  transition: background 0.15s, border-color 0.15s, transform 0.1s;
+  transition: background var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart), transform var(--duur-tik) var(--vaart);
   box-shadow: 0 1px 4px rgba(60,20,10,0.08);
 }
 .item-damage-pill:hover {
@@ -2143,7 +2154,7 @@ html {
   padding: 3px 7px;
   cursor: pointer;
   backdrop-filter: blur(4px);
-  transition: background 0.15s, transform 0.1s;
+  transition: background var(--duur-tik) var(--vaart), transform var(--duur-tik) var(--vaart);
   box-shadow: 0 1px 4px rgba(0,0,0,0.3);
 }
 .card-damage-pill:hover {
@@ -2211,7 +2222,7 @@ html {
   border-radius: 12px;
   padding: 3px 10px;
   cursor: default;
-  transition: background 0.12s;
+  transition: background var(--duur-tik) var(--vaart);
 }
 .detail-weapon-tag:hover { background: rgba(196,168,122,0.45); }
 /* ── Armor AC overlay — carousel afbeelding (rechterbovenhoek) ── */
@@ -2287,7 +2298,7 @@ html {
   border-radius: 12px;
   padding: 3px 10px;
   cursor: default;
-  transition: background 0.12s;
+  transition: background var(--duur-tik) var(--vaart);
 }
 .detail-armor-tag--ac {
   color: #1a3a6a;
@@ -2376,7 +2387,7 @@ html {
   box-shadow: 0 4px 16px rgba(0,0,0,0.45);
   pointer-events: none;
   opacity: 0;
-  transition: opacity 0.12s;
+  transition: opacity var(--duur-tik) var(--vaart);
 }
 .weapon-prop-tooltip--visible { opacity: 1; }
 /* ── Wapeneigenschappen — editor tag-picker ── */
@@ -2399,7 +2410,7 @@ html {
   border-radius: 12px;
   padding: 3px 10px;
   cursor: pointer;
-  transition: background 0.12s, border-color 0.12s, color 0.12s;
+  transition: background var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart), color var(--duur-tik) var(--vaart);
 }
 .weapon-tag-pick:hover  { background: rgba(196,168,122,0.28); }
 .weapon-tag-pick--on {
@@ -2426,7 +2437,7 @@ html {
   background: rgba(196,168,122,0.14);
   color: #5a3a1a;
   outline: none;
-  transition: border-color 0.12s, background 0.12s;
+  transition: border-color var(--duur-tik) var(--vaart), background var(--duur-tik) var(--vaart);
 }
 .weapon-tag-param-inp:focus {
   border-color: #7a4a1a;
@@ -2579,7 +2590,7 @@ html {
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: background 0.15s, color 0.15s;
+  transition: background var(--duur-tik) var(--vaart), color var(--duur-tik) var(--vaart);
 }
 .flavour-audio-play:hover,
 .flavour-audio-play.audio-btn-playing { background: rgba(160,110,40,0.3); color: #3a2000; }
@@ -2595,7 +2606,7 @@ html {
   font-size: 11px;
   color: #9a8060;
   cursor: pointer;
-  transition: color 0.15s;
+  transition: color var(--duur-tik) var(--vaart);
   background: none;
   border: none;
   padding: 0;
@@ -2615,7 +2626,7 @@ html {
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: background 0.15s;
+  transition: background var(--duur-tik) var(--vaart);
 }
 .editor-audio-preview:hover,
 .editor-audio-preview.audio-btn-playing { background: rgba(160,110,40,0.3); }
@@ -2741,7 +2752,7 @@ html {
   cursor: pointer;
   border: 1px solid transparent;
   border-left-width: 3px;
-  transition: background 0.18s ease, box-shadow 0.18s ease;
+  transition: background var(--duur-tik) var(--vaart), box-shadow var(--duur-tik) var(--vaart);
   box-shadow: inset 0 1px 0 rgba(255,255,255,0.12);
 }
 .chip:hover {
@@ -2795,7 +2806,7 @@ html {
   border-radius: 6px;
   color: var(--color-ink-dim, #8a7050);
   cursor: pointer;
-  transition: background 0.12s, color 0.12s, border-color 0.12s;
+  transition: background var(--duur-tik) var(--vaart), color var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart);
 }
 .sf-toggle-btn:hover { background: rgba(196,168,122,0.15); color: var(--color-ink-bright, #2a1a08); }
 .sf-toggle-btn--active { background: rgba(196,168,122,0.25); color: var(--color-ink-bright, #2a1a08); border-color: #9a7008; }
@@ -2820,7 +2831,7 @@ html {
   background: transparent;
   color: var(--color-ink-dim, #8a7050);
   cursor: pointer;
-  transition: background 0.12s, color 0.12s, border-color 0.12s;
+  transition: background var(--duur-tik) var(--vaart), color var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart);
   white-space: nowrap;
 }
 .sf-chip:hover { background: rgba(196,168,122,0.15); color: var(--color-ink-bright, #2a1a08); }
@@ -2943,7 +2954,7 @@ html {
   border: 1px solid rgba(var(--bc), 0.22);
   border-radius: 20px;
   outline: none;
-  transition: border-color 0.15s, background 0.15s, width 0.2s;
+  transition: border-color var(--duur-tik) var(--vaart), background var(--duur-tik) var(--vaart), width var(--duur-paneel) var(--vaart);
 }
 .sbs-input::placeholder { color: rgba(var(--bc), 0.40); }
 .sbs-input:focus {
@@ -3002,7 +3013,7 @@ html {
   text-align: center;
   color: #8a7050;
   cursor: pointer;
-  transition: 0.25s ease;
+  transition: var(--duur-paneel) var(--vaart);
 }
 .upload-zone:hover { border-color: #9a7008; color: #5a4030; }
 
@@ -3028,7 +3039,7 @@ html {
   list-style: none;
   user-select: none;
   border-bottom: 1px solid transparent;
-  transition: background 0.15s;
+  transition: background var(--duur-tik) var(--vaart);
 }
 .cs-accordion-head::-webkit-details-marker { display: none; }
 .cs-accordion[open] > .cs-accordion-head {
@@ -3038,7 +3049,7 @@ html {
 .cs-accordion-chevron {
   font-size: 14px;
   color: #9a8060;
-  transition: transform 0.2s;
+  transition: transform var(--duur-paneel) var(--vaart);
 }
 .cs-accordion[open] .cs-accordion-chevron { transform: rotate(180deg); }
 .cs-accordion-body { padding: 6px 0; }
@@ -3060,7 +3071,7 @@ html {
   cursor: pointer;
   list-style: none;
   user-select: none;
-  transition: background 0.12s;
+  transition: background var(--duur-tik) var(--vaart);
 }
 .cs-sub > summary:hover { background: rgba(196,168,122,0.12); }
 .cs-sub > summary::-webkit-details-marker { display: none; }
@@ -3068,7 +3079,7 @@ html {
   content: '▾';
   font-size: 11px;
   color: #9a8060;
-  transition: transform 0.18s;
+  transition: transform var(--duur-tik) var(--vaart);
   flex-shrink: 0;
 }
 .cs-sub:not([open]) > summary::after { transform: rotate(-90deg); }
@@ -3094,7 +3105,7 @@ html {
   border-bottom: 2px solid transparent;
   margin-bottom: -1px;
   cursor: pointer;
-  transition: color 0.15s, border-color 0.15s;
+  transition: color var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart);
 }
 .cs-tab-btn:hover { color: #5a4030; }
 .cs-tab-active { color: #8a6000; border-bottom-color: #c4a87a; }
@@ -3229,7 +3240,7 @@ html {
     0 1px 3px rgba(60,40,10,0.18),
     inset 0 1.5px 1px rgba(255,244,200,0.55),
     inset 0 -2px 4px rgba(90,58,0,0.35);
-  transition: box-shadow 0.18s ease, transform 0.12s ease, background 0.18s ease;
+  transition: box-shadow var(--duur-tik) var(--vaart), transform var(--duur-tik) var(--vaart), background var(--duur-tik) var(--vaart);
 }
 #fab:hover {
   background: radial-gradient(circle at 38% 30%, #ecd070 0%, #d4b040 40%, #aa8214 78%, #8a6608 100%);
@@ -3535,7 +3546,7 @@ html {
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: transform 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+  transition: transform var(--duur-tik) var(--vaart), background var(--duur-tik) var(--vaart), box-shadow var(--duur-tik) var(--vaart);
 }
 .dm-dice-fab:hover {
   transform: scale(1.10);
@@ -3597,7 +3608,7 @@ html {
   border-radius: 6px;
   color: var(--color-gold, #b8860b);
   cursor: pointer;
-  transition: background 0.12s, color 0.12s, border-color 0.12s, transform 0.1s;
+  transition: background var(--duur-tik) var(--vaart), color var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart), transform var(--duur-tik) var(--vaart);
 }
 .sbs-add-btn:hover { background: rgba(184,134,11,0.26); border-color: rgba(184,134,11,0.7); }
 .sbs-add-btn:active { transform: scale(0.94); }
@@ -3619,7 +3630,7 @@ html {
   flex-direction: column;
   overflow: hidden;
   z-index: 44;
-  transition: bottom 0.32s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: bottom var(--duur-paneel) var(--vaart);
 }
 .dm-dice-panel.open { bottom: 0; z-index: 46; }
 
@@ -3659,7 +3670,7 @@ html {
   font-size: 14px;
   cursor: pointer;
   display: flex; align-items: center; justify-content: center;
-  transition: background 0.15s, color 0.15s;
+  transition: background var(--duur-tik) var(--vaart), color var(--duur-tik) var(--vaart);
 }
 .map-nav-btn:hover { background: rgba(180,140,40,0.25); color: #d4af37; }
 .map-nav-btn:disabled { opacity: 0.25; cursor: default; pointer-events: none; }
@@ -3691,7 +3702,7 @@ html {
   line-height: 1;
   flex-shrink: 0;
   color: rgba(240,210,140,0.92);    /* SVG-iconen (currentColor) zichtbaar op donkere achtergrond */
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  transition: transform var(--duur-tik) var(--vaart), box-shadow var(--duur-tik) var(--vaart);
 }
 .map-pin:hover .pin-icon {
   transform: scale(1.15);
@@ -3720,7 +3731,7 @@ html {
   overflow: hidden;
   text-overflow: ellipsis;
   opacity: 0;
-  transition: opacity 0.15s;
+  transition: opacity var(--duur-tik) var(--vaart);
   border: 1px solid rgba(180,140,40,0.3);
 }
 .map-pin:hover .pin-label { opacity: 1; }
@@ -3815,7 +3826,7 @@ html {
   z-index: 200;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.35s ease, transform 0.35s ease;
+  transition: opacity var(--duur-paneel) var(--vaart), transform var(--duur-paneel) var(--vaart);
   white-space: nowrap;
 }
 .map-toast--show {
@@ -3913,7 +3924,7 @@ html {
   border-radius: 4px;
   line-height: 1;
   flex-shrink: 0;
-  transition: color 0.15s, background 0.15s;
+  transition: color var(--duur-tik) var(--vaart), background var(--duur-tik) var(--vaart);
 }
 .app-header-edit-btn:hover { color: #4a2e08; background: rgba(60,40,10,0.07); }
 
@@ -3952,7 +3963,7 @@ html {
   padding: 2px 8px;
   cursor: pointer;
   white-space: nowrap;
-  transition: background 0.15s, color 0.15s;
+  transition: background var(--duur-tik) var(--vaart), color var(--duur-tik) var(--vaart);
   margin-top: 2px;
 }
 .app-pick-btn:hover { background: rgba(196,168,122,0.25); color: #4a2e08; }
@@ -3965,7 +3976,7 @@ html {
   background: none; border: 1px solid transparent;
   cursor: pointer; border-radius: 6px;
   flex-shrink: 0;
-  transition: color 0.15s, background 0.15s, border-color 0.15s;
+  transition: color var(--duur-tik) var(--vaart), background var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart);
 }
 .app-header-icon-btn:hover { color: #4a2e08; background: rgba(60,40,10,0.07); }
 .app-header-icon-btn--danger { color: #a05040; }
@@ -4003,7 +4014,7 @@ html {
   border-radius: 4px;
   color: #7a5800;
   cursor: pointer;
-  transition: background 0.15s;
+  transition: background var(--duur-tik) var(--vaart);
 }
 .app-header-save-btn:hover { background: rgba(154,112,8,0.28); }
 .app-header-cancel-btn {
@@ -4015,7 +4026,7 @@ html {
   border-radius: 4px;
   color: #8a7050;
   cursor: pointer;
-  transition: background 0.15s;
+  transition: background var(--duur-tik) var(--vaart);
 }
 .app-header-cancel-btn:hover { background: rgba(60,40,10,0.07); }
 
@@ -4075,7 +4086,7 @@ html {
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
-  transition: background 0.15s, border-color 0.15s, color 0.15s;
+  transition: background var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart), color var(--duur-tik) var(--vaart);
   letter-spacing: 0.02em;
 }
 .app-search-btn:hover { background: rgba(196,168,122,0.25); border-color: rgba(196,147,10,0.55); color: #4a2e08; }
@@ -4094,7 +4105,7 @@ html {
   font-size: 0.95rem;
   cursor: pointer;
   flex-shrink: 0;
-  transition: background 0.15s, border-color 0.15s;
+  transition: background var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart);
 }
 .app-player-switch-btn:hover { background: rgba(196,168,122,0.25); border-color: rgba(196,147,10,0.55); }
 .app-player-switch-btn.hidden { display: none; }
@@ -4133,7 +4144,7 @@ html {
 .section-accent-bar {
   height: 3px;
   background: var(--section-color, rgba(196,168,122,0.35));
-  transition: background 0.3s ease;
+  transition: background var(--duur-paneel) var(--vaart);
   flex-shrink: 0;
   position: relative;
 }
@@ -4150,7 +4161,7 @@ html {
   background: linear-gradient(to bottom, var(--section-color, transparent), transparent 85%);
   opacity: 0.35;
   pointer-events: none;
-  transition: background 0.4s ease, opacity 0.4s ease;
+  transition: background var(--duur-groot) var(--vaart), opacity var(--duur-groot) var(--vaart);
 }
 @media (prefers-reduced-motion: reduce) {
   .section-accent-bar::after { transition: none; }
@@ -4342,7 +4353,7 @@ html {
   border: 1px solid rgba(196,168,122,0.3);
   cursor: pointer;
   background: rgba(0,0,0,0.2);
-  transition: opacity 0.25s, transform 0.25s;
+  transition: opacity var(--duur-paneel) var(--vaart), transform var(--duur-paneel) var(--vaart);
 }
 .dm-reveal-thumb:hover { border-color: rgba(196,168,122,0.65); }
 .dm-reveal-thumb.revealing { opacity: 0; transform: scale(0.9); pointer-events: none; }
@@ -4476,7 +4487,7 @@ html {
   cursor: pointer;
   color: var(--color-ink-dim, #7a6040);
   font-family: var(--font-cinzel, 'Cinzel', serif);
-  transition: background 0.15s, color 0.15s, border-color 0.15s;
+  transition: background var(--duur-tik) var(--vaart), color var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart);
   white-space: nowrap;
 }
 .dm-regie-balk-filter.active,
@@ -4519,7 +4530,7 @@ html {
   align-items: center;
   justify-content: center;
   padding: 0;
-  transition: background 0.15s, border-color 0.15s, color 0.15s;
+  transition: background var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart), color var(--duur-tik) var(--vaart);
   user-select: none;
 }
 .dm-rb-scroll-btn:hover {
@@ -4567,7 +4578,7 @@ html {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  transition: opacity 0.3s, border-color 0.25s;
+  transition: opacity var(--duur-paneel) var(--vaart), border-color var(--duur-paneel) var(--vaart);
   flex-shrink: 0;
 }
 .dm-rb-item--revealed {
@@ -4643,7 +4654,7 @@ html {
   cursor: pointer;
   flex-shrink: 0;
   font-weight: 700;
-  transition: background 0.15s;
+  transition: background var(--duur-tik) var(--vaart);
 }
 .dm-rb-reveal-btn:hover { background: var(--color-gold, #b8860b); }
 .dm-rb-reveal-btn .icon { width: 12px; height: 12px; vertical-align: middle; }
@@ -4688,7 +4699,7 @@ html {
 .dm-rb-progress--btn {
   display: inline-flex; align-items: center; gap: 2px; cursor: pointer;
   background: none; border: 1px solid rgba(196, 168, 122, 0.4); border-radius: 100px;
-  padding: 1px 8px; transition: background 0.15s, color 0.15s, border-color 0.15s;
+  padding: 1px 8px; transition: background var(--duur-tik) var(--vaart), color var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart);
 }
 .dm-rb-progress--btn .icon { width: 11px; height: 11px; }
 .dm-rb-progress--btn:hover:not(:disabled) {
@@ -4965,7 +4976,7 @@ html {
   color: rgba(90,60,20,0.75);
   cursor: pointer;
   flex-shrink: 0;
-  transition: background 0.12s, color 0.12s;
+  transition: background var(--duur-tik) var(--vaart), color var(--duur-tik) var(--vaart);
 }
 .script-icon-btn:hover { background: rgba(0,0,0,0.18); color: #3a2410; }
 .script-icon-btn--del { color: #c44; }
@@ -4983,7 +4994,7 @@ html {
   border: 1px solid rgba(196,168,122,0.32);
   border-radius: 4px;
   cursor: pointer;
-  transition: background 0.12s, border-color 0.12s;
+  transition: background var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart);
   flex-shrink: 0;
 }
 .script-add-btn:hover { background: rgba(0,0,0,0.35); border-color: rgba(196,168,122,0.6); }
@@ -5009,7 +5020,7 @@ html {
   border: none;
   border-left: 3px solid transparent;
   cursor: pointer;
-  transition: color 0.2s ease, border-color 0.2s ease, background 0.15s ease;
+  transition: color var(--duur-paneel) var(--vaart), border-color var(--duur-paneel) var(--vaart), background var(--duur-tik) var(--vaart);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -5040,7 +5051,7 @@ html {
      en de knop niet abrupt verspringt. */
   max-height: 0;
   opacity: 0;
-  transition: max-height 0.18s ease, opacity 0.18s ease, margin-top 0.18s ease;
+  transition: max-height var(--duur-tik) var(--vaart), opacity var(--duur-tik) var(--vaart), margin-top var(--duur-tik) var(--vaart);
 }
 .dm-tab-btn.active .dm-tab-label {
   max-height: 24px;
@@ -5129,7 +5140,7 @@ html {
   font-size: 0.75rem;
   font-weight: 700;
   color: var(--color-ink-dim, #8a7050);
-  transition: color 0.15s, border-color 0.15s;
+  transition: color var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart);
   white-space: nowrap;
 }
 .dm-subtab-btn.active { color: #9a7008; border-bottom-color: #9a7008; }
@@ -5235,7 +5246,7 @@ html {
   display: flex; align-items: flex-end; justify-content: center;
   border-radius: 8px; overflow: hidden;
   box-shadow: 0 0 60px rgba(196,168,122,0.25);
-  transition: opacity .4s ease, transform .4s ease;
+  transition: opacity var(--duur-groot) var(--vaart), transform var(--duur-groot) var(--vaart);
 }
 .loot-cin-kist img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .loot-cin-kist--weg { opacity: 0; pointer-events: none; transform: scale(1.04); }
@@ -5251,7 +5262,7 @@ html {
 @keyframes loot-cin-pols { 0%,100% { opacity: .75 } 50% { opacity: 1 } }
 .loot-cin-video {
   position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
-  border-radius: 8px; opacity: 0; transition: opacity .3s ease;
+  border-radius: 8px; opacity: 0; transition: opacity var(--duur-paneel) var(--vaart);
   box-shadow: 0 0 80px rgba(196,168,122,0.3);
 }
 .loot-cin-video--aan { opacity: 1; }
@@ -5662,7 +5673,7 @@ body.lade-dicht .regie-lade-body { display: none; }
   font-family: 'Crimson Text', Georgia, serif;
   font-size: 13px;
   color: #3a2410;
-  transition: border-color 0.15s;
+  transition: border-color var(--duur-tik) var(--vaart);
   flex: 1;
   min-width: 0;
 }
@@ -5718,7 +5729,7 @@ body.lade-dicht .regie-lade-body { display: none; }
   border: 1px solid;
   cursor: pointer;
   white-space: nowrap;
-  transition: background 0.15s, border-color 0.15s, color 0.15s, transform 0.1s;
+  transition: background var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart), color var(--duur-tik) var(--vaart), transform var(--duur-tik) var(--vaart);
   flex-shrink: 0;
 }
 .dm-btn:active { transform: scale(0.96); }
@@ -6017,7 +6028,7 @@ body.lade-dicht .regie-lade-body { display: none; }
 .sb-p { font-size: 0.88rem; line-height: 1.65; margin: 0 0 6px; }
 
 /* Statblock button in gevecht detail */
-.co-statblock-btn { background: none; border: 1px solid rgba(196,168,122,0.4); border-radius: 4px; cursor: pointer; padding: 2px 6px; font-size: 13px; color: #8a7050; transition: background 0.15s; }
+.co-statblock-btn { background: none; border: 1px solid rgba(196,168,122,0.4); border-radius: 4px; cursor: pointer; padding: 2px 6px; font-size: 13px; color: #8a7050; transition: background var(--duur-tik) var(--vaart); }
 .co-statblock-btn:hover { background: rgba(196,168,122,0.15); }
 
 /* Monster editor upload rows */
@@ -6141,7 +6152,7 @@ body.lade-dicht .regie-lade-body { display: none; }
   border-radius: 3px;
   display: flex; align-items: center; justify-content: center;
   flex-shrink: 0;
-  transition: color 0.12s, background 0.12s;
+  transition: color var(--duur-tik) var(--vaart), background var(--duur-tik) var(--vaart);
 }
 .dm-combatant-remove:hover { color: #c84040; background: rgba(139,42,42,0.12); }
 
@@ -6223,7 +6234,7 @@ body.lade-dicht .regie-lade-body { display: none; }
   font-size: 12px;
   padding: 2px 6px;
   border-radius: 4px;
-  transition: background 0.15s, transform 0.2s;
+  transition: background var(--duur-tik) var(--vaart), transform var(--duur-paneel) var(--vaart);
 }
 .co-minimize-btn:hover { background: rgba(180,80,30,0.25); }
 
@@ -6301,7 +6312,7 @@ body.lade-dicht .regie-lade-body { display: none; }
   color: #8b2a2a;
   padding: 4px 10px;
   cursor: pointer;
-  transition: background 0.15s;
+  transition: background var(--duur-tik) var(--vaart);
 }
 .co-end-btn:hover { background: rgba(139,42,42,0.22); }
 
@@ -6345,7 +6356,7 @@ body.lade-dicht .regie-lade-body { display: none; }
   padding: 4px 10px;
   border-radius: 5px;
   cursor: pointer;
-  transition: background 0.15s, border-color 0.15s;
+  transition: background var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart);
 }
 .co-ctrl-primary {
   background: rgba(184,134,11,0.18);
@@ -6497,7 +6508,7 @@ body.lade-dicht .regie-lade-body { display: none; }
   color: #7a5a30;
   cursor: pointer;
   white-space: nowrap;
-  transition: color 0.15s, border-color 0.15s, background 0.15s;
+  transition: color var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart), background var(--duur-tik) var(--vaart);
   flex-shrink: 0;
 }
 .co-tab:hover { color: #2a1a08; background: rgba(196,168,122,0.2); }
@@ -6845,7 +6856,7 @@ body.lade-dicht .regie-lade-body { display: none; }
   border-radius: 4px;
   color: #5a3a08;
   cursor: pointer;
-  transition: background 0.12s, border-color 0.12s;
+  transition: background var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart);
   white-space: nowrap;
 }
 .shop-koop-btn:hover:not(:disabled) {
@@ -6956,7 +6967,7 @@ body.lade-dicht .regie-lade-body { display: none; }
 .co-row {
   padding: 12px 18px;
   border-bottom: 1px solid rgba(196,168,122,0.25);
-  transition: background 0.15s;
+  transition: background var(--duur-tik) var(--vaart);
 }
 .co-row-active {
   background: rgba(184,134,11,0.07);
@@ -7028,7 +7039,7 @@ body.lade-dicht .regie-lade-body { display: none; }
   color: #9a6050; cursor: pointer;
   font-size: 13px; padding: 2px 4px;
   border-radius: 3px;
-  transition: color 0.12s, background 0.12s;
+  transition: color var(--duur-tik) var(--vaart), background var(--duur-tik) var(--vaart);
 }
 .co-remove-btn:hover { color: #7a1a1a; background: rgba(139,42,42,0.1); }
 
@@ -7049,7 +7060,7 @@ body.lade-dicht .regie-lade-body { display: none; }
   color: #5a4010;
   display: flex; align-items: center; justify-content: center;
   flex-shrink: 0;
-  transition: background 0.12s;
+  transition: background var(--duur-tik) var(--vaart);
 }
 .co-hp-btn:hover { background: rgba(196,168,122,0.3); }
 .co-hp-bar-wrap {
@@ -7148,7 +7159,7 @@ body.lade-dicht .regie-lade-body { display: none; }
   padding: 2px 8px;
   color: #7a1a1a;
 }
-.co-cond-dm { cursor: pointer; transition: background 0.12s; }
+.co-cond-dm { cursor: pointer; transition: background var(--duur-tik) var(--vaart); }
 .co-cond-dm:hover { background: rgba(139,42,42,0.2); }
 .co-conds {
   display: flex;
@@ -7182,7 +7193,7 @@ body.lade-dicht .regie-lade-body { display: none; }
   padding: 2px 8px;
   color: #6a5030;
   cursor: pointer;
-  transition: background 0.12s, border-color 0.12s, color 0.12s;
+  transition: background var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart), color var(--duur-tik) var(--vaart);
 }
 .co-cond-pick:hover { background: rgba(196,168,122,0.25); }
 .co-cond-pick.active {
@@ -7326,7 +7337,7 @@ body.lade-dicht .regie-lade-body { display: none; }
   font-size: 11px;
   color: rgba(180,160,120,0.28);
   line-height: 1;
-  transition: color 0.15s;
+  transition: color var(--duur-tik) var(--vaart);
 }
 .co-ds-dot.co-ds-s { color: #48d048; text-shadow: 0 0 4px rgba(72,208,72,0.6); }
 .co-ds-dot.co-ds-f { color: #d03828; text-shadow: 0 0 4px rgba(208,56,40,0.6); }
@@ -7344,7 +7355,7 @@ body.lade-dicht .regie-lade-body { display: none; }
   cursor: pointer;
   line-height: 1.4;
   flex-shrink: 0;
-  transition: background 0.12s;
+  transition: background var(--duur-tik) var(--vaart);
 }
 .co-ds-yes { color: #48d048; border-color: rgba(72,208,72,0.35); }
 .co-ds-yes:hover { background: rgba(72,208,72,0.12); }
@@ -7369,7 +7380,7 @@ body.lade-dicht .regie-lade-body { display: none; }
   pointer-events: none;
   z-index: 9999;
   opacity: 0;
-  transition: opacity 0.25s ease, transform 0.25s ease;
+  transition: opacity var(--duur-paneel) var(--vaart), transform var(--duur-paneel) var(--vaart);
   /* Mocht afbreken niet: met nowrap liep elke langere melding dwars uit het
      kader. Nu breekt hij netjes af; korte meldingen blijven vanzelf één regel. */
   max-width: min(92vw, 420px);
@@ -7390,7 +7401,7 @@ body.lade-dicht .regie-lade-body { display: none; }
   color: #8a6000;
   cursor: pointer;
   border-radius: 4px;
-  transition: background 0.12s;
+  transition: background var(--duur-tik) var(--vaart);
 }
 .dm-spell-row:hover { background: rgba(196,168,122,0.2); }
 #dm-spell-results {
@@ -7570,7 +7581,7 @@ body.lade-dicht .regie-lade-body { display: none; }
   width: 100%;
   min-width: 0;
   outline: none;
-  transition: border-color 0.15s, background 0.15s;
+  transition: border-color var(--duur-tik) var(--vaart), background var(--duur-tik) var(--vaart);
 }
 .ppf-input.ppf-level {
   width: 52px;
@@ -7600,7 +7611,7 @@ body.lade-dicht .regie-lade-body { display: none; }
   align-items: center;
   justify-content: center;
   padding: 0;
-  transition: background 0.15s, color 0.15s, border-color 0.15s;
+  transition: background var(--duur-tik) var(--vaart), color var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart);
 }
 .ppf-multiclass-toggle:hover { background: rgba(196,168,122,0.28); color: #5a3000; }
 .ppf-multiclass-toggle--active {
@@ -7727,7 +7738,7 @@ body.lade-dicht .regie-lade-body { display: none; }
   cursor: pointer;
   display: flex; align-items: center; justify-content: center;
   line-height: 1;
-  transition: background 0.15s, border-color 0.15s;
+  transition: background var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart);
   flex-shrink: 0;
 }
 .player-weapon-add-btn:hover { background: rgba(196,168,122,0.45); border-color: #c4a87a; }
@@ -7803,7 +7814,7 @@ body.lade-dicht .regie-lade-body { display: none; }
   border-radius: 12px;
   padding: 3px 9px;
   cursor: pointer;
-  transition: background 0.12s, border-color 0.12s;
+  transition: background var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart);
 }
 .weapon-prop-chip { cursor: help; }
 /* De chip zelf is geen knop meer: hij toont de uitleg. Het kruisje verwijdert,
@@ -7828,7 +7839,7 @@ body.lade-dicht .regie-lade-body { display: none; }
   border-radius: 12px;
   padding: 3px 10px;
   cursor: pointer;
-  transition: background 0.12s, border-color 0.12s, color 0.12s;
+  transition: background var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart), color var(--duur-tik) var(--vaart);
 }
 .weapon-prop-add:hover { background: rgba(196,168,122,0.18); border-color: #c4a87a; }
 .weapon-prop-add.is-open {
@@ -7848,7 +7859,7 @@ body.lade-dicht .regie-lade-body { display: none; }
   color: #2a1a08;
   width: 100%;
   min-width: 0;
-  transition: border-color 0.15s, background 0.15s;
+  transition: border-color var(--duur-tik) var(--vaart), background var(--duur-tik) var(--vaart);
 }
 .pw-input:focus {
   outline: none;
@@ -7863,7 +7874,7 @@ body.lade-dicht .regie-lade-body { display: none; }
 .pw-prop-btn {
   display: flex; align-items: center; justify-content: center;
   background: none; border: none; padding: 0; cursor: pointer;
-  color: #9a7050; opacity: .6; transition: opacity .15s, color .15s;
+  color: #9a7050; opacity: .6; transition: opacity var(--duur-tik) var(--vaart), color var(--duur-tik) var(--vaart);
 }
 .pw-prop-btn svg { width: 13px; height: 13px; }
 .pw-prop-btn:hover, .pw-prop-btn.is-open { color: #7a4a1a; opacity: 1; }
@@ -7877,7 +7888,7 @@ body.lade-dicht .regie-lade-body { display: none; }
   padding: 0;
   line-height: 1;
   opacity: 0.6;
-  transition: opacity 0.15s, color 0.15s;
+  transition: opacity var(--duur-tik) var(--vaart), color var(--duur-tik) var(--vaart);
 }
 .pw-del-btn:hover { color: #8b2a2a; opacity: 1; }
 .player-weapons-empty {
@@ -8013,7 +8024,7 @@ body.lade-dicht .regie-lade-body { display: none; }
   background: rgba(255,255,255,0.5);
   color: #5a4030;
   cursor: pointer;
-  transition: background 0.15s, border-color 0.15s, color 0.15s;
+  transition: background var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart), color var(--duur-tik) var(--vaart);
 }
 .companion-group-btn:hover {
   background: rgba(255,255,255,0.85);
@@ -8038,7 +8049,7 @@ body.lade-dicht .regie-lade-body { display: none; }
 .player-dash-hp-bar {
   height: 100%;
   border-radius: 3px;
-  transition: width 0.4s ease, background 0.4s ease;
+  transition: width var(--duur-groot) var(--vaart), background var(--duur-groot) var(--vaart);
 }
 .player-dash-hp-bar.hp-healthy  { background: linear-gradient(90deg, #388e3c, #66bb6a); }
 .player-dash-hp-bar.hp-lightly  { background: linear-gradient(90deg, #558b2f, #9ccc65); }
@@ -8063,7 +8074,7 @@ body.lade-dicht .regie-lade-body { display: none; }
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: background 0.15s, border-color 0.15s;
+  transition: background var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart);
   flex-shrink: 0;
 }
 .player-dash-hp-btn:hover { background: #e6d5ad; border-color: #c4930a; color: #2a1a08; }
@@ -8129,7 +8140,7 @@ body.lade-dicht .regie-lade-body { display: none; }
   border-radius: 4px;
   padding: 3px 7px 3px 5px;
   cursor: pointer;
-  transition: background 0.14s, border-color 0.14s, box-shadow 0.14s;
+  transition: background var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart), box-shadow var(--duur-tik) var(--vaart);
 }
 .player-dash-cond-chip:hover { background: rgba(139,42,42,0.2); }
 .player-dash-cond-chip--active {
@@ -8200,7 +8211,7 @@ body.lade-dicht .regie-lade-body { display: none; }
   display: flex;
   flex-direction: column;
   cursor: pointer;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  transition: transform var(--duur-tik) var(--vaart), box-shadow var(--duur-tik) var(--vaart);
 }
 
 .player-dash-item-card:hover {
@@ -8413,7 +8424,7 @@ body.lade-dicht .regie-lade-body { display: none; }
   border: 1px solid rgba(106,72,32,0.55);
   box-shadow: 0 1px 4px rgba(0,0,0,0.35);
   cursor: pointer;
-  transition: background 0.15s, color 0.15s, transform 0.1s;
+  transition: background var(--duur-tik) var(--vaart), color var(--duur-tik) var(--vaart), transform var(--duur-tik) var(--vaart);
 }
 .card-secret-badge .icon { width: 14px; height: 14px; }
 .card-secret-badge:hover { background: rgba(18,9,2,0.93); color: #e8cf9a; }
@@ -8483,7 +8494,7 @@ body.lade-dicht .regie-lade-body { display: none; }
 }
 .item-owner-badge .iob-wie svg { width: 13px; height: 13px; flex-shrink: 0; opacity: 0.8; }
 .item-owner-badge .iob-acties { display: inline-flex; align-items: center; gap: 2px; flex-shrink: 0; }
-.item-owner-badge--klik { cursor: pointer; transition: background 0.15s; }
+.item-owner-badge--klik { cursor: pointer; transition: background var(--duur-tik) var(--vaart); }
 .item-owner-badge--klik:hover { background: rgba(196,147,10,0.2); }
 .iob-knop {
   display: inline-flex;
@@ -8495,7 +8506,7 @@ body.lade-dicht .regie-lade-body { display: none; }
   color: inherit;
   opacity: 0.65;
   cursor: pointer;
-  transition: opacity 0.15s, background 0.15s;
+  transition: opacity var(--duur-tik) var(--vaart), background var(--duur-tik) var(--vaart);
 }
 .iob-knop:hover { opacity: 1; background: rgba(255,255,255,0.35); }
 .iob-knop svg { width: 13px; height: 13px; }
@@ -8515,7 +8526,7 @@ body.lade-dicht .regie-lade-body { display: none; }
   letter-spacing: 0.08em;
   color: #c4930a;
   cursor: pointer;
-  transition: background 0.15s;
+  transition: background var(--duur-tik) var(--vaart);
 }
 .item-claim-btn:hover { background: rgba(196,147,10,0.22); }
 .item-claim-pending {
@@ -8572,7 +8583,7 @@ body.lade-dicht .regie-lade-body { display: none; }
   border-radius: 4px;
   border: none;
   cursor: pointer;
-  transition: opacity 0.15s;
+  transition: opacity var(--duur-tik) var(--vaart);
 }
 .claim-btn-approve { background: #2a8a4a; color: #fff; }
 .claim-btn-reject  { background: #8b2a2a; color: #fff; }
@@ -8851,7 +8862,7 @@ body.lade-dicht .regie-lade-body { display: none; }
   opacity: 0.35;
   padding: 0 2px;
   line-height: 1;
-  transition: opacity 0.15s;
+  transition: opacity var(--duur-tik) var(--vaart);
 }
 .group-tab-pw:hover { opacity: 0.7; }
 .group-tab-pw.has-pw { opacity: 0.8; }
@@ -9145,7 +9156,7 @@ body.lade-dicht .regie-lade-body { display: none; }
   cursor: pointer;
   line-height: 1;
   padding: 0 2px;
-  transition: color 0.15s;
+  transition: color var(--duur-tik) var(--vaart);
 }
 .player-picker-panel-close:hover { color: #2a1a08; }
 
@@ -9173,7 +9184,7 @@ body.lade-dicht .regie-lade-body { display: none; }
   border-bottom: 1px solid rgba(196,168,122,0.2);
   cursor: pointer;
   text-align: left;
-  transition: background 0.12s;
+  transition: background var(--duur-tik) var(--vaart);
   position: relative;
 }
 .player-char-card:last-child { border-bottom: none; }
@@ -9254,7 +9265,7 @@ body.lade-dicht .regie-lade-body { display: none; }
   color: #7a5828;
   cursor: pointer;
   text-align: center;
-  transition: background 0.12s, color 0.12s;
+  transition: background var(--duur-tik) var(--vaart), color var(--duur-tik) var(--vaart);
 }
 .player-picker-footer-btn:hover { background: rgba(196,168,122,0.14); color: #3a1e00; }
 .player-picker-footer-btn--muted { color: #a08860; font-weight: 400; }
@@ -9348,7 +9359,7 @@ body.lade-dicht .regie-lade-body { display: none; }
   border: 1px solid rgba(196,168,122,0.45);
   border-radius: 4px;
   text-align: left;
-  transition: background 0.12s;
+  transition: background var(--duur-tik) var(--vaart);
 }
 .dm-sound-player-summary:hover { background: rgba(255,255,255,0.75); }
 /* De teller staat in de derde kolom, aan het begin ervan — dan staat hij bij
@@ -9589,7 +9600,7 @@ body.lade-dicht .regie-lade-body { display: none; }
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  transition: transform 0.12s, box-shadow 0.12s;
+  transition: transform var(--duur-tik) var(--vaart), box-shadow var(--duur-tik) var(--vaart);
   box-shadow: 0 2px 6px rgba(0,0,0,0.2);
 }
 .player-dash-emote-btn:active {
@@ -9632,7 +9643,7 @@ body.lade-dicht .regie-lade-body { display: none; }
   font-size: 11px;
   font-weight: 600;
   cursor: pointer;
-  transition: transform 0.1s;
+  transition: transform var(--duur-tik) var(--vaart);
 }
 .co-emote-btn:active { transform: scale(0.93); }
 .co-emote-btn:hover  { background: linear-gradient(135deg, #d9a21c, #b8831a); }
@@ -9691,7 +9702,7 @@ body.lade-dicht .regie-lade-body { display: none; }
   font-size: 10px;
   padding: 2px 7px;
   cursor: pointer;
-  transition: border-color 0.15s, color 0.15s;
+  transition: border-color var(--duur-tik) var(--vaart), color var(--duur-tik) var(--vaart);
 }
 .player-dash-slot-rest-btn:hover { border-color: #c4930a; color: #e8c84a; }
 .player-dash-slot-row {
@@ -9721,7 +9732,7 @@ body.lade-dicht .regie-lade-body { display: none; }
   cursor: pointer;
   background: transparent;
   padding: 0;
-  transition: background 0.15s, transform 0.1s;
+  transition: background var(--duur-tik) var(--vaart), transform var(--duur-tik) var(--vaart);
 }
 .spell-slot-dot.used { background: #c4930a; }
 .spell-slot-dot:hover { transform: scale(1.2); }
@@ -9743,7 +9754,7 @@ body.lade-dicht .regie-lade-body { display: none; }
   line-height: 1;
   cursor: pointer;
   padding: 0;
-  transition: border-color 0.15s, color 0.15s;
+  transition: border-color var(--duur-tik) var(--vaart), color var(--duur-tik) var(--vaart);
 }
 .player-dash-slot-adj:hover { border-color: #c4930a; color: #e8d5a0; }
 .player-dash-slot-add-btn {
@@ -9756,7 +9767,7 @@ body.lade-dicht .regie-lade-body { display: none; }
   padding: 3px 10px;
   cursor: pointer;
   width: 100%;
-  transition: border-color 0.15s, color 0.15s;
+  transition: border-color var(--duur-tik) var(--vaart), color var(--duur-tik) var(--vaart);
 }
 .player-dash-slot-add-btn:hover { border-color: #c4930a; color: #e8d5a0; }
 
@@ -9770,7 +9781,7 @@ body.lade-dicht .regie-lade-body { display: none; }
    als ze aanstaan (zie CLAUDE.md → Meesterkamer, punt 6). De oude opzet
    (opacity 0.55 + gouden tekst) kwam uit de donkere zijbalk en was op het
    lichte perkament van de tab-inhoud nauwelijks te lezen. */
-.dm-weer-season-btn { transition: background-color .15s, color .15s; }
+.dm-weer-season-btn { transition: background-color var(--duur-tik) var(--vaart), color var(--duur-tik) var(--vaart); }
 
 /* ── Gevechtslog ───────────────────────────────────────────────────────────── */
 .co-log {
@@ -9837,7 +9848,7 @@ body.lade-dicht .regie-lade-body { display: none; }
   background: transparent;
   color: #9a8468;
   cursor: pointer;
-  transition: color 0.15s ease, background 0.15s ease;
+  transition: color var(--duur-tik) var(--vaart), background var(--duur-tik) var(--vaart);
   white-space: nowrap;
   flex-shrink: 0;
   position: relative;
@@ -9851,7 +9862,7 @@ body.lade-dicht .regie-lade-body { display: none; }
 /* Gouden onderlijn-indicator voor de actieve subtab */
 .player-subtab::after {
   content: ''; position: absolute; left: 10px; right: 10px; bottom: 0; height: 2.5px;
-  border-radius: 2px; background: transparent; transition: background 0.15s ease;
+  border-radius: 2px; background: transparent; transition: background var(--duur-tik) var(--vaart);
 }
 .player-subtab:hover:not(.active) { color: #7a5e2a; background: rgba(196,168,100,0.1); }
 .player-subtab.active {
@@ -9896,7 +9907,7 @@ body.lade-dicht .regie-lade-body { display: none; }
   border-radius: 5px;
   cursor: pointer;
   font-weight: 700;
-  transition: background 0.15s;
+  transition: background var(--duur-tik) var(--vaart);
 }
 .player-inspiration-use-btn:hover { background: #d4a020; }
 
@@ -9913,7 +9924,7 @@ body.lade-dicht .regie-lade-body { display: none; }
   padding: 1px 0;
   margin-top: 2px;
   line-height: 1.4;
-  transition: background 0.15s, color 0.15s;
+  transition: background var(--duur-tik) var(--vaart), color var(--duur-tik) var(--vaart);
 }
 .party-inspiration-btn:hover { background: #f0b429; color: #3a2410; border-color: #f0b429; }
 .party-inspiration-btn.has-inspiration { background: #f0b429; color: #3a2410; border-color: #d4a020; }
@@ -9956,7 +9967,7 @@ body.lade-dicht .regie-lade-body { display: none; }
   border: 2px solid #c4a87a;
   background: #f8f0de;
   cursor: pointer;
-  transition: background 0.12s, border-color 0.12s;
+  transition: background var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart);
 }
 .tracker-dot.used { background: #8a6000; border-color: #6a4800; }
 .tracker-dot:hover { border-color: #8a6000; }
@@ -10023,7 +10034,7 @@ body.lade-dicht .regie-lade-body { display: none; }
   color: #3a2410;
   cursor: pointer;
   border-bottom: 1px solid #e8d4a8;
-  transition: background 0.1s;
+  transition: background var(--duur-tik) var(--vaart);
 }
 .player-spell-result:hover { background: #efe3c5; }
 .player-spell-result.pinned { color: #8a7050; }
@@ -10108,7 +10119,7 @@ body.lade-dicht .regie-lade-body { display: none; }
 .player-pinned-spell-chevron {
   font-size: 11px;
   color: #8a7050;
-  transition: transform 0.15s;
+  transition: transform var(--duur-tik) var(--vaart);
   flex-shrink: 0;
 }
 .player-spell-accordion[open] .player-pinned-spell-chevron { transform: rotate(0deg); }
@@ -10184,7 +10195,7 @@ body.lade-dicht .regie-lade-body { display: none; }
   padding: 1px 7px;
   cursor: pointer;
   flex-shrink: 0;
-  transition: background 0.12s;
+  transition: background var(--duur-tik) var(--vaart);
   line-height: 1.4;
   /* default / fire: rood */
   background: rgba(180,60,40,0.12);
@@ -10302,7 +10313,7 @@ body.lade-dicht .regie-lade-body { display: none; }
   border-radius: 4px;
   color: #5a3a00;
   cursor: pointer;
-  transition: background 0.12s;
+  transition: background var(--duur-tik) var(--vaart);
 }
 .spell-edit-save:hover { background: rgba(154,112,8,0.28); }
 .spell-edit-cancel {
@@ -10327,7 +10338,7 @@ body.lade-dicht .regie-lade-body { display: none; }
   padding: 1px 4px;
   border-radius: 3px;
   opacity: 0.5;
-  transition: opacity 0.12s;
+  transition: opacity var(--duur-tik) var(--vaart);
 }
 .spell-edit-toggle-btn:hover,
 .spell-edit-toggle-btn--active { opacity: 1; color: #7a5a20; }
@@ -10377,7 +10388,7 @@ body.lade-dicht .regie-lade-body { display: none; }
   color: #3a2410;
   text-align: left;
   margin-bottom: 5px;
-  transition: background 0.15s;
+  transition: background var(--duur-tik) var(--vaart);
 }
 .item-give-player-btn:hover { background: #f0b429; border-color: #d4a020; }
 .item-give-avatar {
@@ -10410,7 +10421,7 @@ body.lade-dicht .regie-lade-body { display: none; }
   border-radius: 8px;
   padding: 10px 14px;
   margin-bottom: 8px;
-  transition: border-color 0.15s;
+  transition: border-color var(--duur-tik) var(--vaart);
 }
 
 .campagne-card--active { border-color: #c49a2a; background: #f6ecd0; }
@@ -10844,7 +10855,7 @@ body.lade-dicht .regie-lade-body { display: none; }
   color: #7a5008;
   line-height: 1;
   display: flex; align-items: center; justify-content: center;
-  transition: background 0.15s;
+  transition: background var(--duur-tik) var(--vaart);
 }
 .player-hp-btn-big:hover { background: rgba(200,168,64,0.28); }
 
@@ -10877,7 +10888,7 @@ body.lade-dicht .regie-lade-body { display: none; }
   background: transparent;
   cursor: pointer;
   padding: 0;
-  transition: background 0.12s;
+  transition: background var(--duur-tik) var(--vaart);
 }
 .player-ds-dot.filled.success { background: #5aaa70; border-color: #5aaa70; }
 .player-ds-dot.filled.failure { background: #c06060; border-color: #c06060; }
@@ -10953,12 +10964,12 @@ body.lade-dicht .regie-lade-body { display: none; }
   cursor: pointer;
   padding: 0;
   margin-top: 1px;
-  transition: background 0.12s;
+  transition: background var(--duur-tik) var(--vaart);
 }
 .player-save-dot.active { background: #c8a840; }
 .player-save-val { font-family: 'Cinzel', serif; font-size: 9px; color: #7a5008; font-weight: 700; }
 /* Klik-om-te-rollen op de sheet (ability check / save / skill) */
-.player-roll { cursor: pointer; transition: color 0.12s, text-shadow 0.12s; }
+.player-roll { cursor: pointer; transition: color var(--duur-tik) var(--vaart), text-shadow var(--duur-tik) var(--vaart); }
 .player-roll:hover { color: var(--color-gold, #b8860b); text-shadow: 0 0 8px rgba(184,134,11,0.4); }
 
 /* ── Skills ── */
@@ -10988,7 +10999,7 @@ body.lade-dicht .regie-lade-body { display: none; }
   cursor: pointer;
   padding: 0;
   flex-shrink: 0;
-  transition: background 0.1s, border-color 0.1s;
+  transition: background var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart);
 }
 .player-skill-prof-btn.prof { background: #c8a840; border-color: #c8a840; }
 .player-skill-prof-btn.expert { background: #7a5008; border-color: #7a5008; }
@@ -11030,7 +11041,7 @@ body.lade-dicht .regie-lade-body { display: none; }
   font-size: 13px;
   color: #2a1a08;
   display: flex; align-items: center; justify-content: center;
-  transition: background 0.12s;
+  transition: background var(--duur-tik) var(--vaart);
 }
 .player-ft-btn:hover { background: rgba(200,168,64,0.2); }
 .player-ft-btn-i em { font-size: 14px; }
@@ -11069,7 +11080,7 @@ body.lade-dicht .regie-lade-body { display: none; }
   background: rgba(196,168,122,0.1);
   color: var(--color-ink-dim, #8a7050);
   cursor: pointer;
-  transition: background 0.12s, color 0.12s;
+  transition: background var(--duur-tik) var(--vaart), color var(--duur-tik) var(--vaart);
 }
 .player-trait-add-btn:hover {
   background: rgba(196,168,122,0.22);
@@ -11157,7 +11168,7 @@ body.lade-dicht .regie-lade-body { display: none; }
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: background 0.15s;
+  transition: background var(--duur-tik) var(--vaart);
 }
 .fmt-btn:hover { background: var(--color-room-elevated); }
 .fmt-btn-b  { font-weight: 900; font-family: 'Cinzel', serif; }
@@ -11193,7 +11204,7 @@ body.lade-dicht .regie-lade-body { display: none; }
   height: 10px;
   border-radius: 50%;
   background: transparent;
-  transition: background 0.3s;
+  transition: background var(--duur-paneel) var(--vaart);
   flex-shrink: 0;
 }
 
@@ -11274,7 +11285,7 @@ body.lade-dicht .regie-lade-body { display: none; }
   position: absolute;
   inset: 0;
   background: linear-gradient(to top, rgba(20,10,2,0.85) 0%, rgba(20,10,2,0.4) 65%, transparent 100%);
-  transition: background 0.2s;
+  transition: background var(--duur-paneel) var(--vaart);
 }
 .logboek-chapter-banner-content {
   position: relative;
@@ -11337,7 +11348,7 @@ body.lade-dicht .regie-lade-body { display: none; }
   cursor: pointer;
   line-height: 1.4;
   opacity: 1;
-  transition: background 0.15s, color 0.15s, border-color 0.15s;
+  transition: background var(--duur-tik) var(--vaart), color var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart);
   white-space: nowrap;
 }
 .logboek-chapter-edit-btn:hover,
@@ -11393,7 +11404,7 @@ body.lade-dicht .regie-lade-body { display: none; }
   line-height: 1;
   padding: 1px 3px;
   border-radius: 50%;
-  transition: color 0.15s, background 0.15s;
+  transition: color var(--duur-tik) var(--vaart), background var(--duur-tik) var(--vaart);
 }
 .active-akte-stop:hover { color: #fff; background: rgba(200,60,60,0.7); }
 
@@ -11410,7 +11421,7 @@ body.lade-dicht .regie-lade-body { display: none; }
   padding: 3px 9px;
   cursor: pointer;
   letter-spacing: 0.04em;
-  transition: background 0.15s, color 0.15s, border-color 0.15s;
+  transition: background var(--duur-tik) var(--vaart), color var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart);
   white-space: nowrap;
   line-height: 1.4;
 }
@@ -11490,7 +11501,7 @@ body.lade-dicht .regie-lade-body { display: none; }
   background: #c8a840;
   border: 2px solid #f5edd8;
   box-shadow: 0 0 0 2px rgba(196,168,122,0.4);
-  transition: transform 0.15s;
+  transition: transform var(--duur-tik) var(--vaart);
 }
 .logboek-tl-entry:hover::before { transform: scale(1.2); }
 .logboek-entry--hidden { opacity: 0.6; }
@@ -11502,7 +11513,7 @@ body.lade-dicht .regie-lade-body { display: none; }
   border: 1px solid rgba(196,168,122,0.4);
   border-radius: 8px;
   overflow: hidden;
-  transition: border-color 0.15s, box-shadow 0.15s, transform 0.12s;
+  transition: border-color var(--duur-tik) var(--vaart), box-shadow var(--duur-tik) var(--vaart), transform var(--duur-tik) var(--vaart);
 }
 .logboek-tl-entry:hover .logboek-tl-card {
   border-color: rgba(196,168,122,0.7);
@@ -11797,7 +11808,7 @@ body.lade-dicht .regie-lade-body { display: none; }
   font-size: 22px;
   line-height: 1;
   cursor: pointer;
-  transition: background 0.15s, color 0.15s, border-color 0.15s;
+  transition: background var(--duur-tik) var(--vaart), color var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart);
   padding: 0;
 }
 .logboek-img-strip-arrow--left  { border-radius: 4px 0 0 4px; margin-left: 24px; }
@@ -11820,7 +11831,7 @@ body.lade-dicht .regie-lade-body { display: none; }
   cursor: pointer;
   padding: 0;
   background: rgba(30,20,10,0.4);
-  transition: border-color 0.15s, transform 0.15s, box-shadow 0.15s;
+  transition: border-color var(--duur-tik) var(--vaart), transform var(--duur-tik) var(--vaart), box-shadow var(--duur-tik) var(--vaart);
 }
 .logboek-img-strip-thumb:hover {
   border-color: rgba(196,168,122,0.7);
@@ -11879,7 +11890,7 @@ body.lade-dicht .regie-lade-body { display: none; }
   font-size: 11px;
   padding: 1px 6px;
   cursor: pointer;
-  transition: color 0.15s, border-color 0.15s;
+  transition: color var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart);
 }
 .logboek-akte-samenvatting-edit:hover { color: #c8a840; border-color: rgba(196,168,122,0.7); }
 .logboek-akte-samenvatting-body { margin: 0; }
@@ -12208,7 +12219,7 @@ body.herberg-actief #app { position: relative; z-index: 1; }
   color: rgba(212,180,100,0.7);
   font-size: 0.85rem;
   cursor: pointer;
-  transition: background 0.15s, color 0.15s, border-color 0.15s;
+  transition: background var(--duur-tik) var(--vaart), color var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart);
 }
 .herberg-item-card-btn:hover {
   background: rgba(196,168,122,0.22);
@@ -12222,7 +12233,7 @@ body.herberg-actief #app { position: relative; z-index: 1; }
   border: 1px solid rgba(196,168,122,0.28);
   border-radius: 7px;
   cursor: pointer; text-align: left; width: 100%;
-  transition: background 0.15s, border-color 0.15s;
+  transition: background var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart);
   backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
 }
 .herberg-item:hover { background: rgba(60,38,10,0.80); border-color: rgba(212,168,67,0.6); }
@@ -12247,7 +12258,7 @@ body.herberg-actief #app { position: relative; z-index: 1; }
   color: rgba(200,175,120,0.72);
   font-family: 'Cinzel', serif; font-size: 0.76rem; letter-spacing: 0.04em;
   cursor: pointer;
-  transition: color 0.18s, border-color 0.18s, background 0.18s, box-shadow 0.18s;
+  transition: color var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart), background var(--duur-tik) var(--vaart), box-shadow var(--duur-tik) var(--vaart);
   backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
 }
 .dienst-subtab-btn .icon { width: 14px; height: 14px; }
@@ -12324,7 +12335,7 @@ body.herberg-actief #app { position: relative; z-index: 1; }
 .hb-menu-kop::-webkit-details-marker { display: none; }
 .hb-menu-kop::before {
   content: '›'; font-size: 14px; line-height: 1; opacity: .55;
-  transition: transform .15s; display: inline-block; flex-shrink: 0;
+  transition: transform var(--duur-tik) var(--vaart); display: inline-block; flex-shrink: 0;
 }
 .hb-menu-item[open] > .hb-menu-kop::before { transform: rotate(90deg); }
 .hb-menu-kop:hover { background: rgba(196,168,122,0.08); }
@@ -12403,7 +12414,7 @@ body.herberg-actief #app { position: relative; z-index: 1; }
   color: rgba(196,168,122,0.7);
   font-size: 13px;
   cursor: pointer;
-  transition: background 0.15s, color 0.15s, border-color 0.15s;
+  transition: background var(--duur-tik) var(--vaart), color var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart);
   padding: 0;
 }
 .herberg-bubble-card-btn:hover {
@@ -12428,7 +12439,7 @@ body.herberg-actief #app { position: relative; z-index: 1; }
   font-family: 'Cinzel', serif;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 0.2s ease, transform 0.2s ease;
+  transition: opacity var(--duur-paneel) var(--vaart), transform var(--duur-paneel) var(--vaart);
   z-index: 9999;
   white-space: nowrap;
 }
@@ -12455,7 +12466,7 @@ body.herberg-actief #app { position: relative; z-index: 1; }
   font-family: 'Crimson Text', serif;
   box-shadow: 0 8px 28px rgba(0,0,0,0.4);
   opacity: 0;
-  transition: opacity 0.25s ease, transform 0.25s ease;
+  transition: opacity var(--duur-paneel) var(--vaart), transform var(--duur-paneel) var(--vaart);
   z-index: 10000;
 }
 .undo-toast--visible { opacity: 1; transform: translateX(-50%) translateY(0); }
@@ -12471,7 +12482,7 @@ body.herberg-actief #app { position: relative; z-index: 1; }
   font-family: 'Cinzel', serif;
   font-size: 0.78rem;
   cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease;
+  transition: background var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart);
 }
 .undo-toast-btn:hover { background: rgba(196,168,80,0.3); border-color: rgba(196,168,122,0.8); }
 .undo-toast-btn svg { width: 14px; height: 14px; }
@@ -12545,7 +12556,7 @@ body.herberg-actief #app { position: relative; z-index: 1; }
   background: rgba(120,90,40,0.14); color: var(--color-gold, #b8860b);
   border: 1px solid rgba(196,168,122,0.5);
   font-family: 'Cinzel', serif; font-size: 0.78rem; cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease;
+  transition: background var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart);
 }
 .shop-verkoop-btn:hover:not(:disabled) { background: rgba(196,168,80,0.26); border-color: rgba(196,168,122,0.8); }
 .shop-verkoop-btn:disabled { opacity: 0.5; cursor: default; }
@@ -12565,7 +12576,7 @@ body.herberg-actief #app { position: relative; z-index: 1; }
 .item-give-player-row:last-child { border-bottom: none; }
 .item-give-player-info { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; }
 .item-give-qty-input { width: 52px; padding: 4px 6px; background: var(--color-room-bg); border: 1px solid var(--color-room-border); border-radius: 4px; color: var(--color-ink-bright); font-size: 0.85rem; text-align: center; }
-.item-give-confirm-btn { padding: 4px 10px; background: rgba(196,168,122,0.15); border: 1px solid rgba(196,168,122,0.4); border-radius: 4px; color: var(--color-ink-bright); cursor: pointer; font-size: 1rem; transition: background 0.15s; }
+.item-give-confirm-btn { padding: 4px 10px; background: rgba(196,168,122,0.15); border: 1px solid rgba(196,168,122,0.4); border-radius: 4px; color: var(--color-ink-bright); cursor: pointer; font-size: 1rem; transition: background var(--duur-tik) var(--vaart); }
 .item-give-confirm-btn:hover { background: rgba(196,168,122,0.3); }
 
 /* ── Stapelbaar badge op kaart ── */
@@ -12578,7 +12589,7 @@ body.herberg-actief #app { position: relative; z-index: 1; }
 /* ── Stapelbaar: qty badge & controls in knapzak ── */
 .player-item-qty-badge { position: absolute; bottom: 3px; right: 3px; background: rgba(196,168,122,0.85); color: #1a1410; font-size: 0.65rem; font-weight: 700; font-family: 'Cinzel', serif; padding: 1px 4px; border-radius: 3px; line-height: 1.4; pointer-events: none; }
 .player-item-qty-controls { display: flex; justify-content: center; gap: 4px; padding: 2px 0; }
-.player-item-qty-btn { width: 22px; height: 22px; display: flex; align-items: center; justify-content: center; background: var(--color-room-elevated); border: 1px solid var(--color-room-border); border-radius: 4px; color: var(--color-ink-dim); font-size: 1rem; cursor: pointer; transition: color 0.15s, border-color 0.15s; }
+.player-item-qty-btn { width: 22px; height: 22px; display: flex; align-items: center; justify-content: center; background: var(--color-room-elevated); border: 1px solid var(--color-room-border); border-radius: 4px; color: var(--color-ink-dim); font-size: 1rem; cursor: pointer; transition: color var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart); }
 .player-item-qty-btn:hover { color: var(--color-ink-bright); border-color: rgba(196,168,122,0.5); }
 .player-dash-item-card--stapelbaar { padding-bottom: 2px; }
 
@@ -12605,7 +12616,7 @@ body.herberg-actief #app { position: relative; z-index: 1; }
   cursor: pointer;
   z-index: 10;
   text-shadow: 0 1px 3px rgba(0,0,0,.6);
-  transition: color .15s, background .15s, transform .15s, border-color .15s;
+  transition: color var(--duur-tik) var(--vaart), background var(--duur-tik) var(--vaart), transform var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart);
 }
 .card-bookmark-btn:hover {
   color: #f0c840;
@@ -12652,7 +12663,7 @@ body.herberg-actief #app { position: relative; z-index: 1; }
   line-height: 1;
   cursor: pointer;
   opacity: 0;
-  transition: opacity 0.2s, background 0.15s, border-color 0.15s;
+  transition: opacity var(--duur-paneel) var(--vaart), background var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart);
   z-index: 10;
 }
 .card-map-btn .icon { width: 14px; height: 14px; }
@@ -12673,7 +12684,7 @@ body.herberg-actief #app { position: relative; z-index: 1; }
   border: 1px solid rgba(196,168,122,0.3);
   border-radius: 20px;
   cursor: pointer;
-  transition: background 0.15s, color 0.15s, border-color 0.15s;
+  transition: background var(--duur-tik) var(--vaart), color var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart);
 }
 .detail-map-link-btn:hover {
   background: rgba(196,147,10,0.2);
@@ -12713,7 +12724,7 @@ body.herberg-actief #app { position: relative; z-index: 1; }
   cursor: pointer;
   text-align: left;
   width: 100%;
-  transition: background 0.15s, border-color 0.15s;
+  transition: background var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart);
 }
 .player-bookmark-item:hover { background: rgba(196,168,122,0.16); border-color: rgba(196,168,122,0.5); }
 .player-bookmark-icon { font-size: 13px; flex-shrink: 0; }
@@ -12727,7 +12738,7 @@ body.herberg-actief #app { position: relative; z-index: 1; }
   cursor: pointer;
   padding: 2px 4px;
   border-radius: 3px;
-  transition: color 0.15s;
+  transition: color var(--duur-tik) var(--vaart);
 }
 .player-bookmark-remove:hover { color: #e05555; }
 
@@ -12763,7 +12774,7 @@ body.herberg-actief #app { position: relative; z-index: 1; }
   font-size: 12.5px;
   color: #3a2410;
   cursor: pointer;
-  transition: background 0.1s, color 0.1s;
+  transition: background var(--duur-tik) var(--vaart), color var(--duur-tik) var(--vaart);
 }
 .post-npc-item:hover { background: rgba(196,168,122,0.22); color: #2a1a08; }
 .post-npc-item--none { color: #8a7050; font-style: italic; }
@@ -12793,14 +12804,14 @@ body.herberg-actief #app { position: relative; z-index: 1; }
 .bericht-history-meta { font-size: 0.72rem; color: var(--color-ink-dim); }
 
 /* ── Berichten (speler panel) ── */
-.speler-bericht-item { padding: 10px 12px; border-radius: 6px; background: rgba(196,168,122,0.06); border: 1px solid rgba(196,168,122,0.2); margin-bottom: 6px; cursor: pointer; transition: background 0.15s; }
+.speler-bericht-item { padding: 10px 12px; border-radius: 6px; background: rgba(196,168,122,0.06); border: 1px solid rgba(196,168,122,0.2); margin-bottom: 6px; cursor: pointer; transition: background var(--duur-tik) var(--vaart); }
 .speler-bericht-item:hover { background: rgba(196,168,122,0.12); }
 .speler-bericht-item--nieuw { background: rgba(196,168,122,0.18); border-color: rgba(196,168,122,0.55); }
 .speler-bericht-tekst { font-family: 'IM Fell English', serif; font-style: italic; font-size: 0.93rem; color: var(--color-ink-bright); line-height: 1.55; display: block; margin-bottom: 4px; }
 .speler-bericht-meta { font-size: 0.72rem; color: var(--color-ink-dim); }
 .bericht-history-row { display: flex; align-items: flex-start; gap: 6px; }
 .speler-bericht-row  { display: flex; align-items: flex-start; gap: 6px; }
-.bericht-del-btn { flex-shrink: 0; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; background: none; border: none; color: var(--color-ink-dim); cursor: pointer; font-size: 10px; border-radius: 4px; opacity: 0.5; transition: opacity 0.15s, background 0.15s; }
+.bericht-del-btn { flex-shrink: 0; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; background: none; border: none; color: var(--color-ink-dim); cursor: pointer; font-size: 10px; border-radius: 4px; opacity: 0.5; transition: opacity var(--duur-tik) var(--vaart), background var(--duur-tik) var(--vaart); }
 .bericht-del-btn:hover { opacity: 1; background: rgba(180,40,40,0.15); color: #c0392b; }
 
 /* ── Spelersportret HP-visualisatie ── */
@@ -13447,7 +13458,7 @@ body.herberg-actief #app { position: relative; z-index: 1; }
 
 /* ── Skill aanpassing: ▲▼ pijltjes ── */
 .skill-adj-ctrl { display: flex; flex-direction: column; align-items: center; gap: 0; margin-left: auto; flex-shrink: 0; }
-.skill-adj-arrow { background: none; border: none; cursor: pointer; color: var(--color-ink-dim); font-size: 0.55rem; padding: 0 2px; line-height: 1.1; border-radius: 2px; transition: color 0.15s, background 0.15s; }
+.skill-adj-arrow { background: none; border: none; cursor: pointer; color: var(--color-ink-dim); font-size: 0.55rem; padding: 0 2px; line-height: 1.1; border-radius: 2px; transition: color var(--duur-tik) var(--vaart), background var(--duur-tik) var(--vaart); }
 .skill-adj-arrow:hover { color: var(--color-ink-bright); background: rgba(196,168,122,0.15); }
 .skill-adj-val { font-size: 0.72rem; min-width: 18px; text-align: center; font-weight: 700; }
 .skill-adj-val.buff { color: #5aab6a; }
@@ -13509,7 +13520,7 @@ body.herberg-actief #app { position: relative; z-index: 1; }
   cursor: pointer;
   padding: 1px 3px;
   opacity: 0.5;
-  transition: opacity 0.15s;
+  transition: opacity var(--duur-tik) var(--vaart);
   line-height: 1;
 }
 .trait-note-icon-btn:hover { opacity: 1; }
@@ -13537,7 +13548,7 @@ body.herberg-actief #app { position: relative; z-index: 1; }
   border-radius: 4px;
   border: 1px solid;
   cursor: pointer;
-  transition: background 0.15s;
+  transition: background var(--duur-tik) var(--vaart);
 }
 .trait-note-save { background: #c0392b; border-color: #a93226; color: #fff; }
 .trait-note-save:hover { background: #a93226; }
@@ -13555,7 +13566,7 @@ body.herberg-actief #app { position: relative; z-index: 1; }
 /* ── HP-ring op het eigen portret ── */
 .party-hp-ring { overflow: visible; }
 .party-hp-ring-bg  { fill: none; stroke: rgba(255,255,255,0.15); stroke-width: 5; }
-.party-hp-ring-fill { fill: none; stroke-width: 5; stroke-linecap: round; transition: stroke-dasharray 0.4s ease; }
+.party-hp-ring-fill { fill: none; stroke-width: 5; stroke-linecap: round; transition: stroke-dasharray var(--duur-groot) var(--vaart); }
 .party-hp-ring-hp-healthy  { stroke: #4caf50; }
 .party-hp-ring-hp-lightly  { stroke: #8bc34a; }
 .party-hp-ring-hp-wounded  { stroke: #ff9800; }
@@ -13572,7 +13583,7 @@ body.herberg-actief #app { position: relative; z-index: 1; }
   stroke: #64b5f6;
   stroke-width: 2;
   stroke-linecap: round;
-  transition: stroke-dasharray 0.4s ease;
+  transition: stroke-dasharray var(--duur-groot) var(--vaart);
   filter: drop-shadow(0 0 4px rgba(100,181,246,0.7));
 }
 /* "party-portrait-sub" temp badge */
@@ -13630,7 +13641,7 @@ body.herberg-actief #app { position: relative; z-index: 1; }
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: background 0.15s;
+  transition: background var(--duur-tik) var(--vaart);
 }
 .player-hp-temp-btn:hover { background: rgba(58,106,170,0.22); }
 
@@ -13675,7 +13686,7 @@ body.herberg-actief #app { position: relative; z-index: 1; }
   background: transparent;
   color: #8a7050;
   cursor: pointer;
-  transition: background 0.12s, color 0.12s;
+  transition: background var(--duur-tik) var(--vaart), color var(--duur-tik) var(--vaart);
 }
 .spell-lvl-chip:hover  { background: rgba(196,168,122,0.15); color: #3a2410; }
 .spell-lvl-chip--active { background: rgba(196,168,122,0.28); color: #3a2410; border-color: #9a7008; }
@@ -13720,7 +13731,7 @@ body.herberg-actief #app { position: relative; z-index: 1; }
   padding: 2px 6px;
   cursor: pointer;
   line-height: 1;
-  transition: color 0.15s, border-color 0.15s;
+  transition: color var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart);
 }
 .player-hero-collapse-btn:hover { color: rgba(196,168,122,0.9); }
 
@@ -13857,7 +13868,7 @@ body.herberg-actief #app { position: relative; z-index: 1; }
 }
 .spelers-tab-label { font-size: 0.8rem; color: var(--color-ink-dim); font-style: italic; }
 .spelers-tab-selector { display: flex; gap: 6px; flex-wrap: wrap; }
-.spelers-tab-btn { padding: 4px 14px; border-radius: 20px; border: 1px solid rgba(196,168,122,0.35); background: transparent; color: var(--color-ink-medium); font-size: 0.82rem; cursor: pointer; transition: background 0.15s, color 0.15s; }
+.spelers-tab-btn { padding: 4px 14px; border-radius: 20px; border: 1px solid rgba(196,168,122,0.35); background: transparent; color: var(--color-ink-medium); font-size: 0.82rem; cursor: pointer; transition: background var(--duur-tik) var(--vaart), color var(--duur-tik) var(--vaart); }
 .spelers-tab-btn:hover { background: rgba(196,168,122,0.18); color: var(--color-ink-bright); }
 .spelers-tab-btn--active { background: rgba(196,147,10,0.18); border-color: rgba(196,147,10,0.5); color: var(--color-ink-bright); font-weight: 600; }
 .spelers-dashboard-wrap { flex: 1; overflow-y: auto; min-height: 0; }
@@ -13872,7 +13883,7 @@ body.herberg-actief #app { position: relative; z-index: 1; }
   border: 2px solid transparent;
   cursor: pointer;
   opacity: 0.65;
-  transition: opacity 0.15s, border-color 0.15s;
+  transition: opacity var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart);
   padding: 0;
 }
 .banner-img-thumb:hover { opacity: 1; }
@@ -14027,7 +14038,7 @@ body.herberg-actief #app { position: relative; z-index: 1; }
   border: 1px solid rgba(196,168,122,0.2);
   border-radius: 6px;
   padding: 10px 12px;
-  transition: border-color .15s;
+  transition: border-color var(--duur-tik) var(--vaart);
 }
 .ts-optie--gekozen {
   border-color: rgba(184,134,11,0.5);
@@ -14085,7 +14096,7 @@ body.herberg-actief #app { position: relative; z-index: 1; }
   font-family: var(--font-cinzel);
   font-size: 0.78rem;
   cursor: pointer;
-  transition: background .15s;
+  transition: background var(--duur-tik) var(--vaart);
 }
 .ts-wedden-btn:hover { background: rgba(184,134,11,0.30); }
 
@@ -14147,7 +14158,7 @@ body.herberg-actief #app { position: relative; z-index: 1; }
   font-family: var(--font-cinzel);
   font-size: 0.78rem;
   border: 1px solid transparent;
-  transition: background .15s;
+  transition: background var(--duur-tik) var(--vaart);
 }
 .ts-btn--gevaar {
   background: rgba(139,42,42,0.2);
@@ -14286,7 +14297,7 @@ body.herberg-actief #app { position: relative; z-index: 1; }
   padding: 12px 8px 10px;
   text-align: center;
   cursor: pointer;
-  transition: border-color 0.2s, background 0.2s;
+  transition: border-color var(--duur-paneel) var(--vaart), background var(--duur-paneel) var(--vaart);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -14358,7 +14369,7 @@ body.herberg-actief #app { position: relative; z-index: 1; }
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  transition: background 0.12s, color 0.12s, border-color 0.12s;
+  transition: background var(--duur-tik) var(--vaart), color var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart);
 }
 .help-btn:hover { background: rgba(196,168,122,0.15); color: var(--color-ink-bright, #2a1a08); }
 .help-btn .icon { width: 15px; height: 15px; }
@@ -14490,7 +14501,7 @@ body.herberg-actief #app { position: relative; z-index: 1; }
   display: flex;
   align-items: center;
   gap: 4px;
-  transition: background 0.12s;
+  transition: background var(--duur-tik) var(--vaart);
 }
 .help-modal-prev:hover,
 .help-modal-next:hover { background: rgba(196,168,122,0.18); }
@@ -14508,7 +14519,7 @@ body.herberg-actief #app { position: relative; z-index: 1; }
   height: 6px;
   border-radius: 50%;
   background: rgba(196,168,122,0.35);
-  transition: background 0.15s;
+  transition: background var(--duur-tik) var(--vaart);
 }
 .help-modal-dot--actief { background: #c4a87a; }
 
@@ -14564,7 +14575,7 @@ body.herberg-actief #app { position: relative; z-index: 1; }
   align-items: center;
   gap: 3px;
   align-self: flex-start;
-  transition: color 0.15s;
+  transition: color var(--duur-tik) var(--vaart);
 }
 .tempel-terug-btn:hover { color: rgba(196,168,122,0.85); }
 .tempel-terug-btn .icon { width: 12px; height: 12px; }
@@ -14620,7 +14631,7 @@ body.herberg-actief #app { position: relative; z-index: 1; }
   inset: 0;
   background: rgba(0,0,0,0.96);
   z-index: 9999;
-  transition: background 0.3s;
+  transition: background var(--duur-paneel) var(--vaart);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -14655,7 +14666,7 @@ body.herberg-actief #app { position: relative; z-index: 1; }
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  transition: background 0.2s, border-color 0.2s;
+  transition: background var(--duur-paneel) var(--vaart), border-color var(--duur-paneel) var(--vaart);
 }
 .tempel-eed-btn--bevestig {
   background: rgba(80,55,15,0.85);
@@ -14722,7 +14733,7 @@ body.herberg-actief #app { position: relative; z-index: 1; }
   justify-content: center;
   padding: 40px 24px;
   cursor: pointer;
-  transition: background 0.4s;
+  transition: background var(--duur-groot) var(--vaart);
 }
 #tempel-vloek-cinema.tempel-vloek--zichtbaar {
   background: rgba(60,0,0,0.93);
@@ -14824,12 +14835,12 @@ body.herberg-actief #app { position: relative; z-index: 1; }
 .dm-srd-summary::-webkit-details-marker { display: none; }
 .dm-srd-search-row { display: flex; gap: 6px; margin-top: 8px; }
 .dm-srd-results { margin-top: 6px; display: flex; flex-direction: column; gap: 2px; max-height: 160px; overflow-y: auto; }
-.dm-srd-result-btn { text-align: left; padding: 4px 8px; background: rgba(196,168,122,0.08); border: 1px solid rgba(196,168,122,0.2); border-radius: 4px; cursor: pointer; font-size: 0.82rem; color: var(--color-ink-bright); transition: background 0.1s; }
+.dm-srd-result-btn { text-align: left; padding: 4px 8px; background: rgba(196,168,122,0.08); border: 1px solid rgba(196,168,122,0.2); border-radius: 4px; cursor: pointer; font-size: 0.82rem; color: var(--color-ink-bright); transition: background var(--duur-tik) var(--vaart); }
 .dm-srd-result-btn:hover { background: rgba(196,168,122,0.2); }
 
 /* ── Quest Prikbord ── */
 .logboek-subtabs { display: flex; gap: 6px; padding: 8px 24px 0; border-bottom: 1px solid rgba(196,168,122,0.2); flex-shrink: 0; }
-.logboek-subtab { padding: 6px 16px; background: none; border: none; border-bottom: 2px solid transparent; cursor: pointer; font-family: 'Cinzel', serif; font-size: 0.8rem; color: var(--color-ink-dim); transition: color 0.15s, border-color 0.15s; }
+.logboek-subtab { padding: 6px 16px; background: none; border: none; border-bottom: 2px solid transparent; cursor: pointer; font-family: 'Cinzel', serif; font-size: 0.8rem; color: var(--color-ink-dim); transition: color var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart); }
 .logboek-subtab.active { color: var(--color-gold-bright); border-bottom-color: var(--color-gold-bright); }
 .logboek-subtab:hover:not(.active) { color: var(--color-ink-medium); }
 
@@ -14842,7 +14853,7 @@ body.herberg-actief #app { position: relative; z-index: 1; }
 /* Kaartjes-stapel: lichte overlap door negatieve marge + z-index bij hover */
 .prikbord-col-cards { display: flex; flex-direction: column; padding: 4px 6px; }
 
-.quest-card { background: #f9f3e0; color: #2a1e10; border-radius: 3px; padding: 12px 14px; margin-bottom: -6px; box-shadow: 2px 3px 8px rgba(0,0,0,0.3), inset 0 0 0 1px rgba(0,0,0,0.08); position: relative; cursor: pointer; transition: transform 0.18s, box-shadow 0.18s, z-index 0s; z-index: 1; }
+.quest-card { background: #f9f3e0; color: #2a1e10; border-radius: 3px; padding: 12px 14px; margin-bottom: -6px; box-shadow: 2px 3px 8px rgba(0,0,0,0.3), inset 0 0 0 1px rgba(0,0,0,0.08); position: relative; cursor: pointer; transition: transform var(--duur-tik) var(--vaart), box-shadow var(--duur-tik) var(--vaart), z-index 0s; z-index: 1; }
 .quest-card:hover { transform: translateY(-4px) !important; box-shadow: 4px 6px 18px rgba(0,0,0,0.38), inset 0 0 0 1px rgba(0,0,0,0.1); z-index: 20; }
 .quest-card::before { content: ''; position: absolute; top: -9px; left: 50%; transform: translateX(-50%); width: 14px; height: 14px; background: #d42; border-radius: 50%; box-shadow: 0 2px 4px rgba(0,0,0,0.35); }
 .quest-card--voltooid { background: #eaf5ec; }
@@ -14856,11 +14867,11 @@ body.herberg-actief #app { position: relative; z-index: 1; }
 .quest-card-chapter { font-size: 0.68rem; color: #8a7450; margin-top: 6px; font-style: italic; }
 .quest-card-factie  { font-size: 0.68rem; color: #5a3a8a; margin-top: 4px; display: flex; align-items: center; gap: 3px; }
 .quest-card-factie .icon { width: 10px; height: 10px; }
-.quest-card-actions { position: absolute; top: 6px; right: 6px; display: flex; gap: 3px; opacity: 0; transition: opacity 0.15s; }
+.quest-card-actions { position: absolute; top: 6px; right: 6px; display: flex; gap: 3px; opacity: 0; transition: opacity var(--duur-tik) var(--vaart); }
 .quest-card:hover .quest-card-actions { opacity: 1; }
 .quest-card-btn { background: rgba(0,0,0,0.1); border: none; border-radius: 3px; cursor: pointer; font-size: 0.7rem; padding: 2px 5px; color: #4a3820; }
 .quest-card-btn:hover { background: rgba(0,0,0,0.2); }
-.prikbord-add-btn { margin-top: 18px; width: 100%; padding: 8px; background: rgba(196,168,122,0.1); border: 1px dashed rgba(196,168,122,0.4); border-radius: 4px; cursor: pointer; font-size: 0.8rem; color: var(--color-ink-dim); text-align: center; transition: background 0.15s; }
+.prikbord-add-btn { margin-top: 18px; width: 100%; padding: 8px; background: rgba(196,168,122,0.1); border: 1px dashed rgba(196,168,122,0.4); border-radius: 4px; cursor: pointer; font-size: 0.8rem; color: var(--color-ink-dim); text-align: center; transition: background var(--duur-tik) var(--vaart); }
 .prikbord-add-btn:hover { background: rgba(196,168,122,0.2); }
 
 /* Quest modal */
@@ -14979,7 +14990,7 @@ body.herberg-actief #app { position: relative; z-index: 1; }
   background: rgba(200,160,80,0.08); border: 1px solid #4a3010;
   font-family: 'JetBrains Mono', 'Courier New', monospace;
   font-size: 0.72rem; color: #c8a860; letter-spacing: 0.06em;
-  transition: background 0.15s, border-color 0.15s;
+  transition: background var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart);
 }
 .rel-btn:hover     { background: rgba(200,160,80,0.22); border-color: #a08040; }
 .rel-btn-primary   { background: rgba(200,160,80,0.22); color: #e8c870; border-color: #a08040; }
@@ -14987,12 +14998,12 @@ body.herberg-actief #app { position: relative; z-index: 1; }
 .rel-btn-danger:hover { background: rgba(200,60,60,0.28); }
 
 /* Draad-verbindingen */
-.rel-edge-line { transition: stroke-width 0.12s; }
+.rel-edge-line { transition: stroke-width var(--duur-tik) var(--vaart); }
 .rel-edge:hover .rel-edge-line { stroke-width: 3 !important; filter: drop-shadow(0 0 5px currentColor); }
 .rel-edge-hit  { cursor: pointer; }
 
 /* Polaroid & post-it nodes */
-.rel-node-body { transition: filter 0.15s; }
+.rel-node-body { transition: filter var(--duur-tik) var(--vaart); }
 .rel-node:hover .rel-node-body { filter: brightness(1.08) drop-shadow(0 3px 6px rgba(0,0,0,0.4)); }
 .rel-node-body--hl, .rel-node--highlight .rel-node-body { filter: drop-shadow(0 0 10px rgba(255,220,80,0.95)) !important; }
 
@@ -15003,7 +15014,7 @@ body.herberg-actief #app { position: relative; z-index: 1; }
   color: #e8d4a0; padding: 4px 10px; white-space: nowrap;
   font-family: 'JetBrains Mono', 'Courier New', monospace; font-size: 0.75rem; letter-spacing: 0.05em;
   box-shadow: 0 2px 10px rgba(0,0,0,0.6);
-  opacity: 0; transition: opacity 0.1s;
+  opacity: 0; transition: opacity var(--duur-tik) var(--vaart);
 }
 .rel-tooltip--visible { opacity: 1; }
 
@@ -15019,7 +15030,7 @@ body.herberg-actief #app { position: relative; z-index: 1; }
 .rel-select, .rel-input { background: #130f0a; border: 1px solid rgba(196,168,122,0.35); border-radius: 6px; padding: 6px 10px; color: #e8d9b8; font-size: 0.85rem; width: 100%; }
 .rel-select:focus, .rel-input:focus { outline: none; border-color: rgba(196,168,122,0.7); }
 .rel-label-suggests { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
-.rel-label-suggest { padding: 2px 8px; background: rgba(196,168,122,0.1); border: 1px solid rgba(196,168,122,0.25); border-radius: 10px; cursor: pointer; font-size: 0.72rem; color: #9a8060; transition: background 0.1s; }
+.rel-label-suggest { padding: 2px 8px; background: rgba(196,168,122,0.1); border: 1px solid rgba(196,168,122,0.25); border-radius: 10px; cursor: pointer; font-size: 0.72rem; color: #9a8060; transition: background var(--duur-tik) var(--vaart); }
 .rel-label-suggest:hover { background: rgba(196,168,122,0.25); color: #e8d9b8; }
 .rel-label-opt { font-size: 0.68rem; opacity: 0.5; }
 
@@ -15079,13 +15090,13 @@ body.herberg-actief #app { position: relative; z-index: 1; }
 .pb-panel-meer-info {
   padding: 6px; width: 100%; border-radius: 4px;
   background: rgba(196,168,122,0.1); border: 1px solid rgba(196,168,122,0.3);
-  color: #c4a860; font-size: 0.78rem; cursor: pointer; transition: background 0.15s;
+  color: #c4a860; font-size: 0.78rem; cursor: pointer; transition: background var(--duur-tik) var(--vaart);
 }
 .pb-panel-meer-info:hover { background: rgba(196,168,122,0.22); }
 .pb-panel-remove {
   margin-top: 4px; padding: 6px; width: 100%; border-radius: 4px;
   background: rgba(180,50,40,0.12); border: 1px solid rgba(180,50,40,0.3);
-  color: #cc6655; font-size: 0.78rem; cursor: pointer; transition: background 0.15s;
+  color: #cc6655; font-size: 0.78rem; cursor: pointer; transition: background var(--duur-tik) var(--vaart);
 }
 .pb-panel-remove:hover { background: rgba(180,50,40,0.25); }
 
@@ -15098,7 +15109,7 @@ body.herberg-actief #app { position: relative; z-index: 1; }
 .pb-entity-item {
   display: flex; align-items: center; gap: 8px; padding: 6px 10px;
   background: rgba(196,168,122,0.06); border: 1px solid rgba(196,168,122,0.15); border-radius: 4px;
-  cursor: pointer; text-align: left; transition: background 0.12s;
+  cursor: pointer; text-align: left; transition: background var(--duur-tik) var(--vaart);
 }
 .pb-entity-item:hover { background: rgba(196,168,122,0.16); border-color: rgba(196,168,122,0.45); }
 .pb-entity-item.hidden { display: none; }
@@ -15117,7 +15128,7 @@ body.herberg-actief #app { position: relative; z-index: 1; }
 .pb-color-swatches { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
 .pb-color-swatch {
   width: 24px; height: 24px; border-radius: 50%; border: 2px solid transparent;
-  cursor: pointer; transition: transform 0.1s, border-color 0.1s;
+  cursor: pointer; transition: transform var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart);
 }
 .pb-color-swatch:hover { transform: scale(1.2); }
 .pb-color-swatch--active { border-color: #e8d9b8; transform: scale(1.15); }
@@ -15194,7 +15205,7 @@ body.herberg-actief #app { position: relative; z-index: 1; }
   padding: 12px 14px;
   margin-bottom: 10px;
   cursor: pointer;
-  transition: box-shadow 0.15s;
+  transition: box-shadow var(--duur-tik) var(--vaart);
   position: relative;
 }
 .speler-brief-card:hover { box-shadow: 0 2px 10px rgba(80,40,0,0.13); }
@@ -15489,7 +15500,7 @@ body.herberg-actief #app { position: relative; z-index: 1; }
   padding:8px 24px; font-family:'Cinzel',serif; color:var(--color-ink-dim);
 }
 .factie-band-summary::-webkit-details-marker { display:none; }
-.factie-band-summary::before { content:'▸'; color:var(--color-ink-faint); font-size:0.8rem; transition:transform 0.15s; }
+.factie-band-summary::before { content:'▸'; color:var(--color-ink-faint); font-size:0.8rem; transition:transform var(--duur-tik) var(--vaart); }
 .factie-band-details[open] .factie-band-summary::before { transform:rotate(90deg); }
 .factie-band-summary-titel { display:inline-flex; align-items:center; gap:6px; font-size:0.74rem; letter-spacing:0.05em; text-transform:uppercase; }
 .factie-band-summary-titel svg { width:14px; height:14px; }
@@ -15565,7 +15576,7 @@ body.herberg-actief #app { position: relative; z-index: 1; }
 .factie-kaart-onbekend { font-family: 'IM Fell English', serif; font-style: italic; color: #9a8060; font-size: .85rem; }
 
 .factie-progress-wrap { height: 6px; background: rgba(196,168,122,0.3); border-radius: 3px; overflow: hidden; margin-bottom: 4px; }
-.factie-progress-bar { height: 100%; background: linear-gradient(90deg, #b8860b, #d4a318); border-radius: 3px; transition: width 0.4s ease; }
+.factie-progress-bar { height: 100%; background: linear-gradient(90deg, #b8860b, #d4a318); border-radius: 3px; transition: width var(--duur-groot) var(--vaart); }
 .factie-progress-label { font-size: .75rem; color: #8a7050; margin-bottom: 8px; }
 
 .factie-boon-chip { font-family: 'Crimson Text', serif; font-size: .78rem; background: rgba(184,134,11,0.12); border: 1px solid rgba(184,134,11,0.35); color: #5a3800; padding: 2px 8px; border-radius: 12px; cursor: default; display: inline-flex; align-items: center; gap: 4px; }
@@ -15577,7 +15588,7 @@ body.herberg-actief #app { position: relative; z-index: 1; }
 /* ── Factie DM-kaart ── */
 .factie-dm-kaart { border: 1px solid rgba(196,168,122,0.3); border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; background: rgba(250,244,230,0.4); }
 .factie-icon-picker { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; }
-.factie-icon-btn { background: rgba(196,168,122,0.12); border: 1.5px solid rgba(196,168,122,0.25); border-radius: 6px; padding: 5px 7px; cursor: pointer; color: #7a5a30; transition: background 0.12s, border-color 0.12s; }
+.factie-icon-btn { background: rgba(196,168,122,0.12); border: 1.5px solid rgba(196,168,122,0.25); border-radius: 6px; padding: 5px 7px; cursor: pointer; color: #7a5a30; transition: background var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart); }
 .factie-icon-btn:hover { background: rgba(196,168,122,0.28); border-color: rgba(196,168,122,0.6); }
 .factie-icon-btn--actief { background: rgba(196,168,122,0.45); border-color: #c4a87a; color: #3a1a08; }
 .factie-icon-btn .icon { width: 16px; height: 16px; display: block; }
@@ -15607,7 +15618,7 @@ body.herberg-actief #app { position: relative; z-index: 1; }
 }
 .factie-boons--interieur .factie-boon-chip--link:hover { background: rgba(230,200,120,0.42); color: #fff6e2; }
 .factie-boons--interieur .factie-boon-chip .icon { opacity: .9; }
-.factie-portret-klikbaar { cursor: pointer; transition: filter 0.15s; }
+.factie-portret-klikbaar { cursor: pointer; transition: filter var(--duur-tik) var(--vaart); }
 .factie-portret-klikbaar:hover { filter: brightness(1.1); }
 
 /* ── Leden in factie-interieur ── */
@@ -15623,7 +15634,7 @@ body.herberg-actief #app { position: relative; z-index: 1; }
   color: #f4e7c4; background: rgba(184,134,11,0.28); border: 1px solid rgba(230,200,120,0.5);
   border-radius: 999px; padding: 0 7px; line-height: 1.5;
 }
-.factie-leden-chev { width: 13px; height: 13px; transition: transform .18s ease; }
+.factie-leden-chev { width: 13px; height: 13px; transition: transform var(--duur-tik) var(--vaart); }
 .factie-leden-details[open] .factie-leden-chev { transform: rotate(90deg); }
 .factie-leden-groep { margin-bottom: 12px; }
 .factie-leden-rang-kop {
@@ -15638,7 +15649,7 @@ body.herberg-actief #app { position: relative; z-index: 1; }
 .factie-lid {
   display: flex; flex-direction: column; align-items: center; gap: 4px; width: 84px;
   background: none; border: none; cursor: pointer; padding: 4px; border-radius: 8px;
-  transition: background 0.15s;
+  transition: background var(--duur-tik) var(--vaart);
 }
 .factie-lid:hover { background: rgba(250,244,230,0.5); }
 .factie-lid-portret-wrap { width: 56px; height: 56px; }
@@ -15726,7 +15737,7 @@ body.herberg-actief #app { position: relative; z-index: 1; }
   font-size: 1rem;
   color: #b09060;
   flex-shrink: 0;
-  transition: transform 0.2s ease;
+  transition: transform var(--duur-paneel) var(--vaart);
   line-height: 1;
   margin-right: 2px;
 }
@@ -15769,7 +15780,7 @@ body.herberg-actief #app { position: relative; z-index: 1; }
   font-size: 0.85rem;
   color: #b09060;
   padding: 0 2px;
-  transition: color 0.15s;
+  transition: color var(--duur-tik) var(--vaart);
   flex-shrink: 0;
 }
 .speler-brief-trash:hover { color: #8b2a2a; }
@@ -15886,7 +15897,7 @@ body.herberg-actief #app { position: relative; z-index: 1; }
   background: rgba(196,168,122,0.1);
   color: var(--color-ink-medium);
   cursor: pointer;
-  transition: background 0.15s, border-color 0.15s;
+  transition: background var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart);
   white-space: nowrap;
 }
 .dng-btn:hover { background: rgba(196,168,122,0.22); border-color: #c4a87a; }
@@ -15923,7 +15934,7 @@ body.herberg-actief #app { position: relative; z-index: 1; }
   background: none;
   color: var(--color-ink-dim);
   cursor: pointer;
-  transition: all 0.15s;
+  transition: all var(--duur-tik) var(--vaart);
 }
 .dng-tool-btn:hover { background: rgba(196,168,122,0.14); color: var(--color-ink-bright); }
 .dng-tool-btn.active {
@@ -15980,7 +15991,7 @@ body.herberg-actief #app { position: relative; z-index: 1; }
   stroke: rgba(196,168,100,0.30);
   stroke-width: 2;
   cursor: pointer;
-  transition: stroke 0.15s;
+  transition: stroke var(--duur-tik) var(--vaart);
 }
 .dng-room:hover { stroke: rgba(196,168,100,0.75); }
 .dng-room-revealed { stroke: rgba(196,168,100,0.55); }
@@ -16118,7 +16129,7 @@ body.herberg-actief #app { position: relative; z-index: 1; }
   gap: 6px;
   padding: 5px 12px;
   cursor: pointer;
-  transition: background 0.12s;
+  transition: background var(--duur-tik) var(--vaart);
   border-left: 2px solid transparent;
 }
 .dng-sb-li:hover { background: rgba(196,168,122,0.12); }
@@ -16152,7 +16163,7 @@ body.herberg-actief #app { position: relative; z-index: 1; }
   opacity: 0.35;
   padding: 2px 3px;
   border-radius: 3px;
-  transition: opacity 0.12s, background 0.12s;
+  transition: opacity var(--duur-tik) var(--vaart), background var(--duur-tik) var(--vaart);
   line-height: 1;
 }
 .dng-sb-quick-reveal:hover { opacity: 0.9; background: rgba(196,168,122,0.18); }
@@ -16165,7 +16176,7 @@ body.herberg-actief #app { position: relative; z-index: 1; }
   opacity: 0.35;
   padding: 2px 3px;
   border-radius: 3px;
-  transition: opacity 0.12s, background 0.12s;
+  transition: opacity var(--duur-tik) var(--vaart), background var(--duur-tik) var(--vaart);
   line-height: 1;
 }
 .dng-sb-quick-hide:hover { opacity: 0.9; background: rgba(196,168,122,0.18); }
@@ -16225,7 +16236,7 @@ body.herberg-actief #app { position: relative; z-index: 1; }
   border-radius: 6px;
   padding: 7px 10px;
   outline: none;
-  transition: border-color 0.15s;
+  transition: border-color var(--duur-tik) var(--vaart);
   width: 100%;
   box-sizing: border-box;
 }
@@ -16242,7 +16253,7 @@ body.herberg-actief #app { position: relative; z-index: 1; }
   resize: vertical;
   width: 100%;
   box-sizing: border-box;
-  transition: border-color 0.15s;
+  transition: border-color var(--duur-tik) var(--vaart);
 }
 .dng-textarea:focus { border-color: var(--color-gold-bright); }
 .dng-dialog-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 18px; }
@@ -16275,7 +16286,7 @@ body.herberg-actief #app { position: relative; z-index: 1; }
   background: rgba(196,168,122,0.08);
   color: var(--color-ink-dim);
   cursor: pointer;
-  transition: background 0.12s, color 0.12s, border-color 0.12s;
+  transition: background var(--duur-tik) var(--vaart), color var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart);
   white-space: nowrap;
 }
 .dng-state-btn:hover { background: rgba(196,168,122,0.2); color: var(--color-ink-medium); }
@@ -16384,7 +16395,7 @@ body.herberg-actief #app { position: relative; z-index: 1; }
   align-items: center;
   justify-content: center;
   opacity: 0.55;
-  transition: opacity 0.15s, background 0.15s, border-color 0.15s;
+  transition: opacity var(--duur-tik) var(--vaart), background var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart);
 }
 .dng-cond-btn:hover { opacity: 1; background: rgba(196,168,122,0.16); }
 .dng-cond-btn--on {
@@ -16422,7 +16433,7 @@ body.herberg-actief #app { position: relative; z-index: 1; }
   color: var(--color-ink-dim);
   cursor: pointer;
   text-align: left;
-  transition: all 0.15s;
+  transition: all var(--duur-tik) var(--vaart);
 }
 .dng-cond-vis-btn:hover { background: rgba(196,168,122,0.15); color: var(--color-ink-medium); }
 .dng-cond-vis-btn--on {
@@ -16438,7 +16449,7 @@ body.herberg-actief #app { position: relative; z-index: 1; }
   color: rgba(160,40,40,0.55);
   padding: 2px 4px;
   border-radius: 3px;
-  transition: color 0.15s, background 0.15s;
+  transition: color var(--duur-tik) var(--vaart), background var(--duur-tik) var(--vaart);
   flex-shrink: 0;
 }
 .dng-cond-del-btn:hover { color: rgba(160,40,40,0.9); background: rgba(160,40,40,0.10); }
@@ -16514,7 +16525,7 @@ body.herberg-actief #app { position: relative; z-index: 1; }
   background: none;
   color: var(--color-ink-dim);
   cursor: pointer;
-  transition: color 0.15s, background 0.15s;
+  transition: color var(--duur-tik) var(--vaart), background var(--duur-tik) var(--vaart);
 }
 .kaart-mode-btn:hover { color: var(--color-ink-medium); background: rgba(196,168,100,0.06); }
 .kaart-mode-btn.active {
@@ -16548,7 +16559,7 @@ body.herberg-actief #app { position: relative; z-index: 1; }
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: background 0.15s, color 0.15s;
+  transition: background var(--duur-tik) var(--vaart), color var(--duur-tik) var(--vaart);
 }
 .item-carousel-nav:first-child { left: 8px; }
 .item-carousel-nav:last-child  { right: 8px; }
@@ -16662,7 +16673,7 @@ body.herberg-actief #app { position: relative; z-index: 1; }
   border: none;
   cursor: pointer;
   padding: 0;
-  transition: background 0.15s;
+  transition: background var(--duur-tik) var(--vaart);
 }
 .item-carousel-dot.active { background: #c4a87a; }
 .item-carousel-detail-btn {
@@ -16674,7 +16685,7 @@ body.herberg-actief #app { position: relative; z-index: 1; }
   border-radius: 4px;
   padding: 2px 8px;
   cursor: pointer;
-  transition: background 0.15s;
+  transition: background var(--duur-tik) var(--vaart);
 }
 .item-carousel-detail-btn:hover { background: rgba(196,168,100,0.15); }
 
@@ -16702,7 +16713,7 @@ body.herberg-actief #app { position: relative; z-index: 1; }
   border-radius: 6px;
   padding: 5px 14px;
   cursor: pointer;
-  transition: background 0.15s, box-shadow 0.15s;
+  transition: background var(--duur-tik) var(--vaart), box-shadow var(--duur-tik) var(--vaart);
   box-shadow: 0 1px 4px rgba(80,40,0,0.18);
 }
 .player-long-rest-btn:hover { background: linear-gradient(135deg, #e0b450, #c89030); box-shadow: 0 2px 8px rgba(80,40,0,0.28); }
@@ -16714,7 +16725,7 @@ a.wikilink {
   font-weight: 500;
   border-radius: 2px;
   padding: 0 1px;
-  transition: background 0.15s, filter 0.15s;
+  transition: background var(--duur-tik) var(--vaart), filter var(--duur-tik) var(--vaart);
 }
 a.wikilink:hover { filter: brightness(0.88); }
 /* Typespecifieke markeer-kleuren */
@@ -16740,7 +16751,7 @@ a.wikilink:not([class*="wikilink--"]) { color: #6a4a10; background: rgba(184,134
 
 /* ── Wikilink autocomplete dropdown ── */
 .wikilink-ac { position: fixed; z-index: 9999; background: var(--color-room-bg, #1a1008); border: 1px solid rgba(196,168,100,0.4); border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,0.55); overflow: hidden; max-height: 320px; overflow-y: auto; }
-.wikilink-ac-item { display: flex; align-items: center; gap: 8px; padding: 7px 14px; cursor: pointer; font-family: 'Crimson Pro', serif; font-size: 0.95rem; color: var(--color-ink-medium, #c8b89a); transition: background 0.1s; }
+.wikilink-ac-item { display: flex; align-items: center; gap: 8px; padding: 7px 14px; cursor: pointer; font-family: 'Crimson Pro', serif; font-size: 0.95rem; color: var(--color-ink-medium, #c8b89a); transition: background var(--duur-tik) var(--vaart); }
 .wikilink-ac-item:hover, .wikilink-ac-item--active { background: rgba(196,168,100,0.15); color: var(--color-ink-bright, #f0e8d0); }
 .wikilink-ac-icon { font-size: 0.85rem; opacity: 0.8; flex-shrink: 0; }
 .wikilink-ac-name { flex: 1; }
@@ -16765,7 +16776,7 @@ a.wikilink:not([class*="wikilink--"]) { color: #6a4a10; background: rgba(184,134
   border: none;
   background: transparent;
   color: #9a8468;
-  transition: color 0.15s ease, background 0.15s ease;
+  transition: color var(--duur-tik) var(--vaart), background var(--duur-tik) var(--vaart);
   margin-bottom: -2px;
   position: relative;
   white-space: nowrap;
@@ -16775,7 +16786,7 @@ a.wikilink:not([class*="wikilink--"]) { color: #6a4a10; background: rgba(184,134
 /* Gouden onderlijn-indicator voor de actieve tab */
 .detail-tab::after {
   content: ''; position: absolute; left: 11px; right: 11px; bottom: 0; height: 2.5px;
-  border-radius: 2px; background: transparent; transition: background 0.15s ease;
+  border-radius: 2px; background: transparent; transition: background var(--duur-tik) var(--vaart);
 }
 .detail-tab:hover:not(.detail-tab--active) { color: #7a5e2a; background: rgba(196,168,100,0.1); }
 .detail-tab--active { color: #9a7008; font-weight: 700; }
@@ -16801,7 +16812,7 @@ a.wikilink:not([class*="wikilink--"]) { color: #6a4a10; background: rgba(184,134
 }
 
 /* ── Dungeon room tooltip (spelers) ── */
-.dng-room-tooltip { position: fixed; left: 50%; bottom: 80px; transform: translateX(-50%); background: rgba(20,12,4,0.92); border: 1px solid rgba(196,168,100,0.45); border-radius: 8px; padding: 8px 18px; font-family: 'Cinzel', serif; font-size: 0.9rem; color: rgba(240,220,160,0.95); pointer-events: none; z-index: 8000; white-space: nowrap; opacity: 1; transition: opacity 0.4s ease; box-shadow: 0 4px 16px rgba(0,0,0,0.5); }
+.dng-room-tooltip { position: fixed; left: 50%; bottom: 80px; transform: translateX(-50%); background: rgba(20,12,4,0.92); border: 1px solid rgba(196,168,100,0.45); border-radius: 8px; padding: 8px 18px; font-family: 'Cinzel', serif; font-size: 0.9rem; color: rgba(240,220,160,0.95); pointer-events: none; z-index: 8000; white-space: nowrap; opacity: 1; transition: opacity var(--duur-groot) var(--vaart); box-shadow: 0 4px 16px rgba(0,0,0,0.5); }
 .dng-room-tooltip--out { opacity: 0; }
 
 /* ── Change 1: Hide class image on mobile ── */
@@ -16829,7 +16840,7 @@ a.wikilink:not([class*="wikilink--"]) { color: #6a4a10; background: rgba(184,134
   font-size: 12px; font-weight: 700; line-height: 1;
   width: 16px; height: 16px; padding: 0;
   background: none; border: 1px solid rgba(196,168,122,0.4);
-  border-radius: 3px; cursor: pointer; opacity: 0.45; transition: opacity 0.15s;
+  border-radius: 3px; cursor: pointer; opacity: 0.45; transition: opacity var(--duur-tik) var(--vaart);
   flex-shrink: 0;
 }
 .pcs-extra-speed-btn--on { opacity: 1; border-color: rgba(196,168,122,0.8); }
@@ -16870,7 +16881,7 @@ a.wikilink:not([class*="wikilink--"]) { color: #6a4a10; background: rgba(184,134
   align-items: center;
   justify-content: center;
   opacity: 0;
-  transition: opacity 0.15s;
+  transition: opacity var(--duur-tik) var(--vaart);
   z-index: 1;
 }
 .pcs-extra-speed-del svg { width: 9px; height: 9px; stroke: #fff; }
@@ -16919,7 +16930,7 @@ a.wikilink:not([class*="wikilink--"]) { color: #6a4a10; background: rgba(184,134
   border-radius: 6px;
   padding: 3px;
   cursor: pointer;
-  transition: color 0.15s, border-color 0.15s;
+  transition: color var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart);
   letter-spacing: 0.5px;
 }
 .player-dash-slot-add-btn:hover {
@@ -16934,7 +16945,7 @@ a.wikilink:not([class*="wikilink--"]) { color: #6a4a10; background: rgba(184,134
   color: rgba(140,60,60,0.28);
   cursor: pointer; padding: 0 3px;
   line-height: 1;
-  transition: color 0.15s, transform 0.12s;
+  transition: color var(--duur-tik) var(--vaart), transform var(--duur-tik) var(--vaart);
   display: flex; align-items: center;
 }
 .spell-fav-btn:hover { color: rgba(200,32,32,0.7); transform: scaleY(1.1); }
@@ -17525,7 +17536,7 @@ body.display-mode .combat-overlay.co-has-backdrop .combat-modal {
   border: 1px solid #c4a87a;
   border-radius: 8px;
   background: rgba(248, 240, 222, 0.82);
-  transition: box-shadow 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+  transition: box-shadow var(--duur-paneel) var(--vaart), border-color var(--duur-paneel) var(--vaart), background var(--duur-paneel) var(--vaart);
 }
 /* Kleur per soort deelnemer, in dezelfde taal als het canvas erboven: spelers
    blauw, medestanders groen, summons paars, monsters rood. De strip was
@@ -17710,7 +17721,7 @@ body.display-mode .combat-overlay.co-has-backdrop .combat-modal {
   justify-content: center;
   padding: 0;
   color: rgba(255,255,255,0.9);
-  transition: border-color 0.15s, transform 0.12s, box-shadow 0.15s;
+  transition: border-color var(--duur-tik) var(--vaart), transform var(--duur-tik) var(--vaart), box-shadow var(--duur-tik) var(--vaart);
 }
 .enc-preset-btn .icon {
   width: 1.1em;
@@ -17863,7 +17874,7 @@ body.display-mode .combat-overlay.co-has-backdrop .combat-modal {
   border: 1px solid rgba(110,70,185,0.25);
   border-radius: 10px;
   cursor: pointer;
-  transition: background 0.15s, border-color 0.15s, transform 0.1s;
+  transition: background var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart), transform var(--duur-tik) var(--vaart);
   font-family: inherit;
   text-align: center;
   min-width: 0;
@@ -17925,7 +17936,7 @@ body.display-mode .combat-overlay.co-has-backdrop .combat-modal {
   font-family: 'Cinzel', serif;
   letter-spacing: 0.04em;
   white-space: nowrap;
-  transition: background 0.15s, color 0.15s;
+  transition: background var(--duur-tik) var(--vaart), color var(--duur-tik) var(--vaart);
 }
 .att-swap-btn:hover {
   background: rgba(110,70,185,0.22);
@@ -17964,7 +17975,7 @@ body.display-mode .combat-overlay.co-has-backdrop .combat-modal {
   text-align: left;
   white-space: nowrap;
   width: 100%;
-  transition: background 0.12s;
+  transition: background var(--duur-tik) var(--vaart);
 }
 .att-swap-option:hover {
   background: rgba(110,70,185,0.1);
@@ -18091,7 +18102,7 @@ body.sb-boek-open { overflow: hidden; }
   pointer-events: none;
   z-index: 10000;
   opacity: 0;
-  transition: opacity 0.15s ease;
+  transition: opacity var(--duur-tik) var(--vaart);
 }
 #sb-gloss-tip.visible { opacity: 1; }
 
@@ -18541,7 +18552,7 @@ body.sb-boek-open { overflow: hidden; }
   gap: 10px;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.3s ease;
+  transition: opacity var(--duur-paneel) var(--vaart);
 }
 .inv-overlay.inv-open {
   opacity: 1;
@@ -18750,7 +18761,7 @@ body.sb-boek-open { overflow: hidden; }
   padding: 5px 10px 4px 36px;
   cursor: pointer;
   border-bottom: 1px solid rgba(150,120,70,0.16);
-  transition: background 0.11s;
+  transition: background var(--duur-tik) var(--vaart);
   gap: 4px;
   position: relative;
 }
@@ -19090,7 +19101,7 @@ body.sb-boek-open { overflow: hidden; }
   color: rgba(80,40,10,0.65);
   padding: 0 4px;
   line-height: 1;
-  transition: color 0.12s;
+  transition: color var(--duur-tik) var(--vaart);
 }
 .inv-page-btn:disabled { opacity: 0.25; cursor: default; }
 .inv-page-btn:not(:disabled):hover { color: rgba(80,40,10,0.9); }
@@ -19183,7 +19194,7 @@ body.sb-boek-open { overflow: hidden; }
   cursor: pointer;
   color: #1a0a00;
   background: rgba(255,255,255,0.35);
-  transition: background 0.1s;
+  transition: background var(--duur-tik) var(--vaart);
 }
 .inv-add-note-save { background: rgba(180,140,60,0.22); }
 .inv-add-note-save:hover { background: rgba(180,140,60,0.38); }
@@ -19197,7 +19208,7 @@ body.sb-boek-open { overflow: hidden; }
   color: rgba(60,30,10,0.35);
   padding: 1px 0;
   display: block;
-  transition: color 0.12s;
+  transition: color var(--duur-tik) var(--vaart);
 }
 .inv-add-note-trigger:hover { color: rgba(60,30,10,0.65); }
 
@@ -19245,7 +19256,7 @@ body.sb-boek-open { overflow: hidden; }
   font-family: 'IM Fell English', serif;
   font-style: italic;
   cursor: pointer;
-  transition: background 0.14s, border-color 0.14s;
+  transition: background var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart);
   margin-left: auto;
   white-space: nowrap;
 }
@@ -19279,7 +19290,7 @@ body.sb-boek-open { overflow: hidden; }
   border-bottom: 1px dotted rgba(120,90,40,0.7);
   cursor: help;
   text-decoration: none;
-  transition: background 0.12s ease, border-color 0.12s ease;
+  transition: background var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart);
 }
 .gloss-term:hover,
 .gloss-term:focus-visible {
@@ -19300,7 +19311,7 @@ body.sb-boek-open { overflow: hidden; }
   opacity: 0;
   transform: translateY(4px);
   pointer-events: none;
-  transition: opacity 0.14s ease, transform 0.14s ease;
+  transition: opacity var(--duur-tik) var(--vaart), transform var(--duur-tik) var(--vaart);
 }
 .gloss-tip--show { opacity: 1; transform: translateY(0); pointer-events: auto; }
 .gloss-tip-head {
@@ -19430,7 +19441,7 @@ body.sb-boek-open { overflow: hidden; }
   pointer-events: none;
   z-index: 5;
   opacity: 0.75;
-  transition: opacity 0.2s ease, box-shadow 0.2s ease;
+  transition: opacity var(--duur-paneel) var(--vaart), box-shadow var(--duur-paneel) var(--vaart);
 }
 .entity-card[data-rarity="common"]::after { opacity: 0.4; }
 .entity-card[data-rarity]:hover::after {
@@ -19730,7 +19741,7 @@ details[open] .prog-feat-summary { color: #8a6020; }
   border-radius: 5px;
   padding: 3px 7px;
   outline: none;
-  transition: border-color 0.15s;
+  transition: border-color var(--duur-tik) var(--vaart);
   box-sizing: border-box;
 }
 .prog-choice-input:focus { border-color: #c4a87a; background: #fff; }
@@ -19844,7 +19855,7 @@ details[open] .prog-feat-summary { color: #8a6020; }
   padding: 0;
   text-align: left;
   box-shadow: 0 2px 8px rgba(30,20,40,0.2);
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  transition: transform var(--duur-tik) var(--vaart), box-shadow var(--duur-tik) var(--vaart);
   --cat: 196,168,122;
 }
 .prog-card:hover { transform: translateY(-4px); box-shadow: 0 10px 24px rgba(30,20,40,0.32), 0 0 0 1px rgba(var(--cat),0.6); }
@@ -19912,7 +19923,7 @@ video.prog-detail-art { width: 100%; height: 180px; object-fit: cover; border-ra
   position: absolute; bottom: 6px; right: 7px; z-index: 3;
   font-size: 16px; line-height: 1; color: rgba(255,255,255,0.6);
   cursor: pointer; filter: drop-shadow(0 1px 2px rgba(0,0,0,0.6));
-  transition: transform 0.12s ease, color 0.12s ease;
+  transition: transform var(--duur-tik) var(--vaart), color var(--duur-tik) var(--vaart);
 }
 .prog-card-fav:hover { transform: scale(1.2); color: #fff; }
 .prog-card-fav.on { color: #ffce3a; }
@@ -19938,7 +19949,7 @@ video.prog-detail-art { width: 100%; height: 180px; object-fit: cover; border-ra
 .ontdek-meter-icon .icon { width: 16px; height: 16px; }
 .ontdek-meter-label { font-family: 'Crimson Text', serif; color: #3a2a18; font-size: 14px; }
 .ontdek-bar { height: 7px; background: rgba(90,64,48,0.18); border: 1px solid var(--color-room-border); border-radius: 4px; overflow: hidden; }
-.ontdek-bar-fill { height: 100%; background: linear-gradient(90deg, #b8860b, #d8b35a); border-radius: 3px; transition: width 0.45s ease; }
+.ontdek-bar-fill { height: 100%; background: linear-gradient(90deg, #b8860b, #d8b35a); border-radius: 3px; transition: width var(--duur-groot) var(--vaart); }
 .ontdek-meter-count { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #5a4030; white-space: nowrap; min-width: 46px; text-align: right; }
 
 /* ── Ontdekkings-meter in de header (feature #5) ── */
@@ -19948,11 +19959,11 @@ video.prog-detail-art { width: 100%; height: 180px; object-fit: cover; border-ra
 .discovery-chip-icon .icon { width: 13px; height: 13px; }
 .discovery-chip-count { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #5a4030; letter-spacing: 0.02em; }
 .discovery-chip-bar { width: 34px; height: 4px; border-radius: 3px; background: rgba(90,64,48,0.18); overflow: hidden; }
-.discovery-chip-fill { display: block; height: 100%; width: 0; background: #b8860b; border-radius: 3px; transition: width 0.4s ease; }
+.discovery-chip-fill { display: block; height: 100%; width: 0; background: #b8860b; border-radius: 3px; transition: width var(--duur-groot) var(--vaart); }
 @media (max-width: 680px) { .discovery-chip-bar { display: none; } }
 
 /* ── Ambiance-dempknop in de header (feature #2) ── */
-.ambiance-toggle { display: inline-flex; align-items: center; justify-content: center; gap: 0; padding: 5px 8px; border-radius: 999px; background: rgba(184,134,11,0.14); border: 1px solid rgba(184,134,11,0.4); color: #7a5a10; cursor: pointer; white-space: nowrap; transition: opacity 0.2s ease, background 0.2s ease; }
+.ambiance-toggle { display: inline-flex; align-items: center; justify-content: center; gap: 0; padding: 5px 8px; border-radius: 999px; background: rgba(184,134,11,0.14); border: 1px solid rgba(184,134,11,0.4); color: #7a5a10; cursor: pointer; white-space: nowrap; transition: opacity var(--duur-paneel) var(--vaart), background var(--duur-paneel) var(--vaart); }
 .ambiance-toggle.hidden { display: none; }
 .ambiance-toggle:hover { background: rgba(184,134,11,0.24); }
 .ambiance-toggle-icon { display: inline-flex; align-items: center; }
@@ -20004,7 +20015,7 @@ video.prog-detail-art { width: 100%; height: 180px; object-fit: cover; border-ra
 .best-silhouet-fill .icon { width: 56px; height: 56px; opacity: 0.34; }
 
 /* Hoek-knoppen (bewerken / verwijderen) — identiek aan de archiefkaarten. */
-.best-card-ctrl { width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; border-radius: 6px; background: rgba(0,0,0,0.75); color: #fff; border: 1px solid rgba(255,255,255,0.2); cursor: pointer; backdrop-filter: blur(2px); transition: background .15s ease; box-shadow: 0 1px 3px rgba(0,0,0,0.3); }
+.best-card-ctrl { width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; border-radius: 6px; background: rgba(0,0,0,0.75); color: #fff; border: 1px solid rgba(255,255,255,0.2); cursor: pointer; backdrop-filter: blur(2px); transition: background var(--duur-tik) var(--vaart); box-shadow: 0 1px 3px rgba(0,0,0,0.3); }
 .best-card-ctrl:hover { background: rgba(0,0,0,0.95); }
 .best-card-ctrl--danger:hover { background: rgba(170,40,40,0.92); }
 .best-card-ctrl .icon { width: 14px; height: 14px; }
@@ -20044,7 +20055,7 @@ video.prog-detail-art { width: 100%; height: 180px; object-fit: cover; border-ra
   font-family: 'Cinzel', serif; font-size: 0.78rem; color: #7a2a2a;
   background: rgba(139,42,42,0.08); border: 1px solid rgba(139,42,42,0.32);
   border-radius: 8px; padding: 5px 12px; cursor: pointer;
-  transition: background .15s ease, border-color .15s ease;
+  transition: background var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart);
 }
 .best-lib-btn:hover { background: rgba(139,42,42,0.16); border-color: rgba(139,42,42,0.5); }
 .best-lib-btn .icon { width: 15px; height: 15px; }
@@ -20214,12 +20225,12 @@ video.prog-detail-art { width: 100%; height: 180px; object-fit: cover; border-ra
 @keyframes loot-shimmer { 0% { background-position: 120% 0; } 100% { background-position: -120% 0; } }
 .player-loot-head .icon { width: 20px; height: 20px; color: #c9a227; -webkit-text-fill-color: initial; filter: drop-shadow(0 0 4px rgba(224,176,60,0.7)); }
 
-.player-loot-item { position: relative; display: flex; align-items: center; gap: 10px; padding: 9px 8px; margin-top: 7px; border-radius: 9px; background: rgba(255,248,228,0.5); border: 1px solid rgba(196,168,122,0.3); transition: transform 0.12s, box-shadow 0.12s; }
+.player-loot-item { position: relative; display: flex; align-items: center; gap: 10px; padding: 9px 8px; margin-top: 7px; border-radius: 9px; background: rgba(255,248,228,0.5); border: 1px solid rgba(196,168,122,0.3); transition: transform var(--duur-tik) var(--vaart), box-shadow var(--duur-tik) var(--vaart); }
 .player-loot-item:hover { transform: translateY(-1px); box-shadow: 0 3px 10px rgba(120,80,20,0.16); }
 .player-loot-item-main { display: flex; align-items: flex-start; gap: 9px; flex: 1; min-width: 0; }
 .player-loot-diamond { font-size: 1.05rem; color: #8a7a5a; line-height: 1.3; flex-shrink: 0; }
 .player-loot-item-naam { font-family: 'Crimson Text', serif; font-size: 1rem; color: #2a1a08; font-weight: 600; }
-.player-loot-link { cursor: pointer; color: #7a4a12; border-bottom: 1px dotted rgba(122,74,18,0.5); transition: color 0.12s; }
+.player-loot-link { cursor: pointer; color: #7a4a12; border-bottom: 1px dotted rgba(122,74,18,0.5); transition: color var(--duur-tik) var(--vaart); }
 .player-loot-link:hover { color: #a8651a; }
 .player-loot-link-ico .icon { width: 13px; height: 13px; vertical-align: -2px; opacity: 0.7; }
 .player-loot-rar { font-size: 0.78rem; color: #6b5638; font-weight: 400; }
@@ -20229,7 +20240,7 @@ video.prog-detail-art { width: 100%; height: 180px; object-fit: cover; border-ra
   flex-shrink: 0; font-family: 'Cinzel', serif; font-size: 0.8rem; font-weight: 700; cursor: pointer;
   padding: 6px 14px; border-radius: 10px; border: 1.5px solid rgba(201,150,40,0.6);
   background: linear-gradient(180deg, rgba(232,185,74,0.32), rgba(201,122,26,0.18)); color: #7a4a12;
-  display: inline-flex; align-items: center; gap: 4px; transition: filter 0.12s, transform 0.1s;
+  display: inline-flex; align-items: center; gap: 4px; transition: filter var(--duur-tik) var(--vaart), transform var(--duur-tik) var(--vaart);
 }
 .player-loot-claim-btn:hover { filter: brightness(1.08); }
 .player-loot-claim-btn:active { transform: scale(0.96); }
@@ -20316,7 +20327,7 @@ textarea:focus-visible { outline: none; box-shadow: var(--gb-ring); }
   border-color: rgba(196,168,122,0.38);
   border-radius: 12px;
   box-shadow: 0 1px 2px rgba(60,40,10,0.05), 0 6px 16px rgba(60,40,10,0.06);
-  transition: transform 0.2s var(--gb-ease), box-shadow 0.2s var(--gb-ease);
+  transition: transform var(--duur-paneel) var(--vaart), box-shadow var(--duur-paneel) var(--vaart);
 }
 .entity-card:hover {
   box-shadow: 0 4px 10px rgba(60,40,10,0.10), 0 14px 30px rgba(60,40,10,0.10);
@@ -20325,7 +20336,7 @@ textarea:focus-visible { outline: none; box-shadow: var(--gb-ring); }
 /* DM-hoekknoppen: reveal-on-hover + zachter/translucent (minder contrastbots) */
 .entity-card .dm-only.absolute {
   opacity: 0; transform: translateY(-3px);
-  transition: opacity .16s var(--gb-ease), transform .16s var(--gb-ease);
+  transition: opacity var(--duur-tik) var(--vaart), transform var(--duur-tik) var(--vaart);
 }
 .entity-card:hover .dm-only.absolute,
 .entity-card:focus-within .dm-only.absolute { opacity: 1; transform: none; }
@@ -20467,7 +20478,7 @@ textarea:focus-visible { outline: none; box-shadow: var(--gb-ring); }
   position: absolute; top: 14px; right: 16px; z-index: 1210; width: 40px; height: 40px;
   display: flex; align-items: center; justify-content: center; border-radius: 50%;
   background: rgba(40,26,8,0.72); color: #f3e7d4; border: 1px solid rgba(255,255,255,0.25);
-  cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,0.35); backdrop-filter: blur(4px); transition: background .15s ease;
+  cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,0.35); backdrop-filter: blur(4px); transition: background var(--duur-tik) var(--vaart);
 }
 .kaart-fs-close:hover { background: rgba(40,26,8,0.92); }
 /* Terug naar het kaartje waar je vandaan kwam. Links, tegenover de sluitknop:
@@ -20479,7 +20490,7 @@ textarea:focus-visible { outline: none; box-shadow: var(--gb-ring); }
   font-family: 'Cinzel', serif; font-size: 12px; font-weight: 700; letter-spacing: .02em;
   background: rgba(40,26,8,0.72); color: #f3e7d4; border: 1px solid rgba(255,255,255,0.25);
   cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,0.35); backdrop-filter: blur(4px);
-  transition: background .15s ease;
+  transition: background var(--duur-tik) var(--vaart);
 }
 .kaart-fs-terug:hover { background: rgba(40,26,8,0.92); }
 .kaart-fs-terug .icon { width: 16px; height: 16px; flex-shrink: 0; }
@@ -20503,7 +20514,7 @@ body.kaart-fs-active { overflow: hidden; }
 .map-mini-btn {
   width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center;
   border-radius: 50%; border: none; background: transparent; color: #6a5238; cursor: pointer;
-  transition: background .12s ease, color .12s ease;
+  transition: background var(--duur-tik) var(--vaart), color var(--duur-tik) var(--vaart);
 }
 .map-mini-btn:hover { background: rgba(196,168,122,0.22); color: #2a1a08; }
 .map-mini-btn .icon { width: 15px; height: 15px; }
@@ -20518,7 +20529,7 @@ body.kaart-fs-active { overflow: hidden; }
 .dm-input, .dm-textarea, .dm-select {
   border-radius: 7px;
   border-color: rgba(196,168,122,0.7);
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  transition: border-color var(--duur-tik) var(--vaart), box-shadow var(--duur-tik) var(--vaart);
 }
 .dm-input:focus, .dm-textarea:focus, .dm-select:focus {
   outline: none; border-color: var(--color-gold-dim); box-shadow: var(--gb-ring);
@@ -20529,8 +20540,8 @@ body.kaart-fs-active { overflow: hidden; }
 /* ── Knoppen: zachtere radius, soepeler hover/active, subtiele diepte ── */
 .dm-btn {
   border-radius: 7px;
-  transition: background .15s var(--gb-ease), border-color .15s var(--gb-ease),
-              color .15s var(--gb-ease), transform .1s var(--gb-ease), box-shadow .15s var(--gb-ease);
+  transition: background var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart),
+ color var(--duur-tik) var(--vaart), transform var(--duur-tik) var(--vaart), box-shadow var(--duur-tik) var(--vaart);
 }
 .dm-btn-primary { box-shadow: 0 1px 3px rgba(154,112,8,0.3); }
 .dm-btn-primary:hover { box-shadow: 0 2px 6px rgba(154,112,8,0.35); }
@@ -20577,7 +20588,7 @@ body.kaart-fs-active { overflow: hidden; }
 }
 
 /* Sluitknop: subtiel rond, nette hover */
-.modal-close { width: 36px; height: 36px; font-size: 24px; border-radius: 50%; transition: background .15s ease, color .15s ease; }
+.modal-close { width: 36px; height: 36px; font-size: 24px; border-radius: 50%; transition: background var(--duur-tik) var(--vaart), color var(--duur-tik) var(--vaart); }
 .modal-close:hover { color: #2a1a08; background: rgba(60,40,10,0.1); }
 
 /* ── POLISH-PASS #6 — spelerstabblad: labels de-CAPS (in lijn met de rest) ── */
@@ -20588,8 +20599,8 @@ body.kaart-fs-active { overflow: hidden; }
 /* ── POLISH-PASS #7 — player-knoppen: consistente feel (vorm/kleur behouden) ── */
 .ts-wedden-btn {
   border-radius: 7px;
-  transition: background .15s var(--gb-ease), border-color .15s var(--gb-ease),
-              box-shadow .15s var(--gb-ease), transform .1s var(--gb-ease);
+  transition: background var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart),
+ box-shadow var(--duur-tik) var(--vaart), transform var(--duur-tik) var(--vaart);
 }
 .ts-wedden-btn:hover { box-shadow: 0 1px 4px rgba(184,134,11,0.22); }
 .ts-wedden-btn:active { transform: translateY(0.5px) scale(0.985); }
@@ -20649,7 +20660,7 @@ body.kaart-fs-active { overflow: hidden; }
   font-family: 'Cinzel', serif; font-size: 11px; font-weight: 600;
   color: rgba(196,168,100,0.8); background: none;
   border: 1px solid rgba(196,168,100,0.3); border-radius: 4px;
-  padding: 4px 10px; cursor: pointer; transition: all 0.15s;
+  padding: 4px 10px; cursor: pointer; transition: all var(--duur-tik) var(--vaart);
 }
 .prog-page-nav-btn:hover { background: rgba(196,168,100,0.1); color: #c4a87a; }
 .prog-page-counter {
@@ -20661,7 +20672,7 @@ body.kaart-fs-active { overflow: hidden; }
   margin-top: 14px; font-family: 'Cinzel', serif; font-size: 11px;
   color: rgba(196,168,100,0.6); background: none;
   border: 1px dashed rgba(196,168,100,0.25); border-radius: 5px;
-  padding: 6px 12px; cursor: pointer; transition: all 0.15s; width: 100%;
+  padding: 6px 12px; cursor: pointer; transition: all var(--duur-tik) var(--vaart); width: 100%;
 }
 .prog-detail-edit-btn:hover { border-color: rgba(196,168,100,0.5); color: rgba(196,168,100,0.9); background: rgba(196,168,100,0.05); }
 
@@ -20903,7 +20914,7 @@ body.kaart-fs-active { overflow: hidden; }
   border: 1px solid #c4a87a;
   border-radius: 7px;
   overflow: hidden;
-  transition: border-color 0.15s, box-shadow 0.15s;
+  transition: border-color var(--duur-tik) var(--vaart), box-shadow var(--duur-tik) var(--vaart);
 }
 .media-card:hover { border-color: #9a7008; box-shadow: 0 2px 10px rgba(90,60,20,0.15); }
 .media-card--wees { border-style: dashed; border-color: #b89a6a; }
@@ -20976,7 +20987,7 @@ body.kaart-fs-active { overflow: hidden; }
   white-space: nowrap;
 }
 .media-card-naam:hover { color: #8a6000; }
-.media-naam-pen { width: 11px; height: 11px; opacity: 0; flex-shrink: 0; transition: opacity 0.15s; }
+.media-naam-pen { width: 11px; height: 11px; opacity: 0; flex-shrink: 0; transition: opacity var(--duur-tik) var(--vaart); }
 .media-card-naam:hover .media-naam-pen { opacity: 0.6; }
 .media-card-meta {
   font-family: 'Crimson Text', Georgia, serif;
@@ -21003,7 +21014,7 @@ body.kaart-fs-active { overflow: hidden; }
   right: 6px;
   z-index: 2;
   opacity: 0;
-  transition: opacity 0.15s;
+  transition: opacity var(--duur-tik) var(--vaart);
 }
 .media-card:hover .media-card-del { opacity: 1; }
 .media-card-audio .media-play { opacity: 0.85; }
@@ -21127,7 +21138,7 @@ body.kaart-fs-active { overflow: hidden; }
   overflow: hidden;
   cursor: pointer;
   text-align: left;
-  transition: border-color 0.15s, box-shadow 0.15s;
+  transition: border-color var(--duur-tik) var(--vaart), box-shadow var(--duur-tik) var(--vaart);
 }
 .media-picker-cell:hover { border-color: #9a7008; box-shadow: 0 2px 10px rgba(90,60,20,0.18); }
 .media-picker-cell-img,
@@ -21181,7 +21192,7 @@ body.kaart-fs-active { overflow: hidden; }
   text-align: center;
   cursor: pointer;
   color: #8a7050;
-  transition: border-color 0.15s, background 0.15s;
+  transition: border-color var(--duur-tik) var(--vaart), background var(--duur-tik) var(--vaart);
 }
 .media-picker-drop:hover,
 .media-picker-drop.drag { border-color: #9a7008; background: rgba(184,134,11,0.06); }
@@ -21232,7 +21243,7 @@ body.kaart-fs-active { overflow: hidden; }
   pointer-events: none;
   color: rgba(255,255,255,0.85);
   background: rgba(0,0,0,0.18);
-  transition: opacity 0.15s;
+  transition: opacity var(--duur-tik) var(--vaart);
 }
 .media-card-video-badge .icon { width: 30px; height: 30px; filter: drop-shadow(0 1px 3px rgba(0,0,0,0.6)); }
 .media-card:hover .media-card-video-badge { opacity: 0; }
@@ -21340,7 +21351,7 @@ body.kaart-fs-active { overflow: hidden; }
   font-family: 'Cinzel', serif; font-size: 12px; font-weight: 600; color: #6a5030;
   background: rgba(196,168,122,0.10); border: 1px solid rgba(196,168,122,0.45);
   border-radius: 8px; padding: 7px 12px; cursor: pointer;
-  transition: background 0.15s, color 0.15s, border-color 0.15s;
+  transition: background var(--duur-tik) var(--vaart), color var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart);
 }
 .spreuk-klasfilter .icon { width: 14px; height: 14px; }
 .spreuk-klasfilter:hover { background: rgba(196,168,122,0.2); }
@@ -21356,7 +21367,7 @@ body.kaart-fs-active { overflow: hidden; }
   min-width: 30px; padding: 6px 8px; cursor: pointer;
   color: #6a4aa0; background: rgba(122,90,176,0.10);
   border: 1px solid rgba(122,90,176,0.35); border-radius: 6px;
-  transition: background 0.12s, color 0.12s;
+  transition: background var(--duur-tik) var(--vaart), color var(--duur-tik) var(--vaart);
 }
 .spreuk-lvl-btn:hover { background: rgba(122,90,176,0.22); }
 .spreuk-lvl-btn.active { color: #fff; background: #5a3a8c; border-color: #5a3a8c; }
@@ -21378,7 +21389,7 @@ body.kaart-fs-active { overflow: hidden; }
   border: 1px solid rgba(255,255,255,0.5); color: #fff; cursor: pointer;
   background: rgba(20,12,4,0.55); box-shadow: 0 1px 4px rgba(0,0,0,0.35);
   -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px);
-  transition: background 0.15s, transform 0.12s;
+  transition: background var(--duur-tik) var(--vaart), transform var(--duur-tik) var(--vaart);
 }
 .spreuk-card-add .icon { width: 14px; height: 14px; }
 .spreuk-card-add:hover { background: rgba(184,134,11,0.9); transform: scale(1.08); }
@@ -21391,7 +21402,7 @@ body.kaart-fs-active { overflow: hidden; }
   font-family: 'Cinzel', serif; font-size: 13px; font-weight: 600;
   border: 1px solid var(--color-gold-dim, #9a7008);
   background: rgba(184,134,11,0.14); color: #6a4a08; cursor: pointer;
-  transition: background 0.15s;
+  transition: background var(--duur-tik) var(--vaart);
 }
 .spreuk-detail-addbtn .icon { width: 16px; height: 16px; }
 .spreuk-detail-addbtn:hover { background: rgba(184,134,11,0.26); }
@@ -21408,7 +21419,7 @@ body.kaart-fs-active { overflow: hidden; }
 .spreuk-card-silhouet .icon { width: 50px; height: 50px; }
 .spreuk-card-img {
   position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
-  opacity: 0; transition: opacity 0.3s;
+  opacity: 0; transition: opacity var(--duur-paneel) var(--vaart);
 }
 .spreuk-card-img.is-on { opacity: 1; }
 /* Zelfde langzame beeld-pan bij hover als de entiteitskaartjes (vanaf het focuspunt). */
@@ -21835,7 +21846,7 @@ body.landing-open > *:not(#landing-overlay):not(#landing-zoom):not(#pm-overlay):
   width: 15px; height: 15px; border-radius: 50%;
   background: var(--k); border: 1px solid rgba(0,0,0,.35);
   cursor: pointer; padding: 0; flex-shrink: 0;
-  transition: transform .12s ease, box-shadow .12s ease;
+  transition: transform var(--duur-tik) var(--vaart), box-shadow var(--duur-tik) var(--vaart);
 }
 .fmt-kleur-knop:hover, .fmt-kleur-knop:focus-visible {
   transform: scale(1.2); box-shadow: 0 0 0 2px rgba(196,168,64,.35); outline: none;
@@ -22086,7 +22097,7 @@ body.landing-open > *:not(#landing-overlay):not(#landing-zoom):not(#pm-overlay):
   cursor: pointer; font-size: 13px; line-height: 1; padding: 0 0 0 2px;
 }
 .cs-spell-chip button:hover { opacity: 1; color: #e07a7a; }
-.cs-spell-chip--klik { cursor: pointer; transition: background .15s ease, border-color .15s ease; }
+.cs-spell-chip--klik { cursor: pointer; transition: background var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart); }
 .cs-spell-chip--klik:hover { background: rgba(120,80,180,0.32); border-color: rgba(180,130,220,0.7); }
 
 /* ── Kaartje zonder afbeelding ──────────────────────────────────────────────
@@ -22236,7 +22247,7 @@ body.landing-open > *:not(#landing-overlay):not(#landing-zoom):not(#pm-overlay):
   content: ''; margin-left: auto; flex-shrink: 0;
   width: 7px; height: 7px; border-right: 1.5px solid #9a815c; border-bottom: 1.5px solid #9a815c;
   transform: rotate(-45deg) translate(-2px, -1px);
-  transition: transform .15s ease;
+  transition: transform var(--duur-tik) var(--vaart);
 }
 .dm-inst-sectie[open] > summary::after { transform: rotate(45deg) translate(-1px, -2px); }
 .dm-inst-sectie > summary:hover { color: #5a4020; }
@@ -22268,7 +22279,7 @@ body.landing-open > *:not(#landing-overlay):not(#landing-zoom):not(#pm-overlay):
   width: 22px; height: 22px; padding: 0; cursor: pointer;
   background: rgba(196,168,122,0.22); border: 1px solid rgba(196,168,122,0.6);
   border-radius: 50%; color: #6a4a1a;
-  transition: background .15s ease, color .15s ease;
+  transition: background var(--duur-tik) var(--vaart), color var(--duur-tik) var(--vaart);
 }
 .link-veld-knop:hover { background: rgba(196,168,122,0.45); color: #2a1a08; }
 .link-veld-knop .icon,
@@ -22279,7 +22290,7 @@ body.landing-open > *:not(#landing-overlay):not(#landing-zoom):not(#pm-overlay):
   padding: 3px 9px; border-radius: 11px; cursor: pointer;
   background: rgba(196,168,122,0.16); color: #3a2410;
   border: 1px solid rgba(196,168,122,0.6);
-  transition: background .15s ease, border-color .15s ease;
+  transition: background var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart);
 }
 .link-chip:hover { background: rgba(196,168,122,0.32); border-color: #c4a87a; }
 .link-chip .icon { width: 13px; height: 13px; }
@@ -22874,7 +22885,7 @@ body.landing-open > *:not(#landing-overlay):not(#landing-zoom):not(#pm-overlay):
   background: var(--room-elevated, #f2e8d2);
   border: 1px solid rgba(90,58,122,0.28);
   border-radius: 7px; overflow: hidden; cursor: pointer;
-  transition: border-color .15s ease, transform .15s ease;
+  transition: border-color var(--duur-tik) var(--vaart), transform var(--duur-tik) var(--vaart);
 }
 .doc-chip:hover { border-color: rgba(90,58,122,0.6); transform: translateY(-1px); }
 .doc-chip--dim { opacity: .6; }
@@ -22972,7 +22983,7 @@ body.landing-open > *:not(#landing-overlay):not(#landing-zoom):not(#pm-overlay):
   width: 100%; margin-top: -1px; padding: 7px 0;
   background: #ece0c0; border: 1px solid #d4c9a8; border-top: none; border-radius: 0 0 4px 4px;
   font-family: 'Cinzel', serif; font-size: 11px; font-weight: 600; letter-spacing: .04em;
-  color: #6a5230; cursor: pointer; transition: background .15s ease, color .15s ease;
+  color: #6a5230; cursor: pointer; transition: background var(--duur-tik) var(--vaart), color var(--duur-tik) var(--vaart);
 }
 .parchment-groot-knop:hover { background: #e2d3ac; color: #3a2410; }
 .parchment-groot-knop svg { width: 13px; height: 13px; }
@@ -22981,7 +22992,7 @@ body.landing-open > *:not(#landing-overlay):not(#landing-zoom):not(#pm-overlay):
 .perk-overlay {
   position: fixed; inset: 0; z-index: 120;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
-  opacity: 0; transition: opacity .22s ease;
+  opacity: 0; transition: opacity var(--duur-paneel) var(--vaart);
 }
 .perk-overlay--in { opacity: 1; }
 .perk-achtergrond { position: absolute; inset: 0; background: rgba(14,9,4,.86); backdrop-filter: blur(3px); }
@@ -23013,14 +23024,14 @@ body.landing-open > *:not(#landing-overlay):not(#landing-zoom):not(#pm-overlay):
   /* column-width wordt in pixels gezet zodra het vel gemeten is (JS). */
   column-gap: 92px; column-fill: auto;
   font-family: 'IM Fell English', serif; font-size: 17px; line-height: 1.8;
-  transition: transform .42s cubic-bezier(.4,.05,.2,1);
+  transition: transform var(--duur-groot) var(--vaart);
 }
 .perk-blad .parch-title { font-size: 1.4em; }
 .perk-pijl {
   width: 42px; height: 42px; flex-shrink: 0;
   background: rgba(0,0,0,.45); border: 1px solid rgba(196,168,122,.35); border-radius: 50%;
   color: #e8dcc0; font-size: 22px; line-height: 1; cursor: pointer;
-  transition: background .15s ease, opacity .15s ease;
+  transition: background var(--duur-tik) var(--vaart), opacity var(--duur-tik) var(--vaart);
 }
 .perk-pijl:hover:not([disabled]) { background: rgba(0,0,0,.75); }
 .perk-pijl[disabled] { opacity: .25; cursor: default; }
@@ -23058,7 +23069,7 @@ body.landing-open > *:not(#landing-overlay):not(#landing-zoom):not(#pm-overlay):
   border: 1px solid rgba(122,96,64,0.28);
   font-family: 'Cinzel', serif; font-size: 11px; letter-spacing: .03em;
   color: #5a4630; cursor: pointer;
-  transition: background .15s ease, border-color .15s ease, color .15s ease;
+  transition: background var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart), color var(--duur-tik) var(--vaart);
 }
 .spreuk-school-btn svg { width: 13px; height: 13px; color: var(--school-c2, #5a3a8c); }
 .spreuk-school-btn:hover { border-color: var(--school-c2, #7a6040); color: #2a1a08; }
@@ -23216,7 +23227,7 @@ body.landing-open > *:not(#landing-overlay):not(#landing-zoom):not(#pm-overlay):
 .tier-chip {
   font-family: 'Crimson Text', serif; font-size: 0.85rem; color: #5a3a18;
   padding: 3px 10px; border: 1px solid rgba(196,168,122,0.6); border-radius: 999px;
-  background: rgba(255,255,255,0.45); cursor: pointer; transition: background 0.15s, color 0.15s;
+  background: rgba(255,255,255,0.45); cursor: pointer; transition: background var(--duur-tik) var(--vaart), color var(--duur-tik) var(--vaart);
 }
 .tier-chip:hover { background: rgba(196,168,122,0.28); }
 .tier-chip--aan { background: #7a4a1a; border-color: #7a4a1a; color: #f2e8d2; font-weight: 600; }
@@ -23763,7 +23774,7 @@ body.kaart-fs-active .dng-topbar { padding-right: 14px; }
   flex-shrink: 0; width: 32px; height: 32px; border-radius: 6px; cursor: pointer;
   display: inline-flex; align-items: center; justify-content: center;
   background: rgba(196,168,122,0.14); border: 1px solid rgba(196,168,122,0.5);
-  color: #7a6040; transition: background .12s ease, color .12s ease;
+  color: #7a6040; transition: background var(--duur-tik) var(--vaart), color var(--duur-tik) var(--vaart);
 }
 .dng-sb-oog:hover { background: rgba(196,168,122,0.3); }
 .dng-sb-oog--aan { color: #2a6030; border-color: rgba(50,140,60,0.5); background: rgba(50,140,60,0.12); }
@@ -24041,7 +24052,7 @@ body.kaart-fs-active .dng-topbar { padding-right: 14px; }
    potlood van de DM. */
 .vaardig-card-img {
   position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
-  opacity: 0; transition: opacity 0.25s ease;
+  opacity: 0; transition: opacity var(--duur-paneel) var(--vaart);
 }
 .vaardig-card-img.is-on { opacity: 1; }
 .vaardig-img-rij { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -24493,7 +24504,7 @@ body.lade-open .dm-regie-balk-inner { height: auto; }
   justify-content: center;
   background: rgba(20,10,2,0.5);
   border: 1px solid rgba(196,168,122,0.35);
-  transition: transform 0.2s, background 0.2s;
+  transition: transform var(--duur-paneel) var(--vaart), background var(--duur-paneel) var(--vaart);
 }
 .logboek-chapter-toggle .icon { width: 14px; height: 14px; }
 .logboek-chapter-banner:hover .logboek-chapter-toggle { background: rgba(20,10,2,0.78); }
@@ -24623,7 +24634,7 @@ body.lade-open .dm-regie-balk-inner { height: auto; }
   display: flex; align-items: stretch; gap: 0; text-align: left; cursor: pointer;
   background: rgba(38,24,10,0.72); border: 1px solid rgba(196,168,122,0.26);
   border-radius: 9px; overflow: hidden; padding: 0;
-  transition: border-color .18s, background .18s, transform .18s;
+  transition: border-color var(--duur-tik) var(--vaart), background var(--duur-tik) var(--vaart), transform var(--duur-tik) var(--vaart);
 }
 .dienst-kaart:hover,
 .markt-kaart:hover {
@@ -24687,7 +24698,7 @@ body.lade-open .dm-regie-balk-inner { height: auto; }
 .markt-aanbod-regel {
   display: flex; align-items: baseline; gap: 10px; width: 100%; cursor: pointer;
   background: rgba(20,12,4,0.45); border: 1px solid transparent; border-radius: 6px;
-  padding: 6px 11px; text-align: left; transition: background .15s, border-color .15s;
+  padding: 6px 11px; text-align: left; transition: background var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart);
 }
 .markt-aanbod-regel:hover { background: rgba(52,33,13,0.8); border-color: rgba(212,168,67,0.4); }
 .markt-aanbod-winkel { flex: 1; font-family: 'Crimson Text', serif; font-size: 0.88rem; color: rgba(240,228,196,0.9); }
@@ -24729,7 +24740,7 @@ body.lade-open .dm-regie-balk-inner { height: auto; }
   font-family: 'Cinzel', serif; font-size: 0.7rem; letter-spacing: .04em;
   background: rgba(30,18,6,0.55); border: 1px solid rgba(196,168,122,0.28);
   color: rgba(240,228,196,0.8); border-radius: 999px; padding: 5px 13px;
-  transition: background .15s, border-color .15s, color .15s;
+  transition: background var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart), color var(--duur-tik) var(--vaart);
 }
 .markt-chip:hover { border-color: rgba(212,168,67,0.55); color: #f2e3c2; }
 .markt-chip--aan {
@@ -24849,7 +24860,7 @@ body.herberg-actief .herberg-scene .herberg-content {
   width: 8px; height: 8px;
   border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
   transform: rotate(45deg) translate(-2px, -2px);
-  opacity: .5; transition: transform .18s ease, opacity .18s ease;
+  opacity: .5; transition: transform var(--duur-tik) var(--vaart), opacity var(--duur-tik) var(--vaart);
 }
 .player-dash-section-title.pds-kop:hover::after { opacity: .9; }
 .player-dash-section.pds-dicht > .player-dash-section-title.pds-kop::after {
@@ -25218,7 +25229,7 @@ body.herberg-actief .herberg-scene .herberg-content {
 .party-gevallen {
   width: 84px; text-align: center; cursor: pointer;
   /* Grauw, maar niet onleesbaar: het zijn de mensen die het niet haalden. */
-  filter: grayscale(1); opacity: .72; transition: opacity .15s ease, filter .15s ease;
+  filter: grayscale(1); opacity: .72; transition: opacity var(--duur-tik) var(--vaart), filter var(--duur-tik) var(--vaart);
 }
 .party-gevallen:hover { filter: grayscale(.4); opacity: 1; }
 .party-gevallen-portret {
@@ -25264,7 +25275,7 @@ body.herberg-actief .herberg-scene .herberg-content {
   width: 8px; height: 8px;
   border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
   transform: rotate(45deg) translate(-2px, -2px);
-  opacity: .5; transition: transform .18s ease;
+  opacity: .5; transition: transform var(--duur-tik) var(--vaart);
 }
 .logboek-ontdek.is-dicht .logboek-ontdek-kop::after { transform: rotate(-45deg) translate(-2px, 2px); }
 .logboek-ontdek.is-dicht .ontdek-meters { display: none; }
@@ -25494,7 +25505,7 @@ body.akte-schrijf-open .mp-overlay { z-index: 1320; }
 .regie-lade-sectie-wrap { display: inline-flex; align-items: center; gap: 2px; }
 .regie-lade-bw {
   border: 0; background: none; cursor: pointer; padding: 3px;
-  display: inline-flex; color: #8a7050; opacity: 0; transition: opacity .15s ease;
+  display: inline-flex; color: #8a7050; opacity: 0; transition: opacity var(--duur-tik) var(--vaart);
 }
 .regie-lade-bw .icon { width: 12px; height: 12px; }
 .regie-lade-sectie-wrap:hover .regie-lade-bw { opacity: .6; }
@@ -26182,7 +26193,7 @@ body.akte-schrijf-open .mp-overlay { z-index: 1320; }
 /* Het chevron-teken draait mee met de uitklap. */
 .akte-kaartjes-lbl::after {
   content: '›'; font-size: 13px; line-height: 1; opacity: .6;
-  transition: transform .15s; display: inline-block;
+  transition: transform var(--duur-tik) var(--vaart); display: inline-block;
 }
 .akte-kaartjes-rij[open] > .akte-kaartjes-lbl::after { transform: rotate(90deg); }
 .akte-kaartjes-n {
@@ -26312,7 +26323,7 @@ body.akte-schrijf-open .mp-overlay { z-index: 1320; }
 .dm-groeten-kop::-webkit-details-marker { display: none; }
 .dm-groeten-kop::before {
   content: '›'; font-size: 14px; line-height: 1; opacity: .55;
-  transition: transform .15s; display: inline-block; flex-shrink: 0;
+  transition: transform var(--duur-tik) var(--vaart); display: inline-block; flex-shrink: 0;
 }
 .dm-groeten[open] > .dm-groeten-kop::before { transform: rotate(90deg); }
 .dm-groeten-n {
@@ -26339,7 +26350,7 @@ body.akte-schrijf-open .mp-overlay { z-index: 1320; }
 .dm-markt-winkels-kop::-webkit-details-marker { display: none; }
 .dm-markt-winkels-kop::before {
   content: '›'; font-size: 14px; line-height: 1; opacity: .55;
-  transition: transform .15s; display: inline-block; flex-shrink: 0;
+  transition: transform var(--duur-tik) var(--vaart); display: inline-block; flex-shrink: 0;
 }
 .dm-markt-winkels-uitklap[open] > .dm-markt-winkels-kop::before { transform: rotate(90deg); }
 .dm-markt-winkels-n {
@@ -26371,7 +26382,7 @@ body.akte-schrijf-open .mp-overlay { z-index: 1320; }
    terwijl je portret in beeld is — je ziet over de tafel wie er iets te doen
    heeft zonder te wachten tot de juiste kant boven ligt. Maar één beweging
    tegelijk: de zwaarste badge wint (level omhoog › inspiratie › vloek). */
-.party-portrait-avatar-wrap { position: relative; transition: transform .5s cubic-bezier(.4,0,.2,1); }
+.party-portrait-avatar-wrap { position: relative; transition: transform var(--duur-groot) var(--vaart); }
 /* `overflow: hidden` (van de gewone portretstijl) dwingt een vlakke laag af en
    maakt de halve slag onzichtbaar: je zag het portret gewoon blijven staan.
    De cirkelvorm komt daarom van de border-radius op de onderdelen zelf. */
@@ -26451,11 +26462,11 @@ body.akte-schrijf-open .mp-overlay { z-index: 1320; }
 /* Wie niet van bewegende dingen houdt (of er ziek van wordt) krijgt een
    rustige overgang en geen puls. */
 @media (prefers-reduced-motion: reduce) {
-  .party-portrait-avatar-wrap { transition: opacity .3s; }
+  .party-portrait-avatar-wrap { transition: opacity var(--duur-paneel) var(--vaart); }
   .party-portrait-avatar-wrap.heeft-badge.is-om { transform: none; }
   .party-portrait-avatar-wrap.heeft-badge.is-om .party-portrait-img,
   .party-portrait-avatar-wrap.heeft-badge.is-om .party-portrait-fallback { opacity: 0; }
-  .badge-face { transform: none; opacity: 0; transition: opacity .3s; }
+  .badge-face { transform: none; opacity: 0; transition: opacity var(--duur-paneel) var(--vaart); }
   .party-portrait-avatar-wrap.is-om .badge-face { opacity: 1; }
   .party-portrait-avatar-wrap.badge--pulst,
   .party-portrait-avatar-wrap.badge--doemt,
@@ -26596,7 +26607,7 @@ body.akte-schrijf-open .mp-overlay { z-index: 1320; }
 .dm-tempel-god-kop::-webkit-details-marker { display: none; }
 .dm-tempel-god-kop::before {
   content: '›'; font-size: 14px; line-height: 1; opacity: .55;
-  transition: transform .15s; display: inline-block; flex-shrink: 0;
+  transition: transform var(--duur-tik) var(--vaart); display: inline-block; flex-shrink: 0;
 }
 .dm-tempel-god[open] > .dm-tempel-god-kop::before { transform: rotate(90deg); }
 .dm-tempel-god-kop:hover { background: rgba(196,168,122,0.08); }
@@ -26669,7 +26680,7 @@ body.akte-schrijf-open .mp-overlay { z-index: 1320; }
 .factie-dm-config-kop::-webkit-details-marker { display: none; }
 .factie-dm-config-kop::before {
   content: '›'; font-size: 13px; line-height: 1; opacity: .55;
-  transition: transform .15s; display: inline-block;
+  transition: transform var(--duur-tik) var(--vaart); display: inline-block;
 }
 .factie-dm-config[open] > .factie-dm-config-kop::before { transform: rotate(90deg); }
 
@@ -26845,7 +26856,7 @@ body.akte-schrijf-open .mp-overlay { z-index: 1320; }
   border: 1px solid transparent;
   border-radius: 6px;
   cursor: pointer;
-  transition: border-color 0.15s ease, background 0.15s ease;
+  transition: border-color var(--duur-tik) var(--vaart), background var(--duur-tik) var(--vaart);
 }
 .factie-stijl-btn:hover { background: rgba(196,168,122,0.10); }
 .factie-stijl-btn--actief {
@@ -26938,7 +26949,7 @@ body.akte-schrijf-open .mp-overlay { z-index: 1320; }
   background: var(--color-room-bg);
   color: var(--color-ink-dim);
   cursor: pointer;
-  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+  transition: border-color var(--duur-tik) var(--vaart), color var(--duur-tik) var(--vaart), background var(--duur-tik) var(--vaart);
 }
 .kaart-icoon-btn:hover { color: var(--color-ink-bright); border-color: rgba(196,168,122,0.5); }
 .kaart-icoon-btn svg { width: 16px; height: 16px; }
@@ -27212,7 +27223,7 @@ body.akte-schrijf-open .mp-overlay { z-index: 1320; }
   display: inline-flex; align-items: center; gap: 7px;
   padding: 9px 15px; border: 0; background: none; cursor: pointer;
   font-family: 'Cinzel', serif; font-size: .88em; color: #5a4030;
-  transition: background .15s, color .15s;
+  transition: background var(--duur-tik) var(--vaart), color var(--duur-tik) var(--vaart);
 }
 .dng-bron + .dng-bron { border-left: 1px solid #c4a87a; }
 .dng-bron svg { width: 15px; height: 15px; }
@@ -27238,7 +27249,7 @@ body.akte-schrijf-open .mp-overlay { z-index: 1320; }
   background: none; border: 1px solid rgba(196,168,122,0.28); border-radius: 8px;
   padding: 6px; cursor: pointer; display: flex; flex-direction: column;
   align-items: center; gap: 4px; width: 74px;
-  transition: border-color .15s ease, background .15s ease;
+  transition: border-color var(--duur-tik) var(--vaart), background var(--duur-tik) var(--vaart);
 }
 .dng-stijl:hover { border-color: rgba(217,178,74,0.6); }
 .dng-stijl.is-aan { border-color: #d9b24a; background: rgba(217,178,74,0.12); }
@@ -27495,7 +27506,7 @@ body.akte-schrijf-open .mp-overlay { z-index: 1320; }
    over de rij gaat — anders staat er een rij knoppen in iets dat je leest. */
 .vd-rij-pen {
   margin-left: 6px; padding: 0; border: 0; background: none; cursor: pointer;
-  color: #9a8468; opacity: 0; transition: opacity .15s;
+  color: #9a8468; opacity: 0; transition: opacity var(--duur-tik) var(--vaart);
   vertical-align: -2px;
 }
 .vk-training dd:hover .vd-rij-pen, .vd-rij-pen:focus-visible { opacity: 1; }
@@ -27572,7 +27583,7 @@ body.akte-schrijf-open .mp-overlay { z-index: 1320; }
   background: color-mix(in srgb, var(--vk-kleur, #8a6d3f) 14%, transparent);
   border: 0; border-top: 1px solid color-mix(in srgb, var(--vk-kleur, #8a6d3f) 40%, transparent);
   color: var(--color-ink, #3a2d1c);
-  transition: background .15s;
+  transition: background var(--duur-tik) var(--vaart);
 }
 .vk-naar-spreuken:hover { background: color-mix(in srgb, var(--vk-kleur, #8a6d3f) 26%, transparent); }
 .vk-naar-spreuken .icon { width: 13px; height: 13px; }
@@ -27725,7 +27736,7 @@ body.wizard-open { overflow: hidden; }
 .wz-stappen { display: flex; gap: 6px; margin-bottom: 14px; }
 .wz-bol {
   width: 22px; height: 4px; border-radius: 2px;
-  background: #d8c7a4; transition: background .25s;
+  background: #d8c7a4; transition: background var(--duur-paneel) var(--vaart);
 }
 .wz-bol.is-gehad { background: #9a7008; }
 .wz-bol.is-nu    { background: #b8860b; }
@@ -27752,7 +27763,7 @@ body.wizard-open { overflow: hidden; }
   display: flex; flex-direction: column; gap: 3px;
   padding: 9px 11px; text-align: left; cursor: pointer;
   background: rgba(255,255,255,.45); border: 1px solid #d8c7a4; border-radius: 5px;
-  font-family: inherit; color: #3a2a18; transition: border-color .15s, background .15s;
+  font-family: inherit; color: #3a2a18; transition: border-color var(--duur-tik) var(--vaart), background var(--duur-tik) var(--vaart);
 }
 .pm-tegel:hover { border-color: #b8860b; background: rgba(255,255,255,.75); }
 .pm-tegel.is-aan { border-color: #9a7008; background: rgba(184,134,11,.16); box-shadow: inset 0 0 0 1px #9a7008; }
@@ -27925,7 +27936,7 @@ body.wizard-open { overflow: hidden; }
   display: grid; grid-template-columns: auto 1fr; gap: 2px 9px;
   align-items: baseline; padding: 11px 13px; cursor: pointer;
   border: 1px solid #c4a87a; border-radius: 5px;
-  background: rgba(255, 252, 244, .5); transition: border-color .14s, background .14s;
+  background: rgba(255, 252, 244, .5); transition: border-color var(--duur-tik) var(--vaart), background var(--duur-tik) var(--vaart);
 }
 .wz-keuze:hover { border-color: #9a7008; }
 .wz-keuze:has(input:checked) { border-color: #9a7008; background: rgba(154, 112, 8, .09); }
@@ -27977,7 +27988,7 @@ body.wizard-open { overflow: hidden; }
   border: 1px solid #c4a87a; border-radius: 7px;
   background: linear-gradient(170deg, #f6eeda 0%, #e9dcbe 100%);
   color: #3a2410; cursor: pointer; text-align: center;
-  transition: transform .18s, box-shadow .18s, border-color .18s;
+  transition: transform var(--duur-tik) var(--vaart), box-shadow var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart);
 }
 .vd-deur:hover, .vd-deur:focus-visible {
   transform: translateY(-3px);
@@ -27991,7 +28002,7 @@ body.wizard-open { overflow: hidden; }
 .vd-deur-beeld {
   position: absolute; inset: 0;
   background-size: cover; background-position: center;
-  opacity: .85; transition: opacity .18s;
+  opacity: .85; transition: opacity var(--duur-tik) var(--vaart);
 }
 .vd-deur:hover .vd-deur-beeld { opacity: 1; }
 .vd-deur-beeld::after {
@@ -28024,7 +28035,7 @@ body.wizard-open { overflow: hidden; }
   width: 28px; height: 28px; display: flex; align-items: center; justify-content: center;
   border: 1px solid rgba(196,168,122,.8); border-radius: 5px;
   background: rgba(255,252,244,.82); color: #8a7050; cursor: pointer;
-  opacity: 0; transition: opacity .15s;
+  opacity: 0; transition: opacity var(--duur-tik) var(--vaart);
 }
 .vd-deur-wrap:hover .vd-deur-beeldknop, .vd-deur-beeldknop:focus-visible { opacity: 1; }
 .vd-deur-beeldknop svg { width: 15px; height: 15px; }
@@ -28104,7 +28115,7 @@ body.wizard-open { overflow: hidden; }
   border: 1px solid #c4a87a; border-radius: 10px;
   background: linear-gradient(150deg, #f7f1e0 0%, #efe5cc 100%);
   text-align: center; cursor: pointer;
-  transition: transform .14s, border-color .14s, box-shadow .14s;
+  transition: transform var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart), box-shadow var(--duur-tik) var(--vaart);
 }
 .vd-waaier .vd-tegel {
   animation: vd-waaier .3s backwards cubic-bezier(.22,.9,.3,1);
@@ -28160,7 +28171,7 @@ body.wizard-open { overflow: hidden; }
   display: flex; align-items: stretch; gap: 0;
   border: 1px solid #c4a87a; border-left: 3px solid var(--vd-subkleur, #5a2e8a); border-radius: 4px;
   background: linear-gradient(150deg, #f7f1e0 0%, #efe5cc 100%);
-  overflow: hidden; transition: background .15s, border-color .15s;
+  overflow: hidden; transition: background var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart);
 }
 .vd-subkaart.is-aan {
   background: linear-gradient(150deg,
@@ -28475,7 +28486,7 @@ body.wizard-open { overflow: hidden; }
 .vk-spoor {
   display: flex; height: 100%; min-height: inherit;
   transform: translateX(calc(var(--vk-i, 0) * -100%));
-  transition: transform .42s cubic-bezier(.3, .8, .3, 1);
+  transition: transform var(--duur-groot) var(--vaart);
 }
 .vk-blad {
   flex: 0 0 100%; min-width: 100%; position: relative; overflow: hidden;
@@ -28527,7 +28538,7 @@ body.wizard-open { overflow: hidden; }
   width: 24px; height: 24px; display: flex; align-items: center; justify-content: center;
   border: 1px solid rgba(196,168,122,.7); border-radius: 5px;
   background: rgba(255,252,244,.8); color: #8a7050; cursor: pointer;
-  opacity: .7; transition: opacity .15s, background .15s;
+  opacity: .7; transition: opacity var(--duur-tik) var(--vaart), background var(--duur-tik) var(--vaart);
 }
 .vk-kaart:hover .vk-pijl { opacity: 1; background: rgba(255,252,244,.96); }
 .vk-pijl:hover { color: #3a2d1c; }
@@ -28535,7 +28546,7 @@ body.wizard-open { overflow: hidden; }
 .vk-stippen { display: flex; gap: 5px; pointer-events: none; }
 .vk-stip {
   width: 5px; height: 5px; border-radius: 50%;
-  background: rgba(122,98,62,.3); transition: background .2s, transform .2s;
+  background: rgba(122,98,62,.3); transition: background var(--duur-paneel) var(--vaart), transform var(--duur-paneel) var(--vaart);
 }
 .vk-stip.is-aan { background: var(--vk-kleur); transform: scale(1.25); }
 .vk-beeldknop {
@@ -28543,7 +28554,7 @@ body.wizard-open { overflow: hidden; }
   width: 28px; height: 28px; display: flex; align-items: center; justify-content: center;
   border: 1px solid rgba(196,168,122,.8); border-radius: 5px;
   background: rgba(255,252,244,.86); color: #8a7050; cursor: pointer;
-  opacity: 0; transition: opacity .15s;
+  opacity: 0; transition: opacity var(--duur-tik) var(--vaart);
 }
 .vk-kaart:hover .vk-beeldknop { opacity: 1; }
 .vk-beeldknop svg { width: 15px; height: 15px; }
@@ -28560,7 +28571,7 @@ body.wizard-open { overflow: hidden; }
   width: 26px; height: 26px; display: flex; align-items: center; justify-content: center;
   border: 1px solid rgba(196,168,122,.8); border-radius: 5px;
   background: rgba(255,252,244,.88); color: #8a7050; cursor: pointer;
-  padding: 0; transition: opacity .15s, border-color .15s;
+  padding: 0; transition: opacity var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart);
 }
 .vaardig-pen svg { width: 14px; height: 14px; }
 .vaardig-pen:hover { border-color: #b8860b; color: #5a4030; }
@@ -28686,14 +28697,14 @@ body.wizard-open { overflow: hidden; }
   padding: 3px; border-radius: 5px;
   background: rgba(0,0,0,.55); backdrop-filter: blur(3px);
   box-shadow: 0 1px 3px rgba(0,0,0,.4);
-  opacity: 0; transition: opacity .15s;
+  opacity: 0; transition: opacity var(--duur-tik) var(--vaart);
 }
 .entity-card:hover .houding-balk, .houding-balk:focus-within { opacity: 1; }
 .houding-stap {
   flex: 1; min-height: 0; padding: 0; cursor: pointer;
   border: 1px solid rgba(255,255,255,.22); border-radius: 2px;
   background: rgba(255,255,255,.08);
-  transition: background .12s, border-color .12s;
+  transition: background var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart);
 }
 .houding-stap:hover { background: var(--houding-kleur); border-color: var(--houding-kleur); opacity: .8; }
 .houding-stap.is-aan {
@@ -28760,7 +28771,7 @@ body.wizard-open { overflow: hidden; }
   border: 1px solid rgba(196,168,122,.45); border-radius: 4px;
   background: rgba(0,0,0,.18);
   font-family: 'Crimson Text', serif; font-size: .74em; color: #c4a87a;
-  transition: border-color .12s, background .12s;
+  transition: border-color var(--duur-tik) var(--vaart), background var(--duur-tik) var(--vaart);
 }
 .dng-vloerkeus svg { border-radius: 2px; display: block; }
 .dng-vloerkeus:hover { border-color: #b8860b; background: rgba(184,134,11,.12); }
@@ -28855,7 +28866,7 @@ body.wizard-open { overflow: hidden; }
   border-radius: 0 0 9px 9px; cursor: pointer;
   background: rgba(212,170,60,0.12); color: #f0dcaa;
   font-family: 'Cinzel', serif; font-size: .84em; letter-spacing: .04em;
-  transition: background .15s, color .15s;
+  transition: background var(--duur-tik) var(--vaart), color var(--duur-tik) var(--vaart);
 }
 .dienst-bestel-balk:hover { background: rgba(212,170,60,0.26); color: #fff6dd; }
 .dienst-bestel-balk svg { width: 15px; height: 15px; }
@@ -28921,7 +28932,7 @@ body.wizard-open { overflow: hidden; }
 .vaardig-dmrij {
   position: absolute; top: 8px; right: 8px; z-index: 20;
   display: flex; flex-direction: column; gap: 4px;
-  opacity: 0; transition: opacity .15s;
+  opacity: 0; transition: opacity var(--duur-tik) var(--vaart);
 }
 .vaardig-card:hover .vaardig-dmrij, .vaardig-dmrij:focus-within { opacity: 1; }
 @media (hover: none) { .vaardig-dmrij { opacity: .85; } }
@@ -28971,7 +28982,7 @@ body.wizard-open { overflow: hidden; }
   width: 24px; height: 24px; padding: 0; cursor: pointer;
   border: 1px solid rgba(196,168,122,.3); border-radius: 5px;
   background: rgba(20,12,4,.6); color: #d4aa3c;
-  opacity: 0; transition: opacity .15s;
+  opacity: 0; transition: opacity var(--duur-tik) var(--vaart);
 }
 .dienst-kaart-wrap:hover .dienst-kaart-link { opacity: 1; }
 @media (hover: none) { .dienst-kaart-link { opacity: .8; } }
@@ -29717,7 +29728,7 @@ body:has(#sb-overlay.sb-open) .dm-dice-fab { display: none !important; }
   padding: .35rem .75rem; border-radius: 4px;
   font-family: 'Cinzel', serif; font-size: .8rem;
   color: #5a3a18; background: rgba(196,168,122,.16); border: 1px solid rgba(196,168,122,.6);
-  transition: background .2s;
+  transition: background var(--duur-paneel) var(--vaart);
 }
 .logboek-terugblik-btn:not(.logboek-terugblik-btn--zelf) { margin-left: auto; }
 .logboek-terugblik-btn:hover { background: rgba(196,168,122,.32); }
@@ -30045,7 +30056,7 @@ body:has(#sb-overlay.sb-open) .dm-dice-fab { display: none !important; }
   border-color: var(--kk-b); box-shadow: 0 1px 4px color-mix(in srgb, var(--kk-b) 50%, transparent);
 }
 .kk-balk { height: 10px; border-radius: 6px; margin-top: 6px; background: rgba(0,0,0,.08); border: 1px solid #c4a87a; overflow: hidden; }
-.kk-balk span { display: block; height: 100%; background: linear-gradient(90deg, var(--kk-b), var(--kk-a)); transition: width .5s ease; }
+.kk-balk span { display: block; height: 100%; background: linear-gradient(90deg, var(--kk-b), var(--kk-a)); transition: width var(--duur-groot) var(--vaart); }
 .kk-info { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
 .kk-chip {
   font-family: 'Cinzel', serif; font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px;
@@ -30058,7 +30069,7 @@ body:has(#sb-overlay.sb-open) .dm-dice-fab { display: none !important; }
   padding: 10px 10px 9px; border-radius: 8px; cursor: pointer; text-align: left;
   background: linear-gradient(160deg, #f8efdc, #eadbb8);
   border: 1px solid color-mix(in srgb, var(--kk-b) 50%, #c4a87a);
-  transition: transform .12s ease, box-shadow .2s ease;
+  transition: transform var(--duur-tik) var(--vaart), box-shadow var(--duur-paneel) var(--vaart);
 }
 .kk-actie:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 6px 16px color-mix(in srgb, var(--kk-b) 30%, transparent); }
 .kk-actie:disabled { opacity: .45; cursor: not-allowed; filter: grayscale(.6); }
@@ -30133,7 +30144,7 @@ body:has(#sb-overlay.sb-open) .dm-dice-fab { display: none !important; }
 .kk-ontvangen-tekst b { font-family: 'Cinzel', serif; }
 
 /* ── De flits op je eigen scherm ── */
-.kk-flits { position: fixed; inset: 0; z-index: 10045; pointer-events: none; display: grid; place-items: center; align-content: center; transition: opacity .5s ease; }
+.kk-flits { position: fixed; inset: 0; z-index: 10045; pointer-events: none; display: grid; place-items: center; align-content: center; transition: opacity var(--duur-groot) var(--vaart); }
 .kk-flits.is-weg { opacity: 0; }
 .kk-gloed {
   position: absolute; inset: 0; pointer-events: none; opacity: 0;
@@ -30791,7 +30802,7 @@ body.gr-slowmo .combat-overlay { filter: grayscale(.85) contrast(1.1) brightness
 
 /* ── knoppen ── */
 .ps-knop { font-family: 'Cinzel', Georgia, serif; font-weight: 600; font-size: .9rem; letter-spacing: .03em; cursor: pointer; border-radius: 4px;
-  padding: 10px 18px; display: inline-flex; align-items: center; gap: 8px; border: 1px solid transparent; transition: .2s; }
+  padding: 10px 18px; display: inline-flex; align-items: center; gap: 8px; border: 1px solid transparent; transition: var(--duur-paneel) var(--vaart); }
 .ps-knop--spook { background: transparent; border-color: var(--ps-rand); color: var(--ps-inkt-mid); }
 .ps-knop--spook:hover:not(:disabled) { border-color: var(--ps-goud-diep); color: var(--ps-inkt); background: rgba(184, 134, 11, .1); }
 .ps-knop--donker { background: transparent; border-color: rgba(201, 171, 116, .45); color: #e6d4ad; }
@@ -30821,7 +30832,7 @@ body.gr-slowmo .combat-overlay { filter: grayscale(.85) contrast(1.1) brightness
 .ps-kaart { position: relative; text-align: center; cursor: pointer; border: 0; padding: 18px 10px 12px; border-radius: 6px; overflow: hidden;
   aspect-ratio: 3 / 3.6; font-family: inherit; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 8px;
   background: linear-gradient(170deg, #f3ead2, #e4d1a8); box-shadow: 0 4px 14px rgba(0, 0, 0, .28);
-  transition: transform .28s cubic-bezier(.2, .9, .3, 1.3), box-shadow .28s; }
+  transition: transform var(--duur-paneel) var(--vaart), box-shadow var(--duur-paneel) var(--vaart); }
 .ps-kaarten--klein .ps-kaart { aspect-ratio: 3 / 3.4; padding-top: 12px; }
 .ps-kaart:hover { transform: translateY(-4px); box-shadow: 0 12px 28px rgba(0, 0, 0, .4); }
 .ps-kaart:focus-visible { outline: 2px solid var(--ps-goud); outline-offset: 3px; }
@@ -30830,12 +30841,12 @@ body.gr-slowmo .combat-overlay { filter: grayscale(.85) contrast(1.1) brightness
 .ps-kaart.is-aan .ps-kaart-rand { border: 2px solid var(--ps-goud); box-shadow: inset 0 0 0 1px rgba(246, 236, 210, .5), 0 0 24px 2px rgba(184, 134, 11, .55); }
 .ps-kaart-zegel { position: absolute; top: 8px; right: 8px; width: 28px; height: 28px; border-radius: 50%; z-index: 3; color: #f3dcc0;
   background: radial-gradient(circle at 38% 32%, #a8322b, var(--ps-lak) 60%, var(--ps-lak-diep)); display: grid; place-items: center;
-  box-shadow: 0 2px 7px rgba(0, 0, 0, .5); transform: scale(0) rotate(-40deg); transition: transform .4s cubic-bezier(.3, 1.4, .4, 1); }
+  box-shadow: 0 2px 7px rgba(0, 0, 0, .5); transform: scale(0) rotate(-40deg); transition: transform var(--duur-groot) var(--vaart); }
 .ps-kaart-zegel svg.icon { width: 15px; height: 15px; }
 .ps-kaart.is-aan .ps-kaart-zegel { transform: scale(1) rotate(0); }
 .ps-kaart-medaillon { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; color: #6f5115; flex-shrink: 0;
   background: radial-gradient(circle at 40% 34%, #f6eccf, #cdae72 72%, #a9873f); border: 1px solid var(--ps-goud-diep);
-  box-shadow: inset 0 2px 5px rgba(255, 255, 255, .6), 0 2px 6px rgba(0, 0, 0, .2); transition: transform .3s; }
+  box-shadow: inset 0 2px 5px rgba(255, 255, 255, .6), 0 2px 6px rgba(0, 0, 0, .2); transition: transform var(--duur-paneel) var(--vaart); }
 .ps-kaarten--klein .ps-kaart-medaillon { width: 44px; height: 44px; }
 .ps-kaart-medaillon svg.icon { width: 26px; height: 26px; }
 .ps-kaart:hover .ps-kaart-medaillon { transform: scale(1.07) rotate(-3deg); }
@@ -30856,7 +30867,7 @@ body.gr-slowmo .combat-overlay { filter: grayscale(.85) contrast(1.1) brightness
 /* Met het portret uit het Heldenboek: de plaat vult de kaart, de naam ligt eronder op een donkere waas. */
 .ps-kaart--beeld { justify-content: flex-end; padding: 0; background: #2a1a08; }
 .ps-kaart--beeld .ps-kaart-medaillon { display: none; }
-.ps-kaart-plaat { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .5s; }
+.ps-kaart-plaat { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform var(--duur-groot) var(--vaart); }
 .ps-kaart--beeld:hover .ps-kaart-plaat { transform: scale(1.05); }
 .ps-kaart-waas { position: absolute; inset: 0; background: linear-gradient(to top, rgba(16, 10, 3, .94) 0%, rgba(16, 10, 3, .45) 42%, rgba(16, 10, 3, 0) 70%); }
 .ps-kaart--beeld .ps-kaart-tekst { position: relative; z-index: 2; padding: 10px 11px 11px; text-align: left; width: 100%; }
@@ -30962,7 +30973,7 @@ body.gr-slowmo .combat-overlay { filter: grayscale(.85) contrast(1.1) brightness
 .ps-spreuk-naam { display: block; font-family: 'Cinzel', Georgia, serif; font-weight: 600; color: var(--ps-inkt); font-size: .9rem; line-height: 1.15; }
 .ps-spreuk-school { display: block; font-family: 'IM Fell English', Georgia, serif; font-style: italic; font-size: .78rem; color: var(--school); }
 .ps-spreuk-vink { position: absolute; top: 7px; right: 7px; width: 19px; height: 19px; border-radius: 50%; display: grid; place-items: center;
-  background: var(--ps-goud-diep); color: #fff; transform: scale(0); transition: transform .25s cubic-bezier(.3, 1.5, .4, 1); }
+  background: var(--ps-goud-diep); color: #fff; transform: scale(0); transition: transform var(--duur-paneel) var(--vaart); }
 .ps-spreuk-vink svg.icon { width: 11px; height: 11px; }
 .ps-spreuk.is-aan .ps-spreuk-vink { transform: scale(1); }
 
@@ -31033,7 +31044,7 @@ body.gr-slowmo .combat-overlay { filter: grayscale(.85) contrast(1.1) brightness
 .ps-lak-kop { font-family: 'Cinzel', Georgia, serif; font-size: .78rem; letter-spacing: .1em; text-transform: uppercase; color: var(--ps-goud); margin-top: 14px; }
 .ps-lakzegel { width: 90px; height: 90px; margin: 8px auto 4px; border-radius: 50%; cursor: pointer; border: 0; color: #f0d9bd; display: grid; place-items: center;
   background: radial-gradient(circle at 38% 32%, #a8322b, var(--ps-lak) 55%, var(--ps-lak-diep));
-  box-shadow: 0 6px 18px rgba(0, 0, 0, .45), inset 0 2px 5px rgba(255, 255, 255, .3), inset 0 -8px 14px rgba(60, 12, 10, .6); transition: transform .25s; }
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .45), inset 0 2px 5px rgba(255, 255, 255, .3), inset 0 -8px 14px rgba(60, 12, 10, .6); transition: transform var(--duur-paneel) var(--vaart); }
 .ps-lakzegel svg.icon { width: 36px; height: 36px; }
 .ps-lakzegel:hover:not(:disabled) { transform: scale(1.05); }
 .ps-lakzegel:disabled { cursor: not-allowed; filter: grayscale(.6); opacity: .6; }
@@ -31459,14 +31470,14 @@ body.gr-slowmo .combat-overlay { filter: grayscale(.85) contrast(1.1) brightness
   width: 26px; height: 26px; border-radius: 50%;
   background: rgba(42,26,8,0.55); color: #f2e8d2; font-size: 14px; line-height: 1;
   border: 1px solid rgba(196,168,122,0.5);
-  opacity: 0; transition: opacity .15s;
+  opacity: 0; transition: opacity var(--duur-tik) var(--vaart);
 }
 .tegel:hover .tegel-ster, .tegel:focus-within .tegel-ster, .tegel-ster.is-aan { opacity: 1; }
 .tegel-ster.is-aan { color: #f0c860; }
 .tegel-dm {
   position: absolute; top: 6px; right: 6px; z-index: 6;
   display: flex; flex-direction: column; gap: 4px;
-  opacity: 0; transform: translateY(-3px); transition: opacity .15s, transform .15s;
+  opacity: 0; transform: translateY(-3px); transition: opacity var(--duur-tik) var(--vaart), transform var(--duur-tik) var(--vaart);
 }
 .tegel:hover .tegel-dm, .tegel:focus-within .tegel-dm { opacity: 1; transform: none; }
 .tegel-dm button {
@@ -31589,7 +31600,7 @@ body.gr-slowmo .combat-overlay { filter: grayscale(.85) contrast(1.1) brightness
   width: 28px; height: 28px; border-radius: 50%; flex: 0 0 auto;
   display: inline-flex; align-items: center; justify-content: center;
   color: #7a6040; background: transparent; border: 1px solid transparent;
-  cursor: pointer; transition: background .15s, color .15s;
+  cursor: pointer; transition: background var(--duur-tik) var(--vaart), color var(--duur-tik) var(--vaart);
 }
 .tegel-pijl .icon { width: 13px; height: 13px; }
 .tegel-pijl:hover { background: rgba(196,168,122,0.22); color: #2a1a08; }
@@ -31597,7 +31608,7 @@ body.gr-slowmo .combat-overlay { filter: grayscale(.85) contrast(1.1) brightness
   width: 28px; height: 28px; border-radius: 50%;
   display: inline-flex; align-items: center; justify-content: center;
   color: #7a6040; background: transparent; border: 1px solid transparent;
-  transition: background .15s, color .15s, border-color .15s;
+  transition: background var(--duur-tik) var(--vaart), color var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart);
 }
 .tegel-punt .icon, .tegel-knop .icon { width: 13px; height: 13px; }
 .tegel-punt:hover, .tegel-knop:hover { background: rgba(196,168,122,0.22); color: #2a1a08; }
@@ -31626,7 +31637,7 @@ body.gr-slowmo .combat-overlay { filter: grayscale(.85) contrast(1.1) brightness
   border: 1px solid rgba(196,168,122,0.7);
   box-shadow: 0 3px 8px rgba(60,40,10,0.22);
   transform: rotate(calc((var(--n) - 1) * -5deg)) translate(calc(var(--n) * 3px), calc(var(--n) * -3px));
-  transition: transform .25s cubic-bezier(.2,.75,.25,1);
+  transition: transform var(--duur-paneel) var(--vaart);
 }
 .tegel-stapel:hover .tegel-stapel-kaart {
   transform: rotate(calc((var(--n) - 1) * -9deg)) translate(calc(var(--n) * 7px), calc(var(--n) * -6px));
@@ -31756,7 +31767,7 @@ body.gr-slowmo .combat-overlay { filter: grayscale(.85) contrast(1.1) brightness
   width: 28px; height: 28px; border-radius: 50%; border: 1px solid transparent;
   display: inline-flex; align-items: center; justify-content: center;
   background: transparent; color: #7a6040; cursor: pointer;
-  transition: background .15s, color .15s;
+  transition: background var(--duur-tik) var(--vaart), color var(--duur-tik) var(--vaart);
 }
 .tegel-zicht-knop:hover { background: rgba(196,168,122,0.22); color: #2a1a08; }
 .tegel-zicht-knop .icon { width: 13px; height: 13px; }
@@ -32044,7 +32055,7 @@ body.gr-slowmo .combat-overlay { filter: grayscale(.85) contrast(1.1) brightness
 }
 .stem-kandidaat img {
   width: 64px; height: 64px; border-radius: 50%; object-fit: cover; border: 2px solid #c4a87a;
-  transition: transform .2s, border-color .2s, box-shadow .2s; background: #e4d4b0;
+  transition: transform var(--duur-paneel) var(--vaart), border-color var(--duur-paneel) var(--vaart), box-shadow var(--duur-paneel) var(--vaart); background: #e4d4b0;
 }
 .stem-kandidaat:hover img { transform: scale(1.05); }
 .stem-kandidaat.stem-kandidaat--gekozen img { border-color: #a0782a; box-shadow: 0 0 0 3px rgba(212, 170, 80, .55), 0 0 18px rgba(212, 170, 80, .6); transform: scale(1.08); }
@@ -32155,7 +32166,7 @@ body.gr-slowmo .combat-overlay { filter: grayscale(.85) contrast(1.1) brightness
   color: #6b4f2a; text-transform: uppercase;
 }
 .vd-uitklap > summary::-webkit-details-marker { display: none; }
-.vd-uitklap > summary::before { content: '\25B8'; display: inline-block; margin-right: 7px; transition: transform .15s; }
+.vd-uitklap > summary::before { content: '\25B8'; display: inline-block; margin-right: 7px; transition: transform var(--duur-tik) var(--vaart); }
 .vd-uitklap[open] > summary::before { transform: rotate(90deg); }
 .vd-uitklap > .vd-klassen { padding: 0 11px 11px; }
 
@@ -32383,7 +32394,7 @@ body.gr-slowmo .combat-overlay { filter: grayscale(.85) contrast(1.1) brightness
   flex: 0 0 auto; width: 34px; height: 34px; cursor: pointer;
   display: inline-flex; align-items: center; justify-content: center;
   border: 1px solid var(--ps-rand); border-radius: 50%;
-  background: transparent; color: var(--ps-inkt-mid); transition: .2s;
+  background: transparent; color: var(--ps-inkt-mid); transition: var(--duur-paneel) var(--vaart);
 }
 .ps-blader-pijl:hover:not(:disabled) { border-color: var(--ps-goud-diep); color: var(--ps-inkt); background: rgba(184,134,11,.1); }
 .ps-blader-pijl:disabled { opacity: .3; cursor: default; }
@@ -32478,7 +32489,7 @@ body.gr-slowmo .combat-overlay { filter: grayscale(.85) contrast(1.1) brightness
   text-transform: uppercase; color: var(--ps-inkt-mid);
 }
 .ps-gegeven > summary::-webkit-details-marker { display: none; }
-.ps-gegeven > summary::before { content: '\25B8'; display: inline-block; margin-right: 7px; transition: transform .15s; }
+.ps-gegeven > summary::before { content: '\25B8'; display: inline-block; margin-right: 7px; transition: transform var(--duur-tik) var(--vaart); }
 .ps-gegeven[open] > summary::before { transform: rotate(90deg); }
 .ps-gegeven-level { padding: 0 0 10px; }
 .ps-gegeven-kop {
@@ -32701,7 +32712,7 @@ body.wizard-open .modal-overlay { z-index: 2100; }
 }
 .player-wiejebent > summary::-webkit-details-marker { display: none; }
 .player-wiejebent > summary::after {
-  content: '▾'; margin-left: auto; color: #8a7050; transition: transform .18s ease;
+  content: '▾'; margin-left: auto; color: #8a7050; transition: transform var(--duur-tik) var(--vaart);
 }
 .player-wiejebent[open] > summary::after { transform: rotate(180deg); }
 .player-wiejebent-kort {
@@ -33010,7 +33021,7 @@ button.player-dash-niveau-penning { cursor: pointer; }
 }
 .player-dash-niveau-ring .niveau-ring-fill {
   fill: none; stroke: #c49a3a; stroke-width: 5; stroke-linecap: round;
-  transition: stroke-dasharray .5s ease;
+  transition: stroke-dasharray var(--duur-groot) var(--vaart);
 }
 .player-dash-niveau-binnen {
   display: flex;
@@ -33517,7 +33528,7 @@ body:has(#sb-overlay.sb-open) .spreuk-detail-overlay { z-index: 9200; }
 .sf-keuzelijst > summary::-webkit-details-marker { display: none; }
 .sf-keuzelijst > summary svg {
   width: 11px; height: 11px;
-  transition: transform .15s ease;
+  transition: transform var(--duur-tik) var(--vaart);
 }
 .sf-keuzelijst[open] > summary svg { transform: rotate(90deg); }
 .sf-keuzelijst.is-aan > summary {
@@ -33849,7 +33860,7 @@ body:has(#sb-overlay.sb-open) .spreuk-detail-overlay { z-index: 9200; }
   border: 1px solid #c4a87a;
   border-radius: 6px;
   cursor: pointer;
-  transition: background 0.15s, border-color 0.15s;
+  transition: background var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart);
 }
 .skill-adj-btn:hover {
   background: rgba(196, 168, 122, 0.35);
@@ -35772,7 +35783,7 @@ body:has(#sb-overlay.sb-open) .spreuk-detail-overlay { z-index: 9200; }
   100% { transform: translate(-50%, -30px) scale(1); opacity: 0; }
 }
 .dienst-beurs-tel { font-variant-numeric: tabular-nums; }
-.dienst-beurs { transition: box-shadow .3s ease; }
+.dienst-beurs { transition: box-shadow var(--duur-paneel) var(--vaart); }
 .dienst-beurs--af.dienst-beurs--af   { box-shadow: 0 0 0 2px rgba(178,60,40,.55); }
 .dienst-beurs--bij.dienst-beurs--bij { box-shadow: 0 0 0 2px rgba(224,176,60,.7); }
 
@@ -35812,7 +35823,7 @@ body.herberg-actief .herberg-scene:not([style]) { background: none; }
 
 /* De rollende dobbelstenen (dobbel3d.js): over alles heen, ook over de grote
    worpkaart (10050), en nooit in de weg van een klik. */
-.dobbel3d { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 10060; pointer-events: none; transition: opacity .35s ease; }
+.dobbel3d { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 10060; pointer-events: none; transition: opacity var(--duur-paneel) var(--vaart); }
 .dobbel3d--weg { opacity: 0; }
 @media print { .dobbel3d { display: none; } }
 
@@ -35842,7 +35853,7 @@ body.herberg-actief .herberg-scene:not([style]) { background: none; }
 /* Zeldzame voorwerpen: folie. Twee lagen — een lichtplek waar je muis is, en een
    regenboog die verschuift. `color-dodge` laat de plaat zelf oplichten in plaats
    van er verf overheen te leggen. */
-.entity-card.tegel--kantelt { transition: transform .08s linear, box-shadow .2s ease; z-index: 8; }
+.entity-card.tegel--kantelt { transition: transform .08s linear, box-shadow var(--duur-paneel) var(--vaart); z-index: 8; }
 .kaart-glans--altijd::after {
   content: ''; position: absolute; inset: 0; opacity: .3; mix-blend-mode: color-dodge;
   background:
@@ -35850,7 +35861,7 @@ body.herberg-actief .herberg-scene:not([style]) { background: none; }
     linear-gradient(115deg, transparent 18%, rgba(255,120,120,.34) 32%, rgba(255,220,110,.34) 42%, rgba(120,255,170,.3) 51%, rgba(110,180,255,.34) 60%, rgba(210,120,255,.34) 70%, transparent 84%);
   background-size: 100% 100%, 260% 260%;
   background-position: 0 0, var(--lx, 30%) var(--ly, 18%);
-  transition: opacity .25s ease;
+  transition: opacity var(--duur-paneel) var(--vaart);
 }
 .tegel--kantelt .kaart-glans--altijd::after { opacity: .85; }
 .tegel--open .kaart-glans--altijd::after { display: none; }   /* daar staat tekst */
@@ -36632,7 +36643,7 @@ button.sb-badge--conc.is-aan { color: #fff4d8; background: linear-gradient(#b874
 /* Op het blad: je gedaantes als gezichten, en de weg naar het boek. */
 .kk-vormen-lijst { gap: 12px 10px; margin: 10px 0 12px; } .kk-vormen-lijst:empty { display: none; }
 .kk-vorm { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 68px; padding: 3px 0 0; border: 0; background: none; cursor: pointer; color: #2a1a08; }
-.kk-vorm .kk-vorm-beeld { width: 52px; height: 52px; transition: transform .16s; } .kk-vorm:hover .kk-vorm-beeld { transform: scale(1.06); }
+.kk-vorm .kk-vorm-beeld { width: 52px; height: 52px; transition: transform var(--duur-tik) var(--vaart); } .kk-vorm:hover .kk-vorm-beeld { transform: scale(1.06); }
 .kk-vorm b { font-family: 'Crimson Text', serif; font-size: 14px; font-weight: 600; line-height: 1.05; text-align: center; }
 .kk-boek { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 46px; padding: 5px 14px; border: 1px solid #26350f; border-radius: 6px; background: linear-gradient(90deg, #26350f 0 7px, transparent 7px), linear-gradient(#5f7c30, #3a4f1b); font-family: 'Cinzel', serif; font-size: 15px; font-weight: 700; color: #fbf8e2; text-align: left; cursor: pointer; }
 .kk-boek { padding-left: 20px; } .kk-boek:hover { filter: brightness(1.1); } .kk-boek .icon { width: 17px; height: 17px; }
@@ -36775,7 +36786,7 @@ button.sb-badge--conc.is-aan { color: #fff4d8; background: linear-gradient(#b874
    een rij manometers. De tekening is één stel onderdelen: zonder `is-af` is het
    lijnwerk, mét `is-af` heeft het zijn materiaal. */
 .blauwdruk { display: block; width: 100%; height: 100%; overflow: visible; }
-.bd-deel { transition: transform .32s cubic-bezier(.4, 0, .6, 1.35), opacity .3s, filter .4s; }
+.bd-deel { transition: transform var(--duur-paneel) var(--vaart), opacity var(--duur-paneel) var(--vaart), filter var(--duur-groot) var(--vaart); }
 .bd-deel :is(path, circle) { fill: rgba(170, 212, 255, .07); stroke: #e8f3ff; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
 .bd-deel .bd-fijn { fill: none; stroke-width: .75; } .bd-deel .bd-draad { fill: none; stroke-width: 2; }
 .is-af :is(path, circle), .is-af:is(path, circle) { stroke: #1f1408; stroke-width: 1.1; } .is-af .bd-fijn { fill: none; stroke: rgba(30, 18, 6, .8); stroke-width: .75; } .is-af .bd-draad { fill: none; stroke: #3b2913; stroke-width: 2; }
@@ -36817,7 +36828,7 @@ button.sb-badge--conc.is-aan { color: #fff4d8; background: linear-gradient(#b874
 .wb-tekening { position: relative; min-width: 0; min-height: 0; padding: 14px 8px; container-type: size; }
 .wb-koker { display: none; } .wb-tekening.is-vers .blauwdruk { animation: wb-ontrol .75s cubic-bezier(.3, .1, .2, 1) both; } .wb-tekening.is-vers .wb-koker { display: block; position: absolute; top: 0; bottom: 0; left: 0; width: 26px; border-radius: 13px / 6px; background: linear-gradient(90deg, #0f3152, #6fa3d6 38%, #2f689f 60%, #0c2a48); box-shadow: 8px 0 16px rgba(0, 0, 0, .45); animation: wb-koker .75s cubic-bezier(.3, .1, .2, 1) both; }
 @keyframes wb-ontrol { from { clip-path: inset(-10% 100% -10% 0); } to { clip-path: inset(-10% -10% -10% 0); } } @keyframes wb-koker { 0% { transform: none; opacity: 1; } 90% { opacity: 1; } 100% { transform: translateX(calc(100cqw + 0px)); opacity: 0; } }
-.is-gloed .bd-deel:not(.is-af) { filter: drop-shadow(0 0 4px rgba(150, 215, 255, .95)); } :is(.is-gloed .bd-namen, .blauwdruk:has(.is-los) .bd-namen) { opacity: 0; } .bd-namen { transition: opacity .3s; }
+.is-gloed .bd-deel:not(.is-af) { filter: drop-shadow(0 0 4px rgba(150, 215, 255, .95)); } :is(.is-gloed .bd-namen, .blauwdruk:has(.is-los) .bd-namen) { opacity: 0; } .bd-namen { transition: opacity var(--duur-paneel) var(--vaart); }
 .wb-tekening.is-klaar .blauwdruk { animation: wb-af 1.2s ease-out; } @keyframes wb-af { 0% { filter: brightness(2.1) drop-shadow(0 0 18px #ffd98a); } 100% { filter: none; } }
 .wb-tekening .blauwdruk { transition: opacity .3s, transform .4s; } .wb-tekening.is-om .blauwdruk { opacity: 0; transform: rotate(9deg) scale(.7); }
 .wb-stoom { position: absolute; left: 50%; top: 56%; pointer-events: none; } .wb-stoom i { position: absolute; width: 34px; height: 34px; margin: -17px; border-radius: 50%; background: radial-gradient(circle, rgba(255, 255, 255, .75), rgba(230, 240, 250, .3) 50%, transparent 70%); opacity: 0; animation: wb-stoom 1.7s var(--t) cubic-bezier(.1, .7, .3, 1) both; }
@@ -36963,7 +36974,7 @@ button.sb-badge--conc.is-aan { color: #fff4d8; background: linear-gradient(#b874
    Een podium bij kaarslicht: boven het publiek, in het midden de lessenaar,
    onder het instrument. Alles heet `lb-`, het instrument zelf `in-`. */
 .lb-overlay { --lak: #6b2350; --inkt: #2c1226; --sb-breed: min(860px, 100vw - 60px); gap: 12px; background: radial-gradient(ellipse 80% 70% at 50% 35%, #45243c, #12070f 85%); }
-.lb-podium { position: relative; display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; justify-items: center; width: var(--sb-breed); height: var(--sb-hoog); padding: 14px 18px 12px; border-radius: 12px; overflow: hidden; opacity: 0; transform: translateY(26px) scale(.97); transition: opacity .35s, transform .45s cubic-bezier(.2, .8, .3, 1);
+.lb-podium { position: relative; display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; justify-items: center; width: var(--sb-breed); height: var(--sb-hoog); padding: 14px 18px 12px; border-radius: 12px; overflow: hidden; opacity: 0; transform: translateY(26px) scale(.97); transition: opacity var(--duur-paneel) var(--vaart), transform var(--duur-groot) var(--vaart);
   background: radial-gradient(ellipse 60% 55% at 50% 36%, rgba(255, 208, 128, .3), transparent 75%), linear-gradient(transparent 80%, rgba(20, 8, 4, .6) 80%, #2e1809 81%, #4b2a12), repeating-linear-gradient(90deg, #4c1530 0, #6b2142 22px, #7d2a4e 34px, #571a37 52px, #3d1026 64px); box-shadow: inset 0 0 0 2px #1d0912, inset 0 0 70px rgba(10, 2, 8, .8), 0 26px 60px rgba(0, 0, 0, .75); }
 .lb-overlay.sb-open .lb-podium { opacity: 1; transform: none; }
 .lb-publiek { position: relative; z-index: 1; display: flex; justify-content: safe center; gap: 4px; max-width: 100%; overflow-x: auto; scrollbar-width: none; padding: 4px 12px 0; }
@@ -36975,7 +36986,7 @@ button.sb-badge--conc.is-aan { color: #fff4d8; background: linear-gradient(#b874
 .lb-blad { position: relative; z-index: 1; width: min(560px, 100%); margin: 10px 0 0; padding: 12px 18px 6px; border-radius: 2px; background: radial-gradient(ellipse at 50% 40%, #fcf4dc, #ecdab0); box-shadow: 0 5px 16px rgba(0, 0, 0, .55), inset 0 0 22px rgba(150, 105, 40, .25); text-align: center; } .lb-blad::after { content: ''; position: absolute; left: -10px; right: -10px; bottom: -9px; height: 11px; border-radius: 3px; background: linear-gradient(#8a5429, #4a280f); box-shadow: 0 4px 7px rgba(0, 0, 0, .5); }
 .lb-blad h2 { margin: 0; font-family: 'IM Fell English', serif; font-style: italic; font-size: 24px; font-weight: 400; line-height: 1.1; color: #3b1730; } .lb-blad.is-vers { animation: lb-blad .35s cubic-bezier(.2, .8, .3, 1); } @keyframes lb-blad { from { transform: translateY(16px) rotate(-1deg); opacity: 0; } }
 .lb-balk { display: block; width: 100%; height: 104px; } .lb-lijn { fill: none; stroke: #7a5b36; stroke-width: .9; } .lb-lijn--eind { stroke: #2c1226; stroke-width: 2; } .lb-sleutel { fill: none; stroke: #2c1226; stroke-width: 4.4; } .lb-sleutel--dun { stroke-width: 1.7; stroke-linecap: round; } .lb-leeg { font-family: 'Crimson Text', serif; font-size: 18px; font-style: italic; fill: #6d4a2c; }
-.lb-stok { fill: none; stroke: #2c1226; stroke-width: 1.5; } .lb-kop, .lb-punt { fill: #2c1226; stroke: #2c1226; stroke-width: 1.4; } .lb-kop--open { fill: #fbf1d6; stroke-width: 2.2; } .lb-noot { transition: transform .15s; }
+.lb-stok { fill: none; stroke: #2c1226; stroke-width: 1.5; } .lb-kop, .lb-punt { fill: #2c1226; stroke: #2c1226; stroke-width: 1.4; } .lb-kop--open { fill: #fbf1d6; stroke-width: 2.2; } .lb-noot { transition: transform var(--duur-tik) var(--vaart); }
 .lb-noot.is-nu .lb-kop { stroke: #b3306f; fill: #b3306f; animation: lb-knik 1s ease-in-out infinite; } .lb-noot.is-nu .lb-stok { stroke: #b3306f; } @keyframes lb-knik { 50% { opacity: .55; } }
 .lb-noot.is-gespeeld .lb-kop { fill: #d99a1c; stroke: #8f5c06; } .lb-noot.is-gespeeld .lb-kop--open { fill: #ffe19a; } .lb-noot.is-gespeeld .lb-stok { stroke: #8f5c06; } .lb-podium.is-uit .lb-noot { animation: lb-dans .6s ease-in-out; } @keyframes lb-dans { 40% { transform: translateY(-9px) scale(1.12); } }
 .lb-vlieger { position: fixed; z-index: 10050; color: #ffe39a; filter: drop-shadow(0 0 7px #ffb93a); pointer-events: none; } .lb-vlieger .icon { width: 28px; height: 28px; stroke-width: 2.4; }
@@ -36992,10 +37003,10 @@ button.sb-badge--conc.is-aan { color: #fff4d8; background: linear-gradient(#b874
 .lb-beheer { z-index: 5; } .lb-kast { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; } .lb-kast button { padding: 8px 8px 7px; border: 1px solid rgba(74, 40, 16, .35); border-radius: 8px; background: rgba(255, 252, 238, .6); font-family: 'Cinzel', serif; font-size: 15px; font-weight: 700; color: var(--inkt); cursor: pointer; } .lb-kast .in-svg { height: 84px; margin-bottom: 5px; } .lb-kast button[aria-pressed="true"] { border-color: var(--lak); box-shadow: 0 0 0 2px var(--lak); background: #fff8df; }
 .lb-rij { grid-template-columns: auto minmax(0, 1fr) auto; padding: 8px 4px 9px 10px; } .lb-rij .lb-portret { width: 44px; height: 44px; } .lb-rij .pc-rij-naam { cursor: default; } .lb-rij-voet { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; } .lb-rij-voet :is(select, button) { display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 10px; border: 1px solid rgba(74, 40, 16, .4); border-radius: 6px; background: #fffbea; font-family: 'Crimson Text', serif; font-size: 16px; font-weight: 600; color: var(--inkt); cursor: pointer; } .lb-rij-voet .icon { width: 14px; height: 14px; }
 /* Op tafel. */
-.lb-moment { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3vh; opacity: 0; transition: opacity .5s; background: radial-gradient(ellipse 55% 60% at 50% 42%, rgba(255, 200, 110, .32), transparent 75%), repeating-linear-gradient(90deg, #3e1027 0, #5d1c3a 40px, #6b2344 62px, #4a162f 96px, #330d20 118px); box-shadow: inset 0 0 26vmin #0c0309; } .lb-moment.is-aan { opacity: 1; } .lb-moment.is-weg { opacity: 0; transition: opacity .9s; }
+.lb-moment { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3vh; opacity: 0; transition: opacity var(--duur-groot) var(--vaart); background: radial-gradient(ellipse 55% 60% at 50% 42%, rgba(255, 200, 110, .32), transparent 75%), repeating-linear-gradient(90deg, #3e1027 0, #5d1c3a 40px, #6b2344 62px, #4a162f 96px, #330d20 118px); box-shadow: inset 0 0 26vmin #0c0309; } .lb-moment.is-aan { opacity: 1; } .lb-moment.is-weg { opacity: 0; transition: opacity .9s; }
 .lb-moment-wie { display: flex; align-items: center; gap: 3vw; } .lb-moment .lb-portret { width: min(17vh, 26vw); height: min(17vh, 26vw); } .lb-moment .lb-portret i { font-size: 7vh; } .lb-moment .lb-portret--doel { width: min(22vh, 33vw); height: min(22vh, 33vw); transition: box-shadow .6s; } .lb-moment.is-vol .lb-portret--doel { box-shadow: 0 0 0 5px #ffe39a, 0 0 9vh 2vh rgba(255, 206, 104, .8); } .lb-moment-pad { display: flex; gap: 1.6vw; color: #ffdb85; } .lb-moment-pad .icon { width: 4.4vh; height: 4.4vh; animation: lb-zweef 1.1s ease-in-out infinite; } .lb-moment-pad .icon:nth-child(2) { animation-delay: .2s; } .lb-moment-pad .icon:nth-child(3) { animation-delay: .4s; } @keyframes lb-zweef { 50% { transform: translateY(-1.8vh) rotate(9deg); } }
 .lb-moment .lb-blad { width: clamp(min(94vw, 560px), 70vw, 1150px); margin: 0; padding: 2.4vh 2.4vw 1.4vh; } .lb-moment .lb-blad h2 { font-size: min(5vh, 7vw); } .lb-moment .lb-balk { height: 25vh; }
-.lb-moment-slot { display: flex; align-items: center; gap: 2vw; opacity: 0; transform: translateY(2vh); } .lb-moment.is-vol .lb-moment-slot { opacity: 1; transform: none; transition: opacity .4s, transform .5s cubic-bezier(.3, 1.6, .5, 1); } .lb-moment-slot b { padding: .2vh 1.6vw .6vh; border-radius: 2vh; background: #ffe3a0; font-family: 'Cinzel', serif; font-size: min(6.4vh, 10vw); line-height: 1.15; color: #4a2404; } .lb-moment-slot span { font-family: 'Crimson Text', serif; font-size: min(4.2vh, 5.4vw); color: #fff0d2; }
+.lb-moment-slot { display: flex; align-items: center; gap: 2vw; opacity: 0; transform: translateY(2vh); } .lb-moment.is-vol .lb-moment-slot { opacity: 1; transform: none; transition: opacity var(--duur-groot) var(--vaart), transform var(--duur-groot) var(--vaart); } .lb-moment-slot b { padding: .2vh 1.6vw .6vh; border-radius: 2vh; background: #ffe3a0; font-family: 'Cinzel', serif; font-size: min(6.4vh, 10vw); line-height: 1.15; color: #4a2404; } .lb-moment-slot span { font-family: 'Crimson Text', serif; font-size: min(4.2vh, 5.4vw); color: #fff0d2; }
 .kk-boek--lied { border-color: #330d20; background: linear-gradient(90deg, #e8c078 0 7px, transparent 7px), linear-gradient(#81305a, #4a162f); color: #fff0d2; }
 @media (max-width: 760px) and (min-height: 501px) { .lb-podium { padding: 8px 8px 8px; } .lb-lid { width: 68px; } .lb-blad { margin-top: 6px; padding: 9px 10px 3px; } .lb-blad h2 { font-size: 21px; } .lb-balk { height: 96px; } .lb-instrument { margin-top: 16px; } .lb-regel { gap: 6px 8px; } .lb-regel p { width: 100%; font-size: 17px; } .lb-knop { padding: 0 12px; font-size: 14px; } .lb-kast { grid-template-columns: 1fr 1fr; } }
 @media (max-height: 500px) { .lb-overlay { --sb-breed: calc(100vw - 150px); } .lb-podium { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); grid-template-rows: auto 1fr auto; gap: 0 14px; padding: 6px 12px; } .lb-publiek { grid-area: 1 / 1; } .lb-blad { grid-area: 2 / 1; align-self: start; margin-top: 4px; padding: 6px 10px 2px; } .lb-blad h2 { font-size: 19px; } .lb-balk { height: 88px; } .lb-regel { grid-area: 3 / 1; min-height: 0; padding-top: 4px; gap: 4px 10px; } .lb-regel p { font-size: 16px; } .lb-knop { min-height: 36px; } .lb-instrument { grid-area: 1 / 2 / 4 / 3; margin: 0; } .lb-lid { width: 62px; } .lb-lid .lb-portret { width: 42px; height: 42px; } .lb-die { top: 28px; } }
@@ -37386,7 +37397,7 @@ body.herberg-actief .herberg-scene[style] { background-color: transparent; }
    daar bepaalt de hoogte hoe groot hij wordt. */
 .sb-schets { position: absolute; inset: 0; z-index: 3; container-type: size; display: grid; place-items: center; pointer-events: none; }
 .sb-schets:empty { display: none; }
-.sb-schets .sf-blad { width: min(97cqw, 180cqh); margin: 0; box-sizing: border-box; pointer-events: auto; }
+.sb-schets .sf-blad { width: min(97cqw, 171cqh); margin: 0; box-sizing: border-box; pointer-events: auto; }
 .sb-plaat:has(> .sb-schets:not(:empty)) .sb-sigil { opacity: .4; }
 .spreuk-detail-card > .sf-blad { margin: 12px 20px 4px; }
 .prog-feat-preview-body .sf-blad { margin: 8px 0; }
@@ -37402,9 +37413,9 @@ body.herberg-actief .herberg-scene[style] { background-color: transparent; }
 .combat-overlay.co-mijn-beurt.minimized .co-current-name:has(+ .bt-knop--balk) { display: none; }
 .combat-overlay.minimized .co-round { white-space: nowrap; }
 .bt-knop--balk { flex: none; min-height: 34px; margin: 0; padding: 4px 12px; font-size: 13px; white-space: nowrap; }
-.bt-overlay { position: fixed; inset: 0; z-index: 65; display: flex; justify-content: center; background: rgba(20, 10, 4, .72); opacity: 0; visibility: hidden; transition: opacity .16s, visibility 0s .16s; }
-.bt-overlay.is-open { opacity: 1; visibility: visible; transition: opacity .16s; }
-.bt-vel { position: relative; width: 100%; max-width: 620px; height: 100%; overflow-y: auto; overscroll-behavior: contain; background: radial-gradient(120% 60% at 50% 30%, transparent 60%, rgba(120, 80, 30, .16)), #f2e8d2; color: #2a1a08; font: 17px/1.3 'Crimson Text', serif; transform: translateY(18px); transition: transform .2s ease-out; }
+.bt-overlay { position: fixed; inset: 0; z-index: 65; display: flex; justify-content: center; background: rgba(20, 10, 4, .72); opacity: 0; visibility: hidden; transition: opacity var(--duur-tik) var(--vaart), visibility 0s .16s; }
+.bt-overlay.is-open { opacity: 1; visibility: visible; transition: opacity var(--duur-tik) var(--vaart); }
+.bt-vel { position: relative; width: 100%; max-width: 620px; height: 100%; overflow-y: auto; overscroll-behavior: contain; background: radial-gradient(120% 60% at 50% 30%, transparent 60%, rgba(120, 80, 30, .16)), #f2e8d2; color: #2a1a08; font: 17px/1.3 'Crimson Text', serif; transform: translateY(18px); transition: transform var(--duur-paneel) var(--vaart); }
 .bt-overlay.is-open .bt-vel { transform: none; }
 .bt-vel button { font: inherit; color: inherit; cursor: pointer; }
 .bt-vel button:focus-visible, .bt-vel input:focus-visible { outline: 3px solid #d9a63a; outline-offset: 1px; }
@@ -37429,7 +37440,7 @@ body.herberg-actief .herberg-scene[style] { background-color: transparent; }
 .bt-hp > button[data-bt=af] { color: #a32416; } .bt-hp > button[data-bt=bij] { color: #44691f; }
 .bt-hp input { width: 100%; height: 40px; border: 1px solid #a88957; border-radius: 6px; background: rgba(255, 250, 240, .94); color: #2a1a08; text-align: center; font: 600 19px 'Crimson Text', serif; appearance: textfield; -moz-appearance: textfield; }
 .bt-hp input::-webkit-inner-spin-button { display: none; }
-.bt-balk { position: relative; height: 28px; border: 1px solid #c4a35c; border-radius: 6px; overflow: hidden; background: #160d06; } .bt-balk span { position: absolute; inset: 0 auto 0 0; background: linear-gradient(#7fa34a, #4d6d29); transition: width .4s; }
+.bt-balk { position: relative; height: 28px; border: 1px solid #c4a35c; border-radius: 6px; overflow: hidden; background: #160d06; } .bt-balk span { position: absolute; inset: 0 auto 0 0; background: linear-gradient(#7fa34a, #4d6d29); transition: width var(--duur-groot) var(--vaart); }
 .bt-balk.hp-wounded span { background: linear-gradient(#c48a22, #8a5b08); } .bt-balk.hp-critical span { background: linear-gradient(#c4482f, #8a2514); }
 .bt-balk b { position: relative; display: grid; grid-auto-flow: column; justify-content: center; gap: 6px; line-height: 26px; font-size: 18px; color: #fffaf0; text-shadow: 0 1px 2px #000; } .bt-balk i { font-style: normal; color: #b9e2fa; }
 .bt-feiten { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin-top: 9px; text-shadow: 0 1px 3px #000; }
@@ -37526,3 +37537,19 @@ body.herberg-actief .herberg-scene[style] { background-color: transparent; }
   aspect-ratio: auto; min-height: 0; max-width: none; transform-origin: 0 0;
   transition: none; box-shadow: none; pointer-events: none; z-index: 9;
 }
+
+/* ── Een venster dat je omlaag trekt ─────────────────────────────────────────
+   Alleen op een aanraakscherm. In de editor van een kaartje staat er geen greep,
+   want daar doet het gebaar het ook niet. Het waas wordt lichter
+   naarmate het blad verder weg is. */
+.modal-overlay { background-color: rgba(16, 11, 4, calc(.7 * (1 - var(--trek, 0)))); }
+@media (pointer: coarse) {
+  .modal-head { position: relative; }
+  .modal-head::before { content: ''; position: absolute; left: 50%; top: 5px; width: 38px; height: 4px; margin-left: -19px; border-radius: 2px; background: rgba(110, 78, 34, .42); }
+  .modal:has(#entity-form) .modal-head::before { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .modal-head::before { display: none; } }
+
+/* ── De tekstbubbel onder een schets ─────────────────────────────────────── */
+.sc-bel { fill: #fffdf3; stroke: #2b2118; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
+.mk-toneel .sc-tekst text.sc-uitleg, .sc-verf ~ .mk-toneel .sc-tekst text.sc-uitleg { fill: #33200c; stroke: none; }

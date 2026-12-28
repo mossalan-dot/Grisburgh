@@ -5454,7 +5454,10 @@ const GROEI_MS = 420, GROEI_VAART = 'cubic-bezier(.32,.08,.18,1)';
 function _vorigGezicht(el, oud, b, { ms = GROEI_MS, traag = false } = {}) {
   const b0 = oud._maat;
   if (!b0?.w || !b0.h) return null;
-  oud.querySelectorAll('.tegel-vorig').forEach(x => x.remove());
+  // Klik je tijdens het groeien, dan zat er nog een vorig gezicht op dat aan het
+  // oplossen was. Dat ene blijft: anders springt het beeld halverwege. Wat daar
+  // weer op zat is allang niet meer te zien.
+  oud.querySelectorAll('.tegel-vorig .tegel-vorig').forEach(x => x.remove());
   for (const x of [oud, ...oud.querySelectorAll('[id]')]) x.removeAttribute('id');
   oud.removeAttribute('data-sleutel');
   oud.setAttribute('aria-hidden', 'true');
@@ -5467,7 +5470,7 @@ function _vorigGezicht(el, oud, b, { ms = GROEI_MS, traag = false } = {}) {
   oud.animate(traag ? [{ opacity: 0 }, { opacity: 0, offset: .3 }, { opacity: 1, offset: .85 }, { opacity: 1 }] : [{ opacity: 1 }, { opacity: 1, offset: .12 }, { opacity: 0, offset: .7 }, { opacity: 0 }],
     { duration: ms, easing: 'linear', fill: 'both' });
   // De naam verhuist naar een andere plek; die gaat dus eerder weg, anders staat hij er twee keer.
-  if (!traag) oud.querySelectorAll('.tegel-naamband, .tegel-blad').forEach(x => x.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms * .34, easing: 'ease-out', fill: 'forwards' }));
+  if (!traag) [...oud.querySelectorAll('.tegel-naamband, .tegel-blad')].filter(x => x.closest('.tegel-vorig') === oud).forEach(x => x.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms * .34, easing: 'ease-out', fill: 'forwards' }));
   if (!traag) setTimeout(() => { oud.remove(); if (!el.querySelector(':scope > .tegel-vorig')) el.classList.remove('tegel--groeit'); }, ms + 20);
   return oud;
 }
@@ -5674,12 +5677,17 @@ async function _vensterUitTegel(tegel, open, nogHier = () => true, {
   const waas = document.querySelector(waasSel);
   if (van) {
     const gezicht = _tegelAlsGezicht(modal, tegel());
-    modal.animate([{ transform: van, opacity: gezicht ? 1 : 0.4 }, { transform: 'none', opacity: 1 }],
+    modal._groeiA = modal.animate([{ transform: van, opacity: gezicht ? 1 : 0.4 }, { transform: 'none', opacity: 1 }],
       { duration: GROEI_MS, easing: GROEI_VAART });
     waas?.animate([{ backgroundColor: 'rgba(60,40,10,0)' }, {}], { duration: GROEI_MS });
   }
   haak(() => {
     window._kaartSfeerStop?.();
+    // Sluit je terwijl hij nog groeit, of met je vinger, dan begint de weg terug
+    // waar hij nu is. Eerst onthouden, dan pas meten waar hij hoort.
+    const begin = modal ? getComputedStyle(modal).transform : 'none';
+    modal?._groeiA?.cancel();
+    if (modal) modal.style.transform = '';
     if (!nogHier()) return null;
     const r1 = tegel()?.getBoundingClientRect();
     const naar = r1 && _naarRect(modal, r1);
@@ -5688,7 +5696,7 @@ async function _vensterUitTegel(tegel, open, nogHier = () => true, {
     // staat hij één beeldje lang weer op volle grootte.
     // Onderweg wordt hij weer de tegel, zodat hij niet verdwijnt maar landt.
     const ms = 320, gezicht = _tegelAlsGezicht(modal, tegel(), { ms, traag: true });
-    const a = modal.animate([{ transform: 'none', opacity: 1 }, { transform: naar, opacity: gezicht ? 1 : 0.3 }],
+    const a = modal.animate([{ transform: begin, opacity: 1 }, { transform: naar, opacity: gezicht ? 1 : 0.3 }],
       { duration: ms, easing: 'cubic-bezier(.4,0,.25,1)', fill: 'forwards' });
     const w = waas?.animate([{}, { backgroundColor: 'rgba(60,40,10,0)', backdropFilter: 'blur(0px)' }],
       { duration: ms, fill: 'forwards' });

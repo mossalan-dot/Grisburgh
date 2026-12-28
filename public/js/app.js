@@ -1,6 +1,6 @@
 import { api, campagneUitUrl, zetCampagne } from './api.js?v=334';
 import { keuzeWoord, SPREUK_VOORWAARDEN } from './geeft.js?v=61';
-import { initCampagne, renderArchiefDeuren, renderAvontuurDeuren, renderDienstenDeuren, renderPersonages, renderLocaties, renderOrganisaties, renderVoorwerpen, renderDocumenten, openEditor, WEAPON_PROPERTIES, PARAMETERIZABLE_PROPS } from "./render-campagne.js?v=665";
+import { initCampagne, renderArchiefDeuren, renderAvontuurDeuren, renderDienstenDeuren, renderPersonages, renderLocaties, renderOrganisaties, renderVoorwerpen, renderDocumenten, openEditor, WEAPON_PROPERTIES, PARAMETERIZABLE_PROPS } from "./render-campagne.js?v=666";
 import { initArchief, renderLogboek, openLogboekEditor } from "./render-archief.js?v=171";
 import { renderKaart, queueFlyTo, verversPins, nieuweKaart } from './render-kaart.js?v=51';
 import { renderDungeon } from './render-dungeon.js?v=96';
@@ -21,7 +21,7 @@ import './media-picker.js?v=29';
 import './kaartsfeer.js?v=5';
 // Wat er beweegt als er iets verandert (HP, beurs, slots, mist); idem.
 import './leven.js?v=5';
-import './schuif.js?v=1';
+import './schuif.js?v=2';
 import './overgang.js?v=2';
 import { slaOm, slaOpen, vellen } from './omslaan.js?v=6';
 import { sigil } from './sigil.js?v=4';
@@ -37,7 +37,7 @@ import './tafels.js?v=2';
 import './terugblik.js?v=17';
 import './rage.js?v=21';
 import './summons.js?v=16';
-import './klassekracht.js?v=60';
+import './klassekracht.js?v=61';
 import './bastion.js?v=19';
 import './stemronde.js?v=16';
 import './gevecht-regie.js?v=18';
@@ -1038,7 +1038,7 @@ window._kaartFsTerug = () => {
 // `volg` geeft `false` als er nu niet gebladerd mag worden.
 window._veegNavigatie = function (el, { vorige, volgende, toetsen = true, volg = null, los = null } = {}) {
   if (!el) return () => {};
-  let x0 = null, y0 = null, soort = null;
+  let x0 = null, y0 = null, soort = null, t0 = 0, spoor = [];
 
   const magVegen = (doel) => {
     for (let n = doel; n && n !== el; n = n.parentElement) {
@@ -1054,7 +1054,7 @@ window._veegNavigatie = function (el, { vorige, volgende, toetsen = true, volg =
   const start = (ev) => {
     const t = ev.changedTouches?.[0];
     if (!t || !magVegen(ev.target)) { x0 = null; return; }
-    x0 = t.clientX; y0 = t.clientY; soort = null;
+    x0 = t.clientX; y0 = t.clientY; soort = null; t0 = ev.timeStamp; spoor = [[x0, t0]];
   };
   const beweeg = (ev) => {
     if (x0 === null) return;
@@ -1063,6 +1063,7 @@ window._veegNavigatie = function (el, { vorige, volgende, toetsen = true, volg =
     const t = ev.changedTouches?.[0];
     if (!t) return;
     const dx = t.clientX - x0;
+    spoor.push([t.clientX, ev.timeStamp]); if (spoor.length > 12) spoor.shift();
     soort = soort || window._schuif?.gebaar(dx, t.clientY - y0) || null;
     if (soort === 'opzij') volg(dx);
   };
@@ -1073,7 +1074,11 @@ window._veegNavigatie = function (el, { vorige, volgende, toetsen = true, volg =
     if (!t) return;
     const dx = t.clientX - x0, dy = t.clientY - y0;
     x0 = null;
-    if (!(Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5)) (dx < 0 ? volgende : vorige)?.();
+    // Een snelle tik opzij telt ook als hij kort is, en terugduwen is je bedenken.
+    const ms = ev.timeStamp - t0, S = window._schuif;
+    const kant = !S ? (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5 ? 0 : -Math.sign(dx))
+      : S.veeg(dx, dy, ms, spoor.length > 2 ? S.tempo(spoor, ev.timeStamp) : undefined);
+    if (kant) (kant > 0 ? volgende : vorige)?.();
     // Ging er een blad om, dan heeft dat de verschuiving al overgenomen en doet
     // dit niets; anders veert het terug.
     los?.();
@@ -2341,6 +2346,49 @@ async function playerLogout() {
 }
 
 // ── Modal ──
+// Een venster met je vinger omlaag trekken om het te sluiten. Alleen op een
+// aanraakscherm, alleen als je bovenaan staat, en nooit in een formulier: daar
+// kost een verkeerde veeg je tekst.
+function _vensterTrekken(ov) {
+  let y0 = null, x0 = 0, bezig = false, spoor = [];
+  const modal = () => ov.querySelector('.modal');
+  ov.addEventListener('touchstart', (e) => {
+    const m = modal(), t = e.touches[0];
+    y0 = null; bezig = false;
+    if (e.touches.length > 1 || !m?.contains(e.target) || !window._schuif?.magTrekken(e.target, m, document.getElementById('m-body'))) return;
+    y0 = t.clientY; x0 = t.clientX; spoor = [[y0, e.timeStamp]];
+  }, { passive: true });
+  ov.addEventListener('touchmove', (e) => {
+    if (y0 === null) return;
+    const t = e.touches[0], dy = t.clientY - y0;
+    if (e.touches.length > 1) { if (bezig) eind(e); y0 = null; return; }
+    if (!bezig) {
+      const g = window._schuif.gebaar(t.clientX - x0, dy);
+      if (!g) return;
+      if (g !== 'omlaag' || dy < 0) { y0 = null; return; }   // opzij is bladeren, omhoog is lezen
+      bezig = true;
+    }
+    // Niet passief: anders trekt de browser er de hele pagina bij.
+    if (e.cancelable) e.preventDefault();
+    spoor.push([t.clientY, e.timeStamp]); if (spoor.length > 12) spoor.shift();
+    window._schuif.trek(dy - 12, modal(), ov);
+  }, { passive: false });
+  const eind = (e) => {
+    if (!bezig) return;
+    bezig = false; y0 = null;
+    const m = modal(), S = window._schuif;
+    S.trekLos(e.type === 'touchend' ? S.tempo(spoor, e.timeStamp) : 0, m, ov, (dy) => {
+      // Kwam hij uit een tegel, dan landt hij daar weer in, vanaf waar je losliet.
+      const uitTegel = typeof window._modalSluitAnimatie === 'function';
+      if (!uitTegel) S.valWeg(m, dy);
+      closeModal();
+      if (uitTegel) m.style.transform = '';
+    });
+  };
+  ov.addEventListener('touchend', eind);
+  ov.addEventListener('touchcancel', eind);
+}
+
 function openModal(title, subtitle, bodyHtml, hulp = '') {
   // Iets anders in het venster (een ander kaartje, een editor) heeft niets
   // meer met de tegel te maken waaruit het groeide.
@@ -2357,6 +2405,7 @@ function openModal(title, subtitle, bodyHtml, hulp = '') {
       volg: (dx) => { if (window._magBladeren?.()) window._schuif?.volg(dx); },
       los:  () => window._schuif?.los(),
     });
+    _vensterTrekken(_ov);
   }
   const modal = document.querySelector('#modal-overlay .modal');
   // Bladert er iemand, dan neemt dit het oude blad mee (zie schuif.js) en
@@ -13633,7 +13682,7 @@ async function _uitnodigingAfhandelen() {
 // `import` bovenaan maar hier: zodra de app er staat, op een moment dat de browser niets doet.
 // Ligt het spreukenboek dan al open op een schets, dan tekent die zich alsnog.
 function _schetsenLaden() {
-  const haal = () => import('./schetsen.js?v=9').then(() => {
+  const haal = () => import('./schetsen.js?v=10').then(() => {
     if (document.getElementById('sb-overlay')?.classList.contains('sb-open') && _sbBeeld() === 'schets') _sbRender();
   }).catch(() => {});
   if (window.requestIdleCallback) requestIdleCallback(haal, { timeout: 2500 }); else setTimeout(haal, 800);

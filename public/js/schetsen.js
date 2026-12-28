@@ -12,16 +12,18 @@
 //
 // De naam alleen is niet genoeg om een schets te kiezen: een zelfverzonnen class
 // mag ook een "Evasion" hebben die iets heel anders doet. Vandaar `van`.
-import { speelVel, velSvg } from './schets.js?v=8';
+import { speelVel, velSvg } from './schets.js?v=9';
 import { kastKlank } from './kast-klank.js?v=6';
-import { papier } from './schetspapier.js?v=9';
-import { VECHT } from './schetsen-vecht.js?v=9';
-import { MAGIE } from './schetsen-magie.js?v=9';
-import { SUB } from './schetsen-sub.js?v=6';
-import { SPECIES } from './schetsen-species.js?v=3';
-import { FEAT, KEUZE } from './schetsen-feats.js?v=2';
-import { KLEED, SPELL, uitSpell } from './schetsen-spells.js?v=2';
-import { decorVan, kleur } from './waterverf.js?v=3';
+import { papier } from './schetspapier.js?v=10';
+import { VECHT } from './schetsen-vecht.js?v=10';
+import { MAGIE } from './schetsen-magie.js?v=10';
+import { SUB } from './schetsen-sub.js?v=7';
+import { SPECIES } from './schetsen-species.js?v=4';
+import { FEAT, KEUZE } from './schetsen-feats.js?v=3';
+import { KLEED, SPELL, uitSpell } from './schetsen-spells.js?v=3';
+import { TEKSTEN } from './schetsteksten.js?v=1';
+import { camera } from './schetsleven.js?v=1';
+import { decorVan, kleur } from './waterverf.js?v=4';
 
 export const HERHAAL = 1.62;
 export const SCHETS = { ...VECHT, ...MAGIE, ...SUB, ...SPECIES, ...KEUZE, ...FEAT, ...SPELL };
@@ -57,8 +59,8 @@ export function speel(knop, { vlug = false, stil = false } = {}) {
   const k = knop?.dataset.schets, s = SCHETS[k]; if (!s) return () => {};
   _loopt.get(knop)?.();
   const klanken = [...[.02, .4, .8, 1.2].map(t => [t, 'kras']), ...s.klank, [s.eind - 1.2, 'kras']];
-  const { plek, kleuren, pak, klas, tak } = decorBij(s, (knop.dataset.van || '').split('|')), doos = { held: pak, licht: kleuren[2], hoed: klas, tak }, verf = knop.querySelector('.sc-verf'), om = [...k].reduce((n, c) => n + c.charCodeAt(0), 0) % 2 > 0;
-  const stop = speelVel(knop.querySelector('svg'), { maak: (t) => { const p = papier(t, doos); s.teken(p, knop.dataset.wie); if (verf) kleur(verf, { plek, kleuren }, vlug ? t + 1.6 : t, p.verf, om); return p; }, begin: vlug ? HERHAAL : 0, eind: s.eind, klanken, klank: stil ? undefined : kastKlank });
+  const { plek, kleuren, pak, klas, tak } = decorBij(s, (knop.dataset.van || '').split('|')), doos = { held: pak, licht: kleuren[2], hoed: klas, tak, tekst: TEKSTEN[k] }, verf = knop.querySelector('.sc-verf'), om = [...k].reduce((n, c) => n + c.charCodeAt(0), 0) % 2 > 0;
+  const stop = speelVel(knop.querySelector('svg'), { maak: (t, leef) => { const p = papier(t, { ...doos, leef }); s.teken(p, knop.dataset.wie); p.cam = camera(t, p.klappen); if (verf) kleur(verf, { plek, kleuren }, vlug ? t + 1.6 : t, p.verf, om, p.cam, leef); return p; }, begin: vlug ? HERHAAL : 0, eind: s.eind, klanken, klank: stil ? undefined : kastKlank });
   _loopt.set(knop, stop); return stop;
 }
 /** Voor een venster: zet hem aan zonder geluid. Wie er een tik op geeft, hoort hem wel. */

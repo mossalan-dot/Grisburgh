@@ -9,7 +9,7 @@
 //   lijf  wat er achter hem hangt: een staart, vleugels, een paardenlijf
 // `D` is het gereedschap: `vlak` (een lijn met verf erin), `lijn`, en `twee` voor
 // alles wat links en rechts hetzelfde is.
-import { rond } from './schets.js?v=8';
+import { rond } from './schets.js?v=9';
 
 const om = (l, s) => l.map(([a, b]) => [a * s, b]);
 export const gereedschap = (P, z, van, weg, k, soort = 'inkt') => {

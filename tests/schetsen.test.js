@@ -6,9 +6,9 @@ const lees = (...p) => fs.readFileSync(path.join(__dirname, '..', ...p), 'utf8')
 const kaal = (f) => lees('public', 'js', f).replace(/^import .*$/gm, '').replace(/^export \{.*$/gm, '').replace(/^export /gm, '');
 const c = { window: { icon: () => '' }, document: { addEventListener() {} } };
 // Elk bestand als eigen blok, in de volgorde waarin ze elkaar nodig hebben.
-const LAAG = ['waterverf.js', 'schets.js', 'schetsvolk.js', 'schetspapier.js', 'schetsen-vecht.js', 'schetsen-magie.js', 'schetstoneel.js', 'schetsen-sub.js', 'schetsen-species.js', 'schetsen-feats.js', 'schetsen-spells.js', 'schetsen.js'];
-vm.runInNewContext(`let kastKlank; ${LAAG.map(f => `{ ${kaal(f)}`).join('\n')}\nthis.X = { FEAT, SPELL, KEUZE, KLEED, uitSpell, decorBij, spellHtml, vind, knopHtml, tegelHtml, SCHETS, SUB, SPECIES, VOLK, volkVan, STOF, DINGEN, WEZEN, EXTRA, DECOR, PLEK, VERF, HOED, decorVan, papier, HERHAAL }; ${'}'.repeat(LAAG.length)}`, c);
-const { FEAT, SPELL, KLEED, uitSpell, decorBij, spellHtml, vind, knopHtml, SCHETS, SUB, SPECIES, VOLK, volkVan, STOF, DINGEN, WEZEN, EXTRA, DECOR, PLEK, VERF, HOED, decorVan, papier, HERHAAL } = c.X;
+const LAAG = ['schetsteksten.js', 'schetsleven.js', 'waterverf.js', 'schets.js', 'schetsvolk.js', 'schetspapier.js', 'schetsen-vecht.js', 'schetsen-magie.js', 'schetstoneel.js', 'schetsen-sub.js', 'schetsen-species.js', 'schetsen-feats.js', 'schetsen-spells.js', 'schetsen.js'];
+vm.runInNewContext(`let kastKlank; ${LAAG.map(f => `{ ${kaal(f)}`).join('\n')}\nthis.X = { camera, doorCam, doorschiet, knippert, naijl, bel, belSoort, BEL, LUCHT, WEER, FEAT, SPELL, KEUZE, KLEED, uitSpell, decorBij, spellHtml, vind, knopHtml, tegelHtml, SCHETS, SUB, SPECIES, VOLK, volkVan, STOF, DINGEN, WEZEN, EXTRA, DECOR, PLEK, VERF, HOED, decorVan, papier, HERHAAL }; ${'}'.repeat(LAAG.length)}`, c);
+const { FEAT, SPELL, KLEED, uitSpell, decorBij, spellHtml, vind, knopHtml, SCHETS, SUB, SPECIES, VOLK, volkVan, STOF, DINGEN, WEZEN, EXTRA, DECOR, PLEK, VERF, HOED, decorVan, papier, HERHAAL, camera, doorCam, doorschiet, knippert, naijl, bel, belSoort, BEL, LUCHT, WEER } = c.X;
 const seed = JSON.parse(lees('bronnen', 'class-progression.json')).classes;
 const EIGEN = /^(Ability Score|Epic Boon)|Subclass|inspiratie$|groeien$/i;   // kiezen we elders, of een Nederlandse tussenregel
 
@@ -188,5 +188,38 @@ describe('De schetsen', () => {
     assert.match(stuk('medaillekast.js', "if (_op[0] === 'o')", 'const w = wapen'), /featSchets\(o\.naam, o\.van, o\.klasse\)/);
     const p = stuk('render-progressie.js', '  openFeature(fi) {', '  async toggleFav'); assert.match(p, /bladHtml\(f\.ruweNaam \|\| f\.name, f\.subName, f\.clsName\)/); assert.match(p, /schetsen\?\.start\(/);
     const v = stuk('render-vaardigheden.js', 'function _open(key, vanWaar', 'async function _bewaarBeeld'); assert.match(v, /bladHtml\(it\.naam, it\.sub, it\.bron\)/); assert.match(v, /schetsen\?\.start\(el\)/);
+  });
+  it('laten iedereen ademen en knipperen, ook als hij niets doet', () => {
+    const beeld = (leef) => { const p = papier(3, { leef }); p.pop({ x: 100 }); return JSON.stringify(p.streken.map(q => q.p)); };
+    assert.notStrictEqual(beeld(3), beeld(3.6)); assert.strictEqual(beeld(3), beeld(3), 'hetzelfde moment is hetzelfde beeld');
+    const n = Array.from({ length: 600 }, (_, i) => knippert(i / 60, 1)).filter(Boolean).length; assert.ok(n > 10 && n < 60, String(n));
+  });
+  it('nemen een aanloop en zwaaien door, maar alleen als het snel gaat', () => {
+    const l = Array.from({ length: 101 }, (_, i) => doorschiet(i / 100, .2)); assert.ok(Math.min(...l) < -.02 && Math.max(...l) > 1.02); assert.strictEqual(l[0], 0); assert.ok(Math.abs(l[100] - 1) < 1e-9);
+    const traag = Array.from({ length: 101 }, (_, i) => doorschiet(i / 100, 1.2)); assert.ok(Math.min(...traag) >= 0 && Math.max(...traag) <= 1);
+    assert.ok(naijl(100, 80, 0) < -8 && Math.abs(naijl(300, 80, 0)) < 2, 'wie zich verplaatst sleept zijn jas niet over het hele blad');
+  });
+  it('schudden bij een klap, met de grond op zijn plek, en komen weer tot rust', () => {
+    const k = [{ x: 180, van: 2, r: 1 }], stil = camera(9, k); assert.strictEqual(JSON.stringify([stil.z, stil.dx, stil.dy]), '[1,0,0]'); assert.ok(camera(1.95, k).z > 1.02); assert.ok(Math.abs(camera(2.01, k).dx) > 1);
+    assert.strictEqual(JSON.stringify(camera(3, [])), JSON.stringify({ x: 160, z: 1, dx: 0, dy: 0 })); assert.strictEqual(doorCam([40, 130], { x: 160, z: 1.03, dx: 0, dy: 0 })[1], 130);
+    // Een echte klap uit een echte schets komt bij de camera aan.
+    const p = papier(3); SCHETS['Extra Attack'].teken(p, 'Fighter'); assert.ok(p.klappen.length >= 2);
+  });
+  it('hebben op elke plek iets in de lucht, en elk soort bestaat', () => {
+    for (const p of Object.keys(PLEK)) assert.ok(LUCHT[p], p); for (const [p, l] of Object.entries(LUCHT)) { assert.ok(PLEK[p], p); for (const w of l.split(' ')) assert.ok(WEER[w], w); }
+  });
+  it('zetten de uitleg in een bubbel die op het blad past en naar de held wijst', () => {
+    assert.strictEqual(belSoort('Raak!'), 'roep'); assert.strictEqual(belSoort('Mis?'), 'denk'); assert.strictEqual(belSoort('Klaar'), 'zeg');
+    for (const z of ['Kort', 'Raak!', 'Een hele lange zin met een vraagteken?', 'Een hele lange zin zonder vraagteken']) for (const x of [-40, 60, 160, 290, 400, undefined]) {
+      const half = Math.min(142, z.length * 4.7), b = bel(z, half, x), xs = b.om.map(p => p[0]), ys = b.om.map(p => p[1]); assert.ok(Math.min(...xs) >= 0 && Math.max(...xs) <= 320 && Math.max(...ys) < 177 && Math.min(...ys) > 134, `${z} ${x} ${Math.min(...xs)} ${Math.max(...xs)} ${Math.min(...ys)} ${Math.max(...ys)}`);
+      assert.ok(Math.min(...xs) < 160 - half && Math.max(...xs) > 160 + half, `${z}: tekst steekt uit de bubbel`);
+      if (b.soort === 'denk') assert.strictEqual(b.los.length, 2); else { const top = b.om[ys.indexOf(Math.min(...ys))]; if (x > 30 && x < 300) assert.ok(Math.abs(top[0] - x) < Math.abs(160 - x) + 1 && (x === 160 || Math.sign(top[0] - 160) === Math.sign(x - 160)), `${z} ${x} ${top}`); }
+    }
+    const p = papier(SCHETS['Extra Attack'].eind); SCHETS['Extra Attack'].teken(p, 'Fighter'); assert.ok(Number.isFinite(p.wieX)); assert.ok(p.teksten.find(q => q.y === 163).vol);
+  });
+  it('nemen een eigen tekst uit de Excel over, ook in een rijtje, en rekenen dan met de nieuwe lengte', () => {
+    const p = papier(9, { tekst: { 'Herbalism Kit': 'Kruidentas', Oud: 'Dit is een heel stuk langer dan het was, echt' } }); SCHETS['Tools of the Trade#Alchemist'].teken(p); assert.ok(p.teksten.some(q => q.tekst === 'Kruidentas')); assert.ok(!p.teksten.some(q => q.tekst === 'Herbalism Kit'));
+    p.zeg('Oud', 160, 163, 0); const q = p.teksten.at(-1); assert.strictEqual(q.bron, 'Oud'); assert.ok(q.maat < .75);
+    assert.match(lees('public', 'js', 'schetsen.js').split('export function speel(')[1], /tekst: TEKSTEN\[k\]/); assert.match(lees('public', 'js', 'schets.js').split('export function speelSchets(')[1], /tekst: TEKSTEN\[`mastery:\$\{m\}`\]/);
   });
 });
