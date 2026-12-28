@@ -5373,7 +5373,7 @@ function _flip(grid, mutate, { vanaf = null, zacht = false } = {}) {
     grid._zachtT = nu;
     if (snel && grid.childElementCount > 150) return void mutate();
   }
-  const voor = new Map(), oude = zacht ? new Map() : null;
+  const voor = new Map(), oude = zacht ? new Map() : null, knopen = new Map();
   // Bij zoeken stoppen we met meten zodra we onder het scherm zijn: dit gebeurt
   // bij elke toetsaanslag, en de spreuken zijn er ruim vijfhonderd.
   const bodem = (window.innerHeight || 0) + 240;
@@ -5382,12 +5382,23 @@ function _flip(grid, mutate, { vanaf = null, zacht = false } = {}) {
     const r = el.getBoundingClientRect();
     if (zacht && r.top > bodem) break;
     voor.set(el.dataset.sleutel, r);
+    knopen.set(el.dataset.sleutel, el);
+    if (!zacht) el._maat = { w: el.offsetWidth, h: el.offsetHeight };
+    // Klik je door terwijl hij nog beweegt, dan gaat hij verder vanaf waar hij nu is.
+    el._flipA?.cancel();
     oude?.set(el.dataset.sleutel, el);
   }
   mutate();
   const rustig = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   if (rustig) return;
   let n = 0, voorbij = false;
+  // Wordt er een tegel groter of kleiner, dan lopen zijn buren precies met hem
+  // mee: zelfde duur, zelfde vaart. Anders schuift de een over de ander heen.
+  const groei = !zacht && [...grid.querySelectorAll(':scope > [data-sleutel]')].some(el => {
+    const oud = knopen.get(el.dataset.sleutel);
+    return oud && oud !== el && oud.classList.contains('tegel--open') !== el.classList.contains('tegel--open');
+  });
+  if (groei) _meeSchuiven(grid.querySelector(':scope > .tegel--open'));
   // **Alleen wat je kunt zien beweegt.** Met 523 spreuken maakte dit 523
   // animaties aan, waarvan er hooguit dertig in beeld staan; dat was het
   // leeuwendeel van de 220 ms die de hoofdlijn stilstond. Een tegel die zowel
@@ -5424,12 +5435,53 @@ function _flip(grid, mutate, { vanaf = null, zacht = false } = {}) {
       ], { duration: 300, delay: 90, easing: 'cubic-bezier(.2,.75,.25,1)', fill: 'backwards' });
       return;
     }
-    el.animate([
+    if (groei && !nieuw && knopen.get(el.dataset.sleutel) !== el && Math.abs(sx - 1) > 0.05) _vorigGezicht(el, knopen.get(el.dataset.sleutel), b);
+    el._flipA = el.animate([
       { transformOrigin: 'top left', transform: `translate(${dx}px,${dy}px) scale(${sx},${sy})`, opacity: nieuw ? 0.2 : 1 },
       { transformOrigin: 'top left', transform: 'none', opacity: 1 },
-    ], { duration: nieuw ? 420 : zacht ? 240 : 340, delay: nieuw ? 45 * n++ : 0, easing: 'cubic-bezier(.2,.75,.25,1)', fill: 'backwards' });
+    ], { duration: nieuw ? 420 : zacht ? 240 : groei ? GROEI_MS : 340, delay: nieuw ? 45 * n++ : 0, easing: groei ? GROEI_VAART : 'cubic-bezier(.2,.75,.25,1)', fill: 'backwards' });
   });
   if (oude) _wegvallen(grid, [...oude].map(([k, el]) => ({ el, r: voor.get(k) })).filter(x => x.r.width && inBeeld(x.r)), hoog);
+}
+
+// ── Groeien en krimpen ──────────────────────────────────────────────────────
+// Een dichte en een open tegel zijn twee verschillende gezichten. Wisselen we ze
+// in één klap, dan zie je halverwege iets anders groeien dan je aantikte. Daarom
+// reist het oude gezicht mee, precies op maat, en lost het onderweg op in het
+// nieuwe. De plaat is aan allebei de kanten dezelfde, dus die lijkt gewoon door
+// te groeien.
+const GROEI_MS = 420, GROEI_VAART = 'cubic-bezier(.32,.08,.18,1)';
+function _vorigGezicht(el, oud, b, { ms = GROEI_MS, traag = false } = {}) {
+  const b0 = oud._maat;
+  if (!b0?.w || !b0.h) return null;
+  oud.querySelectorAll('.tegel-vorig').forEach(x => x.remove());
+  for (const x of [oud, ...oud.querySelectorAll('[id]')]) x.removeAttribute('id');
+  oud.removeAttribute('data-sleutel');
+  oud.setAttribute('aria-hidden', 'true');
+  oud.inert = true;
+  oud.classList.add('tegel-vorig');
+  Object.assign(oud.style, { width: `${b0.w}px`, height: `${b0.h}px`, left: `${-el.clientLeft}px`, top: `${-el.clientTop}px`,
+    transform: `scale(${b.width / b0.w},${b.height / b0.h})` });
+  el.appendChild(oud);
+  el.classList.add('tegel--groeit');
+  oud.animate(traag ? [{ opacity: 0 }, { opacity: 0, offset: .3 }, { opacity: 1, offset: .85 }, { opacity: 1 }] : [{ opacity: 1 }, { opacity: 1, offset: .12 }, { opacity: 0, offset: .7 }, { opacity: 0 }],
+    { duration: ms, easing: 'linear', fill: 'both' });
+  // De naam verhuist naar een andere plek; die gaat dus eerder weg, anders staat hij er twee keer.
+  if (!traag) oud.querySelectorAll('.tegel-naamband, .tegel-blad').forEach(x => x.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms * .34, easing: 'ease-out', fill: 'forwards' }));
+  if (!traag) setTimeout(() => { oud.remove(); if (!el.querySelector(':scope > .tegel-vorig')) el.classList.remove('tegel--groeit'); }, ms + 20);
+  return oud;
+}
+
+// Klapt een tegel half buiten beeld open, dan schoof de pagina pas ná de
+// beweging bij. Nu begint dat tegelijk, en zie je één beweging.
+function _meeSchuiven(el) {
+  if (!el) return;
+  const r = el.getBoundingClientRect(), hoog = window.innerHeight, lucht = 12;
+  const d = r.bottom > hoog - lucht ? Math.min(r.bottom - hoog + lucht, r.top - 70) : 0;
+  if (d < 2) return;
+  let s = el.parentElement;
+  while (s && s !== document.body && !(s.scrollHeight > s.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(s).overflowY))) s = s.parentElement;
+  (s && s !== document.body ? s : window).scrollBy({ top: d, behavior: 'smooth' });
 }
 
 // Wat niet meer in de lijst staat, blijft nog even als schim op zijn oude plek
@@ -5597,6 +5649,15 @@ function _naarRect(el, r) {
 // groeien verschuift de rechthoek nog, en een doek dat daar overheen ligt loopt
 // dan achter. Eén haak hier, zodat elke plek die een kaart vergroot hem krijgt
 // zonder zelf iets te animeren.
+// De tegel blijft in het raster liggen, dus het venster krijgt een kopie van hem mee.
+// Een gekloond canvas is leeg; vandaar het overtekenen.
+function _tegelAlsGezicht(venster, tegel, opties) {
+  if (!tegel?.offsetWidth) return null;
+  const k = tegel.cloneNode(true), nieuw = k.querySelectorAll('canvas');
+  tegel.querySelectorAll('canvas').forEach((c, i) => { try { nieuw[i].getContext('2d').drawImage(c, 0, 0); } catch { /* dan zonder tekening */ } });
+  k._maat = { w: tegel.offsetWidth, h: tegel.offsetHeight };
+  return _vorigGezicht(venster, k, { width: venster.offsetWidth, height: venster.offsetHeight }, opties);
+}
 async function _vensterUitTegel(tegel, open, nogHier = () => true, {
   venster = '#modal-overlay .modal', waasSel = '#modal-overlay',
   haak = (fn) => { window._modalSluitAnimatie = fn; }, sfeer = '',
@@ -5612,9 +5673,10 @@ async function _vensterUitTegel(tegel, open, nogHier = () => true, {
   const van = _naarRect(modal, r0);
   const waas = document.querySelector(waasSel);
   if (van) {
-    modal.animate([{ transform: van, opacity: 0.4 }, { transform: 'none', opacity: 1 }],
-      { duration: 380, easing: 'cubic-bezier(.2,.8,.2,1)' });
-    waas?.animate([{ backgroundColor: 'rgba(60,40,10,0)' }, {}], { duration: 380 });
+    const gezicht = _tegelAlsGezicht(modal, tegel());
+    modal.animate([{ transform: van, opacity: gezicht ? 1 : 0.4 }, { transform: 'none', opacity: 1 }],
+      { duration: GROEI_MS, easing: GROEI_VAART });
+    waas?.animate([{ backgroundColor: 'rgba(60,40,10,0)' }, {}], { duration: GROEI_MS });
   }
   haak(() => {
     window._kaartSfeerStop?.();
@@ -5624,11 +5686,13 @@ async function _vensterUitTegel(tegel, open, nogHier = () => true, {
     if (!naar) return null;
     // `fill: forwards` houdt hem klein tot het venster echt dicht is; anders
     // staat hij één beeldje lang weer op volle grootte.
-    const a = modal.animate([{ transform: 'none', opacity: 1 }, { transform: naar, opacity: 0.3 }],
-      { duration: 300, easing: 'cubic-bezier(.5,0,.75,.4)', fill: 'forwards' });
+    // Onderweg wordt hij weer de tegel, zodat hij niet verdwijnt maar landt.
+    const ms = 320, gezicht = _tegelAlsGezicht(modal, tegel(), { ms, traag: true });
+    const a = modal.animate([{ transform: 'none', opacity: 1 }, { transform: naar, opacity: gezicht ? 1 : 0.3 }],
+      { duration: ms, easing: 'cubic-bezier(.4,0,.25,1)', fill: 'forwards' });
     const w = waas?.animate([{}, { backgroundColor: 'rgba(60,40,10,0)', backdropFilter: 'blur(0px)' }],
-      { duration: 300, fill: 'forwards' });
-    return a.finished.then(() => setTimeout(() => { a.cancel(); w?.cancel(); }, 400));
+      { duration: ms, fill: 'forwards' });
+    return a.finished.then(() => setTimeout(() => { gezicht?.remove(); modal.classList.remove('tegel--groeit'); a.cancel(); w?.cancel(); }, 400));
   });
 }
 window._tegelVensterUit = _vensterUitTegel;

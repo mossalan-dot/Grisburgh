@@ -16,29 +16,40 @@ vm.runInNewContext(`${kaal('dobbel-subklassen.js')}
 const W = (() => { ${kaal('subklasse.js')}\nreturn { meng, stijl, zoek }; })(); const { meng, stijl, zoek } = W;
 const { woordVan } = (() => { ${kaal('sporen.js')}\nreturn { woordVan }; })();
 const L = (() => { ${kaal('landschap.js')}\nreturn { PLEK, schilder, lijf, lijfVan, afdruk, VIER, DIER }; })(); const { lijf } = L;
-const G = (() => { ${kaal('jagers.js')}\nreturn { JAGERS, jager, boogPunt }; })();
-const V = (() => { ${kaal('jachtveld.js')}\nreturn { maakJacht, BREED }; })();
+const G = (() => { ${kaal('jagers.js')}\nreturn { JAGERS, jager, boogPunt, tekenBoog, puntVan }; })();
+const V = (() => { ${kaal('jachtveld.js')}\nreturn { maakJacht, BREED, aardVan }; })();
 this.uit = { L, G, V };`, c);
 const { L, G, V } = c.uit;
 const toeval = (z) => () => { z = (z * 1664525 + 1013904223) % 4294967296; return z / 4294967296; };
 // Iemand die het spoor volgt (`vaart` in beelden per seconde), of iemand die heen en weer zwaait.
-function jaagt(zaad, vorm, { vaart = 1.1, dichtbij = .35, max = 60 } = {}) {
-  const S = V.maakJacht(toeval(zaad), vorm); let vlucht = 0;
+function jaagt(zaad, vorm, { vaart = 1.1, dichtbij = .35, max = 60, aard = 'sprong' } = {}) {
+  const S = V.maakJacht(toeval(zaad), vorm); S.aard = aard; let vlucht = 0, ontwijkt = 0;
   for (let t = 0; t < max; t += 1 / 60) {
     const s = S.spoor.at(-1), d = S.ziet() ? S.af() : Math.sign(s.naar - S.kijk); S.schuif(Math.sign(d) * Math.min(Math.abs(d), (S.ziet() ? dichtbij : vaart) / 60));
-    const uit = S.stap(1 / 60); if (uit === 'vlucht') vlucht++; if (uit === 'raak') return { raak: true, t, vlucht, S };
+    const uit = S.stap(1 / 60); if (uit === 'vlucht') vlucht++; if (uit === 'ontwijkt') ontwijkt++; assert.ok(S.prooi.x > .5 && S.prooi.x < V.BREED - .5, 'hij blijft waar je kunt kijken'); if (uit === 'raak') return { raak: true, t, vlucht, ontwijkt, S };
   }
   return { raak: false, t: max, vlucht, S };
 }
 
 describe('De regels van de jacht', () => {
-  it('wie het spoor volgt vindt zijn doelwit altijd, ook op een telefoon', () => { for (const vorm of [.6, 1.2]) for (let z = 1; z <= 150; z++) { const r = jaagt(z * 7919, vorm); assert.ok(r.raak && r.t < 20, `${z}: ${r.t}`); assert.strictEqual(r.vlucht, 0); } });
+  it('wie het spoor volgt vindt zijn doelwit altijd, ook op een telefoon', () => { for (const aard of ['sprong', 'duik', 'schijn']) for (const vorm of [.6, 1.2]) for (let z = 1; z <= 100; z++) { const r = jaagt(z * 7919, vorm, { aard }); assert.ok(r.ontwijkt >= 2 && r.ontwijkt <= 3, `${z}: ${r.ontwijkt} keer`); assert.ok(r.raak && r.t < 20, `${z}: ${r.t}`); assert.strictEqual(r.vlucht, 0); } });
   it('je begint ver weg, en alles past in het landschap', () => { for (let z = 1; z <= 150; z++) { const S = V.maakJacht(toeval(z * 31), .7); assert.ok(Math.abs(S.af()) > 1, 'hij mag niet meteen in beeld staan'); for (const p of S.plekken) assert.ok(p.x > .2 && p.x < V.BREED - .2); assert.strictEqual(S.spoor[0].van, S.kijk); assert.strictEqual(S.spoor[0].naar, S.prooi.x); } });
   it('wie vlak bij hem wild zwaait jaagt hem weg, en raakt nooit', () => {
     for (let z = 1; z <= 60; z++) { const S = V.maakJacht(toeval(z * 7919), .7); let k = 1, uit = null, was = 0; for (let i = 0; i < 1500 && uit !== 'vlucht'; i++) { if (i % 14 === 0) k = -k; S.schuif(S.ziet() ? k * .12 : Math.sign(S.af()) * .05); was = S.prooi.x; uit = S.stap(1 / 60); assert.notStrictEqual(uit, 'raak'); }
       assert.strictEqual(uit, 'vlucht'); assert.ok(Math.abs(S.plekken[S.prooi.i].x - was) > .8, 'een schrik is een heel eind verder'); assert.strictEqual(S.spoor.at(-1).naar, S.plekken[S.prooi.i].x, 'het spoor wijst naar waar hij nu zit'); }
   });
-  it('je moet hem echt vasthouden: heel even is niet genoeg', () => { const S = V.maakJacht(toeval(5), .7); S.kijk = S.mik = S.prooi.x; S.prooi.rust = 99; let t = 0; while (S.stap(1 / 60) !== 'raak') t += 1 / 60; assert.ok(t > 1 && t < 2, t); const Q = V.maakJacht(toeval(5), .7); Q.kijk = Q.mik = Q.prooi.x; Q.prooi.rust = 99; for (let i = 0; i < 40; i++) Q.stap(1 / 60); const half = Q.focus; Q.kijk = Q.mik = Q.prooi.x + .4; for (let i = 0; i < 20; i++) Q.stap(1 / 60); assert.ok(half > .3 && Q.focus < half); });
+  it('je moet hem echt vasthouden: heel even is niet genoeg', () => { const S = V.maakJacht(toeval(5), .7); S.streken = []; S.kijk = S.mik = S.prooi.x; S.prooi.rust = 99; let t = 0; while (S.stap(1 / 60) !== 'raak') t += 1 / 60; assert.ok(t > 1 && t < 2, t); const Q = V.maakJacht(toeval(5), .7); Q.streken = []; Q.kijk = Q.mik = Q.prooi.x; Q.prooi.rust = 99; for (let i = 0; i < 40; i++) Q.stap(1 / 60); const half = Q.focus; Q.kijk = Q.mik = Q.prooi.x + .4; for (let i = 0; i < 20; i++) Q.stap(1 / 60); assert.ok(half > .3 && Q.focus < half); });
+});
+
+describe('Een doelwit dat je doorheeft', () => {
+  const opHem = (z, aard) => { const S = V.maakJacht(toeval(z), .7); S.aard = aard; S.kijk = S.mik = S.prooi.x; S.prooi.rust = 99; return S; };
+  const tot = (S, wat) => { for (let i = 0; i < 1200; i++) if (S.stap(1 / 60) === wat) return; assert.fail(`${wat} kwam niet`); };
+  it('ontwijkt je zolang hij streken heeft: wie niet meebeweegt raakt niets', () => { for (let z = 1; z <= 60; z++) { const S = opHem(z * 31, 'sprong'); let ont = 0; for (let i = 0; i < 260; i++) { const uit = S.stap(1 / 60); assert.notStrictEqual(uit, 'raak'); if (uit === 'ontwijkt') ont++; } assert.ok(ont >= 1); } });
+  it('blijft in beeld, en het spoor wijst naar waar hij neerkomt', () => { for (let z = 1; z <= 90; z++) { const S = opHem(z * 31, ['sprong', 'duik', 'schijn'][z % 3]); tot(S, 'ontwijkt'); const eind = S.spoor.at(-1).naar; tot(S, 'staat'); assert.strictEqual(S.prooi.x, eind); assert.ok(Math.abs(S.af()) > .08 && S.ziet(), S.af()); assert.strictEqual(S.prooi.hoog, 0); } });
+  it('terwijl hij weggeduikt zit valt er niets te richten', () => { let gezien = 0; for (let z = 1; z <= 60; z++) { const S = opHem(z * 31, 'duik'); tot(S, 'ontwijkt'); if (S.prooi.sprong.soort !== 'duik') continue; for (let i = 0; i < 12; i++) S.stap(1 / 60); assert.ok(S.prooi.laag > .5); const f = S.focus; S.kijk = S.mik = S.prooi.x; S.stap(1 / 60); assert.ok(S.focus <= f); gezien++; } assert.ok(gezien > 20); });
+  it('is na zijn laatste streek buiten adem', () => { const r = jaagt(7919, .7); assert.strictEqual(r.S.streken.length, 0); assert.ok(r.S.prooi.moe); });
+  it('elk lijf heeft een eigen streek', () => { for (const s of [...Object.keys(L.VIER), 'mens', 'reus', 'draak', 'drab', 'oog', 'geest', 'spin', 'slang', 'vogel']) assert.ok(['sprong', 'duik', 'schijn'].includes(V.aardVan(s)), s); assert.deepStrictEqual(['hert', 'klein', 'mens'].map(V.aardVan), ['sprong', 'duik', 'schijn']); });
+  it('het scherm geeft het lijf door en zegt wat er gebeurt', () => { const lus = lees('public', 'js', 'jacht.js').split('function _lus(')[1].split('\n}')[0]; assert.match(lus, /_S\.aard = aardVan\(_beeld\.soort\(\)\); const uit = _S\.stap/); assert.match(lus, /uit === 'ontwijkt'/); assert.match(lus, /prooi\.moe && !_moe/); });
 });
 
 describe('Het landschap en wie er loopt', () => {
@@ -53,6 +64,11 @@ describe('Het landschap en wie er loopt', () => {
 describe('Elke subclass jaagt anders', () => {
   it('heeft een eigen boog en een eigen teken', () => { assert.ok(RANGERS.length >= 10); const ids = RANGERS.map(s => G.jager(s).id); assert.ok(ids.every(Boolean), ids.join()); assert.strictEqual(new Set(ids).size, RANGERS.length); assert.strictEqual(new Set(G.JAGERS.map(j => j.teken)).size, G.JAGERS.length); for (const s of RANGERS) for (const f of [0, 1]) { geteld = 0; const j = G.jager(s); j.bij(pen(), 1.2, f, j.S, .43); j.stof(pen(), 3); assert.ok(geteld > 4, s); } });
   it('zijn teken is licht genoeg om te gloeien', () => { for (const s of [...RANGERS, 'Zelfverzonnen', '']) { const k = G.jager(s).S.lijn, som = [1, 3, 5].reduce((n, i) => n + parseInt(k.slice(i, i + 2), 16), 0); assert.ok(som > 330, `${s}: ${k}`); } });
+  it('heeft een boog en een pijlpunt die niemand anders heeft', () => {
+    const vormen = new Set(), punten = new Set();
+    for (const s of [...RANGERS, '']) { const j = G.jager(s); punten.add(G.puntVan(j)); vormen.add([.2, .5, .8, 1].map(k => [...G.boogPunt(k, 0, j.boog), j.boog.d(k)].map(x => x.toFixed(3))).join()); for (const f of [0, .5, 1]) { geteld = 0; G.tekenBoog(pen(), 1.2, f, j, .435, .2); assert.ok(geteld > 120, s); assert.ok(G.boogPunt(1, f, j.boog)[0] < .41, `${s}: past op een telefoon`); } }
+    assert.strictEqual(vormen.size, RANGERS.length + 1); assert.strictEqual(punten.size, RANGERS.length + 1); assert.ok(!punten.has(undefined));
+  });
   it('zonder subclass is het een gewone boog', () => { assert.strictEqual(G.jager('').bij, null); assert.strictEqual(G.jager('Zelfverzonnen').id, ''); });
 });
 

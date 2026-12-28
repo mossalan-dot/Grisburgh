@@ -4,9 +4,9 @@
 // meebrengt in jagers.js. Hier staan de camera, de boog en het scherm eromheen.
 import { api } from './api.js?v=334';
 import { reeks } from './sigil.js?v=4';
-import { maakJacht } from './jachtveld.js?v=4';
+import { aardVan, maakJacht } from './jachtveld.js?v=5';
 import { PLEK, VLOER, afdruk, lijf, lijfVan, schilder } from './landschap.js?v=4';
-import { boogPunt, jager } from './jagers.js?v=4';
+import { jager, puntVan, tekenBoog } from './jagers.js?v=5';
 import { meng } from './subklasse.js?v=1';
 import { isStil, slag, speel, toon, vlaag, wek, zetStil } from './werkbank-klank.js?v=6';
 
@@ -21,6 +21,7 @@ const KLANK = {
   ritsel: (c, u, { dicht = .5 }) => { for (let i = 0; i < 4; i++) vlaag(c, u, { f: 2600 + i * 500, q: .7, op: i * .07 + (i % 2) * .03, in: .01, duur: .07, vol: .04 + .12 * dicht }); },
   vogels: (c, u) => { for (let i = 0; i < 9; i++) vlaag(c, u, { f: 900 + (i % 3) * 260, q: 1.2, op: i * .055, in: .01, duur: .045, vol: .16 * (1 - i / 12) }); },
   vlucht: (c, u) => { KLANK.vogels(c, u); for (let i = 0; i < 6; i++) toon(c, u, { f: 92, naar: 58, op: .05 + i * .11, duur: .08, vol: .3 * (1 - i / 8) }); },
+  sprong: (c, u) => { vlaag(c, u, { f: 700, naar: 1900, q: 1, in: .02, duur: .24, vol: .16 }); for (const op of [0, .3]) toon(c, u, { f: 96, naar: 60, op, duur: .08, vol: .24 }); KLANK.ritsel(c, u, { dicht: .8 }); },
   span: (c, u) => { for (let i = 0; i < 7; i++) vlaag(c, u, { f: 320 + i * 60, q: 9, op: i * .1, in: .01, duur: .05, vol: .13 }); toon(c, u, { f: 88, naar: 132, in: .2, duur: .75, vol: .07, vorm: 'triangle' }); },
   los: (c, u) => { toon(c, u, { f: 196, naar: 178, duur: .34, vol: .3, vorm: 'triangle' }); toon(c, u, { f: 392, naar: 360, duur: .16, vol: .12 }); vlaag(c, u, { f: 2400, naar: 900, q: 1.1, in: .02, duur: .26, vol: .22 }); },
   raak: (c, u) => { slag(c, u, 'hout', .8, 0, .2); toon(c, u, { f: 132, naar: 46, duur: .32, vol: .42 }); },
@@ -61,8 +62,8 @@ export function maakBeeld(doek) {
     const z = 1 + .16 * zacht(focus); c.translate(B / 2, H * .58); c.scale(z, z); c.translate(-B / 2, -H * .58);
     c.drawImage(G.lucht, 0, 0); const laag = (i) => c.drawImage(G.lagen[i], -(S.kijk - .5) * B * G.gang[i], 0); laag(0); laag(1); lucht(t, false); laag(2); sporen(t);
     // Je doelwit, half weggedoken achter wat er groeit.
-    const kleur = meng(G.P.ver, G.P.hier, .97), zak = (1 - p.open) * m * .13, knipper = !p.loopt && (t * .37) % 1 > .96; let hart = [x, yv - m * .3];
-    c.save(); c.beginPath(); c.rect(-B, -H, B * 3, H + yv + 1); c.clip(); c.translate(x, yv + zak); c.scale(m * p.kant, m); const L = lijf(c, soort, t, p.loopt ? 1 : 0, meng(kleur, '#000000', .35), knipper ? null : G.P.oog); c.restore(); hart = [x + L.hart[0] * m * p.kant, yv + zak + L.hart[1] * m];
+    const kleur = meng(G.P.ver, G.P.hier, .97), zak = (1 - p.open) * m * .13 + (p.laag || 0) * m * .3 - (p.hoog || 0) * m * .09, knipper = !p.loopt && !p.sprong && (t * .37) % 1 > .96; let hart = [x, yv - m * .3];
+    c.save(); c.beginPath(); c.rect(-B, -H, B * 3, H + yv + 1); c.clip(); c.translate(x, yv + zak); c.scale(m * p.kant, m); const L = lijf(c, soort, t, p.loopt || p.sprong ? 1 : 0, meng(kleur, '#000000', .35), knipper ? null : G.P.oog); c.restore(); hart = [x + L.hart[0] * m * p.kant, yv + zak + L.hart[1] * m];
     // Het teken zelf: eerst gloeit het erin, daarna blijft het staan.
     if (T.staat || brand > 0) { const f = T.staat ? 1 : zacht(brand * 1.3), s = H * .0062 * (1 + (brand > 0 && brand < 1 ? .5 * (1 - zacht(brand * 1.6)) : 0) + (rustig() ? 0 : .03 * Math.sin(t * 2.4))); c.save(); c.translate(...hart); c.scale(s, s); c.translate(-12, -12); c.lineCap = c.lineJoin = 'round'; c.shadowColor = J.gloed; c.shadowBlur = 22; c.setLineDash([70 * f, 90]); c.strokeStyle = J.S.lijn; c.lineWidth = 2.6; const q = new Path2D(J.teken); c.stroke(q); c.shadowBlur = 0; c.strokeStyle = '#ffffff'; c.lineWidth = 1; c.stroke(q); c.restore(); }
     schudt = schudt.filter(r => t - r.van < .7); c.save(); if (schudt.length) c.translate(Math.sin(t * 46) * H * .0025, 0); laag(3); c.restore();
@@ -73,7 +74,7 @@ export function maakBeeld(doek) {
     // Schemer langs de rand; een Gloom Stalker maakt het donker om je heen.
     const donker = (J.donker || .26) + focus * .25, g = c.createRadialGradient(B / 2, H * .56, H * (.42 - focus * .16), B / 2, H * .56, Math.max(B, H) * .78); g.addColorStop(0, 'rgba(4,6,10,0)'); g.addColorStop(1, `rgba(4,6,10,${donker.toFixed(2)})`); c.fillStyle = g; c.fillRect(-20, 0, B + 40, H);
     if (J.rijp) { c.save(); c.strokeStyle = '#eefaff'; c.lineCap = 'round'; for (let i = 0; i < 46; i++) { const k = i / 46 * TAU, a = B / 2 + Math.cos(k) * B * .53, b = H / 2 + Math.sin(k) * H * .54, l = H * (.05 + ((i * 37) % 9) * .008 + focus * .05), h = k + Math.PI + ((i * 13) % 7 - 3) * .1; c.globalAlpha = .4; c.lineWidth = H * .003; c.beginPath(); c.moveTo(a, b); c.lineTo(a + Math.cos(h) * l, b + Math.sin(h) * l); for (const e of [.45, .7]) for (const o of [-.7, .7]) { const u = a + Math.cos(h) * l * e, w = b + Math.sin(h) * l * e; c.moveTo(u, w); c.lineTo(u + Math.cos(h + o) * l * .25, w + Math.sin(h + o) * l * .25); } c.stroke(); } c.restore(); }
-    const doel = [B / 2 + (hart[0] - B / 2) * z, H * .58 + (hart[1] - H * .58) * z];
+    const doel = [B / 2 + (hart[0] - B / 2) * z, H * .58 + (hart[1] - (p.laag || 0) * m * .3 - H * .58) * z]; // duikt hij weg, dan zakt de ring niet mee
     if (!T.zonder) boog(t, T, doel); stofjes(t);
     if (T.mik) mikpunt(t, T, focus, doel[1]);
     return { hart: doel };
@@ -86,16 +87,12 @@ export function maakBeeld(doek) {
   // De boog ligt plat in je hand: de armen links en rechts, de pijl van je af.
   function boog(t, T, doel) {
     const f = T.vlieg > 0 ? Math.max(0, 1 - T.vlieg * 9) : T.focus || 0, s = Math.min(H, B * 1.15), adem = rustig() ? 0 : Math.sin(t * 1.3) * .004 * (1 - f); c.save(); c.translate(B / 2, H * (.965 - .03 * f) + adem * H); c.scale(s, s); c.lineCap = c.lineJoin = 'round';
-    const nok = .02 + .13 * f + (T.vlieg > 0 && T.vlieg < .5 ? Math.sin(T.vlieg * 60) * .006 * (1 - T.vlieg * 2) : 0), [ax, ay] = boogPunt(1, f); c.strokeStyle = '#efe6cf'; c.lineWidth = .0025; c.beginPath(); c.moveTo(-ax, ay); c.lineTo(0, nok + .05); c.lineTo(ax, ay); c.stroke();
-    // Zonder het heldere randje valt de boog weg tegen de voorgrond.
-    for (const [k, b] of [['#120b06', .026], [J.hout, .019], [meng(J.hout, '#ffffff', .3), .004]]) { c.strokeStyle = k; for (const kant of [-1, 1]) { c.beginPath(); for (let i = 0; i <= 22; i++) { const q = i / 22, [x, y] = boogPunt(kant * q, f); c.lineWidth = b * (1 - q * .45); if (i) { c.lineTo(x, y - (b < .01 ? .004 : 0)); c.stroke(); c.beginPath(); } c.moveTo(x, y - (b < .01 ? .004 : 0)); } } }
-    c.save(); J.bij?.(c, t, f, J.S, B / 2 / s); c.restore();
-    c.strokeStyle = '#2a1a0e'; c.lineWidth = .034; c.beginPath(); c.moveTo(-.035, -.034); c.lineTo(.035, -.034); c.stroke(); c.strokeStyle = J.S.kleur; c.lineWidth = .003; for (let i = -3; i <= 3; i++) { c.beginPath(); c.moveTo(i * .011 - .004, -.05); c.lineTo(i * .011 + .004, -.018); c.stroke(); }
+    const nok = .02 + .13 * f + (T.vlieg > 0 && T.vlieg < .5 ? Math.sin(T.vlieg * 60) * .006 * (1 - T.vlieg * 2) : 0); tekenBoog(c, t, f, J, B / 2 / s, nok + .05);
     if (!(T.vlieg > 0)) pijl(0, nok + .05, 0, -.12 + nok * .3, 1); c.restore();
     if (T.vlieg > 0 && T.vlieg < 1) { const q = T.vlieg, e = q * (2 - q), van = [B / 2, H * .82], x = van[0] + (doel[0] - van[0]) * e, y = van[1] + (doel[1] - van[1]) * e - Math.sin(e * Math.PI) * H * .05, k = 1 - .82 * e, h = Math.atan2(doel[1] - van[1], doel[0] - van[0]) + Math.PI / 2; c.save(); c.translate(x, y); c.rotate(h); c.scale(s * k, s * k); pijl(0, .17, 0, 0, 1); c.restore(); if (!rustig()) for (let i = 0; i < 3; i++) strooi(x, y, 1, .4); }
   }
   function pijl(x, y, a, b) {
-    c.strokeStyle = '#1c120a'; c.lineWidth = .011; c.beginPath(); c.moveTo(x, y); c.lineTo(a, b); c.stroke(); c.strokeStyle = '#d8b983'; c.lineWidth = .006; c.stroke(); c.fillStyle = '#1c120a'; c.beginPath(); c.moveTo(a, b - .038); c.lineTo(a + .015, b + .004); c.lineTo(a - .015, b + .004); c.fill(); c.save(); c.shadowColor = J.gloed; c.shadowBlur = 16; c.fillStyle = J.gloed; c.beginPath(); c.moveTo(a, b - .032); c.lineTo(a + .01, b); c.lineTo(a - .01, b); c.fill(); c.restore();
+    c.strokeStyle = '#1c120a'; c.lineWidth = .011; c.beginPath(); c.moveTo(x, y); c.lineTo(a, b); c.stroke(); c.strokeStyle = '#d8b983'; c.lineWidth = .006; c.stroke(); const kop = () => { c.beginPath(); puntVan(J).forEach(([u, v], i) => (i ? c.lineTo(a + u, b + v) : c.moveTo(a + u, b + v))); c.closePath(); }; c.strokeStyle = '#1c120a'; c.lineWidth = .009; kop(); c.stroke(); c.save(); c.shadowColor = J.gloed; c.shadowBlur = 16; c.fillStyle = J.gloed; kop(); c.fill(); c.restore();
     for (const k of [-1, 1]) { c.fillStyle = k > 0 ? J.S.lijn : meng(J.S.kleur, '#ffffff', .15); c.beginPath(); c.moveTo(x, y - .008); c.lineTo(x + k * .019, y + .004); c.lineTo(x + k * .019, y - .036); c.lineTo(x, y - .056); c.fill(); }
   }
   function strooi(x, y, n, kracht) { const nu = performance.now() / 1000; for (let i = 0; i < n; i++) { const h = Math.random() * TAU, v = (.2 + Math.random()) * kracht; stof.push({ x, y, dx: Math.cos(h) * v * H * .3, dy: Math.sin(h) * v * H * .3 - (J.vuur ? H * .06 : 0), van: nu, ms: .6 + Math.random() * .7, s: H * (.006 + Math.random() * .013), h: Math.random() * 6, i }); } }
@@ -111,7 +108,8 @@ export function maakBeeld(doek) {
 }
 
 // ── Het scherm ───────────────────────────────────────────────────────────────
-let _h = null, _beeld = null, _S = null, _T = {}, _plek = '', _zaad = 1, _raf = 0, _laatst = 0, _bezig = false, _nieuwDoel = false, _doel = '', _naam = '', _waarmee = null, _toets = 0, _regelTot = 0, _span = false;
+let _h = null, _beeld = null, _S = null, _T = {}, _plek = '', _zaad = 1, _raf = 0, _laatst = 0, _bezig = false, _nieuwDoel = false, _doel = '', _naam = '', _waarmee = null, _toets = 0, _regelTot = 0, _span = false, _moe = false;
+const ONTWIJKT = { sprong: 'Hij heeft je door en springt opzij. Ga rustig mee.', duik: 'Hij duikt weg. Wacht tot hij weer opduikt.', schijn: 'Een schijnbeweging! Ga rustig mee.' };
 const ranger = () => _h?.kracht()?.klassen.find(k => k.id === 'ranger'), J = () => ranger()?.jacht, prooi = () => (_nieuwDoel ? null : J()?.prooi);
 const aan = () => $('jg-overlay')?.classList.contains('sb-open');
 
@@ -173,7 +171,7 @@ function _tekenBrief() {
 }
 function _begin() {
   const p = prooi(); _zaad = p ? p.zaad : 1 + ((Math.random() * 2 ** 30) | 0); _plek = p ? p.plek : (_plek || J().plek || Object.keys(PLEK)[(Math.random() * 8) | 0]);
-  _S = maakJacht(reeks(`j${_zaad}`), _beeld.vorm); _T = { focus: 0, mik: !p, staat: !!p && !p.gevallen }; _span = false; if (p) _S.gevonden(); _beeld.wie(ranger().pad); _beeld.wat(p ? p.naam : _wie()); _beeld.zet(_S, _plek, _zaad); $('jg-uitslag').className = 'sd-uitslag jg-uitslag';
+  _S = maakJacht(reeks(`j${_zaad}`), _beeld.vorm); _T = { focus: 0, mik: !p, staat: !!p && !p.gevallen }; _span = _moe = false; if (p) _S.gevonden(); _beeld.wie(ranger().pad); _beeld.wat(p ? p.naam : _wie()); _beeld.zet(_S, _plek, _zaad); $('jg-uitslag').className = 'sd-uitslag jg-uitslag';
   _tekenBrief(); $('jg-doek').focus({ preventScroll: true }); _zeg(p ? (p.gevallen ? 'Je doelwit is gevallen. Je merkteken mag mee naar een ander.' : '') : 'Volg het spoor, en houd je blik stil als je hem ziet.');
 }
 function _naar(p) { _plek = p; klank('vogels'); _begin(); }
@@ -182,9 +180,11 @@ function _lus(tijd) {
   _raf = 0; if (!aan()) return; const dt = Math.min(.05, (tijd - _laatst) / 1000 || 0); _laatst = tijd;
   if (!_bezig && !$('modal-overlay')?.classList.contains('active')) {
     if (_toets) _S.schuif(_toets * dt * .8); if (_regelTot && tijd > _regelTot) _zeg('');
-    const uit = _S.stap(dt); if (!prooi()) {
+    _S.aard = aardVan(_beeld.soort()); const uit = _S.stap(dt); if (!prooi()) {
       const af = Math.abs(_S.af()), dicht = knip(1 - af / 1.6); if (uit === 'ritsel') { _beeld.ritsel(); klank('ritsel', { dicht }); } if (uit === 'loopt') { _beeld.vogels(4); klank('vogels'); }
       if (uit === 'vlucht') { _beeld.vogels(8); klank('vlucht'); _zeg('Te wild: hij schrikt en rent verder. Beweeg rustig als je dichtbij bent.'); }
+      if (uit === 'ontwijkt') { const p = _S.prooi; _beeld.ritsel(); klank(p.sprong.soort === 'duik' ? 'ritsel' : 'sprong', { dicht: 1 }); if (!p.moe) _zeg(ONTWIJKT[p.sprong.soort]); }
+      if (uit === 'staat' && _S.prooi.moe && !_moe) { _moe = true; _zeg('Hij is buiten adem. Nu heb je hem!'); }
       if (_S.focus > .06 && !_span) { _span = true; klank('span'); } if (_S.focus <= 0) _span = false; _T.focus = _S.focus; if (uit === 'raak') _merk(true);
     }
   }

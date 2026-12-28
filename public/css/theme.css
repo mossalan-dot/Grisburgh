@@ -37515,3 +37515,14 @@ body.herberg-actief .herberg-scene[style] { background-color: transparent; }
   background: rgba(253, 246, 226, .92);
 }
 .sf-tegel .mk-pop-knop > i .icon { width: 16px; height: 16px; }
+
+/* ── Een tegel die groeit of krimpt ──────────────────────────────────────────
+   Het oude gezicht reist mee en lost op in het nieuwe (`_vorigGezicht` in
+   render-campagne.js). Zolang dat duurt ligt de tegel boven zijn buren. */
+.tegel.tegel--groeit { z-index: 5; transition: none; }
+.tegel--groeit { position: relative; }
+.tegel--groeit > .tegel-vorig, .tegel.tegel--groeit > .tegel-vorig.entity-card {
+  position: absolute !important; inset: auto; margin: 0; box-sizing: border-box;
+  aspect-ratio: auto; min-height: 0; max-width: none; transform-origin: 0 0;
+  transition: none; box-shadow: none; pointer-events: none; z-index: 9;
+}

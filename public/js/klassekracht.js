@@ -74,7 +74,7 @@ const SPEL = {
   liedboek:     () => import('./liedboek.js?v=5').then(m => { liedboek = m; }),
   inktrol:      () => import('./inktrol.js?v=3').then(m => { inktrol = m; }),
   schaduwpad:   () => import('./schaduwpad.js?v=3').then(m => { schaduwpad = m; }),
-  jacht:        () => import('./jacht.js?v=4').then(m => { jacht = m; }),
+  jacht:        () => import('./jacht.js?v=5').then(m => { jacht = m; }),
   klok:         () => import('./klok.js?v=6').then(m => { klok = m; }),
   rots:         () => import('./rots.js?v=1').then(m => { rots = m; }),
   oerbron:      () => import('./oerbron.js?v=3').then(m => { oerbron = m; }),

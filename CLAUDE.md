@@ -348,19 +348,19 @@ De app gebruikt querystring cache-busting (`?v=N`). **Vergeten = browser haalt o
 **Huidige versies (bij te houden):**
 
 ```
-index.html  : app.js?v=1647  sound-manager.js?v=17  theme.css?v=1156
+index.html  : app.js?v=1649  sound-manager.js?v=17  theme.css?v=1158
 app.js      : ac-rekenen.js?v=1  api.js?v=334  bastion.js?v=19  beurt.js?v=3
               conditions.js?v=8  dagkeuze.js?v=15  dm-panel.js?v=468
               dobbel-effect.js?v=2  dobbel-subklassen.js?v=2  dobbel3d.js?v=3
               geeft.js?v=61  gevecht-regie.js?v=18  kaartsfeer.js?v=5
-              klassekracht.js?v=59  leven.js?v=5  lint.js?v=2
+              klassekracht.js?v=60  leven.js?v=5  lint.js?v=2
               media-picker.js?v=29  omslaan.js?v=6  overgang.js?v=2  rage.js?v=21
               render-archief.js?v=171  render-bestiarium.js?v=59
-              render-campagne.js?v=663  render-dungeon.js?v=96
+              render-campagne.js?v=665  render-dungeon.js?v=96
               render-handleiding.js?v=2  render-kaart.js?v=51
               render-melding.js?v=4  render-progressie.js?v=169
               render-relatiemap.js?v=57  render-spreuken.js?v=83
-              render-statblock.js?v=10  render-vaardigheden.js?v=407
+              render-statblock.js?v=10  render-vaardigheden.js?v=408
               schetsen.js?v=9  schuif.js?v=1  sigil.js?v=4  socket-client.js?v=131
               stemronde.js?v=16  summons.js?v=16  tafels.js?v=2
               terugblik.js?v=17  wizard.js?v=25
@@ -577,6 +577,11 @@ dm-panel.js : akte-schrijven.js?v=55  api.js?v=334  combat-canvas.js?v=55
 >   spell slot mag als Favored Enemy op is (de duur volgt uit het slot, `lib/jacht.js`).
 > - De plek en het zaad staan bij `actief['ranger.mark']`, dus het tafelscherm en een heropend
 >   scherm tekenen hetzelfde landschap.
+> - **Een doelwit ontwijkt je** (`S.streken`, twee of drie spanningen van je boog, en `prooi.sprong`): `sprong`, `duik`
+>   of `schijn`, met als voorkeur wat bij het lijf past (`aardVan`). Na zijn laatste streek is hij buiten adem, en daarom
+>   blijft hij altijd te vangen. Een nieuw lijf zonder regel in `AARD` springt.
+> - **De boog zelf is een regel `boog` in `jagers.js`**: vorm (`w`, `b`, `m`, `krul`, `knik`), dikte (`d`), `nerf`, `pees` en
+>   een `punt` uit `PUNT`; wat ontbreekt komt uit `VORM`. Alles wat aan de boog hangt volgt `boogPunt()`. Houd `w` onder .4.
 > - Een `lijn` uit de dobbellijst mag donker zijn; wat moet gloeien neemt dan de `inkt`.
 > Bewaakt door `tests/jacht.test.js`.
 
@@ -5449,6 +5454,11 @@ antwoord van de route) hoort `_effectiveCurrency` te gebruiken.
 > het venster.
 > **Beweging is FLIP met de Web Animations API** (`_flip`): meten, het raster
 > opnieuw opbouwen, op `data-sleutel` terugvinden en het verschil terugspelen.
+> **Een tegel die groeit of krimpt neemt zijn oude gezicht mee** (`_vorigGezicht`): het vorige element ligt precies op maat
+> in het nieuwe en lost onderweg op, dus de plaat groeit door en je ziet geen wissel. `_vensterUitTegel` doet hetzelfde met
+> een kopie van de tegel. De maat (`_maat`) wordt vóór de wissel gemeten, want een losgekoppeld element heeft er geen. Buren
+> delen `GROEI_MS` en `GROEI_VAART`, en `_meeSchuiven` schuift de pagina tegelijk. Zoek een tegel dus op `data-sleutel` en
+> niet op `.tegel--open` alleen: het oude gezicht draagt die klasse nog even.
 > Omdraaien is twee kwartslagen `rotateY` met het nieuwe blad ertussen.
 > **Het venster krimpt terug** via `window._modalSluitAnimatie`: `closeModal()`
 > in `app.js` wacht op die belofte als hij gezet is, en `openModal()` wist hem

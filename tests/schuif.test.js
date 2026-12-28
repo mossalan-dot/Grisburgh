@@ -104,6 +104,37 @@ describe('De bedrading van het bladeren', () => {
   });
 });
 
+describe('Een tegel die groeit of krimpt', () => {
+  const s = lees('js', 'render-campagne.js'), van = s.indexOf('const GROEI_MS'), tot = s.indexOf('// Klapt een tegel half');
+  const gezicht = (opties, maat = { w: 150, h: 200 }) => {
+    const klas = klassen(), oud = { ...maakEl(), _maat: maat, style: {}, querySelectorAll: () => [], removeAttribute: () => {}, setAttribute: () => {}, remove() { el.kids.pop(); } };
+    const el = { kids: [], classList: klas, clientLeft: 1, clientTop: 1, appendChild(x) { this.kids.push(x); }, querySelector() { return this.kids[0] || null; } };
+    const ctx = vm.createContext({ setTimeout: (f) => { el.klaar = f; } });
+    vm.runInContext(s.slice(van, tot), ctx);
+    return { el, oud, r: ctx._vorigGezicht(el, oud, { width: 300, height: 420 }, opties) };
+  };
+  it('neemt het oude gezicht mee, precies op maat, en ruimt het op', () => {
+    const { el, oud } = gezicht();
+    assert.equal(oud.style.transform, 'scale(2,2.1)');
+    assert.equal(oud.style.left, '-1px');
+    assert.ok(oud.inert && el.classList.contains('tegel--groeit'));
+    const f = oud.anims[0].frames; assert.equal(f[0].opacity, 1); assert.equal(f.at(-1).opacity, 0);
+    el.klaar();
+    assert.equal(el.kids.length, 0); assert.ok(!el.classList.contains('tegel--groeit'));
+  });
+  it('laat het bij het krimpen van een venster juist verschijnen', () => {
+    const f = gezicht({ traag: true, ms: 320 }).oud.anims[0].frames;
+    assert.equal(f[0].opacity, 0); assert.equal(f.at(-1).opacity, 1);
+  });
+  it('doet niets zonder maat', () => { assert.equal(gezicht({}, null).r, null); });
+  it('meet de tegel vóór de wissel, en laat buren gelijk oplopen', () => {
+    const f = s.slice(s.indexOf('function _flip('), s.indexOf('// ── Groeien en krimpen'));
+    assert.ok(f.indexOf('el._maat =') > 0 && f.indexOf('el._maat =') < f.indexOf('  mutate();\n  const rustig'));
+    assert.ok(f.indexOf('_flipA?.cancel()') < f.indexOf('  mutate();\n  const rustig'));
+    assert.match(f, /easing: groei \? GROEI_VAART/); assert.match(f, /groei \? GROEI_MS/);
+  });
+});
+
 describe('Zoeken en filteren in het raster', () => {
   // Een raster van nep-tegels: elk 100 hoog, onder elkaar.
   function draai(voor, na, opties) {
