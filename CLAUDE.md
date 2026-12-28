@@ -348,20 +348,20 @@ De app gebruikt querystring cache-busting (`?v=N`). **Vergeten = browser haalt o
 **Huidige versies (bij te houden):**
 
 ```
-index.html  : app.js?v=1640  sound-manager.js?v=17  theme.css?v=1150
+index.html  : app.js?v=1641  sound-manager.js?v=17  theme.css?v=1151
 app.js      : ac-rekenen.js?v=1  api.js?v=334  bastion.js?v=18
               conditions.js?v=8  dagkeuze.js?v=15  dm-panel.js?v=465
               dobbel-effect.js?v=2  dobbel-subklassen.js?v=2  dobbel3d.js?v=3
               geeft.js?v=61  gevecht-regie.js?v=18  kaartsfeer.js?v=5
               klassekracht.js?v=56  leven.js?v=5  lint.js?v=2
               media-picker.js?v=29  omslaan.js?v=5  rage.js?v=19
-              render-archief.js?v=170  render-bestiarium.js?v=57
-              render-campagne.js?v=659  render-dungeon.js?v=96
+              render-archief.js?v=170  render-bestiarium.js?v=58
+              render-campagne.js?v=660  render-dungeon.js?v=96
               render-handleiding.js?v=2  render-kaart.js?v=51
               render-melding.js?v=4  render-progressie.js?v=166
-              render-relatiemap.js?v=57  render-spreuken.js?v=80
-              render-statblock.js?v=10  render-vaardigheden.js?v=403
-              schetsen.js?v=8  sigil.js?v=4  socket-client.js?v=129
+              render-relatiemap.js?v=57  render-spreuken.js?v=81
+              render-statblock.js?v=10  render-vaardigheden.js?v=404
+              schetsen.js?v=8  schuif.js?v=1  sigil.js?v=4  socket-client.js?v=129
               stemronde.js?v=16  summons.js?v=16  tafels.js?v=2
               terugblik.js?v=17  wizard.js?v=25
 dm-panel.js : akte-schrijven.js?v=55  api.js?v=334  combat-canvas.js?v=53
@@ -1092,6 +1092,20 @@ dm-panel.js : akte-schrijven.js?v=55  api.js?v=334  combat-canvas.js?v=53
 > - **De richting volgt uit de plek in het boek**, niet uit de pijl: na de laatste
 >   spreuk bladert het hele boek terug (`vellen()`, hooguit negen bladen).
 > Bewaakt door `tests/klap.test.js` en `tests/omslaan.test.js`.
+
+> **Bladeren, tabs en filteren: `public/js/schuif.js`** (28 dec 2026). Het gewone navigeren
+> zegt nu welke kant je op ging. Onder een kwart seconde, en niets wacht op een beweging.
+> - **Een bron geeft `false` als er geen buur is** (`window._bladerBron`, `_detailBuur`,
+>   `_spreukNaar`): dan veert het blad terug. Vergeet je dat bij een nieuwe bron, dan zie je aan het
+>   eind alleen een knippering. Opent de bron async, geef dan zijn belofte terug.
+> - **Het oude blad gaat meteen weg, een kopie maakt zijn beweging af** (`wissel()`, aangeroepen door
+>   `openModal` en `spreuken.open` vlak vóór het vullen). Komt er niets binnen, dan zet `_herstel` het
+>   terug: er mag nooit een leeg venster achterblijven. Een kopie draagt geen ids en geen `onerror`.
+> - **Eén streepje**: het `::after` van de actieve tab begint waar het vorige ophield
+>   (`animate(…, { pseudoElement })`). Een nieuwe tabbalk is een regel in `BALKEN`.
+> - **`_flip(…, { zacht: true })` is voor zoeken en filteren**: wat wegvalt blijft 160 ms als schim
+>   zonder `data-sleutel` in het raster. Bij honderden tegels en snel doortypen slaat hij zichzelf over.
+> Bewaakt door `tests/schuif.test.js`.
 
 > **Een teller loopt nooit terug** (26 nov 2026). `bronnen/srd-spreukentellers.json`
 > zei dat een Druid op level 7 vier cantrips kent en op level 8 nog maar drie —

@@ -3699,7 +3699,7 @@ async function renderEntitySection(type) {
     searchQueries[t] = q;
     const filtered = filterEntities(t, entities[t] || []);
     const c = $(`#section-${t}`);
-    _refreshGrid(t, filtered, c);
+    _zachtVullen(t, filtered, c);
   };
 
   window._entitySubtypeFilter = (t, subtype) => {
@@ -3731,7 +3731,7 @@ async function renderEntitySection(type) {
   function _filterTekenen(t, { behoudLijst = false } = {}) {
     const c = $(`#section-${t}`);
     if (!c) return;
-    _refreshGrid(t, filterEntities(t, entities[t] || []), c);
+    _zachtVullen(t, filterEntities(t, entities[t] || []), c);
     const sf = subtypeFilters[t] || '';
     const gekozen = _wf(t);
     c.querySelectorAll('.sf-chip:not(.sf-keuzelijst-knop)').forEach(btn => {
@@ -5356,13 +5356,33 @@ function _tegelRasterHtml(type, list) {
 // het verschil terug met de Web Animations API. Tegels worden op hun
 // `data-sleutel` herkend, want het raster wordt opnieuw opgebouwd en dan is
 // elk element nieuw. Wat er eerst niet was, vliegt in vanaf `vanaf` (de stapel).
-function _flip(grid, mutate, { vanaf = null } = {}) {
-  const voor = new Map();
-  grid.querySelectorAll(':scope > [data-sleutel]').forEach(el => voor.set(el.dataset.sleutel, el.getBoundingClientRect()));
+//
+// `zacht` is voor zoeken en filteren: wat wegvalt vervaagt ter plekke en wat
+// erbij komt verschijnt ter plekke. Bij het openklappen van een tegel hoort dat
+// niet, want daar valt niets weg.
+function _flip(grid, mutate, { vanaf = null, zacht = false } = {}) {
+  // Wie snel doortypt in een lijst van honderden spreuken wil letters zien, geen
+  // beweging: dan vullen we alleen het raster.
+  if (zacht) {
+    const nu = performance.now(), snel = nu - (grid._zachtT || -Infinity) < 180;
+    grid._zachtT = nu;
+    if (snel && grid.childElementCount > 150) return void mutate();
+  }
+  const voor = new Map(), oude = zacht ? new Map() : null;
+  // Bij zoeken stoppen we met meten zodra we onder het scherm zijn: dit gebeurt
+  // bij elke toetsaanslag, en de spreuken zijn er ruim vijfhonderd.
+  const bodem = (window.innerHeight || 0) + 240;
+  const hoog = grid.offsetHeight;
+  for (const el of grid.querySelectorAll(':scope > [data-sleutel]')) {
+    const r = el.getBoundingClientRect();
+    if (zacht && r.top > bodem) break;
+    voor.set(el.dataset.sleutel, r);
+    oude?.set(el.dataset.sleutel, el);
+  }
   mutate();
   const rustig = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   if (rustig) return;
-  let n = 0;
+  let n = 0, voorbij = false;
   // **Alleen wat je kunt zien beweegt.** Met 523 spreuken maakte dit 523
   // animaties aan, waarvan er hooguit dertig in beeld staan; dat was het
   // leeuwendeel van de 220 ms die de hoofdlijn stilstond. Een tegel die zowel
@@ -5371,8 +5391,16 @@ function _flip(grid, mutate, { vanaf = null } = {}) {
   const zicht = window.innerHeight || 0, rand = 240;
   const inBeeld = (r) => r.bottom > -rand && r.top < zicht + rand;
   grid.querySelectorAll(':scope > [data-sleutel]').forEach(el => {
+    oude?.delete(el.dataset.sleutel);
+    if (voorbij) return;
     let a = voor.get(el.dataset.sleutel);
     const nieuw = !a;
+    if (zacht && el.getBoundingClientRect().top > bodem) { voorbij = true; return; }
+    if (nieuw && zacht) {
+      if (inBeeld(el.getBoundingClientRect())) el.animate([{ opacity: 0, transform: 'scale(.95)' }, { opacity: 1, transform: 'none' }],
+        { duration: 220, delay: 40, easing: 'ease-out', fill: 'backwards' });
+      return;
+    }
     if (nieuw) { if (!vanaf) return; a = vanaf; }
     const b = el.getBoundingClientRect();
     if (!b.width || !b.height) return;
@@ -5394,8 +5422,44 @@ function _flip(grid, mutate, { vanaf = null } = {}) {
     el.animate([
       { transformOrigin: 'top left', transform: `translate(${dx}px,${dy}px) scale(${sx},${sy})`, opacity: nieuw ? 0.2 : 1 },
       { transformOrigin: 'top left', transform: 'none', opacity: 1 },
-    ], { duration: nieuw ? 420 : 340, delay: nieuw ? 45 * n++ : 0, easing: 'cubic-bezier(.2,.75,.25,1)', fill: 'backwards' });
+    ], { duration: nieuw ? 420 : zacht ? 240 : 340, delay: nieuw ? 45 * n++ : 0, easing: 'cubic-bezier(.2,.75,.25,1)', fill: 'backwards' });
   });
+  if (oude) _wegvallen(grid, [...oude].map(([k, el]) => ({ el, r: voor.get(k) })).filter(x => x.r.width && inBeeld(x.r)), hoog);
+}
+
+// Wat niet meer in de lijst staat, blijft nog even als schim op zijn oude plek
+// liggen. Hij staat absoluut in het raster, dus de rest schuift er gewoon
+// doorheen, en hij draagt geen sleutel meer: voor de app bestaat hij niet.
+function _wegvallen(grid, weg, hoog) {
+  if (!weg.length) return;
+  grid.classList.add('schuif-bak');
+  // Tot ze weg zijn houdt het raster zijn hoogte, anders worden de onderste
+  // rijen halverwege afgesneden.
+  if (grid.offsetHeight < hoog) {
+    grid.style.minHeight = `${hoog}px`;
+    clearTimeout(grid._schimKlok);
+    grid._schimKlok = setTimeout(() => { grid.style.minHeight = ''; }, 180);
+  }
+  const g = grid.getBoundingClientRect(), s = getComputedStyle(grid);
+  const x = g.left + parseFloat(s.borderLeftWidth) - grid.scrollLeft, y = g.top + parseFloat(s.borderTopWidth) - grid.scrollTop;
+  for (const { el, r } of weg) {
+    el.removeAttribute('data-sleutel');
+    el.setAttribute('aria-hidden', 'true');
+    el.inert = true;
+    el.classList.add('tegel-schim');
+    Object.assign(el.style, { left: `${r.left - x}px`, top: `${r.top - y}px`, width: `${r.width}px`, height: `${r.height}px` });
+    grid.appendChild(el);
+    el.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.93)' }],
+      { duration: 160, easing: 'ease-in', fill: 'forwards' });
+    setTimeout(() => el.remove(), 180);
+  }
+}
+
+// Het raster vullen na zoeken of filteren.
+function _zachtVullen(type, list, c) {
+  const grid = c?.querySelector('.cards-grid');
+  if (!grid || !_isTegelType(type)) return _refreshGrid(type, list, c);
+  _flip(grid, () => _refreshGrid(type, list, c), { zacht: true });
 }
 
 // **Alleen vervangen wat verandert.** Een tegel openen bouwde het hele raster
@@ -6011,7 +6075,7 @@ window._makerVoorDm = async () => {
     gid = keuze;
   }
   try {
-    await import('./personage-maken.js?v=266');
+    await import('./personage-maken.js?v=267');
     // Zodra de maker dichtgaat staat het kaartje er; het raster erachter weet
     // dat nog niet. Hetzelfde als na het opslaan van een nieuw kaartje: open
     // en in beeld.
@@ -6517,50 +6581,45 @@ window._maakBanner = (idx) => {
 // zeggen hoe "de volgende" eruitziet (`window._bladerBron`); staat dat er niet,
 // dan is het een kaartje uit het archief. In de editor bladert er niets — daar
 // staat een formulier.
-window._modalBlader = (richting) => {
+window._magBladeren = () => {
   const ov = document.getElementById('modal-overlay');
-  if (!ov?.classList.contains('active')) return;
-  if (document.querySelector('#m-body form')) return;
+  if (!ov?.classList.contains('active')) return false;
+  if (document.querySelector('#m-body form')) return false;
   // Kwam je hier via een link in een tekst, dan staat er linksboven een
   // terugknop — en die gaat naar het kaartje wáár je vandaan komt, niet naar het
   // kaartje links in de rij. Twee betekenissen voor één pijl naar links is er
   // één te veel, dus zolang die terugweg openstaat bladeren we niet. Ben je
   // teruggegaan (of open je een kaartje vers uit het raster), dan mag het weer.
-  if (_modalHistory.length) return;
-  if (typeof window._bladerBron === 'function') return window._bladerBron(richting);
-  if (window._currentDetailId) return window._detailBuur(richting);
+  if (_modalHistory.length) return false;
+  return typeof window._bladerBron === 'function' || !!window._currentDetailId;
+};
+// Een bron geeft `false` terug als er aan die kant niets meer ligt; dan veert
+// het blad terug (zie schuif.js).
+window._modalBlader = (richting) => {
+  if (!window._magBladeren()) return;
+  const doe = (r) => typeof window._bladerBron === 'function' ? window._bladerBron(r) : window._detailBuur(r);
+  return window._schuif ? window._schuif.blader(richting, doe) : doe(richting);
 };
 
 window._detailBuur = async (richting) => {
   const tab = window._currentDetailTab, id = window._currentDetailId;
-  if (!tab || !id || !entities[tab]) return;
+  if (!tab || !id || !entities[tab]) return false;
   const lijst = filterEntities(tab, entities[tab] || []);
   const i = lijst.findIndex(e => e.id === id);
-  if (i < 0) return;                       // dit kaartje staat niet in de lijst
+  if (i < 0) return false;                 // dit kaartje staat niet in de lijst
   const doel = lijst[i + richting];
-  if (!doel) return;                       // aan het begin of eind: niets doen
+  if (!doel) return false;                 // aan het begin of eind
   // Opzij bladeren is geen stap dieper: het mag geen terugweg opbouwen, anders
   // wijst de terugknop straks naar een kaartje dat je alleen maar passeerde —
   // en dan staat hij er ook nog terwijl je gewoon door de rij loopt.
   await window._openDetail(tab, doel.id, true /* geen history */);
 };
 
-// Eén keer aanhangen, maar pas bij het eerste kaartje dat opengaat: dit bestand
-// wordt geïmporteerd *door* app.js, dus tijdens het laden bestaat
-// `window._veegNavigatie` nog niet. (Zelfde valkuil als bij een dangling import:
-// het faalt stil.)
-function _detailVegen() {
-  const ov = document.getElementById('modal-overlay');
-  if (!ov || ov.dataset.veegKlaar) return;
-  ov.dataset.veegKlaar = '1';
-  window._veegNavigatie?.(ov, {
-    vorige:   () => window._modalBlader(-1),
-    volgende: () => window._modalBlader(1),
-  });
-}
-
 // ── Detail view ──
 let _detailToken = 0;   // Annuleer concurrent _openDetail aanroepen
+// Sluit je het venster terwijl een kaartje nog onderweg is, dan hoort dat
+// kaartje het venster niet alsnog weer open te doen.
+window._detailLaatMaar = () => { _detailToken++; };
 
 // ── Het winkeltabblad, als losse renderer ───────────────────────────────────
 // Dit blok bouwde de voorraadtabel binnen `_openDetail`. De Markt wil dezelfde
@@ -6807,7 +6866,6 @@ window._winkelVoorraadHtml = function _winkelVoorraadHtml({ e, tab, beschikbaarD
 };
 
 window._openDetail = async (tab, id, isBack = false, openTabKey = null) => {
-  _detailVegen();                   // eerste keer: vegen en pijltjes aanhangen
   window._bladerBron = null;        // dit venster toont een kaartje, geen statblok
   const myToken = ++_detailToken;   // Uniek token voor deze aanroep
 

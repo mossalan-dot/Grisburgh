@@ -87,6 +87,20 @@ een speler ziet, **TAB** = het tafelscherm (`?display=1`), **ALL** = alle drie.
 
 ---
 
+## Bladeren, tabs en filteren (28 dec 2026)
+
+- Open een kaartje en druk op → : het oude blad schuift naar links weg, het volgende komt van rechts. ← andersom. Het venster zelf blijft staan en verspringt niet van hoogte.
+- Druk vijf keer snel op → : je staat vijf kaartjes verder, er blijft niets half doorzichtig of scheef staan.
+- Bij het laatste kaartje van de lijst: het blad geeft een klein stukje mee en veert terug.
+- Op een telefoon: veeg langzaam opzij, het blad loopt met je vinger mee. Laat je halverwege los, dan veert het terug; ga je door, dan komt het volgende. Omhoog en omlaag lezen verschuift niets opzij, en knijpen om te vergroten bladert niet.
+- Hetzelfde werkt in het bestiarium, het Heldenboek, de Boedel en het spreukvenster (daar schuift het hele vel).
+- Kwam je via een `[[link]]` en staat er een terugknop, dan loopt er niets mee: dan bladert er ook niets.
+- Sluit het venster meteen nadat je op → drukte: het blijft dicht (het ging eerst weer open zodra het kaartje binnen was).
+- Klik door de tabs van een kaartje, van je spelersblad en van Gevecht, Geluiden, Verzoeken en Instellingen: één gouden streepje glijdt mee, en de inhoud komt van dezelfde kant.
+- Veeg op je telefoon door de tabs van je spelersblad: de actieve tab schuift vanzelf in beeld.
+- Typ in het zoekveld van Personages, het Bestiarium, Spells of het Heldenboek: wat wegvalt vervaagt op zijn plek, de rest schuift bij. Vink daarna een filter of een subclass aan: hetzelfde.
+- Zet *minder beweging* aan: alles hierboven werkt, maar zonder beweging.
+
 ## Blok 1 — Binnenkomen en rollen
 
 `public/index.html` (landing) · `routes/auth.js` · `public/js/app.js`

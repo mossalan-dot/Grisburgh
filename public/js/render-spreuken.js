@@ -490,6 +490,13 @@ function _herteken(alleen) {
   window._tegelFlip(grid, () => _paintGrid());
 }
 
+// Na zoeken of filteren: wat wegvalt vervaagt, de rest schuift bij.
+function _zacht() {
+  const grid = document.getElementById('spreuk-grid');
+  if (!grid || !window._tegelFlip) return _paintGrid();
+  window._tegelFlip(grid, () => _paintGrid(), { zacht: true });
+}
+
 document.addEventListener('keydown', (ev) => {
   if (ev.key !== 'Escape' || !_openId) return;
   if (document.getElementById('spreuk-detail-overlay')?.classList.contains('active')) return;
@@ -977,7 +984,19 @@ function _bronRegel(s) {
 
 // Het volgende spreukvenster is de volgende spreuk **in de lijst zoals je hem nu
 // gefilterd ziet** — zelfde regel als bij de kaartjes.
+// Het spreukvenster is een eigen overlay die in één keer opnieuw gevuld wordt,
+// dus hier schuift het hele vel en niet alleen de inhoud.
+const _VEL = {
+  bak:  () => document.getElementById('spreuk-detail-overlay'),
+  lijf: () => document.querySelector('#spreuk-detail-overlay > :not(.schuif-spook)'),
+};
+const _magSpreukBuur = () => !!_VEL.bak()?.classList.contains('active')
+  && !!_VEL.bak().querySelector('[data-spreuk-index]');
 function _spreukBuur(richting) {
+  if (!_magSpreukBuur()) return;
+  return window._schuif ? window._schuif.blader(richting, _spreukNaar, _VEL) : _spreukNaar(richting);
+}
+function _spreukNaar(richting) {
   const ov = document.getElementById('spreuk-detail-overlay');
   if (!ov?.classList.contains('active')) return;
   const huidig = ov.querySelector('[data-spreuk-index]')?.dataset.spreukIndex;
@@ -985,7 +1004,8 @@ function _spreukBuur(richting) {
   const lijst = _filtered();
   const i = lijst.findIndex(x => x.index === huidig);
   const doel = lijst[i + richting];
-  if (i >= 0 && doel) window.spreuken.open(doel.index);
+  if (i < 0 || !doel) return false;
+  return window.spreuken.open(doel.index);
 }
 
 function _ensureOverlay() {
@@ -997,6 +1017,8 @@ function _ensureOverlay() {
     window._veegNavigatie?.(ov, {
       vorige:   () => _spreukBuur(-1),
       volgende: () => _spreukBuur(1),
+      volg: (dx) => { if (_magSpreukBuur()) window._schuif?.volg(dx, _VEL); },
+      los:  () => window._schuif?.los(_VEL),
     });
     // Alleen een klik die buiten begon — zie app.js.
     (window.app?.sluitBijKlikBuiten || ((el, fn) => el.addEventListener('click', e => { if (e.target === el) fn(); })))(ov, () => window.spreuken.close());
@@ -1169,8 +1191,10 @@ window.spreuken = {
     if (!s) return;
     const ov = _ensureOverlay();
     _sluitAnim = null;   // vergroot() zet hem ná het openen opnieuw
+    const schuifIn = window._schuif?.wissel(_VEL);
     ov.innerHTML = _detailHtml(s);
     ov.classList.add('active');
+    schuifIn?.();
     // De gedeelde kiezer schrijft in een hidden input; hier is geen formulier,
     // dus hangen we er een bewaarfunctie aan. Weer weghalen doet het volgende
     // blok dat 'm claimt (of _fpOnChange = null bij het sluiten).
@@ -1322,7 +1346,7 @@ window.spreuken = {
     if (ov) { ov.classList.remove('active'); ov.innerHTML = ''; }
     window._fpOnChange = null;   // anders schrijft de volgende kiezer nog naar een spreuk
   },
-  search(v)    { _filters.q = v; _paintGrid(); },
+  search(v)    { _filters.q = v; _zacht(); },
   setLvlBereik(welk, waarde, invoer) {
     const aanwezig = [...new Set((_all || []).map(s => Number(s.level) || 0))].sort((a, b) => a - b);
     Object.assign(_filters, window._lvlSchuifStap(welk, waarde, aanwezig, _filters));
@@ -1331,10 +1355,10 @@ window.spreuken = {
     _paintGrid();
   },
   resetLvlBereik() { _filters.van = null; _filters.tot = null; _refreshFilterBar(); _paintGrid(); },
-  setKlasse(k) { _filters.klasse = k || null; _paintGrid(); },
-  setSchool(sc) { _filters.school = sc || null; if (sc) _scholenOpen = true; _refreshFilterBar(); _paintGrid(); },
+  setKlasse(k) { _filters.klasse = k || null; _zacht(); },
+  setSchool(sc) { _filters.school = sc || null; if (sc) _scholenOpen = true; _refreshFilterBar(); _zacht(); },
   toggleScholen() { _scholenOpen = !_scholenOpen; _refreshFilterBar(); },
-  toggleEigenschap(welke) { _filters[welke] = !_filters[welke]; _refreshFilterBar(); _paintGrid(); },
+  toggleEigenschap(welke) { _filters[welke] = !_filters[welke]; _refreshFilterBar(); _zacht(); },
 
   // ── Eigen spreuken (DM) ──
   nieuw() {
@@ -1399,7 +1423,7 @@ window.spreuken = {
     _filters.mijnKlasse = !_filters.mijnKlasse;
     if (_filters.mijnKlasse) _filters.klasse = null; // handmatige klasse-keuze resetten
     _refreshFilterBar();
-    _paintGrid();
+    _zacht();
   },
   // Toont/verbergt de focus-hint afhankelijk van of er een afbeelding is.
   // Of er een afbeelding is, blijkt pas als hij geladen is (of 404't): de url is

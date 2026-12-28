@@ -1,17 +1,17 @@
 import { api, campagneUitUrl, zetCampagne } from './api.js?v=334';
 import { keuzeWoord, SPREUK_VOORWAARDEN } from './geeft.js?v=61';
-import { initCampagne, renderArchiefDeuren, renderAvontuurDeuren, renderDienstenDeuren, renderPersonages, renderLocaties, renderOrganisaties, renderVoorwerpen, renderDocumenten, openEditor, WEAPON_PROPERTIES, PARAMETERIZABLE_PROPS } from "./render-campagne.js?v=659";
+import { initCampagne, renderArchiefDeuren, renderAvontuurDeuren, renderDienstenDeuren, renderPersonages, renderLocaties, renderOrganisaties, renderVoorwerpen, renderDocumenten, openEditor, WEAPON_PROPERTIES, PARAMETERIZABLE_PROPS } from "./render-campagne.js?v=660";
 import { initArchief, renderLogboek, openLogboekEditor } from "./render-archief.js?v=170";
 import { renderKaart, queueFlyTo, verversPins, nieuweKaart } from './render-kaart.js?v=51';
 import { renderDungeon } from './render-dungeon.js?v=96';
 import { renderRelatiemap } from './render-relatiemap.js?v=57';
 import { renderProgressie, levelupFeatures } from './render-progressie.js?v=166';
 import { acVan, AC_SOORT } from './ac-rekenen.js?v=1';
-import { renderBestiarium } from './render-bestiarium.js?v=57';
-import { renderSpreuken } from './render-spreuken.js?v=80';
+import { renderBestiarium } from './render-bestiarium.js?v=58';
+import { renderSpreuken } from './render-spreuken.js?v=81';
 import './render-handleiding.js?v=2';
 import './render-melding.js?v=4';
-import { renderVaardigheden, zoekVaardigheden, heldenboekTekst } from './render-vaardigheden.js?v=403';
+import { renderVaardigheden, zoekVaardigheden, heldenboekTekst } from './render-vaardigheden.js?v=404';
 import { renderStatblock } from './render-statblock.js?v=10';
 import { initSocket } from "./socket-client.js?v=129";
 import { initDmPanel } from "./dm-panel.js?v=465";
@@ -21,6 +21,7 @@ import './media-picker.js?v=29';
 import './kaartsfeer.js?v=5';
 // Wat er beweegt als er iets verandert (HP, beurs, slots, mist); idem.
 import './leven.js?v=5';
+import './schuif.js?v=1';
 import { slaOm, slaOpen, vellen } from './omslaan.js?v=5';
 import { sigil } from './sigil.js?v=4';
 import { lint, staart } from './lint.js?v=2';
@@ -1028,9 +1029,11 @@ window._kaartFsTerug = () => {
 //   • Het negeert gebaren die beginnen in iets dat zélf horizontaal schuift (een
 //     carrousel, een kaart die je pant, een tekstveld). Daar hoort de beweging
 //     al ergens bij.
-window._veegNavigatie = function (el, { vorige, volgende, toetsen = true } = {}) {
+// `volg(dx)` en `los()` zijn er voor een venster dat onder je vinger meeloopt.
+// `volg` geeft `false` als er nu niet gebladerd mag worden.
+window._veegNavigatie = function (el, { vorige, volgende, toetsen = true, volg = null, los = null } = {}) {
   if (!el) return () => {};
-  let x0 = null, y0 = null;
+  let x0 = null, y0 = null, soort = null;
 
   const magVegen = (doel) => {
     for (let n = doel; n && n !== el; n = n.parentElement) {
@@ -1046,19 +1049,36 @@ window._veegNavigatie = function (el, { vorige, volgende, toetsen = true } = {})
   const start = (ev) => {
     const t = ev.changedTouches?.[0];
     if (!t || !magVegen(ev.target)) { x0 = null; return; }
-    x0 = t.clientX; y0 = t.clientY;
+    x0 = t.clientX; y0 = t.clientY; soort = null;
   };
+  const beweeg = (ev) => {
+    if (x0 === null) return;
+    // Een tweede vinger is knijpen om te vergroten, geen veeg.
+    if (ev.touches?.length > 1) { weg(); return; }
+    const t = ev.changedTouches?.[0];
+    if (!t) return;
+    const dx = t.clientX - x0;
+    soort = soort || window._schuif?.gebaar(dx, t.clientY - y0) || null;
+    if (soort === 'opzij') volg(dx);
+  };
+  const weg = () => { x0 = null; los?.(); };
   const eind = (ev) => {
     if (x0 === null) return;
     const t = ev.changedTouches?.[0];
     if (!t) return;
     const dx = t.clientX - x0, dy = t.clientY - y0;
     x0 = null;
-    if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
-    (dx < 0 ? volgende : vorige)?.();
+    if (!(Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5)) (dx < 0 ? volgende : vorige)?.();
+    // Ging er een blad om, dan heeft dat de verschuiving al overgenomen en doet
+    // dit niets; anders veert het terug.
+    los?.();
   };
   el.addEventListener('touchstart', start, { passive: true });
   el.addEventListener('touchend', eind, { passive: true });
+  if (volg) {
+    el.addEventListener('touchmove', beweeg, { passive: true });
+    el.addEventListener('touchcancel', weg, { passive: true });
+  }
 
   const toets = (ev) => {
     if (!toetsen) return;
@@ -1074,6 +1094,8 @@ window._veegNavigatie = function (el, { vorige, volgende, toetsen = true } = {})
   return () => {
     el.removeEventListener('touchstart', start);
     el.removeEventListener('touchend', eind);
+    el.removeEventListener('touchmove', beweeg);
+    el.removeEventListener('touchcancel', weg);
     if (toetsen) document.removeEventListener('keydown', toets);
   };
 };
@@ -1912,7 +1934,7 @@ async function _landingNieuwTegel() {
   if (!host || !_groepsWachtwoord || document.getElementById('landing-nieuw')) return;
   let stand = null;
   try {
-    await import('./personage-maken.js?v=266');
+    await import('./personage-maken.js?v=267');
     stand = await window.personageMaken.stand();
   } catch { return; }
   if (stand?.instellingen && stand.instellingen.aan === false) return;
@@ -1934,7 +1956,7 @@ async function _landingNieuwTegel() {
 
 async function _landingNieuw() {
   try {
-    await import('./personage-maken.js?v=266');
+    await import('./personage-maken.js?v=267');
     const stand = await window.personageMaken.stand();
     // Ook als hij al bij de DM ligt: dan zie je dat, en kun je hem nog
     // terughalen om iets te veranderen.
@@ -2327,10 +2349,16 @@ function openModal(title, subtitle, bodyHtml, hulp = '') {
     window._veegNavigatie?.(_ov, {
       vorige:   () => window._modalBlader?.(-1),
       volgende: () => window._modalBlader?.(1),
+      volg: (dx) => { if (window._magBladeren?.()) window._schuif?.volg(dx); },
+      los:  () => window._schuif?.los(),
     });
   }
   const modal = document.querySelector('#modal-overlay .modal');
-  if (modal) { modal.style.minHeight = ''; modal.classList.remove('modal--wide'); }   // reset bij heropenen
+  // Bladert er iemand, dan neemt dit het oude blad mee (zie schuif.js) en
+  // houdt het venster zijn hoogte: een rand die bij elk kaartje verspringt
+  // trekt meer aandacht dan het blad.
+  const _schuifIn = window._schuif?.wissel() || null;
+  if (modal) { if (!_schuifIn) modal.style.minHeight = ''; modal.classList.remove('modal--wide'); }   // reset bij heropenen
   // Annuleer eventueel lopende portret-load van vorige modal
   const _mPortraitWrap = document.getElementById('m-portrait-wrap');
   const _mPortraitImg  = document.getElementById('m-portrait');
@@ -2354,6 +2382,7 @@ function openModal(title, subtitle, bodyHtml, hulp = '') {
   const _body = $('#m-body');
   _body.innerHTML = bodyHtml;
   _body.scrollTop = 0;
+  _schuifIn?.();
   // Het boekje van dit venster hoort naast het kruisje — dezelfde plek bij elk
   // venster, in plaats van ergens tussen de velden. Geen sleutel of geen tekst:
   // dan staat er niets.
@@ -2447,6 +2476,8 @@ function closeModal() {
 }
 
 function _closeModalNu() {
+  window._schuif?.stop();
+  window._detailLaatMaar?.();
   const modal = document.querySelector('#modal-overlay .modal');
   if (modal) modal.style.minHeight = '';   // vrijgeven na sluiten
   $('#modal-overlay').classList.remove('active');
@@ -7892,7 +7923,8 @@ window._boedelOpen = (id) => {
     const l = window._knapzakCarouselItems || [];
     const i = l.findIndex(x => x.id === window._boedelOpenId);
     const doel = i >= 0 ? l[i + richting] : null;
-    if (doel) window._boedelOpen(doel.id);
+    if (!doel) return false;
+    window._boedelOpen(doel.id);
   };
 };
 
@@ -10553,7 +10585,7 @@ async function renderMijnKarakter(opts = {}) {
             const naam = si.entityId ? (allVoorwerpen.find(v => v.id === si.entityId)?.name || si.name) : si.name;
             window.app.openModal(esc(naam), '', `<div class="boedel-detail boedel-detail--goddelijk">${_renderGoddelijkSlide(si)}</div>`);
             window._boedelOpenId = null;
-            window._bladerBron = (r) => { if (window._knapzakGoddelijkItems[i + r]) window._goddelijkOpen(i + r); };
+            window._bladerBron = (r) => { if (!window._knapzakGoddelijkItems[i + r]) return false; window._goddelijkOpen(i + r); };
           };
           const _godKaart = (si, i) => {
             const isVloek = si.status === 'vloek', isEed = si.eed && !isVloek;
@@ -12085,6 +12117,7 @@ async function renderMijnKarakter(opts = {}) {
       if (ov?.classList.contains('inv-open')) window._closeInventaris?.();
     }
 
+    window._schuif?.tab(document.querySelector(`.player-subtab[data-tab="${tab}"]`));
     _playerSubTab = tab;
     localStorage.setItem('_playerSubTab', tab);
     ['party', 'personage', 'facties', 'knapzak', 'progressie', 'spreukenboek', 'berichten'].forEach(t => {

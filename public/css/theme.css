@@ -37271,3 +37271,33 @@ button.sb-badge--conc.is-aan { color: #fff4d8; background: linear-gradient(#b874
 .al-zeg { position: absolute; left: 12px; right: 12px; bottom: 78px; margin: 0; text-align: center; pointer-events: none; font-family: 'Crimson Text', serif; font-size: 24px; font-weight: 600; color: #fffbe8; text-shadow: 0 2px 9px #000, 0 0 3px #000; }
 .al-onder { position: absolute; left: 0; right: 0; bottom: 18px; display: flex; justify-content: center; gap: 10px; } .al-onder .sb-balk-knop { min-height: 44px; background: rgba(16, 18, 8, .84); }
 @media (orientation: portrait) { .vz-m-rol { left: 7vw; width: 86vw; margin-left: 0; height: 38vh; } .vz-m-loop { transform: translateY(calc(100% - 38vh)); } .vz-m-hand { height: 48vw; } .vz-m-hand > svg { width: 80%; height: auto; aspect-ratio: 3; } .vz-m-hand > span, .vz-m-hand .pc-zegel { width: 25vw; height: 25vw; } .vz-m-tekst i { flex-basis: 100%; } }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   BLADEREN, TABS EN FILTEREN (schuif.js en `_flip` in render-campagne.js)
+   ══════════════════════════════════════════════════════════════════════════ */
+/* Zolang er iets opzij schuift: geen schuifbalk die langsflitst. */
+.schuif-klem { overflow-x: hidden !important; }
+.modal.schuif-klem { overflow: hidden !important; position: relative; }
+
+/* De kopie van het oude blad die zijn beweging afmaakt. */
+.schuif-spook {
+  position: absolute !important; margin: 0 !important; box-sizing: border-box;
+  max-width: none !important; max-height: none !important; min-height: 0 !important;
+  pointer-events: none; z-index: 1;
+}
+
+/* Een tegel die uit het raster valt, op zijn oude plek. */
+.schuif-bak { position: relative; align-content: start; }
+.tegel.tegel-schim, .tegel-schim {
+  position: absolute !important; margin: 0; box-sizing: border-box;
+  pointer-events: none; z-index: 0; transition: none;
+}
+
+/* Eén streepje dat glijdt: het oude mag niet nog even naast het nieuwe blijven
+   staan. En in de Meesterkamer was het een rand; een rand kan niet reizen. */
+.detail-tab::after, .player-subtab::after { transition: none; }
+.dm-subtab-btn, .dm-subtab-btn.active { position: relative; border-bottom-color: transparent; }
+.dm-subtab-btn::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: -2px; height: 2px; background: transparent;
+}
+.dm-subtab-btn.active::after { background: #9a7008; }

@@ -446,7 +446,8 @@ window.bestiarium = {
       const zichtbaar = _gefilterd(_data.monsters || []);
       const pos = zichtbaar.findIndex(x => x.id === m.id);
       const doel = zichtbaar[pos + richting];
-      if (pos >= 0 && doel) this.openId(doel.id);
+      if (pos < 0 || !doel) return false;
+      return this.openId(doel.id);
     };
   },
   // Cycle het kennisniveau: Onbekend → Naam → Deels → Volledig → Onbekend.
@@ -490,7 +491,7 @@ window.bestiarium = {
     try { await api.deleteMonster(monsterId); } catch {}
     renderBestiarium();
   },
-  zoek(v) { _zoek = v; _tekenKaarten(); },
+  zoek(v) { _zoek = v; _herteken({ zacht: true }); },
   filterType(t) {
     _type = t || null;
     _container?.querySelectorAll('.subtype-filter-bar .sf-chip').forEach(b => {
@@ -499,7 +500,7 @@ window.bestiarium = {
     // De trechter kleurt mee: een actief filter mag niet onzichtbaar zijn als
     // je de chips weer dichtklapt.
     _container?.querySelector('.sf-toggle-btn')?.classList.toggle('sf-toggle-btn--active', !!_type);
-    _tekenKaarten();
+    _herteken({ zacht: true });
   },
   // **Hertekent de hele kop**, niet alleen de kaartjes: de tellers achter de
   // chips ("Spreuk (33)") gaan over wat er in dit gezichtsveld ligt, en die

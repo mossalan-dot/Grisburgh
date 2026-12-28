@@ -3769,6 +3769,14 @@ function _hertekenRaster(alleen) {
   window._tegelFlip(grid, () => _paint());
 }
 
+// Na zoeken of filteren: wat wegvalt vervaagt, de rest schuift bij. De balk en
+// de band horen bínnen `fn`, want die verschuiven het raster ook.
+function _zacht(fn = _paint) {
+  const grid = document.getElementById('vaardig-grid');
+  if (!grid || !window._tegelFlip) return fn();
+  window._tegelFlip(grid, fn, { zacht: true });
+}
+
 function _paint() {
   const grid = document.getElementById('vaardig-grid');
   const fb   = _container?.querySelector('.vaardig-filters');
@@ -5839,7 +5847,8 @@ function _open(key, vanWaar = null) {
     const lijst = _filtered();
     const i = lijst.findIndex(x => x.key === it.key);
     const doel = i >= 0 ? lijst[i + richting] : null;
-    if (doel) _open(doel.key);
+    if (!doel) return false;
+    return _open(doel.key);
   };
   // Het lexicon leest mee, net als in het spreukdetail en het statblok.
   const el = document.querySelector('#modal-overlay .prog-detail');
@@ -8161,7 +8170,7 @@ window.vaardigheden = {
     const had = !!(_filters.q || '').trim();
     _filters.q = q || '';
     const heeft = !!(_filters.q || '').trim();
-    if (had !== heeft) { _bandHerteken(); _refreshFilterBar(); }
+    if (had !== heeft) { _bandHerteken(); _refreshFilterBar(); _paint(); return; }
     // **De kruimel moet meelopen met wat er staat.** De band wordt alleen
     // opnieuw getekend als zoeken begint of ophoudt, en dus bleef er
     // "Resultaten voor “s”" staan terwijl je "save haven" had getypt. Hem
@@ -8172,7 +8181,7 @@ window.vaardigheden = {
       const nu = document.querySelector('.vd-kruimel-nu');
       if (nu) nu.textContent = `Resultaten voor \u201C${_filters.q}\u201D`;
     }
-    _paint();
+    _zacht();
   },
   // **De tekens als filter.** Aanvinken is *of*: gemeten dragen 681 van de 1148
   // getagde features er precies één, dus *en* zou bijna altijd niets opleveren.
@@ -8182,20 +8191,20 @@ window.vaardigheden = {
     // In de volgorde van de catalogus, zodat de knop zijn tekens altijd in
     // dezelfde volgorde toont — die staat sinds 20 dec op alfabet.
     _filters.tags = TAGS.filter(t => nu.has(t.v)).map(t => t.v);
-    _refreshFilterBar(); _paint();
+    _zacht(() => { _refreshFilterBar(); _paint(); });
   },
-  tagsWis() { _filters.tags = []; _refreshFilterBar(); _paint(); },
+  tagsWis() { _filters.tags = []; _zacht(() => { _refreshFilterBar(); _paint(); }); },
   // De uitklapper houdt zijn eigen stand, want de balk wordt bij elk vinkje
   // opnieuw getekend. Zonder dit klapt hij dicht zodra je iets aanvinkt.
   tekensOpen(aan) { _tekensOpen = !!aan; },
-  setSoort(k) { _filters.soort = k || null; _filters.bron = null; _filters.level = null; _refreshFilterBar(); _paint(); },
-  setOproep(k) { _filters.oproep = k || null; _filters.bron = null; _filters.level = null; _refreshFilterBar(); _paint(); },
+  setSoort(k) { _filters.soort = k || null; _filters.bron = null; _filters.level = null; _zacht(() => { _refreshFilterBar(); _paint(); }); },
+  setOproep(k) { _filters.oproep = k || null; _filters.bron = null; _filters.level = null; _zacht(() => { _refreshFilterBar(); _paint(); }); },
   // Op level of per sectie. Alleen de kijker heeft hier iets over te zeggen,
   // dus de keuze blijft in `localStorage` en gaat nooit naar de server.
   volgorde(v) {
     _volgorde = v === 'sectie' ? 'sectie' : 'level';
     try { localStorage.setItem('vdVolgorde', _volgorde); } catch { /* privémodus */ }
-    _paint();
+    _zacht();
   },
   setBron(b)  { _filters.bron = b || null; _filters.sub = null; _bandHerteken(); _paint(); },
   // Een klasse, volk of achtergrond uit de band. Een achtergrond heeft geen
@@ -8244,7 +8253,7 @@ window.vaardigheden = {
       _subKaart = naam;      // het kaartje naast de class volgt wat je net koos
     }
     _subBewaar(_filters.bron);
-    _bandHerteken(); _refreshFilterBar(); _paint();
+    _zacht(() => { _bandHerteken(); _refreshFilterBar(); _paint(); });
   },
   // Bekijken: de subclass **zelf**. Dit opende zijn eerste feature — je klikte
   // op Path of the Berserker en kreeg Frenzy, wat leest als een fout in de
@@ -8851,7 +8860,7 @@ window.vaardigheden = {
   },
   // Oude naam, voor aanroepen van buiten dit bestand.
   bandSub(naam) { this.kiesSub(naam); },
-  setLevel(l) { _filters.level = (l === null ? null : Number(l)); _refreshFilterBar(); _paint(); },
+  setLevel(l) { _filters.level = (l === null ? null : Number(l)); _zacht(() => { _refreshFilterBar(); _paint(); }); },
   toggleLevels() { _levelsOpen = !_levelsOpen; _refreshFilterBar(); },
 };
 
