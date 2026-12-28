@@ -41,7 +41,7 @@ import './klassekracht.js?v=59';
 import './bastion.js?v=19';
 import './stemronde.js?v=16';
 import './gevecht-regie.js?v=18';
-import './beurt.js?v=2';
+import './beurt.js?v=3';
 
 // De labels bij de voorwaarden op een gekregen spreuk ("Eén keer per Long Rest
 // zonder slot"). Uit geeft.js, want daar staat de lijst — overtypen zou een
@@ -17839,8 +17839,8 @@ const HELP_CONFIG = {
       { titel: 'Alles op één scherm', tekst: 'Tijdens een gevecht staat hier wat je kunt doen, verdeeld over je **Action**, je **Bonus Action** en je **Reaction**. Onder **Vrij** staat wat niets van je beurt kost. Je opent het met de rode knop in de gevechtsbalk; de regel onder je naam zegt hoeveel beurten er nog voor je komen.', afbeelding: null },
       { titel: 'HP bijhouden', tekst: 'Typ een getal en tik op **−** voor damage of **+** voor healing. Zonder getal gaat er één af of bij. Je Temporary HP vangt damage als eerste op.', afbeelding: null },
       { titel: 'Aantikken is doen', tekst: 'Bij een wapen gooi je de attack roll en de damage. Een spell opent je spreukenboek op die bladzijde, daar gebruik je ook je slot. Een klassekracht opent zijn spel, vraagt eerst nog iets, of gaat meteen. Is iets grijs, dan staat eronder waarom.', afbeelding: null },
-      { titel: 'Gebruikt', tekst: 'Wat je kiest staat bovenin het vak, en dat gaat dan vanzelf op slot. Met Extra Attack gebeurt dat pas na je laatste aanval. Klopt het niet, tik dan op het **kruisje** of zet het vak zelf om: de app houdt je nergens op tegen. Begint je volgende beurt, dan heb je alles weer.', afbeelding: null },
-      { titel: 'Gooi je met echte stenen?', tekst: 'Tik dan op het **vinkje** achter een wapen, cantrip of feature. Een spell met een slot telt mee zodra je in je spreukenboek het slot gebruikt.', afbeelding: null },
+      { titel: 'Gebruikt', tekst: 'Wat je kiest staat bovenin het vak, en dat gaat dan vanzelf op slot. Met Extra Attack gebeurt dat pas na je laatste aanval. Klopt het niet, tik dan op het **kruisje**. Met **Afstrepen** en **Terugzetten** zet je het vak zelf om: de app houdt je nergens op tegen. Begint je volgende beurt, dan heb je alles weer.', afbeelding: null },
+      { titel: 'Gooi je met echte stenen?', tekst: 'Tik dan op het **plusje** achter een wapen, cantrip of feature. Een spell met een slot telt mee zodra je in je spreukenboek het slot gebruikt.', afbeelding: null },
       { titel: 'In het gevechtsverslag', tekst: 'Na het gevecht staat in het Logboek per speler wat er gekozen is en hoe vaak. Tijdens het gevecht zie je alleen je eigen keuzes. Je DM leest ook de worpen die je in de app deed.', afbeelding: null },
       { titel: 'Rond je token', tekst: 'Je token is die van het gevecht, met alles wat er op je zit. De zegels eromheen zijn Heroic Inspiration, een Bardic Inspiration, een vloek of Exhaustion. Tik erop om te lezen wat het doet of om het te gebruiken.', afbeelding: null },
       { titel: 'Mist er iets?', tekst: 'Wapens komen van je Personage-tab. Spells staan er als ze zijn voorbereid; bereid je er geen enkele voor, dan staan ze er allemaal. Bij een feature komt de Action of Bonus Action uit het Heldenboek, en die stelt je DM daar bij.', afbeelding: null },

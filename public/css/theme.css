@@ -37464,7 +37464,7 @@ body.herberg-actief .herberg-scene[style] { background-color: transparent; }
 .bt-rechts { flex: none; padding-right: 4px; font-weight: 600; font-size: 20px; } .bt-rechts i { font-style: normal; font-weight: 400; font-size: 16px; color: #6d5330; }
 .bt-regel.is-op { background: #ece0c4; box-shadow: none; } .bt-regel.is-op .bt-icoon { filter: grayscale(.9) opacity(.75); } .bt-regel.is-op b { color: #6b5b43; }
 .bt-worpen { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 0; } .bt-worp, .bt-vink { min-height: 42px; padding: 3px 12px; border: 1px solid #7a1d12; border-radius: 6px; background: #fffaf0; } .bt-vel .bt-worp { color: #8c1f12; font-weight: 600; } .bt-dc { padding: 9px 4px; font-weight: 600; }
-.bt-vink { display: grid; place-items: center; width: 42px; padding: 0; border-color: #a88957; background: #fbf3de; } .bt-vink .icon { width: 18px; height: 18px; color: #44691f; } .bt-vink:hover, .bt-worp:hover { background: #fff; }
+.bt-vink { display: grid; place-items: center; width: 42px; padding: 0; border-color: #a88957; background: #fbf3de; } .bt-vink .icon { width: 18px; height: 18px; color: #5c3d17; } .bt-vink:hover, .bt-worp:hover { background: #fff; }
 .bt-inzet { flex-basis: 100%; margin: 4px 0 6px; } .bt-inzet .kk-paneel { margin-top: 0; }
 .bt-regel .item-carousel-damage { margin: 0; padding: 4px 0; } .bt-regel .item-damage-pill { min-height: 40px; }
 .bt-leeg { margin: 14px 0; color: #6d5330; }
@@ -37487,3 +37487,4 @@ body.herberg-actief .herberg-scene[style] { background-color: transparent; }
 .gv-daden { display: grid; gap: 8px; margin: 12px 0 0; } .gv-daad { display: flex; align-items: flex-start; gap: 10px; } .gv-daad img { flex: none; width: 34px; height: 34px; border: 2px solid #c4a35c; border-radius: 50%; object-fit: cover; }
 .gv-daad p { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: 0; min-height: 34px; font: 16px/1.2 'Crimson Text', serif; color: #3a2410; } .gv-daad b { margin-right: 4px; }
 .gv-keer { padding: 2px 9px; border: 1px solid #c4a87a; border-radius: 4px; background: rgba(255, 250, 240, .7); } .gv-keer i { font-style: normal; font-weight: 600; } .gv-keer--spell { border-color: #9c85d6; } .gv-keer--kracht, .gv-keer--feature { border-color: #b8604a; } .gv-keer--inspiratie { border-color: #b07a14; background: #ffeebc; }
+.bt-vak-kop h4 em { display: block; font: italic 400 15px/1.1 'Crimson Text', serif; color: #8c1f12; } .bt-vak-kop h4 { line-height: 1.15; }

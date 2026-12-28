@@ -20,6 +20,7 @@ const mijnId = () => window.app?.state?.characterId || null;
 
 let _open = false, _vak = 'actie', _uitleg = '', _paneel = '', _feat = { sleutel: '', features: [], aanvallen: 1 }, _acties = [], _gevecht = null, _veegAf = null, _pop = null, _druk = null;
 
+// Een knop zegt wat hij doet (Afstrepen), de stand staat naast de naam (gebruikt). Anders leest de knop als de stand.
 // ── Wat je deze ronde al gebruikte ──────────────────────────────────────────
 // Het hangt aan de hoeveelste beurt van jou het is. Begint er een nieuwe, dan klopt het nummer niet
 // meer en heb je alles terug, ook je Reaction. Er hoeft dus nergens iets gewist te worden.
@@ -51,7 +52,7 @@ function gooi(w, deel) {
   const { raak, damage } = wapenWorpen(w), r = window.dice?.rollFlash?.(deel === 'raak' ? `1d20${raak}` : damage, w.name);
   if (r) meld({ soort: 'attack', naam: w.name, vak: slagVak(), deel, worp: r.total, type: deel === 'damage' ? r.label : '', nat: r.crit ? 20 : r.fumble ? 1 : null });
 }
-/** Een spell gaat pas mee als er in het boek echt een slot voor gebruikt is (of bij een cantrip op je vinkje). */
+/** Een spell gaat pas mee als er in het boek echt een slot voor gebruikt is (of bij een cantrip op je plusje). */
 const gecast = (s, level) => { const vak = tijdVanSpell(s?.casting_time); if (s?.name && vak) meld({ soort: 'spell', naam: s.name, vak, level }); };
 async function haalWeg(id) { try { await api.post(`/combat/daad/${id}/weg`, {}); } catch (e) { window._showToast?.(e.message); } }
 
@@ -64,7 +65,7 @@ function regel({ icoon, beeld = '', prent = '', naam, sub = '', rechts = '', doe
 }
 const groep = (naam, regels) => (regels.length ? `<h4 class="bt-kop">${esc(naam)}</h4><ul class="bt-lijst">${regels.join('')}</ul>` : '');
 const knop = (label, titel, doe) => `<button type="button" class="bt-worp" data-doe="${_acties.push(doe) - 1}" title="${esc(titel)}">${esc(label)}</button>`;
-const vink = (d) => `<button type="button" class="bt-vink" data-doe="${_acties.push(() => meld(d)) - 1}" title="Dit doe ik" aria-label="${esc(d.naam)}: dit doe ik">${ic('check')}</button>`;
+const vink = (d) => `<button type="button" class="bt-vink" data-doe="${_acties.push(() => meld(d)) - 1}" title="Dit doe ik" aria-label="${esc(d.naam)}: dit doe ik">${ic('plus')}</button>`;
 // Het wapen zelf, uit dezelfde tekeningen als de werkbank en de medaillekast. Kennen die het niet, dan een zwaard.
 function prentVan(naam) {
   if (!_druk) return '';
@@ -120,7 +121,7 @@ function voorwerpen(b, vak) {
     .map(i => regel({ icoon: /potion/i.test(i.data?.itemType || '') ? 'potion' : 'package', beeld: i.data?.imageId || i.imageId || i.id, naam: i.name, sub: i._maxCharges ? `${i._charges} van ${i._maxCharges} charges` : i._qty > 1 ? `Je hebt er ${i._qty}` : i.data?.itemType || '',
       doe: () => window._boedelOpen?.(i.id), knoppen: window._itemWorpPillen?.(i) || '' }));
 }
-const altijd = (vak) => (ALTIJD[vak].length ? `<h4 class="bt-kop">Kan altijd</h4><div class="bt-altijd">${ALTIJD[vak].map(([n, i]) => `<button type="button" class="bt-chip" data-uitleg="${esc(n)}" aria-expanded="${_uitleg === n}">${ic(i)} ${esc(n)}</button>`).join('')}</div>${ALTIJD[vak].some(([n]) => n === _uitleg) ? `<div class="bt-uitleg"><p>${esc(ALTIJD[vak].find(([n]) => n === _uitleg)[2])}</p>${vak === 'vrij' ? '' : `<button type="button" class="bt-op" data-doe="${_acties.push(() => { const naam = _uitleg; _uitleg = ''; meld({ soort: 'standaard', naam, vak }); }) - 1}">${ic('check')} Dit doe ik</button>`}</div>` : ''}` : '');
+const altijd = (vak) => (ALTIJD[vak].length ? `<h4 class="bt-kop">Kan altijd</h4><div class="bt-altijd">${ALTIJD[vak].map(([n, i]) => `<button type="button" class="bt-chip" data-uitleg="${esc(n)}" aria-expanded="${_uitleg === n}">${ic(i)} ${esc(n)}</button>`).join('')}</div>${ALTIJD[vak].some(([n]) => n === _uitleg) ? `<div class="bt-uitleg"><p>${esc(ALTIJD[vak].find(([n]) => n === _uitleg)[2])}</p>${vak === 'vrij' ? '' : `<button type="button" class="bt-op" data-doe="${_acties.push(() => { const naam = _uitleg; _uitleg = ''; meld({ soort: 'standaard', naam, vak }); }) - 1}">${ic('plus')} Dit doe ik</button>`}</div>` : ''}` : '');
 /** Wat je in dit vak al deed. Wat je zelf aantikte kun je terugnemen; een charge of een use niet. */
 const gedaan = (daden) => (daden.length ? `<ul class="bt-gedaan" aria-label="Deze beurt">${samen(daden).map(d => `<li>${esc(d.naam)}${d.n > 1 ? ` ×${d.n}` : ''}${['attack', 'spell', 'feature', 'standaard'].includes(d.soort) ? `<button type="button" data-doe="${_acties.push(() => haalWeg(d.laatste.id)) - 1}" aria-label="${esc(d.naam)} weghalen">${ic('x')}</button>` : ''}</li>`).join('')}</ul>` : '');
 
@@ -194,7 +195,7 @@ function _teken() {
   $('.bt-kop-in').innerHTML = kopHtml(b, st) + deurenHtml(b);
   $('.bt-tabs').innerHTML = VAKKEN.map(v => `<button type="button" role="tab" class="bt-tab bt-tab--${v.id}${op[v.id] ? ' is-op' : ''}" data-vak="${v.id}" aria-selected="${_vak === v.id}"><i class="bt-zegel">${ic(v.icoon)}</i><span>${v.naam}</span></button>`).join('');
   $('.bt-midden').innerHTML = VAKKEN.map(v => `<section class="bt-vak${_vak === v.id ? ' is-open' : ''}${op[v.id] ? ' is-op' : ''}" data-in="${v.id}">
-    <div class="bt-vak-kop"><h4><i class="bt-zegel bt-zegel--${v.id}">${ic(v.icoon)}</i>${v.naam}</h4>${v.id === 'vrij' ? '' : `<button type="button" class="bt-op" data-op="${v.id}" aria-pressed="${!!op[v.id]}">${ic(op[v.id] ? 'refresh-cw' : 'check')} ${op[v.id] ? 'Toch nog over' : 'Gebruikt'}</button>`}</div>
+    <div class="bt-vak-kop"><h4><i class="bt-zegel bt-zegel--${v.id}">${ic(v.icoon)}</i><span>${v.naam}${op[v.id] ? '<em>gebruikt</em>' : ''}</span></h4>${v.id === 'vrij' ? '' : `<button type="button" class="bt-op" data-op="${v.id}" aria-label="${v.naam} ${op[v.id] ? 'terugzetten' : 'afstrepen'}">${op[v.id] ? 'Terugzetten' : 'Afstrepen'}</button>`}</div>
     ${gedaan(per[v.id])}${inhoud(b, v.id) || '<p class="bt-leeg">Hier heb je nu niets voor.</p>'}</section>`).join('');
   vel.scrollTop = schuif;
   const inp = $('#bt-aantal'); inp.value = getypt; if (focus) inp.focus({ preventScroll: true });

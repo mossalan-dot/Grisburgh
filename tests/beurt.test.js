@@ -124,3 +124,12 @@ describe('De losse token', () => {
   it('is dezelfde tekenaar, en geeft de variabelen van het gevecht altijd terug', () => { assert.match(p, /_drawCombatant\(ctx, ik/); assert.match(p, /finally \{ \[_images, _hitEvents, _hitAreas, _positions\] = oud; \}/); });
   it('stopt als het scherm dichtgaat', () => { const b = lees('public', 'js', 'beurt.js'), s = b.slice(b.indexOf('export function sluit()')); assert.match(s.slice(0, s.indexOf('\n}')), /_pop\?\.stop\(\)/); });
 });
+
+describe('De knop om een vak af te strepen', () => {
+  const b = lees('public', 'js', 'beurt.js'), s = b.slice(b.indexOf('function _teken()'), b.indexOf('// Een ander vak begint bovenaan'));
+  it('zegt wat hij doet, en alleen een gebruikt vak heet gebruikt', () => {
+    const kop = s.match(/<div class="bt-vak-kop">.*<\/div>`?/)[0], knop = kop.slice(kop.indexOf('<button'));
+    assert.match(kop, /\$\{op\[v\.id\] \? '<em>gebruikt<\/em>' : ''\}/);
+    assert.match(knop, /op\[v\.id\] \? 'Terugzetten' : 'Afstrepen'/); assert.doesNotMatch(knop, /gebruikt|ic\('check'\)/i);
+  });
+});
