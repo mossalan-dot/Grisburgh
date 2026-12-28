@@ -358,9 +358,7 @@ export async function renderProgressie(container, ctx) {
   // Stabiel doel-element: gebruik altijd het element met dit ID uit de live DOM
   const getEl = () => (container.id ? document.getElementById(container.id) : null) || container;
 
-  getEl().innerHTML = `<p style="color:#5a3010;text-align:center;padding:24px;
-    font-family:'Cinzel',serif;font-size:13px;background:#f5edda;
-    border-radius:10px;border:1px solid #c4a87a">Progressie laden…</p>`;
+  getEl().innerHTML = window._overgang.skelet.tegels(8, 'los');
 
   // Data ophalen (progression + SRD + backgrounds parallel)
   let prog;

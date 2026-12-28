@@ -3553,14 +3553,18 @@ window._skelCards = (n = 6) => {
   return s;
 };
 
+function _leegRaster(container) {
+  if (!container || container.querySelector('.cards-grid')) return;
+  const o = window._overgang;
+  container.innerHTML = o.skelet.kop() + o.skelet.tegels(12);
+}
+
 async function renderEntitySection(type) {
   const container = $(`#section-${type}`);
 
   // Skeleton tijdens het laden (alleen eerste keer, vóór de fetch). Aparte klasse
-  // (gb-skel-grid) zodat de bestaande '.cards-grid'-check verderop niet matcht.
-  if (container && !container.querySelector('.cards-grid')) {
-    container.innerHTML = `<div class="gb-skel-grid grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-4 p-6">${window._skelCards?.(8) || ''}</div>`;
-  }
+  // (sk-raster) zodat de bestaande '.cards-grid'-check verderop niet matcht.
+  _leegRaster(container);
 
   try {
     const [lijst] = await Promise.all([api.listEntities(type), _bladwijzersZorgen()]);
@@ -4114,6 +4118,7 @@ export async function renderLocaties() { return renderEntitySection('locaties');
 export async function renderOrganisaties() { return renderEntitySection('organisaties'); }
 export async function renderDocumenten()   { return renderEntitySection('documenten'); }
 export async function renderVoorwerpen() {
+  _leegRaster($('#section-voorwerpen'));   // vóór het bezit, anders is het scherm zolang leeg
   await refreshOwnership();
   return renderEntitySection('voorwerpen');
 }
@@ -5728,8 +5733,16 @@ window._stapelKlik = async (type) => {
 // stapel of terug in de rij.
 window._tegelFavoriet = async (type, id) => {
   const e = (entities[type] || []).find(x => x.id === id);
-  await window._toggleBookmark?.(type, id, e?.name || '');
+  const knop = () => document.querySelector(`#section-${type} .tegel[data-sleutel="${CSS.escape(id)}"] .tegel-ster`);
+  const aan = !_favIds(type).has(id), k = knop();
+  // De ster staat er meteen; de server mag er een tel over doen. Lukt het niet,
+  // dan zet het hertekenen hem vanzelf terug.
+  if (k) { k.textContent = aan ? '★' : '☆'; k.classList.toggle('is-aan', aan); }
+  const na = window._overgang.ster(knop, aan);
+  try { await window._toggleBookmark?.(type, id, e?.name || ''); }
+  catch { window._showToast?.('Bewaren lukte niet. Probeer het nog eens.'); }
   _tegelHerteken(type);
+  na();
 };
 
 // Escape klapt een open tegel weer dicht — tenzij er een venster openstaat,
@@ -6075,7 +6088,7 @@ window._makerVoorDm = async () => {
     gid = keuze;
   }
   try {
-    await import('./personage-maken.js?v=267');
+    await import('./personage-maken.js?v=268');
     // Zodra de maker dichtgaat staat het kaartje er; het raster erachter weet
     // dat nog niet. Hetzelfde als na het opslaan van een nieuw kaartje: open
     // en in beeld.
@@ -7677,7 +7690,7 @@ window._openDetail = async (tab, id, isBack = false, openTabKey = null) => {
   if (showSheet && _isDier) {
     // Het blad van een huisdier is zijn tier-statblok; dat halen we na het
     // openen op (zie _vulPetStatblock verderop).
-    sheetHtml += `<div id="pet-statblock-slot" class="pet-statblock-slot"><p class="text-center text-ink-faint font-fell italic py-4">Statblock laden…</p></div>`;
+    sheetHtml += `<div id="pet-statblock-slot" class="pet-statblock-slot">${window._overgang.skelet.regels(5, 'Statblock laden')}</div>`;
   }
   if (showSheet && _isSpeler && _bladProfiel) {
     sheetHtml += _bladHtml(_bladProfiel, _bladHp, e);
@@ -8430,14 +8443,24 @@ window._itemRejectRequest = async (reqId) => {
 // oogje dat rondgaat. `_toggleVis` hieronder blijft bestaan voor de plekken
 // die hem nog aanroepen (het detailvenster, de lijsten) — die doen één klik,
 // en dat is daar genoeg.
+// De stand bewaren en hertekenen, terwijl het oog op die knop knippert. Mislukt
+// het bewaren, dan gaat het oog ook weer open: nooit een knop zonder icoon.
+async function _zichtMetOog(tab, id, stand) {
+  const open = window._overgang.oog(() => document.querySelector(
+    `#section-${tab} .tegel[data-sleutel="${CSS.escape(id)}"] .tegel-dm button`));
+  try {
+    await api.toggleVisibility(tab, id, stand);
+    await renderEntitySection(tab);
+  } finally { open(); }
+}
+
 window._zichtZet = async (tab, id, stand) => {
   const nu = (window._entityCache?.[tab] || []).find(e => e.id === id)?._visibility || 'visible';
   if (nu === stand) { document.querySelector('.tegel-zicht.is-open')?.classList.remove('is-open'); return; }
   // Een voorwerp verbergen haalt het uit de boedel van wie het draagt; die
   // vraag staat in `_toggleVis` en hoort hier net zo goed gesteld te worden.
   if (tab === 'voorwerpen' && stand === 'hidden' && !(await _magVoorwerpVerbergen(id))) return;
-  await api.toggleVisibility(tab, id, stand);
-  renderEntitySection(tab);
+  await _zichtMetOog(tab, id, stand);
   const naam = (window._entityCache?.[tab] || []).find(e => e.id === id)?.name || 'Dit kaartje';
   const zin = { visible: 'staat nu gewoon in hun archief',
                 vague: 'is nu vaag: ze weten dát het bestaat',
@@ -8483,8 +8506,7 @@ window._toggleVis = async (tab, id, event) => {
       }
     }
   }
-  await api.toggleVisibility(tab, id, toVague ? 'vague' : undefined);
-  renderEntitySection(tab);
+  await _zichtMetOog(tab, id, toVague ? 'vague' : undefined);
   // Staat het kaartje open, dan moet de knop zijn nieuwe stand tonen — anders
   // lijkt er niets te gebeuren.
   if (window._currentDetailId === id && document.getElementById('modal-overlay')?.classList.contains('active')) {

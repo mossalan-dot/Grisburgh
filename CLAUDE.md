@@ -348,19 +348,19 @@ De app gebruikt querystring cache-busting (`?v=N`). **Vergeten = browser haalt o
 **Huidige versies (bij te houden):**
 
 ```
-index.html  : app.js?v=1641  sound-manager.js?v=17  theme.css?v=1151
-app.js      : ac-rekenen.js?v=1  api.js?v=334  bastion.js?v=18
-              conditions.js?v=8  dagkeuze.js?v=15  dm-panel.js?v=465
+index.html  : app.js?v=1642  sound-manager.js?v=17  theme.css?v=1152
+app.js      : ac-rekenen.js?v=1  api.js?v=334  bastion.js?v=19
+              conditions.js?v=8  dagkeuze.js?v=15  dm-panel.js?v=466
               dobbel-effect.js?v=2  dobbel-subklassen.js?v=2  dobbel3d.js?v=3
               geeft.js?v=61  gevecht-regie.js?v=18  kaartsfeer.js?v=5
               klassekracht.js?v=56  leven.js?v=5  lint.js?v=2
-              media-picker.js?v=29  omslaan.js?v=5  rage.js?v=19
-              render-archief.js?v=170  render-bestiarium.js?v=58
-              render-campagne.js?v=660  render-dungeon.js?v=96
+              media-picker.js?v=29  omslaan.js?v=5  overgang.js?v=2  rage.js?v=19
+              render-archief.js?v=170  render-bestiarium.js?v=59
+              render-campagne.js?v=661  render-dungeon.js?v=96
               render-handleiding.js?v=2  render-kaart.js?v=51
-              render-melding.js?v=4  render-progressie.js?v=166
-              render-relatiemap.js?v=57  render-spreuken.js?v=81
-              render-statblock.js?v=10  render-vaardigheden.js?v=404
+              render-melding.js?v=4  render-progressie.js?v=167
+              render-relatiemap.js?v=57  render-spreuken.js?v=82
+              render-statblock.js?v=10  render-vaardigheden.js?v=405
               schetsen.js?v=8  schuif.js?v=1  sigil.js?v=4  socket-client.js?v=129
               stemronde.js?v=16  summons.js?v=16  tafels.js?v=2
               terugblik.js?v=17  wizard.js?v=25
@@ -1106,6 +1106,22 @@ dm-panel.js : akte-schrijven.js?v=55  api.js?v=334  combat-canvas.js?v=53
 > - **`_flip(…, { zacht: true })` is voor zoeken en filteren**: wat wegvalt blijft 160 ms als schim
 >   zonder `data-sleutel` in het raster. Bij honderden tegels en snel doortypen slaat hij zichzelf over.
 > Bewaakt door `tests/schuif.test.js`.
+
+> **Diensten, vensters en wachten: `public/js/overgang.js`** (28 dec 2026). Het vervolg op `schuif.js`,
+> met dezelfde regel: niets wacht op een beweging.
+> - **`binnen(sectie)` luistert naar het scherm, niet naar een functie.** Een dienst tekent zich pas na de
+>   server, soms twee keer. Een nieuwe dienst in `DIENST_VOLGORDE` krijgt de deur dus vanzelf, zolang zijn
+>   scherm `.herberg-scene` en `.herberg-content` gebruikt. De deuren wachten op de plaat, het paneel niet.
+> - **`_dienstLaden()` laat staan wat er staat** en zet het op `inert` tot het nieuwe er is; alleen bij
+>   binnenkomst zie je de lege ruimte (`data-wacht`).
+> - **`dicht(overlay)` is opmaak**: `active` gaat er meteen af, en `.gaat-dicht:not(.active)` tekent de rest.
+>   Leegmaken doe je in het tweede argument, want dat gebeurt alleen als er niets nieuws openging.
+> - **Schrijf geen "Laden…" meer.** `skelet.tegels()`, `.deuren()`, `.regels()` of `_dmLoading()`. De maten per
+>   tabblad staan bij `.sk-raster--…`; verandert een kop of filterbalk van hoogte, dan daar ook.
+>   `wacht(el, html, sel)` slaat ze over als er al iets staat, maar wist het als er een ander kijkt.
+> - `ster()` en `oog()` krijgen een **functie die de knop vindt**, want een klik hertekent het kaartje. Roep
+>   aan wat ze teruggeven, ook als bewaren mislukt.
+> Bewaakt door `tests/overgang.test.js`.
 
 > **Een teller loopt nooit terug** (26 nov 2026). `bronnen/srd-spreukentellers.json`
 > zei dat een Druid op level 7 vier cantrips kent en op level 8 nog maar drie —

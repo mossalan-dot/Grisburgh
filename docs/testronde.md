@@ -101,6 +101,19 @@ een speler ziet, **TAB** = het tafelscherm (`?display=1`), **ALL** = alle drie.
 - Typ in het zoekveld van Personages, het Bestiarium, Spells of het Heldenboek: wat wegvalt vervaagt op zijn plek, de rest schuift bij. Vink daarna een filter of een subclass aan: hetzelfde.
 - Zet *minder beweging* aan: alles hierboven werkt, maar zonder beweging.
 
+## Diensten, vensters en wachten (28 dec 2026)
+
+- Ga naar de herberg, de tempel, de detective: twee donkere deuren schuiven open voor de plaat, en het paneel met het portret komt omhoog. Eén keer per bezoek; bestel je iets, dan gaat er geen deur open en blijft het scherm staan.
+- Markt → een winkel: ook daar een deur. Terug naar de markt niet.
+- Dienst met een trage verbinding (DevTools → Network → Slow 3G): een donkere ruimte met de vorm van het paneel. De tekst en knoppen zijn er al voordat de plaat binnen is.
+- Sluit een kaartje met het kruisje of naast het venster: het zakt even weg, je kunt er meteen langs klikken. Kwam het uit een tegel, dan krimpt het daarin terug, zonder nog een tweede keer weg te zakken.
+- Sluit een venster en open er direct een ander: dat staat er gewoon, volledig zichtbaar.
+- Personages, bestiarium, Spells en Naslag met een trage verbinding: lege perkamenten vormen, precies op de plek van de echte. Er verspringt niets als de inhoud komt.
+- Ga van Spells naar een ander tabblad en terug: de spreuken staan er meteen weer. Log uit als DM en in als speler: er staat niets meer van de DM.
+- Klik op de ster van een tegel (speler): hij springt op met vonkjes, uitzetten laat hem even inzakken. Klik op het oog (DM): het knippert en is daarna het nieuwe icoon.
+- Krijg je een bericht terwijl je op een andere subtab staat, dan rolt het getal op *Berichten* omhoog.
+- Zet *minder beweging* aan: geen deuren, geen vonkjes, en de lege vormen ademen niet.
+
 ## Blok 1 — Binnenkomen en rollen
 
 `public/index.html` (landing) · `routes/auth.js` · `public/js/app.js`

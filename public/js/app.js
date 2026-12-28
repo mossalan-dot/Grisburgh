@@ -1,20 +1,20 @@
 import { api, campagneUitUrl, zetCampagne } from './api.js?v=334';
 import { keuzeWoord, SPREUK_VOORWAARDEN } from './geeft.js?v=61';
-import { initCampagne, renderArchiefDeuren, renderAvontuurDeuren, renderDienstenDeuren, renderPersonages, renderLocaties, renderOrganisaties, renderVoorwerpen, renderDocumenten, openEditor, WEAPON_PROPERTIES, PARAMETERIZABLE_PROPS } from "./render-campagne.js?v=660";
+import { initCampagne, renderArchiefDeuren, renderAvontuurDeuren, renderDienstenDeuren, renderPersonages, renderLocaties, renderOrganisaties, renderVoorwerpen, renderDocumenten, openEditor, WEAPON_PROPERTIES, PARAMETERIZABLE_PROPS } from "./render-campagne.js?v=661";
 import { initArchief, renderLogboek, openLogboekEditor } from "./render-archief.js?v=170";
 import { renderKaart, queueFlyTo, verversPins, nieuweKaart } from './render-kaart.js?v=51';
 import { renderDungeon } from './render-dungeon.js?v=96';
 import { renderRelatiemap } from './render-relatiemap.js?v=57';
-import { renderProgressie, levelupFeatures } from './render-progressie.js?v=166';
+import { renderProgressie, levelupFeatures } from './render-progressie.js?v=167';
 import { acVan, AC_SOORT } from './ac-rekenen.js?v=1';
-import { renderBestiarium } from './render-bestiarium.js?v=58';
-import { renderSpreuken } from './render-spreuken.js?v=81';
+import { renderBestiarium } from './render-bestiarium.js?v=59';
+import { renderSpreuken } from './render-spreuken.js?v=82';
 import './render-handleiding.js?v=2';
 import './render-melding.js?v=4';
-import { renderVaardigheden, zoekVaardigheden, heldenboekTekst } from './render-vaardigheden.js?v=404';
+import { renderVaardigheden, zoekVaardigheden, heldenboekTekst } from './render-vaardigheden.js?v=405';
 import { renderStatblock } from './render-statblock.js?v=10';
 import { initSocket } from "./socket-client.js?v=129";
-import { initDmPanel } from "./dm-panel.js?v=465";
+import { initDmPanel } from "./dm-panel.js?v=466";
 import { COND_INFO, COND_LABEL, COND_MET_PLAATJE, COND_ICON } from './conditions.js?v=8';
 import './media-picker.js?v=29';
 // Sfeer bij het vergroten van een kaart; hangt zichzelf op aan window.
@@ -22,6 +22,7 @@ import './kaartsfeer.js?v=5';
 // Wat er beweegt als er iets verandert (HP, beurs, slots, mist); idem.
 import './leven.js?v=5';
 import './schuif.js?v=1';
+import './overgang.js?v=2';
 import { slaOm, slaOpen, vellen } from './omslaan.js?v=5';
 import { sigil } from './sigil.js?v=4';
 import { lint, staart } from './lint.js?v=2';
@@ -38,7 +39,7 @@ import './rage.js?v=19';
 import './summons.js?v=16';
 import './schetsen.js?v=8';
 import './klassekracht.js?v=56';
-import './bastion.js?v=18';
+import './bastion.js?v=19';
 import './stemronde.js?v=16';
 import './gevecht-regie.js?v=18';
 
@@ -722,6 +723,10 @@ function switchSection(section) {
   // Een bezoek aan de Markt begint op de markt; een verversing terwijl je er
   // al bent (een beursmelding na een aankoop) laat je in de winkel staan.
   if (section === 'markt' && state.activeSection !== 'markt') _marktNieuwBezoek = true;
+  // Een dienst gaat open als een deur, één keer per bezoek (overgang.js).
+  if (state.activeSection !== section) {
+    window._overgang?.binnen(window.DIENST_VOLGORDE.includes(section) ? document.getElementById('section-' + section) : null);
+  }
   state.activeSection = section;
   location.hash = section;
   closeArchiefMenu();
@@ -1934,7 +1939,7 @@ async function _landingNieuwTegel() {
   if (!host || !_groepsWachtwoord || document.getElementById('landing-nieuw')) return;
   let stand = null;
   try {
-    await import('./personage-maken.js?v=267');
+    await import('./personage-maken.js?v=268');
     stand = await window.personageMaken.stand();
   } catch { return; }
   if (stand?.instellingen && stand.instellingen.aan === false) return;
@@ -1956,7 +1961,7 @@ async function _landingNieuwTegel() {
 
 async function _landingNieuw() {
   try {
-    await import('./personage-maken.js?v=267');
+    await import('./personage-maken.js?v=268');
     const stand = await window.personageMaken.stand();
     // Ook als hij al bij de DM ligt: dan zie je dat, en kun je hem nog
     // terughalen om iets te veranderen.
@@ -2468,19 +2473,21 @@ function closeModal() {
     let p = null;
     try { p = terug(); } catch { p = null; }
     if (p && typeof p.then === 'function') {
-      p.catch(() => {}).then(() => _closeModalNu());
+      p.catch(() => {}).then(() => _closeModalNu(true));
       return;
     }
   }
   _closeModalNu();
 }
 
-function _closeModalNu() {
+function _closeModalNu(alKlein = false) {
   window._schuif?.stop();
   window._detailLaatMaar?.();
   const modal = document.querySelector('#modal-overlay .modal');
   if (modal) modal.style.minHeight = '';   // vrijgeven na sluiten
   $('#modal-overlay').classList.remove('active');
+  // Kromp het venster al terug in zijn tegel, dan is er niets meer weg te halen.
+  if (!alKlein) window._overgang?.dicht($('#modal-overlay'));
   // Reset navigatiehistory en tracking
   window._currentDetailTab = null;
   window._currentDetailId  = null;
@@ -8161,8 +8168,8 @@ window._updateBerichtenBadge = function() {
   if (!btn) return;
   const existing = btn.querySelector('.bericht-badge');
   if (count > 0) {
-    if (existing) existing.textContent = count;
-    else btn.insertAdjacentHTML('beforeend', ` <span class="bericht-badge">${count}</span>`);
+    if (!existing) btn.insertAdjacentHTML('beforeend', ' <span class="bericht-badge">0</span>');
+    window._overgang?.teller(btn.querySelector('.bericht-badge'), count);
   } else {
     existing?.remove();
   }
@@ -11088,6 +11095,7 @@ async function renderMijnKarakter(opts = {}) {
     // Optimistic UI update: toggle star immediately without full re-render
     if (btnEl) {
       btnEl.classList.toggle('spell-fav-btn--on', isOn);
+      window._overgang?.ster(() => btnEl, isOn);
       btnEl.title = isOn ? 'Verwijder uit favorieten' : 'Markeer als favoriet';
     }
     // Update level chip color
@@ -14250,6 +14258,7 @@ window._marktWinkelOpen = async (soort, id) => {
   const w = (_marktData?.winkels || []).find(x => x.id === id);
   if (!w) return;
   const el = document.getElementById('section-markt');
+  window._overgang.binnen(el);   // je stapt een winkel in: weer een deur
   _dienstLaden(el);
   try {
     const data = await window._winkelSceneData(soort, id);
@@ -14478,9 +14487,8 @@ function _dienstKop({ sleutel, naam = '', portret = '', groet = '', groetData = 
     ${groet ? `<p class="herberg-groet"${groetData}>${esc(groet)}</p>` : ''}`;
 }
 
-const _dienstLaden = (el) => {
-  if (el) el.innerHTML = '<div class="herberg-scene"><div class="herberg-content"><p class="herberg-laden">Laden…</p></div></div>';
-};
+// Wat er tijdens het ophalen staat, en wanneer niet: zie `laden()` in overgang.js.
+const _dienstLaden = (el) => window._overgang.laden(el);
 const _dienstFout = (el, e) => {
   if (!el) return;
   const m = e?.message || 'Er ging iets mis';

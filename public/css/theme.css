@@ -24542,7 +24542,6 @@ body.lade-open .dm-regie-balk-inner { height: auto; }
 
 /* De laadstand van een dienstscherm stond dertien keer als inline-style in
    app.js (`style="opacity:.5"`); nu één klasse. */
-.herberg-laden { opacity: .5; }
 
 /* ── De Markt ───────────────────────────────────────────────────────────────
    Zelfde romp als elk dienstscherm (.herberg-scene > .herberg-content), maar
@@ -37301,3 +37300,78 @@ button.sb-badge--conc.is-aan { color: #fff4d8; background: linear-gradient(#b874
   content: ''; position: absolute; left: 0; right: 0; bottom: -2px; height: 2px; background: transparent;
 }
 .dm-subtab-btn.active::after { background: #9a7008; }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   BINNENKOMEN, WEGGAAN EN WACHTEN (overgang.js)
+   ══════════════════════════════════════════════════════════════════════════ */
+/* De deuren van een dienst: donker hout met licht langs de kier. Ze liggen over
+   de plaat en onder het paneel. Een plaat die nog laadt geeft donker, geen
+   perkament. */
+.herberg-scene[style], .herberg-scene[data-wacht] { background-color: #1c1106; }
+body.herberg-actief .herberg-scene[style] { background-color: transparent; }
+.dienst-deur { position: absolute !important; inset: 0; z-index: 0 !important; overflow: hidden; pointer-events: none; }
+.dienst-deur i {
+  position: absolute; top: 0; bottom: 0; left: 0; width: 50.2%;
+  background: linear-gradient(90deg, #140b04, #24160a 88%, #4d3012 98%, #a9762c);
+}
+.dienst-deur i + i { left: auto; right: 0; background: linear-gradient(270deg, #140b04, #24160a 88%, #4d3012 98%, #a9762c); }
+
+/* Een venster dat dichtgaat. Alleen zolang het niet open is: `:not(.active)`. */
+.modal-overlay.gaat-dicht:not(.active), .spreuk-detail-overlay.gaat-dicht:not(.active) {
+  display: flex; pointer-events: none; animation: ov-waas-uit .13s ease-in forwards;
+}
+.modal-overlay.gaat-dicht:not(.active) .modal, .spreuk-detail-overlay.gaat-dicht:not(.active) .spreuk-detail-card {
+  animation: ov-blad-uit .13s ease-in forwards;
+}
+@keyframes ov-waas-uit { to { opacity: 0; } }
+@keyframes ov-blad-uit { to { transform: translateY(10px) scale(.985); } }
+
+/* Lege vormen. Pas na een tel zichtbaar, zodat een snel antwoord niet flitst. */
+.wacht-woord { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.sk-vertraagd { animation: sk-in .18s ease-out .12s both; }
+@keyframes sk-in { from { opacity: 0; } }
+@keyframes sk-adem { 50% { opacity: .5; } }
+.sk-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; padding: 24px; }
+.sk-tegel {
+  position: relative; aspect-ratio: 3 / 4; border-radius: 10px; border: 1px solid rgba(196,168,122,.5);
+  background: radial-gradient(ellipse at 50% 38%, #fbf6ea, #ead9b4);
+  animation: sk-adem 1.5s ease-in-out calc(var(--i) * 70ms) infinite;
+}
+.sk-tegel i, .sk-deur i, .sk-regels i, .sk-kop i { display: block; border-radius: 6px; background: rgba(150,112,58,.24); }
+.sk-tegel i { position: absolute; left: 50%; bottom: 14px; height: 11px; transform: translateX(-50%); }
+.vd-deur.sk-deur { pointer-events: none; animation: sk-adem 1.5s ease-in-out calc(var(--i) * 90ms) infinite; }
+.sk-deur i { width: 44px; height: 44px; border-radius: 50%; } .sk-deur i + i { width: 60%; height: 16px; border-radius: 6px; }
+.sk-regels { display: grid; gap: 13px; padding: 18px 4px; }
+.sk-regels i { height: 13px; animation: sk-adem 1.5s ease-in-out calc(var(--i) * 90ms) infinite; }
+.sk-kop { box-sizing: border-box; min-height: 88px; display: flex; align-items: center; gap: 14px; } .sk-kop i { width: 46px; height: 46px; border-radius: 50%; } .sk-kop i + i { width: 190px; max-width: 50%; height: 20px; border-radius: 6px; }
+.sk-licht { display: block; height: 13px; border-radius: 7px; background: rgba(226,196,138,.17); animation: sk-adem 1.5s ease-in-out infinite; }
+.sk-licht.sk-rond { width: 140px; height: 140px; border-radius: 50%; }
+.sk-raster--bestiarium { padding: 16px 20px; }
+.sk-raster--spreuken { padding-top: 104px; }          /* de filterbalk */
+.sk-raster--los { padding: 0; }
+.vd-deuren.sk-deuren { margin: 0; padding: 23px 39px; }
+@media (max-width: 520px) {
+  .sk-kop { min-height: 139px; }
+  .sk-raster { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 8px; }
+  .sk-raster--bestiarium { padding: 24px 28px; }
+  .sk-raster--spreuken { padding: 152px 20px 0; }
+  .sk-raster--los { padding: 0; }
+  .vd-deuren.sk-deuren { padding: 35px 23px; }
+}
+
+/* Kleine antwoorden */
+.ster-vonken { position: fixed; z-index: 9000; width: 0; height: 0; pointer-events: none; }
+.ster-vonken i {
+  position: absolute; left: -2.5px; top: -2.5px; width: 5px; height: 5px; border-radius: 50%; background: #f0c860;
+  box-shadow: 0 0 5px rgba(240,200,96,.9); animation: ster-vonk .42s cubic-bezier(.15,.7,.4,1) both;
+}
+@keyframes ster-vonk {
+  from { transform: rotate(var(--h)) translateX(7px) scale(1.2); }
+  to   { transform: rotate(var(--h)) translateX(var(--v)) scale(0); }
+}
+.tel-rol { position: relative; display: inline-block; height: 1em; line-height: 1; overflow: hidden; }
+.tel-rol i, .tel-rol b { display: block; height: 1em; font-style: normal; text-align: center; animation: tel-rol .26s cubic-bezier(.3,.1,.2,1) both; }
+@keyframes tel-rol { from { transform: none; } to { transform: translateY(-1em); } }
+@media (prefers-reduced-motion: reduce) {
+  .sk-vertraagd, .sk-tegel, .vd-deur.sk-deur, .sk-regels i, .sk-licht { animation: none; }
+}

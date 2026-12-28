@@ -16,7 +16,7 @@
 
 import { api } from './api.js?v=334';
 import { optieKaarten } from './klassekeuzes.js?v=1';
-import { naslagBron } from './render-progressie.js?v=166';
+import { naslagBron } from './render-progressie.js?v=167';
 // De condities staan op één plek, en dat is dit bestand — zie de kop daar.
 import { CONDITIONS, COND_ICON, condGroep, isEigenConditie, isAangepasteConditie } from './conditions.js?v=8';
 // Eén renderer voor elk statblok in de app — zie render-statblock.js.
@@ -8867,7 +8867,7 @@ window.vaardigheden = {
 export async function renderVaardigheden(container) {
   _container = container || document.getElementById('section-vaardigheden');
   if (!_container) return;
-  _container.innerHTML = `<div class="spreuk-wrap"><p class="spreuk-loading">Naslag laden…</p></div>`;
+  { const o = window._overgang; o.wacht(_container, o.skelet.kop() + o.skelet.deuren(), '.vd-deuren:not(.sk-vertraagd), .cards-grid'); }
   // Eerst de voorraadnamen, dan pas de lijst: `_load` zet de features van wat
   // elders staat als kaartjes in het raster, en daarvoor moet die lijst er zijn.
   await _eldersLaden();

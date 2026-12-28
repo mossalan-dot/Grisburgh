@@ -31,7 +31,7 @@ const _pad = (p) => '/bastion' + p + (_groep ? (p.includes('?') ? '&' : '?') + '
 async function render() {
   const el = _sectie();
   if (!el) return;
-  if (!_data) el.innerHTML = `<div class="bs-leeg">${ic('hourglass')} Laden…</div>`;
+  if (!_data) el.innerHTML = window._overgang.skelet.regels(6);
   try {
     _data = await api.get(_pad(''));
   } catch (e) {

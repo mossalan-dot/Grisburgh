@@ -1511,7 +1511,7 @@ function _dmTabHead({ icon: ic, title, sub = '', actions = '' } = {}) {
   </div>`;
 }
 function _dmLoading(text = 'Laden…') {
-  return `<div class="dm-feature-section"><div class="dm-section-label">${text}</div></div>`;
+  return `<div class="dm-feature-section">${window._overgang.skelet.regels(6, text)}</div>`;
 }
 
 // ── Diensten (Herberg + Tweespalt + Gock gecombineerd) ──
@@ -2296,7 +2296,7 @@ function _spellDetailHtml(s) {
 
 async function _spellOpen(index) {
   const el = document.querySelector('.dm-tab-content[data-tab="spreuken"]');
-  if (el) el.innerHTML = '<p class="dm-hint" style="padding:12px">Laden…</p>';
+  if (el) el.innerHTML = _dmLoading();
   try {
     if (_isHpCampaign()) {
       // HP spreuken zijn volledig in de lijst opgeslagen — geen tweede fetch nodig
@@ -4808,7 +4808,7 @@ async function _renderEncounters() {
   const el = document.getElementById('dm-encounters-content');
   if (!el) return;
   if (!_encLoaded) {
-    el.innerHTML = '<div class="dm-hint">Laden…</div>';
+    el.innerHTML = window._overgang.skelet.regels(4);
     await _loadEncounters();
   }
   // Also ensure monsters are loaded for the picker
@@ -6500,7 +6500,7 @@ window._pickServiceBackdrop = (svc) => {
 async function _renderHerbergSettings() {
   const el = _tabEl('herberg');
   if (!el) return;
-  el.innerHTML = '<div class="dm-feature-section"><div class="dm-section-label">Laden…</div></div>';
+  el.innerHTML = _dmLoading();
 
   const config = window.app?.state?.meta?.herberg || {};
   try { _hbPersonages = await api.listEntities('personages'); } catch { _hbPersonages = []; }
@@ -6762,7 +6762,7 @@ const _WOEK_BRIEVEN = [
 async function _renderSchulden() {
   const el = _tabEl('woekeraar');
   if (!el) return;
-  el.innerHTML = '<div class="dm-feature-section"><div class="dm-section-label">Laden…</div></div>';
+  el.innerHTML = _dmLoading();
 
   let data, personages = [], locaties = [], encounters = [];
   try {
@@ -6978,7 +6978,7 @@ window._woekeraarSettingsSave = async function () {
 async function _renderTweespaltDM() {
   const el = _tabEl('tweespalt');
   if (!el) return;
-  el.innerHTML = '<div class="dm-feature-section"><div class="dm-section-label">Laden…</div></div>';
+  el.innerHTML = _dmLoading();
 
   let data;
   try { data = await api.getTweespalt(); } catch (err) {
@@ -7374,7 +7374,7 @@ window._tsSettingsSave = async () => {
 async function _renderGockSettings() {
   const el = _tabEl('gock');
   if (!el) return;
-  el.innerHTML = '<div class="dm-feature-section"><div class="dm-section-label">Laden…</div></div>';
+  el.innerHTML = _dmLoading();
 
   const meta = window.app?.state?.meta || {};
   const config = meta.gock || {};
@@ -7569,7 +7569,7 @@ window.dmPanel.marktGebiedenLeeg = async () => {
 async function _renderMagizooSettings() {
   const el = _tabEl('magizoo');
   if (!el) return;
-  el.innerHTML = '<div class="dm-feature-section"><div class="dm-section-label">Laden…</div></div>';
+  el.innerHTML = _dmLoading();
 
   const meta = window.app?.state?.meta || {};
   const config = meta.magizoo || {};
@@ -7674,7 +7674,7 @@ const URSULA_ZINTUIG_VELDEN = [
 async function _renderUrsulaSettings() {
   const el = _tabEl('ursula');
   if (!el) return;
-  el.innerHTML = '<div class="dm-feature-section"><div class="dm-section-label">Laden…</div></div>';
+  el.innerHTML = _dmLoading();
 
   const meta = window.app?.state?.meta || {};
   const config = meta.ursula || {};
@@ -7817,7 +7817,7 @@ let _tempelBackdropOpties = [];
 async function _renderTempelSettings() {
   const el = _tabEl('tempel');
   if (!el) return;
-  el.innerHTML = '<div class="dm-feature-section"><div class="dm-section-label">Laden…</div></div>';
+  el.innerHTML = _dmLoading();
 
   let data;
   try { data = await api.getTempel(); }
@@ -8339,7 +8339,7 @@ let _factiesPersonages   = [];
 async function _renderFactiesSettings() {
   const el = _tabEl('facties');
   if (!el) return;
-  el.innerHTML = '<div class="dm-feature-section"><div class="dm-section-label">Laden…</div></div>';
+  el.innerHTML = _dmLoading();
   let data = null;
   try { data = await api.getFacties(); } catch {}
   try {
@@ -10006,7 +10006,7 @@ function _renderGevecht() {
   if (!el) return;
 
   if (!_combatLoaded) {
-    el.innerHTML = `<div class="dm-feature-section"><p class="dm-hint">Laden…</p></div>`;
+    el.innerHTML = _dmLoading();
     return;
   }
 

@@ -592,7 +592,7 @@ let _wachtendFilter = null;
 export async function renderSpreuken(container) {
   _container = container || document.getElementById('section-spreuken');
   if (!_container) return;
-  _container.innerHTML = `<div class="spreuk-wrap"><p class="spreuk-loading">Spreuken laden…</p></div>`;
+  { const o = window._overgang; o.wacht(_container, o.skelet.kop() + o.skelet.tegels(12, 'spreuken'), '.cards-grid'); }
   await _load();
   if (window.app?.state?.activeSection !== 'spreuken') return; // tijdens laden gewisseld
 
@@ -1343,7 +1343,11 @@ window.spreuken = {
     const wacht = anim?.();
     if (wacht) await wacht;
     const ov = document.getElementById('spreuk-detail-overlay');
-    if (ov) { ov.classList.remove('active'); ov.innerHTML = ''; }
+    if (ov) {
+      ov.classList.remove('active');
+      // Leegmaken pas als hij uit beeld is, en alleen als er dan niets nieuws in staat.
+      if (wacht) ov.innerHTML = ''; else window._overgang.dicht(ov, () => { ov.innerHTML = ''; });
+    }
     window._fpOnChange = null;   // anders schrijft de volgende kiezer nog naar een spreuk
   },
   search(v)    { _filters.q = v; _zacht(); },
