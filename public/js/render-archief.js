@@ -1386,6 +1386,8 @@ function _renderGevechtEntry(e) {
           : d.uitkomst === 'stabiel' ? `<span class="gv-feit">${icon('heart')} ${esc(d.naam)} werd stabiel</span>`
           : d.uitkomst === 'dood' ? `<span class="gv-feit gv-feit--val">${icon('skull')} ${esc(d.naam)} is gevallen</span>` : '').join('')}
       </div>` : ''}
+      ${(g.daden || []).length ? `<div class="gv-daden">${g.daden.map(d => `<div class="gv-daad"><img src="${esc(api.thumbUrl(d.id))}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
+        <p><b>${esc(d.naam)}</b>${d.keer.map(k => `<span class="gv-keer gv-keer--${esc(k.soort)}">${esc(k.naam)}${k.n > 1 ? ` <i>×${k.n}</i>` : ''}</span>`).join('')}</p></div>`).join('')}</div>` : ''}
       ${log.length ? `<details class="gv-log dm-only">
         <summary>${icon('scroll-text')} Ronde voor ronde (${log.length})</summary>
         <div class="gv-log-body">${log.map(r => `<div class="gv-log-regel"><span class="gv-log-ronde">R${r.ronde ?? '?'}</span>${esc(r.tekst)}</div>`).join('')}</div>

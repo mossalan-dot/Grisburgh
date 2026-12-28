@@ -908,6 +908,13 @@ een speler ziet, **TAB** = het tafelscherm (`?display=1`), **ALL** = alle drie.
 - [ ] **Jouw beurt: gebruikt** (SP): tik bij Action op *Gebruikt*; het vak wordt grijs. Laat de DM een ronde verder gaan: bij je volgende beurt is het weer vrij. Ververs je halverwege je beurt, dan staat het vinkje er nog.
 - [ ] **Jouw beurt: aantikken** (SP): een spell opent het spreukenboek op die bladzijde, en na sluiten sta je weer op je beurt. Een klassekracht opent zijn spel of een klein paneel. Een drankje vraagt eerst en geneest dan.
 - [ ] **Jouw beurt: Wild Shape** (SP): verander in een beest; bij Attack staan nu zijn aanvallen in plaats van je wapens.
+- [ ] **Jouw beurt: token** (SP): laat de DM je *Poisoned* en *Prone* geven; je token ligt om en borrelt groen. Bij een klap deinst hij terug met het getal erbij. In Wild Shape zie je het dier.
+- [ ] **Jouw beurt: Inspiration** (SP): met Heroic Inspiration hangt er een gloeiend zegel aan je token. Tik erop, dan op *Gebruiken*: het zegel verdwijnt en het staat onder *Vrij*.
+- [ ] **Jouw beurt: kiezen** (SP): gooi een attack roll en daarna de damage van hetzelfde wapen: er staat één keer dat wapen bovenin het vak. Met Extra Attack breekt het zegel pas na je tweede aanval. Het kruisje haalt een keuze weer weg.
+- [ ] **Jouw beurt: buiten je beurt** (SP): gooi met een wapen terwijl een ander aan zet is; het telt als je Reaction.
+- [ ] **Wapens op je blad** (SP): tik op een getal om te gooien. Met het potlood worden het invulvelden, met het vinkje leest het weer als lijst.
+- [ ] **Gevechtsverslag: wat iedereen deed** (DM en SP): beëindig het gevecht en open het verslag in het Logboek. Per speler staat er wat er gekozen is en hoe vaak. Alleen de DM ziet de worpen, onder *Ronde voor ronde*.
+- [ ] **Drankje in een gevecht** (DM en SP): laat een speler een Potion of Healing drinken; de HP op de token gaat mee, de kaart toont dezelfde worp als wat erbij komt. Geef daarna iemand anders damage: de genezing en Temporary HP blijven staan.
 - [ ] **Jouw beurt: einde** (SP): de DM beëindigt het gevecht terwijl het scherm openstaat; het sluit vanzelf.
 - [ ] **De app opent snel** (SP): open de app, sluit het tabblad en open hem nog eens. De tweede keer staat hij er vrijwel meteen. Kijk na een uitrol of je de nieuwe stand ziet zonder iets te legen.
 - [ ] **Klassespel op verzoek** (SP): open je Personage-tab meteen na het inloggen en tik op je klassespel. Het blok verschijnt in één keer, en het spel opent gewoon. Een Barbarian ziet zijn Rage-knop.

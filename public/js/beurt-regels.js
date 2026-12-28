@@ -67,7 +67,7 @@ export function spellsPerVak(spells, slots) {
   lijst.forEach((s, i) => {
     const vak = tijdVanSpell(s.casting_time);
     if (!vak || (s.level > 0 && bereidVoor && !s.prepared && !s.concentrationActive)) return;
-    uit[vak].push({ i, naam: s.name, level: s.level || 0, concentration: !!s.concentration, bezig: !!s.concentrationActive, kan: !s.level || vrij(s.level) });
+    uit[vak].push({ i, index: s.index || '', naam: s.name, level: s.level || 0, concentration: !!s.concentration, bezig: !!s.concentrationActive, kan: !s.level || vrij(s.level) });
   });
   return uit;
 }
@@ -84,3 +84,29 @@ export function vakVanVoorwerp(item, uitTekst) {
 
 /** Temporary HP vangt een klap als eerste op. */
 export function klap(n, temp) { const af = Math.min(Math.max(0, temp || 0), n); return { temp: af, hp: n - af }; }
+
+/**
+ * Wat je deze beurt al deed, en welke vakken dus op zijn. `daden` komt van de server, `hand` is wat
+ * je zelf omzette en dat wint altijd. Je Action is met Extra Attack pas op na je laatste aanval.
+ */
+export function dezeBeurt(daden, nr, hand = {}, aanvallen = 1) {
+  const per = { actie: [], bonus: [], reactie: [], vrij: [] };
+  for (const d of daden || []) if (d.nr === nr && per[d.vak]) per[d.vak].push(d);
+  const slagen = per.actie.filter(d => d.soort === 'attack').length;
+  const op = { actie: per.actie.length > slagen || slagen >= aanvallen, bonus: !!per.bonus.length, reactie: !!per.reactie.length };
+  for (const v of Object.keys(op)) if (typeof hand[v] === 'boolean') op[v] = hand[v];
+  return { per, op };
+}
+
+/** Losse daden als korte regel: drie keer hetzelfde wapen is "Longsword ×3". */
+export function samen(daden) {
+  const uit = [];
+  for (const d of daden) { const v = uit.find(x => x.naam === d.naam && x.soort === d.soort); if (v) { v.n++; v.laatste = d; } else uit.push({ naam: d.naam, soort: d.soort, n: 1, laatste: d }); }
+  return uit;
+}
+
+/** De twee worpen van een wapen, of `dc` als er geen attack roll is. */
+export function wapenWorpen(w) {
+  const a = String(w?.atk || '').trim(), b = a.match(/^([+-]?)\s*(\d+)$/);
+  return { raak: b ? `${b[1] || '+'}${b[2]}` : '', dc: b ? '' : a, damage: /\d*d\d/i.test(w?.dmg || '') ? String(w.dmg).trim() : '' };
+}

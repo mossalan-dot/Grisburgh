@@ -364,12 +364,56 @@ function _cameraTransform(ctx, W, H, now) {
 }
 
 function _loadImage(id) {
-  if (id in _images) return;   // already loading or loaded
-  _images[id] = null;          // mark as pending
+  // De bak vasthouden: het losse portret hieronder heeft een eigen, en laden duurt langer dan tekenen.
+  const bak = _images;
+  if (id in bak) return;       // already loading or loaded
+  bak[id] = null;              // mark as pending
   const img = new Image();
-  img.onload  = () => { _images[id] = img; };
+  img.onload  = () => { bak[id] = img; };
   img.onerror = () => { /* keep null = failed */ };
   img.src = `/api/files/${id}`;
+}
+
+// ── Eén figuur los ──────────────────────────────────────────────────────────
+// Je eigen token op het beurtscherm (beurt.js): dezelfde tekenaar als op het gevechtscanvas, dus
+// met dezelfde conditie-effecten, dezelfde klap en dezelfde gedaante bij Wild Shape. De tekenaar
+// werkt met de variabelen van deze module; per beeld ruilen we die om en zetten we ze weer terug.
+export function portret(canvas) {
+  const ctx = canvas.getContext('2d'), t0 = performance.now(), beelden = {}, gezien = new Map();
+  let ik = null, vorig = null, aanZet = false, hits = [], frame = 0;
+  const metEigen = (doe) => {
+    const oud = [_images, _hitEvents, _hitAreas, _positions];
+    [_images, _hitEvents, _hitAreas, _positions] = [beelden, hits, [], {}];
+    try { doe(); } finally { [_images, _hitEvents, _hitAreas, _positions] = oud; }
+  };
+  const teken = () => {
+    const W = canvas.offsetWidth, H = canvas.offsetHeight, dpr = window.devicePixelRatio || 1;
+    if (!ik || W < 4) return;
+    if (canvas.width !== Math.round(W * dpr)) { canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+    const nu = performance.now(), r = Math.min(W, H) * 0.31;
+    hits = hits.filter(e => nu - e.t0 < 1900);
+    metEigen(() => {
+      _drawCombatant(ctx, ik, 0, 0, W, H, (nu - t0) / 1000, aanZet, true, undefined, 1, null, r);
+      const p = _positions[ik.id];
+      for (const e of p ? hits : []) {
+        if (!_rustig?.matches) klap.teken(ctx, { ...e, ..._klapRichting(p, W, H, true, true) }, p.cx, p.cy, r, (nu - e.t0) / 1000);
+        if (e.delta) _drawHitNumber(ctx, e, p.cx, p.cy, r, nu);
+      }
+    });
+  };
+  const lus = () => { teken(); frame = requestAnimationFrame(lus); };
+  lus();
+  return {
+    zet(combat, id, beurt) {
+      const c = (combat?.combatants || []).find(x => x.entityId === id); if (!c) return;
+      const nu = { combatants: [c] };
+      if (vorig) for (const e of klap.gebeurtenissen(vorig, nu, _hpFrac, gezien)) hits.push({ ...e, t0: performance.now(), kracht: klap.ernst(e.val ? 1 : e.deel) });
+      vorig = nu; ik = c; aanZet = !!beurt;
+      metEigen(() => _loadImage(c.vorm?.beeldId || c.imageId || c.entityId));
+    },
+    stop() { cancelAnimationFrame(frame); },
+  };
 }
 
 function _loop() {
@@ -1078,7 +1122,7 @@ function _avatarPath(ctx, c, cx, cy, r) {
   }
 }
 
-function _drawCombatant(ctx, c, x, y, w, h, t, isActive, isWide, turnIndex, schaal = 1, dreiging = null) {
+function _drawCombatant(ctx, c, x, y, w, h, t, isActive, isWide, turnIndex, schaal = 1, dreiging = null, los = 0) {
   const isDead  = _isUit(c);
   const conds   = isDead ? [] : (c.conditions || []);
   const hasCond = (name) => conds.includes(name);
@@ -1097,12 +1141,12 @@ function _drawCombatant(ctx, c, x, y, w, h, t, isActive, isWide, turnIndex, scha
   // waardoor op een hoog canvas — zoals het tafelscherm — de onderste helft leeg
   // bleef. Nu groeit de avatar mee met de beschikbare hoogte én wordt het blok
   // (avatar + HP-balk + conditie-iconen + naam) verticaal gecentreerd.
-  const AVTR_R = Math.min(w * 0.38, h * 0.30) * schaal;
+  const AVTR_R = los || Math.min(w * 0.38, h * 0.30) * schaal;
   const cx     = x + w / 2;
   // Alles onder de cirkel hangt aan cyGround + AVTR_R; ~62px dekt balk, iconen en naam.
   const blockH = AVTR_R * 2 + 62;
   const topY   = y + Math.max(h * 0.06, (h - blockH) / 2);
-  const cyGround = topY + AVTR_R + bounce;
+  const cyGround = (los ? y + h / 2 : topY + AVTR_R) + bounce;
   // Flying: alleen de avatar gaat omhoog, mét grondschaduw eronder. HP-balk,
   // iconen en naam blijven staan — die horen bij het slot, niet bij de hoogte.
   // De trage eigen dobber (los van de beurt-bounce) maakt het zweven leesbaar.
@@ -1282,6 +1326,8 @@ function _drawCombatant(ctx, c, x, y, w, h, t, isActive, isWide, turnIndex, scha
 
   // ── Floating particle effects ──
   if (topCond) _fxParticles(ctx, topCond, cx, cy, AVTR_R, t);
+
+  if (los) return;   // het losse portret: alleen de figuur met wat eromheen gebeurt
 
   // ── Initiative badge (top-left of avatar) ──
   if (turnIndex !== undefined) {

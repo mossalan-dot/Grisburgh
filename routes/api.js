@@ -19,6 +19,7 @@ const crypto = require('crypto');
 const { DISPLAY_FX, fxVoor, fxBericht } = require('../lib/display-fx');
 const OMG = require('../lib/omgeving');
 const MAT = require('../lib/materiaal');
+const DAAD = require('../lib/daden');
 const SPREUKDUUR = require('../lib/spreukduur');
 const spotify = require('../lib/spotify');
 const config  = require('../config');
@@ -5450,6 +5451,7 @@ router.post('/characters/:characterId/rage', attachRole, (req, res) => {
   const { token, concentratieWeg } = _rageNaarToken(combat, characterId, true);
   if (token) {
     _combatLog(combat, `${token.name} gaat in Rage (${stand.over - 1} over)`);
+    DAAD.voeg(combat, characterId, { soort: 'kracht', naam: 'Rage', vak: 'bonus' });
     if (concentratieWeg) _combatLog(combat, `${token.name} verliest zijn Concentration`);
     storage.writeJSON('combat.json', combat);
   }
@@ -7431,6 +7433,7 @@ router.post('/characters/:characterId/klassekracht', attachRole, (req, res) => {
   if (combat) {
     const wie = _kkToken(combat, characterId)?.name || _kkPersoon(entities, characterId)?.naam || 'Iemand';
     _combatLog(combat, `${wie}: ${uitkomst.woord || a.label} — ${uitkomst.tekst}`);
+    DAAD.voeg(combat, characterId, { soort: 'kracht', naam: a.label, vak: { actie: 'actie', bonus: 'bonus', reactie: 'reactie' }[KK.tijdVan(klasse.id, a.id)] || 'vrij' });
     storage.writeJSON('combat.json', combat);
   }
   storage.writeJSON('dm-state.json', dmState);
@@ -7878,7 +7881,10 @@ router.post('/characters/:characterId/inspiratie/gebruik', attachRole, (req, res
   const combat = _kkCombat();
   _kkConditie(_kkToken(combat, characterId), 'bardic-inspiration', false);
   storage.writeJSON('dm-state.json', dmState);
-  if (combat) { storage.writeJSON('combat.json', combat); _zendCombat(req, combat); }
+  if (combat) {
+    DAAD.voeg(combat, characterId, { soort: 'inspiratie', naam: 'Bardic Inspiration', vak: 'vrij' });
+    storage.writeJSON('combat.json', combat); _zendCombat(req, combat);
+  }
   const entities = storage.readJSON('entities.json');
   _kkMeld(req, characterId, entities, {
     klasse: 'bard', thema: 'bard', actie: 'inspiratie-gebruik', woord: 'Inspiratie',
@@ -8689,9 +8695,10 @@ function _combatVoorSpeler(combat, characterId, kennis = {}) {
   // De regie is van de DM: daar staan de Lair Actions in die hij nog niet
   // koos, en wie er volgens de app de laatste klap gaf. Wat een speler daarvan
   // moet weten krijgt hij via zijn eigen socket (`gevecht:hwywtdt`).
-  const { regie: _r, lair: _l, ...openbaar } = combat;
+  const { regie: _r, lair: _l, daden, log: _log, ...openbaar } = combat;
   return {
     ...openbaar,
+    daden: (daden || []).filter(d => d.wie === characterId),   // wat een ander deed hoor je aan tafel
     ...(_l?.regels?.length ? { lairAan: true } : {}),
     combatants: (combat.combatants || []).map(c => {
       if (characterId && c.entityId && c.entityId === characterId) return c;
@@ -10797,6 +10804,15 @@ router.post('/items/:itemId/gebruik', attachRole, (req, res) => {
   }
 
   storage.writeJSON('dm-state.json', dmState);
+  // Vecht je mee, dan hoort de token het ook: die wint bij de volgende klap, en dan was je genezing weg.
+  const gevecht = storage.readJSON('combat.json'), token = gevecht?.active ? _kkToken(gevecht, characterId) : null;
+  if (token) {
+    if (worp) token.hp = token.maxHp ? Math.min(token.maxHp, current) : current;
+    DAAD.voeg(gevecht, characterId, { soort: 'voorwerp', naam: item.name, vak: /potion/i.test(item.data?.itemType || '') ? 'bonus' : 'actie' });
+    _combatLog(gevecht, `${token.name}: ${item.name}${worp ? `, geneest ${worp.totaal} HP` : ''}`);
+    storage.writeJSON('combat.json', gevecht);
+    _zendCombat(req, gevecht);
+  }
   const io = req.app.get('io');
   if (io) {
     io.to(_campagneRoom(req)).emit('player:hp-updated', { characterId, current, max: hp.max });
@@ -12149,6 +12165,11 @@ router.delete('/badges/:characterId/:soort', attachRole, (req, res) => {
   if (soort === 'inspiratie') {
     if (!dmState.playerInspiration?.[characterId]) return res.status(404).json({ error: 'Geen inspiratie' });
     delete dmState.playerInspiration[characterId];
+    const gevecht = storage.readJSON('combat.json');
+    if (DAAD.voeg(gevecht, characterId, { soort: 'inspiratie', naam: 'Heroic Inspiration', vak: 'vrij' })) {
+      _combatLog(gevecht, `${_kkToken(gevecht, characterId).name}: Heroic Inspiration`);
+      storage.writeJSON('combat.json', gevecht); _zendCombat(req, gevecht);
+    }
   } else if (soort === 'buff') {
     const lijst = (dmState.playerBuffs || {})[characterId] || [];
     const over = req.query.id ? lijst.filter(b => b.id !== req.query.id) : [];
@@ -18749,10 +18770,11 @@ router.get('/combat', attachRole, (req, res) => {
 // sessieverslag in het Logboek, en dat wordt gerenderd. Dus geen emoji in deze
 // regels — dezelfde afspraak als overal in de app. De client mag er iconen bij
 // tekenen; de opgeslagen tekst blijft leesbaar zonder.
-function _combatLog(combat, text) {
+function _combatLog(combat, text, daad = null) {
   if (!Array.isArray(combat.log)) combat.log = [];
-  combat.log.push({ round: combat.round || 1, text });
-  if (combat.log.length > 100) combat.log = combat.log.slice(-100);
+  combat.log.push({ round: combat.round || 1, text, ...(daad ? { daad } : {}) });
+  // Sinds ook de keuzes van de spelers erin staan was honderd regels te krap: dan viel het begin weg.
+  if (combat.log.length > 400) combat.log = combat.log.slice(-400);
 }
 
 // #1: zet een Concentration-save-prompt als een geconcentreerde combatant schade krijgt.
@@ -18780,6 +18802,7 @@ function _flushPlayerHpToDmState(combat, io, room) {
   if (!dmState.playerHp) dmState.playerHp = {};
   for (const c of players) {
     dmState.playerHp[c.entityId] = {
+      ...dmState.playerHp[c.entityId],   // Temporary HP staat alleen hier, niet op de token
       current: c.hp  ?? dmState.playerHp[c.entityId]?.current ?? null,
       max:     c.maxHp ?? dmState.playerHp[c.entityId]?.max ?? null,
     };
@@ -19015,7 +19038,7 @@ function _gevechtVerslag(combat, req) {
       tegenstanders, gevallen,
       ...(() => {
         const a = _afloopVan(combat);
-        return { duurMin: a.duurMin, momenten: a.momenten, doodsstrijd: a.doodsstrijd };
+        return { duurMin: a.duurMin, momenten: a.momenten, doodsstrijd: a.doodsstrijd, daden: DAAD.verslag(combat) };
       })(),
     },
     logDm: regels.map(r => ({ ronde: r.round, tekst: r.text })),
@@ -19076,6 +19099,7 @@ router.put('/combat', requireDM, (req, res) => {
   // Zorg dat bestaande combatants behouden worden tenzij expliciet meegegeven
   if (!req.body.combatants) updated.combatants = combat.combatants;
   if (!Array.isArray(updated.log)) updated.log = combat.log || [];
+  updated.daden = combat.daden || [];   // die zijn van de spelers, dus nooit uit het verzoek
   // Log nieuwe ronde
   if (req.body.round !== undefined && req.body.round > (combat.round || 1)) {
     _combatLog(updated, `Ronde ${req.body.round} begint`);
@@ -19097,6 +19121,26 @@ router.put('/combat', requireDM, (req, res) => {
   if (_tik) _aftellenMeld(req, updated, _tik);
   _zendCombat(req, updated);
   res.json(updated);
+});
+
+// Wat een speler op zijn beurt kiest. Alleen voor jezelf, en alleen als je meevecht.
+router.post('/combat/daad', attachRole, (req, res) => {
+  const characterId = req.session?.characterId, d = DAAD.schoon(req.body);
+  if (!characterId) return res.status(403).json({ error: 'Niet ingelogd als speler' });
+  if (!d) return res.status(400).json({ error: 'Onbekende keuze' });
+  const combat = storage.readJSON('combat.json'), uit = DAAD.voeg(combat, characterId, d);
+  if (!uit) return res.status(409).json({ error: 'Je doet nu niet mee aan een gevecht' });
+  _combatLog(combat, uit.regel, uit.daad.id);
+  storage.writeJSON('combat.json', combat);
+  _zendCombat(req, combat);
+  res.json({ ok: true, id: uit.daad.id });
+});
+router.post('/combat/daad/:id/weg', attachRole, (req, res) => {
+  const combat = storage.readJSON('combat.json');
+  if (!DAAD.haalWeg(combat, req.session?.characterId, req.params.id)) return res.status(404).json({ error: 'Die keuze staat er niet meer' });
+  storage.writeJSON('combat.json', combat);
+  _zendCombat(req, combat);
+  res.json({ ok: true });
 });
 
 router.post('/combat/combatant', requireDM, (req, res) => {

@@ -1,7 +1,7 @@
 import { api, campagneUitUrl, zetCampagne } from './api.js?v=334';
 import { keuzeWoord, SPREUK_VOORWAARDEN } from './geeft.js?v=61';
 import { initCampagne, renderArchiefDeuren, renderAvontuurDeuren, renderDienstenDeuren, renderPersonages, renderLocaties, renderOrganisaties, renderVoorwerpen, renderDocumenten, openEditor, WEAPON_PROPERTIES, PARAMETERIZABLE_PROPS } from "./render-campagne.js?v=663";
-import { initArchief, renderLogboek, openLogboekEditor } from "./render-archief.js?v=170";
+import { initArchief, renderLogboek, openLogboekEditor } from "./render-archief.js?v=171";
 import { renderKaart, queueFlyTo, verversPins, nieuweKaart } from './render-kaart.js?v=51';
 import { renderDungeon } from './render-dungeon.js?v=96';
 import { renderRelatiemap } from './render-relatiemap.js?v=57';
@@ -13,8 +13,8 @@ import './render-handleiding.js?v=2';
 import './render-melding.js?v=4';
 import { renderVaardigheden, zoekVaardigheden, heldenboekTekst } from './render-vaardigheden.js?v=407';
 import { renderStatblock } from './render-statblock.js?v=10';
-import { initSocket } from "./socket-client.js?v=130";
-import { initDmPanel } from "./dm-panel.js?v=467";
+import { initSocket } from "./socket-client.js?v=131";
+import { initDmPanel } from "./dm-panel.js?v=468";
 import { COND_INFO, COND_LABEL, COND_MET_PLAATJE, COND_ICON } from './conditions.js?v=8';
 import './media-picker.js?v=29';
 // Sfeer bij het vergroten van een kaart; hangt zichzelf op aan window.
@@ -41,7 +41,7 @@ import './klassekracht.js?v=59';
 import './bastion.js?v=19';
 import './stemronde.js?v=16';
 import './gevecht-regie.js?v=18';
-import './beurt.js?v=1';
+import './beurt.js?v=2';
 
 // De labels bij de voorwaarden op een gekregen spreuk ("Eén keer per Long Rest
 // zonder slot"). Uit geeft.js, want daar staat de lijst — overtypen zou een
@@ -2757,6 +2757,7 @@ function escJS(s) {
 // Standaard tonen we alleen de gekozen eigenschappen + een "+ Eigenschap"-knop; de volledige
 // lijst klapt pas open als de speler 'm nodig heeft (welke rijen open zijn → _openWeaponProps).
 const _openWeaponProps = new Set();
+let _wapensBewerken = false;   // de lijst leest als op je beurt; het potlood maakt er invulvelden van
 function _weaponPropsPickerHtml(w, i) {
   const sel  = Array.isArray(w.props) ? w.props : [];
   const open = _openWeaponProps.has(i);
@@ -3489,7 +3490,9 @@ function _badgeFaceHtml(b) {
 
 // Tekent de badges op alle portretten die nu in beeld staan. Idempotent: een
 // tweede aanroep bouwt niets dubbel.
+window._badgesVan = (charId) => _badgeData[charId] || [];
 function _badgesTeken() {
+  window._beurt?.ververs();
   document.querySelectorAll('.party-portrait-avatar-wrap[data-char]').forEach(wrap => {
     const id = wrap.dataset.char;
     const lijst = _badgeData[id] || [];
@@ -6224,6 +6227,8 @@ window._sbToggleSlot = async function(lvl, i) {
   // het slot dat je net gebruikte. Dus een aanbod, geen daad — en met dat
   // slotniveau erbij, want dit is het enige moment waarop de app het weet.
   if (cast) _sbSummonBijCast(lvl);
+  // En in een gevecht hoort hij bij wat je deze beurt deed.
+  if (cast) window._beurt?.gecast(_sbState.spells[_sbState.idx], lvl);
   return uit;
 };
 
@@ -7653,7 +7658,7 @@ window._itemGebruik = async function (knop) {
     const r = await api.gebruikItem(itemId, charId);
     // De worp laten zien met dezelfde flits als het dobbelpaneel, zodat het
     // voelt als gooien en niet als een getal dat zomaar verschijnt.
-    if (r.formule) window.dice?.rollFlash?.(r.formule, r.naam, 'heal');
+    if (r.formule) window.dice?.rollFlash?.(r.formule, r.naam, 'heal', r.worpen);
     const rest = r.charges !== null && r.charges !== undefined
       ? ` · nog ${r.charges} van ${r.maxCharges}` : (r.weg ? ' · op' : '');
     const stukken = [];
@@ -10118,11 +10123,13 @@ async function renderMijnKarakter(opts = {}) {
             <span class="pds-kop-knoppen">
               <button class="player-weapon-add-btn" onclick="window._wapenUitSpullen()"
                 title="Kies uit je boedel en je cantrips">${icon('backpack')}</button>
+              ${weapons.length ? `<button class="player-weapon-add-btn" onclick="window._wapensBewerk()" aria-pressed="${_wapensBewerken}"
+                title="${_wapensBewerken ? 'Klaar met bewerken' : 'Wapens bewerken'}">${icon(_wapensBewerken ? 'check' : 'pencil')}</button>` : ''}
               <button class="player-weapon-add-btn" onclick="window._addWeapon()" title="Lege regel erbij">+</button>
               <span class="pds-kop-hulp">${_helpBtn('personage_wapens')}</span>
             </span>
           </div>
-          ${weapons.length > 0 ? `
+          ${weapons.length > 0 && !_wapensBewerken && weapons.every(w => w.name) ? window._beurt.wapenLijst(weapons) : weapons.length > 0 ? `
           <div class="player-weapons-table">
             <div class="player-weapons-header">
               <span class="pwh-name">Naam</span>
@@ -11843,7 +11850,10 @@ async function renderMijnKarakter(opts = {}) {
     renderMijnKarakter(opts);
   };
 
+  window._bladWapens = weapons;
+  window._wapensBewerk = () => { _wapensBewerken = !_wapensBewerken; renderMijnKarakter(opts); };
   window._addWeapon = async function() {
+    _wapensBewerken = true;
     weapons.push({ name: '', atk: '', dmg: '', props: [] });
     await api.patchPlayerProfile(charId, { weapons: JSON.stringify(weapons) }).catch(() => {});
     renderMijnKarakter(opts);
@@ -12861,9 +12871,11 @@ async function refreshAll() {
   // lowest (4d6kh3 / 2d20kl1), voordeel/nadeel (adv/dis/voordeel/nadeel) op
   // een enkele d20, en een vrij label erachter (bv. schadetype). Geeft een
   // resultaatobject terug; rng is injecteerbaar voor tests.
-  function _rollFormula(str, rng) {
+  function _rollFormula(str, rng, vast) {
     rng = rng || Math.random;
-    const rollDie = s => Math.floor(rng() * s) + 1;
+    // `vast`: de server gooide al; dan vallen de stenen op wat er echt geworpen is.
+    const vaste = [...(vast || [])];
+    const rollDie = s => (vaste.length ? Math.min(s, Math.max(1, vaste.shift())) : Math.floor(rng() * s) + 1);
     let work = String(str == null ? '' : str).trim();
     if (!work) return { ok: false };
     let adv = 0;
@@ -12999,8 +13011,8 @@ async function refreshAll() {
     // onderin het dobbelpaneel dat je op een geopend kaartje niet ziet.
     // Eén parser, twee weergaven — een tweede parser zou vroeg of laat een
     // ander getal geven dan het paneel.
-    rollFlash(formulaStr, label = '', soort = '') {
-      const r = _rollFormula(formulaStr);
+    rollFlash(formulaStr, label = '', soort = '', vast = null) {
+      const r = _rollFormula(formulaStr, null, vast);
       if (!r.ok) return;
       const kop = [label, r.label].filter(Boolean).join(' · ');
       // Bewust stil: dit gooi je terwijl je een kaartje leest, niet als moment
@@ -13008,6 +13020,7 @@ async function refreshAll() {
       window._sbFlashKaart(kop, r.formula, r.total, r.tickMin, r.tickMax,
         { soort, worp: r.worp, kleur: soort === 'heal' ? 'heal' : `${r.label} ${label}`,
           afloop: r.crit ? 'crit' : r.fumble ? 'fumble' : '' });
+      return r;
     },
 
     // Rolt de formule uit een invoerveld (paneel).
@@ -17826,7 +17839,10 @@ const HELP_CONFIG = {
       { titel: 'Alles op één scherm', tekst: 'Tijdens een gevecht staat hier wat je kunt doen, verdeeld over je **Action**, je **Bonus Action** en je **Reaction**. Onder **Vrij** staat wat niets van je beurt kost. Je opent het met de rode knop in de gevechtsbalk; de regel onder je naam zegt hoeveel beurten er nog voor je komen.', afbeelding: null },
       { titel: 'HP bijhouden', tekst: 'Typ een getal en tik op **−** voor damage of **+** voor healing. Zonder getal gaat er één af of bij. Je Temporary HP vangt damage als eerste op.', afbeelding: null },
       { titel: 'Aantikken is doen', tekst: 'Bij een wapen gooi je de attack roll en de damage. Een spell opent je spreukenboek op die bladzijde, daar gebruik je ook je slot. Een klassekracht opent zijn spel, vraagt eerst nog iets, of gaat meteen. Is iets grijs, dan staat eronder waarom.', afbeelding: null },
-      { titel: 'Gebruikt', tekst: 'Heb je je Action gehad, tik dan op **Gebruikt**. Dat is een geheugensteun voor jou: niemand anders ziet het en de app houdt je nergens op tegen. Begint je volgende beurt, dan heb je alles vanzelf weer.', afbeelding: null },
+      { titel: 'Gebruikt', tekst: 'Wat je kiest staat bovenin het vak, en dat gaat dan vanzelf op slot. Met Extra Attack gebeurt dat pas na je laatste aanval. Klopt het niet, tik dan op het **kruisje** of zet het vak zelf om: de app houdt je nergens op tegen. Begint je volgende beurt, dan heb je alles weer.', afbeelding: null },
+      { titel: 'Gooi je met echte stenen?', tekst: 'Tik dan op het **vinkje** achter een wapen, cantrip of feature. Een spell met een slot telt mee zodra je in je spreukenboek het slot gebruikt.', afbeelding: null },
+      { titel: 'In het gevechtsverslag', tekst: 'Na het gevecht staat in het Logboek per speler wat er gekozen is en hoe vaak. Tijdens het gevecht zie je alleen je eigen keuzes. Je DM leest ook de worpen die je in de app deed.', afbeelding: null },
+      { titel: 'Rond je token', tekst: 'Je token is die van het gevecht, met alles wat er op je zit. De zegels eromheen zijn Heroic Inspiration, een Bardic Inspiration, een vloek of Exhaustion. Tik erop om te lezen wat het doet of om het te gebruiken.', afbeelding: null },
       { titel: 'Mist er iets?', tekst: 'Wapens komen van je Personage-tab. Spells staan er als ze zijn voorbereid; bereid je er geen enkele voor, dan staan ze er allemaal. Bij een feature komt de Action of Bonus Action uit het Heldenboek, en die stelt je DM daar bij.', afbeelding: null },
     ],
   }),
@@ -17861,7 +17877,7 @@ const HELP_CONFIG = {
       { titel: 'Waar je mee aanvalt', tekst: 'De regels die je tijdens een gevecht nodig hebt: naam, je aanvalsbonus of Save DC, en de schade met zijn type. Je vult ze zelf in — dit is je eigen spiekbriefje.', afbeelding: null },
       { titel: 'Uit je boedel en je cantrips', tekst: 'Met het knapzakknopje kies je aan welke wapens en damage cantrips je werkelijk draagt; wat je aanvinkt komt als regel in de tabel. De **+** zet een lege regel neer voor iets wat nergens staat.', afbeelding: null },
       { titel: 'Wat de app zelf invult', tekst: 'Hij leest de eigenschappen van het wapen: Finesse of Ranged pakt je Dexterity, de rest je Strength, en bij Finesse je hoogste van de twee. Een magische bonus en je proficiency telt hij erbij op.', afbeelding: null },
-      { titel: 'En wat je zelf beslist', tekst: 'Elk vakje is overtypbaar. De app vult voor; of het aan tafel ook zo uitpakt, bepalen jij en je DM.', afbeelding: null },
+      { titel: 'En wat je zelf beslist', tekst: 'Tik op een getal om te gooien. Met het **potlood** worden het invulvelden en is elk vakje overtypbaar. De app vult voor; of het aan tafel ook zo uitpakt, bepalen jij en je DM.', afbeelding: null },
     ] }),
 
   personage_abilities: () => ({

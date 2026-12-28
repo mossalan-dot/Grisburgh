@@ -109,7 +109,7 @@ describe('Rollende dobbelstenen', () => {
 });
 
 describe('De roller geeft zijn stenen door', () => {
-  const i = app.indexOf('  function _rollFormula(str, rng) {');
+  const i = app.indexOf('  function _rollFormula(');
   const _rollFormula = new Function(`${app.slice(i, app.indexOf('\n  window.dice = {', i))}; return _rollFormula;`)();
 
   it('wat meetelt is samen het totaal', () => {
@@ -122,6 +122,12 @@ describe('De roller geeft zijn stenen door', () => {
       }
     }
     assert.strictEqual(_rollFormula('1d20 adv', rnd).worp.filter(w => w.weg).length, 1);
+  });
+
+  it('gooide de server al, dan vallen de stenen op zijn worp', () => {
+    const r = _rollFormula('2d4+2', reeks(5), [4, 1]);
+    assert.deepStrictEqual([r.total, r.worp.map(w => w.waarde)], [7, [4, 1]]);
+    assert.match(app, /rollFlash\?\.\(r\.formule, r\.naam, 'heal', r\.worpen\)/);
   });
 
   it('het paneel, de worpkaart en het spreukenboek gooien alle drie met stenen', () => {

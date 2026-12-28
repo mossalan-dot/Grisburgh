@@ -1,5 +1,5 @@
 import { api, huidigeCampagne } from './api.js?v=334';
-import { init as canvasInit, update as canvasUpdate, stop as canvasStop, acGetal } from './combat-canvas.js?v=53';
+import { init as canvasInit, update as canvasUpdate, stop as canvasStop, acGetal } from './combat-canvas.js?v=55';
 import { renderStatblock } from './render-statblock.js?v=10';
 
 // ── DM Panel ──

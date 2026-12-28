@@ -5,7 +5,7 @@ const fs = require('fs'), path = require('path'), vm = require('vm');
 const lees = (...p) => fs.readFileSync(path.join(__dirname, '..', ...p), 'utf8');
 const KK = require('../lib/klassekrachten');
 const c = {};
-vm.runInNewContext(`${lees('public', 'js', 'beurt-regels.js').replace(/^export /gm, '')}; Object.assign(this, { VAKKEN, ALTIJD, tijdVanSpell, beurtStand, spellsPerVak, vakVanVoorwerp, klap });`, c);
+vm.runInNewContext(`${lees('public', 'js', 'beurt-regels.js').replace(/^export /gm, '')}; Object.assign(this, { VAKKEN, ALTIJD, tijdVanSpell, beurtStand, spellsPerVak, vakVanVoorwerp, klap, dezeBeurt, samen, wapenWorpen });`, c);
 const plat = (x) => JSON.parse(JSON.stringify(x));
 
 describe('Wat een klassekracht van je beurt vraagt', () => {
@@ -73,7 +73,10 @@ describe('Spells en voorwerpen in het goede vak', () => {
 describe('Het scherm', () => {
   const b = lees('public', 'js', 'beurt.js'), app = lees('public', 'js', 'app.js'), sock = lees('public', 'js', 'socket-client.js');
   const knip = (t, a, z) => { const i = t.indexOf(a); assert.ok(i >= 0, a); return t.slice(i, t.indexOf(z, i + a.length)); };
-  it('haalt zelf niets op: het leest wat het blad al heeft', () => { assert.doesNotMatch(b, /api\.(get|post|put|patch)|fetch\(/); assert.match(knip(app, 'window._beurtBron = {', '};'), /charId.*wapens.*spells/s); });
+  it('haalt zelf niets op, en meldt alleen wat je kiest', () => {
+    assert.doesNotMatch(b, /api\.(get|put|patch|list)|fetch\(/);
+    const paden = [...b.matchAll(/api\.post\(['`]([^'`]*)/g)].map(m => m[1]); assert.deepStrictEqual(paden, ['/combat/daad', '/combat/daad/${id}/weg']);
+    assert.match(knip(app, 'window._beurtBron = {', '};'), /charId.*wapens.*spells/s); });
   it('krijgt alleen het blad van de speler zelf', () => assert.match(app, /if \(charId === state\.characterId\) window\._beurtBron = \{/));
   it('hoort elk gevecht, elke kracht en elk blad', () => {
     assert.match(knip(sock, "socket.on('combat:updated'", '\n  });'), /window\._beurt\?\.gevecht\(combat\)/);
@@ -89,4 +92,35 @@ describe('Het scherm', () => {
     const namen = new Set([...b.matchAll(/class="([^"]*)"/g)].flatMap(m => m[1].replace(/\$\{[^}]*\}/g, ' ').split(/\s+/)).filter(n => /^bt-[\w-]*\w$/.test(n)));
     assert.ok(namen.size > 25); for (const n of namen) assert.ok(new RegExp(`\\.${n}(?![\\w-])`).test(css), n);
   });
+});
+
+describe('Wat je deze beurt deed', () => {
+  const d = (naam, vak = 'actie', soort = 'attack', nr = 2) => ({ id: naam + vak, naam, vak, soort, nr });
+  const op = (...x) => plat(c.dezeBeurt(...x).op);
+  it('je Action is met Extra Attack pas op na je laatste aanval', () => {
+    assert.strictEqual(op([d('Axe')], 2, {}, 2).actie, false); assert.strictEqual(op([d('Axe'), d('Axe')], 2, {}, 2).actie, true);
+    assert.strictEqual(op([d('Fireball', 'actie', 'spell')], 2, {}, 2).actie, true, 'een spell is de hele Action');
+  });
+  it('met de hand omzetten wint, en een vorige beurt telt niet meer', () => {
+    assert.strictEqual(op([d('Axe')], 2, { actie: false }).actie, false); assert.strictEqual(op([], 2, { bonus: true }).bonus, true);
+    assert.deepStrictEqual(op([d('Axe'), d('Shield', 'reactie', 'spell')], 3), { actie: false, bonus: false, reactie: false });
+  });
+  it('drie keer hetzelfde is één regel, en je haalt de laatste weg', () => {
+    const l = c.samen([{ ...d('Axe'), id: '1' }, d('Dash', 'actie', 'standaard'), { ...d('Axe'), id: '3' }]);
+    assert.deepStrictEqual(plat(l.map(x => [x.naam, x.n, x.laatste.id])), [['Axe', 2, '3'], ['Dash', 1, 'Dashactie']]);
+  });
+  it('leest de worpen van een wapen', () => {
+    assert.deepStrictEqual(plat(c.wapenWorpen({ atk: ' 7', dmg: '1d8+4 Slashing' })), { raak: '+7', dc: '', damage: '1d8+4 Slashing' });
+    assert.deepStrictEqual(plat(c.wapenWorpen({ atk: 'DC 15', dmg: '' })), { raak: '', dc: 'DC 15', damage: '' });
+  });
+  it('een spell met een slot telt pas als het slot er echt af gaat', () => {
+    const app = lees('public', 'js', 'app.js'), i = app.indexOf('window._sbToggleSlot = async function'), f = app.slice(i, app.indexOf('\n};', i));
+    assert.match(f, /if \(cast\) window\._beurt\?\.gecast\(/); assert.ok(f.indexOf('_sbSlotZet(lvl, i)') < f.indexOf('gecast('));
+  });
+});
+
+describe('De losse token', () => {
+  const cc = lees('public', 'js', 'combat-canvas.js'), i = cc.indexOf('export function portret('), p = cc.slice(i, cc.indexOf('\n}\n', i));
+  it('is dezelfde tekenaar, en geeft de variabelen van het gevecht altijd terug', () => { assert.match(p, /_drawCombatant\(ctx, ik/); assert.match(p, /finally \{ \[_images, _hitEvents, _hitAreas, _positions\] = oud; \}/); });
+  it('stopt als het scherm dichtgaat', () => { const b = lees('public', 'js', 'beurt.js'), s = b.slice(b.indexOf('export function sluit()')); assert.match(s.slice(0, s.indexOf('\n}')), /_pop\?\.stop\(\)/); });
 });

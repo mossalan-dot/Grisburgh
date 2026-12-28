@@ -348,23 +348,23 @@ De app gebruikt querystring cache-busting (`?v=N`). **Vergeten = browser haalt o
 **Huidige versies (bij te houden):**
 
 ```
-index.html  : app.js?v=1645  sound-manager.js?v=17  theme.css?v=1154
-app.js      : ac-rekenen.js?v=1  api.js?v=334  bastion.js?v=19  beurt.js?v=1
-              conditions.js?v=8  dagkeuze.js?v=15  dm-panel.js?v=467
+index.html  : app.js?v=1646  sound-manager.js?v=17  theme.css?v=1155
+app.js      : ac-rekenen.js?v=1  api.js?v=334  bastion.js?v=19  beurt.js?v=2
+              conditions.js?v=8  dagkeuze.js?v=15  dm-panel.js?v=468
               dobbel-effect.js?v=2  dobbel-subklassen.js?v=2  dobbel3d.js?v=3
               geeft.js?v=61  gevecht-regie.js?v=18  kaartsfeer.js?v=5
               klassekracht.js?v=59  leven.js?v=5  lint.js?v=2
               media-picker.js?v=29  omslaan.js?v=6  overgang.js?v=2  rage.js?v=21
-              render-archief.js?v=170  render-bestiarium.js?v=59
+              render-archief.js?v=171  render-bestiarium.js?v=59
               render-campagne.js?v=663  render-dungeon.js?v=96
               render-handleiding.js?v=2  render-kaart.js?v=51
               render-melding.js?v=4  render-progressie.js?v=169
               render-relatiemap.js?v=57  render-spreuken.js?v=83
               render-statblock.js?v=10  render-vaardigheden.js?v=407
-              schetsen.js?v=9  schuif.js?v=1  sigil.js?v=4  socket-client.js?v=130
+              schetsen.js?v=9  schuif.js?v=1  sigil.js?v=4  socket-client.js?v=131
               stemronde.js?v=16  summons.js?v=16  tafels.js?v=2
               terugblik.js?v=17  wizard.js?v=25
-dm-panel.js : akte-schrijven.js?v=55  api.js?v=334  combat-canvas.js?v=53
+dm-panel.js : akte-schrijven.js?v=55  api.js?v=334  combat-canvas.js?v=55
               conditions.js?v=8  render-statblock.js?v=10
 ```
 
@@ -639,13 +639,19 @@ dm-panel.js : akte-schrijven.js?v=55  api.js?v=334  combat-canvas.js?v=53
 > scherm: per Action, Bonus Action en Reaction zijn wapens, spells, krachten, features en drankjes.
 > - **`beurt-regels.js` zijn de regels** en weet niets van een scherm (`beurtStand`, `spellsPerVak`,
 >   `vakVanVoorwerp`, `klap`, en `ALTIJD` met wat iedereen kan).
+> - **Wat een speler kiest is een daad** (`lib/daden.js`, `combat.daden`): `meld()` stuurt hem, krachten, voorwerpen en
+>   Inspiration schrijft de server zelf bij. Een attack roll en de damage erna zijn samen één daad. In het verslag
+>   (`gevecht.daden`) staat per speler wat en hoe vaak, zonder optelsom: de helft van de tafel gooit met echte stenen.
+>   De worpen staan alleen in het log van de DM. Een speler krijgt zijn eigen daden, en `log` helemaal niet.
+> - **De token is `portret()` in `combat-canvas.js`**: dezelfde `_drawCombatant`, dus een nieuw conditie-effect komt hier vanzelf.
+> - **De wapens op het blad zijn dezelfde lijst** (`wapenLijst()`): daar beheer je ze met het potlood, gooien kan op beide plekken.
 > - **Het scherm haalt niets op.** `renderMijnKarakter` legt klaar wat het binnenkreeg (`window._beurtBron`),
 >   klassekracht.js en rage.js hun stand. Wil je er iets bij tonen, zet het dan in die bron.
 > - **Een nieuwe klassekracht hoort in `TIJD`** onderaan `lib/klassekrachten.js`: wat hij van je beurt vraagt
 >   (`kost` is iets anders, dat is de voorraad). Zonder regel valt een toets. Een nieuw spel hoort in `OPENT` en
 >   `DEUR` in klassekracht.js; `_krachtInzet` opent het vanaf elk scherm.
-> - *Gebruikt* staat in `localStorage` bij het nummer van je beurt en vervalt dus vanzelf. Het is een
->   geheugensteun, geen slot.
+> - Een vak gaat op slot door wat je koos (`dezeBeurt()`). Wat je zelf omzet wint en staat in `localStorage` bij het
+>   nummer van je beurt, dus het vervalt vanzelf.
 > - Een feature komt erin via `beurtFeatures()` in render-progressie.js: de tekens die de DM aantikte, anders de tekst.
 > Bewaakt door `tests/beurt.test.js`.
 
