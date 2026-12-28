@@ -77,11 +77,11 @@ export function papier(t, doos = {}) {
     gloed(x, y, rx, ry, kleur, a = .4, van = 0, weg) { if (t >= van && t < (weg ?? Infinity)) verf.push({ p: [[x - rx, y], [x + rx, y]], zacht: [x, y, rx, ry], kleur, a: a * 1.25, van }); },
     grond: (a = 8, b = 312) => zet('dun', [[a, GROND + 1], [a + (b - a) * .3, GROND + 2.4], [a + (b - a) * .65, GROND + .6], [b, GROND + 2]], 0, .25),
     /** Tekst in het rood, die altijd binnen het vel blijft. Rechtsboven zit de afspeelknop. */
-    zeg(tekst, x, y, van, weg = Infinity, breed = y > 150 ? 306 : y < 36 ? 280 : 316) {
+    zeg(tekst, x, y, van, weg = Infinity, breed = y > 150 ? 306 : y < 56 ? 268 : 316) {
       // Past hij niet in `breed`, dan wordt hij kleiner. Afkorten doen we niet.
       const maat = Math.min(1, breed / (tekst.length * 9.4));
       const f = knip((t - van) / Math.min(.9, tekst.length * .035)), half = tekst.length * 4.7 * maat + 3;
-      if (f > 0 && t < weg) teksten.push({ tekst: tekst.slice(0, Math.ceil(tekst.length * f)), x: Math.max(half, Math.min((y < 36 ? 286 : 320) - half, x)), y, maat, bezig: f < 1 });
+      if (f > 0 && t < weg) teksten.push({ tekst: tekst.slice(0, Math.ceil(tekst.length * f)), x: Math.max(half, Math.min((y < 56 ? 274 : 320) - half, x)), y, maat, bezig: f < 1 });
     },
     /** Een rijtje onder elkaar: links uitgelijnd, en allemaal zo groot als de langste toelaat. */
     rij(namen, x, y, stap, van, tel, breed) {

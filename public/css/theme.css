@@ -37375,3 +37375,14 @@ body.herberg-actief .herberg-scene[style] { background-color: transparent; }
 @media (prefers-reduced-motion: reduce) {
   .sk-vertraagd, .sk-tegel, .vd-deur.sk-deur, .sk-regels i, .sk-licht { animation: none; }
 }
+
+/* ── De schets in het spreukenboek en bij een spreuk ──
+   Het vel is twee keer zo breed als hoog; op een telefoon is de plaat een lage strook,
+   daar bepaalt de hoogte hoe groot hij wordt. */
+.sb-schets { position: absolute; inset: 0; z-index: 3; container-type: size; display: grid; place-items: center; pointer-events: none; }
+.sb-schets:empty { display: none; }
+.sb-schets .sf-blad { width: min(97cqw, 180cqh); margin: 0; box-sizing: border-box; pointer-events: auto; }
+.sb-plaat:has(> .sb-schets:not(:empty)) .sb-sigil { opacity: .4; }
+.spreuk-detail-card > .sf-blad { margin: 12px 20px 4px; }
+.prog-feat-preview-body .sf-blad { margin: 8px 0; }
+@media (max-width: 700px) and (orientation: portrait) { .sb-page-left:not(.sb-page-left--smal):has(.sb-schets:not(:empty)) { flex-basis: 40%; } }

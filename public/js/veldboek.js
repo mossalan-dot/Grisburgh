@@ -12,7 +12,7 @@
 // spreukenboek: zelfde `sb-`-opmaak, met `vb-` voor wat hier anders is.
 import { loopMee } from './aanloop.js?v=2';
 import { api } from './api.js?v=334';
-import { slaOm, slaOpen, vellen } from './omslaan.js?v=5';
+import { slaOm, slaOpen, vellen } from './omslaan.js?v=6';
 import { spoor, afdruk } from './sporen.js?v=5';
 import { lint, staart, GRAS } from './lint.js?v=2';
 import { schilder } from './natuur.js?v=3';

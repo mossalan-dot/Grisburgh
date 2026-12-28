@@ -6,9 +6,9 @@ const lees = (...p) => fs.readFileSync(path.join(__dirname, '..', ...p), 'utf8')
 const kaal = (f) => lees('public', 'js', f).replace(/^import .*$/gm, '').replace(/^export \{.*$/gm, '').replace(/^export /gm, '');
 const c = { window: { icon: () => '' }, document: { addEventListener() {} } };
 // Elk bestand als eigen blok, in de volgorde waarin ze elkaar nodig hebben.
-const LAAG = ['waterverf.js', 'schets.js', 'schetsvolk.js', 'schetspapier.js', 'schetsen-vecht.js', 'schetsen-magie.js', 'schetstoneel.js', 'schetsen-sub.js', 'schetsen-species.js', 'schetsen.js'];
-vm.runInNewContext(`let kastKlank; ${LAAG.map(f => `{ ${kaal(f)}`).join('\n')}\nthis.X = { vind, knopHtml, tegelHtml, SCHETS, SUB, SPECIES, VOLK, volkVan, STOF, DINGEN, WEZEN, EXTRA, DECOR, PLEK, VERF, HOED, decorVan, papier, HERHAAL }; ${'}'.repeat(LAAG.length)}`, c);
-const { vind, knopHtml, SCHETS, SUB, SPECIES, VOLK, volkVan, STOF, DINGEN, WEZEN, EXTRA, DECOR, PLEK, VERF, HOED, decorVan, papier, HERHAAL } = c.X;
+const LAAG = ['waterverf.js', 'schets.js', 'schetsvolk.js', 'schetspapier.js', 'schetsen-vecht.js', 'schetsen-magie.js', 'schetstoneel.js', 'schetsen-sub.js', 'schetsen-species.js', 'schetsen-feats.js', 'schetsen-spells.js', 'schetsen.js'];
+vm.runInNewContext(`let kastKlank; ${LAAG.map(f => `{ ${kaal(f)}`).join('\n')}\nthis.X = { FEAT, SPELL, KEUZE, KLEED, uitSpell, decorBij, spellHtml, vind, knopHtml, tegelHtml, SCHETS, SUB, SPECIES, VOLK, volkVan, STOF, DINGEN, WEZEN, EXTRA, DECOR, PLEK, VERF, HOED, decorVan, papier, HERHAAL }; ${'}'.repeat(LAAG.length)}`, c);
+const { FEAT, SPELL, KLEED, uitSpell, decorBij, spellHtml, vind, knopHtml, SCHETS, SUB, SPECIES, VOLK, volkVan, STOF, DINGEN, WEZEN, EXTRA, DECOR, PLEK, VERF, HOED, decorVan, papier, HERHAAL } = c.X;
 const seed = JSON.parse(lees('bronnen', 'class-progression.json')).classes;
 const EIGEN = /^(Ability Score|Epic Boon)|Subclass|inspiratie$|groeien$/i;   // kiezen we elders, of een Nederlandse tussenregel
 
@@ -60,12 +60,45 @@ describe('De schetsen', () => {
       for (const q of p.streken) for (const [a, b] of q.p) { assert.ok(Number.isFinite(a) && Number.isFinite(b), `${s} ${naam}`); if (q.soort === 'inkt' && t >= q.van + q.duur) assert.ok(a > -110 && a < 420 && b > -90 && b < 180, `${s} ${naam} ${a} ${b}`); if (onder && q.soort !== 'dun') assert.ok(b < 151 || a < 0 || a > 320, `${s} ${naam} loopt door de uitleg`); }
       for (const q of p.verf) { assert.ok(VERF[q.kleur] || /^#/.test(q.kleur), `${s} ${naam} ${q.kleur}`); } for (const q of p.teksten) if (!q.bezig) assert.ok(q.maat > .55, `${s} "${q.tekst}"`); } }
   });
+  it('dekken ook wat een class te kiezen krijgt, ook bij een class van de campagne zelf', () => {
+    const mis = []; let n = 0; for (const [k, v] of Object.entries(seed)) for (const l of Object.values(v.levels || {})) for (const f of l) if (EIGEN.test(f.name)) { n++; if (!vind(f.name, k)) mis.push(`${k} ${f.name}`); }
+    assert.ok(n > 80, String(n)); assert.deepStrictEqual(mis, []); assert.ok(vind('Oath-capstone', 'Paladin'));
+    for (const naam of ['Ability Score Improvement', 'Epic Boon', 'Subclass']) assert.ok(vind(naam, 'Zelfverzonnen'), naam);
+    assert.strictEqual(vind('Martial Archetype: Samurai', 'Fighter'), 'Subclass#Keuze'); assert.strictEqual(vind('Arcane Tradition Spells', 'Zelfverzonnen'), '');
+    // Bij een class speelt hij op de plek van die class, bij een feat op zijn eigen.
+    const asi = SCHETS[vind('Ability Score Improvement', 'Druid')]; assert.strictEqual(decorBij(asi, ['Druid']).klas, 'Druid'); assert.strictEqual(decorBij(asi, ['Feats']).plek, 'arena');
+  });
+  it('dekken elke feat, elke Epic Boon en elke spell', () => {
+    const feats = JSON.parse(lees('bronnen', 'feats-2024.json')), pak = (f) => { const d = JSON.parse(lees('bronnen', f)); return Array.isArray(d) ? d : Object.values(d).find(Array.isArray); };
+    assert.deepStrictEqual(feats.general.map(f => f.name).filter(n => !vind(n, 'Feats')), []); assert.deepStrictEqual(feats.epic.map(f => f.name).filter(n => !vind(n, 'Epic Boons')), []);
+    const spells = [...pak('spells-2024.json'), ...pak('extra-spells.json')].map(s => ({ ...s, school: { name: s.school?.name || (typeof s.school === 'string' ? s.school : '') } })).filter(s => s.school.name); assert.ok(spells.length > 500, String(spells.length));
+    assert.deepStrictEqual(spells.map(s => s.name).filter(n => !vind(n, 'Spells')), []); assert.deepStrictEqual([...new Set(spells.map(s => s.school.name))].filter(x => !KLEED[x]), []);
+  });
+  it('geven een feat en een spell een eigen plek, en een spell de kleren van zijn school', () => {
+    for (const [k, s] of Object.entries({ ...FEAT, ...SPELL })) { const [plek, ...kl] = s.decor.split(' '); assert.ok(PLEK[plek], `${k} ${plek}`); assert.strictEqual(kl.length, 3, k); for (const x of kl) assert.ok(VERF[x], `${k} ${x}`); }
+    for (const x of Object.values(KLEED)) { assert.ok(VERF[x], x); assert.notStrictEqual(x, 'karmijn'); }
+    const d = decorBij(SCHETS[vind('Fireball', 'Spells', 'Evocation')], ['Spells', 'Evocation']); assert.deepStrictEqual([d.plek, d.pak, d.klas], ['hel', KLEED.Evocation, 'Wizard']); assert.notStrictEqual(decorBij(SPELL['Fireball#Spells'], ['Spells', 'Illusion']).pak, d.pak);
+  });
+  it('maken voor een spell van de campagne een schets uit zijn eigen gegevens', () => {
+    const soort = (o) => { const s = uitSpell({ name: 'x', desc: [], ...o }), p = papier(s.eind); s.teken(p, 'Spells'); assert.ok(p.teksten.some(q => q.y === 163), JSON.stringify(o)); for (const q of p.teksten) assert.ok(q.maat > .55, q.tekst); return [s.decor.split(' ')[0], p.teksten.find(q => q.y === 163).tekst]; };
+    assert.deepStrictEqual(soort({ damage: '3d6 fire', desc: ['Each creature in a 15-foot cone takes 3d6 Fire damage.'] }), ['hel', '3d6 damage']); assert.strictEqual(soort({ desc: ['It regains 2d8 Hit Points.'] })[1], 'Een spell van deze wereld');
+    for (const t of ['You teleport 30 feet', 'You summon a spirit', 'It is Charmed', 'It is Frightened', 'It is Restrained', 'You gain a Fly Speed', 'You become Invisible', 'You sense magic', '', '8d6 Necrotic damage in a 20-foot sphere', '2d8 Cold damage along a wall']) soort({ desc: [t], duration: '1 minute' });
+    const html = spellHtml({ index: 'eigen-soep', name: 'Soep van Oma', school: { name: 'Conjuration' }, desc: ['Lekker.'] }); assert.match(html, /data-schets="~eigen-soep"/); assert.ok(SCHETS['~eigen-soep']); delete SCHETS['~eigen-soep']; assert.match(spellHtml({ name: 'Fireball', school: { name: 'Evocation' } }, 'tegel'), /sf-tegel.*data-schets="Fireball#Spells" data-wie="Spells" data-van="Spells\|Evocation"/);
+    assert.strictEqual(spellHtml(null), '');
+  });
+  it('staan bij een spell in de bibliotheek en in het venster, en bij de feat die je kiest', () => {
+    const v = lees('public', 'js', 'render-spreuken.js'), st = (s, a, b) => { const i = s.indexOf(a); assert.ok(i >= 0, a); return s.slice(i, s.indexOf(b, i)); };
+    assert.match(st(v, 'function _bladen(s)', 'function _bladInhoud'), /spellHtml\(s, 'tegel'\)/); assert.match(st(v, 'function _detailHtml(s)', '// ── Eigen spreuk schrijven'), /spellHtml\(s\)/);
+    assert.match(st(v, '  async open(index) {', '  // Naam + school'), /schetsen\?\.start\(ov\)/); assert.match(st(v, '  async naar(index, k)', '  dicht()'), /schetsen\?\.start\(blad\)/);
+    const p = st(lees('public', 'js', 'render-progressie.js'), '  async previewFeat(', '  // Feat bevestigd'); assert.match(p, /bladHtml\(featName, isEpicKey\(key\) \? 'Epic Boons' : 'Feats'\)/); assert.match(p, /schetsen\?\.start\(prevEl\)/);
+    assert.match(lees('public', 'js', 'omslaan.js').split('function kopie(el)')[1].split('return k;')[0], /drawImage\(verf\[i\]/);
+  });
   it('horen allemaal bij een feature die bestaat', () => {
     const plat = (x) => x.toLowerCase().replace(/['’]/g, ''), heeft = new Set(Object.values(seed).flatMap(v => Object.entries(v.subclasses || {}).flatMap(([s, w]) => Object.values(w.levels || {}).flat().map(f => plat(`${f.name.replace(/^Channel Divinity: /, '')}#${s}`)))));
     assert.deepStrictEqual(Object.keys(SUB).filter(k => !heeft.has(plat(k))), []);
   });
   it('gebruiken alleen dingen, wezens en stoffen die er zijn', () => {
-    const bron = lees('public', 'js', 'schetsen-sub.js') + lees('public', 'js', 'schetsen-species.js').split('const DEEL = {')[1].replace(/taai\([^\n]*?\)/g, ''), alle = (re) => [...bron.matchAll(re)].map(m => m[1]), weg = (l, bak) => [...new Set(l)].filter(x => !(x in bak) && x[0] !== '=');
+    const bron = lees('public', 'js', 'schetsen-sub.js') + lees('public', 'js', 'schetsen-feats.js') + lees('public', 'js', 'schetsen-spells.js').split('// ── Een spell die niet')[0] + lees('public', 'js', 'schetsen-species.js').split('const DEEL = {')[1].replace(/taai\([^\n]*?\)/g, ''), alle = (re) => [...bron.matchAll(re)].map(m => m[1]), weg = (l, bak) => [...new Set(l)].filter(x => !(x in bak) && x[0] !== '=');
     assert.deepStrictEqual(weg(alle(/ ding: '([^']+)'/g), DINGEN), []); assert.deepStrictEqual(weg(alle(/dingen: \[([^\]]*)\]/g).flatMap(x => x.match(/\w+/g)), DINGEN), []); assert.deepStrictEqual(weg(alle(/wild: \[([^\]]*)\]/g).flatMap(x => x.match(/\w+/g)), DINGEN), []);
     assert.deepStrictEqual(weg(alle(/ soort: '([^']+)'/g).filter(x => x !== 'blauw' && !VERF[x]), STOF), []); assert.deepStrictEqual(weg(alle(/ terug: '([a-z]+)'/g), STOF), []); assert.deepStrictEqual(weg(alle(/ dier: '([^']+)'/g), WEZEN), []);
     assert.deepStrictEqual(weg(alle(/roep\([^\n]*?\{ wat: '([^']+)'/g), WEZEN), []); assert.deepStrictEqual(weg(alle(/extra: \[([^\]]*)\]/g).flatMap(x => x.match(/\w+/g) || []), EXTRA), []); assert.deepStrictEqual(weg(alle(/extra: '([^']+)'/g), EXTRA), []);

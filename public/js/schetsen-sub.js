@@ -5,15 +5,16 @@
 // erbij hoort en een paar woorden uitleg. Dit zijn onze eigen samenvattingen, geen
 // regeltekst. Een nieuwe subclass is dus een blokje hieronder; zijn plek en zijn
 // kleuren staan in `DECOR` in `waterverf.js`.
-import { boek, boekKlank, eerst, eerstKlank, erbij, erbijKlank, helder, helderKlank, hervul, hervulKlank, keuze, keuzeKlank, lijst, lijstKlank, loop, weerstand, weerstandKlank, worp, worpKlank } from './schetspapier.js?v=8';
-import { A, aura, beide, dubbel, drink, echo, grijp, indruk, kamp, kegel, knal, maak, merk, opstaan, praat, roep, schenk, schiet, slaan, spring, steen, vang, vlieg, vorm, zie, zweef } from './schetstoneel.js?v=5';
+import { boek, boekKlank, eerst, eerstKlank, erbij, erbijKlank, helder, helderKlank, hervul, hervulKlank, keuze, keuzeKlank, lijst, lijstKlank, loop, weerstand, weerstandKlank, worp, worpKlank } from './schetspapier.js?v=9';
+import { A, aura, beide, dubbel, drink, echo, grijp, indruk, kamp, kegel, knal, maak, merk, opstaan, praat, roep, schenk, schiet, slaan, spring, steen, vang, vlieg, vorm, zie, zweef } from './schetstoneel.js?v=6';
 
 const T = (eind, klank, teken) => ({ eind, klank, teken });
-const skills = (tekst, rijen, dubbeltje) => T(5.2, lijstKlank, lijst({ rijen, dubbel: dubbeltje, tekst }));
-const immuun = (tekst, o = {}) => T(5.1, helderKlank, helder({ tekst, ...o })), taai = (tekst, o = {}) => T(5.1, weerstandKlank, weerstand({ tekst, ...o })), kies = (tekst, links, rechts, a, b) => T(5.2, keuzeKlank, keuze({ links, rechts, onder: [a, b], tekst }));
-const nogeens = (tekst, eerst0 = 4, dan = 16) => T(5.4, worpKlank, worp({ eerst: eerst0, dan, tekst })), plus = (tekst, plus0, a = 8, dan = 14, wie) => T(5.2, erbijKlank, erbij({ eerst: a, plus: plus0, dan, tekst, wie }));
-const opnieuw = (tekst, o = {}) => T(5.2, hervulKlank, hervul({ tekst, ...o })), rap = (tekst) => T(4.9, [[A, 'stap'], [A + .6, 'stap'], [A + 1.4, 'kras']], loop(tekst)), voorop = (tekst, o = {}) => T(5, eerstKlank, eerst({ tekst, ...o }));
-const spells = (tekst, ding = 'ster') => T(5.1, boekKlank, boek({ tekst, ding })), savant = (ding) => spells('Twee spells gratis in je boek', ding), leer = (tekst, ding) => T(5.1, boekKlank, boek({ tekst, ding, vink: [1, 3] }));
+// Deze korte namen gebruiken de lijsten met feats en spells ook.
+export const skills = (tekst, rijen, dubbeltje) => T(5.2, lijstKlank, lijst({ rijen, dubbel: dubbeltje, tekst }));
+export const immuun = (tekst, o = {}) => T(5.1, helderKlank, helder({ tekst, ...o })), taai = (tekst, o = {}) => T(5.1, weerstandKlank, weerstand({ tekst, ...o })), kies = (tekst, links, rechts, a, b) => T(5.2, keuzeKlank, keuze({ links, rechts, onder: [a, b], tekst }));
+export const nogeens = (tekst, eerst0 = 4, dan = 16) => T(5.4, worpKlank, worp({ eerst: eerst0, dan, tekst })), plus = (tekst, plus0, a = 8, dan = 14, wie) => T(5.2, erbijKlank, erbij({ eerst: a, plus: plus0, dan, tekst, wie }));
+export const opnieuw = (tekst, o = {}) => T(5.2, hervulKlank, hervul({ tekst, ...o })), rap = (tekst) => T(4.9, [[A, 'stap'], [A + .6, 'stap'], [A + 1.4, 'kras']], loop(tekst)), voorop = (tekst, o = {}) => T(5, eerstKlank, eerst({ tekst, ...o }));
+export const spells = (tekst, ding = 'ster') => T(5.1, boekKlank, boek({ tekst, ding })), savant = (ding) => spells('Twee spells gratis in je boek', ding), leer = (tekst, ding) => T(5.1, boekKlank, boek({ tekst, ding, vink: [1, 3] }));
 
 const ALLES = {
   // ── Barbarian ──────────────────────────────────────────────────────────────

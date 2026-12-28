@@ -1766,13 +1766,14 @@ window.progressie = {
 
     prevEl.innerHTML = `<div class="prog-feat-preview-body">
       <strong class="prog-feat-preview-name">${esc(featName)}</strong>
+      ${window.schetsen?.bladHtml(featName, isEpicKey(key) ? 'Epic Boons' : 'Feats') || ''}
       ${_eisPreviewHtml(featName, isEpicKey(key))}
       ${_geeftPreviewHtml(featName, isEpicKey(key))}
       ${desc
         ? `<div class="prog-feat-preview-desc">${_md(desc)}</div>`
         : `<p style="font-style:italic;color:#8a7050;font-size:12px">Geen beschrijving beschikbaar — zie de Player's Handbook.</p>`}
       ${actionsHtml(featName)}
-    </div>`;
+    </div>`; window.schetsen?.start(prevEl);
   },
 
   // Feat bevestigd → opslaan + toevoegen aan personage-kenmerken (karakter-tab)

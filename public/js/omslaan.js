@@ -37,6 +37,8 @@ function kopie(el) {
   }
   k.removeAttribute('id');
   k.querySelectorAll('[id]').forEach(x => x.removeAttribute('id'));   // geen dubbele id's in de pagina
+  // Een gekloond canvas is leeg: de verf van een schets nemen we zelf mee.
+  const verf = el.querySelectorAll('canvas'); k.querySelectorAll('canvas').forEach((c, i) => { if (verf[i].width && verf[i].height) c.getContext('2d').drawImage(verf[i], 0, 0); });
   // De plaat van de nieuwe spreuk is op dit moment nog onderweg.
   const plaat = k.querySelector('.sb-left-img');
   if (plaat) plaat.onload = () => { plaat.style.display = 'block'; };

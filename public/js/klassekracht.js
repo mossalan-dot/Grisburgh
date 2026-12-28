@@ -12,10 +12,10 @@
 // een Warlock. Zelfde opbouw als de brul van de Barbarian, andere kleur.
 
 import { api } from './api.js?v=334';
-import * as veldboek from './veldboek.js?v=9';
+import * as veldboek from './veldboek.js?v=10';
 import * as contract from './contract.js?v=4';
 import * as werkbank from './werkbank.js?v=7';
-import * as medaillekast from './medaillekast.js?v=10';
+import * as medaillekast from './medaillekast.js?v=11';
 import * as liedboek from './liedboek.js?v=5';
 import * as inktrol from './inktrol.js?v=3';
 import * as schaduwpad from './schaduwpad.js?v=3';

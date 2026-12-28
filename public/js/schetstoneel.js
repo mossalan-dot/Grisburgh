@@ -10,7 +10,7 @@
 // lijn, de verf en de klank die bij vuur, ijs of schaduw horen. Een `ding` is een
 // tekeningetje uit `DINGEN`; begint het met een =, dan is het tekst.
 import { baan, GROND, knip, meng, rond } from './schets.js?v=8';
-import { A, DING, H, draak, klappen, om, ren, ritme, uitleg, vechter } from './schetspapier.js?v=8';
+import { A, DING, H, draak, klappen, om, ren, ritme, uitleg, vechter } from './schetspapier.js?v=9';
 
 export const STOF = {
   vuur: ['geel', 'oranje', 'vuur'], licht: ['geel', 'goud', 'glans'], ijs: ['blauw', 'ijs', 'glans'], bliksem: ['geel', 'goud', 'schot'], gif: ['geel', 'gif', 'plons'], zuur: ['geel', 'sap', 'plons'], donder: ['blauw', 'lood', 'val'], dood: ['dun', 'paars', 'adem'],
@@ -26,6 +26,7 @@ const los = (x, y, l, s = 1) => l.map(([a, b]) => [x + a * s, y + b * s]);
 export const DINGEN = Object.assign(DING, {
   schedel(p, x, y, v) { vlak(p, 'inkt', los(x, y, [[-9, -3], [-6, -11], [4, -12], [10, -4], [8, 3], [5, 5], [5, 11], [-5, 11], [-5, 5], [-9, 3], [-9, -3]]), v, 'zand'); for (const s of [-4, 4]) p.zet('inkt', rond(x + s, y - 1, 1.8), v + .12, .04); },
   druppel(p, x, y, v, k = 'rood') { vlak(p, 'rood', los(x, y, [[0, -13], [-7, 1], [-5, 9], [3, 10], [8, 3], [0, -13]]), v, k); },
+  water(p, x, y, v) { vlak(p, 'blauw', los(x, y, [[0, -13], [-7, 1], [-5, 9], [3, 10], [8, 3], [0, -13]]), v, 'zee', .8); },
   sneeuw(p, x, y, v) { for (let i = 0; i < 3; i++) { const h = i * Math.PI / 3 + .3, a = 12 * Math.cos(h), b = 12 * Math.sin(h); p.zet('blauw', [[x - a, y - b], [x + a, y + b]], v + i * .05, .06); } p.gloed(x, y, 13, 13, 'ijs', .5, v); },
   bliksem(p, x, y, v) { vlak(p, 'geel', los(x, y, [[3, -15], [-8, 2], [-1, 2], [-4, 14], [9, -4], [2, -4], [3, -15]]), v, 'goud'); },
   vleugel(p, x, y, v) { for (const s of [-1, 1]) vlak(p, 'inkt', los(x, y, [[1.5 * s, 5], [6 * s, -8], [17 * s, -12], [15 * s, -3], [11 * s, 1], [8 * s, 5], [1.5 * s, 5]]), v, 'ijs'); },
@@ -76,6 +77,17 @@ export const WEZEN = {
   boom(p, x, y, v) { vlak(p, 'inkt', los(x, y, [[-6, 0], [-4, -30], [5, -30], [8, 0]]), v, 'umber'); vlak(p, 'inkt', los(x, y, [[-22, -32], [-25, -48], [-8, -62], [12, -61], [25, -47], [21, -32], [-22, -32]]), v + .12, 'sap'); ogen(p, x, y - 18, v + .24, 2.4); },
   hand(p, x, y, v) { DINGEN.hand(p, x, y - 44 + Math.sin(p.t * 4) * 3, v); p.gloed(x, y - 44, 22, 22, 'hemel', .3, v); },
   boek(p, x, y, v) { DINGEN.boek(p, x, y - 46 + Math.sin(p.t * 4) * 3, v); p.gloed(x, y - 46, 26, 22, 'goud', .35, v); },
+  schim(p, x, y, v) { WEZEN.geest(p, x, y, v, { soort: 'inkt', kleur: 'nacht' }); p.gloed(x, y - 22, 24, 30, 'nacht', .5, v); },
+  engel(p, x, y, v, { kijk = 1 } = {}) { const w = p.pop({ x, kijk, op: GROND - y + 3 + Math.sin(p.t * 3) * 2, van: v, duur: .25, soort: 'blauw', q: ritme(H.klaar, H.hef, 3) }); EXTRA.veren(p, w, v + .15); EXTRA.halo(p, w, v + .2); },
+  duivel(p, x, y, v, { kijk = 1 } = {}) { const w = p.pop({ x, kijk, op: GROND - y, van: v, duur: .25, kop: 'boos', wie: 'paars', q: ritme(H.klaar, H.brul, 4) }); for (const s of [-1, 1]) vlak(p, 'inkt', kraal(w, [[4 * s, -9], [9 * s, -11], [16 * s, -20], [11 * s, -6], [4 * s, -9]]), v + .15, 'rood', .9, .06); EXTRA.vlerken(p, w, v + .15); EXTRA.staart(p, w, v + .15); },
+  beeld(p, x, y, v, { kijk = -1 } = {}) { p.pop({ x, kijk, op: GROND - y + 7, van: v, duur: .2, wie: 'grijs', q: H.brul, kop: 'o' }); vlak(p, 'inkt', los(x, y, [[-20, 0], [-18, -7], [18, -7], [20, 0], [-20, 0]]), v + .1, 'grijs', .9); p.gloed(x, y - 40, 26, 46, 'grijs', .8, v); },
+  lichtjes(p, x, y, v) { for (let i = 0; i < 4; i++) { const h = p.t * 1.3 + i * 1.57, a = x + 26 * Math.cos(h), b = y - 46 + 20 * Math.sin(h * 1.4); p.gloed(a, b, 15, 15, 'goud', .9, v + i * .06); p.zet('geel', rond(a, b, 5), v + i * .06, .06); } },
+  fee(p, x, y, v, { kijk = 1 } = {}) { const w = p.pop({ x, kijk, op: GROND - y + 8 + Math.sin(p.t * 4) * 4, van: v, duur: .25, kop: 'blij', wie: 'roze', q: ritme(H.klaar, H.juich, 4) }); EXTRA.veren(p, w, v + .15); },
+  spin(p, x, y, v, { stap = 0 } = {}) { vlak(p, 'inkt', rond(0, 0, 1).map(([a, b]) => [x - 10 + a * 17, y - 23 + b * 12]), v, 'umber', .8); vlak(p, 'inkt', rond(x + 13, y - 20, 8), v + .1, 'umber', .8); ogen(p, x + 16, y - 21, v + .2, 2.4); for (let i = 0; i < 8; i++) { const h = i % 4, k = i < 4 ? -1 : 1, z = Math.sin(p.t * 9 + stap + i * 1.7) * 2.5; p.zet('inkt', [[x - 6 + h * 5, y - 20], [x - 22 + h * 14 + k * 3, y - 34 + z], [x - 30 + h * 20 + k * 3, y]], v + .12 + i * .02, .06); } },
+  vuurbal(p, x, y, v) { vlak(p, 'geel', rond(x, y - 19, 18), v, 'oranje', .8); for (const a of [-11, 0, 11]) p.vlam(x + a, y - 24 - (a ? 0 : 8), 20, v + .1); p.gloed(x, y - 20, 34, 30, 'rood', .4, v); },
+  wapen(p, x, y, v, { stap = 0 } = {}) { p.zwaard([x, y - 34 + Math.sin(p.t * 4) * 3], stap ? 80 : 20 + Math.sin(p.t * 2) * 12, 1, v, 36, 'blauw'); p.gloed(x, y - 48, 20, 30, 'goud', .45, v); },
+  wervel(p, x, y, v) { for (let k = 0; k < 6; k++) p.zet('blauw', Array.from({ length: 14 }, (_, i) => { const h = i / 13 * 5.6 + p.t * 8 + k, r = 7 + k * 5; return [x + Math.sin(p.t * 3 + k) * 3 + r * Math.cos(h), y - 5 - k * 12 + r * .22 * Math.sin(h)]; }), v + k * .04, .12); p.gloed(x, y - 36, 28, 40, 'hemel', .5, v); },
+  ketel(p, x, y, v) { vlak(p, 'wapen', los(x, y, [[-22, -34], [22, -34], [20, -10], [10, -3], [-10, -3], [-20, -10], [-22, -34]]), v, 'lood', .8); for (const s of [-1, 1]) p.zet('wapen', los(x, y, [[12 * s, -5], [16 * s, 0]]), v + .14, .04); for (let i = 0; i < 4; i++) p.zet('geel', rond(x - 14 + i * 9, y - 40 - (p.t * 16 + i * 9) % 22, 3), v + .2, .04); p.gloed(x, y - 38, 24, 14, 'gif', .7, v); },
   ridder(p, x, y, v, { kijk = 1 } = {}) { const w = p.pop({ x, kijk, van: v, duur: .25, op: GROND - y, soort: 'blauw', q: ritme(H.klaar, H.hef, 3) }); p.zwaard(w.hand, 20, kijk, v + .2, 30, 'blauw'); },
 };
 
@@ -203,14 +215,14 @@ export const schiet = (tekst, { wat = 'bol', soort = 'kracht', n = 1, doet = 'au
     else if (wat === 'mes') { const f = knip((p.t - b) / .3); if (p.t > b && f < 1) p.zwaard([meng(92, x, f), 72], 90, 1, -9, 20, 'blauw'); }
     else p.bol([92, 70], [x - 6, y], b, .3, 8, lijn === 'dun' ? 'inkt' : lijn);
     inslag(p, x - 5, y, d, soort); if (blijft) leg(p, blijft, x, 32, d + .3); });
-  if (plus) p.zeg(plus, 250, 44, c + .3, Infinity, 96); if (roep) p.zeg(roep, 62, 38, b); blijft || doet === 'hart' ? uitleg(p, tekst, c + .9) : uitleg(p, tekst, c + .9);
+  if (plus) p.zeg(plus, 250, 44, c + .3, Infinity, 96); if (roep) p.zeg(roep, 62, 20, b); blijft || doet === 'hart' ? uitleg(p, tekst, c + .9) : uitleg(p, tekst, c + .9);
 });
 /** Je geeft iets aan je vrienden. */
 export const schenk = (tekst, { ding = 'hart', n = 1, soort = 'licht', eerst = 'sta', na = 'juich', plus, roep, zelf } = {}) => T(5 + n * .12, [[A + .3, 'adem'], ...Array.from({ length: n }, (_, i) => [A + .8 + i * .2, 'glans'])], (p) => {
   const b = A + .35, xs = !n ? [] : n === 1 ? [222] : n === 2 ? [188, 252] : [160, 214, 268], [lijn, verf] = STOF[soort]; p.grond(); const w = p.pop({ x: 66, q: [[0, H.sta], [A, H.sta], [b, H.gooi2], [b + .7, H.klaar]], kop: [[0, 'gewoon'], [b + .8, 'blij']] });
   p.gloed(w.hand[0], w.hand[1], 15, 15, verf, .7, A, b + .4); xs.forEach((x, i) => { const c = b + .5 + i * .2, f = knip((p.t - b - i * .2) / .5); maat(p, x, c, { eerst: H[eerst], na: H[na], gezicht: eerst === 'moe' ? 'x' : 'gewoon', van: .5 + i * .1 });
     if (p.t > b + i * .2) { const l = Array.from({ length: 9 }, (_, j) => { const g = j / 8; return [meng(98, x, g), meng(72, 34, g) - Math.sin(g * Math.PI) * 24]; }); p.zet(lijn, l, b + i * .2, .5, c + .5); p.gloed(...l[Math.round(f * 8)], 13, 13, verf, .7, -9, c + .1); } p.gloed(x, 84, 26, 48, verf, .4, c); leg(p, ding, x, 32, c); });
-  if (zelf) { leg(p, ding, 66, 34, b + .8); p.gloed(66, 88, 32, 50, verf, .5, b + .7); } if (plus) n > 1 ? p.zeg(plus, 66, 36, b + 1, Infinity, 96) : p.zeg(plus, 150, 86, b + 1, Infinity, 96); if (roep) p.zeg(roep, 66, 38, A, b + .9); uitleg(p, tekst, b + 1 + n * .15);
+  if (zelf) { leg(p, ding, 66, 34, b + .8); p.gloed(66, 88, 32, 50, verf, .5, b + .7); } if (plus) n > 1 ? p.zeg(plus, 66, 20, b + 1, Infinity, 96) : p.zeg(plus, 150, 86, b + 1, Infinity, 96); if (roep) p.zeg(roep, 66, 20, A, b + .9); uitleg(p, tekst, b + 1 + n * .15);
 });
 /** Er komt een klap aan, en jij doet er iets aan. `zelf`: hij is voor jou. `terug`: hij krijgt hem terug. */
 export const vang = (tekst, { met = 'schild', soort = 'kracht', zelf, terug, plus, roep, half } = {}) => T(terug ? 5.6 : 5.1, [[A + .3, 'schot'], [A + .6, met === 'lijf' ? 'stro' : 'schram'], ...(terug ? [[A + 1.2, STOF[terug === true ? soort : terug][2]]] : [])], (p) => {
@@ -229,13 +241,13 @@ export const roep = (tekst, { wat = 'geest', n = 1, soort = 'kracht', uit = 'rin
   const xs = n === 1 ? [160] : n === 2 ? [130, 186] : [116, 156, 196]; xs.forEach((x0, i) => { const d = b + .15 + i * .18, op = baan(p.t, [[d, uit === 'niets' ? 0 : 30], [d + .5, 0]]), x = bijt ? baan(p.t, [[c - .4, x0], [c - .05, Math.min(226, x0 + 40)], [c + .3, x0 + 12]]) : x0;
     if (uit === 'ring') { p.ring(x0, GROND + 1, 25, 6, A + .1 + i * .1, lijn === 'dun' ? 'inkt' : lijn); p.gloed(x0, GROND - 14, 28, 24, verf, .6, A + .2 + i * .1, d + .7); } if (uit === 'graf') { p.zet('inkt', [[x0 - 22, GROND], [x0 - 12, GROND - 6], [x0, GROND - 8], [x0 + 13, GROND - 5], [x0 + 22, GROND]], .8 + i * .1, .15); p.was([[x0 - 22, GROND], [x0 - 12, GROND - 6], [x0, GROND - 8], [x0 + 13, GROND - 5], [x0 + 22, GROND]], 'umber', .7, .9); }
     if (p.t > d) WEZEN[wat](p, x, GROND + op * .6, d, { blauw, kijk: 1, stap: bijt && p.t > c - .4 && p.t < c + .3 ? p.t * 14 : 0 }); if (p.t > d && p.t < d + .6) p.stralen(x0, GROND - 28, 26, 40, d, { n: 11, soort: lijn === 'dun' ? 'inkt' : lijn, weg: d + .6 }); });
-  if (plus) p.zeg(plus, xs.at(-1) + 8, 42, b + 1, Infinity, 96); if (zeg) p.zeg(zeg, 60, 34, A, b + 1); uitleg(p, tekst, c + .35);
+  if (plus) p.zeg(plus, xs.at(-1) + 8, 42, b + 1, Infinity, 96); if (zeg) p.zeg(zeg, 60, 20, A, b + 1); uitleg(p, tekst, c + .35);
 });
 /** Ze worden bang, verliefd of stil van je. `hoe` is een regel uit `lot`. */
 export const indruk = (tekst, { hoe = 'bang', soort = 'geest', roep, n = 2, extra, houding = 'brul', ding, plus } = {}) => T(5.2, [[A + .2, hoe === 'hart' ? 'luit' : hoe === 'bang' || hoe === 'krimp' ? 'grom' : 'adem'], [A + .8, hoe === 'bang' ? 'stap' : 'duizel']], (p) => {
   const b = A + .35, [lijn, verf] = STOF[soort]; p.grond(); const w = p.pop({ x: 74, q: [[0, H.klaar], [A, H.klaar], [b, H[houding]]], kop: [[0, 'gewoon'], [b, hoe === 'hart' ? 'blij' : 'boos']] }); if (extra) EXTRA[extra](p, w, b - .2);
   for (let i = 0; i < 3; i++) { const r = 30 + i * 22 + ((p.t * 34) % 22), l = Array.from({ length: 8 }, (_, j) => { const h = (-34 + j * 9.7) * Math.PI / 180; return [84 + r * Math.cos(h), 72 + r * Math.sin(h)]; }); p.zet(lijn === 'dun' ? 'inkt' : lijn, l, b + .05 + i * .1, .1, b + 1.6); p.was(l, verf, .6, b + .05 + i * .1, { dik: 7, weg: b + 1.6 }); }
-  const xs = n === 1 ? [222] : n === 2 ? [196, 248] : [178, 222, 266]; xs.forEach((x, i) => ander(p, x, hoe, b + .35 + i * .12, { stil: !!ding })); if (ding) leg(p, ding, 222, 32, b + .7); if (plus) p.zeg(plus, 264, 52, b + .8, Infinity, 96); if (roep) p.zeg(roep, 78, 34, b); uitleg(p, tekst, b + 1.4);
+  const xs = n === 1 ? [222] : n === 2 ? [196, 248] : [178, 222, 266]; xs.forEach((x, i) => ander(p, x, hoe, b + .35 + i * .12, { stil: !!ding })); if (ding) leg(p, ding, 222, 32, b + .7); if (plus) p.zeg(plus, 264, 52, b + .8, Infinity, 96); if (roep) p.zeg(roep, 78, 20, b); uitleg(p, tekst, b + 1.4);
 });
 /** Je ziet iets dat een ander niet ziet. */
 export const zie = (tekst, { wat = 'verborgen', soort = 'licht', lijst = [], ding, vriend, plus } = {}) => T(5, [[A + .2, 'glans'], [A + .9, 'doel']], (p) => {
@@ -249,7 +261,7 @@ export const zie = (tekst, { wat = 'verborgen', soort = 'licht', lijst = [], din
 export const praat = (tekst, { met = 'vriend', a = 'Hoi?', b: ant = 'Hoi!', gedachte, soort = 'geest' } = {}) => T(5.1, [[A + .1, gedachte ? 'duizel' : 'fluit'], [A + .8, met === 'dier' ? 'grom' : 'fluit']], (p) => {
   const b = A + .1, c = A + .8; p.grond(); const w = p.pop({ x: 84, q: gedachte ? [[0, H.sta], [A, H.sta], [b + .2, H.hef]] : [[0, H.sta], [b, H.wijs], [c, H.sta]], kop: [[0, 'gewoon'], [b, gedachte ? 'dicht' : 'o'], [c + .3, 'blij']] });
   if (met === 'dier') p.dier(220, 'wolf', { kijk: -1, van: .5, duur: .4 }); else if (WEZEN[met]) WEZEN[met](p, 222, GROND, .5, { kijk: -1 }); else p.pop({ x: 224, kijk: -1, van: .5, wie: met, q: [[0, H.sta], [c, H.sta], [c + .2, H.wijs], [c + .8, H.sta]], kop: [[0, 'gewoon'], [b + .1, 'o'], [c + .4, 'blij']] });
-  if (gedachte) { const l = Array.from({ length: 26 }, (_, i) => [meng(w.kop[0] + 14, met === 'dier' ? 172 : 206, i / 25), 56 + Math.sin(i * .9 - p.t * 9) * 5]); p.zet(STOF[soort][0].replace('dun', 'inkt'), l, b, .4); p.was(l, STOF[soort][1], .6, b, { dik: 9 }); DINGEN.brein(p, w.kop[0], w.kop[1] - 20, b); }
+  if (gedachte) { const l = Array.from({ length: 26 }, (_, i) => [meng(w.kop[0] + 14, met === 'dier' ? 172 : 206, i / 25), 56 + Math.sin(i * .9 - p.t * 9) * 5]); p.zet(STOF[soort][0].replace('dun', 'inkt'), l, b, .4); p.was(l, STOF[soort][1], .6, b, { dik: 9 }); if (w.top < 10) DINGEN.brein(p, w.kop[0], w.kop[1] - 20, b); }
   for (const [z, x, v] of [[a, 104, b], [ant, 226, c]]) { const h = z.length * 4.9 + 11; if (!gedachte) vlak(p, 'inkt', rond(0, 0, 1).map(([m, n]) => [x + m * h, 24 + n * 13]), v, 'ijs', .35, .15); p.zeg(z, x, gedachte ? 21 : 30, v + .1); } uitleg(p, tekst, c + .8);
 });
 /** Neer op 0 HP, en toch weer op. */
@@ -277,7 +289,7 @@ export const grijp = (tekst, { wat = 'rank', soort = 'natuur', n = 1, plus = 'Sp
   xs.forEach((x, i) => { const c = b + .15 + i * .15; p.pop({ x: (t) => x + (t > c + .3 ? Math.sin(t * 11) * 2 : 0), kijk: -1, van: .5, wie: 'vijand', q: [[0, H.klaar], [c, H.klaar], [c + .3, H.trek]], kop: [[0, 'boos'], [c, 'o']] }); p.gloed(x, GROND - 22, 28, 34, verf, .5, c);
     if (wat === 'tentakel') for (const s of [-1, 1]) WEZEN.tentakel(p, x + 24 * s, GROND, c + .05, { h: 54, naar: -s }); else if (wat === 'ijs') EXTRA.ijs(p, { x }, c); else if (wat === 'steen') for (const [a, h] of [[-20, 32], [-9, 22], [10, 26], [21, 36]]) vlak(p, 'inkt', [[x + a - 8, GROND], [x + a - 3, GROND - h], [x + a + 5, GROND - h + 5], [x + a + 8, GROND], [x + a - 8, GROND]], c + Math.abs(a) * .004, 'umber', .8);
     else if (wat === 'bol') vlak(p, lijn === 'dun' ? 'inkt' : lijn, rond(0, 0, 1).map(([a, d]) => [x + a * 32, GROND - 40 + d * 46]), c, verf, .45, .3); else for (let k = 0; k < 4; k++) p.zet(wat === 'ketting' ? 'wapen' : 'geel', Array.from({ length: 12 }, (_, j) => [x + Math.sin(j * .75 + k * 1.6) * (17 - j * .5), GROND - j * (3.6 + k * .7)]), c + k * .06, .3), p.was(Array.from({ length: 12 }, (_, j) => [x + Math.sin(j * .75 + k * 1.6) * (17 - j * .5), GROND - j * (3.6 + k * .7)]), verf, .6, c + k * .08, { dik: 3.4 });
-    if (schade) inslag(p, x - 4, 76, c + .6, schade); }); p.zeg(plus, xs.at(-1) + (n > 1 ? -28 : 0), 34, b + .8, Infinity, 96); if (roep) p.zeg(roep, 68, 38, b); uitleg(p, tekst, b + 1.2);
+    if (schade) inslag(p, x - 4, 76, c + .6, schade); }); p.zeg(plus, xs.at(-1) + (n > 1 ? -28 : 0), 34, b + .8, Infinity, 96); if (roep) p.zeg(roep, 68, 20, b); uitleg(p, tekst, b + 1.2);
 });
 /** Een adem: van jou of van je draak. */
 export const kegel = (tekst, { soort = 'vuur', draakje, n = 2, plus, extra } = {}) => T(4.9, [[A + .1, 'adem'], [A + .4, STOF[soort][2]]], (p) => {
@@ -289,7 +301,7 @@ export const kegel = (tekst, { soort = 'vuur', draakje, n = 2, plus, extra } = {
 export const knal = (tekst, { soort = 'vuur', zelf, trek, plus, roep, extra } = {}) => T(5, [[A + .1, 'zwiep'], [A + .5, STOF[soort][2]], [A + .55, 'val']], (p) => {
   const b = A + .5, x = zelf ? 160 : 214, [lijn, verf] = STOF[soort]; p.grond(); const f = knip((p.t - b) / .3), r = trek ? 58 * (1.15 - f * .5) : 62 * f; if (p.t > b) { p.gloed(x, 80, r * 1.1, r * .85, verf, .7 * (1 - knip((p.t - b - .5) / 1.6) * .6), -9); p.zet(lijn === 'dun' ? 'inkt' : lijn, Array.from({ length: 41 }, (_, i) => { const h = i / 40 * Math.PI * 2, q = r * (i % 2 ? .84 : 1.06); return [x + q * Math.cos(h), 80 + q * .8 * Math.sin(h)]; }), -9, .02, b + 1.1); if (trek) for (let i = 0; i < 4; i++) p.zet(lijn === 'dun' ? 'inkt' : lijn, Array.from({ length: 9 }, (_, j) => { const h = i * 1.57 + j * .28 + p.t * 5, q = 8 + j * 6; return [x + q * Math.cos(h), 80 + q * .75 * Math.sin(h)]; }), -9); }
   const w = p.pop({ x: zelf ? 160 : 60, q: zelf ? [[0, H.sta], [A, H.sta], [b - .1, H.hurk], [b, H.juich]] : [[0, H.klaar], [A, H.gooi1], [A + .2, H.gooi2], [b + .4, H.klaar]], kop: [[0, 'gewoon'], [b, 'boos'], [b + 1, 'blij']] }); if (extra) EXTRA[extra](p, w, b); if (!zelf) p.bol([94, 70], [x, 80], A + .2, .3, 8, lijn === 'dun' ? 'inkt' : lijn);
-  const d = zelf ? 62 : 32; [[x - d, 1], [x + d, -1]].forEach(([q, k], i) => { ander(p, q, trek ? 'trek' : 'duw', b + .05, { kijk: k, van: .5 + i * .1 }); if (!trek) inslag(p, q, 80, b + .05, soort, .8); }); if (plus) p.zeg(plus, x, 44, b + .6, Infinity, 96); if (roep) p.zeg(roep, zelf ? 160 : 60, 20, b); uitleg(p, tekst, b + 1);
+  const d = zelf ? 62 : 32; [[x - d, 1], [x + d, -1]].forEach(([q, k], i) => { ander(p, q, trek ? 'trek' : 'duw', b + .05, { kijk: k, van: .5 + i * .1 }); if (!trek) inslag(p, q, 80, b + .05, soort, .8); }); if (plus) p.zeg(plus, zelf && roep ? 228 : x, zelf ? 20 : 44, b + .6, Infinity, 96); if (roep) p.zeg(roep, zelf ? 160 : 60, 20, b); uitleg(p, tekst, b + 1);
 });
 /** Zonder handen: iets gaat omhoog, opzij of wordt loodzwaar. */
 export const zweef = (tekst, { wat = 'vijand', soort = 'kracht', naar = 'op', plus, roep } = {}) => T(5.1, [[A + .2, 'duizel'], [A + .6, STOF[soort][2]]], (p) => {
@@ -297,7 +309,7 @@ export const zweef = (tekst, { wat = 'vijand', soort = 'kracht', naar = 'op', pl
   const w = p.pop({ x: 74, q: [[0, H.sta], [A, H.sta], [b, H.wijs], [b + .7, naar === 'zwaar' ? H.wijs : H.hef]], kop: [[0, 'gewoon'], [b, 'dicht'], [b + 1.4, 'blij']] }); p.stralen(w.kop[0], w.kop[1], 13, 19, b, { n: 9, soort: 'blauw' });
   if (p.t > b) { p.gloed(x, GROND - op - 34, 36, 48, verf, .55, b); for (let k = 0; k < 3; k++) p.zet(lijn === 'dun' ? 'inkt' : lijn, Array.from({ length: 12 }, (_, i) => { const h = i / 11 * 5.4 + p.t * 5 + k * 2; return [x + 30 * Math.cos(h), GROND - op - 6 - k * 26 + 6 * Math.sin(h)]; }), b + k * .06, .15); }
   if (wat === 'steen') vlak(p, 'inkt', los(x, GROND - op - 20, [[-24, 18], [-28, -4], [-12, -20], [12, -21], [26, -5], [23, 18], [-24, 18]]), .5, 'grijs', .8, .3); else if (wat === 'vriend') maat(p, x, b, { van: .5 }); else p.pop({ x, op, kijk: -1, van: .5, wie: 'vijand', q: naar === 'zwaar' ? [[0, H.klaar], [b, H.klaar], [b + .5, H.hurk]] : [[0, H.klaar], [b, H.klaar], [b + .3, H.val]], kop: [[0, 'boos'], [b, 'o']] });
-  if (naar === 'zwaar') { p.pijl([x - 32, 44], [x - 32, 88], b + .4); p.pijl([x + 32, 44], [x + 32, 88], b + .5); } else if (naar === 'weg') p.pijl([176, GROND + 9], [260, GROND + 9], b + 1); if (plus) p.zeg(plus, naar === 'weg' ? 162 : x + 58, naar === 'weg' ? 92 : 54, b + .9, Infinity, 96); if (roep) p.zeg(roep, 78, 36, b); uitleg(p, tekst, b + 1.2);
+  if (naar === 'zwaar') { p.pijl([x - 32, 44], [x - 32, 88], b + .4); p.pijl([x + 32, 44], [x + 32, 88], b + .5); } else if (naar === 'weg') p.pijl([176, GROND + 9], [260, GROND + 9], b + 1); if (plus) p.zeg(plus, naar === 'weg' ? 162 : x + 58, naar === 'weg' ? 92 : 62, b + .9, Infinity, 96); if (roep) p.zeg(roep, 78, 20, b); uitleg(p, tekst, b + 1.2);
 });
 /** Een dobbelsteen wordt groter. */
 export const steen = (tekst, { van = 'd8', naar = 'd10', ding, soort = 'licht' } = {}) => T(4.9, [[A + .2, 'rol'], [A + .7, 'glans']], (p) => {
@@ -317,7 +329,7 @@ export const drink = (tekst, { extra = 'gloed', kleur = 'gif', plus, soort = 'gi
 export const merk = (tekst, { ding = 'oog', soort = 'bloed', dan = 'au', plus, roep, van = 'wijs', over } = {}) => T(5.3, [[A + .2, STOF[soort][2]], [A + .6, 'doel'], [A + 1.3, dan === 'dood' ? 'val' : 'stro']], (p) => {
   const b = A + .3, c = b + .95, [lijn, verf] = STOF[soort], x = over ? 184 : 226; p.grond(); p.pop({ x: 68, q: [[0, H.sta], [A, H.sta], [b, H[van]], [c - .1, H[van]], [c + .2, H.klaar]], kop: [[0, 'gewoon'], [b, 'boos'], [c + .6, 'blij']] }); ander(p, x, dan, c, { stil: true });
   p.bol([98, 68], [x, 44], b, .25, 6, lijn === 'dun' ? 'inkt' : lijn); p.gloed(x, 32, 20, 18, verf, .6, b + .25); leg(p, ding, x, 30, b + .25); p.ring(x, GROND + 1, 26, 6, b + .3, lijn === 'dun' ? 'inkt' : lijn); if (dan !== 'niets' && dan !== 'zwak') inslag(p, x - 4, 78, c, soort);
-  if (over) { ander(p, 260, 'krimp', c + .7); p.pijl([x + 16, 32], [240, 32], c + .4); leg(p, ding, 260, 30, c + .7); } if (plus) p.zeg(plus, over ? 222 : 284, over ? 60 : 62, c + .2, Infinity, over ? 96 : 70); if (roep) p.zeg(roep, 70, 36, b); uitleg(p, tekst, c + .8);
+  if (over) { ander(p, 260, 'krimp', c + .7); p.pijl([x + 16, 32], [240, 32], c + .4); leg(p, ding, 260, 30, c + .7); } if (plus) p.zeg(plus, over ? 222 : 284, over ? 60 : 62, c + .2, Infinity, over ? 96 : 70); if (roep) p.zeg(roep, 70, 20, b); uitleg(p, tekst, c + .8);
 });
 /** Rusten, en er is iets dat over jullie waakt. */
 export const kamp = (tekst, { soort = 'maan', ding, plus } = {}) => T(5, [[A + .2, STOF[soort][2]], [A + 1, 'glans']], (p) => {
@@ -328,5 +340,65 @@ export const kamp = (tekst, { soort = 'maan', ding, plus } = {}) => T(5, [[A + .
 export const beide = (tekst, { soort = 'kracht', eerstSlag, plus } = {}) => T(5.2, [[A + .3, eerstSlag ? 'zwiep' : STOF[soort][2]], [A + 1.1, eerstSlag ? STOF[soort][2] : 'stro']], (p) => {
   const s = A + (eerstSlag ? .35 : 1.1), b = A + (eerstSlag ? 1.05 : .3); p.grond(); const w = vechter(p, 104, [s]); p.gloed(w.hand2[0], w.hand2[1], 13, 13, STOF[soort][1], .8, .9); p.zet(STOF[soort][0].replace('dun', 'inkt'), rond(w.hand2[0], w.hand2[1], 5), .9, .08); p.bol([112, 76], [188, 76], b, .25, 8, STOF[soort][0].replace('dun', 'inkt'));
   p.pop({ x: 198, kijk: -1, van: .55, wie: 'vijand', q: klappen(...[s, b + .25].sort()), kop: [[0, 'gewoon'], [Math.min(s, b + .25), 'o']] }); p.raak(190, 74, s, 1.5); inslag(p, 192, 78, b + .25, soort); p.zeg('1', 176, 40, eerstSlag ? s : b + .25); p.zeg('2', 210, 40, eerstSlag ? b + .25 : s); if (plus) p.zeg(plus, 262, 64, A + 1.5, Infinity, 96); uitleg(p, tekst, A + 1.9);
+});
+/** Een muur tussen jou en hen. `keer`: een pijl ketst af. `schade`: wie erdoor wil bezeert zich. `rolt`: hij komt op ze af. */
+export const wand = (tekst, { soort = 'kracht', keer, schade, rolt, plus } = {}) => T(5.2, [[A + .2, STOF[soort][2]], [A + 1.2, rolt ? 'val' : keer ? 'schram' : 'stro']], (p) => {
+  const b = A + .3, c = b + .9, [lijn, verf] = STOF[soort], L = lijn.replace('dun', 'inkt'), vast = soort === 'steen', x = rolt ? baan(p.t, [[b + .4, 104], [c + .3, 212]]) : 160, h = (rolt ? 74 : 98) * baan(p.t, [[b, 0], [b + .45, 1]]); p.grond();
+  p.pop({ x: 54, q: [[0, H.sta], [A, H.sta], [b, H.wijs]], kop: [[0, 'gewoon'], [c + .3, 'blij']] });
+  if (p.t > b) { const rand = (d) => Array.from({ length: 12 }, (_, i) => [x + d + Math.sin(i * 1.1 + (vast ? 0 : p.t * 5)) * (vast ? 1.4 : 4) + (rolt ? i * i * .16 : 0), GROND - h * i / 11]), l = [...rand(-12), ...rand(12).reverse()]; p.zet(L, [...l, l[0]], -9); p.was(l, verf, .75, -9);
+    if (soort === 'vuur') for (let i = 0; i < 4; i++) p.vlam(x - 9 + i * 6, GROND - h * i / 5, 26, -9); else if (vast || soort === 'ijs') for (let i = 1; i < 6; i++) p.zet('dun', [[x - 11, GROND - h * i / 6], [x + 11, GROND - h * i / 6]], -9); else if (soort === 'natuur') for (let i = 0; i < 9; i++) p.zet('inkt', [[x + (i % 2 ? 11 : -11), GROND - h * i / 9], [x + (i % 2 ? 21 : -21), GROND - h * i / 9 - 5]], -9); else for (let i = 0; i < 3; i++) p.zet(L, Array.from({ length: 6 }, (_, j) => [x - 6 + i * 6 + Math.sin(j + p.t * 5 + i) * 2, GROND - h * (.12 + j * .15)]), -9); p.gloed(x, GROND - h * .5, 30, h * .6, verf, .4, -9); }
+  if (rolt) { ander(p, 234, 'duw', c + .3); inslag(p, 228, 78, c + .3, soort); } else if (schade) { p.pop({ x: [[0, 274], [c - .6, 274], [c, 188], [c + .3, 226]], kijk: -1, wie: 'vijand', van: .55, duur: .4, q: (t) => (t > c - .6 && t < c ? ritme(H.ren1, H.ren2, 15)(t) : baan(t, [[c, H.klaar], [c + .1, H.au], [c + .6, H.moe]])), kop: [[0, 'boos'], [c, 'o']] }); inslag(p, 184, 78, c, soort); }
+  else { p.pop({ x: 262, kijk: -1, wie: 'vijand', van: .55, duur: .4, q: keer ? [[0, H.klaar], [c - .2, H.gooi1], [c, H.gooi2], [c + .5, H.klaar]] : H.klaar, kop: [[0, 'boos'], [c + .3, 'o']] }); if (keer) { p.schicht([240, 70], [176, 74], c, .2, 'ketst'); p.raak(174, 74, c + .2, 1.2); } p.zeg('?', 262, 44, c + .4); }
+  if (plus) p.zeg(plus, rolt ? 150 : 104, 40, c + .4, Infinity, 90); uitleg(p, tekst, c + .8);
+});
+const valt = (doet) => doet === 'om' || doet === 'dood';   // wie ligt neemt twee keer zoveel plek in
+/** Het valt met bakken uit de lucht. `wat`: een ding, 'pijl' of 'bol'. */
+export const bui = (tekst, { wat = 'sneeuw', soort = 'ijs', doet = 'au', plus } = {}) => T(5.2, [[A + .2, 'zwiep'], [A + .6, STOF[soort][2]], [A + 1, 'val']], (p) => {
+  const b = A + .3, e = b + 1.7, [lijn, verf] = STOF[soort], L = lijn.replace('dun', 'inkt'); p.grond(); p.pop({ x: 62, q: [[0, H.sta], [A, H.sta], [b, H.juich], [e, H.klaar]], kop: [[0, 'gewoon'], [b, 'boos'], [e, 'blij']] });
+  for (const [x, d] of valt(doet) ? [[158, 0], [230, .12]] : [[196, 0], [256, .12]]) { ander(p, x, doet, b + .5 + d); inslag(p, x - 4, 82, b + .5 + d, soort); } p.gloed(226, 24, 76, 20, verf, .7, b, e + .4); p.ring(226, GROND + 1, 78, 9, b, L);
+  if (p.t > b && p.t < e) for (let i = 0; i < 9; i++) { const f = ((p.t - b) * 1.5 + i * .37) % 1, x = 160 + i * 16 - (1 - f) * 14, y = 16 + f * (GROND - 28); if (wat === 'pijl') { p.zet('inkt', [[x - 7, y - 15], [x, y]], -9); p.zet('inkt', [[x - 5, y - 4], [x, y], [x + 1, y - 6]], -9); } else if (wat === 'bol') { if (i % 2) continue; p.zet('geel', rond(x, y, 7), -9); p.gloed(x, y, 14, 14, verf, .8, -9); for (const d of [-4, 3]) p.zet('rood', [[x + d, y - 6], [x + d - 10, y - 22]], -9); } else if (i % 2) leg(p, wat, x, y, -9); else p.zet(L, [[x - 3, y - 8], [x, y]], -9); }
+  if (plus) p.zeg(plus, 130, 46, e - .4, Infinity, 90); uitleg(p, tekst, e - .1);
+});
+/** Een wolk of een vloer waar ze in vast zitten. `plat`: hij ligt op de grond. */
+export const wolk = (tekst, { soort = 'gif', doet = 'krimp', plat, ding, plus, n = 2 } = {}) => T(5.1, [[A + .2, STOF[soort][2]], [A + .9, 'adem']], (p) => {
+  const b = A + .3, [lijn, verf] = STOF[soort], L = lijn.replace('dun', 'inkt'), xs = n === 1 ? [226] : valt(doet) ? [158, 230] : [196, 256], g = baan(p.t, [[b, 0], [b + .6, 1]]); p.grond(); p.pop({ x: 62, q: [[0, H.sta], [A, H.gooi1], [b, H.gooi2], [b + .6, H.klaar]], kop: [[0, 'gewoon'], [b + 1, 'blij']] });
+  xs.forEach((x, i) => { ander(p, x, doet, b + .5 + i * .15, { stil: !!ding }); if (doet === 'au') inslag(p, x - 4, 80, b + .5 + i * .15, soort); });
+  if (p.t > b) { p.gloed(226, plat ? GROND - 3 : 82, 82 * g, (plat ? 16 : 54) * g, verf, plat ? .9 : .75, -9); p.ring(226, GROND + 1, 80 * g + .1, 9 * g + .1, -9, L, .01); for (let i = 0; i < (plat ? 9 : 8); i++) { const a = i / 8 * Math.PI * 2 + (plat ? 0 : p.t * .4), r = 9 + i % 3 * 4; if (plat) p.zet(L, [[158 + i * 17, GROND], [162 + i * 17, GROND - (8 + i % 3 * 6) * g], [167 + i * 17, GROND]], -9); else p.zet(L, rond(0, 0, 1).slice(0, 13).map(([c, d]) => [226 + 66 * g * Math.cos(a) + c * r, 80 + 40 * g * Math.sin(a) + d * r * .7]), -9); } }
+  if (ding) leg(p, ding, 226, 30, b + .6); if (plus) p.zeg(plus, 124, 46, b + .9, Infinity, 72); uitleg(p, tekst, b + 1.3);
+});
+/** Een straal recht naar beneden. `goed`: op een vriend. */
+export const zuil = (tekst, { soort = 'licht', doet = 'au', goed, ding, plus, n = 1 } = {}) => T(5, [[A + .2, 'adem'], [A + .5, STOF[soort][2]]], (p) => {
+  const b = A + .5, [lijn, verf] = STOF[soort], L = lijn.replace('dun', 'inkt'), xs = n === 1 ? [226] : [192, 256]; p.grond(); p.pop({ x: 72, q: [[0, H.sta], [A, H.sta], [b, H.juich], [b + 1, H.klaar]], kop: [[0, 'gewoon'], [b + .5, 'blij']] });
+  xs.forEach((x, i) => { const c = b + i * .12; if (goed) maat(p, x, c + .1, { eerst: H.moe }); else { ander(p, x, doet, c); inslag(p, x - 4, 80, c, soort); } if (p.t > c) { const l = [[x - 15, 0], [x + 15, 0], [x + 24, GROND], [x - 24, GROND]]; p.was(l, verf, .6, c, { licht: true }); for (const s of [-1, 1]) p.zet(L, [[x + 15 * s, 0], [x + 24 * s, GROND]], c, .1); for (let k = 0; k < 4; k++) { const y = (p.t * 90 + k * 34) % 118; p.zet(L, [[x - 12 + k * 8, y], [x - 12 + k * 8, y + 12]], -9); } } p.ring(x, GROND + 1, 26, 6, c, L); });
+  if (ding) leg(p, ding, 146, 40, b + .5); if (plus) p.zeg(plus, 146, ding ? 74 : 46, b + .6, Infinity, 96); uitleg(p, tekst, b + 1);
+});
+/** Een doorgang. `twee`: je komt er verderop weer uit. `komt`: er stapt iemand uit. `weg`: een vijand gaat erin. `deur`: het is een deur. */
+export const poort = (tekst, { soort = 'kracht', twee, komt, deur, mee, weg, plus } = {}) => T(5.4, [[A + .3, STOF[soort][2]], [A + 1.2, twee || !komt ? 'stap' : 'glans']], (p) => {
+  const b = A + .4, c = b + .9, [lijn, verf] = STOF[soort], L = lijn.replace('dun', 'inkt'), x1 = twee ? 138 : 210, gat = (x) => { const g = baan(p.t, [[b, 0], [b + .5, 1]]); if (p.t < b) return; p.gloed(x, GROND - 40, 30 * g, 50 * g, verf, .8, -9); const l = deur ? los(x, GROND, [[-22, 0], [-22, -74 * g], [22, -74 * g], [22, 0], [-22, 0]]) : rond(0, 0, 1).map(([a, d]) => [x + a * 24 * g, GROND - 42 + d * 43 * g]); p.zet(L, l, -9); p.was(l, verf, .6, -9); if (deur) p.zet('inkt', rond(x + 13, GROND - 36, 2), b + .5, .05); else for (let k = 0; k < 2; k++) p.zet(L, Array.from({ length: 12 }, (_, i) => { const h = i * .55 + p.t * 4 + k * 3, r = i * 1.7 * g; return [x + r * Math.cos(h), GROND - 42 + r * 1.7 * Math.sin(h)]; }), -9); };
+  p.grond(); gat(x1); if (twee) gat(262);
+  if (weg) { p.pop({ x: 62, q: [[0, H.sta], [A, H.sta], [b, H.wijs]], kop: [[0, 'gewoon'], [c + .6, 'blij']] }); p.pop({ x: [[0, 276], [c, 276], [c + .5, x1]], kijk: -1, wie: 'vijand', van: .5, duur: .4, weg: c + .5, q: [[0, H.klaar], [b, H.klaar], [b + .4, H.trek]], kop: [[0, 'boos'], [b, 'o']] }); }
+  else if (komt) { p.pop({ x: 62, q: [[0, H.sta], [A, H.sta], [b, H.hef]], kop: [[0, 'gewoon'], [c + .4, 'blij']] }); if (p.t > c) WEZEN[komt](p, baan(p.t, [[c, x1], [c + .7, x1 - 56]]), GROND, c, { kijk: -1, stap: p.t < c + .7 ? p.t * 12 : 0 }); }
+  else { for (const [i, x0] of (mee ? [56, 24] : [56]).entries()) { const d = c + i * .25; p.pop({ x: [[0, x0], [d, x0], [d + .5, x1]], wie: i ? 'vriend' : 'held', van: .25 + i * .2, weg: d + .5, q: (t) => (t < b ? H.sta : t < d ? H.wijs : ritme(H.ren1, H.ren2, 15)(t)), kop: 'gewoon' }); if (twee && p.t > d + .6) p.pop({ x: [[0, 262], [d + .6, 262], [d + 1, 292 - i * 62]], wie: i ? 'vriend' : 'held', kijk: i ? -1 : 1, van: d + .6, duur: .05, q: H.juich, kop: 'blij' }); } }
+  if (plus) p.zeg(plus, twee ? 200 : 276, 40, c + .4, Infinity, 90); uitleg(p, tekst, c + 1.1);
+});
+/** Iemand wordt iets anders. `naar`: een wezen of een ding. `wie`: vijand, vriend of held. */
+export const tover = (tekst, { naar = 'wolf', wie = 'vijand', soort = 'fee', plus } = {}) => T(5.1, [[A + .3, STOF[soort][2]], [A + .7, 'zwiep'], [A + 1.1, WEZEN[naar] ? 'grom' : 'glans']], (p) => {
+  const zelf = wie === 'held', b = A + .65, x = zelf ? 160 : 226, [lijn] = STOF[soort]; p.grond();
+  if (!zelf) { p.pop({ x: 70, q: [[0, H.sta], [A, H.gooi1], [A + .3, H.gooi2], [b + .6, H.klaar]], kop: [[0, 'gewoon'], [b + .6, 'blij']] }); p.bol([96, 70], [x, 76], A + .35, .3, 7, lijn.replace('dun', 'inkt')); }
+  p.pop({ x, kijk: zelf ? 1 : -1, wie, van: zelf ? .25 : .5, duur: .4, weg: b, q: zelf ? [[0, H.sta], [A, H.sta], [b - .1, H.hurk]] : H.klaar, kop: wie === 'vijand' ? 'boos' : 'gewoon' }); pof(p, x, b, soort);
+  if (p.t > b + .1) WEZEN[naar] ? WEZEN[naar](p, x, GROND, b + .1, { kijk: zelf ? 1 : -1 }) : leg(p, naar, x, GROND - 15, b + .1); p.stralen(x, GROND - 34, 40, 54, b + .15, { n: 12, soort: lijn.replace('dun', 'inkt'), weg: b + 1 }); if (plus) p.zeg(plus, zelf ? 256 : 226, 40, b + .7, Infinity, 96); uitleg(p, tekst, b + 1);
+});
+/** Een ding op tafel, en wat je ermee doet. `dan`: wat het wordt. */
+export const tik = (tekst, { ding = 'ster', dan, soort = 'licht', plus, roep, stuk } = {}) => T(4.9, [[A + .3, 'schram'], [A + .6, STOF[soort][2]]], (p) => {
+  const b = A + .5, [lijn, verf] = STOF[soort]; p.grond(); const w = p.pop({ x: 106, q: [[0, H.sta], [A, H.sta], [b - .1, H.wijs], [b + .8, H.wijs], [b + 1.1, H.klaar]], kop: [[0, 'gewoon'], [b + .5, 'blij']] });
+  p.zet('inkt', [[160, 104], [232, 103]], .6, .12); p.zet('inkt', [[166, 104], [164, GROND]], .7, .08); p.zet('inkt', [[226, 104], [228, GROND]], .74, .08); p.was([[159, 101], [233, 100], [233, 106], [159, 107]], 'umber', .8, .7);
+  if (p.t < b + .1 || !dan) leg(p, ding, 196, 84, .8); else leg(p, dan, 196, 84, b + .1); if (stuk && p.t < b) p.zet('rood', [[190, 70], [198, 80], [192, 88], [201, 99]], 1.1, .1);
+  p.bol([w.hand[0], w.hand[1]], [196, 84], b - .15, .2, 5, lijn.replace('dun', 'inkt')); p.gloed(196, 84, 30, 28, verf, .75, b); p.stralen(196, 84, 21, 32, b, { n: 12, soort: lijn.replace('dun', 'inkt') }); if (plus) p.zeg(plus, 268, 74, b + .5, Infinity, 90); if (roep) p.zeg(roep, 196, 40, b + .5, Infinity, 150); uitleg(p, tekst, b + 1);
+});
+/** Meer dan één mogelijkheid, en je kiest er een. */
+export const kiesUit = (tekst, dingen, { onder = [], soort = 'licht', wijst = [0, 1, 2] } = {}) => T(5.6, [[A + .1, 'glans'], [A + .7, 'glans'], [A + 1.3, 'doel']], (p) => {
+  const b = A + .1, x = (i) => 140 + i * (120 / Math.max(1, dingen.length - 1)), beurt = Math.min(wijst.length - 1, Math.max(0, Math.floor((p.t - b) / .6))); p.grond(); p.pop({ x: 60, q: [[0, H.sta], [A, H.sta], [b + .1, H.wijs], [b + 1.6, H.juich]], kop: [[0, 'gewoon'], [b + 1.5, 'blij']] });
+  dingen.forEach((d, i) => { const l = los(x(i), 78, [[-25, -30], [25, -31], [26, 30], [-26, 31], [-25, -30]]); p.zet('inkt', l, .6 + i * .15, .18); p.was(l, 'zand', .7, .7 + i * .15); leg(p, d, x(i), 76, .95 + i * .1); if (onder[i]) p.zeg(onder[i], x(i), 130, b + .2 + i * .3, Infinity, 58); });
+  if (p.t > b) { const k = wijst[beurt]; for (const i of [].concat(k)) { p.gloed(x(i), 78, 34, 38, STOF[soort][1], .7, -9); p.ring(x(i), 78, 32, 38, b + beurt * .6, 'rood', .2); } } uitleg(p, tekst, b + 2);
 });
 export { A, ren };

@@ -8,8 +8,8 @@
 // ziet er toch steeds anders uit, want het poppetje ís die species en staat op zijn
 // eigen plek. Hoe hij eruitziet staat in `schetsvolk.js`, waar hij woont in `DECOR`.
 import { GROND, knip, meng, rond } from './schets.js?v=8';
-import { boek, boekKlank, eerst, eerstKlank, erbij, erbijKlank, golf, H, helder, helderKlank, hervul, hervulKlank, keuze, keuzeKlank, lijst, lijstKlank, loop, ren, ritme, sluip, uitleg, weerstand, weerstandKlank, worp, worpKlank } from './schetspapier.js?v=8';
-import { A, ander, aura, dubbel, EXTRA, indruk, inslag, kegel, leg, maak, opstaan, praat, schenk, schiet, slaan, spring, vang, vlieg, vorm, zie } from './schetstoneel.js?v=5';
+import { boek, boekKlank, eerst, eerstKlank, erbij, erbijKlank, golf, H, helder, helderKlank, hervul, hervulKlank, keuze, keuzeKlank, lijst, lijstKlank, loop, ren, ritme, sluip, uitleg, weerstand, weerstandKlank, worp, worpKlank } from './schetspapier.js?v=9';
+import { A, ander, aura, dubbel, EXTRA, indruk, inslag, kegel, leg, maak, opstaan, praat, schenk, schiet, slaan, spring, vang, vlieg, vorm, zie } from './schetstoneel.js?v=6';
 import { opMaat, VOLK } from './schetsvolk.js?v=2';
 
 const T = (eind, klank, teken) => ({ eind, klank, teken });

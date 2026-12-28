@@ -348,20 +348,20 @@ De app gebruikt querystring cache-busting (`?v=N`). **Vergeten = browser haalt o
 **Huidige versies (bij te houden):**
 
 ```
-index.html  : app.js?v=1642  sound-manager.js?v=17  theme.css?v=1152
+index.html  : app.js?v=1643  sound-manager.js?v=17  theme.css?v=1153
 app.js      : ac-rekenen.js?v=1  api.js?v=334  bastion.js?v=19
               conditions.js?v=8  dagkeuze.js?v=15  dm-panel.js?v=466
               dobbel-effect.js?v=2  dobbel-subklassen.js?v=2  dobbel3d.js?v=3
               geeft.js?v=61  gevecht-regie.js?v=18  kaartsfeer.js?v=5
-              klassekracht.js?v=56  leven.js?v=5  lint.js?v=2
-              media-picker.js?v=29  omslaan.js?v=5  overgang.js?v=2  rage.js?v=19
+              klassekracht.js?v=57  leven.js?v=5  lint.js?v=2
+              media-picker.js?v=29  omslaan.js?v=6  overgang.js?v=2  rage.js?v=19
               render-archief.js?v=170  render-bestiarium.js?v=59
-              render-campagne.js?v=661  render-dungeon.js?v=96
+              render-campagne.js?v=662  render-dungeon.js?v=96
               render-handleiding.js?v=2  render-kaart.js?v=51
-              render-melding.js?v=4  render-progressie.js?v=167
-              render-relatiemap.js?v=57  render-spreuken.js?v=82
-              render-statblock.js?v=10  render-vaardigheden.js?v=405
-              schetsen.js?v=8  schuif.js?v=1  sigil.js?v=4  socket-client.js?v=129
+              render-melding.js?v=4  render-progressie.js?v=168
+              render-relatiemap.js?v=57  render-spreuken.js?v=83
+              render-statblock.js?v=10  render-vaardigheden.js?v=406
+              schetsen.js?v=9  schuif.js?v=1  sigil.js?v=4  socket-client.js?v=129
               stemronde.js?v=16  summons.js?v=16  tafels.js?v=2
               terugblik.js?v=17  wizard.js?v=25
 dm-panel.js : akte-schrijven.js?v=55  api.js?v=334  combat-canvas.js?v=53
@@ -682,6 +682,14 @@ dm-panel.js : akte-schrijven.js?v=55  api.js?v=334  combat-canvas.js?v=53
 >   held, een ander blijft een mens. Een trait die veel species delen (`DEEL`: Darkvision, Trance, …) is één
 >   schets die in ieders gedaante speelt. **Een nieuwe species** is een regel in `VOLK`, een in `DECOR` en
 >   een blok in `ALLES`. `vind` kiest eerst op de exacte naam, anders kreeg een Goblin iets van de Hobgoblin.
+> - **Feats, Epic Boons en keuzes staan in `schetsen-feats.js`, spells in `schetsen-spells.js`** (28 dec 2026). Ze
+>   horen bij geen class, dus de sleutel van een groepje is hun plek met drie kleuren (`decorBij()`). `van: ['*']`
+>   is van elke class, ook een zelfverzonnen (ASI, Epic Boon, je subclass kiezen); die speelt op de plek van die class.
+>   Een spell draagt de kleren van zijn school (`KLEED`). Een nieuwe feat of spell is een regel in een groepje.
+> - **Een spell die er niet in staat krijgt er toch een**: `uitSpell()` leest damage, range en een paar woorden.
+>   Vraag er daarom om met `schetsen.spellHtml(spell)` en niet met `bladHtml`.
+> - In het spreukenboek kiest één knop wat er links ligt: afbeelding, cirkel of schets (`_sbBeeld()`). Een
+>   gekloond canvas is leeg, dus `kopie()` in `omslaan.js` neemt de verf zelf mee als het blad omslaat.
 > - Gloed ligt achter de figuren en wit onder hun kleren, anders verdwijnen ze in de plaat.
 > - De masteries in `schets.js` gebruiken dezelfde verf, met de plek van je eigen subclass.
 >   Je hoed komt uit dezelfde `HOED`-tabel; `medaillekast.js` geeft hem mee in `decor.hoed`, want
@@ -2428,7 +2436,7 @@ dm-panel.js : akte-schrijven.js?v=55  api.js?v=334  combat-canvas.js?v=53
 >   Concentration, stippen bij een Ritual. Wat er te kiezen overblijft komt uit het
 >   `index` (`reeks()`), nooit uit `Math.random()`. Letters staan los gedraaid en niet
 >   op een `<textPath>`: die wijst naar een id, en kopieën verliezen hun id's.
-> - **Cirkel of afbeelding kiest de speler** (*Cirkels* bovenin, `localStorage`
+> - **Cirkel, afbeelding of schets kiest de speler** (één knop bovenin, `localStorage`
 >   `sbCirkels:<charId>`). De plaat blijft op het spreukkaartje in het Heldenboek.
 > - **Wat buiten het boek steekt hoort in `.sb-bak`**, niet in `.sb-book`: dat knipt
 >   af. Daar hangen de level-tabjes en het toneel van `omslaan.js` (`slaOm`, `slaOpen`).

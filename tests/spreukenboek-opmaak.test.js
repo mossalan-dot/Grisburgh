@@ -180,16 +180,17 @@ describe('Het spreukenboek: opbouw en opmaak passen op elkaar', () => {
     const vrij = +blok.match(/\.sb-lint\[aria-pressed="true"\] \{ height: calc\(100% - (\d+)px\)/)[1], hoek = +css.match(/\.sb-hoek \{[^}]*?height: (\d+)px/)[1];
     assert.ok(vrij > hoek, `${vrij} tegen ${hoek}`); assert.match(blok, /\.sb-lint-staart \{ display: none/);
   });
-  it('wie cirkels wil krijgt geen plaat, en zet dat ook weer uit', () => {
+  it('één knop wisselt tussen afbeelding, cirkel en schets, per personage', () => {
     const bak = {}, st = { charId: 'pc' }; let n = 0; const teken = { dataset: { van: 'x' } };
     const w = { window: {}, _sbState: st, document: { getElementById: () => teken }, _sbRender: () => n++,
       localStorage: { getItem: k => bak[k] ?? null, setItem: (k, v) => { bak[k] = v; }, removeItem: k => { delete bak[k]; } } };
-    vm.runInNewContext(stuk('const _sbCirkelSleutel', '// Casten: de cirkel') + 'this.wil = _sbWilCirkels;', w);
-    assert.strictEqual(w.wil(), false); w.window._sbCirkels(); assert.strictEqual(w.wil(), true); assert.strictEqual(teken.dataset.van, undefined);
-    st.charId = 'ander'; assert.strictEqual(w.wil(), false, 'per personage'); st.charId = 'pc';
-    w.window._sbCirkels(); assert.strictEqual(w.wil(), false); assert.strictEqual(n, 2);
+    vm.runInNewContext(stuk('const _SB_BEELD', '// Casten: de cirkel') + 'this.wil = _sbBeeld;', w);
+    assert.strictEqual(w.wil(), 'plaat'); w.window._sbBeeldWissel(); assert.strictEqual(w.wil(), 'cirkel'); assert.strictEqual(teken.dataset.van, undefined);
+    st.charId = 'ander'; assert.strictEqual(w.wil(), 'plaat', 'per personage'); st.charId = 'pc';
+    w.window._sbBeeldWissel(); assert.strictEqual(w.wil(), 'schets'); w.window._sbBeeldWissel(); assert.strictEqual(w.wil(), 'plaat'); assert.strictEqual(n, 3);
+    bak['sbCirkels:pc'] = '1'; assert.strictEqual(w.wil(), 'cirkel', 'de oude instelling');
     const r = stuk("// ── Left: uploaded image", '// ── Left: spell slots');
-    assert.match(r, /if \(cirkels\) imgEl\.removeAttribute\('src'\);\s*else imgEl\.src/);
+    assert.match(r, /if \(beeld === 'plaat'\) imgEl\.src =[^\n]*\n\s*else imgEl\.removeAttribute\('src'\)/); assert.match(r, /if \(beeld !== 'schets'\) \{ vel\.innerHTML = ''/); assert.match(r, /spellHtml\(spell\)/);
   });
   it('sluiten geeft de pagina eronder weer vrij', () => {
     assert.match(stuk('window._closeSpellbook = function', 'window._sbGoTo = '), /classList\.remove\('sb-boek-open'\)/);

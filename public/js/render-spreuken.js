@@ -341,7 +341,7 @@ function _voorwerpBlokHtml(s) {
 let _openId = null;
 const _blad = {};
 let _sluitAnim = null;   // de krimpbeweging terug naar de tegel, gezet door vergroot()
-const _BLAD_ICOON = { portret: 'image', gegevens: 'clipboard-list', beschrijving: 'book-open', hoger: 'chevrons-up' };
+const _BLAD_ICOON = { portret: 'image', schets: 'play', gegevens: 'clipboard-list', beschrijving: 'book-open', hoger: 'chevrons-up' };
 
 // Dezelfde opmaak als het detailvenster: damage-getinte dice, DC's, lijstjes.
 function _tekstHtml(s, t) {
@@ -369,6 +369,8 @@ function _bladen(s) {
   if (rijen.length || merken.length || mg) bladen.push({ soort: 'gegevens', label: 'Gegevens', html: `
     ${merken.length || mg ? `<div class="tegel-badges">${merken.map(m => `<span class="spreuk-tag">${icon(m === 'Ritual' ? 'scroll-text' : 'eye')} ${m}</span>`).join('')}${mg}</div>` : ''}
     <dl class="tegel-gegevens">${rijen.map(([k, v]) => `<div class="tegel-gegeven"><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` });
+  const schets = window.schetsen?.spellHtml(s, 'tegel');
+  if (schets) bladen.push({ soort: 'schets', label: 'Schets', html: schets });
   const desc = _desc(s);
   if (desc) bladen.push({ soort: 'beschrijving', label: 'Beschrijving', tekst: desc,
     html: `<div class="tegel-tekst spreuk-tegel-tekst">${_tekstHtml(s, desc)}</div>` });
@@ -484,6 +486,7 @@ function _herteken(alleen) {
       // Niet alles teruggevonden (een filter veranderde intussen): dan toch
       // het hele raster, liever traag dan scheef.
       if (nieuw.length !== wil.length) _paintGrid();
+      window.schetsen?.start(grid.querySelector('.tegel--open'));
     });
     return;
   }
@@ -741,6 +744,7 @@ function _detailHtml(s) {
           _myBook.has(s.index) ? 'In je spreukenboek'
             : _wacht(s.index) ? 'Aangevraagd — wacht op de DM'
             : 'Vraag de DM om deze spreuk'}</button>` : ''}
+      ${window.schetsen?.spellHtml(s) || ''}
       <div class="spreuk-detail-props">
         ${rows.map(([l, v]) => `<div class="spreuk-detail-prop"><span class="spreuk-detail-prop-lbl">${esc(l)}</span><span>${v}</span></div>`).join('')}
       </div>
@@ -1194,7 +1198,7 @@ window.spreuken = {
     const schuifIn = window._schuif?.wissel(_VEL);
     ov.innerHTML = _detailHtml(s);
     ov.classList.add('active');
-    schuifIn?.();
+    schuifIn?.(); window.schetsen?.start(ov);
     // De gedeelde kiezer schrijft in een hidden input; hier is geen formulier,
     // dus hangen we er een bewaarfunctie aan. Weer weghalen doet het volgende
     // blok dat 'm claimt (of _fpOnChange = null bij het sluiten).
@@ -1315,7 +1319,7 @@ window.spreuken = {
     const wissel = () => {
       const blad = el.querySelector('.tegel-blad');
       blad.dataset.soort = bladen[_blad[index]].soort;
-      blad.innerHTML = _bladInhoud(s, bladen[_blad[index]]);
+      blad.innerHTML = _bladInhoud(s, bladen[_blad[index]]); window.schetsen?.start(blad);
       el.querySelectorAll('.tegel-punt').forEach((p, j) => p.classList.toggle('is-aan', j === _blad[index]));
       el.setAttribute('aria-label', `${s.name}, blad ${_blad[index] + 1} van ${bladen.length}`);
     };
