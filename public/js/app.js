@@ -35,10 +35,9 @@ import './dagkeuze.js?v=15';
 import './wizard.js?v=25';
 import './tafels.js?v=2';
 import './terugblik.js?v=17';
-import './rage.js?v=19';
+import './rage.js?v=20';
 import './summons.js?v=16';
-import './schetsen.js?v=9';
-import './klassekracht.js?v=57';
+import './klassekracht.js?v=58';
 import './bastion.js?v=19';
 import './stemronde.js?v=16';
 import './gevecht-regie.js?v=18';
@@ -6625,7 +6624,7 @@ function _sbRender() {
     knop.innerHTML = `${icon(_SB_BEELD[beeld][1])} ${_SB_BEELD[beeld][0]}`;
     // Net als de cirkel: alleen bij een andere spreuk begint het tekenen opnieuw.
     if (beeld !== 'schets') { vel.innerHTML = ''; delete vel.dataset.van; }
-    else if (vel.dataset.van !== spell.index) { vel.dataset.van = spell.index; vel.innerHTML = window.schetsen?.spellHtml(spell) || ''; window.schetsen?.start(vel); }
+    else if (window.schetsen && vel.dataset.van !== spell.index) { vel.dataset.van = spell.index; vel.innerHTML = window.schetsen?.spellHtml(spell) || ''; window.schetsen?.start(vel); }
     // Focuspunt (object-position) overnemen uit meta — gedeeld met het Spreuken-tabblad.
     const _spFocus = state.meta?.spellImageFocus?.[spell.index];
     imgEl.style.objectPosition = _spFocus || '';
@@ -13610,7 +13609,18 @@ async function _uitnodigingAfhandelen() {
   return false;
 }
 
+// De schetsen zijn samen meer dan 200 kB en staan nooit op het eerste scherm. Daarom geen
+// `import` bovenaan maar hier: zodra de app er staat, op een moment dat de browser niets doet.
+// Ligt het spreukenboek dan al open op een schets, dan tekent die zich alsnog.
+function _schetsenLaden() {
+  const haal = () => import('./schetsen.js?v=9').then(() => {
+    if (document.getElementById('sb-overlay')?.classList.contains('sb-open') && _sbBeeld() === 'schets') _sbRender();
+  }).catch(() => {});
+  if (window.requestIdleCallback) requestIdleCallback(haal, { timeout: 2500 }); else setTimeout(haal, 800);
+}
+
 async function init() {
+  if (document.readyState === 'complete') _schetsenLaden(); else window.addEventListener('load', _schetsenLaden, { once: true });
   _navHoverKlaar();
   // Het hoofdvenster sluit bij een klik ernaast — maar alleen als die klik
   // daar ook begon. Stond als inline handler in index.html; die kon niet zien

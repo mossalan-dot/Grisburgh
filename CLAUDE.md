@@ -348,13 +348,13 @@ De app gebruikt querystring cache-busting (`?v=N`). **Vergeten = browser haalt o
 **Huidige versies (bij te houden):**
 
 ```
-index.html  : app.js?v=1643  sound-manager.js?v=17  theme.css?v=1153
+index.html  : app.js?v=1644  sound-manager.js?v=17  theme.css?v=1153
 app.js      : ac-rekenen.js?v=1  api.js?v=334  bastion.js?v=19
               conditions.js?v=8  dagkeuze.js?v=15  dm-panel.js?v=466
               dobbel-effect.js?v=2  dobbel-subklassen.js?v=2  dobbel3d.js?v=3
               geeft.js?v=61  gevecht-regie.js?v=18  kaartsfeer.js?v=5
-              klassekracht.js?v=57  leven.js?v=5  lint.js?v=2
-              media-picker.js?v=29  omslaan.js?v=6  overgang.js?v=2  rage.js?v=19
+              klassekracht.js?v=58  leven.js?v=5  lint.js?v=2
+              media-picker.js?v=29  omslaan.js?v=6  overgang.js?v=2  rage.js?v=20
               render-archief.js?v=170  render-bestiarium.js?v=59
               render-campagne.js?v=662  render-dungeon.js?v=96
               render-handleiding.js?v=2  render-kaart.js?v=51
@@ -377,6 +377,19 @@ dm-panel.js : akte-schrijven.js?v=55  api.js?v=334  combat-canvas.js?v=53
 > al gerepareerd was. Bewaakt door `scripts/uitrollen.sh` (*elke importeur schoof mee op*):
 > die vergelijkt de importlijst van `app.js` en `dm-panel.js` met wat er op de server
 > staat, en weigert als die veranderd is zonder dat hun eigen nummer omhoog ging.
+
+> **Browsers bewaren js en css nu dertig dagen** (28 dec 2026). Daarvoor stond er `no-store` op en
+> haalde elke keer openen ruim 2 MB opnieuw op.
+> - **`lib/voorkant.js` beslist**: alleen als het gevraagde nummer het nummer van nu is én het bestand niet
+>   veranderde sinds het opstarten. Midden in een uitrol wordt er dus niets bewaard. Met `DEV_AUTO_DM` nooit.
+> - **Een nummer krijgt nooit een tweede inhoud.** Verander je iets, hoog dan op, ook bij één letter.
+>   `scripts/versieboek.js` houdt in `releases/VERSIES` op de server bij wat er onder welk nummer stond, ook
+>   wat is teruggedraaid, en de uitrol weigert bij hergebruik.
+> - **Klassespellen en schetsen komen pas als ze nodig zijn.** Een nieuw spel hoort in `SPEL`, `_spellenVan`
+>   en `VAN_BERICHT` in `klassekracht.js`, niet als gewone `import` bovenaan. `window.schetsen` bestaat dus
+>   pas even na het opstarten: vraag er altijd om met `?.`.
+> - De server zet `modulepreload`-regels in de pagina voor alles wat `app.js` gewoon importeert.
+> Bewaakt door `tests/voorkant.test.js`.
 
 > **Eén bestand = één URL.** ES-modules met verschillende `?v=`-nummers zijn aparte
 > module-instanties (eigen state!) én omzeilen de cache-busting. Bij een versiebump dus

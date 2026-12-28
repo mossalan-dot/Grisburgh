@@ -223,16 +223,22 @@ app.get('/manifest.webmanifest', (req, res) => {
   });
 });
 
+// Tijdens het ontwikkelen verandert een bestand zonder nieuw nummer; dan bewaren we niets.
+const voorkant = require('./lib/voorkant')(path.join(__dirname, 'public'), { bewaren: !config.devAutoDM });
+
 // Static files
-// — HTML/JS/CSS nooit cachen: etag+lastModified UIT zodat server nooit 304 teruggeeft.
-//   De ?v=xx querystring in index.html zorgt voor cache-busting van JS/CSS.
+// — HTML nooit bewaren: daar staan de versienummers in.
+// — JS en CSS wél, zolang het gevraagde nummer klopt met wat er bij het opstarten
+//   lag (lib/voorkant.js). Elk ander verzoek krijgt `no-store`, zoals vroeger.
 // — Overige bestanden (afbeeldingen e.d.) wél cachen (24 uur)
 app.use(express.static(path.join(__dirname, 'public'), {
   etag: false,
   lastModified: false,
-  setHeaders(res, filePath) {
+  setHeaders(res, filePath, stat) {
     const ext = path.extname(filePath).toLowerCase();
-    if (ext === '.html' || ext === '.js' || ext === '.css') {
+    if (voorkant.magBewaren(filePath, res.req.query.v, stat)) {
+      res.setHeader('Cache-Control', 'public, max-age=2592000, immutable'); // 30 dagen
+    } else if (ext === '.html' || ext === '.js' || ext === '.css') {
       res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
       res.setHeader('Pragma', 'no-cache');
       res.setHeader('Expires', '0');
@@ -316,7 +322,8 @@ app.get('*', (req, res) => {
     .replace(/href="\/img\/app-icon-(180|192)\.png\?v=\d+"/g,
              (_, n) => `href="/app-icon-${n}.png?campagne=${encodeURIComponent(cid)}"`)
     .replace(/href="\/img\/favicon-32\.png\?v=\d+"/,
-             `href="/app-icon-180.png?campagne=${encodeURIComponent(cid)}"`);
+             `href="/app-icon-180.png?campagne=${encodeURIComponent(cid)}"`)
+    .replace('</head>', () => `${voorkant.vooraf()}</head>`);
   res.type('html').send(html);
 });
 

@@ -12,23 +12,6 @@
 // een Warlock. Zelfde opbouw als de brul van de Barbarian, andere kleur.
 
 import { api } from './api.js?v=334';
-import * as veldboek from './veldboek.js?v=10';
-import * as contract from './contract.js?v=4';
-import * as werkbank from './werkbank.js?v=7';
-import * as medaillekast from './medaillekast.js?v=11';
-import * as liedboek from './liedboek.js?v=5';
-import * as inktrol from './inktrol.js?v=3';
-import * as schaduwpad from './schaduwpad.js?v=3';
-import * as jacht from './jacht.js?v=4';
-import * as klok from './klok.js?v=6';
-import * as lettertjes from './lettertjes.js?v=2';
-import * as rots from './rots.js?v=1';
-import * as oerbron from './oerbron.js?v=3';
-import * as eed from './eed.js?v=4';
-import { medaille } from './medaille.js?v=5';
-import { blauwdrukSvg, rang, zetVerf } from './blauwdruk.js?v=5';
-import { patronVan, zegel } from './patron.js?v=3';
-import { afdruk } from './sporen.js?v=5';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -73,7 +56,52 @@ const OMGEVING = {
   urban:      { label: 'Urban',      icoon: 'castle',    a: '#e4d4bc', b: '#3a2a1a' },
 };
 
-veldboek.zetOmgeving(OMGEVING);
+// ── De klassespellen komen pas als je ze nodig hebt ─────────────────────────
+// Dertien spellen, en een personage speelt er een of twee. Een gewone `import`
+// bovenaan haalt ze alle dertien op vóórdat de app begint; `import(…)` is een
+// functie die het bestand pas ophaalt als je hem aanroept. Tot dan zijn deze
+// namen leeg, dus wie er een gebruikt gaat eerst langs `laad()`.
+let veldboek, contract, werkbank, medaillekast, liedboek, inktrol, schaduwpad, jacht, klok, lettertjes, rots, oerbron, eed;
+let afdruk, patronVan, zegel, medaille, blauwdrukSvg, rang, zetVerf;
+const _patron = () => import('./patron.js?v=3').then(m => { ({ patronVan, zegel } = m); });
+const _druk = () => import('./blauwdruk.js?v=5').then(m => { ({ blauwdrukSvg, rang, zetVerf } = m); });
+const SPEL = {
+  veldboek:     () => Promise.all([import('./veldboek.js?v=10'), import('./sporen.js?v=5')]).then(([m, s]) => { veldboek = m; afdruk = s.afdruk; veldboek.zetOmgeving(OMGEVING); }),
+  contract:     () => Promise.all([import('./contract.js?v=4').then(m => { contract = m; }), _patron()]),
+  lettertjes:   () => Promise.all([import('./lettertjes.js?v=2').then(m => { lettertjes = m; }), _patron()]),
+  werkbank:     () => Promise.all([import('./werkbank.js?v=7').then(m => { werkbank = m; }), _druk()]),
+  medaillekast: () => Promise.all([import('./medaillekast.js?v=11').then(m => { medaillekast = m; }), import('./medaille.js?v=5').then(m => { medaille = m.medaille; }), _druk()]),
+  liedboek:     () => import('./liedboek.js?v=5').then(m => { liedboek = m; }),
+  inktrol:      () => import('./inktrol.js?v=3').then(m => { inktrol = m; }),
+  schaduwpad:   () => import('./schaduwpad.js?v=3').then(m => { schaduwpad = m; }),
+  jacht:        () => import('./jacht.js?v=4').then(m => { jacht = m; }),
+  klok:         () => import('./klok.js?v=6').then(m => { klok = m; }),
+  rots:         () => import('./rots.js?v=1').then(m => { rots = m; }),
+  oerbron:      () => import('./oerbron.js?v=3').then(m => { oerbron = m; }),
+  eed:          () => import('./eed.js?v=4').then(m => { eed = m; }),
+};
+const _geladen = {};
+/** Haal deze spellen op. Eén keer: een tweede aanroep krijgt dezelfde belofte. Mislukt het, dan mag het opnieuw. */
+const laad = (...namen) => Promise.all(namen.map(n => (_geladen[n] ||= SPEL[n]().catch(e => { delete _geladen[n]; throw e; }))));
+
+/** Welke spellen het blad van dit personage tekent. */
+function _spellenVan(stand) {
+  const uit = new Set();
+  for (const k of stand.klassen) {
+    if (k.wildshape) uit.add('veldboek');
+    if (k.pact) uit.add('contract');
+    if (k.lettertjes) uit.add('lettertjes');
+    if (k.rots) uit.add('rots');
+    for (const n of ['liedboek', 'werkbank', 'jacht', 'klok', 'oerbron', 'eed']) if (k[n]) uit.add(n);
+    if (k.acties.some(a => a.inkt)) uit.add('inktrol');
+    if (k.acties.some(a => a.sluip)) uit.add('schaduwpad');
+  }
+  if (stand.medailles) uit.add('medaillekast');
+  return [...uit];
+}
+// En welk spel een bericht op het tafelscherm speelt.
+const VAN_BERICHT = { vorm: 'veldboek', blauwdruk: 'werkbank', medaille: 'medaillekast', lied: 'liedboek', sluip: 'schaduwpad', jacht: 'jacht', rots: 'rots', contract: 'lettertjes', klok: 'klok', oer: 'oerbron', eed: 'eed', inkt: 'inktrol' };
+const _spelVan = (d) => VAN_BERICHT[Object.keys(VAN_BERICHT).find(x => d[x])];
 
 // ── Het blok ─────────────────────────────────────────────────────────────────
 
@@ -431,7 +459,15 @@ async function krachtBlok() {
   const el = document.getElementById('kracht-blok');
   const id = window._lastCharId;
   if (!el || !id) return;
-  try { _stand = (await api.get(`/characters/${id}/klassekracht`))?.kracht; } catch { _stand = null; }
+  let stand = null;
+  try { stand = (await api.get(`/characters/${id}/klassekracht`))?.kracht; } catch { /* geen blok */ }
+  // Eerst de spellen, dan pas de stand: wie intussen iets tekent, doet dat nog met de vorige.
+  if (stand) {
+    try { await laad(..._spellenVan(stand)); }
+    catch { window._showToast?.('Je klassekrachten laden niet. Ververs de pagina.'); return; }
+    if (window._lastCharId !== id) return;
+  }
+  _stand = stand;
   // Geen klassekracht en geen inspiratie gekregen: dan bestaat dit blok niet.
   if (!_stand) { el.innerHTML = ''; return; }
   const titel = _stand.klassen.map(k => k.sub ? `${k.naam} · ${k.sub}` : k.naam).join(' — ');
@@ -451,8 +487,7 @@ async function krachtBlok() {
     ${_stand.medailles ? _medaillesHtml(_stand.medailles) : ''}`;
 
   _gedaanteBlok();
-  veldboek.bijgewerkt();
-  contract.bijgewerkt(); lettertjes.bijgewerkt(); werkbank.bijgewerkt(); medaillekast.bijgewerkt(); liedboek.bijgewerkt(); inktrol.bijgewerkt(); schaduwpad.bijgewerkt(); jacht.bijgewerkt(); klok.bijgewerkt(); rots.bijgewerkt(); oerbron.bijgewerkt(); eed.bijgewerkt();
+  for (const spel of [veldboek, contract, lettertjes, werkbank, medaillekast, liedboek, inktrol, schaduwpad, jacht, klok, rots, oerbron, eed]) spel?.bijgewerkt();
 
   if (_open) {
     const [kid, aid] = _open.split('.');
@@ -708,7 +743,7 @@ function _moment(d) {
   if (d.oer) { _emote(d); oerbron.moment(d); return; }
   if (d.eed) { _emote(d); eed.moment(d).then(() => { if (d.actief) _merk(d, true); }); return; }
   // De inktrol schildert op tafel dezelfde techniek.
-  if (inktrol.kan(d)) { _emote(d); inktrol.moment(d).then(() => { if (d.actief) _merk(d, true); }); return; }
+  if (inktrol?.kan(d)) { _emote(d); inktrol.moment(d).then(() => { if (d.actief) _merk(d, true); }); return; }
   const ov = document.createElement('div');
   ov.id = 'kk-moment';
   ov.className = `kk-moment kk-moment--${t.figuur}`;
@@ -755,7 +790,10 @@ function krachtDisplay(d) {
     return;
   }
   if (d.einde) { _merk(d, false); return; }
-  _moment(d);
+  const spel = _spelVan(d);
+  if (!spel) { _moment(d); return; }
+  // Haalt het tafelscherm het spel niet op, dan staat in elk geval het merkteken er.
+  laad(spel).then(() => _moment(d), () => { if (d.actief) _merk(d, true); });
 }
 
 // `klasse:updated` — iedereen in de campagne.
@@ -767,7 +805,7 @@ function krachtOntvang(d) {
   if (ik === d.characterId) {
     // Zelf gedrukt? Dan flitste het al. Anders deed de DM het namens jou.
     if (Date.now() - _eigenKlik > 3000) {
-      if (d.vorm) veldboek.wisselMoment({ mens: _ik(), beest: d.vorm, omgeving: d.omgeving, pad: d.pad });
+      if (d.vorm) laad('veldboek').then(() => veldboek.wisselMoment({ mens: _ik(), beest: d.vorm, omgeving: d.omgeving, pad: d.pad })).catch(() => {});
       else _flits(d.thema, d.woord, d.getal);
     }
     return;
@@ -787,3 +825,11 @@ window._krachtEigenKlik = () => { _eigenKlik = Date.now(); };
 window._gedaanteBlok = _gedaanteBlok;
 window._krachtDisplay = krachtDisplay;
 window._krachtOntvang = krachtOntvang;
+// Een tekening van de werkbank in de Boedel van iemand die geen Artificer is: haal hem dan pas
+// op. `werkbank.js` zet zijn eigen versie over deze heen, en de Boedel tekent zich nog eens.
+window._werkbankPlaatje = (item) => {
+  if (item?.data?.werkbank || /^wb_/.test(item?.id || '')) laad('werkbank').then(() => window._knapzakCarouselRender?.()).catch(() => {});
+  return '';
+};
+// Het tafelscherm weet niet wie er straks iets doet, en mag niet haperen: dat haalt ze rustig allemaal.
+setTimeout(() => { if (window._isDisplayMode) laad(...Object.keys(SPEL)).catch(() => {}); }, 5000);

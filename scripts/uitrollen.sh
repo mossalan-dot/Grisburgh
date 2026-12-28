@@ -143,6 +143,20 @@ for IMPORTEUR in app.js dm-panel.js; do
 done
 ok "elke importeur schoof mee op"
 
+# **Een nummer krijgt nooit een tweede inhoud.** Browsers bewaren elk js- en
+# css-bestand dertig dagen onder zijn `?v=`-nummer. `releases/VERSIES` onthoudt
+# alles wat er ooit onder welk nummer stond, ook wat daarna is teruggedraaid.
+BOEKMAP=$(mktemp -d); BOEK="$BOEKMAP/VERSIES"; trap 'rm -rf "$BOEKMAP"' EXIT
+draai "cat $DOEL/releases/VERSIES 2>/dev/null || true" > "$BOEK"
+if ! HERGEBRUIKT=$(node scripts/versieboek.js "$BOEK"); then
+  fout "deze nummers stonden al eens op de server, met een andere inhoud:"
+  echo "$HERGEBRUIKT" | sed 's/^/      /'
+  echo "      Hoog ze op: node scripts/versies-ophogen.js <bestanden> --schrijf"
+  echo "      (theme.css met de hand, in public/index.html) en probeer opnieuw."
+  exit 1
+fi
+ok "geen nummer hergebruikt"
+
 if [ "$DROOG" = 1 ]; then
   zeg "Droogdraai — hier zou de uitrol beginnen. Mee zouden gaan:"
   printf '      %s\n' "${PADEN[@]}"
@@ -192,6 +206,10 @@ zet routes/*.js               routes
 zet lib/*.js                  lib
 zet bronnen                   .
 zet server.js config.js package.json .
+# In het boek vóórdat index.html de nummers noemt: ook een uitrol die straks
+# teruggedraaid wordt kan door iemand bewaard zijn.
+node scripts/versieboek.js "$BOEK" --schrijf
+zet "$BOEK" releases
 ok "code, stijl en bronnen staan er"
 zet public/index.html         public
 ok "index.html als laatste"

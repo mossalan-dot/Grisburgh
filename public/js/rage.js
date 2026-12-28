@@ -13,7 +13,9 @@
 // getekend en geklikt. Side-effect module, net als `terugblik.js`.
 
 import { api } from './api.js?v=334';
-import * as rots from './rots.js?v=1';
+// De rotswand komt pas als er iemand raast; zie `laad()` in klassekracht.js.
+let rots, _halen;
+const rotsLaden = () => (_halen ||= import('./rots.js?v=1').then(m => { rots = m; }, e => { _halen = null; throw e; }));
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -64,6 +66,8 @@ async function rageBlok() {
   } catch { /* geen blok */ }
   // Geen Barbarian: dan bestaat dit blok niet. Geen grijze regel die vertelt wat je mist.
   if (!stand) { el.innerHTML = ''; _rand(false); return; }
+  try { await rotsLaden(); } catch { window._showToast?.('Je Rage laadt niet. Ververs de pagina.'); return; }
+  if (window._lastCharId !== id) return;
   const isIk = mijnId() === id;
   _rand(isIk && stand.actief);
 
@@ -266,7 +270,7 @@ function _brul(d) {
 function rageDisplay(d) {
   if (!d?.characterId) return;
   if (d.actief && !d.stil) {
-    if (d.relentless) { _brul(d); _klank(d, 'brul'); } else { if (d.geluid) _klank(d, 'brul'); rots.moment(d).then(() => _merk(d, true)); }
+    if (d.relentless) { _brul(d); _klank(d, 'brul'); } else { if (d.geluid) _klank(d, 'brul'); rotsLaden().then(() => rots.moment(d)).catch(() => {}).then(() => _merk(d, true)); }
     // Zijn eigen strijdkreet, als hij er een koos — net na de brul.
     if (d.emote) setTimeout(() => { try { new Audio(api.fileUrl(d.emote)).play().catch(() => {}); } catch { /* stil */ } }, 700);
     return;
@@ -283,7 +287,7 @@ function rageOntvang(d) {
   const isIk = mijnId() === d.characterId;
   // Het blok hertekent als het van deze persoon is (ook bij de DM die meekijkt).
   if (window._lastCharId === d.characterId) rageBlok();
-  rots.bijgewerkt();
+  rots?.bijgewerkt();
   if (window._isDisplayMode || d.stil) return;
   if (isIk) {
     // Zelf gedrukt? Dan flitste het al. Anders drukte de DM namens jou.
