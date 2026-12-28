@@ -903,6 +903,12 @@ een speler ziet, **TAB** = het tafelscherm (`?display=1`), **ALL** = alle drie.
 - [ ] **Schetsen: varianten van een species** (SP) — Breath Weapon van een Red en een Blue Dragonborn hebben elk hun eigen huidskleur, plek en damage type; Elven Lineage is bij een Drow een andere schets dan bij een Wood Elf. Een trait van een zelfverzonnen species toont geen schets.
 - [ ] **Schetsen: kaartje zonder plaat** (SP) — open in het Heldenboek een trait of feature zonder afbeelding: het eerste blad is de schets, en die begint vanzelf te tekenen (dat blad bleef eerst leeg tot je erop tikte).
 - [ ] **Schetsen: dezelfde naam, andere class** (SP) — Channel Divinity van een Cleric jaagt Undead weg, die van een Paladin vindt een Fiend. Unarmored Defense zegt bij een Barbarian Con en bij een Monk Wis.
+- [ ] **Jouw beurt: openen** (SP): start een gevecht met je personage erin. In de gevechtsbalk staat een rode knop *Jouw beurt*; ben je aan zet, dan staat er *Jij bent aan zet*. Tik erop: je ziet je HP, AC, spell slots en vier vakken. Wie niet meedoet ziet geen knop, en de DM ook niet.
+- [ ] **Jouw beurt: HP** (SP): heb 5 Temporary HP, typ 8 en tik op −. Je Temporary HP is weg en er gaat 3 van je HP af, ook op je token.
+- [ ] **Jouw beurt: gebruikt** (SP): tik bij Action op *Gebruikt*; het vak wordt grijs. Laat de DM een ronde verder gaan: bij je volgende beurt is het weer vrij. Ververs je halverwege je beurt, dan staat het vinkje er nog.
+- [ ] **Jouw beurt: aantikken** (SP): een spell opent het spreukenboek op die bladzijde, en na sluiten sta je weer op je beurt. Een klassekracht opent zijn spel of een klein paneel. Een drankje vraagt eerst en geneest dan.
+- [ ] **Jouw beurt: Wild Shape** (SP): verander in een beest; bij Attack staan nu zijn aanvallen in plaats van je wapens.
+- [ ] **Jouw beurt: einde** (SP): de DM beëindigt het gevecht terwijl het scherm openstaat; het sluit vanzelf.
 - [ ] **De app opent snel** (SP): open de app, sluit het tabblad en open hem nog eens. De tweede keer staat hij er vrijwel meteen. Kijk na een uitrol of je de nieuwe stand ziet zonder iets te legen.
 - [ ] **Klassespel op verzoek** (SP): open je Personage-tab meteen na het inloggen en tik op je klassespel. Het blok verschijnt in één keer, en het spel opent gewoon. Een Barbarian ziet zijn Rage-knop.
 - [ ] **Klassespel op het tafelscherm** (DM): zet het tafelscherm net aan en laat een speler een klassekracht gebruiken. Het moment speelt, ook als het de eerste van de avond is.

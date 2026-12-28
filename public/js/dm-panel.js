@@ -11117,7 +11117,8 @@ function _renderCombatOverlay(combat) {
         <span class="co-round">Ronde ${combat.round}</span>
         <!-- Ben je zelf aan zet, dan is dát het bericht — niet de hele
              beurtgroep, waar je je eigen naam uit moet vissen. -->
-        <span class="co-current-name">▶ ${isMijnBeurt ? 'Jij bent aan zet' : esc(currentLabel)}</span>`}
+        <span class="co-current-name">▶ ${isMijnBeurt ? 'Jij bent aan zet' : esc(currentLabel)}</span>
+        ${cs.some(c => c.entityId === _mijnId) ? `<button type="button" class="bt-knop bt-knop--balk" onclick="event.stopPropagation(); window._beurt?.open()">${isMijnBeurt ? 'Jij bent aan zet' : 'Jouw beurt'}</button>` : ''}`}
       <!-- De hulptekst "gevecht" bestond wel, maar er zat nergens een knop aan:
            je kon hem alleen vinden door in de instellingen te gaan zoeken. -->
       <span class="co-help" onclick="event.stopPropagation()">${helpBtn('gevecht')}</span>

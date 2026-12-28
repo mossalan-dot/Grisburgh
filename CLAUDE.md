@@ -348,20 +348,20 @@ De app gebruikt querystring cache-busting (`?v=N`). **Vergeten = browser haalt o
 **Huidige versies (bij te houden):**
 
 ```
-index.html  : app.js?v=1644  sound-manager.js?v=17  theme.css?v=1153
-app.js      : ac-rekenen.js?v=1  api.js?v=334  bastion.js?v=19
-              conditions.js?v=8  dagkeuze.js?v=15  dm-panel.js?v=466
+index.html  : app.js?v=1645  sound-manager.js?v=17  theme.css?v=1154
+app.js      : ac-rekenen.js?v=1  api.js?v=334  bastion.js?v=19  beurt.js?v=1
+              conditions.js?v=8  dagkeuze.js?v=15  dm-panel.js?v=467
               dobbel-effect.js?v=2  dobbel-subklassen.js?v=2  dobbel3d.js?v=3
               geeft.js?v=61  gevecht-regie.js?v=18  kaartsfeer.js?v=5
-              klassekracht.js?v=58  leven.js?v=5  lint.js?v=2
-              media-picker.js?v=29  omslaan.js?v=6  overgang.js?v=2  rage.js?v=20
+              klassekracht.js?v=59  leven.js?v=5  lint.js?v=2
+              media-picker.js?v=29  omslaan.js?v=6  overgang.js?v=2  rage.js?v=21
               render-archief.js?v=170  render-bestiarium.js?v=59
-              render-campagne.js?v=662  render-dungeon.js?v=96
+              render-campagne.js?v=663  render-dungeon.js?v=96
               render-handleiding.js?v=2  render-kaart.js?v=51
-              render-melding.js?v=4  render-progressie.js?v=168
+              render-melding.js?v=4  render-progressie.js?v=169
               render-relatiemap.js?v=57  render-spreuken.js?v=83
-              render-statblock.js?v=10  render-vaardigheden.js?v=406
-              schetsen.js?v=9  schuif.js?v=1  sigil.js?v=4  socket-client.js?v=129
+              render-statblock.js?v=10  render-vaardigheden.js?v=407
+              schetsen.js?v=9  schuif.js?v=1  sigil.js?v=4  socket-client.js?v=130
               stemronde.js?v=16  summons.js?v=16  tafels.js?v=2
               terugblik.js?v=17  wizard.js?v=25
 dm-panel.js : akte-schrijven.js?v=55  api.js?v=334  combat-canvas.js?v=53
@@ -634,6 +634,20 @@ dm-panel.js : akte-schrijven.js?v=55  api.js?v=334  combat-canvas.js?v=53
 > - *Meteen toeslaan* geeft dezelfde worp: een Rogue doet dit elke beurt. Pas bij het
 >   toeslaan gaat er een verzoek de deur uit. Het tafelscherm speelt hetzelfde doolhof na.
 > Bewaakt door `tests/schaduwpad.test.js`.
+
+> **Jouw beurt: `public/js/beurt.js`** (28 dec 2026). In een gevecht staat alles wat een speler kan op één
+> scherm: per Action, Bonus Action en Reaction zijn wapens, spells, krachten, features en drankjes.
+> - **`beurt-regels.js` zijn de regels** en weet niets van een scherm (`beurtStand`, `spellsPerVak`,
+>   `vakVanVoorwerp`, `klap`, en `ALTIJD` met wat iedereen kan).
+> - **Het scherm haalt niets op.** `renderMijnKarakter` legt klaar wat het binnenkreeg (`window._beurtBron`),
+>   klassekracht.js en rage.js hun stand. Wil je er iets bij tonen, zet het dan in die bron.
+> - **Een nieuwe klassekracht hoort in `TIJD`** onderaan `lib/klassekrachten.js`: wat hij van je beurt vraagt
+>   (`kost` is iets anders, dat is de voorraad). Zonder regel valt een toets. Een nieuw spel hoort in `OPENT` en
+>   `DEUR` in klassekracht.js; `_krachtInzet` opent het vanaf elk scherm.
+> - *Gebruikt* staat in `localStorage` bij het nummer van je beurt en vervalt dus vanzelf. Het is een
+>   geheugensteun, geen slot.
+> - Een feature komt erin via `beurtFeatures()` in render-progressie.js: de tekens die de DM aantikte, anders de tekst.
+> Bewaakt door `tests/beurt.test.js`.
 
 > **De medaillekast van de martials: `public/js/medaillekast.js`** (26 dec 2026). Weapon
 > Mastery als vitrine: per gekozen wapen een medaille, per class feature een gouden orde,

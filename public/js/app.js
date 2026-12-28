@@ -1,20 +1,20 @@
 import { api, campagneUitUrl, zetCampagne } from './api.js?v=334';
 import { keuzeWoord, SPREUK_VOORWAARDEN } from './geeft.js?v=61';
-import { initCampagne, renderArchiefDeuren, renderAvontuurDeuren, renderDienstenDeuren, renderPersonages, renderLocaties, renderOrganisaties, renderVoorwerpen, renderDocumenten, openEditor, WEAPON_PROPERTIES, PARAMETERIZABLE_PROPS } from "./render-campagne.js?v=662";
+import { initCampagne, renderArchiefDeuren, renderAvontuurDeuren, renderDienstenDeuren, renderPersonages, renderLocaties, renderOrganisaties, renderVoorwerpen, renderDocumenten, openEditor, WEAPON_PROPERTIES, PARAMETERIZABLE_PROPS } from "./render-campagne.js?v=663";
 import { initArchief, renderLogboek, openLogboekEditor } from "./render-archief.js?v=170";
 import { renderKaart, queueFlyTo, verversPins, nieuweKaart } from './render-kaart.js?v=51';
 import { renderDungeon } from './render-dungeon.js?v=96';
 import { renderRelatiemap } from './render-relatiemap.js?v=57';
-import { renderProgressie, levelupFeatures } from './render-progressie.js?v=168';
+import { renderProgressie, levelupFeatures } from './render-progressie.js?v=169';
 import { acVan, AC_SOORT } from './ac-rekenen.js?v=1';
 import { renderBestiarium } from './render-bestiarium.js?v=59';
 import { renderSpreuken } from './render-spreuken.js?v=83';
 import './render-handleiding.js?v=2';
 import './render-melding.js?v=4';
-import { renderVaardigheden, zoekVaardigheden, heldenboekTekst } from './render-vaardigheden.js?v=406';
+import { renderVaardigheden, zoekVaardigheden, heldenboekTekst } from './render-vaardigheden.js?v=407';
 import { renderStatblock } from './render-statblock.js?v=10';
-import { initSocket } from "./socket-client.js?v=129";
-import { initDmPanel } from "./dm-panel.js?v=466";
+import { initSocket } from "./socket-client.js?v=130";
+import { initDmPanel } from "./dm-panel.js?v=467";
 import { COND_INFO, COND_LABEL, COND_MET_PLAATJE, COND_ICON } from './conditions.js?v=8';
 import './media-picker.js?v=29';
 // Sfeer bij het vergroten van een kaart; hangt zichzelf op aan window.
@@ -35,12 +35,13 @@ import './dagkeuze.js?v=15';
 import './wizard.js?v=25';
 import './tafels.js?v=2';
 import './terugblik.js?v=17';
-import './rage.js?v=20';
+import './rage.js?v=21';
 import './summons.js?v=16';
-import './klassekracht.js?v=58';
+import './klassekracht.js?v=59';
 import './bastion.js?v=19';
 import './stemronde.js?v=16';
 import './gevecht-regie.js?v=18';
+import './beurt.js?v=1';
 
 // De labels bij de voorwaarden op een gekregen spreuk ("Eén keer per Long Rest
 // zonder slot"). Uit geeft.js, want daar staat de lijst — overtypen zou een
@@ -1938,7 +1939,7 @@ async function _landingNieuwTegel() {
   if (!host || !_groepsWachtwoord || document.getElementById('landing-nieuw')) return;
   let stand = null;
   try {
-    await import('./personage-maken.js?v=269');
+    await import('./personage-maken.js?v=270');
     stand = await window.personageMaken.stand();
   } catch { return; }
   if (stand?.instellingen && stand.instellingen.aan === false) return;
@@ -1960,7 +1961,7 @@ async function _landingNieuwTegel() {
 
 async function _landingNieuw() {
   try {
-    await import('./personage-maken.js?v=269');
+    await import('./personage-maken.js?v=270');
     const stand = await window.personageMaken.stand();
     // Ook als hij al bij de DM ligt: dan zie je dat, en kun je hem nog
     // terughalen om iets te veranderen.
@@ -4040,6 +4041,8 @@ window._kaartNieuw = async function (type) {
 // tweede kaartweergave in de DOM, met dezelfde id's als de fullscreen-kaart.
 // `getElementById` pakt de eerste, dus daarna werkten zoomen, passend maken en
 // het hertekenen van spelden op de onzichtbare kopie.
+// Voor wie het blad van de speler nodig heeft terwijl dat niet openstaat (beurt.js).
+window._bladLaden = () => renderMijnKarakter();
 window._kaartVerversen = async function () {
   const ov = document.getElementById('kaart-fs-overlay');
   if (ov?.classList.contains('open') && _kaartFsType === 'wereld') {
@@ -9987,7 +9990,7 @@ async function renderMijnKarakter(opts = {}) {
                 <button class="player-hp-temp-btn" onclick="window._dashTempHpChange(1)" title="Verhoog">+</button>
               </div>
             </div>
-            ${myCombatant ? `<p class="player-dash-hp-note">${icon('swords')} Actief in gevecht</p>` : ''}
+            ${myCombatant ? (charId === state.characterId ? `<button type="button" class="bt-knop" onclick="window._beurt?.open()">${icon('swords')} Jouw beurt</button>` : `<p class="player-dash-hp-note">${icon('swords')} Actief in gevecht</p>`) : ''}
             ${(() => {
               // Exhaustion hoort bij je lijf, dus bij je HP. De speler ziet 'm
               // altijd (ook op nul — dan weet je dát het bestaat); alleen de DM
@@ -10754,6 +10757,10 @@ async function renderMijnKarakter(opts = {}) {
   window._leven?.blad(el, { charId, hp: hpNum, pct: hpPct,
     gedeeld: !!partyCurrency.enabled, munten: partyCurrency.enabled ? partyCurrency : currency });
   _levelUpBalk();
+  // Het beurtscherm (beurt.js) vraagt niets zelf op: het krijgt wat dit blad net binnenkreeg.
+  if (charId === state.characterId) window._beurtBron = { charId, naam: playerName, profiel: playerProfile, wapens: weapons, spells: _sbState.spells, slots: spellSlots,
+    items: myItems, hp: hpNum, max: maxNum, temp: tempNum, hpCls, hpPct, gevecht: combat };
+  window._beurt?.ververs();
   window._rageBlok?.();
   window._krachtBlok?.();
   window._dagkeuzeBlok?.();
@@ -17813,6 +17820,16 @@ const HELP_CONFIG = {
   // eerste blok eronder. Elk blok heeft nu zijn eigen boekje bij zijn eigen
   // kop — zoals in het meesterpaneel, waar elke sectie er al een heeft. Het
   // tabblad-boekje (`personage`) houdt wat over het blad als geheel gaat.
+  beurt: () => ({
+    titel: 'Jouw beurt',
+    stappen: [
+      { titel: 'Alles op één scherm', tekst: 'Tijdens een gevecht staat hier wat je kunt doen, verdeeld over je **Action**, je **Bonus Action** en je **Reaction**. Onder **Vrij** staat wat niets van je beurt kost. Je opent het met de rode knop in de gevechtsbalk; de regel onder je naam zegt hoeveel beurten er nog voor je komen.', afbeelding: null },
+      { titel: 'HP bijhouden', tekst: 'Typ een getal en tik op **−** voor damage of **+** voor healing. Zonder getal gaat er één af of bij. Je Temporary HP vangt damage als eerste op.', afbeelding: null },
+      { titel: 'Aantikken is doen', tekst: 'Bij een wapen gooi je de attack roll en de damage. Een spell opent je spreukenboek op die bladzijde, daar gebruik je ook je slot. Een klassekracht opent zijn spel, vraagt eerst nog iets, of gaat meteen. Is iets grijs, dan staat eronder waarom.', afbeelding: null },
+      { titel: 'Gebruikt', tekst: 'Heb je je Action gehad, tik dan op **Gebruikt**. Dat is een geheugensteun voor jou: niemand anders ziet het en de app houdt je nergens op tegen. Begint je volgende beurt, dan heb je alles vanzelf weer.', afbeelding: null },
+      { titel: 'Mist er iets?', tekst: 'Wapens komen van je Personage-tab. Spells staan er als ze zijn voorbereid; bereid je er geen enkele voor, dan staan ze er allemaal. Bij een feature komt de Action of Bonus Action uit het Heldenboek, en die stelt je DM daar bij.', afbeelding: null },
+    ],
+  }),
   personage_hp: () => ({
     titel: 'HP',
     stappen: [

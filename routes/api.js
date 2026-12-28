@@ -5907,6 +5907,7 @@ function _kkStand(dmState, charId, entities) {
         budget: a.budget ? a.budget(level) : null, maxNiveau: a.maxNiveau || null,
         formule: a.formule ? (a.stralen ? `${a.stralen(level)}× ${a.formule(level, profiel)}` : (a.slot ? null : a.formule(level, profiel))) : null,
         regel: a.regel ? a.regel(level, profiel) : null,
+        tijd: KK.tijdVan(id, a.id),   // wat het van je beurt vraagt; `kost` is de voorraad
         beschikbaar, waarom, kostRage,
       };
     });

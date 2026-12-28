@@ -1,0 +1,86 @@
+// De regels achter het beurtscherm (beurt.js). Dit bestand weet niets van een scherm: het
+// krijgt een gevecht, een spreukenlijst of een voorwerp en zegt wat dat voor je beurt
+// betekent. Zo speelt een toets het echt na.
+
+/** De drie dingen die je per ronde te besteden hebt, en wat daarbuiten valt. */
+export const VAKKEN = [
+  { id: 'actie',   naam: 'Action',       icoon: 'hand' },
+  { id: 'bonus',   naam: 'Bonus Action', icoon: 'fast-forward' },
+  { id: 'reactie', naam: 'Reaction',     icoon: 'zap' },
+  { id: 'vrij',    naam: 'Vrij',         icoon: 'sparkles' },
+];
+
+/** Wat iedereen kan, in eigen woorden. `Attack` en `Magic` staan er niet bij: die zijn je wapens en je spells. */
+export const ALTIJD = {
+  actie: [
+    ['Dash', 'footprints', 'Je loopt deze beurt nog een keer je Speed.'],
+    ['Disengage', 'arrow-up-right', 'Weglopen lokt deze beurt geen Opportunity Attacks uit.'],
+    ['Dodge', 'shield-half', 'Tot je volgende beurt: Disadvantage op aanvallen tegen jou, en jij hebt Advantage op Dexterity saves.'],
+    ['Help', 'users', 'Een vriend krijgt Advantage op zijn volgende check, of op zijn aanval tegen een vijand vlak bij jou.'],
+    ['Hide', 'eye-off', 'Dexterity (Stealth) check tegen DC 15, als je uit het zicht bent.'],
+    ['Ready', 'hourglass', 'Spreek af wat je doet en wanneer. Gebeurt het, dan kost het je Reaction.'],
+    ['Search', 'search', 'Wisdom check om iets of iemand te vinden.'],
+    ['Study', 'book-open', 'Intelligence check om je iets te herinneren of iets te begrijpen.'],
+    ['Influence', 'message-circle', 'Praat, dreig of paai: een Charisma of Wisdom check.'],
+    ['Utilize', 'hammer', 'Gebruik een voorwerp dat een Action vraagt.'],
+  ],
+  bonus: [],
+  reactie: [['Opportunity Attack', 'swords', 'Loopt een vijand weg die je kunt raken, dan mag je hem één keer melee aanvallen.']],
+  vrij: [
+    ['Lopen', 'footprints', 'Verdeel je Speed zoals je wilt, ook tussen je aanvallen door. Opstaan kost de helft.'],
+    ['Iets pakken', 'grab', 'Eén voorwerp pakken, een deur openen of je wapen trekken hoort bij je beurt.'],
+  ],
+};
+
+/** 'actie', 'bonus', 'reactie', of '' als casten langer duurt dan je beurt. */
+export function tijdVanSpell(castingTime) {
+  const t = String(castingTime || '').trim();
+  if (/^(1\s+)?bonus action/i.test(t)) return 'bonus';
+  if (/^(1\s+)?reaction/i.test(t)) return 'reactie';
+  if (/^(1\s+)?action/i.test(t)) return 'actie';
+  return '';
+}
+
+/** Spelers (met hun summons) en gelijke monsters handelen samen, net als in het gevechtsscherm. */
+const groepVan = (c) => (c.type === 'monster' ? `monster ${c.initiative}` : c.type === 'player' || c.type === 'summon' ? `speler ${c.initiative}` : `los ${c.id}`);
+
+/**
+ * Waar jij staat in de volgorde. `nog` is hoeveel beurten er vóór de jouwe komen (0 = nu), `nr`
+ * de hoeveelste beurt van jou dit is of was: verandert dat, dan heb je alles weer.
+ */
+export function beurtStand(gevecht, id) {
+  const cs = gevecht?.active ? gevecht.combatants || [] : [], ik = cs.findIndex(c => c.entityId === id);
+  if (!id || ik < 0) return { doetMee: false, aanZet: false, nog: 0, nr: 0 };
+  const nu = Math.min(Math.max(0, gevecht.currentTurn || 0), cs.length - 1), mijn = groepVan(cs[ik]);
+  if (groepVan(cs[nu]) === mijn) return { doetMee: true, aanZet: true, nog: 0, nr: gevecht.round || 1 };
+  const ertussen = new Set(); let i = nu;
+  while (groepVan(cs[i]) !== mijn) { ertussen.add(groepVan(cs[i])); i = (i + 1) % cs.length; }
+  const eerste = cs.findIndex(c => groepVan(c) === mijn);
+  return { doetMee: true, aanZet: false, nog: ertussen.size, nr: (gevecht.round || 1) - (eerste > nu ? 1 : 0) };
+}
+
+/** De spells die nu kunnen, per vak. Wie niets heeft voorbereid ziet alles: dan houdt hij dat hier niet bij. */
+export function spellsPerVak(spells, slots) {
+  const vrij = (n) => Object.entries(slots || {}).some(([lvl, s]) => +lvl >= n && (s?.max || 0) > (s?.used || 0));
+  const lijst = spells || [], bereidVoor = lijst.some(s => s.level > 0 && s.prepared);
+  const uit = { actie: [], bonus: [], reactie: [] };
+  lijst.forEach((s, i) => {
+    const vak = tijdVanSpell(s.casting_time);
+    if (!vak || (s.level > 0 && bereidVoor && !s.prepared && !s.concentrationActive)) return;
+    uit[vak].push({ i, naam: s.name, level: s.level || 0, concentration: !!s.concentration, bezig: !!s.concentrationActive, kan: !s.level || vrij(s.level) });
+  });
+  return uit;
+}
+
+/** In welk vak een voorwerp hoort, of '' als het niets voor een gevecht is. Een Potion drink je met een Bonus Action. */
+export function vakVanVoorwerp(item, uitTekst) {
+  const d = item?.data || {}, heelt = !!(String(d.healing || '').trim() || String(d.tempHp || '').trim() || /heal|genez/i.test(d.damage || ''));
+  if (/potion/i.test(d.itemType || '')) return 'bonus';
+  if (item?._maxCharges > 0 && item._charges <= 0) return '';
+  const lees = uitTekst(d.desc || '').find(k => ['actie', 'bonus', 'reactie'].includes(k));
+  if (lees) return lees;
+  return heelt || item?._maxCharges > 0 ? 'actie' : '';
+}
+
+/** Temporary HP vangt een klap als eerste op. */
+export function klap(n, temp) { const af = Math.min(Math.max(0, temp || 0), n); return { temp: af, hp: n - af }; }

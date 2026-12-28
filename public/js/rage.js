@@ -55,6 +55,8 @@ function _klank(d, soort) {
 let _bezig = false;
 let _eigenKlik = 0;   // de flits gaat af bij de klik; de socket-echo daarna slaat hem over
 
+let _laatste = null;   // de stand die het laatst binnenkwam, ook voor beurt.js
+window._rageStand = () => _laatste;
 async function rageBlok() {
   const el = document.getElementById('rage-blok');
   const id = window._lastCharId;
@@ -65,6 +67,7 @@ async function rageBlok() {
     stand = r?.rage; emotes = r?.emotes || []; klank = r?.klank || null;
   } catch { /* geen blok */ }
   // Geen Barbarian: dan bestaat dit blok niet. Geen grijze regel die vertelt wat je mist.
+  _laatste = stand;
   if (!stand) { el.innerHTML = ''; _rand(false); return; }
   try { await rotsLaden(); } catch { window._showToast?.('Je Rage laadt niet. Ververs de pagina.'); return; }
   if (window._lastCharId !== id) return;

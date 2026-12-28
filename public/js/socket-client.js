@@ -528,7 +528,8 @@ function _ververOpenKaartje(id) {
     // Herlaad spelersdashboard als dat actief is (HP-balk bijwerken)
     if (window.app?.state?.activeSection === 'mijn-karakter') {
       window.app?.refreshSection('mijn-karakter');
-    }
+    } else if (window._beurt?.isOpen()) window._bladLaden?.();
+    window._beurt?.gevecht(combat);
     // iPad: zorg dat de overlay nooit geminimaliseerd is; bij einde gevecht terug naar idle
     if (window._isDisplayMode) {
       const overlay = document.getElementById('combat-overlay');
@@ -576,7 +577,7 @@ function _ververOpenKaartje(id) {
   socket.on('player:hp-updated', ({ characterId } = {}) => {
     // Herlaad dashboard als dit de eigen speler is
     if (window.app?.state?.characterId === characterId &&
-        window.app?.state?.activeSection === 'mijn-karakter') {
+        (window.app?.state?.activeSection === 'mijn-karakter' || window._beurt?.isOpen())) {
       _refreshSectionDebounced('mijn-karakter');
     }
   });

@@ -500,6 +500,7 @@ async function krachtBlok() {
   if (_klankenOpen) el.querySelectorAll('.kk-klanken').forEach(d => { d.open = true; });
   el.querySelectorAll('.kk-klanken').forEach(d => d.addEventListener('toggle', () => { _klankenOpen = d.open; }));
   _binden(el, id);
+  window._beurt?.ververs();
 }
 let _klankenOpen = false;
 
@@ -519,6 +520,34 @@ function _slotkeusBinden(plek) {
   }));
 }
 
+// Hoe elk spel opengaat, met `naar` als de kracht waar het bij begint. Eén lijst voor het
+// blad en voor het beurtscherm (beurt.js).
+const _bij = (naar) => ({ id: window._lastCharId, naar, kracht: () => _stand, naam: () => _stand?.persoon?.naam || '', ververs: krachtBlok, eigenKlik: () => { _eigenKlik = Date.now(); } });
+const OPENT = {
+  boek: _boekOpen, pact: _pactOpen, werkbank: _werkbankOpen,
+  lied: (n) => liedboek.openen(_bij(n)), inkt: (n) => inktrol.openen(_bij(n)), sluip: () => schaduwpad.openen(_bij()), jacht: () => jacht.openen(_bij()),
+  gunst: (n) => lettertjes.openen(_bij(n)), klok: (n) => klok.openen(_bij(n)), rots: (n) => window._rotsOpen?.(n),
+  oer: (n) => oerbron.openen(_bij(n)), eed: (n) => eed.openen(_bij(n)), medaille: (n) => medaillekast.openen(_bij(n)),
+};
+// Het spel van een class, voor wie er van buiten heen wil.
+const DEUR = [
+  ['boek', 'Veldboek', 'paw-print', k => k.wildshape], ['lied', 'Het liedboek', 'music', k => k.liedboek], ['inkt', 'De inktrol', 'feather', k => k.acties.some(a => a.inkt)],
+  ['sluip', 'Het schaduwpad', 'eye-off', k => k.acties.some(a => a.sluip)], ['jacht', 'De jacht', 'crosshair', k => k.jacht], ['klok', 'De klokkentoren', 'church', k => k.klok],
+  ['rots', 'De rotswand', 'mountain', k => k.id === 'barbarian'], ['oer', 'De Bron', 'droplets', k => k.oerbron], ['eed', 'De Eed', 'shield', k => k.eed],
+  ['gunst', 'De kleine lettertjes', 'scroll-text', k => k.lettertjes?.gunsten.length], ['werkbank', 'De werkbank', 'hammer', k => k.werkbank],
+];
+const krachtDeuren = () => (_stand?.klassen || []).flatMap(k => DEUR.filter(d => d[3](k)).map(([spel, naam, icoon]) => ({ spel, naam, icoon, thema: k.thema })));
+/** Zet een kracht in vanaf een ander scherm: open zijn spel, teken zijn paneel in `plek`, of doe hem meteen. Geeft true als er een paneel kwam. */
+function krachtInzet(sleutel, plek) {
+  const [kid, aid] = sleutel.split('.'), k = _stand?.klassen.find(x => x.id === kid), a = k?.acties.find(x => x.id === aid);
+  if (!a) return false;
+  const spel = a.vormen ? 'boek' : a.contract ? 'gunst' : ['lied', 'inkt', 'sluip', 'jacht', 'klok', 'rots', 'oer', 'eed'].find(s => a[s]);
+  if (spel) { OPENT[spel](a.vormen ? undefined : aid); return false; }
+  if (!_heeftPaneel(a)) { _doe(window._lastCharId, kid, aid, {}); return false; }
+  plek.innerHTML = _paneelHtml(k, a); _slotkeusBinden(plek); _binden(plek, window._lastCharId);
+  return true;
+}
+
 function _binden(el, id) {
   el.querySelectorAll('[data-kk]').forEach(b => b.addEventListener('click', () => {
     const [kid, aid] = b.dataset.kk.split('.');
@@ -529,28 +558,9 @@ function _binden(el, id) {
     _doe(id, kid, aid, {});
   }));
   el.querySelectorAll('[data-kk-dicht]').forEach(b => b.addEventListener('click', () => { _open = null; krachtBlok(); }));
-  el.querySelectorAll('[data-kk-boek]').forEach(b => b.addEventListener('click', () => _boekOpen(b.dataset.kkBoek)));
-  el.querySelectorAll('[data-kk-lied]').forEach(b => b.addEventListener('click', () =>
-    liedboek.openen({ id: window._lastCharId, naar: b.dataset.kkLied, kracht: () => _stand, ververs: krachtBlok, eigenKlik: () => { _eigenKlik = Date.now(); } })));
-  el.querySelectorAll('[data-kk-inkt]').forEach(b => b.addEventListener('click', () =>
-    inktrol.openen({ id: window._lastCharId, naar: b.dataset.kkInkt, kracht: () => _stand, ververs: krachtBlok, eigenKlik: () => { _eigenKlik = Date.now(); } })));
-  el.querySelectorAll('[data-kk-sluip]').forEach(b => b.addEventListener('click', () =>
-    schaduwpad.openen({ id: window._lastCharId, kracht: () => _stand, ververs: krachtBlok, eigenKlik: () => { _eigenKlik = Date.now(); } })));
-  el.querySelectorAll('[data-kk-jacht]').forEach(b => b.addEventListener('click', () =>
-    jacht.openen({ id: window._lastCharId, kracht: () => _stand, ververs: krachtBlok, eigenKlik: () => { _eigenKlik = Date.now(); } })));
-  el.querySelectorAll('[data-kk-gunst]').forEach(b => b.addEventListener('click', () =>
-    lettertjes.openen({ id: window._lastCharId, naar: b.dataset.kkGunst, kracht: () => _stand, naam: () => _stand?.persoon?.naam || '', ververs: krachtBlok, eigenKlik: () => { _eigenKlik = Date.now(); } })));
-  el.querySelectorAll('[data-kk-klok]').forEach(b => b.addEventListener('click', () =>
-    klok.openen({ id: window._lastCharId, naar: b.dataset.kkKlok, kracht: () => _stand, ververs: krachtBlok, eigenKlik: () => { _eigenKlik = Date.now(); } })));
-  el.querySelectorAll('[data-kk-rots]').forEach(b => b.addEventListener('click', () => window._rotsOpen?.(b.dataset.kkRots)));
-  el.querySelectorAll('[data-kk-oer]').forEach(b => b.addEventListener('click', () =>
-    oerbron.openen({ id: window._lastCharId, naar: b.dataset.kkOer, kracht: () => _stand, ververs: krachtBlok, eigenKlik: () => { _eigenKlik = Date.now(); } })));
-  el.querySelectorAll('[data-kk-eed]').forEach(b => b.addEventListener('click', () =>
-    eed.openen({ id: window._lastCharId, naar: b.dataset.kkEed, kracht: () => _stand, ververs: krachtBlok, eigenKlik: () => { _eigenKlik = Date.now(); } })));
-  el.querySelectorAll('[data-kk-medaille]').forEach(b => b.addEventListener('click', () =>
-    medaillekast.openen({ id: window._lastCharId, naar: b.dataset.kkMedaille, kracht: () => _stand, ververs: krachtBlok, eigenKlik: () => { _eigenKlik = Date.now(); } })));
-  el.querySelectorAll('[data-kk-werkbank]').forEach(b => b.addEventListener('click', () => _werkbankOpen(b.dataset.kkWerkbank)));
-  el.querySelectorAll('[data-kk-pact]').forEach(b => b.addEventListener('click', () => _pactOpen(b.dataset.kkPact)));
+  for (const [spel, open] of Object.entries(OPENT)) {
+    el.querySelectorAll(`[data-kk-${spel}]`).forEach(b => b.addEventListener('click', () => open(b.getAttribute(`data-kk-${spel}`))));
+  }
   el.querySelectorAll('[data-kk-klank]').forEach(sel => sel.addEventListener('change', async () => {
     try { await api.put(`/characters/${id}/klassekracht/klank`, { sleutel: sel.dataset.kkKlank, emoteId: sel.value || null }); }
     catch (e) { window._showToast?.(e?.message || 'Dat lukte niet'); }
@@ -821,6 +831,9 @@ function krachtOntvang(d) {
 
 window._krachtBlok = krachtBlok;
 window._krachtStand = () => _stand;
+window._krachtDeuren = krachtDeuren;
+window._krachtOpen = (spel, naar) => OPENT[spel]?.(naar);
+window._krachtInzet = krachtInzet;
 window._krachtEigenKlik = () => { _eigenKlik = Date.now(); };
 window._gedaanteBlok = _gedaanteBlok;
 window._krachtDisplay = krachtDisplay;

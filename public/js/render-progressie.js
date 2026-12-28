@@ -5,7 +5,7 @@
 import { api } from './api.js?v=334';
 import { groeiVan } from './feature-groei.js?v=1';
 import { eisenUit, eisenStand, groepTekst, kennisVan, stilAlsGehaald, momentVan } from './eisen.js?v=9';
-import { geeftTekst, voorstelVoorBlad, deelTekst as geeftDeelTekst, landtOpBlad, isVoorwaardelijk, keuzeWoord, kiesTerugZin, worpVoorLevel, worpTekst, worpFormule, worpWatVan, worpWatIcoon, worpGroepen } from './geeft.js?v=61';
+import { actiesVan, geeftTekst, voorstelVoorBlad, deelTekst as geeftDeelTekst, landtOpBlad, isVoorwaardelijk, keuzeWoord, kiesTerugZin, worpVoorLevel, worpTekst, worpFormule, worpWatVan, worpWatIcoon, worpGroepen } from './geeft.js?v=61';
 
 // ── Hulpfuncties ───────────────────────────────────────────────────
 const esc  = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -1682,8 +1682,41 @@ export async function onderscheidingen(klassen) {
   return uit.sort((a, b) => a.level - b.level);
 }
 
+/**
+ * Welke features van dit personage iets van je beurt vragen, voor het beurtscherm:
+ * `[{naam, van, kost: ['bonus'], wat: ['Dash'], html}]`. De kost is wat de DM aantikte, en anders wat
+ * de tekst zegt (`actiesVan`). `aanvallen` is hoe vaak je mag slaan met één Attack action.
+ */
+export async function beurtFeatures(p) {
+  const bron = await naslagBron(), uit = []; let aanvallen = 1;
+  const multi = p.multiclass === true || p.multiclass === 'true', totaal = parseInt(p.level) || 1;
+  const bij = (data, tot, van, ...sleutels) => {
+    for (const [lvl, lijst] of Object.entries(data?.levels || {})) if (Number(lvl) <= tot) for (const f of (lijst || [])) neem(f, van, sleutels);
+  };
+  const neem = (f, van, sleutels) => {
+    if (!f?.name || uit.some(x => x.naam === f.name)) return;
+    const extra = /^(two |three )?extra attacks?$/i.exec(f.name);
+    if (extra) { aanvallen = Math.max(aanvallen, /two/i.test(extra[1] || '') ? 3 : /three/i.test(extra[1] || '') ? 4 : 2); return; }
+    const desc = f.desc || sleutels.map(s => _srdDesc(f.name, s)).find(Boolean) || '';
+    const acties = actiesVan({ ...f, desc }).filter(a => a.kost !== 'check');
+    if (acties.length) uit.push({ naam: f.name, van, kost: acties.map(a => a.kost), wat: [...new Set(acties.flatMap(a => a.wat))], html: desc ? _md(desc) : _geenTekstBlok(f.name) });
+  };
+  for (const [klasse, sub, lvl] of [[p.klasse, p.subclass, multi ? parseInt(p.klasseLevel) || 1 : totaal], ...(multi ? [[p.multiKlasse, p.multiSubclass, parseInt(p.multiKlasseLevel) || 1]] : [])]) {
+    const c = _findClass(bron.prog, klasse), s = c && sub ? _findSubclass(c.data, sub) : null;
+    if (c) bij(c.data, lvl, c.key, c.key);
+    if (s) bij(s.data, lvl, s.key, s.key, c.key);
+  }
+  const volk = _findSpecies(bron.prog, p.origin);
+  if (volk) { bij(volk.data, totaal, volk.key, volk.key); bij(volk.data.varianten?.[p.originVariant], totaal, p.originVariant, p.originVariant, volk.key); }
+  let gekozen = {}; try { gekozen = JSON.parse(p.featChoices || '{}'); } catch { /* niets gekozen */ }
+  const namen = new Set(Object.values(gekozen).map(v => String(v || '').trim().toLowerCase()));
+  for (const f of [...bron.feats.general, ...bron.feats.epic]) if (namen.has(String(f?.name || '').toLowerCase())) neem(f, 'Feat', ['feat']);
+  return { features: uit, aanvallen };
+}
+
 window.progressie = {
   onderscheidingen,
+  beurtFeatures,
   // Tikken op een optie: aan of uit. Mag je er maar één en kies je een tweede,
   // dan valt de oudste eraf — prettiger dan een knop die niets doet en je laat
   // raden waarom. Zelfde gedrag als in de dagkeuze.
