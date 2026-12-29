@@ -180,11 +180,11 @@ describe('Een ontbrekend bestand geeft 404, geen HTML', () => {
 // omdat `_bedragVeldHtml` niet aankwam, en zei hij "10000 cl" omdat
 // `formatCl` dat ook niet deed. Deze test vangt de hele soort in één keer.
 // ── Wat `initDmPanel()` oplevert ────────────────────────────────────────────
-// `dm-panel.js` hangt vijf handlers op modulehoogte aan `window.dmPanel`
-// (beursToggle, beursOpslaan, marktGebiedenOpslaan, marktGebiedenLeeg,
+// `dm-panel.js` hangt een paar handlers op modulehoogte aan `window.dmPanel`
+// (beursToggle, beursOpslaan, marktGebiedenLeeg,
 // conceptBesluit) — die draaien bij het importeren. `initDmPanel()` draait
 // later, en zolang die een kále toewijzing deed (`window.dmPanel = { … }`)
-// gooide hij ze alle vijf weg. De knoppen die ze aanroepen deden daarna niets,
+// gooide hij ze allemaal weg. De knoppen die ze aanroepen deden daarna niets,
 // zonder foutmelding: een inline `onclick` die struikelt schrijft alleen in de
 // console. Gevonden op 24 nov 2026 bij de gedeelde beurs.
 describe('window.dmPanel overleeft initDmPanel', () => {

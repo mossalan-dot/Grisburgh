@@ -5053,3 +5053,11 @@ benefits, waaronder een voorwaardelijke en een zonder vakje op het blad.
 - [ ] **Bladeren bij de detective** (SP) — er staan drie rijen gezichten met eronder *1 van 3*. De pijlen en een veeg gaan een blad verder. Typ je een naam, dan blijven alleen de treffers over. Bij de magizoöloog staan er vijf wezens per blad
 - [ ] **Een dier adopteren** (SP/TAB) — na de bon gaat het hok open, loopt zijn spoor langs en valt zijn naambordje. Tik op het dier om het te aaien. Het tafelscherm speelt hetzelfde af, de rest van de party krijgt een bericht. Daarna staat jullie metgezel bij Adoptie, met zijn baasje
 - [ ] **Renown** (SP) — op een vaandel staat *Nog 6 renown tot Broeder*, bij de hoogste rang *Hoogste rang bereikt*
+- [ ] **Vanavond** (DM) — de meesterkamer opent op de akte van deze party, met de volgende ernaast, de party met HP-ringen, wat er wacht en welke gevechten en vondsten aan de akte hangen. Een vondst die al onthuld is staat er niet meer
+- [ ] **Rusten vanaf Vanavond** (DM) — Long Rest of Short Rest doet nog niets; pas als je kiest waar, gaat de rust in
+- [ ] **Snel gooien** (DM) — tik op een tafel: de uitslag staat op het briefje. Nog een tik geeft een nieuwe
+- [ ] **Instellingen bewaren zichzelf** (DM) — wijzig een veld bij Herberg of Instellingen en klik ernaast: er staat *Bewaard*. Wissel meteen van tabblad en kom terug: je wijziging staat er. Vink alle manieren voor HP uit: *Niet bewaard*, met de reden
+- [ ] **Een wachtwoord bewaart niet vanzelf** (DM) — typ een nieuw DM-wachtwoord en ga weg: er is niets gewijzigd. Pas *Wachtwoord wijzigen* doet het
+- [ ] **Kladje van een brief** (DM) — typ een halve brief in Post, wissel van tabblad en herlaad: hij staat er nog, met *Kladje bewaard*. Na versturen of weggooien is hij leeg
+- [ ] **Herladen** (DM) — herlaad in de meesterkamer: je komt terug op hetzelfde tabblad
+- [ ] **Meesterkamer op de telefoon** (DM) — onderin staan Vanavond, Vragen, Aktes, Gevecht en Meer; Meer schuift de rest omhoog. Speel een akte: de balk staat boven de regie-balk en de navigatie bovenin blijft in beeld. Encounters tonen hun hele naam, Toegang is een kaartje per dienst

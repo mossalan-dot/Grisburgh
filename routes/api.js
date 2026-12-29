@@ -23482,6 +23482,51 @@ router.post('/missies/:id/falen', requireDM, (req, res) => {
 // Spotify geeft hun API niet vrij, en of het geluid uit de juiste boxen komt
 // weet alleen wie in de kamer zit. Die regels dragen geen vinkje maar een
 // vraagteken; dat is eerlijker dan een vinkje dat niets betekent.
+// ── Vanavond ──
+// Alles voor het beginscherm van de meesterkamer in één antwoord: de akte van deze party en de
+// volgende, wie er zit met zijn HP, en welke gevechten en vondsten bij de akte horen.
+router.get('/vanavond', requireDM, (req, res) => {
+  const meta = storage.readJSON('meta.json');
+  const dmState = readDmState();
+  const gid = dmState.activeGroup;
+  const g = (dmState.groups || {})[gid] || {};
+  const personages = storage.readJSON('entities.json').personages || [];
+  const weg = _afwezigen(dmState, gid);
+
+  const leden = personages.filter(e => e.subtype === 'speler' && e.data?.groep === gid).map(e => {
+    const hp = (dmState.playerHp || {})[e.id] || {};
+    const prof = (dmState.playerProfiles || {})[e.id] || {};
+    const max = parseInt(hp.max ?? prof.maxHp ?? e.stats?.hp) || null;
+    return {
+      id: e.id, naam: e.name, focus: e.data?.imgFocus || '', aanwezig: !weg.has(e.id),
+      hp: hp.current ?? max, max, temp: parseInt(hp.temp) || 0,
+      exhaustion: parseInt((dmState.playerExhaustion || {})[e.id]) || 0,
+      inspiratie: !!(dmState.playerInspiration || {})[e.id],
+      levelup: parseInt((g.levelUpTegoed || {})[e.id]) || 0,
+    };
+  });
+
+  const hk = meta.hoofdstukken || {};
+  const aktes = Object.entries(hk).filter(([, a]) => (a.num ?? 99) < 90).sort((a, b) => (a[1].num ?? 99) - (b[1].num ?? 99));
+  const kort = ([key, a]) => ({ key, num: a.num ?? null, titel: a.title || key, dag: a.dag || '', banner: a.bannerImg || '', focus: a.bannerFocus || '', tekst: !!(a.tekst || '').trim() });
+  const nu = aktes.find(([k]) => k === _activeAkteVoor(dmState, gid)?.key) || null;
+  const volgende = aktes.find(([, a]) => !nu || (a.num ?? 99) > (nu[1].num ?? 99)) || null;
+
+  const gevechten = !nu ? [] : (storage.readJSON('encounters.json').encounters || []).filter(e => e.akteId === nu[0]);
+  // Een vondst hoort bij de akte als hij in de tekst of het regie-script staat, of bij een van die gevechten.
+  const inTekst = new Set([...String(nu?.[1].tekst || '').matchAll(/\[!buit\]\s*([^\n]+)/gi)].map(m => _impNorm(m[1])));
+  const ids = new Set([...(nu?.[1].script || []).map(x => x.lootId), ...gevechten.map(e => e.lootId)].filter(Boolean));
+  const dicht = _leesLoot().events.filter(e => !e.onthuld && !e.sjabloon);
+
+  res.json({
+    party: { id: gid, naam: g.name || '', leden },
+    akte: nu && kort(nu), volgende: volgende && kort(volgende),
+    gevechten: gevechten.map(e => ({ id: e.id, naam: e.name, aantal: (e.monsters || []).reduce((n, r) => n + (parseInt(r.count) || 1), 0) })),
+    vondsten: dicht.filter(e => ids.has(e.id) || inTekst.has(_impNorm(e.naam))).map(e => ({ id: e.id, naam: e.naam, dc: e.dc || null, vaardigheid: e.vaardigheid || '' })),
+    vondstenElders: dicht.filter(e => !ids.has(e.id) && !inTekst.has(_impNorm(e.naam))).length,
+  });
+});
+
 router.get('/checklist', requireDM, (req, res) => {
   const meta    = storage.readJSON('meta.json');
   const dmState = readDmState();

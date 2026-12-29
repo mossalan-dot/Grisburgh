@@ -1,6 +1,8 @@
 import { api, huidigeCampagne } from './api.js?v=334';
 import { init as canvasInit, update as canvasUpdate, stop as canvasStop, acGetal } from './combat-canvas.js?v=55';
 import { renderStatblock } from './render-statblock.js?v=10';
+import { vanavondHtml } from './vanavond.js?v=1';
+import { maakBewaarder, maakConcept, naamOfOud } from './bewaren.js?v=1';
 
 // ── DM Panel ──
 // icon() helper is defined globally in app.js; grab a local alias for template use.
@@ -102,7 +104,8 @@ function hpStatus(hp, maxHp, c) {
   return HP_LABELS.find(l => pct >= l.min) || HP_LABELS[HP_LABELS.length - 1];
 };
 
-let _activeTab = 'gevecht';
+// De kamer opent op Vanavond; na herladen op het tabblad waar je was.
+let _activeTab = (() => { try { return sessionStorage.getItem('dmTab') || 'vanavond'; } catch { return 'vanavond'; } })();
 let _tables = [];
 // De boeken die in de progressie voorkomen, voor de instelling "uit welke
 // boeken mogen ze kiezen". Lui opgehaald: alleen het instellingenscherm
@@ -211,9 +214,9 @@ function escJS(s) {
 }
 
 export function initDmPanel() {
-  // **Aanvullen, niet vervangen.** Vijf handlers hangen zichzelf op
+  // **Aanvullen, niet vervangen.** Een paar handlers hangen zichzelf op
   // modulehoogte aan `window.dmPanel` (regel ~7323 zet daarvoor een leeg
-  // object klaar): beursToggle, beursOpslaan, marktGebiedenOpslaan,
+  // object klaar): beursToggle, beursOpslaan,
   // marktGebiedenLeeg en conceptBesluit. Die draaien bij het importeren,
   // dus vóór deze functie — en een kale toewijzing hier gooide ze alle vijf
   // weg. De knoppen die ze aanroepen deden daarna niets: de gedeelde beurs
@@ -221,7 +224,6 @@ export function initDmPanel() {
   // personage-concept niet goed te keuren. Geen foutmelding, want een
   // inline `onclick` die struikelt schrijft alleen in de console.
   window.dmPanel = Object.assign(window.dmPanel || {}, {
-    heldenboekZichtbaarheidOpslaan: _heldenboekZichtbaarheidOpslaan,
     switchTab(tab) { _switchTab(tab); },
     // Waar sta je nu? Het meldtabje vult daarmee zijn eerste regel in, zodat een
     // DM niet hoeft uit te leggen waar hij was toen het misging.
@@ -914,6 +916,7 @@ function _tabToParent(tab) {
 // Instellingen staat los bovenaan: dat richt je één keer in.
 const _DM_TABS = [
   // ── Aan tafel ──
+  { id: 'vanavond',  groep: 'tafel',     label: 'Vanavond',  icoon: 'house',   vast: true,             title: 'Vanavond: waar je bent, wie er is en wat er wacht' },
   { id: 'rust',      groep: 'tafel',     label: 'Rust',      icoon: 'moon',                            title: 'Rust — Long &amp; Short Rest' },
   // 'Berichten' past niet op één regel in een kolom van 56px; liever een korter
   // woord dan een afbreking. De tooltip houdt de volledige naam.
@@ -922,11 +925,11 @@ const _DM_TABS = [
   // Spreuk- en voorwerpverzoeken stonden elk op hun eigen tabblad in het
   // archief; een DM die wil weten wat er op hem wacht moest dus twee plekken
   // langs. Eén tab met allebei — plus Gunnen, de andere richting.
-  { id: 'verzoeken', groep: 'tafel',     label: 'Vragen',    icoon: 'hourglass',                       title: 'Gunnen &amp; verzoeken' },
+  { id: 'verzoeken', groep: 'tafel',     label: 'Vragen',    icoon: 'hourglass', vast: true,            title: 'Gunnen &amp; verzoeken' },
 
   // ── Voorbereiden ──
-  { id: 'aktes',     groep: 'klaar',     label: 'Aktes',     icoon: 'clipboard-list',                  title: 'Aktes — voorbereiding &amp; regie' },
-  { id: 'gevecht',   groep: 'klaar',     label: 'Gevecht',   icoon: 'crossed-swords', cls: 'icon-gi', title: 'Gevecht, monsters &amp; encounters' },
+  { id: 'aktes',     groep: 'klaar',     label: 'Aktes',     icoon: 'clipboard-list', vast: true, title: 'Aktes — voorbereiding &amp; regie' },
+  { id: 'gevecht',   groep: 'klaar',     label: 'Gevecht',   icoon: 'crossed-swords', vast: true, cls: 'icon-gi', title: 'Gevecht, monsters &amp; encounters' },
   // Eén icoon voor het hele onderwerp: het muntje. Dat staat al op een kamer
   // met een vondst en in de regie-balk, dus de tab hoort hetzelfde te dragen —
   // en het leest prettiger dan de kluis.
@@ -950,22 +953,49 @@ function _buildTabs() {
   const _zichtbareTabs = _DM_TABS.filter(t => window._dmTabAan?.(t.id) !== false);
   // Instellingen staat bovenaan, niet onderaan: onderin overlapt hij met de
   // regie-balk zodra er een akte actief is.
-  container.innerHTML = `
-    <button class="dm-tab-btn dm-tab-btn--settings${activeParent === 'instellingen' ? ' active' : ''}" data-tab="instellingen"
-      onclick="window.dmPanel.switchTab('instellingen')" title="Instellingen">${icon('settings')}</button>`
-    + _zichtbareTabs.map((t, i) => `
-    ${i > 0 && t.groep !== _zichtbareTabs[i - 1].groep ? '<span class="dm-tab-sep" aria-hidden="true"></span>' : ''}
-    <button class="dm-tab-btn${activeParent === t.id ? ' active' : ''}" data-tab="${t.id}"
+  //
+  // Op een telefoon wordt de zijbalk een balk onderin: wat `vast` is staat daar altijd, de rest
+  // zit achter Meer. Daarom twee groepen in de pagina; op een breed scherm lossen die op
+  // (display: contents) en zet --i alles in de volgorde van _DM_TABS.
+  const knop = (t, i) => `
+    <button class="dm-tab-btn${t.id === 'instellingen' ? ' dm-tab-btn--settings' : ''}${activeParent === t.id ? ' active' : ''}" data-tab="${t.id}" style="--i:${i * 2}"
       onclick="window.dmPanel.switchTab('${t.id}')" title="${t.title}">
       <span class="dm-tab-icon">${icon(t.icoon, t.cls ? { cls: t.cls } : undefined)}</span>
       <span class="dm-tab-label">${esc(t.label)}</span>
-    </button>`).join('');
+    </button>`;
+  const rij = [{ id: 'instellingen', label: 'Instellingen', icoon: 'settings', title: 'Instellingen', groep: '' }, ..._zichtbareTabs];
+  const streep = (i) => i > 1 && rij[i].groep !== rij[i - 1].groep ? `<span class="dm-tab-sep" aria-hidden="true" style="--i:${i * 2 - 1}"></span>` : '';
+  container.innerHTML = `
+    <div class="dm-tabs-vast">${rij.map((t, i) => t.vast ? knop(t, i) : '').join('')}
+      <button class="dm-tab-btn dm-tab-meer" type="button" aria-expanded="false" onclick="window._dmTabsMeer()" title="Alle tabbladen">
+        <span class="dm-tab-icon">${icon('chevrons-up')}</span><span class="dm-tab-label">Meer</span>
+      </button></div>
+    <div class="dm-tabs-rest">${rij.map((t, i) => streep(i) + (t.vast ? '' : knop(t, i))).join('')}</div>`;
+  _zetTabsUit(false);
+  _bewaarLuister();
 };
+
+// De lade met de overige tabbladen, alleen op een telefoon.
+function _zetTabsUit(open) {
+  const bak = document.getElementById('dm-section-tabs');
+  if (!bak) return;
+  bak.classList.toggle('is-open', !!open);
+  const meer = bak.querySelector('.dm-tab-meer');
+  meer?.setAttribute('aria-expanded', open ? 'true' : 'false');
+  meer?.classList.toggle('active', open || !bak.querySelector(`.dm-tabs-vast [data-tab="${_tabToParent(_activeTab)}"]`));
+}
+window._dmTabsMeer = () => _zetTabsUit(!document.getElementById('dm-section-tabs')?.classList.contains('is-open'));
+document.addEventListener('pointerdown', (e) => {
+  if (!e.target.closest?.('#dm-section-tabs')) document.getElementById('dm-section-tabs')?.classList.contains('is-open') && _zetTabsUit(false);
+});
 
 // ── Tab switching ──
 
 function _switchTab(tab) {
+  // Eerst wegbrengen wat er in het oude paneel stond; het nieuwe leest daarna de verse stand.
+  const nogBezig = _bewaar.alles();
   _activeTab = tab;
+  try { sessionStorage.setItem('dmTab', tab); } catch { /* privémodus */ }
   // Bepaal de parent-tab voor actieve styling
   const parentTab = _tabToParent(tab);
   document.querySelectorAll('.dm-tab-btn').forEach(b => {
@@ -982,7 +1012,22 @@ function _switchTab(tab) {
   document.querySelectorAll('.dm-tab-content').forEach(c => {
     c.classList.toggle('active', c.dataset.tab === parentTab);
   });
+  _zetTabsUit(false);
 
+  if (nogBezig) nogBezig.then(() => { if (_activeTab === tab) _tekenTab(tab); });
+  else _tekenTab(tab);
+}
+
+// Op een telefoon is de rij tabjes breder dan het scherm: het tabje waar je bent staat in beeld.
+new MutationObserver(() => {
+  const rij = document.querySelector('.dm-tab-content.active .dm-subtab-nav'), nu = rij?.querySelector('.dm-subtab-btn.active');
+  if (!nu || rij._nu === nu || rij.scrollWidth <= rij.clientWidth) return;
+  rij._nu = nu;
+  rij.scrollLeft = nu.offsetLeft - rij.offsetLeft - (rij.clientWidth - nu.offsetWidth) / 2;
+}).observe(document.getElementById('dm-section-body') || document.createElement('div'), { childList: true, subtree: true });
+
+function _tekenTab(tab) {
+  if (tab === 'vanavond')  _renderVanavond();
   if (tab === 'loot')      _renderLoot();
   if (tab === 'rust')      _renderRust();
   if (tab === 'aktes')     _renderAktes();
@@ -994,6 +1039,73 @@ function _switchTab(tab) {
   if (tab === 'instellingen') _renderInstellingen();
   if (tab === 'gevecht' || tab === 'monsters' || tab === 'encounters') _renderGevechtEnMonsters(tab);
   if (tab === 'diensten' || _DIENSTEN_TABS.has(tab)) _renderDiensten(tab);
+};
+
+// ── Vanavond ──
+// Het beginscherm. Hoe het eruitziet staat in vanavond.js; hier alleen het ophalen en de knoppen.
+let _vaStand = null;
+async function _renderVanavond() {
+  const el = _tabEl('vanavond');
+  if (!el) return;
+  if (!_vaStand) el.innerHTML = _dmLoading();
+  const [d, wacht, check, tafels] = await Promise.all([
+    api.get('/vanavond').catch(() => null), _verzoekenTelling().catch(() => []),
+    api.getChecklist().catch(() => null), api.listTables().catch(() => _tables),
+  ]);
+  if (_activeTab !== 'vanavond') return;
+  if (!d) { el.innerHTML = _dmLoading('Laden lukt niet. Is er verbinding?'); return; }
+  _tables = tafels || [];
+  _vaStand = { ...d, wacht, check, tafels: _tables, loopt: !!_rbChapter && _rbChapter === d.akte?.key, gevecht: !!_combat?.active,
+    briefje: _vaStand?.briefje || null, rust: null, seizoen: _weerSeizoen, herberg: window._dienstNaam?.('herberg') || 'de herberg' };
+  _vaTeken();
+}
+function _vaTeken() {
+  const el = _tabEl('vanavond');
+  if (el && _vaStand) el.innerHTML = `
+    ${_dmTabHead({ icon: 'house', title: 'Vanavond', sub: esc(_vaStand.party?.naam || ''), actions: helpBtn('dm_vanavond') })}
+    ${vanavondHtml(_vaStand)}`;
+}
+// Alles wat je aantikt gooit op dezelfde plek: het briefje.
+const _vaBriefje = (kop, tekst) => { _vaStand.briefje = { kop, tekst, vers: true }; _vaTeken(); _vaStand.briefje.vers = false; };
+window._va = {
+  tafel(id) {
+    const t = _tables.find(x => x.id === id);
+    if (!t) return;
+    const r = window.tafels.rol(t, _tables);
+    _vaBriefje(t.name, r.regels.join('\n'));
+  },
+  naam(g) { _vaBriefje(g === 'm' ? 'Een man' : 'Een vrouw', _naamTrek(g).join(' ')); },
+  weer() { _vaBriefje(`Weer in de ${_weerSeizoen.toLowerCase()}`, _weerTrek().join('\n')); },
+  // Eerst wat voor rust, dan waar: de tweede tik is de bevestiging, want een rust draai je niet terug.
+  rust(soort) { _vaStand.rust = _vaStand.rust === soort ? null : soort; _vaTeken(); },
+  async rustNu(waar) {
+    const soort = _vaStand.rust;
+    _vaStand.rust = null;
+    try {
+      const r = soort === 'short' ? await api.partyShortRest({ locatie: waar }) : await api.partyLongRest({ locatie: waar });
+      window._showToast?.(`${icon('moon')} ${soort === 'short' ? 'Short Rest' : 'Long Rest'} gedaan`);
+      window._vervalVraag(r.vervalt, soort === 'short' ? 'rust-kort' : 'rust-lang');
+    } catch (e) { window._showToast?.(`${icon('x')} Rusten lukt niet: ${esc(e.message)}`, 5000); }
+    _renderVanavond();
+  },
+  async inspiratie(id, aan) {
+    const p = _vaStand.party.leden.find(x => x.id === id);
+    try { if (aan) await api.giveInspiration(id); else await api.removeInspiration(id); if (p) p.inspiratie = aan; _vaTeken(); }
+    catch (e) { window._showToast?.(`${icon('x')} ${esc(e.message)}`, 5000); }
+  },
+  async akteSpeel(key) { await window.dmPanel.akteSpeel(key); setTimeout(_renderVanavond, 400); },
+  verhaal() { if (!_ladeOpen()) _ladeToggle(); },
+  vragen() { _verzoekenSubTab = 'verzoeken'; _switchTab('verzoeken'); },
+  gunnen() { _verzoekenSubTab = 'gunnen'; _switchTab('verzoeken'); },
+  async buit(id) { try { await _lootVerdelingOpenen([id]); } catch (e) { window._showToast?.(`${icon('x')} ${esc(e.message)}`, 5000); } },
+  speler(id) { window.app.switchSection('spelers'); setTimeout(() => window._spelerBlad?.(id), 60); },
+};
+// Er gebeurde iets bij een speler: bijwerken als dit scherm openstaat, en niet vaker dan nodig.
+let _vaTimer = null;
+window._vanavondVers = () => {
+  if (_activeTab !== 'vanavond' || !_tabEl('vanavond')?.offsetParent || _vaStand?.rust) return;
+  clearTimeout(_vaTimer);
+  _vaTimer = setTimeout(_renderVanavond, 500);
 };
 
 // ── Spreuken ──
@@ -1093,6 +1205,7 @@ let _dienstKaartjes = { personages: [], locaties: [] };
 function _dienstKopHtml({ sleutel, config = {}, personages = [], locaties = [],
                           naamVoorbeeld = '', groetVoorbeeld = '' }) {
   _dienstKaartjes = { personages, locaties };
+  _SVC_BACKDROP[sleutel]?.set(null);
   const alle = [...personages, ...locaties];
   const eig = alle.find(e => e.id === config.imageId) || null;
   const loc = locaties.find(l => l.id === config.locatieId) || null;
@@ -1101,7 +1214,7 @@ function _dienstKopHtml({ sleutel, config = {}, personages = [], locaties = [],
     <div class="dm-form-row">
       <label class="dm-form-label" for="${sleutel}-${veld}">${esc(label)}</label>
       <input id="${sleutel}-${veld}" class="dm-input" list="${sleutel}-${veld}-dl" autocomplete="off"
-        placeholder="${esc(plaats)}" value="${esc(waarde)}"${
+        placeholder="${esc(plaats)}" value="${esc(waarde)}" data-was="${esc((veld === 'locatie' ? loc : eig)?.id || '')}"${
         veld === 'locatie' ? ` onchange="window._dienstEigenaarUitLocatie('${sleutel}')"` : ''}>
       <datalist id="${sleutel}-${veld}-dl">${lijst.map(e =>
         `<option value="${esc(e.name || '')}">${esc(e.data?.role || e.data?.locType || '')}</option>`).join('')}</datalist>
@@ -1123,33 +1236,39 @@ function _dienstKopHtml({ sleutel, config = {}, personages = [], locaties = [],
          zelf te kiezen. Wat er automatisch uit komt, kun je overschrijven. -->
     ${kaartVeld('locatie', 'Locatie', locaties, loc?.name || '', 'Zoek de plek…')}
     ${kaartVeld('eigenaar', 'Eigenaar', alle, eig?.name || '', 'Volgt uit de locatie, of kies zelf…')}
-    ${eig ? `<div class="dm-form-row"><img src="${api.thumbUrl(eig.id)}" alt=""
-      onerror="this.closest('.dm-form-row').remove()"
-      style="width:56px;height:70px;object-fit:cover;border-radius:6px;border:1px solid rgba(196,168,122,0.4)"></div>` : ''}
+    <div id="${sleutel}-kopbeeld">${_dienstKopBeeldHtml(sleutel, config)}</div>
 
+    ${_groetTafelHtml({ sleutel, config, voorbeeld: groetVoorbeeld })}
+    ${_groetTafel2Html({ sleutel, config })}`;
+}
+
+// Het portret en de plaat, apart: die veranderen als je een eigenaar of een plek kiest, en dan
+// hoeft de rest van het formulier niet opnieuw.
+function _dienstKopBeeldHtml(sleutel, config = {}) {
+  const eig = [..._dienstKaartjes.personages, ..._dienstKaartjes.locaties].find(e => e.id === config.imageId) || null;
+  const loc = _dienstKaartjes.locaties.find(l => l.id === config.locatieId) || null;
+  return `
+    ${eig ? `<div class="dm-form-row"><img class="dm-kop-portret" src="${api.thumbUrl(eig.id)}" alt="" onerror="this.closest('.dm-form-row').remove()"></div>` : ''}
     <!-- De achtergrond komt van het locatiekaartje hierboven; een eigen beeld
          is de uitzondering. Zo is de koppeling ook te zien in plaats van alleen
-         opgeslagen — je staat letterlijk in die herberg. -->
-    <div class="dm-form-row" style="flex-direction:column;gap:6px;align-items:stretch">
+         opgeslagen: je staat letterlijk in die herberg. -->
+    <div class="dm-form-row dm-kop-plaatvak">
       <label class="dm-form-label">Achtergrond</label>
       ${config.backdropId
-        ? `<img id="${sleutel}-backdrop-preview" src="${api.fileUrl(config.backdropId)}" alt=""
-             onerror="this.style.display='none'"
-             style="width:100%;max-height:100px;object-fit:cover;border-radius:6px;border:1px solid rgba(196,168,122,0.3)">`
+        ? `<img id="${sleutel}-backdrop-preview" class="dm-kop-plaat" src="${api.fileUrl(config.backdropId)}" alt="" onerror="this.style.display='none'">`
         : `<span id="${sleutel}-backdrop-preview" style="display:none"></span>`}
-      ${!config.backdropId && loc ? `<img src="${api.thumbUrlBreed(loc.id)}" alt=""
-        onerror="this.style.display='none'"
-        style="width:100%;max-height:100px;object-fit:cover;border-radius:6px;border:1px dashed rgba(196,168,122,0.5);opacity:.8">` : ''}
+      ${!config.backdropId && loc ? `<img class="dm-kop-plaat dm-kop-plaat--geleend" src="${api.thumbUrlBreed(loc.id)}" alt="" onerror="this.style.display='none'">` : ''}
       <div class="dm-feature-row" style="gap:6px">
         <button type="button" class="dm-btn dm-btn-ghost" onclick="window._pickServiceBackdrop('${sleutel}')"
           title="Kies of upload een eigen achtergrond uit de mediabibliotheek">${icon('image')} Eigen achtergrond</button>
         ${config.backdropId ? `<button type="button" class="dm-btn dm-btn-ghost"
           onclick="window._dienstBackdropWis('${sleutel}')" title="Terug naar het beeld van het locatiekaartje">${icon('x')} Weghalen</button>` : ''}
       </div>
-    </div>
-
-    ${_groetTafelHtml({ sleutel, config, voorbeeld: groetVoorbeeld })}
-    ${_groetTafel2Html({ sleutel, config })}`;
+    </div>`;
+}
+function _dienstKopBeeld(sleutel, config) {
+  const el = document.getElementById(`${sleutel}-kopbeeld`);
+  if (el) el.innerHTML = _dienstKopBeeldHtml(sleutel, { ...config, imageId: config.imageId || config.entityId });
 }
 
 // Wie hoort er bij deze plek? Een locatiekaartje draagt een lijst betrokkenen
@@ -1191,14 +1310,20 @@ window._dienstEigenaarUitLocatie = (sleutel) => {
 // Leest de vaste kopvelden terug. Een getypte naam die geen kaartje is laat de
 // koppeling leeg — hetzelfde als bij het menu van de herberg.
 function _dienstKopLees(sleutel) {
+  // Een getypte naam die we niet kennen is half werk en geen besluit: het veld wordt rood en de
+  // koppeling die er was blijft staan. Leeg is wél een besluit.
   const idVan = (veld, lijst) => {
-    const n = (document.getElementById(`${sleutel}-${veld}`)?.value || '').trim().toLowerCase();
-    return n ? (lijst.find(e => (e.name || '').toLowerCase() === n)?.id || '') : '';
+    const el = document.getElementById(`${sleutel}-${veld}`);
+    const n = (el?.value || '').trim().toLowerCase();
+    const raak = n ? lijst.find(e => (e.name || '').toLowerCase() === n) : null;
+    el?.classList.toggle('dm-input--err', !!n && !raak);
+    if (raak && el) el.dataset.was = raak.id;
+    return !n ? '' : raak ? raak.id : (el.dataset.was || '');
   };
   return {
     naam:         document.getElementById(`${sleutel}-naam`)?.value.trim() || '',
     groetTafelId:  document.getElementById(`${sleutel}-groettafel`)?.value || '',
-    groetTafel2Id: document.getElementById(`${sleutel}-groettafel2`)?.value || '',
+    ...(document.getElementById(`${sleutel}-groettafel2`) ? { groetTafel2Id: document.getElementById(`${sleutel}-groettafel2`).value } : {}),
     imageId:      idVan('eigenaar', [..._dienstKaartjes.personages, ..._dienstKaartjes.locaties]),
     locatieId:    idVan('locatie', _dienstKaartjes.locaties),
   };
@@ -1221,16 +1346,71 @@ document.addEventListener('keydown', (ev) => {
   const paneel = document.querySelector('#modal-overlay.active .dm-dienst-opslaan, #modal-overlay.active [data-opslaan]')
     || [...document.querySelectorAll('.dm-tab-content:not([hidden]) .dm-dienst-opslaan')]
          .find(b => b.offsetParent !== null);
-  if (!paneel) return;
+  if (paneel) { ev.preventDefault(); paneel.click(); return; }
+  // Wat zichzelf bewaart heeft geen knop; Ctrl+S brengt het dan meteen weg.
+  if (![...document.querySelectorAll('[data-bewaar]')].some(m => m.closest('.dm-tab-content')?.offsetParent)) return;
   ev.preventDefault();
-  paneel.click();
-  window._showToast?.(`${icon('save')} Opgeslagen`);
+  _bewaar.alles();
 });
 
-function _dienstOpslaanRij(fn) {
-  return `<div class="dm-dienst-voet">
-    <button class="dm-btn dm-btn-primary dm-dienst-opslaan" onclick="${fn}" title="Opslaan (Ctrl+S)">${icon('save')} Opslaan</button>
-  </div>`;
+// Elk paneel bewaart zichzelf zodra je een veld verlaat (bewaren.js). Wat er overblijft van de
+// opslaanknop is een regeltje dat zegt dat het gelukt is.
+function _bewaarMerk(naam) {
+  return `<div class="dm-bewaard" data-bewaar="${naam}" role="status"></div>`;
+}
+const _bewaar = maakBewaarder({
+  meld(naam, stand, merk, fout) {
+    const el = merk?.isConnected ? merk : document.querySelector(`[data-bewaar="${naam}"]`);
+    if (stand === 'fout') window._showToast?.(`${icon('x')} Niet bewaard: ${esc(fout?.message || 'geen verbinding')}`, 5000);
+    if (!el) return;
+    el.dataset.stand = stand;
+    el.innerHTML = stand === 'bezig' ? 'Bewaren…'
+      : stand === 'klaar' ? `${icon('check')} Bewaard`
+      : `${icon('x')} Niet bewaard <button type="button" class="dm-btn dm-btn-sm dm-btn-ghost" onclick="window._bewaarNu('${escArg(naam)}')">Opnieuw proberen</button>`;
+    clearTimeout(el._t);
+    if (stand === 'klaar') el._t = setTimeout(() => { el.innerHTML = ''; delete el.dataset.stand; }, 2600);
+  },
+});
+window._bewaarNu = (naam) => _bewaar.nu(naam);
+// Iets wat zichzelf invult (een gekozen plaat, een weggehaald drankje) meldt zich hier.
+const _bewaarRaak = (naam) => _bewaar.raak(naam, document.querySelector(`[data-bewaar="${naam}"]`));
+
+// Het merk dat bij dit veld hoort. Eerst het blok dat er zelf een heeft: in Instellingen staan
+// er drie in één paneel. Anders het dichtstbijzijnde blok waar er ergens een in zit.
+function _merkBij(el) {
+  for (let b = el?.parentElement; b; b = b.parentElement) {
+    const m = b.querySelector(':scope > [data-bewaar]');
+    if (m) return m;
+    if (b.classList.contains('dm-tab-content')) break;
+  }
+  for (let b = el?.parentElement; b; b = b.parentElement) {
+    const m = b.querySelector('[data-bewaar]');
+    if (m) return m;
+    if (b.classList.contains('dm-tab-content')) return null;
+  }
+  return null;
+}
+function _bewaarLuister() {
+  const kamer = document.getElementById('section-meesterkamer');
+  if (!kamer || kamer._bewaart) return;
+  kamer._bewaart = true;
+  const eerst = (e) => { const m = _merkBij(e.target); if (m) _bewaar.nul(m.dataset.bewaar, m); };
+  kamer.addEventListener('focusin', eerst, true);
+  kamer.addEventListener('pointerdown', eerst, true);
+  kamer.addEventListener('change', (e) => { const m = _merkBij(e.target); if (m) _bewaar.raak(m.dataset.bewaar, m); });
+  // Weg uit de app, of een ander scherm open: wat er staat gaat nu mee.
+  document.addEventListener('visibilitychange', () => { if (document.hidden) _bewaar.alles(); });
+}
+
+// Wat er na het bewaren van een dienst bijgewerkt moet zijn: de gegevens in de app, de namen in
+// het menu en het portret en de plaat in het paneel. Zonder hertekening, want je kunt al in
+// het volgende veld staan.
+async function _bewaarMeta(sleutel, dienst) {
+  const m = await api.meta();
+  if (window.app?.state) window.app.state.meta = m;
+  window.app?.applyAppMeta?.();
+  window._zetDienstLabels?.();
+  if (sleutel) _dienstKopBeeld(sleutel, m[dienst] || {});
 }
 
 // De achtergrond bij het opslaan: `null` betekent dat de DM hem niet heeft
@@ -1244,7 +1424,10 @@ window._dienstBackdropWis = (sleutel) => {
   _SVC_BACKDROP[sleutel]?.set('');
   const el = document.getElementById(`${sleutel}-backdrop-preview`);
   if (el && el.tagName === 'IMG') { el.style.display = 'none'; el.removeAttribute('src'); }
+  _bewaarRaak(_DIENST_VAN[sleutel]);
 };
+// Welk paneel hoort bij welk voorvoegsel.
+const _DIENST_VAN = { hb: 'herberg', ts: 'tweespalt', gock: 'gock', magizoo: 'magizoo', ursula: 'ursula', woek: 'woekeraar' };
 
 // ── Een bedrag invoeren ─────────────────────────────────────────────────────
 // Drie vakjes met de muntafkortingen erboven, zoals de gedeelde beurs. De
@@ -1383,9 +1566,9 @@ function _tafelVeldHtml({ id, label, gekozen = '', leeg = '— Geen —', nieuw 
 // ding dat is en hoe het heet; wie geen tweede tafel kiest houdt één
 // begroeting voor allebei.
 const _TWEEDE_FUNCTIE = {
-  herberg:   { deel: 'herberg-tap',     label: 'Aan de tap' },
+  hb:        { deel: 'herberg-tap',     label: 'Aan de tap' },
   tempel:    { deel: 'tempel-eden',     label: 'Eden en vloeken' },
-  tweespalt: { deel: 'gokhuis-arena',   label: 'Het strijdperk' },
+  ts:        { deel: 'gokhuis-arena',   label: 'Het strijdperk' },
   magizoo:   { deel: 'magizoo-adoptie', label: 'Adoptie' },
   gock:      { deel: 'gock-geruchten',  label: 'Geruchten' },
 };
@@ -2046,7 +2229,7 @@ async function _renderDienstenToegang() {
     const cols = groups.map(g => {
       const staat = (alle[g.id] || {})[d.key] || 'beschikbaar';
       const s = _STAAT_LABELS[staat];
-      return `<td style="text-align:center;padding:3px">
+      return `<td data-party="${esc(g.name)}" style="text-align:center;padding:3px">
         <button class="dm-btn dm-btn-ghost toegang-toggle ${s.cls}"
           style="min-width:100px;font-size:.78rem;padding:3px 7px"
           onclick="window._toggleDienstToegang('${escArg(g.id)}','${escArg(d.key)}','${staat}')"
@@ -2080,7 +2263,7 @@ async function _renderDienstenToegang() {
     <div class="dm-feature-section">
       <div style="display:flex;align-items:center;gap:6px"><div class="dm-section-label">Toegang per groep</div>${helpBtn('dm_toegang')}</div>
       <div style="overflow-x:auto">
-        <table style="border-collapse:collapse;width:100%">
+        <table class="dm-toegang-tabel" style="border-collapse:collapse;width:100%">
           <thead><tr>
             <th style="text-align:left;padding:4px 8px 4px 0;font-size:.8rem">Dienst</th>
             ${colHeaders}
@@ -2722,9 +2905,22 @@ function _renderRegieBalkItem(item) {
   </div>`;
 };
 
+// Hoe hoog de regie-balk is, weet alleen de balk. De schermen erboven houden die ruimte vrij.
+let _rbMeter = null;
+function _regieBalkMeten(el) {
+  if (_rbMeter || !window.ResizeObserver) return;
+  _rbMeter = new ResizeObserver(() => {
+    const h = el.offsetHeight || 0;
+    document.body.style.setProperty('--rb-hoogte', `${h}px`);
+    document.body.classList.toggle('regie-aan', h > 0);
+  });
+  _rbMeter.observe(el);
+}
+
 function _renderRegieBalk() {
   const el = document.getElementById('dm-regie-balk');
   if (!el) return;
+  _regieBalkMeten(el);
 
   if (!_rbChapter) {
     el.classList.remove('dm-regie-balk--visible');
@@ -3673,14 +3869,17 @@ function _weerRoll(tabel) {
   return tabel[tabel.length - 1][1];
 };
 
-function _weerGenereer() {
+function _weerWorp() {
   const s = _WEER[_weerSeizoen];
-  const temp   = _weerRoll(s.temp);
-  const neersl = _weerRoll(s.neersl);
-  const wind   = _weerRoll(s.wind);
-  const bijz   = Math.random() < 0.1
-    ? ' — ' + _WEER_BIJZONDER[Math.floor(Math.random() * _WEER_BIJZONDER.length)]
-    : '';
+  return {
+    temp: _weerRoll(s.temp), neersl: _weerRoll(s.neersl), wind: _weerRoll(s.wind),
+    bijz: Math.random() < 0.1 ? _WEER_BIJZONDER[Math.floor(Math.random() * _WEER_BIJZONDER.length)] : '',
+  };
+}
+const _weerTrek = () => { const w = _weerWorp(); return [w.temp, `Neerslag: ${w.neersl.toLowerCase()}`, `Wind: ${w.wind.toLowerCase()}`, w.bijz].filter(Boolean); };
+
+function _weerGenereer() {
+  const w = _weerWorp(), { temp, neersl, wind } = w, bijz = w.bijz ? ' — ' + w.bijz : '';
   // Stond als `🌡 … 💧 … 🌬 …`. Een woord zegt hier meer dan een pictogram:
   // "Neerslag: geen" is meteen duidelijk, een druppel vraagt uitleg.
   const result = `<strong>${temp}</strong> &nbsp;·&nbsp; Neerslag: ${neersl} &nbsp;·&nbsp; Wind: ${wind}${bijz}`;
@@ -3690,10 +3889,12 @@ function _weerGenereer() {
 
 // ── Naamgenerator ─────────────────────────────────────────────────────────────
 
+const _naamTrek = (geslacht) => {
+  const uit = (l) => l[Math.floor(Math.random() * l.length)];
+  return [uit(geslacht === 'm' ? NAMEN_MAN : NAMEN_VROUW), uit(NAMEN_ACHTERNAAM)];
+};
 function _naamGenereer(geslacht) {
-  const lijst = geslacht === 'm' ? NAMEN_MAN : NAMEN_VROUW;
-  const voornaam = lijst[Math.floor(Math.random() * lijst.length)];
-  const achternaam = NAMEN_ACHTERNAAM[Math.floor(Math.random() * NAMEN_ACHTERNAAM.length)];
+  const [voornaam, achternaam] = _naamTrek(geslacht);
   const el = document.getElementById('dm-naam-result');
   if (el) {
     el.className = 'dm-naam-result';
@@ -6286,21 +6487,18 @@ function _instModulesHtml(meta) {
     const wees = inGroep.filter(m => m.ouder && !inGroep.some(x => x.id === m.ouder));
     return `<div class="dm-section-label">${esc(_MOD_GROEPNAAM[g] || g)}</div>${rijen}${wees.map(vink).join('')}`;
   }).join('')
-    + `<div class="dm-form-row"><button class="dm-btn dm-btn-primary dm-btn-sm" onclick="window._instModulesOpslaan()">${icon('save')} Onderdelen opslaan</button></div>`;
+    + _bewaarMerk('modules');
 }
 
-window._instModulesOpslaan = async () => {
-  const vinkjes = [...document.querySelectorAll('.inst-mod-vink')];
-  const uit = vinkjes.filter(v => !v.checked).map(v => v.value);
-  // Wat aan staat gaat óók mee. "Niet uitgevinkt" betekent niet vanzelf "aan":
-  // de startset bepaalt wat er standaard staat, en zonder deze tweede lijst
-  // kon je een onderdeel dat standaard uit staat nooit zelf aanzetten.
-  const aan = vinkjes.filter(v => v.checked).map(v => v.value);
-  try {
-    await api.saveModulesUit(uit, aan);
-    window._showToast?.('Onderdelen opgeslagen. Even verversen om ze te zien verdwijnen of verschijnen.');
-  } catch (e) { alert('Opslaan mislukt: ' + e.message); }
-};
+// Wat aan staat gaat óók mee: "niet uitgevinkt" betekent niet vanzelf "aan", want de startset
+// bepaalt wat er standaard staat.
+_bewaar.registreer('modules', {
+  lees() {
+    const v = [...document.querySelectorAll('.inst-mod-vink')];
+    return { uit: v.filter(x => !x.checked).map(x => x.value), aan: v.filter(x => x.checked).map(x => x.value) };
+  },
+  async stuur({ uit, aan }) { await api.saveModulesUit(uit, aan); await _bewaarMeta(); _buildTabs(); },
+});
 
 // De knop verschijnt alleen als er echt iets te halen valt.
 // Staat er oefenmateriaal? Dan hoort er een knop te zijn om het weg te halen —
@@ -6501,7 +6699,7 @@ window._pickServiceBackdrop = (svc) => {
   window.mediaPicker.open({
     type: 'afbeelding',
     suggestedName: cfg.suggested,
-    onSelect: (fileId) => { cfg.set(fileId); _updateBackdropPreview(cfg.preview, fileId); },
+    onSelect: (fileId) => { cfg.set(fileId); _updateBackdropPreview(cfg.preview, fileId); _bewaarRaak(_DIENST_VAN[svc]); },
   });
 };
 
@@ -6515,7 +6713,7 @@ async function _renderHerbergSettings() {
   try { _hbLocaties   = await api.listEntities('locaties');   } catch { _hbLocaties   = []; }
   try { _hbVoorwerpen = await api.listEntities('voorwerpen'); } catch { _hbVoorwerpen = []; }
   _hbPendingBackdropId = null;
-  _hbMenu = Array.isArray(config.menu) ? config.menu.map(m => ({ ...m })) : [];
+  _hbMenu = Array.isArray(config.menu) ? config.menu.map((m, i) => ({ ...m, id: m.id || `menu_oud_${i}` })) : [];
 
   el.innerHTML = `
     <div class="dm-feature-section">
@@ -6544,7 +6742,7 @@ async function _renderHerbergSettings() {
           <button class="dm-btn dm-btn-ghost" onclick="window._hbMenuAdd()" title="Menu-item toevoegen">${icon('plus')} Voeg item toe</button>
         </div>`}
 
-      ${_dienstOpslaanRij('window._hbSave()')}
+      ${_bewaarMerk('herberg')}
     </div>`;
 
   _hbRenderMenuLijst();
@@ -6620,11 +6818,11 @@ function _hbRenderMenuLijst() {
 }
 
 // Leest de huidige menurijen terug uit de DOM (behoudt niet-opgeslagen bewerkingen).
-function _hbMenuReadDom() {
+function _hbMenuReadDom(oud = []) {
   return [...document.querySelectorAll('#hb-menu-lijst .hb-menu-item')].map((row, i) => ({
     id: row.dataset.id || ('menu_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)),
-    naam: row.querySelector('.hb-menu-naam')?.value.trim() || '',
-    prijs: _bedragLees(`hb-menu-prijs-${i}`),
+    naam: naamOfOud(row.querySelector('.hb-menu-naam')?.value, row.dataset.id, oud),
+    prijs: (row.querySelector('[id^="hb-menu-prijs-"]')?.value || '').trim(),
     beschrijving: row.querySelector('.hb-menu-desc')?.value.trim() || '',
     heal: row.querySelector('.hb-menu-heal')?.value.trim() || '',
     tempHp: row.querySelector('.hb-menu-temphp')?.value.trim() || '',
@@ -6645,10 +6843,15 @@ window._hbMenuAdd = () => {
   _hbRenderMenuLijst();
 };
 
+// Het paneel bewaart vanzelf, dus weghalen is meteen weg: vandaar de vraag.
 window._hbMenuRemove = (idx) => {
+  const rij = document.querySelectorAll('#hb-menu-lijst .hb-menu-item')[idx];
+  const naam = rij?.querySelector('.hb-menu-naam')?.value.trim();
+  if (naam && !confirm(`"${naam}" van de kaart halen?`)) return;
+  rij?.remove();
   _hbMenu = _hbMenuReadDom();
-  _hbMenu.splice(idx, 1);
   _hbRenderMenuLijst();
+  _bewaarRaak('herberg');
 };
 
 // ── De gedeelde beurs, per party ──
@@ -6697,54 +6900,44 @@ window._rustUploadBg = async (welk, file) => {
     const statusEl = document.getElementById(`rust-${welk}-status`);
     if (statusEl) {
       statusEl.style.color = '#6a9050';
-      statusEl.innerHTML = `${icon('check')} Nieuwe afbeelding — nog opslaan`;
+      statusEl.innerHTML = `${icon('check')} Ingesteld`;
     }
+    _bewaarRaak('rust');
   } catch (err) { alert('Upload mislukt: ' + err.message); }
 };
 
-window._rustSave = async () => {
-  const cfg = window.app?.state?.meta?.rust || {};
-  const statusEl = document.getElementById('rust-save-status');
-  const payload = {
-    veldBackdropId:      _rustPendingVeldBg  || cfg.veldBackdropId || '',
-    korteRustBackdropId: _rustPendingKorteBg || cfg.korteRustBackdropId || '',
-    veldEventTableId:    document.getElementById('rust-event-veld')?.value || '',
-    herbergEventTableId: document.getElementById('rust-event-herberg')?.value || '',
-  };
-  try {
-    await api.saveRust(payload);
-    const newMeta = await api.meta();
-    if (window.app?.state) window.app.state.meta = newMeta;
-    if (statusEl) { statusEl.textContent = '✓ Opgeslagen'; setTimeout(() => { if (statusEl) statusEl.textContent = ''; }, 4000); }
-  } catch (err) { if (statusEl) statusEl.textContent = 'Fout: ' + err.message; }
-};
+_bewaar.registreer('rust', {
+  lees() {
+    const cfg = window.app?.state?.meta?.rust || {};
+    return {
+      veldBackdropId:      _rustPendingVeldBg  || cfg.veldBackdropId || '',
+      korteRustBackdropId: _rustPendingKorteBg || cfg.korteRustBackdropId || '',
+      veldEventTableId:    document.getElementById('rust-event-veld')?.value || '',
+      herbergEventTableId: document.getElementById('rust-event-herberg')?.value || '',
+    };
+  },
+  async stuur(payload) { await api.saveRust(payload); await _bewaarMeta(); },
+});
 
-window._hbSave = async () => {
-  const config = window.app?.state?.meta?.herberg || {};
-  const kop = _dienstKopLees('hb');
-  const p = _hbPersonages.find(e => e.id === kop.imageId);
-  const payload = {
-    ...kop,
-    waard:      p?.name || '',
-    backdropId: _dienstBackdropUit('hb', config),
-    overnachtingPrijs: _bedragLees('hb-overnachting'),
-    // Staat de roddelfunctie uit, dan is het veld er niet; dan laten we de
-    // opgeslagen waarde met rust in plaats van hem op nul te zetten.
-    ...(document.getElementById('hb-roddels')
-      ? { roddelsPerSpeler: Math.max(0, Math.min(10, parseInt(document.getElementById('hb-roddels').value) || 0)) }
-      : {}),
-    menu: _hbMenuReadDom(),
-  };
-  try {
-    await api.saveHerberg(payload);
-    const newMeta = await api.meta();
-    if (window.app?.state) window.app.state.meta = newMeta;
-    // Update tab label + backdrop CSS var
-    window.app?.applyAppMeta?.();
-    // Re-render to reflect saved state
-    await _renderHerbergSettings();
-  } catch (err) { alert('Opslaan mislukt: ' + err.message); }
-};
+_bewaar.registreer('herberg', {
+  lees() {
+    const config = window.app?.state?.meta?.herberg || {};
+    const kop = _dienstKopLees('hb');
+    const roddels = document.getElementById('hb-roddels');
+    return {
+      ...kop,
+      waard:      _hbPersonages.find(e => e.id === kop.imageId)?.name || '',
+      backdropId: _dienstBackdropUit('hb', config),
+      overnachtingPrijs: _bedragLees('hb-overnachting'),
+      // Staat de roddelfunctie uit, dan is het veld er niet; dan laten we de
+      // opgeslagen waarde met rust in plaats van hem op nul te zetten.
+      ...(roddels ? { roddelsPerSpeler: Math.max(0, Math.min(10, parseInt(roddels.value) || 0)) } : {}),
+      // Staat de tap uit, dan is er geen lijst om te lezen en blijft de kaart zoals hij was.
+      menu: document.getElementById('hb-menu-lijst') ? _hbMenuReadDom(config.menu) : (config.menu || []),
+    };
+  },
+  async stuur(payload) { await api.saveHerberg(payload); await _bewaarMeta('hb', 'herberg'); },
+});
 
 // ── Tweespalt / Gokkantoor ────────────────────────────────────────────────────
 
@@ -6828,7 +7021,7 @@ async function _renderSchulden() {
   el.innerHTML = `
     <div class="dm-feature-section">
       ${_dienstKopHtml({
-        sleutel: 'woek', config: cfg,
+        sleutel: 'woek', config: { ...cfg, imageId: cfg.entityId },
         personages, locaties,
         naamVoorbeeld: 'De geldschieter',
         groetVoorbeeld: 'Ga zitten. Vertel eens waar het over gaat.',
@@ -6931,7 +7124,7 @@ async function _renderSchulden() {
         }).join('') : '<p class="dm-hint">Deze campagne heeft nog geen facties. Zet de module <em>Facties</em> aan en maak er een; dan kun je hier kiezen wie gezag heeft.</p>'}
       </div>
 
-      ${_dienstOpslaanRij('window._woekeraarSettingsSave()')}
+      ${_bewaarMerk('woekeraar')}
     </div>
 
     <div class="dm-feature-section">
@@ -6946,17 +7139,18 @@ async function _renderSchulden() {
     </div>` : ''}`;
 }
 
-window._woekeraarSettingsSave = async function () {
-  const kop = _dienstKopLees('woek');
-  const munten = _bedragLeesMunten('woek-max');
-  const ontspanBij = [...document.querySelectorAll('.woek-ontspan-vink')]
-    .filter(c => c.checked)
-    .map(c => ({
-      factieId: c.value,
-      renown: parseInt(document.querySelector(`.woek-ontspan-renown[data-factie="${c.value}"]`)?.value) || 0,
-    }));
-  try {
-    await api.put('/meta/woekeraar', {
+_bewaar.registreer('woekeraar', {
+  lees() {
+    const kop = _dienstKopLees('woek');
+    const cfg = window.app?.state?.meta?.woekeraar || {};
+    const munten = _bedragLeesMunten('woek-max');
+    const ontspanBij = [...document.querySelectorAll('.woek-ontspan-vink')]
+      .filter(c => c.checked)
+      .map(c => ({
+        factieId: c.value,
+        renown: parseInt(document.querySelector(`.woek-ontspan-renown[data-factie="${c.value}"]`)?.value) || 0,
+      }));
+    return {
       naam: kop.naam, entityId: kop.imageId || null, locatieId: kop.locatieId || null,
       groetTafelId: kop.groetTafelId || '',
       backdropId: _dienstBackdropUit('woek', cfg),
@@ -6974,14 +7168,10 @@ window._woekeraarSettingsSave = async function () {
       brief2Titel: document.getElementById('woek-brief2-titel')?.value || '',
       brief3Titel: document.getElementById('woek-brief3-titel')?.value || '',
       ontspanBij,
-    });
-    const newMeta = await api.meta();
-    if (window.app?.state) window.app.state.meta = newMeta;
-    window._woekBackdropPending = null;
-    _showToast(`${icon('check')} Opgeslagen.`);
-    _renderSchulden();
-  } catch (e) { alert('Opslaan mislukt: ' + e.message); }
-};
+    };
+  },
+  async stuur(payload) { await api.put('/meta/woekeraar', payload); await _bewaarMeta('woek', 'woekeraar'); },
+});
 
 async function _renderTweespaltDM() {
   const el = _tabEl('tweespalt');
@@ -6995,7 +7185,7 @@ async function _renderTweespaltDM() {
   }
 
   const { events = [], config: tsConfig = {}, arena = [], arenaSignups = [] } = data;
-  _tsArena = Array.isArray(arena) ? arena.map(b => ({ ...b })) : [];
+  _tsArena = Array.isArray(arena) ? arena.map((b, i) => ({ ...b, id: b.id || `bout_oud_${i}` })) : [];
 
   const formatCl = window.formatCl;
 
@@ -7140,7 +7330,7 @@ async function _renderTweespaltDM() {
           <button class="dm-btn dm-btn-ghost" onclick="window._tsArenaAdd()" title="Partij toevoegen">${icon('plus')} Partij</button>
         </div>`}
 
-      ${_dienstOpslaanRij('window._tsSettingsSave()')}
+      ${_bewaarMerk('tweespalt')}
     </div>
 
     ${arenaSignups.length && window._deelAan?.('gokhuis-arena') !== false ? `
@@ -7223,7 +7413,7 @@ function _tsRenderArenaLijst() {
 function _tsArenaReadDom() {
   return [...document.querySelectorAll('#ts-arena-lijst .hb-menu-item')].map(row => ({
     id: row.dataset.id || ('bout_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)),
-    naam: row.querySelector('.ts-arena-naam')?.value.trim() || '',
+    naam: naamOfOud(row.querySelector('.ts-arena-naam')?.value, row.dataset.id, window.app?.state?.meta?.tweespalt?.arena),
     tegenstander: row.querySelector('.ts-arena-tegen')?.value.trim() || '',
     beschrijving: row.querySelector('.ts-arena-desc')?.value.trim() || '',
     inzet: row.querySelector('.ts-arena-inzet')?.value.trim() || '',
@@ -7240,9 +7430,13 @@ window._tsArenaAdd = () => {
 };
 
 window._tsArenaRemove = (idx) => {
+  const rij = document.querySelectorAll('#ts-arena-lijst .hb-menu-item')[idx];
+  const naam = rij?.querySelector('.ts-arena-naam')?.value.trim();
+  if (naam && !confirm(`"${naam}" uit het strijdperk halen?`)) return;
+  rij?.remove();
   _tsArena = _tsArenaReadDom();
-  _tsArena.splice(idx, 1);
   _tsRenderArenaLijst();
+  _bewaarRaak('tweespalt');
 };
 
 // Een praatje aftekenen. Bij akkoord wordt het een roddel op het kaartje van
@@ -7362,20 +7556,19 @@ window._tsDmVerwijder = async (eventId) => {
   } catch (err) { alert('Fout: ' + err.message); }
 };
 
-window._tsSettingsSave = async () => {
-  const config = window.app?.state?.meta?.tweespalt || {};
-  const kop = _dienstKopLees('ts');
-  try {
-    await api.saveTweespaltConfig({
+_bewaar.registreer('tweespalt', {
+  lees() {
+    const config = window.app?.state?.meta?.tweespalt || {};
+    const kop = _dienstKopLees('ts');
+    return {
       ...kop, naam: kop.naam || 'Het gokhuis',
-      backdropId: _dienstBackdropUit('ts', config), arena: _tsArenaReadDom(),
-    });
-    const newMeta = await api.meta();
-    if (window.app?.state) window.app.state.meta = newMeta;
-    window._tsBackdropPending = null;
-    await _renderTweespaltDM();
-  } catch (err) { alert('Opslaan mislukt: ' + err.message); }
-};
+      backdropId: _dienstBackdropUit('ts', config),
+      // Staat het strijdperk uit, dan blijven de partijen zoals ze waren.
+      ...(document.getElementById('ts-arena-lijst') ? { arena: _tsArenaReadDom() } : {}),
+    };
+  },
+  async stuur(payload) { await api.saveTweespaltConfig(payload); await _bewaarMeta('ts', 'tweespalt'); },
+});
 
 // ── De Gock ───────────────────────────────────────────────────────────────────
 
@@ -7418,7 +7611,7 @@ async function _renderGockSettings() {
       <span class="dm-hint" style="font-size:11px;display:block;margin:-4px 0 6px">
         <strong>Nu nog een eigen lijst:</strong> ${(config.tidbits || []).length} regel(s) — kies of maak een tafel om ze daarheen te verhuizen.
       </span>` : ''}
-      ${_dienstOpslaanRij('window._gockSettingsSave()')}
+      ${_bewaarMerk('gock')}
     </div>`;
 };
 
@@ -7436,7 +7629,6 @@ window._gockTidbitTafelNieuw = async () => {
     _tables = await api.listTables().catch(() => _tables);
     const sel = document.getElementById('gock-tidbittafel');
     if (sel) { sel.innerHTML += `<option value="${esc(tafel.id)}" selected>${esc(tafel.name)}</option>`; sel.value = tafel.id; }
-    await window._gockSettingsSave();
     window._gockTidbitTafelBewerk();
   } catch (e) { alert('Tafel maken mislukt: ' + e.message); }
 };
@@ -7449,23 +7641,18 @@ window._gockTidbitTafelBewerk = () => {
   setTimeout(() => { try { window.dmPanel.tabelEdit(id); } catch {} }, 160);
 };
 
-window._gockSettingsSave = async () => {
-  const config = window.app?.state?.meta?.gock || {};
-  const kop = _dienstKopLees('gock');
-  const prijs = _bedragLeesMunten('gock-prijs');
-  const tidbitTafelId = document.getElementById('gock-tidbittafel')?.value || '';
-  try {
-    await api.saveGockConfig({
-      ...kop, naam: kop.naam || 'De detective', prijs,
-      tidbitTafelId,
+_bewaar.registreer('gock', {
+  lees() {
+    const config = window.app?.state?.meta?.gock || {};
+    const kop = _dienstKopLees('gock');
+    return {
+      ...kop, naam: kop.naam || 'De detective', prijs: _bedragLeesMunten('gock-prijs'),
+      tidbitTafelId: document.getElementById('gock-tidbittafel')?.value || '',
       backdropId: _dienstBackdropUit('gock', config),
-    });
-    const newMeta = await api.meta();
-    if (window.app?.state) window.app.state.meta = newMeta;
-    window._gockBackdropPending = null;
-    await _renderGockSettings();
-  } catch (err) { alert('Opslaan mislukt: ' + err.message); }
-};
+    };
+  },
+  async stuur(payload) { await api.saveGockConfig(payload); await _bewaarMeta('gock', 'gock'); },
+});
 
 // ── De Magizoöloog — DM-instellingen ──
 // ── Markt ───────────────────────────────────────────────────────────────────
@@ -7540,10 +7727,10 @@ async function _renderMarktSettings() {
            niet wat het deed: het vinkt alles uit en bewaart dat, waarna de
            Markt zelf een zinnige laag kiest. -->
       <div class="dm-feature-row" style="margin-top:12px">
-        <button class="dm-btn dm-btn-primary" onclick="window.dmPanel.marktGebiedenOpslaan()">${icon('save')} Opslaan</button>
         <button class="dm-btn dm-btn-ghost" onclick="window.dmPanel.marktGebiedenLeeg()"
           title="Vinkt alles uit: de Markt kiest dan zelf welke gebieden als knop verschijnen">${icon('x')} Alles uit</button>
       </div>
+      ${_bewaarMerk('markt')}
     </div>`;
 }
 
@@ -7559,19 +7746,13 @@ window._marktNaamOpslaan = async (naam) => {
 };
 
 window.dmPanel = window.dmPanel || {};
-window.dmPanel.marktGebiedenOpslaan = async () => {
-  const el = _tabEl('markt');
-  const gekozen = [...el.querySelectorAll('.dm-markt-gebied input:checked')].map(i => i.value);
-  try {
-    await api.zetMarktGebieden(gekozen);
-    window._showToast?.(gekozen.length ? `${gekozen.length} gebied(en) bewaard` : 'Geen gebieden gekozen — de app bepaalt het zelf');
-    await _renderMarktSettings();
-  } catch (e) { alert('Opslaan mislukt: ' + e.message); }
-};
-window.dmPanel.marktGebiedenLeeg = async () => {
-  const el = _tabEl('markt');
-  el.querySelectorAll('.dm-markt-gebied input').forEach(i => { i.checked = false; });
-  await window.dmPanel.marktGebiedenOpslaan();
+_bewaar.registreer('markt', {
+  lees: () => [..._tabEl('markt').querySelectorAll('.dm-markt-gebied input:checked')].map(i => i.value),
+  stuur: (gekozen) => api.zetMarktGebieden(gekozen),
+});
+window.dmPanel.marktGebiedenLeeg = () => {
+  _tabEl('markt').querySelectorAll('.dm-markt-gebied input').forEach(i => { i.checked = false; });
+  _bewaarRaak('markt');
 };
 
 async function _renderMagizooSettings() {
@@ -7638,28 +7819,23 @@ async function _renderMagizooSettings() {
           </div>`
           : `<p class="dm-hint">Nog geen dieren te adopteren. Zet op het kaartje van een dier <em>adopteerbaar</em> aan en geef hem een prijs; dan staat hij hier.</p>`)}`}
 
-      ${_dienstOpslaanRij('window._magizooSettingsSave()')}
+      ${_bewaarMerk('magizoo')}
     </div>`;
 };
 
-window._magizooSettingsSave = async () => {
-  const config = window.app?.state?.meta?.magizoo || {};
-  const kop = _dienstKopLees('magizoo');
-  const prijs = _bedragLeesMunten('magizoo-prijs');
-  const prijsVolledig = _bedragLeesMunten('magizoo-prijsvol');
-  const cooldownMinuten = parseInt(document.getElementById('magizoo-cooldown')?.value) || 0;   // 5 = per lange rust, 0 = geen
-  try {
-    await api.saveMagizooConfig({
+_bewaar.registreer('magizoo', {
+  lees() {
+    const config = window.app?.state?.meta?.magizoo || {};
+    const kop = _dienstKopLees('magizoo');
+    return {
       ...kop, naam: kop.naam || 'De Magizoöloog',
-      prijs, prijsVolledig, cooldownMinuten,
+      prijs: _bedragLeesMunten('magizoo-prijs'), prijsVolledig: _bedragLeesMunten('magizoo-prijsvol'),
+      cooldownMinuten: parseInt(document.getElementById('magizoo-cooldown')?.value) || 0,   // 5 = per lange rust, 0 = geen
       backdropId: _dienstBackdropUit('magizoo', config),
-    });
-    const newMeta = await api.meta();
-    if (window.app?.state) window.app.state.meta = newMeta;
-    window._magizooBackdropPending = null;
-    await _renderMagizooSettings();
-  } catch (err) { alert('Opslaan mislukt: ' + err.message); }
-};
+    };
+  },
+  async stuur(payload) { await api.saveMagizooConfig(payload); await _bewaarMeta('magizoo', 'magizoo'); },
+});
 
 // ── Madame Ursula — DM-instellingen ──
 
@@ -7723,12 +7899,9 @@ async function _renderUrsulaSettings() {
       })}
 
       ${_bedragVeldHtml('ursula-prijs', prijs, { label: 'Prijs van een voorspelling' })}
-      ${_dienstOpslaanRij('window._ursulaSettingsSave()')}
+      ${_bewaarMerk('ursula')}
     </div>
 
-    <!-- Eigen blok: de voorspellingen hebben hun eigen opslaanknop. Ze stonden
-         in dezelfde sectie als de dienstinstellingen, dus die knop hing
-         middenin een formulier dat daaronder gewoon doorliep. -->
     <div class="dm-feature-section" style="margin-top:14px">
       <div class="dm-section-label">Voorspellingen per akte<span class="dm-sectie-hulp">${helpBtn('dm_waarzegger_akte')}</span></div>
       ${actiefInfo}
@@ -7754,55 +7927,50 @@ async function _renderUrsulaSettings() {
         <textarea id="ursula-concreet" class="dm-input" rows="2" style="font-size:11px;resize:vertical">${esc(v.concreet || '')}</textarea>
       </div>
       <div class="dm-dienst-voet">
-        <button class="dm-btn dm-btn-ghost" onclick="window._ursulaResetParty()" title="Wis de party-worp voor deze akte zodat opnieuw geworpen kan worden">↺ Reset party-worp</button>
-        <button class="dm-btn dm-btn-primary dm-dienst-opslaan" onclick="window._ursulaVoorspellingSave(event)" title="Voorspelling opslaan (Ctrl+S)">${icon('save')} Voorspelling</button>
-      </div>`}
+        <button class="dm-btn dm-btn-ghost" onclick="window._ursulaResetParty()" title="Wis de party-worp voor deze akte zodat opnieuw geworpen kan worden">${icon('refresh-cw')} Worp van de party wissen</button>
+      </div>
+      ${_bewaarMerk('voorspelling')}`}
     </div>`;
 };
 
 // Akte wisselen: alleen de voorspelling-tekstvelden verversen — géén volledige
 // re-render (die zou de scroll resetten en niet-opgeslagen naam/prijs wissen).
 window._ursulaSelectAkte = (key) => {
+  _bewaar.nu('voorspelling');   // eerst wat er nog bij de vorige akte stond
   _ursulaSelectedAkte = key;
   const v = (_ursulaAktes.find(a => a.key === key) || {}).voorspelling || {};
   ['zien', 'horen', 'ruiken', 'proeven', 'voelen', 'concreet'].forEach(f => {
     const ta = document.getElementById('ursula-' + f);
     if (ta) ta.value = v[f] || '';
   });
+  _bewaar.nul('voorspelling', document.querySelector('[data-bewaar="voorspelling"]'), true);
 };
 
-window._ursulaSettingsSave = async () => {
-  const config = window.app?.state?.meta?.ursula || {};
-  const kop = _dienstKopLees('ursula');
-  const prijs = _bedragLeesMunten('ursula-prijs');
-  try {
-    await api.saveUrsulaConfig({
-      ...kop, naam: kop.naam || 'De waarzegger', prijs,
-      backdropId: _dienstBackdropUit('ursula', config),
-    });
-    const newMeta = await api.meta(); if (window.app?.state) window.app.state.meta = newMeta;
-    _ursulaBackdropPending = null;
-    await _renderUrsulaSettings();
-  } catch (err) { alert('Opslaan mislukt: ' + err.message); }
-};
+_bewaar.registreer('ursula', {
+  lees() {
+    const config = window.app?.state?.meta?.ursula || {};
+    const kop = _dienstKopLees('ursula');
+    return { ...kop, naam: kop.naam || 'De waarzegger', prijs: _bedragLeesMunten('ursula-prijs'), backdropId: _dienstBackdropUit('ursula', config) };
+  },
+  async stuur(payload) { await api.saveUrsulaConfig(payload); await _bewaarMeta('ursula', 'ursula'); },
+});
 
-window._ursulaVoorspellingSave = async (ev) => {
-  if (!_ursulaSelectedAkte) return;
-  const g = (id) => document.getElementById(id)?.value || '';
-  const voorspelling = { concreet: g('ursula-concreet') };
-  for (const z of URSULA_ZINTUIG_VELDEN) voorspelling[z.key] = g(`ursula-${z.key}`);
-  const btn = ev?.currentTarget;
-  try {
-    await api.saveUrsulaVoorspelling(_ursulaSelectedAkte, voorspelling);
-    // In-memory bijwerken + ✓ in de optie — géén volledige re-render (anders springt
-    // de scroll omhoog en verdwijnt een niet-opgeslagen prijs/naam).
-    const a = _ursulaAktes.find(x => x.key === _ursulaSelectedAkte);
+_bewaar.registreer('voorspelling', {
+  lees() {
+    if (!_ursulaSelectedAkte) return null;
+    const g = (id) => document.getElementById(id)?.value || '';
+    const voorspelling = { concreet: g('ursula-concreet') };
+    for (const z of URSULA_ZINTUIG_VELDEN) voorspelling[z.key] = g(`ursula-${z.key}`);
+    return { akte: _ursulaSelectedAkte, voorspelling };
+  },
+  async stuur({ akte, voorspelling }) {
+    await api.saveUrsulaVoorspelling(akte, voorspelling);
+    const a = _ursulaAktes.find(x => x.key === akte);
     if (a) a.voorspelling = voorspelling;
-    const opt = document.querySelector(`#ursula-akte-select option[value="${CSS.escape(_ursulaSelectedAkte)}"]`);
+    const opt = document.querySelector(`#ursula-akte-select option[value="${CSS.escape(akte)}"]`);
     if (opt && !opt.textContent.includes('✓')) opt.textContent += ' ✓';
-    if (btn) { const orig = btn.innerHTML; btn.innerHTML = `${icon('check')} Opgeslagen`; setTimeout(() => { btn.innerHTML = orig; }, 2000); }
-  } catch (err) { alert('Opslaan mislukt: ' + err.message); }
-};
+  },
+});
 
 window._ursulaResetParty = async () => {
   if (!confirm('De party-voorspelling voor deze akte wissen zodat de groep opnieuw kan werpen?')) return;
@@ -7831,7 +7999,7 @@ async function _renderTempelSettings() {
   try { data = await api.getTempel(); }
   catch (e) { el.innerHTML = `<div class="dm-feature-section"><div class="dm-section-label">Fout: ${esc(String(e?.message || e))}</div></div>`; return; }
   const config = data.config || {};
-  _tempelGodenDraft = (config.goden || []).map(g => ({ ...g }));
+  _tempelGodenDraft = (config.goden || []).map((g, i) => ({ ...g, id: g.id || `god_oud_${i}` }));
 
   let personages = [], locaties = [];
   try { personages = await api.listEntities('personages'); } catch {}
@@ -7881,10 +8049,10 @@ async function _renderTempelSettings() {
       ${_dienstSectieKop('church', 'Goden', 'dm_tempel_goden')}
       <div id="tempel-goden"></div>
       <div class="dm-form-row">
-        <button class="dm-btn dm-btn-ghost" onclick="window._tempelGodToevoegen()" title="God toevoegen">＋ God</button>
+        <button class="dm-btn dm-btn-ghost" onclick="window._tempelGodToevoegen()" title="God toevoegen">${icon('plus')} God</button>
       </div>
 
-      ${_dienstOpslaanRij('window._tempelSettingsSave()')}
+      ${_bewaarMerk('tempel')}
     </div>
   `;
   _renderTempelGodenRows();
@@ -8189,26 +8357,31 @@ window._tempelGodToevoegen = () => {
 };
 
 window._tempelGodVerwijderen = (i) => {
+  const naam = _tempelGodenDraft[i]?.naam;
+  if (naam && !confirm(`Het altaar van "${naam}" weghalen? De kaartjes van zijn zegens en eden blijven bestaan.`)) return;
   _tempelGodenDraft.splice(i, 1);
   _renderTempelGodenRows();
+  _bewaarRaak('tempel');
 };
 
-window._tempelSettingsSave = async () => {
+_bewaar.registreer('tempel', {
+  lees() {
   const config = window.app?.state?.meta?.tempel || {};
   const naam = document.getElementById('tempel-naam')?.value.trim() || '';
   const voorwerpNaam = document.getElementById('tempel-voorwerp')?.value.trim() || 'Votiefmunt van {god}';
   const goden = _tempelGodenDraft
-    .filter(g => (g.naam || '').trim())
+    .map(g => ({ ...g, naam: naamOfOud(g.naam, g.id, config.goden), _i: _tempelGodenDraft.indexOf(g) }))
+    .filter(g => g.naam)
     .map(g => ({
-      id: g.id || ('god_' + Math.random().toString(36).slice(2, 8)),
-      naam: g.naam.trim(),
+      id: g.id,
+      naam: g.naam,
       domein: (g.domein || '').trim(),
       symbool: (g.symbool || '').trim(),
       zegen: (g.zegen || '').trim(),
       vloek: (g.vloek || '').trim(),
       eenmaligeZegens: (g.eenmaligeZegens || []).filter(Boolean),
       ...(() => {
-        const i = _tempelGodenDraft.indexOf(g);
+        const i = g._i;
         const uit = {};
         for (const [veld, id] of [['prijs', 'prijs'], ['eedPrijs', 'eedprijs'], ['boetePrijs', 'boeteprijs']]) {
           const p = _bedragLeesMunten(`god-${i}-${id}`);
@@ -8222,11 +8395,10 @@ window._tempelSettingsSave = async () => {
       ...(g.priesterGreet? { priesterGreet:g.priesterGreet } : {}),
       ...(g.groetTafelId ? { groetTafelId: g.groetTafelId } : {}),
     }));
-  try {
-    // Staan de eden uit, dan zijn die velden er niet — dan laten we hun
+    // Staan de eden uit, dan zijn die velden er niet; dan laten we hun
     // opgeslagen waarde met rust in plaats van hem op nul te zetten.
     const _eden = window._deelAan?.('tempel-eden') !== false;
-    await api.saveTempelConfig({
+    return {
       naam: naam || 'Tempels',
       prijs: _bedragLeesMunten('tempel-prijs'),
       ...(_eden ? {
@@ -8234,13 +8406,10 @@ window._tempelSettingsSave = async () => {
         boetePrijs: _bedragLeesMunten('tempel-boeteprijs'),
       } : {}),
       voorwerpNaam, goden,
-    });
-    const newMeta = await api.meta();
-    if (window.app?.state) window.app.state.meta = newMeta;
-    _tempelBackdropPending = null;
-    await _renderTempelSettings();
-  } catch (err) { alert('Opslaan mislukt: ' + err.message); }
-};
+    };
+  },
+  async stuur(payload) { await api.saveTempelConfig(payload); await _bewaarMeta(); },
+});
 
 
 // Hoe deze campagne haar facties noemt. Eén veld, één plek: de zijbalk, de
@@ -8704,7 +8873,6 @@ function _renderFactiesDM() {
         </div>`; }).join('')}
       <div class="dm-form-row" style="margin-top:10px;gap:8px">
         <button class="dm-btn dm-btn-ghost dm-btn-sm" onclick="window._factieNieuw()">${icon('plus')} Nieuwe factie</button>
-        <button class="dm-btn dm-btn-primary" onclick="window._factiesSave()">${icon('save')} ${esc(window._factiesLabel())} opslaan</button>
       </div>
     </div>`;
   _factiesDraft.forEach((_, fi) => _renderFactieRangen(fi));
@@ -10651,10 +10819,7 @@ async function _renderRust() {
         </select>
       </div>
 
-      <div class="dm-feature-row">
-        <button class="dm-btn dm-btn-primary" onclick="window._rustSave()" title="De sfeer en de tabellen bewaren">${icon('save')} Opslaan</button>
-        <span id="rust-save-status" style="font-size:11px;color:#6a9050"></span>
-      </div>
+      ${_bewaarMerk('rust')}
     </div>
 
     <!-- Level omhoog stond hier, met als enige argument dat het aan het eind
@@ -12061,25 +12226,31 @@ let _berichtenLimiet    = {};            // characterId → aantal getoonde beri
 // bestelt wacht dan tot iemand toevallig kijkt. Deze teller zet het aantal als
 // penning op de tabknop, en wordt bijgewerkt bij het openen van de
 // Meesterkamer, na elke afhandeling, en op de socket-events die erbij horen.
+// Wat er per soort wacht. Eén plek, zodat de penning, het tabblad en Vanavond hetzelfde getal noemen.
+async function _verzoekenTelling() {
+  const n = (belofte, tel) => belofte.then(tel).catch(() => 0);
+  const v = (pad) => n(api.get(pad), r => (r.verzoeken || []).length);
+  const bezit = api.getItemOwnership().then(r => (r.requests || []).filter(x => x.status === 'pending')).catch(() => []);
+  const soorten = [
+    ['Nieuw personage', 'user',           n(api.conceptenOpen(), r => (r.concepten || []).length)],
+    ['Spreuken',        'sparkles',       n(api.getSpellRequests(), r => (r.requests || []).length)],
+    ['Multiclass',      'user',           v('/multiclass-verzoeken')],
+    ['Voorwerpen',      'package',        bezit.then(l => l.filter(x => x.type !== 'verkoop').length)],
+    ['Beurs',           'coins',          v('/beurs-verzoeken')],
+    ['Verkopen',        'coins',          bezit.then(l => l.filter(x => x.type === 'verkoop').length)],
+    ['Lenen',           'coins',          v('/woekeraar/verzoeken')],
+    ['Onderpand',       'lock',           v('/onderpand/verzoeken')],
+    ['Onderzoek',       'search',         v('/gock/verzoeken')],
+    ['Praatjes',        'venetian-mask',  n(api.gockGeruchten(), d => (d.geruchten || []).length)],
+    ['Strijdperk',      'crossed-swords', n(api.getTweespalt(), d => (d.arenaSignups || []).filter(x => x.status === 'aangemeld').length)],
+  ];
+  return (await Promise.all(soorten.map(async ([label, icoon, b]) => ({ label, icoon, n: await b })))).filter(x => x.n);
+}
 async function _verzoekenTeller() {
   const knop = document.querySelector('.dm-tab-btn[data-tab="verzoeken"]');
   if (!knop) return 0;
-  let n = 0;
-  try {
-    const [sp, bezit, mc, gock, lenen, onderpand, arena, praatjes, beurs] = await Promise.all([
-      api.getSpellRequests().then(r => (r.requests || []).length).catch(() => 0),
-      api.getItemOwnership().then(r => (r.requests || []).filter(x => x.status === 'pending').length).catch(() => 0),
-      api.get('/multiclass-verzoeken').then(r => (r.verzoeken || []).length).catch(() => 0),
-      api.get('/gock/verzoeken').then(r => (r.verzoeken || []).length).catch(() => 0),
-      api.get('/woekeraar/verzoeken').then(r => (r.verzoeken || []).length).catch(() => 0),
-      api.get('/onderpand/verzoeken').then(r => (r.verzoeken || []).length).catch(() => 0),
-      // Een inschrijving voor het strijdperk en een praatje dat op jou wacht.
-      api.getTweespalt().then(d => (d.arenaSignups || []).filter(x => x.status === 'aangemeld').length).catch(() => 0),
-      api.gockGeruchten().then(d => (d.geruchten || []).length).catch(() => 0),
-      api.get('/beurs-verzoeken').then(r => (r.verzoeken || []).length).catch(() => 0),
-    ]);
-    n = sp + bezit + mc + gock + lenen + onderpand + arena + praatjes + beurs;
-  } catch { n = 0; }
+  const n = (await _verzoekenTelling()).reduce((t, x) => t + x.n, 0);
+  window._vanavondVers?.();
 
   let penning = knop.querySelector('.dm-tab-penning');
   if (!n) { penning?.remove(); return 0; }
@@ -12409,7 +12580,8 @@ async function _renderVerzoeken() {
       </span>
     </div>`).join('');
 
-  const totaal = spreuken.length + voorwerpen.length + multiclass.length + dossiers.length + leningen.length + onderpand.length + concepten.length + beurs.length;
+  const totaal = spreuken.length + voorwerpen.length + multiclass.length + dossiers.length + leningen.length + onderpand.length + concepten.length + beurs.length
+    + verkopen.length + geruchten.length + arenaInschrijvingen.length;
   // Twee secties, want het zijn twee richtingen: bij Gunnen geef jij iets, bij
   // Verzoeken vraagt een speler iets. Ze stonden onder één kop "Verzoeken", en
   // dan lijkt gunnen een soort verzoek.
@@ -12678,13 +12850,13 @@ async function _renderBerichten() {
         <!-- Titel -->
         <div class="dm-form-row" style="flex-direction:column;gap:4px">
           <label class="dm-form-label">Onderwerp</label>
-          <input id="post-titel" type="text" class="dm-input" placeholder="Onderwerp / titel van de brief" style="width:100%">
+          <input id="post-titel" type="text" class="dm-input" style="width:100%">
         </div>
 
         <!-- In-world datum -->
         <div class="dm-form-row" style="flex-direction:column;gap:4px">
           <label class="dm-form-label">Datum (in de spelwereld)</label>
-          <input id="post-datum" type="text" class="dm-input" placeholder="bijv. 4 Grasmaand MDCCLXXII" style="width:100%">
+          <input id="post-datum" type="text" class="dm-input" style="width:100%">
         </div>
 
         <!-- Briefstijl / thema -->
@@ -12720,8 +12892,10 @@ async function _renderBerichten() {
           <textarea id="post-tekst" class="dm-textarea" rows="5" placeholder="Schrijf de brief hier…" style="resize:vertical;font-family:'IM Fell English',serif;font-size:0.95rem"></textarea>
         </div>
 
-        <div class="dm-form-row" style="justify-content:flex-end;gap:6px">
+        <div class="dm-form-row dm-post-voet">
           <button class="dm-btn dm-btn-primary" onclick="window.dmPanel.postSend()" title="De brief versturen">${icon('mail')} Versturen</button>
+          <span id="post-klad" class="dm-post-klad" hidden>${icon('feather')} Kladje bewaard
+            <button type="button" class="dm-btn dm-btn-sm dm-btn-ghost" onclick="window._postKladWeg()">${icon('trash')} Weggooien</button></span>
         </div>
         <div id="post-send-status" class="bericht-status hidden"></div>
       </div>
@@ -12760,7 +12934,35 @@ async function _renderBerichten() {
         }).join('');
       })()}
     </div>`;
+  _postKladTerug(el);
 };
+
+// ── Het kladje van een brief ──
+// Alles wat je in de brief zet staat meteen in de browser, en komt terug zodra dit tabblad
+// opnieuw tekent. Het gaat weg als je verstuurt, of als je het weggooit.
+const _POST_VELDEN = ['ontvanger-type', 'ontvanger-speler', 'ontvanger-groep', 'afzender', 'npc', 'titel', 'datum', 'stijl', 'thema', 'tekst'];
+const _postKlad = () => maakConcept(`postKlad:${huidigeCampagne()}`);
+function _postKladZet() {
+  const g = (k) => document.getElementById(`post-${k}`)?.value || '';
+  const velden = Object.fromEntries(_POST_VELDEN.map(k => [k, g(k)]));
+  // Alleen "Speler" in de keuzelijst is nog geen brief.
+  const iets = ['afzender', 'titel', 'datum', 'tekst', 'ontvanger-speler', 'ontvanger-groep'].some(k => velden[k].trim());
+  if (iets) _postKlad().zet(velden); else _postKlad().weg();
+  const regel = document.getElementById('post-klad');
+  if (regel) regel.hidden = !iets;
+}
+function _postKladTerug(el) {
+  const k = _postKlad().lees();
+  if (k) {
+    for (const [veld, w] of Object.entries(k)) { const e = document.getElementById(`post-${veld}`); if (e && w) e.value = w; }
+    window._postOntvangerTypeChange();
+    document.getElementById('post-klad').hidden = false;
+  }
+  const bak = el.querySelector('.post-compose');
+  bak?.addEventListener('input', _postKladZet);
+  bak?.addEventListener('change', _postKladZet);
+}
+window._postKladWeg = () => { _postKlad().weg(); _renderBerichten(); };
 
 window._berichtenGroupToggle = (pid, open) => {
   if (open) _berichtenOpenPid.add(pid); else _berichtenOpenPid.delete(pid);
@@ -12899,6 +13101,7 @@ async function _postSend() {
 
   try {
     const r = await api.sendPost(payload);
+    _postKlad().weg();
     if (statusEl) {
       statusEl.textContent = `✓ Brief verstuurd${r.created > 1 ? ` (${r.created} ontvangers)` : ''}`;
       statusEl.className = 'bericht-status bericht-status--ok';
@@ -13423,7 +13626,7 @@ async function _instHeldenboekVullen() {
     prog = await api.progression();
     verborgen = (await api.meta())?.heldenboek?.verborgen || {};
   } catch (e) { if (hint) hint.textContent = 'Kon de classes niet ophalen: ' + (e.message || e); return; }
-  if (hint) hint.remove();
+  if (hint?.classList.contains('dm-hint')) hint.remove();
   const uitC = new Set((verborgen.classes || []).map(n => String(n).toLowerCase()));
   const uitS = new Set((verborgen.subclasses || []).map(n => String(n).toLowerCase()));
   const klassen = Object.entries(prog?.classes || {});
@@ -13443,35 +13646,31 @@ async function _instHeldenboekVullen() {
             vink('subclass', sub, !uitS.has(sub.toLowerCase()), true)).join('')}
         </div>`).join('')}
     </div>
-    <div class="dm-feature-row" style="margin-top:10px">
-      <button class="dm-btn dm-btn-primary" onclick="window.dmPanel.heldenboekZichtbaarheidOpslaan()">
-        ${icon('save')} Bewaren</button>
-      <span class="dm-hint" id="inst-hb-stand" style="margin:0"></span>
-    </div>`;
+    <span class="dm-hint" id="inst-hb-stand"></span>
+    ${_bewaarMerk('heldenboek')}`;
 }
 
-// Opslaan gaat apart van de rest van het paneel: deze instelling heeft zijn
-// eigen route, en zijn eigen antwoord als het niet kan.
-async function _heldenboekZichtbaarheidOpslaan() {
-  const bak = document.getElementById('inst-heldenboek-body');
-  if (!bak) return;
-  const uit = (soort) => [...bak.querySelectorAll(`input[data-hb="${soort}"]`)]
-    .filter(i => !i.checked).map(i => i.value);
-  const stand = document.getElementById('inst-hb-stand');
-  try {
-    const r = await api.heldenboekVerborgen({ classes: uit('class'), subclasses: uit('subclass') });
-    const n = (r.classes?.length || 0) + (r.subclasses?.length || 0);
-    if (stand) stand.textContent = n ? `${n} verborgen voor spelers.` : 'Alles staat aan.';
-    window._showToast?.('Bewaard.');
-  } catch (e) {
-    // De server weigert als iemand het speelt: zijn tijdlijn haalt zijn class
-    // hier vandaan, en die zou leeg worden.
-    const wie = e?.data?.gebruik;
-    if (wie?.length) {
-      alert(`Dat kan niet: ${wie.join(', ')} ${wie.length === 1 ? 'speelt' : 'spelen'} iets wat je wil verbergen.\n\nZijn tijdlijn haalt zijn class hier vandaan en zou leeg worden.`);
-    } else alert('Bewaren mislukt: ' + (e.message || e));
-  }
-}
+// Eigen route, en een eigen antwoord als het niet kan: de server weigert als iemand het
+// speelt, want zijn tijdlijn haalt zijn class hier vandaan. Dan gaan de vinkjes terug.
+_bewaar.registreer('heldenboek', {
+  lees() {
+    const uit = (soort) => [...document.querySelectorAll(`#inst-heldenboek-body input[data-hb="${soort}"]`)]
+      .filter(i => !i.checked).map(i => i.value);
+    return { classes: uit('class'), subclasses: uit('subclass') };
+  },
+  async stuur(wat) {
+    try {
+      const r = await api.heldenboekVerborgen(wat);
+      const n = (r.classes?.length || 0) + (r.subclasses?.length || 0);
+      const stand = document.getElementById('inst-hb-stand');
+      if (stand) stand.textContent = n ? `${n} verborgen voor spelers.` : 'Alles staat aan.';
+    } catch (e) {
+      const wie = e?.data?.gebruik;
+      _instHeldenboekVullen();
+      throw wie?.length ? new Error(`${wie.join(', ')} ${wie.length === 1 ? 'speelt' : 'spelen'} dit nog`) : e;
+    }
+  },
+});
 
 function _instSectie(key, kop, inhoud, acties = '') {
   return `<details class="dm-feature-section dm-inst-sectie" data-sectie="${key}"${_instDicht.has(key) ? '' : ' open'}>
@@ -14060,6 +14259,7 @@ async function _renderInstellingen() {
           <input id="dm-pw-herhaal" class="dm-input dm-pw-veld" type="password"
             placeholder="Herhaal…" autocomplete="new-password"
             title="Twee keer intikken, want met een typefout hierin sluit je jezelf buiten.">
+          <button type="button" class="dm-btn dm-btn-primary dm-btn-sm" onclick="window._dmWachtwoordBewaar()">${icon('lock')} Wachtwoord wijzigen</button>
           <span id="dm-pw-melding" class="bericht-status hidden"></span>
         </div>
       </div>`, window._helpBtn?.('inst_beheer') ?? '')}
@@ -14104,41 +14304,17 @@ async function _renderInstellingen() {
       window._helpBtn?.('inst_export') ?? '')}
     </div>
 
-    <!-- Eén opslaanknop voor alles hierboven wat niet vanzelf bewaart -->
-    <div class="dm-inst-opslaan">
-      <button class="dm-btn dm-btn-primary" onclick="window._instOpslaan()"
-        title="Campagne, munten en beheer opslaan — kan ook met Ctrl+S of ⌘S">
-        ${icon('save')} Opslaan
-      </button>
-      <span id="inst-status" class="bericht-status hidden"></span>
-    </div>
+    ${_bewaarMerk('instellingen')}
   `;
 
   _spotifyInstellingen();
 
-  // Enter in een veld slaat op. Zonder dit gebeurde er niets: de knop staat
-  // onderaan, en velden die zichzelf bewaren (party's, campagnes) hebben een
-  // eigen onchange — die laten we met rust.
-  // Ctrl+S (of ⌘S) slaat op zolang dit paneel in beeld is. Op document-niveau,
-  // want anders werkt het alleen met de cursor in een veld. De browser wil er
-  // zijn "pagina opslaan"-venster mee openen; dat onderscheppen we.
-  if (!window._instCtrlS) {
-    document.addEventListener('keydown', (e) => {
-      if (e.key.toLowerCase() !== 's' || !(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey) return;
-      const paneel = document.getElementById('dm-instellingen-body');
-      if (!paneel || paneel.offsetParent === null) return;   // niet in beeld
-      e.preventDefault();
-      window._instOpslaan();
-    });
-    window._instCtrlS = true;
-  }
-
+  // Enter in een veld is klaar met dat veld: het verlaten bewaart het.
   if (!body._enterGebonden) {
     body.addEventListener('keydown', (e) => {
-      if (e.key !== 'Enter' || e.target.tagName !== 'INPUT') return;
-      if (e.target.type === 'checkbox' || e.target.hasAttribute('onchange')) return;
+      if (e.key !== 'Enter' || e.target.tagName !== 'INPUT' || e.target.type === 'checkbox') return;
       e.preventDefault();
-      window._instOpslaan();
+      if (e.target.classList.contains('dm-pw-veld')) window._dmWachtwoordBewaar(); else e.target.blur();
     });
     body._enterGebonden = true;
   }
@@ -14260,123 +14436,92 @@ async function _spotifyInstellingen() {
   });
 }
 
-window._instOpslaan = async () => {
-  const status = document.getElementById('inst-status');
-  const melden = (tekst, ok = true) => {
-    if (!status) return;
-    status.textContent = tekst;
-    status.className = `bericht-status bericht-status--${ok ? 'ok' : 'err'}`;
-    status.classList.remove('hidden');
-    if (ok) setTimeout(() => status.classList.add('hidden'), 2500);
-  };
-  try {
-    await api.saveAppMeta({
-      appTitle:    document.getElementById('inst-app-title')?.value.trim(),
-      appSubtitle: document.getElementById('inst-app-subtitle')?.value.trim(),
-      embleem:     document.getElementById('inst-embleem')?.value || '',
-      appIcon:     document.getElementById('inst-appicon')?.value || '',
-      inOverzicht: document.getElementById('inst-in-overzicht')?.checked !== false,
-      bronLink:    document.getElementById('inst-bron-link')?.value.trim() ?? '',
-      combatHp:    document.getElementById('inst-combat-hp')?.value || 'staat',
-      autoFx:      !!document.getElementById('inst-auto-fx')?.checked,
-      // levelup gaat via zijn eigen route (validatie op de server), zie hieronder
-      currency: {
-        fl: document.getElementById('inst-munt-fl')?.value.trim(),
-        kn: document.getElementById('inst-munt-kn')?.value.trim(),
-        cl: document.getElementById('inst-munt-cl')?.value.trim(),
-        ep: document.getElementById('inst-munt-ep')?.value.trim(),
-        pp: document.getElementById('inst-munt-pp')?.value.trim(),
-      },
-    });
-    // Level-upinstellingen: eigen route, want de server bewaakt de combinatie
-    // (minstens één manier aan, en de standaard moet daartussen zitten).
+// Eén blad, vijf routes: elk deel gaat apart, en alleen als er in dat deel iets veranderde.
+_bewaar.registreer('instellingen', {
+  lees() {
+    const el = (id) => document.getElementById(id);
+    const tekst = (id) => el(id)?.value.trim();
+    if (!el('inst-app-title')) return null;
     const luMethodes = [...document.querySelectorAll('.inst-lu-methode')].filter(c => c.checked).map(c => c.value);
-    if (!luMethodes.length) {
-      // Zonder aangevinkte manier kan niemand levelen, en de server weigert het
-      // dus. Dit sloeg de hele oproep stilzwijgend over — inclusief het
-      // XP/milestone-systeem en het maximum, die er niets mee te maken hebben.
-      // Dan zette je de campagne op XP, kreeg "✓ Opgeslagen", en stond hij nog
-      // op milestone.
-      melden('Kies minstens één manier om HP te bepalen — de rest is niet opgeslagen', false);
-      return;
-    }
-    let luStd = document.getElementById('inst-lu-standaard')?.value;
-    if (!luMethodes.includes(luStd)) luStd = luMethodes[0];
-    // Geen eigen catch meer: een fout hier hoort in beeld te komen, niet in de
-    // console terwijl het scherm "opgeslagen" meldt.
-    await api.put('/meta/levelup', {
-      methodes: luMethodes, standaard: luStd,
-      maxLevel: parseInt(document.getElementById('inst-lu-max')?.value) || 20,
-      systeem: document.getElementById('inst-lu-systeem')?.value || 'milestone',
-    });
-
-    // Material components: alleen meesturen als het vinkje er staat — een
-    // paneel dat niet getekend is mag de stand niet stil op "uit" zetten.
-    const matVink = document.getElementById('inst-mat-kasboek');
-    if (matVink) await api.put('/meta/materiaal', { kasboek: !!matVink.checked });
-
-    // Zelf een personage maken: eigen route, net als de level-upinstellingen.
-    // Geen enkele manier aangevinkt zou betekenen dat de wizard geen scherm
-    // heeft voor de scores; dan mag alles, want dat is wat "geen voorkeur" is.
+    const luStd = el('inst-lu-standaard')?.value;
     const pmMethodes = [...document.querySelectorAll('.inst-pm-methode')].filter(c => c.checked).map(c => c.value);
-    await api.savePersonageMaken({
-      aan: !!document.getElementById('inst-pm-aan')?.checked,
-      methodes: pmMethodes.length ? pmMethodes : ['array', 'pointbuy', 'rollen', 'vrij'],
-      maxLevel: parseInt(document.getElementById('inst-pm-max')?.value) || 1,
-      trinketTafel: document.getElementById('inst-pm-trinket')?.value || '',
-      rerolls: parseInt(document.getElementById('inst-pm-rerolls')?.value) || 0,
-      kwaadAan: !!document.getElementById('inst-pm-kwaad')?.checked,
-      boeken: [...document.querySelectorAll('.inst-pm-boek')].filter(i => i.checked).map(i => i.value),
-    });
-
-    if (document.getElementById('inst-bs-level')) {
-      await api.put('/meta/bastion', {
-        vanafLevel: parseInt(document.getElementById('inst-bs-level').value) || 5,
-        cadans: parseInt(document.getElementById('inst-bs-cadans')?.value) || 7,
-        aanbieden: !!document.getElementById('inst-bs-aanbieden')?.checked,
-        spelersVastleggen: !!document.getElementById('inst-bs-spelers')?.checked,
-        eventTableId: document.getElementById('inst-bs-events')?.value || '',
-        aanvalStenen: parseInt(document.getElementById('inst-bs-stenen')?.value) || 6,
-        aanvalStenenMuren: parseInt(document.getElementById('inst-bs-stenen-muren')?.value) || 4,
-      });
-    }
-
-    const nieuweMeta = await api.meta();
-    if (window.app?.state) window.app.state.meta = nieuweMeta;
-    window._currency = nieuweMeta.currency;
-    window.app?.applyAppMeta?.();
-
-    // Het DM-wachtwoord gaat via zijn eigen route (hashing) en alleen als er
-    // iets is ingetikt — anders zou opslaan het per ongeluk wissen. Twee keer
-    // intikken: met een typefout hierin sluit je jezelf buiten je eigen
-    // campagne, en dat merk je pas de volgende keer dat je inlogt.
-    const pwVeld    = document.getElementById('dm-pw-nieuw');
-    const pwHerhaal = document.getElementById('dm-pw-herhaal');
-    const pwMelding = document.getElementById('dm-pw-melding');
-    const pwZeg = (tekst, ok) => {
-      if (!pwMelding) return;
-      pwMelding.textContent = tekst;
-      pwMelding.className = `bericht-status bericht-status--${ok ? 'ok' : 'err'}`;
-      pwMelding.classList.remove('hidden');
-      if (ok) setTimeout(() => pwMelding.classList.add('hidden'), 3000);
+    return {
+      app: {
+        appTitle:    tekst('inst-app-title'),
+        appSubtitle: tekst('inst-app-subtitle'),
+        embleem:     el('inst-embleem')?.value || '',
+        appIcon:     el('inst-appicon')?.value || '',
+        inOverzicht: el('inst-in-overzicht')?.checked !== false,
+        bronLink:    tekst('inst-bron-link') ?? '',
+        combatHp:    el('inst-combat-hp')?.value || 'staat',
+        autoFx:      !!el('inst-auto-fx')?.checked,
+        currency: { fl: tekst('inst-munt-fl'), kn: tekst('inst-munt-kn'), cl: tekst('inst-munt-cl'), ep: tekst('inst-munt-ep'), pp: tekst('inst-munt-pp') },
+      },
+      // Eigen route, want de server bewaakt de combinatie: minstens één manier aan, en de
+      // standaard moet daartussen zitten.
+      levelup: {
+        methodes: luMethodes, standaard: luMethodes.includes(luStd) ? luStd : luMethodes[0],
+        maxLevel: parseInt(el('inst-lu-max')?.value) || 20,
+        systeem: el('inst-lu-systeem')?.value || 'milestone',
+      },
+      // Een paneel dat niet getekend is mag de stand niet stil op "uit" zetten.
+      ...(el('inst-mat-kasboek') ? { materiaal: { kasboek: !!el('inst-mat-kasboek').checked } } : {}),
+      // Geen enkele manier aangevinkt is "geen voorkeur", dus dan mag alles.
+      personage: {
+        aan: !!el('inst-pm-aan')?.checked,
+        methodes: pmMethodes.length ? pmMethodes : ['array', 'pointbuy', 'rollen', 'vrij'],
+        maxLevel: parseInt(el('inst-pm-max')?.value) || 1,
+        trinketTafel: el('inst-pm-trinket')?.value || '',
+        rerolls: parseInt(el('inst-pm-rerolls')?.value) || 0,
+        kwaadAan: !!el('inst-pm-kwaad')?.checked,
+        boeken: [...document.querySelectorAll('.inst-pm-boek')].filter(i => i.checked).map(i => i.value),
+      },
+      ...(el('inst-bs-level') ? { bastion: {
+        vanafLevel: parseInt(el('inst-bs-level').value) || 5,
+        cadans: parseInt(el('inst-bs-cadans')?.value) || 7,
+        aanbieden: !!el('inst-bs-aanbieden')?.checked,
+        spelersVastleggen: !!el('inst-bs-spelers')?.checked,
+        eventTableId: el('inst-bs-events')?.value || '',
+        aanvalStenen: parseInt(el('inst-bs-stenen')?.value) || 6,
+        aanvalStenenMuren: parseInt(el('inst-bs-stenen-muren')?.value) || 4,
+      } } : {}),
     };
-    if (pwVeld?.value) {
-      if (pwVeld.value !== (pwHerhaal?.value || '')) {
-        pwZeg('De twee velden verschillen', false);
-        pwHerhaal?.focus();
-        melden('Opgeslagen — behalve het wachtwoord', false);
-        return;
-      }
-      await api.dmWachtwoordZet(pwVeld.value);
-      pwVeld.value = ''; pwVeld.placeholder = 'Wachtwoord vervangen…';
-      if (pwHerhaal) pwHerhaal.value = '';
-      pwZeg('✓ Wachtwoord opgeslagen', true);
-      _dmWachtwoordStatus();
+  },
+  async stuur(nu, was) {
+    const anders = (k) => nu[k] && JSON.stringify(nu[k]) !== JSON.stringify(was[k]);
+    if (anders('app'))       await api.saveAppMeta(nu.app);
+    if (anders('materiaal')) await api.put('/meta/materiaal', nu.materiaal);
+    if (anders('personage')) await api.savePersonageMaken(nu.personage);
+    if (anders('bastion'))   await api.put('/meta/bastion', nu.bastion);
+    // Als laatste: dit is de enige die kan weigeren, en dan is de rest al binnen.
+    if (anders('levelup')) {
+      if (!nu.levelup.methodes.length) throw new Error('kies minstens één manier om HP te bepalen');
+      await api.put('/meta/levelup', nu.levelup);
     }
-    melden('✓ Opgeslagen');
-  } catch (err) {
-    melden('Fout: ' + err.message, false);
-  }
+    await _bewaarMeta();
+    window._currency = window.app?.state?.meta?.currency;
+  },
+});
+
+// Het wachtwoord houdt zijn eigen knop: je typt het twee keer, en een half getypt wachtwoord
+// mag nooit vanzelf ingaan. Met een typefout sluit je jezelf buiten je eigen campagne.
+window._dmWachtwoordBewaar = async () => {
+  const veld = document.getElementById('dm-pw-nieuw'), herhaal = document.getElementById('dm-pw-herhaal');
+  const melding = document.getElementById('dm-pw-melding');
+  const zeg = (tekst, ok) => {
+    if (!melding) return;
+    melding.textContent = tekst;
+    melding.className = `bericht-status bericht-status--${ok ? 'ok' : 'err'}`;
+    if (ok) setTimeout(() => melding.classList.add('hidden'), 3000);
+  };
+  if (!veld?.value) { zeg('Vul een nieuw wachtwoord in', false); veld?.focus(); return; }
+  if (veld.value !== (herhaal?.value || '')) { zeg('De twee velden verschillen', false); herhaal?.focus(); return; }
+  try {
+    await api.dmWachtwoordZet(veld.value);
+    veld.value = ''; if (herhaal) herhaal.value = '';
+    zeg('Wachtwoord gewijzigd', true);
+    _dmWachtwoordStatus();
+  } catch (e) { zeg(e.message, false); }
 };
 
 // Het embleem staat op de landingspagina en in de kop. Het is een gewoon
@@ -14388,6 +14533,7 @@ window._instEmbleemKies = () => {
     onSelect: (fileId) => {
       const pad = api.fileUrl(fileId);
       document.getElementById('inst-embleem').value = pad;
+      _bewaarRaak('instellingen');
       const img = document.getElementById('inst-embleem-preview');
       if (img) { img.src = pad; img.classList.remove('hidden'); }
     },
@@ -14401,6 +14547,7 @@ window._instAppIconKies = () => {
     onSelect: (fileId) => {
       const pad = api.fileUrl(fileId);
       document.getElementById('inst-appicon').value = pad;
+      _bewaarRaak('instellingen');
       const img = document.getElementById('inst-appicon-preview');
       if (img) { img.src = pad; img.classList.remove('hidden'); }
     },
@@ -14409,11 +14556,13 @@ window._instAppIconKies = () => {
 
 window._instAppIconWis = () => {
   document.getElementById('inst-appicon').value = '';
+  _bewaarRaak('instellingen');
   document.getElementById('inst-appicon-preview')?.classList.add('hidden');
 };
 
 window._instEmbleemWis = () => {
   document.getElementById('inst-embleem').value = '';
+  _bewaarRaak('instellingen');
   document.getElementById('inst-embleem-preview')?.classList.add('hidden');
 };
 

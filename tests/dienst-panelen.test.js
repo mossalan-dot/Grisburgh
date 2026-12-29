@@ -88,12 +88,10 @@ describe('Dienstpanelen openen allemaal hetzelfde', () => {
   }
 
   it('leest de kopvelden overal met _dienstKopLees', () => {
-    for (const fn of ['_hbSave', '_tsSettingsSave', '_gockSettingsSave',
-                      '_ursulaSettingsSave', '_magizooSettingsSave']) {
-      const start = dm.indexOf(`window.${fn} = async`);
-      assert.ok(start >= 0, `${fn} bestaat niet meer`);
-      const body = dm.slice(start, dm.indexOf('\n};', start));
-      assert.match(body, /_dienstKopLees\(/, `${fn} leest de kopvelden niet uit de helper`);
+    for (const naam of ['herberg', 'tweespalt', 'gock', 'ursula', 'magizoo', 'woekeraar']) {
+      const start = dm.indexOf(`_bewaar.registreer('${naam}'`);
+      assert.ok(start >= 0, `${naam} bewaart zichzelf niet meer`);
+      assert.match(dm.slice(start, dm.indexOf('\n});', start)), /_dienstKopLees\(/, `${naam} leest de kopvelden niet uit de helper`);
     }
   });
 });

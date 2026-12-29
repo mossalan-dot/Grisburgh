@@ -13,8 +13,8 @@ import './render-handleiding.js?v=2';
 import './render-melding.js?v=4';
 import { renderVaardigheden, zoekVaardigheden, heldenboekTekst } from './render-vaardigheden.js?v=413';
 import { renderStatblock } from './render-statblock.js?v=10';
-import { initSocket } from "./socket-client.js?v=135";
-import { initDmPanel } from "./dm-panel.js?v=471";
+import { initSocket } from "./socket-client.js?v=136";
+import { initDmPanel } from "./dm-panel.js?v=472";
 import { COND_INFO, COND_LABEL, COND_MET_PLAATJE, COND_ICON } from './conditions.js?v=8';
 import './media-picker.js?v=29';
 // Sfeer bij het vergroten van een kaart; hangt zichzelf op aan window.
@@ -746,6 +746,11 @@ function switchSection(section) {
   // Directe tabs (mijn-karakter, herberg, etc. — niet logboek, dat heeft eigen dropdown)
   $$('.section-tab[data-section]').forEach(b =>
     b.classList.toggle('active', b.dataset.section === section));
+  // Op een telefoon schuift deze rij; de knop van waar je bent hoort in beeld te staan.
+  setTimeout(() => {
+    const rij = document.getElementById('section-tabs'), nu = rij?.querySelector('.section-tab.active');
+    if (nu && rij.scrollWidth > rij.clientWidth) rij.scrollLeft = nu.offsetLeft - (rij.clientWidth - nu.offsetWidth) / 2;
+  }, 0);
 
   // Archief-knop: actief als een sub-sectie actief is
   const archiefBtn   = $('#archief-nav-btn');
@@ -12233,6 +12238,7 @@ async function renderMijnKarakter(opts = {}) {
 
 }
 
+window._spelerBlad = (id) => renderSpelersTab(id);
 async function renderSpelersTab(selectedCharId) {
   const el = document.getElementById('section-spelers');
   if (!el) return;
@@ -13229,7 +13235,10 @@ async function init() {
   // bestiarium en relatiemap ontbraken: wie #spreuken opende (of de pagina daar
   // herlaadde) belandde op Personages.
   const validSections = [...ARCHIEF_SECTIONS, 'logboek', 'kaart', 'bastion', 'mijn-karakter'];
-  const startSection  = validSections.includes(hashSection) ? hashSection : 'personages';
+  // Een DM die herlaadt staat midden in iets: hij komt terug op het scherm waar hij was.
+  const plek = state.role === 'dm' && document.getElementById(`section-${hashSection}`)
+    && !(window._verborgen?.secties || []).includes(hashSection);
+  const startSection  = plek || validSections.includes(hashSection) ? hashSection : 'personages';
   // Wacht op de entity-index zodat wikilinks al bij de eerste render werken
   await (window._entityIndexReady || Promise.resolve());
   // Voorkom dat anonieme speler direct op mijn-karakter-tab belandt
@@ -14789,6 +14798,7 @@ const HELP_CONFIG = {
   ] }),
 
   inst_campagne: () => ({ titel: 'De campagne', stappen: [
+    { titel: 'Alles bewaart zichzelf', tekst: 'Er is geen opslaanknop. Zodra je een veld verlaat of iets aanvinkt gaat het weg, en onder het blok staat **Bewaard**. Lukt dat niet, dan zegt dezelfde regel waarom.', afbeelding: null },
     { titel: 'Titel en ondertitel', tekst: `De **titel** is de naam van je wereld: hij staat op de landingspagina, in de kop en als naam van de app op een beginscherm. De **ondertitel** staat eronder — een regel sfeer, of de naam van de groep.`, afbeelding: null },
     { titel: 'Embleem: het wapen ín de app', tekst: 'Het **embleem** is het wapen dat je in de app zelf ziet: groot op de landingspagina, klein in de kop. Het is een gewone afbeelding uit de mediabibliotheek, dus een schild, een zegel of een wapenschild werkt allemaal.', afbeelding: null },
     { titel: 'App-icoon: het wapen búiten de app', tekst: 'Het **app-icoon** is een ander ding: dat is het plaatje dat je telefoon of tablet gebruikt zodra je de app aan je beginscherm toevoegt, plus het icoon in het tabblad van de browser. Daarom staat het los van het embleem — een embleem mag een brede tekening zijn, een icoon moet als vierkantje van een halve centimeter nog leesbaar zijn. Laat je het leeg, dan wordt het meegeleverde wapen gebruikt. Een app die al op een beginscherm staat houdt zijn oude icoon tot hij er opnieuw op wordt gezet; dat bewaart het besturingssysteem, daar kunnen wij niets aan doen.', afbeelding: null },
@@ -15238,7 +15248,7 @@ const HELP_CONFIG = {
     { titel: 'Het wachtwoord van een party', tekst: 'Dat is wat je je spelers stuurt; ze kiezen daarna zelf hun personage. Groepswachtwoorden blijven leesbaar staan — je moet ze kunnen opzoeken als iemand het kwijt is. Jouw eigen DM-wachtwoord staat onder **Beheer** en wordt wél versleuteld.', afbeelding: null },
   ] }),
   inst_beheer: () => ({ titel: 'Beheer', stappen: [
-    { titel: 'Jouw DM-wachtwoord', tekst: 'Geldt alleen voor deze campagne en wordt **versleuteld** opgeslagen, zodat het niet leesbaar in een backup staat. Twee keer intikken, want met een typefout hierin sluit je jezelf buiten.', afbeelding: null },
+    { titel: 'Jouw DM-wachtwoord', tekst: 'Geldt alleen voor deze campagne en wordt **versleuteld** opgeslagen, zodat het niet leesbaar in een backup staat. Twee keer intikken en dan op **Wachtwoord wijzigen**, want met een typefout hierin sluit je jezelf buiten. Dit is het enige veld hier dat niet vanzelf bewaart.', afbeelding: null },
     { titel: 'Op de openingspagina', tekst: 'Het kale adres toont een keuzepagina met alle campagnes die zich laten zien. Vink dit uit en deze campagne staat er niet tussen; wie het pad kent komt er nog gewoon in.', afbeelding: null },
     { titel: 'Naslag elders', tekst: 'Niet elke regeltekst mag in de app staan: wat niet in de vrije SRD zit heeft bij ons geen beschrijving. **Linken mag wel.** Hier zet je waarnaar die verwijzing gaat — een zoekopdracht met `{zoek}` erin, of `{naam}` en `{soort}` als je het zelf wil samenstellen. Leeg is een zoekmachine, en dat werkt beter dan een diepe link: die verlept zodra de andere site zijn adressen verandert.', afbeelding: null },
     { titel: 'Campagnes en modules', tekst: 'Alleen de beheerder ziet dit. Per campagne staat hier het DM-wachtwoord, welke campagne de **standaard** is (waar het kale adres naartoe stuurt) en welke **modules** aanstaan. Wat uit staat verdwijnt uit beeld — bij de DM én bij zijn spelers; er komt geen grijze "binnenkort"-knop voor in de plaats.', afbeelding: null },
@@ -16291,6 +16301,16 @@ Object.assign(HELP_CONFIG, {
       { titel: 'Geluid', tekst: 'Het geluid bij een onthulling stel je één keer in, in de Geluiden-tab onder "Momenten". Het klinkt op het moment dat de spelers de buit zien.', afbeelding: null },
     ],
   }),
+  dm_vanavond: () => ({
+    titel: 'Vanavond',
+    stappen: [
+      { titel: 'Waar je bent', tekst: 'Bovenaan staat de akte die deze party speelt. **Spelen** laadt hem in de regie-balk; loopt hij al, dan staat daar **Verhaal**. Ernaast staat de volgende akte, zodat je die alvast kunt openen om te schrijven.', afbeelding: null },
+      { titel: 'De party', tekst: 'De ring om een portret is hun HP. Tik op een gezicht om het blad te openen. Met het sterretje geef je Heroic Inspiration, en nog een tik haalt het weer weg. Wie er vanavond niet bij is stel je in met **Wie is er?**; die persoon doet dan niet mee met rust, loot en gevechten.', afbeelding: null },
+      { titel: 'Wat wacht en wat klaarligt', tekst: '**Wacht op jou** telt alles waar een speler om vroeg. **Klaar voor deze akte** toont de gevechten die aan de akte hangen, en de vondsten die in de tekst staan of bij zo\'n gevecht horen. Een vondst die al onthuld is staat er niet meer.', afbeelding: null },
+      { titel: 'Snel iets gooien', tekst: 'Een tik op een tafel gooit meteen. De uitslag komt op het briefje, en nog een tik geeft een nieuwe. Bij rusten kies je eerst wat voor rust en daarna waar: pas de tweede tik voert hem uit.', afbeelding: null },
+      { titel: 'Alles bewaart zichzelf', tekst: 'In de hele meesterkamer hoef je instellingen niet op te slaan: zodra je een veld verlaat staat er **Bewaard** onderin. Een half geschreven brief blijft als kladje staan tot je hem verstuurt of weggooit. Alleen een wachtwoord wijzig je met een knop.', afbeelding: null },
+    ],
+  }),
   dm_rust: () => ({
     titel: 'Rust (DM)',
     stappen: [
@@ -16334,6 +16354,7 @@ Object.assign(HELP_CONFIG, {
     titel: 'Berichten',
     stappen: [
       { titel: 'Berichten sturen', tekst: 'Stuur persoonlijke berichten naar individuele spelers. De speler ontvangt een notificatie en kan de brief lezen in zijn berichtentabblad.', afbeelding: null },
+      { titel: 'Een brief die nog niet af is', tekst: 'Wat je typt blijft als **kladje** staan, ook als je naar een ander tabblad gaat of de pagina herlaadt. Het staat in deze browser. Het verdwijnt als je verstuurt, of als je het weggooit.', afbeelding: null },
       { titel: 'Geheime informatie', tekst: 'Gebruik berichten voor geheime informatie die alleen die speler mag weten — visioenen, dromen, geheime contacten.', afbeelding: null },
     ],
   }),

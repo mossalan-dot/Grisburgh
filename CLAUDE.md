@@ -348,9 +348,9 @@ De app gebruikt querystring cache-busting (`?v=N`). **Vergeten = browser haalt o
 **Huidige versies (bij te houden):**
 
 ```
-index.html  : app.js?v=1664  sound-manager.js?v=19  theme.css?v=1171
+index.html  : app.js?v=1665  sound-manager.js?v=19  theme.css?v=1172
 app.js      : ac-rekenen.js?v=1  adoptie.js?v=1  api.js?v=334  bastion.js?v=19  beurt.js?v=3
-              bijhouden.js?v=2  blad.js?v=5  bladtabs.js?v=5  bord.js?v=2  conditions.js?v=8  dagkeuze.js?v=16  diensten.js?v=2  dm-panel.js?v=471
+              bijhouden.js?v=2  blad.js?v=5  bladtabs.js?v=5  bord.js?v=2  conditions.js?v=8  dagkeuze.js?v=16  diensten.js?v=2  dm-panel.js?v=472
               dobbel-effect.js?v=2  dobbel-subklassen.js?v=2  dobbel3d.js?v=4
               geeft.js?v=61  geluidpaneel.js?v=3
               gevecht-regie.js?v=19  kaartsfeer.js?v=6
@@ -362,11 +362,11 @@ app.js      : ac-rekenen.js?v=1  adoptie.js?v=1  api.js?v=334  bastion.js?v=19  
               render-melding.js?v=4  render-progressie.js?v=174
               render-relatiemap.js?v=58  render-spreuken.js?v=83
               render-statblock.js?v=10  render-vaardigheden.js?v=413
-              schetsen.js?v=12  schuif.js?v=2  sigil.js?v=4  socket-client.js?v=135
+              schetsen.js?v=12  schuif.js?v=2  sigil.js?v=4  socket-client.js?v=136
               stemronde.js?v=16  summons.js?v=17  tafels.js?v=2
               terugblik.js?v=18  wizard.js?v=25
-dm-panel.js : akte-schrijven.js?v=55  api.js?v=334  combat-canvas.js?v=55
-              conditions.js?v=8  render-statblock.js?v=10
+dm-panel.js : akte-schrijven.js?v=55  api.js?v=334  bewaren.js?v=1  combat-canvas.js?v=55
+              conditions.js?v=8  render-statblock.js?v=10  vanavond.js?v=1
 ```
 
 > **Een importeur moet zelf ook opschuiven.** `index.html` vraagt om `app.js?v=N`.
@@ -5287,6 +5287,21 @@ en de handler resolvet **naam → id** (`list.find(x => x.name.toLowerCase() ===
 met een korte foutflits (`.dm-input--err`) als er geen match is. Referentie:
 de factie-leden-picker (`factie-lid-add-*` + `factie-pers-dl` in `dm-panel.js`)
 en de monster-datalist (`dm-enc-monsters-dl`).
+
+**8. Geen opslaanknop meer** (29 dec 2026). Een paneel bewaart zichzelf: `public/js/bewaren.js` vergelijkt wat
+er staat met wat er stond en stuurt alleen een verschil.
+- Een nieuw paneel met instellingen krijgt `${_bewaarMerk('naam')}` in zijn html en één
+  `_bewaar.registreer('naam', { lees, stuur })`. Verder niets; `_switchTab` brengt alles weg vóór het tekent.
+- Zet het merk als **direct kind** van het blok waar de velden in staan. In Instellingen staan er drie in één paneel.
+- Iets wat zichzelf invult (een gekozen plaat) roept `_bewaarRaak('naam')`. Iets weghalen vraagt eerst een `confirm()`.
+- Een wachtwoord bewaart nooit vanzelf. Een brief is een kladje in de browser (`maakConcept`).
+
+**9. Vanavond is het beginscherm** (`public/js/vanavond.js` tekent, `GET /vanavond` levert). Knoppen hangen aan
+`window._va`. Wat er wacht komt uit `_verzoekenTelling()`, dezelfde lijst als de penning: een nieuw soort verzoek is daar een regel.
+
+**10. Op een telefoon** is de zijbalk een balk onderin. `vast: true` in `_DM_TABS` staat er altijd (vier, plus *Meer*). Een
+brede tabel wordt een kaartje met `data-party` of iets dergelijks per cel. `--rb-hoogte` is de hoogte van de regie-balk.
+Bewaakt door `tests/meesterkamer.test.js`.
 
 Skelet voor een nieuwe tab → kopieer een bestaande enkel-content-tab (Spreuken/
 Berichten) als referentie.

@@ -11,8 +11,9 @@ groot het is. Bijgewerkt 15 sep 2026.
       beurs (met een maximum van de DM) of fiches. Voorstel van 29 dec 2026, nog niets gebouwd.
 - [ ] **Een aankoop geeft een schermvullend *Onthuld: …*.** Te groot voor iets wat je zelf
       net kocht; een klein berichtje is genoeg. Te beslissen.
-- [ ] **De meesterkamer** → `docs/voorstel-meesterkamer.md` (29 dec 2026).
-
+- [ ] **De meesterkamer** → `docs/voorstel-meesterkamer.md` (29 dec 2026). Vanavond, vanzelf bewaren en
+      de telefoon zijn gebouwd. Nog open: vinden (tegels en zoeken voor monsters en encounters) en de
+      aankleding per tabblad.
 - [ ] **Filteren op boek in het Heldenboek.** De boekcode (PHB'24, MM, XGE…)
       stond als label linksboven op elke tegel en is er op 12 dec 2026 uit
       gehaald: hij lag op precies dezelfde coördinaat als de actiepil, dus bij

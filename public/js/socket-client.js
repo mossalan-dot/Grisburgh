@@ -583,6 +583,7 @@ function _ververOpenKaartje(id) {
   });
 
   socket.on('player:hp-updated', ({ characterId } = {}) => {
+    window._vanavondVers?.();
     // Herlaad dashboard als dit de eigen speler is
     if (window.app?.state?.characterId === characterId &&
         (window.app?.state?.activeSection === 'mijn-karakter' || window._beurt?.isOpen())) {
@@ -593,7 +594,7 @@ function _ververOpenKaartje(id) {
   // ── Wat er op een personage zit is veranderd ──
   // Eén signaal voor alle vijf de badges; de balk laadt ze opnieuw en tekent
   // ze op de portretten die in beeld staan.
-  socket.on('badges:updated', () => { window._badgesLaden?.(); });
+  socket.on('badges:updated', () => { window._badgesLaden?.(); window._vanavondVers?.(); });
 
   // ── De DM gunt een level ──
   // De server riep dit al om, maar er luisterde niemand: de speler zag de balk
