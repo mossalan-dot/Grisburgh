@@ -348,9 +348,9 @@ De app gebruikt querystring cache-busting (`?v=N`). **Vergeten = browser haalt o
 **Huidige versies (bij te houden):**
 
 ```
-index.html  : app.js?v=1657  sound-manager.js?v=18  theme.css?v=1165
+index.html  : app.js?v=1658  sound-manager.js?v=18  theme.css?v=1166
 app.js      : ac-rekenen.js?v=1  api.js?v=334  bastion.js?v=19  beurt.js?v=3
-              blad.js?v=3  bladtabs.js?v=2  bord.js?v=2  conditions.js?v=8  dagkeuze.js?v=16  dm-panel.js?v=470
+              blad.js?v=3  bladtabs.js?v=3  bord.js?v=2  conditions.js?v=8  dagkeuze.js?v=16  dm-panel.js?v=471
               dobbel-effect.js?v=2  dobbel-subklassen.js?v=2  dobbel3d.js?v=4
               geeft.js?v=61  geluidpaneel.js?v=2
               gevecht-regie.js?v=19  kaartsfeer.js?v=5
@@ -362,7 +362,7 @@ app.js      : ac-rekenen.js?v=1  api.js?v=334  bastion.js?v=19  beurt.js?v=3
               render-melding.js?v=4  render-progressie.js?v=170
               render-relatiemap.js?v=58  render-spreuken.js?v=83
               render-statblock.js?v=10  render-vaardigheden.js?v=409
-              schetsen.js?v=12  schuif.js?v=2  sigil.js?v=4  socket-client.js?v=133
+              schetsen.js?v=12  schuif.js?v=2  sigil.js?v=4  socket-client.js?v=134
               stemronde.js?v=16  summons.js?v=17  tafels.js?v=2
               terugblik.js?v=18  wizard.js?v=25
 dm-panel.js : akte-schrijven.js?v=55  api.js?v=334  combat-canvas.js?v=55
@@ -5354,10 +5354,11 @@ Volgorde: **Groep → Personage → Vaardigheden → Boedel → Spreukenboek →
 > - **`bladtabs.js` doet Groep, Boedel, Berichten en Facties** op dezelfde manier (29 dec 2026). Iedereen op Groep,
 >   ook een huurling of een gevangene, is één `wie({...})`. Wat een ander aan HP heeft staat er alleen in woorden, zonder ring (`hpWoord`,
 >   dezelfde als `HP_LABELS`).
-> - **Alleen wie de beurs mag bijhouden krijgt er knoppen**: `PATCH /player-currency` is van de DM, een gedeelde beurs van
->   de party. `bedrag()` leest *1,34* of *3 kn* en geeft anders `null`.
+> - **De beurs**: uit een gedeelde beurs betaalt een speler direct, over zijn eigen beurs stuurt hij een verzoek
+>   (`groups[gid].beursVerzoeken`, `POST /characters/:id/beurs-verzoek`) dat de DM bij Vragen aftekent. Er staat een verschil
+>   in (`deltaCl`), geen nieuwe stand: anders draait goedkeuren een aankoop van intussen terug. `PATCH /player-currency` blijft van de DM. `bedrag()` leest *1,34* of *3 kn* en geeft anders `null`.
 > - Wat je in Berichten openvouwt onthoudt `_open`, want het blad hertekent zich bij elke melding.
-> Bewaakt door `tests/blad.test.js` en `tests/bladtabs.test.js`.
+> Bewaakt door `tests/blad.test.js`, `tests/bladtabs.test.js` en `tests/beurs-verzoek.test.js`.
 
 Lazy rendering: subtab-panels worden pas gevuld als de tab actief wordt (via `_setPlayerSubTab`).
 Context voor lazy render staat in `window._lastPlayerProfile`, `window._lastPlayerEntity`, `window._lastCharId`.

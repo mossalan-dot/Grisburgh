@@ -13,8 +13,8 @@ import './render-handleiding.js?v=2';
 import './render-melding.js?v=4';
 import { renderVaardigheden, zoekVaardigheden, heldenboekTekst } from './render-vaardigheden.js?v=409';
 import { renderStatblock } from './render-statblock.js?v=10';
-import { initSocket } from "./socket-client.js?v=133";
-import { initDmPanel } from "./dm-panel.js?v=470";
+import { initSocket } from "./socket-client.js?v=134";
+import { initDmPanel } from "./dm-panel.js?v=471";
 import { COND_INFO, COND_LABEL, COND_MET_PLAATJE, COND_ICON } from './conditions.js?v=8';
 import './media-picker.js?v=29';
 // Sfeer bij het vergroten van een kaart; hangt zichzelf op aan window.
@@ -46,7 +46,7 @@ import './stemronde.js?v=16';
 import './gevecht-regie.js?v=19';
 import './beurt.js?v=3';
 import * as blad from './blad.js?v=3';
-import * as tabs from './bladtabs.js?v=2';
+import * as tabs from './bladtabs.js?v=3';
 
 // De labels bij de voorwaarden op een gekregen spreuk ("Eén keer per Long Rest
 // zonder slot"). Uit geeft.js, want daar staat de lijst — overtypen zou een
@@ -9204,6 +9204,23 @@ async function _hpVerzet({ sleutel, veldId, delta, max = Infinity, stuur, klaar 
   await klaar();
 }
 
+// Het blad hertekent zich bij elke melding. Wat je half had ingetikt hoort dan te blijven
+// staan, met je cursor erin; anders druk je op Betalen en is je bedrag weg.
+function _halfGetypt(el, charId) {
+  const ids = el.dataset.van === String(charId) ? ['dash-cur-bedrag', 'dash-cur-waarvoor', 'dash-item-name', 'dash-item-note'] : [];
+  const oud = ids.map(id => document.getElementById(id)).filter(v => v && (v.value || v === document.activeElement))
+    .map(v => ({ id: v.id, waarde: v.value, in: v === document.activeElement, plek: v.selectionStart }));
+  el.dataset.van = String(charId);
+  return () => {
+    for (const o of oud) {
+      const v = document.getElementById(o.id); if (!v) continue;
+      v.value = o.waarde;
+      if (o.in) { v.focus({ preventScroll: true }); v.setSelectionRange?.(o.plek, o.plek); }
+    }
+    if (oud.some(o => o.id === 'dash-cur-bedrag')) window._bladtabs.reken();
+  };
+}
+
 async function renderMijnKarakter(opts = {}) {
   // Flush pending currency save only if user has typed a change (dirty)
   if (typeof window._dashCurrencyFlush === 'function') await window._dashCurrencyFlush();
@@ -9243,9 +9260,10 @@ async function renderMijnKarakter(opts = {}) {
   let factiesData = [];
   let progData = null;
   let lootData = null;
+  let beursWacht = [];
   let stempel = _hpStempel;
   try {
-    [hpData, entity, combat, ownershipData, allVoorwerpen, soundsData, simpleItems, currency, partyCurrency, spellSlots, playerProfile, partyMembers, companions, trackers, pinnedSpells, pinnedTraits, { inspired }, berichtenLijst, factiesData, progData, lootData] = await Promise.all([
+    [hpData, entity, combat, ownershipData, allVoorwerpen, soundsData, simpleItems, currency, partyCurrency, spellSlots, playerProfile, partyMembers, companions, trackers, pinnedSpells, pinnedTraits, { inspired }, berichtenLijst, factiesData, progData, lootData, beursWacht] = await Promise.all([
       api.getPlayerHp(charId).catch(() => ({ current: null, max: null })),
       api.getEntity('personages', charId).catch(() => null),
       api.getCombat().catch(() => null),
@@ -9267,6 +9285,7 @@ async function renderMijnKarakter(opts = {}) {
       api.getFacties().then(d => d.facties || []).catch(() => []),
       api.progression().catch(() => null),
       api.getLoot().catch(() => null),
+      api.get('/beurs-verzoeken').then(r => (r.verzoeken || []).filter(v => v.characterId === charId)).catch(() => []),
     ]);
   } catch { /* ok */ }
 
@@ -9749,6 +9768,7 @@ async function renderMijnKarakter(opts = {}) {
   const _beheer = blad.beheert();
   const _kopK = blad.kopStijl(_dominantKlasse || entity?.data?.klasse, _dominantKlasse === playerProfile.multiKlasse && _dominantKlasse !== playerProfile.klasse ? playerProfile.multiSubclass : playerProfile.subclass);
 
+  const terug = _halfGetypt(el, charId);
   el.innerHTML = `
     <div class="player-dashboard${hpNum !== null && maxNum ? ` gewond--${hpCls}` : ''}"${_themeAttr}>
       ${blad.miniHtml(_bladData)}
@@ -9972,7 +9992,7 @@ async function renderMijnKarakter(opts = {}) {
         <!-- Links wat je bij je hebt, rechts je beurs en wat er op je afgestemd is. Op
              een telefoon komt de beurs eerst: die zoek je vaker dan je touw. -->
         <div class="sv-boedel"><div class="sv-boedel-smal">
-        ${tabs.beurs({ munten: partyCurrency.enabled ? partyCurrency : currency, gedeeld: !!partyCurrency.enabled, mag: !!partyCurrency.enabled || state.role === 'dm', beheer: blad.beheert(),
+        ${tabs.beurs({ munten: partyCurrency.enabled ? partyCurrency : currency, gedeeld: !!partyCurrency.enabled, mag: !!partyCurrency.enabled || state.role === 'dm', vraag: !partyCurrency.enabled && state.role !== 'dm', wacht: partyCurrency.enabled ? [] : beursWacht, beheer: blad.beheert(),
           namen: { fl: _cNames.fl || MUNT_STANDAARD.fl, kn: _cNames.kn || MUNT_STANDAARD.kn, cl: _cNames.cl || MUNT_STANDAARD.cl } })}
 
         <!-- Attunement -->
@@ -10253,6 +10273,7 @@ async function renderMijnKarakter(opts = {}) {
   // waar je tijdens een gevecht meteen bij moet.
   // De stand staat in localStorage omdat dit paneel bij elk socket-event
   // helemaal opnieuw wordt getekend; in een variabele zou hij telkens weg zijn.
+  terug();
   _pdsInklapToepassen();
   // Wat er sinds de vorige keer veranderde (HP, beurs) krijgt hier zijn beweging.
   window._blad.knoppen(_playerSubTab);
@@ -11482,6 +11503,7 @@ async function renderMijnKarakter(opts = {}) {
     if (!name) { nameEl?.focus(); return; }
     try {
       await api.addPlayerItem(charId, { name, note: noteEl?.value?.trim() || '' });
+      for (const id of ['dash-item-name', 'dash-item-note']) { const v = document.getElementById(id); if (v) v.value = ''; }
       renderMijnKarakter(opts);
     } catch { /* ok */ }
   };
@@ -11528,18 +11550,31 @@ async function renderMijnKarakter(opts = {}) {
   // Betalen of ontvangen: eerst vers ophalen wat er in de beurs zit, want van een gedeelde
   // beurs kan een ander net iets uitgegeven hebben. De app wisselt zelf terug.
   window._beursBoek = async function(kant) {
-    const veld = document.getElementById('dash-cur-bedrag'), uit = document.getElementById('sv-betaal-uit'), cl = tabs.bedrag(veld?.value);
-    const fout = (t) => { if (uit) { uit.textContent = t; uit.classList.add('is-fout'); } veld?.focus(); };
-    if (!cl) return fout(veld?.value.trim() ? 'Dat bedrag begrijp ik niet.' : 'Vul eerst een bedrag in.');
+    // Telkens opnieuw opzoeken: het blad kan zich intussen hertekend hebben.
+    const V = id => document.getElementById(id), tekst = V('dash-cur-bedrag')?.value || '', waarvoor = V('dash-cur-waarvoor')?.value || '', cl = tabs.bedrag(tekst);
+    const zet = (a, b) => { if (V('dash-cur-bedrag')) V('dash-cur-bedrag').value = a; if (V('dash-cur-waarvoor')) V('dash-cur-waarvoor').value = b; };
+    const fout = (t) => { zet(tekst, waarvoor); const uit = V('sv-betaal-uit'); if (uit) { uit.textContent = t; uit.classList.add('is-fout'); } V('dash-cur-bedrag')?.focus(); };
+    if (!cl) return fout(tekst.trim() ? 'Dat bedrag begrijp ik niet.' : 'Vul eerst een bedrag in.');
+    zet('', '');   // meteen leeg, zodat een tweede tik niet nog eens betaalt
     try {
-      const nu = partyCurrency.enabled ? await api.getPartyCurrency() : await api.getPlayerCurrency(charId);
-      const straks = tabs.inCl(nu) + kant * cl;
-      if (straks < 0) return fout(`Dat zit er niet in: je hebt ${window.formatCl(tabs.inCl(nu))}.`);
-      const m = tabs.uitCl(straks);
-      if (partyCurrency.enabled) await api.patchPartyCurrency(m); else await api.patchPlayerCurrency(charId, m);
-      veld?.blur();
+      // Je eigen beurs houdt de DM mee bij: jij vraagt, hij tekent af.
+      if (!partyCurrency.enabled && state.role !== 'dm') {
+        await api.post(`/characters/${charId}/beurs-verzoek`, { deltaCl: kant * cl, waarvoor });
+        window._showToast?.(`${icon('hourglass')} Gevraagd aan je DM`, null, 3000);
+      } else {
+        const nu = partyCurrency.enabled ? await api.getPartyCurrency() : await api.getPlayerCurrency(charId);
+        const straks = tabs.inCl(nu) + kant * cl;
+        if (straks < 0) return fout(`Dat zit er niet in: je hebt ${window.formatCl(tabs.inCl(nu))}.`);
+        const m = tabs.uitCl(straks);
+        if (partyCurrency.enabled) await api.patchPartyCurrency(m); else await api.patchPlayerCurrency(charId, m);
+      }
+      document.activeElement?.blur?.();
       renderMijnKarakter(opts);
     } catch (e) { fout(e?.message || 'Dat lukte niet.'); }
+  };
+  window._beursIntrekken = async function(id) {
+    try { await api.delete(`/beurs-verzoek/${id}`); } catch { /* al afgehandeld: het hertekenen laat het zien */ }
+    renderMijnKarakter(opts);
   };
   window._dashCurrencySave = async function() {
     const fl = Math.max(0, parseInt(document.getElementById('dash-cur-fl')?.value) || 0);
@@ -16647,6 +16682,11 @@ const HELP_CONFIG = {
     { titel: 'Wat hier staat', tekst: 'Een speler vraagt een voorwerp uit de bibliotheek aan, of wil er een van een ander overnemen. Keur je goed, dan komt het in zijn boedel te staan met het aantal dat je meegeeft.', afbeelding: null },
     { titel: 'Onderling geven gaat buiten jou om', tekst: 'Spullen die spelers aan elkaar geven komen hier niet langs — dat is een ding over de tafel schuiven. Wil je dat niet, dan zet je het ruilen uit bij de party.', afbeelding: null },
   ] }),
+  dm_verzoeken_beurs: () => ({ titel: 'Verzoeken over de beurs', stappen: [
+    { titel: 'Wat hier staat', tekst: 'Een speler met een eigen beurs wil iets betalen of heeft iets gekregen. Er verandert pas iets als jij goedkeurt. Je ziet wat er nu in zijn beurs zit en wat er straks in zit.', afbeelding: null },
+    { titel: 'Het bedrag mag je overtypen', tekst: 'Spraken jullie aan tafel iets anders af, tik dan het goede bedrag in en keur dat goed. Wijs je af, dan krijgt de speler je reden in zijn post.', afbeelding: null },
+    { titel: 'Met een gedeelde beurs', tekst: 'Dan komt er niets langs: iedereen in de party mag er zelf uit betalen, en jullie zien allemaal dat het gebeurt.', afbeelding: null },
+  ] }),
   dm_verzoeken_verkoop: () => ({ titel: 'Aangeboden aan een winkel', stappen: [
     { titel: 'Wat hier staat', tekst: 'Een speler biedt iets uit zijn boedel aan bij een winkel die inkoopt. Er is nog niets gebeurd: het voorwerp is van hem en het geld van de winkel, tot jij aftekent.', afbeelding: null },
     { titel: 'Het bedrag mag je overtypen', tekst: 'Het veld staat voorgevuld met het bod van de winkel — het percentage dat op het locatiekaartje is ingesteld. Heb je aan tafel laten pingelen, gerold of gewoon een ander getal genoemd, dan zet je dát in het veld. Uitbetalen doet wat er staat.', afbeelding: null },
@@ -17319,7 +17359,7 @@ const HELP_CONFIG = {
       },
       {
         titel: 'Je beurs',
-        tekst: 'Hier staat hoeveel geld je hebt. Is de beurs van de hele party, dan kun je zelf **Betalen** en **Ontvangen**: tik een bedrag in en de app wisselt terug. Met een komma gaat het snel: `1,34` is één gouden munt, drie zilveren en vier koperen. `3 sp` mag ook. Heb je een eigen beurs, dan houdt je DM die bij; wat je in een winkel uitgeeft gaat er vanzelf af.',
+        tekst: 'Hier staat hoeveel geld je hebt. Is de beurs van de hele party, dan kun je zelf **Betalen** en **Ontvangen**: tik een bedrag in en de app wisselt terug. Met een komma gaat het snel: `1,34` is één gouden munt, drie zilveren en vier koperen. `3 sp` mag ook. Heb je een eigen beurs, dan werkt het hetzelfde, alleen tekent je DM eerst af. Zet er gerust bij waarvoor het is. Zolang het verzoek openstaat zie je het onder je munten, en met het kruisje trek je het in. Wat je in een winkel uitgeeft gaat er vanzelf af.',
         afbeelding: null,
       },
       {

@@ -83,8 +83,9 @@ export function beurs(b) {
     <span class="player-currency-name">${esc(b.namen[m])}</span></div>`;
   return `<div class="player-dash-section sv-beurs"><div class="player-dash-section-title">${ic('coins')} Beurs${b.gedeeld ? `<span class="sv-kop-rechts">${ic('users')} van de hele party</span>` : ''}</div>
     <div class="sv-munten">${MUNTEN.map(vak).join('')}</div>
-    ${b.mag && !b.beheer ? `<div class="sv-betaal"><input id="dash-cur-bedrag" type="text" inputmode="decimal" autocomplete="off" placeholder="Vul hier een bedrag in" aria-label="Bedrag" oninput="window._bladtabs.reken()" onkeydown="if(event.key==='Enter')window._beursBoek(-1)">
-      <button type="button" class="dm-btn dm-btn-ghost" onclick="window._beursBoek(-1)">Betalen</button><button type="button" class="dm-btn dm-btn-ghost" onclick="window._beursBoek(1)">Ontvangen</button></div><p class="sv-betaal-uit" id="sv-betaal-uit" role="status"></p>` : ''}</div>`;
+    ${b.vraag || (b.mag && !b.beheer) ? `<div class="sv-betaal"><input id="dash-cur-bedrag" type="text" inputmode="decimal" autocomplete="off" placeholder="Vul hier een bedrag in" aria-label="Bedrag" oninput="window._bladtabs.reken()" onkeydown="if(event.key==='Enter')window._beursBoek(-1)">${b.vraag ? '<input id="dash-cur-waarvoor" type="text" autocomplete="off" maxlength="120" placeholder="Waarvoor? Mag leeg blijven" aria-label="Waarvoor">' : ''}
+      <button type="button" class="dm-btn dm-btn-ghost" onclick="window._beursBoek(-1)">Betalen</button><button type="button" class="dm-btn dm-btn-ghost" onclick="window._beursBoek(1)">Ontvangen</button></div><p class="sv-betaal-uit" id="sv-betaal-uit" role="status"></p>` : ''}
+    ${b.wacht?.length ? `<div class="sv-wacht"><b>${ic('hourglass')} Wacht op je DM</b><ul>${b.wacht.map(v => `<li><span>${esc(globalThis.window.formatCl(Math.abs(v.deltaCl)))} ${v.deltaCl < 0 ? 'betalen' : 'ontvangen'}${v.waarvoor ? `<small>${esc(v.waarvoor)}</small>` : ''}</span><button type="button" class="sv-rond" onclick="window._beursIntrekken('${escArg(v.id)}')" title="Intrekken" aria-label="Verzoek intrekken">${ic('x')}</button></li>`).join('')}</ul></div>` : ''}</div>`;
 }
 function reken() {
   const uit = document.getElementById('sv-betaal-uit'), v = document.getElementById('dash-cur-bedrag')?.value || ''; if (!uit) return;

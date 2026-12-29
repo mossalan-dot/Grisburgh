@@ -11015,6 +11015,94 @@ router.patch('/player-currency/:characterId', attachRole, (req, res) => {
   res.json(updated);
 });
 
+// ── Een speler houdt zijn eigen beurs bij, en de DM tekent af ──
+// In het verzoek staat het verschil en niet de nieuwe stand: koopt hij intussen iets in
+// een winkel, dan zou een oude stand die aankoop bij het goedkeuren ongedaan maken.
+const _beursOpen = (g) => (g?.beursVerzoeken || []).filter(v => v.status === 'pending');
+const _beursWat = (v) => `${_muntTekst(fromCl(Math.abs(v.deltaCl)))} ${v.deltaCl < 0 ? 'betalen' : 'ontvangen'}`;
+
+router.post('/characters/:characterId/beurs-verzoek', attachRole, (req, res) => {
+  const { characterId } = req.params;
+  if (req.role !== 'dm' && req.session?.characterId !== characterId)
+    return res.status(403).json({ error: 'Geen toegang' });
+  const deltaCl = Number(req.body?.deltaCl);
+  if (!Number.isInteger(deltaCl) || !deltaCl || Math.abs(deltaCl) > 1e9) return res.status(400).json({ error: 'Vul een bedrag in' });
+  const dmState = readDmState();
+  const speler = (storage.readJSON('entities.json').personages || []).find(e => e.id === characterId && e.subtype === 'speler');
+  if (!speler) return res.status(404).json({ error: 'Onbekend personage' });
+  const g = getGroup(dmState, _playerGroupId(dmState, characterId));
+  if (g.sharedPurse?.enabled) return res.status(409).json({ error: 'Jullie delen een beurs: daar betaal je zonder verzoek uit.' });
+  const mijn = _beursOpen(g).filter(v => v.characterId === characterId);
+  if (mijn.length >= 10) return res.status(409).json({ error: 'Er liggen al tien verzoeken bij je DM.' });
+  // Wat al ter goedkeuring ligt om uit te geven telt mee, anders beloof je hetzelfde geld twee keer.
+  const vrij = toCl(_effectiveCurrency(dmState, characterId)) + mijn.reduce((n, v) => n + Math.min(0, v.deltaCl), 0);
+  if (vrij + deltaCl < 0) return res.status(409).json({ error: `Dat zit er niet in: je kunt nog ${_muntTekst(fromCl(vrij))} uitgeven.` });
+  const verzoek = {
+    id: 'beurs_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+    characterId, spelerNaam: speler.name || 'Een speler', deltaCl,
+    waarvoor: String(req.body?.waarvoor || '').trim().slice(0, 120),
+    status: 'pending', createdAt: new Date().toISOString(),
+  };
+  (g.beursVerzoeken ||= []).push(verzoek);
+  storage.writeJSON('dm-state.json', dmState);
+  _meldVerzoek(req, 'beurs', verzoek.spelerNaam, _beursWat(verzoek));
+  res.status(201).json({ ok: true, verzoek });
+});
+
+router.get('/beurs-verzoeken', attachRole, (req, res) => {
+  const dmState = readDmState();
+  if (req.role === 'dm') {
+    return res.json({ verzoeken: Object.values(dmState.groups || {}).flatMap(_beursOpen)
+      .map(v => ({ ...v, beursCl: toCl(_effectiveCurrency(dmState, v.characterId)) })) });
+  }
+  const charId = req.session?.characterId;
+  if (!charId) return res.json({ verzoeken: [] });
+  res.json({ verzoeken: _beursOpen(getGroup(dmState, _playerGroupId(dmState, charId))).filter(v => v.characterId === charId) });
+});
+
+const _beursVind = (dmState, id) => {
+  for (const g of Object.values(dmState.groups || {})) { const v = _beursOpen(g).find(x => x.id === id); if (v) return { g, v }; }
+  return {};
+};
+const _beursKlaar = (req, dmState, g, v, besluit) => {
+  g.beursVerzoeken = g.beursVerzoeken.filter(x => x.id !== v.id);
+  storage.writeJSON('dm-state.json', dmState);
+  req.app.get('io')?.to(_campagneRoom(req)).emit('beurs:besluit', { characterId: v.characterId, besluit });
+};
+
+// De speler bedenkt zich.
+router.delete('/beurs-verzoek/:id', attachRole, (req, res) => {
+  const dmState = readDmState(), { g, v } = _beursVind(dmState, req.params.id);
+  if (!v || (req.role !== 'dm' && req.session?.characterId !== v.characterId)) return res.status(404).json({ error: 'Verzoek niet gevonden' });
+  _beursKlaar(req, dmState, g, v, 'ingetrokken');
+  res.json({ ok: true });
+});
+
+router.post('/beurs-verzoek/:id/:besluit', requireDM, (req, res) => {
+  const { id, besluit } = req.params;
+  if (besluit !== 'approve' && besluit !== 'reject') return res.status(400).json({ error: 'Onbekend besluit' });
+  const dmState = readDmState(), { g, v } = _beursVind(dmState, id);
+  if (!v) return res.status(404).json({ error: 'Verzoek niet gevonden' });
+  if (besluit === 'reject') {
+    _beursKlaar(req, dmState, g, v, besluit);
+    _afwijzingInPost(req, v.characterId, _beursWat(v), String(req.body?.reden || '').slice(0, 400));
+    return res.json({ ok: true });
+  }
+  // De DM mag het bedrag bijstellen; of het betalen of ontvangen is, blijft zoals gevraagd.
+  if (req.body?.bedragCl !== undefined) {
+    const n = Number(req.body.bedragCl);
+    if (!Number.isInteger(n) || n <= 0) return res.status(400).json({ error: 'Vul een bedrag in' });
+    v.deltaCl = Math.sign(v.deltaCl) * n;
+  }
+  const heeft = toCl(_effectiveCurrency(dmState, v.characterId));
+  if (heeft + v.deltaCl < 0) return res.status(409).json({ error: `Er zit nog maar ${_muntTekst(fromCl(heeft))} in de beurs van ${v.spelerNaam}.` });
+  _deductCurrency(dmState, v.characterId, -v.deltaCl);
+  _beursKlaar(req, dmState, g, v, besluit);
+  req.app.get('io')?.to(_campagneRoom(req)).emit('player:currency-updated', { characterId: v.characterId, currency: _effectiveCurrency(dmState, v.characterId) });
+  _meldVerzoekAntwoord(req, { requesterId: v.characterId, itemName: _beursWat(v), type: 'beurs' }, true);
+  res.json({ ok: true, currency: _effectiveCurrency(dmState, v.characterId) });
+});
+
 // ── Gedeelde beurs ──
 
 // Alle party's met hun gedeelde beurs — het beheeroverzicht. Bewust een eigen

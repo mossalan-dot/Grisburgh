@@ -132,8 +132,9 @@ function _ververOpenKaartje(id) {
   socket.on('player:currency-updated', ({ characterId } = {}) => {
     const ik = window._lastCharId || null;
     if (characterId && ik && characterId !== ik) return;
-    // Wie zelf een bedrag intikt, wordt niet door een hertekening uit het veld gegooid.
-    if (document.activeElement?.id?.startsWith('dash-cur-')) return;
+    // Wie als DM een aantal munten overtypt, wordt niet uit dat veld gegooid. Een bedrag dat je
+    // wilt betalen overleeft een hertekening vanzelf (zie _halfGetypt in app.js).
+    if (/^dash-cur-(fl|kn|cl)$/.test(document.activeElement?.id || '')) return;
     const nu = window.app?.state?.activeSection;
     if (nu && (window.DIENST_VOLGORDE || []).includes(nu)) _refreshSectionDebounced(nu, 150);
     _refreshSectionDebounced('mijn-karakter', 200);
@@ -702,9 +703,16 @@ function _ververOpenKaartje(id) {
   // een toast die je mist is een verzoek dat blijft liggen.
   const _VERZOEK_TEKST = {
     multiclass: (wie, wat) => `<strong>${wie}</strong> wil een level in <em>${wat}</em>`,
+    beurs:      (wie, wat) => `<strong>${wie}</strong> wil <em>${wat}</em>`,
     dossier:    (wie, wat) => `<strong>${wie}</strong> liet ${wat} natrekken — kies wat de detective vindt`,
   };
   const _esc = (t) => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  // Je DM besloot over je beurs, of een speler trok zijn verzoek in.
+  socket.on('beurs:besluit', ({ characterId } = {}) => {
+    if (window.app?.isDM?.()) return void window._verzoekenTeller?.();
+    if (characterId === window._lastCharId) _refreshSectionDebounced('mijn-karakter', 200);
+  });
+
   socket.on('verzoek:nieuw', ({ soort, wie, wat } = {}) => {
     if (!window.app?.isDM?.()) return;
     window._verzoekenTeller?.();

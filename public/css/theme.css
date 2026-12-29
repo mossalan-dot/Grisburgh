@@ -37852,3 +37852,5 @@ body.herberg-actief .herberg-scene[style] { background-color: transparent; }
   .sv-vakken > summary { padding: 3px 11px; white-space: nowrap; } #pst-knapzak .sv-vakken > summary :is(.icon, small) { display: none; }
   #pst-knapzak .boedel-kaart:not(.tegel--open) > .tegel-icoon { bottom: 42%; } #pst-knapzak .boedel-kaart:not(.tegel--open) .tegel-naamband { padding-top: 0; }
 }
+.sv-wacht { margin-top: 12px; padding: 8px 6px 4px 12px; border: 1px dashed #b08a4c; border-radius: 8px; background: rgba(255, 250, 238, .55); color: #3a2410; font: 17px/1.25 'Crimson Text', serif; } .sv-wacht > b { font-weight: 600; color: #6f5228; } .sv-wacht > b .icon { width: 15px; height: 15px; vertical-align: -2px; }
+.sv-wacht ul { margin: 2px 0 0; padding: 0; list-style: none; } .sv-wacht li { display: flex; align-items: center; gap: 8px; min-height: 44px; } .sv-wacht li > span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .sv-wacht small { display: block; font-size: 16px; color: #6f5228; } .sv-wacht .sv-rond { width: 34px; height: 34px; }

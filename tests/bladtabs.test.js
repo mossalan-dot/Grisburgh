@@ -47,13 +47,29 @@ describe('De beurs', () => {
     const b = o => T.beurs({ munten: M, namen: N, ...o });
     for (const beheer of [false, true]) assert.doesNotMatch(b({ mag: false, beheer }), /<input|<button/);
     assert.strictEqual(tel(b({ mag: true, beheer: true }), /id="dash-cur-(fl|kn|cl)"[^>]*onchange/g), 3); assert.doesNotMatch(b({ mag: true, beheer: true }), /_beursBoek/);
+    for (const beheer of [false, true]) { const h = b({ mag: false, vraag: true, beheer }); assert.match(h, /id="dash-cur-waarvoor"/); assert.match(h, /_beursBoek\(-1\)/); assert.doesNotMatch(h, /_dashCurrencySave/, 'zijn stand overtypen mag alleen de DM'); }
+    const w = b({ vraag: true, wacht: [{ id: 'q', deltaCl: -135, waarvoor: 'touw <i>' }] }); assert.match(w, /135 cl betalen<small>touw &lt;i&gt;/); assert.match(w, /_beursIntrekken\('q'\)/);
     const spelen = b({ mag: true, gedeeld: true }); assert.strictEqual(tel(spelen, /<input/g), 1); assert.match(spelen, /_beursBoek\(-1\)">Betalen/); assert.match(spelen, /_beursBoek\(1\)">Ontvangen/);
-    assert.match(app, /mag: !!partyCurrency\.enabled \|\| state\.role === 'dm'/);
+    assert.match(app, /mag: !!partyCurrency\.enabled \|\| state\.role === 'dm', vraag: !partyCurrency\.enabled && state\.role !== 'dm'/);
   });
+
+  it('wat je half intikte overleeft een hertekening, maar alleen op je eigen blad', () => {
+    const f = stuk('function _halfGetypt(el, charId)', '\nasync function renderMijnKarakter('), velden = {}, el = { dataset: {} };
+    const doc = { getElementById: id => velden[id] || null, activeElement: null }, d = { document: doc, window: { _bladtabs: { reken() {} } } };
+    vm.runInNewContext(`${f}\nthis.H = _halfGetypt;`, d);
+    const veld = v => ({ id: 'dash-cur-bedrag', value: v, selectionStart: 3, focus() { doc.activeElement = this; }, setSelectionRange(p) { this.plek = p; } });
+    d.H(el, 'a')(); velden['dash-cur-bedrag'] = veld('1,3'); doc.activeElement = velden['dash-cur-bedrag'];
+    let terug = d.H(el, 'a'); velden['dash-cur-bedrag'] = veld(''); terug(); assert.strictEqual(velden['dash-cur-bedrag'].value, '1,3'); assert.strictEqual(velden['dash-cur-bedrag'].plek, 3);
+    terug = d.H(el, 'b'); velden['dash-cur-bedrag'] = veld(''); terug(); assert.strictEqual(velden['dash-cur-bedrag'].value, '');
+    const r = stuk('async function renderMijnKarakter(', '  _levelUpBalk();'); assert.ok(r.indexOf('_halfGetypt(el, charId)') > 0 && r.indexOf('_halfGetypt(el, charId)') < r.lastIndexOf('terug();'));
+  });
+
+  it('met je cursor in het bedragveld zie je toch wat de DM besloot', () => assert.doesNotMatch(lees('public', 'js', 'socket-client.js'), /startsWith\('dash-cur-'\)/));
 
   it('betalen kijkt eerst vers in de beurs en gaat nooit onder nul', () => {
     const f = stuk('window._beursBoek = async function', 'window._dashCurrencySave');
     assert.ok(f.indexOf('await api.getPartyCurrency()') > 0 && f.indexOf('await api.getPartyCurrency()') < f.indexOf('patchPartyCurrency')); assert.match(f, /if \(straks < 0\) return fout/);
+    assert.ok(f.indexOf("zet('', '')") > 0 && f.indexOf("zet('', '')") < f.indexOf('await '), 'een tweede tik mag niet nog eens betalen');
   });
 });
 

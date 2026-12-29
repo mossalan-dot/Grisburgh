@@ -833,6 +833,14 @@ export function initDmPanel() {
       }
       _renderVerzoeken(); _verzoekenTeller();
     },
+    async verzoekBeurs(reqId, akkoord) {
+      const reden = akkoord ? null : _redenVragen('Waarom niet? (mag leeg blijven)');
+      if (reden === false) return;
+      const m = _bedragLeesMunten(`dm-beurs-${reqId}`);
+      try { await api.post(`/beurs-verzoek/${reqId}/${akkoord ? 'approve' : 'reject'}`, akkoord ? { bedragCl: m.fl * 100 + m.kn * 10 + m.cl } : { reden }); }
+      catch (e) { alert(e.message); }
+      _renderVerzoeken(); _verzoekenTeller();
+    },
     async verzoekItem(reqId, akkoord) {
       try { await (akkoord ? api.approveItemRequest(reqId) : api.rejectItemRequest(reqId)); }
       catch (e) { alert('Mislukt: ' + e.message); }
@@ -12058,7 +12066,7 @@ async function _verzoekenTeller() {
   if (!knop) return 0;
   let n = 0;
   try {
-    const [sp, bezit, mc, gock, lenen, onderpand, arena, praatjes] = await Promise.all([
+    const [sp, bezit, mc, gock, lenen, onderpand, arena, praatjes, beurs] = await Promise.all([
       api.getSpellRequests().then(r => (r.requests || []).length).catch(() => 0),
       api.getItemOwnership().then(r => (r.requests || []).filter(x => x.status === 'pending').length).catch(() => 0),
       api.get('/multiclass-verzoeken').then(r => (r.verzoeken || []).length).catch(() => 0),
@@ -12068,8 +12076,9 @@ async function _verzoekenTeller() {
       // Een inschrijving voor het strijdperk en een praatje dat op jou wacht.
       api.getTweespalt().then(d => (d.arenaSignups || []).filter(x => x.status === 'aangemeld').length).catch(() => 0),
       api.gockGeruchten().then(d => (d.geruchten || []).length).catch(() => 0),
+      api.get('/beurs-verzoeken').then(r => (r.verzoeken || []).length).catch(() => 0),
     ]);
-    n = sp + bezit + mc + gock + lenen + onderpand + arena + praatjes;
+    n = sp + bezit + mc + gock + lenen + onderpand + arena + praatjes + beurs;
   } catch { n = 0; }
 
   let penning = knop.querySelector('.dm-tab-penning');
@@ -12182,9 +12191,9 @@ async function _renderVerzoeken() {
   el.innerHTML = _dmLoading();
 
   let spreuken = [], bezit = null, multiclass = [], dossiers = [], spelers = [], badges = {}, tsData = null, gerData = null,
-      leningen = [], onderpand = [], concepten = [];
+      leningen = [], onderpand = [], concepten = [], beurs = [];
   try {
-    [spreuken, bezit, multiclass, dossiers, spelers, badges, tsData, gerData, leningen, onderpand, concepten] = await Promise.all([
+    [spreuken, bezit, multiclass, dossiers, spelers, badges, tsData, gerData, leningen, onderpand, concepten, beurs] = await Promise.all([
       api.getSpellRequests().then(r => r.requests || []).catch(() => []),
       api.getItemOwnership().catch(() => null),
       api.get('/multiclass-verzoeken').then(r => r.verzoeken || []).catch(() => []),
@@ -12196,6 +12205,7 @@ async function _renderVerzoeken() {
       api.get('/woekeraar/verzoeken').then(r => r.verzoeken || []).catch(() => []),
       api.get('/onderpand/verzoeken').then(r => r.verzoeken || []).catch(() => []),
       api.conceptenOpen().then(r => r.concepten || []).catch(() => []),
+      api.get('/beurs-verzoeken').then(r => r.verzoeken || []).catch(() => []),
     ]);
   } catch { /* hieronder vangen we het lege geval af */ }
   const _open = (bezit?.requests || []).filter(r => r.status === 'pending');
@@ -12261,6 +12271,18 @@ async function _renderVerzoeken() {
        title="Het bedrag dat hij krijgt \u2014 pas het aan als jullie iets anders afspraken">
      <button class="dm-btn dm-btn-sm dm-btn-primary" onclick="window.dmPanel.verzoekVerkoop('${escArg(r.id)}', true)">${icon('check')} Uitbetalen</button>
      <button class="dm-btn dm-btn-sm dm-btn-ghost" onclick="window.dmPanel.verzoekVerkoop('${escArg(r.id)}', false)">${icon('x')} Weigeren</button>`
+  )).join('');
+
+  // Een speler met een eigen beurs zegt wat eraf of erbij moet; jij tekent af, en het
+  // bedrag mag je overtypen.
+  const beursHtml = beurs.map(v => rij(
+    `<strong>${esc(v.spelerNaam)}</strong> wil <em>${esc(window.formatCl(Math.abs(v.deltaCl)))}</em> ${v.deltaCl < 0 ? 'betalen' : 'ontvangen'}`
+    + (v.waarvoor ? `<span class="dm-verzoek-context">Waarvoor: ${esc(v.waarvoor)}</span>` : '')
+    + `<span class="dm-verzoek-context">In de beurs: ${esc(window.formatCl(v.beursCl))}, straks ${esc(window.formatCl(v.beursCl + v.deltaCl))}</span>`,
+    `<input id="dm-beurs-${esc(v.id)}" class="dm-input dm-input-sm dm-verzoek-bedrag" value="${esc(_bedragTekst(_clNaarMunten(Math.abs(v.deltaCl))))}" inputmode="decimal"
+       title="Pas het aan als jullie iets anders afspraken" aria-label="Bedrag">
+     <button class="dm-btn dm-btn-sm dm-btn-primary" onclick="window.dmPanel.verzoekBeurs('${escArg(v.id)}', true)">${icon('check')} Goedkeuren</button>
+     <button class="dm-btn dm-btn-sm dm-btn-ghost" onclick="window.dmPanel.verzoekBeurs('${escArg(v.id)}', false)">${icon('x')} Weigeren</button>`
   )).join('');
 
   // Een onderzoek naar iemand met meer dan één onbekend geheim vult zichzelf
@@ -12387,7 +12409,7 @@ async function _renderVerzoeken() {
       </span>
     </div>`).join('');
 
-  const totaal = spreuken.length + voorwerpen.length + multiclass.length + dossiers.length + leningen.length + onderpand.length + concepten.length;
+  const totaal = spreuken.length + voorwerpen.length + multiclass.length + dossiers.length + leningen.length + onderpand.length + concepten.length + beurs.length;
   // Twee secties, want het zijn twee richtingen: bij Gunnen geef jij iets, bij
   // Verzoeken vraagt een speler iets. Ze stonden onder één kop "Verzoeken", en
   // dan lijkt gunnen een soort verzoek.
@@ -12444,6 +12466,11 @@ async function _renderVerzoeken() {
     <div class="dm-feature-section">
       <div class="dm-section-label">${icon('package')} Voorwerpen ${voorwerpen.length ? `(${voorwerpen.length})` : ''}<span class="dm-sectie-hulp">${helpBtn('dm_verzoeken_voorwerpen')}</span></div>
       ${itemHtml || '<p class="dm-hint">Niets openstaand.</p>'}
+    </div>
+
+    <div class="dm-feature-section">
+      <div class="dm-section-label">${icon('coins')} Beurs ${beurs.length ? `(${beurs.length})` : ''}<span class="dm-sectie-hulp">${helpBtn('dm_verzoeken_beurs')}</span></div>
+      ${beursHtml || '<p class="dm-hint">Niets openstaand.</p>'}
     </div>
 
     <div class="dm-feature-section">

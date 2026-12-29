@@ -94,7 +94,11 @@ een speler ziet, **TAB** = het tafelscherm (`?display=1`), **ALL** = alle drie.
 - Groep met een medestander, een huurling, een huisdier, een opgeroepen wezen, een gevangene en een gevallene: ieder staat in zijn eigen groepje, een huurling met zijn loon of achterstand. Zonder al die mensen staat er geen leeg blok, en op een laptop vult de party dan de hele breedte.
 - In een gevecht staat de volgorde op initiative bovenaan, met *aan zet* bij wie er is. Een monster dat je bestudeerd hebt opent zijn statblok.
 - Boedel met een gedeelde beurs: in het veld staat *Vul hier een bedrag in*, helemaal leesbaar. Tik 1,34 in en *Betalen*. De app wisselt zelf terug en je medespelers zien het nieuwe bedrag. Meer dan erin zit: een rode regel, en er gebeurt niets. Tik *veel*: dan zegt hij dat hij dat bedrag niet begrijpt.
-- Boedel met een eigen beurs, als speler: je ziet je munten, zonder veld of knop, ook niet in *Beheer*. Als DM op datzelfde blad kan het wel.
+- Boedel met een eigen beurs, als speler: tik een bedrag in, zet erbij waarvoor en druk op *Betalen*. Je munten blijven gelijk en eronder staat *Wacht op je DM*. De DM krijgt een melding en ziet het bij Vragen → Verzoeken → *Beurs*, met wat er nu in zit en straks.
+- De DM keurt goed: je munten kloppen meteen en je krijgt een melding. Hij mag het bedrag overtypen. Weigert hij, dan ligt zijn reden in je Berichten.
+- Vraag 1,35 te betalen, koop dan eerst iets in een winkel en laat daarna goedkeuren: beide zijn eraf. Vraag meer dan er vrij is (openstaande verzoeken tellen mee): dan zegt hij hoeveel je nog kunt uitgeven.
+- Tik een bedrag in en laat de DM intussen iets doen waardoor je blad ververst: je bedrag en je cursor staan er nog. Twee keer snel op *Betalen* geeft één betaling.
+- Het kruisje bij een openstaand verzoek trekt het in; bij de DM is het dan ook weg. Als DM op het blad van een speler verander je de beurs direct.
 - Boedel met zeven of meer voorwerpen van meer dan één soort: rechts in de kop staat een uitklapje (*Alles*). Klap het open en kies een soort: het klapt dicht en zegt wat je ziet. Een tik ernaast of Escape sluit het ook. Open er dan een in het venster en blader: je blijft binnen die soort. Geef de laatste van die soort weg en je ziet alles weer.
 - Een voorwerp met een afbeelding heeft een lichte, leesbare naam op zijn kaartje.
 - *Beheer* op Boedel: schrijf een los ding op met een notitie en gooi het weer weg (hij vraagt eerst). Buiten *Beheer* staat er geen prullenbak.
