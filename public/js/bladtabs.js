@@ -106,14 +106,19 @@ export function opVolgorde(items) {
   const plek = (i) => { const t = i.data?.itemType || i.subtype || '', v = VAK.findIndex(x => x[2].includes(t)); return v < 0 ? 999 : v * 20 + VAK[v][2].indexOf(t); };
   return [...items].sort((a, b) => plek(a) - plek(b) || a.name.localeCompare(b.name));
 }
+/** Eén uitklapje om te kiezen wat je ziet; `opties` is `[{v, naam, icoon, n}]` en `kies` de naam van een functie. */
+export function uitklap(opties, aan, kies) {
+  if (opties.length < 2) return '';
+  const regel = (o) => `${ic(o.icoon)} <span>${esc(o.naam)}</span> <small>${o.n}</small>`, nu = opties.find(o => o.v === aan) || opties[0];
+  return `<details class="sv-vakken"><summary aria-label="Laat zien: ${esc(nu.naam)}">${regel(nu)}</summary>
+    <div class="sv-vakken-lijst">${opties.map(o => `<button type="button" aria-pressed="${o === nu}" onclick="${kies}('${escArg(o.v)}')">${regel(o)}</button>`).join('')}</div></details>`;
+}
 /** Filteren heeft pas zin met een volle rugzak die uit meer dan één soort bestaat. */
 export function vakken(items, aan) {
   const n = {}; for (const i of items) { const v = vakVan(i); n[v] = (n[v] || 0) + 1; }
   const namen = [...VAK.map(v => v[0]), 'Overig'].filter(v => n[v]);
   if (items.length < 7 || namen.length < 2) return '';
-  const icoon = (v) => VAK.find(x => x[0] === v)?.[1] || 'package', tel = (v) => v ? n[v] : items.length, regel = (v) => `${ic(icoon(v))} <span>${esc(v || 'Alles')}</span> <small>${tel(v)}</small>`;
-  return `<details class="sv-vakken"><summary aria-label="Laat zien: ${esc(aan || 'Alles')}">${regel(aan)}</summary>
-    <div class="sv-vakken-lijst">${['', ...namen].map(v => `<button type="button" aria-pressed="${aan === v}" onclick="window._boedelVakKies('${escArg(v)}')">${regel(v)}</button>`).join('')}</div></details>`;
+  return uitklap(['', ...namen].map(v => ({ v, naam: v || 'Alles', icoon: VAK.find(x => x[0] === v)?.[1] || 'package', n: v ? n[v] : items.length })), aan, 'window._boedelVakKies');
 }
 
 export const goddelijk = (si) => !!(si.eed || si.zegen || ['eed', 'zegen', 'vloek'].includes(si.subtype) || si.status === 'vloek');

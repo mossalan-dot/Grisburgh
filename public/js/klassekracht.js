@@ -469,7 +469,7 @@ async function krachtBlok() {
   }
   _stand = stand;
   // Geen klassekracht en geen inspiratie gekregen: dan bestaat dit blok niet.
-  if (!_stand) { el.innerHTML = ''; return; }
+  if (!_stand) { el.innerHTML = ''; deurenOver(); return; }
   const titel = _stand.klassen.map(k => k.sub ? `${k.naam} · ${k.sub}` : k.naam).join(' — ');
   el.innerHTML = `
     ${_stand.ontvangen ? `
@@ -499,6 +499,7 @@ async function krachtBlok() {
   if (_klankenOpen) el.querySelectorAll('.kk-klanken').forEach(d => { d.open = true; });
   el.querySelectorAll('.kk-klanken').forEach(d => d.addEventListener('toggle', () => { _klankenOpen = d.open; }));
   _binden(el, id);
+  deurenOver();
   window._beurt?.ververs();
 }
 let _klankenOpen = false;
@@ -536,6 +537,20 @@ const DEUR = [
   ['gunst', 'De kleine lettertjes', 'scroll-text', k => k.lettertjes?.gunsten.length], ['werkbank', 'De werkbank', 'hammer', k => k.werkbank],
 ];
 const krachtDeuren = () => (_stand?.klassen || []).flatMap(k => DEUR.filter(d => d[3](k)).map(([spel, naam, icoon]) => ({ spel, naam, icoon, thema: k.thema })));
+/** Dezelfde knoppen naar het spel van je class, bovenaan Vaardigheden. Een kopie van wat op je blad staat, dus altijd gelijk. */
+function deurenOver() {
+  const naar = document.getElementById('prog-deuren'); if (!naar) return;
+  const knoppen = [...document.querySelectorAll('#kracht-blok .kk-boek')].map(b => {
+    const k = b.cloneNode(true); k.addEventListener('click', () => b.click()); return k;
+  });
+  // De Barbarian gaat zijn spel in met de grote Rage-knop en heeft dus geen deur om over te nemen.
+  if ((_stand?.klassen || []).some(k => k.id === 'barbarian')) {
+    const k = document.createElement('button');
+    k.type = 'button'; k.className = 'kk-boek kk-boek--rots'; k.innerHTML = `${ic('mountain')} De rotswand<span>Rage</span>`;
+    k.addEventListener('click', () => OPENT.rots()); knoppen.unshift(k);
+  }
+  naar.replaceChildren(...knoppen);
+}
 /** Zet een kracht in vanaf een ander scherm: open zijn spel, teken zijn paneel in `plek`, of doe hem meteen. Geeft true als er een paneel kwam. */
 function krachtInzet(sleutel, plek) {
   const [kid, aid] = sleutel.split('.'), k = _stand?.klassen.find(x => x.id === kid), a = k?.acties.find(x => x.id === aid);
@@ -833,6 +848,7 @@ window._krachtStand = () => _stand;
 window._krachtDeuren = krachtDeuren;
 window._krachtOpen = (spel, naar) => OPENT[spel]?.(naar);
 window._krachtInzet = krachtInzet;
+window._krachtDeurenOver = deurenOver;
 window._krachtEigenKlik = () => { _eigenKlik = Date.now(); };
 window._gedaanteBlok = _gedaanteBlok;
 window._krachtDisplay = krachtDisplay;

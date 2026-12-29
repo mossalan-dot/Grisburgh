@@ -1,17 +1,17 @@
 import { api, campagneUitUrl, zetCampagne } from './api.js?v=334';
 import { keuzeWoord, SPREUK_VOORWAARDEN } from './geeft.js?v=61';
-import { initCampagne, renderArchiefDeuren, renderAvontuurDeuren, renderDienstenDeuren, renderPersonages, renderLocaties, renderOrganisaties, renderVoorwerpen, renderDocumenten, openEditor, WEAPON_PROPERTIES, PARAMETERIZABLE_PROPS } from "./render-campagne.js?v=669";
+import { initCampagne, renderArchiefDeuren, renderAvontuurDeuren, renderDienstenDeuren, renderPersonages, renderLocaties, renderOrganisaties, renderVoorwerpen, renderDocumenten, openEditor, WEAPON_PROPERTIES, PARAMETERIZABLE_PROPS } from "./render-campagne.js?v=670";
 import { initArchief, renderLogboek, openLogboekEditor } from "./render-archief.js?v=172";
 import { renderKaart, queueFlyTo, verversPins, nieuweKaart } from './render-kaart.js?v=52';
 import { renderDungeon } from './render-dungeon.js?v=96';
 import { renderRelatiemap } from './render-relatiemap.js?v=58';
-import { renderProgressie, levelupFeatures } from './render-progressie.js?v=170';
+import { renderProgressie, levelupFeatures } from './render-progressie.js?v=171';
 import { acVan, AC_SOORT } from './ac-rekenen.js?v=1';
 import { renderBestiarium } from './render-bestiarium.js?v=59';
 import { renderSpreuken } from './render-spreuken.js?v=83';
 import './render-handleiding.js?v=2';
 import './render-melding.js?v=4';
-import { renderVaardigheden, zoekVaardigheden, heldenboekTekst } from './render-vaardigheden.js?v=409';
+import { renderVaardigheden, zoekVaardigheden, heldenboekTekst } from './render-vaardigheden.js?v=410';
 import { renderStatblock } from './render-statblock.js?v=10';
 import { initSocket } from "./socket-client.js?v=134";
 import { initDmPanel } from "./dm-panel.js?v=471";
@@ -40,13 +40,13 @@ import './tafels.js?v=2';
 import './terugblik.js?v=18';
 import './rage.js?v=23';
 import './summons.js?v=17';
-import './klassekracht.js?v=64';
+import './klassekracht.js?v=65';
 import './bastion.js?v=19';
 import './stemronde.js?v=16';
 import './gevecht-regie.js?v=19';
 import './beurt.js?v=3';
 import * as blad from './blad.js?v=3';
-import * as tabs from './bladtabs.js?v=3';
+import * as tabs from './bladtabs.js?v=4';
 
 // De labels bij de voorwaarden op een gekregen spreuk ("Eén keer per Long Rest
 // zonder slot"). Uit geeft.js, want daar staat de lijst — overtypen zou een
@@ -1932,7 +1932,7 @@ async function _landingNieuwTegel() {
   if (!host || !_groepsWachtwoord || document.getElementById('landing-nieuw')) return;
   let stand = null;
   try {
-    await import('./personage-maken.js?v=272');
+    await import('./personage-maken.js?v=273');
     stand = await window.personageMaken.stand();
   } catch { return; }
   if (stand?.instellingen && stand.instellingen.aan === false) return;
@@ -1954,7 +1954,7 @@ async function _landingNieuwTegel() {
 
 async function _landingNieuw() {
   try {
-    await import('./personage-maken.js?v=272');
+    await import('./personage-maken.js?v=273');
     const stand = await window.personageMaken.stand();
     // Ook als hij al bij de DM ligt: dan zie je dat, en kun je hem nog
     // terughalen om iets te veranderen.
@@ -8906,11 +8906,12 @@ window._luNaarProgressie = function (klasseLevel) {
   window._luCineSluit?.();
   window.app.closeModal?.();
   window._setPlayerSubTab?.('progressie');
+  window.progressie?.kies?.('');   // met een filter aan staat die tegel er misschien niet
   // Even wachten tot het tabblad staat, dan naar het level scrollen waar de
   // keuze openstaat; anders kijk je naar level 1 en mag je zelf zoeken.
   setTimeout(() => {
     const doel = document.querySelector(`[data-prog-level="${klasseLevel}"]`)
-      || document.querySelector('.prog-row.prog-current');
+      || document.querySelector('.prog-tegel.is-nu');
     doel?.closest('details')?.setAttribute('open', '');
     doel?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     doel?.classList.add('prog-level--gewezen');
@@ -10653,6 +10654,7 @@ async function renderMijnKarakter(opts = {}) {
     const name = t?.name || 'dit kenmerk';
     if (!confirm(`Wil je "${name}" verwijderen?`)) return;
     await api.deletePlayerTrait(charId, traitId);
+    window.app.closeModal();
     renderMijnKarakter(opts);
   };
 
@@ -10715,6 +10717,7 @@ async function renderMijnKarakter(opts = {}) {
   // Het Features-tabblad hangt de teller en de aantekening aan een featurekaart,
   // en heeft daarvoor de lijst nodig die hier in de closure zit.
   window._pinnedTraits = pinnedTraits;
+  window._eigenKenmerken = () => (pinnedTraits || []).filter(t => t.source === 'custom');
   window._traitBlokVoor = (naam) => (pinnedTraits || []).find(t =>
     (t.name || '').toLowerCase() === String(naam || '').toLowerCase()) || null;
   window._traitUsesRowHtml = (traitId, maxUses) => `
@@ -17141,10 +17144,11 @@ const HELP_CONFIG = {
   progressie: () => ({
     titel: 'Features & Traits',
     stappen: [
-      { titel: 'Alles wat je kunt', tekst: 'Elke class feature, elke species trait en elke keuze die daarbij hoort, geordend per level. Wat boven je huidige level ligt staat grijs — dat komt nog. Met het sterretje filter je op je favorieten; met **+** voeg je iets toe dat nergens vandaan komt maar wel op je blad hoort.', afbeelding: null },
-      { titel: 'Eén plek, niet twee', tekst: 'Dit stond ook als lijst op je personageblad, met precies dezelfde namen — één keer als kaart met een plaatje en één keer als uitklapregel. Die tweede lijst is weg; wat hem de moeite waard maakte zit nu op de kaart zelf.', afbeelding: null },
-      { titel: 'Bijhouden en aantekenen', tekst: 'Open een feature en je ziet hoeveel ladingen hij heeft (klik een bolletje om er een te verbruiken), hoeveel dat er zijn (− en +), en een veld voor je eigen aantekening. Bij een lange rust lopen ze weer vol.', afbeelding: null },
-      { titel: 'Keuzes', tekst: 'Waar je iets moet kiezen — een feat, een subclass, een Ability Score Improvement — staat dat bij de trede waar het hoort. **Change** naast een gemaakte keuze zet hem open om te wijzigen.', afbeelding: null },
+      { titel: 'Alles wat je kunt', tekst: 'Eerst je class en je subclass, dan je species, je background en wat je er zelf bij zette. Het getal in de hoek is het level waarop je het kreeg. Bovenaan staat de knop naar het spel van je class.', afbeelding: null },
+      { titel: 'Snel iets vinden', tekst: 'Het uitklapje bovenaan laat een deel zien: je favorieten, alles wat een Action, Bonus Action of Reaction kost, of alles met uses. Aan het teken naast het level zie je op een tegel al wat hij kost.', afbeelding: null },
+      { titel: 'Bijhouden en aantekenen', tekst: 'Open een feature en je ziet hoeveel uses hij heeft (tik op een bolletje om er een te gebruiken), hoeveel dat er zijn (− en +), en een veld voor je eigen aantekening. Bij een rust lopen ze weer vol.', afbeelding: null },
+      { titel: 'Keuzes', tekst: 'Waar je iets moet kiezen, zoals een feat, staat *Nog te kiezen* op de tegel, met een stippelrand. Heb je gekozen, dan staat je keuze er. **Wijzigen** in de tegel zet hem weer open.', afbeelding: null },
+      { titel: 'Wat er nog komt', tekst: 'Onder je class klap je open wat je op een hoger level krijgt. *Meegegroeid* zegt welke features sterker werden sinds je ze kreeg.', afbeelding: null },
     ],
   }),
 

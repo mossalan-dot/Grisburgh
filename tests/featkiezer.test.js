@@ -68,11 +68,11 @@ describe('De featkiezer op de tijdlijn', () => {
   // Zonder deze regel valt de hele kiezer stil zonder dat een toets op de
   // regel hierboven iets merkt.
   it('geeft het tegelobject de vlag mee', () => {
-    assert.match(kaal, /choice:\s*_isChoiceFeat\(f\)/,
+    assert.match(kaal, /const kiest = _isChoiceFeat\(f\)[\s\S]{0,1600}choice: kiest,/,
       'het tegelobject berekent `choice` niet uit de bronregel');
     // De bronregel draagt hem nog: als die lus `f` vervangt door het tegel-
     // object zelf is de berekening rond en zegt hij altijd hetzelfde.
-    const van = kaal.indexOf('choice: _isChoiceFeat(f)');
+    const van = kaal.indexOf('choice: kiest,');
     const rond = kaal.slice(Math.max(0, van - 700), van);
     assert.match(rond, /kind:\s*f\._kind/, 'de bronregel staat niet meer in bereik');
   });

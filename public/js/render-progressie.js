@@ -3,9 +3,10 @@
  */
 
 import { api } from './api.js?v=334';
+import * as tabs from './bladtabs.js?v=4';
 import { groeiVan } from './feature-groei.js?v=1';
 import { eisenUit, eisenStand, groepTekst, kennisVan, stilAlsGehaald, momentVan } from './eisen.js?v=9';
-import { actiesVan, geeftTekst, voorstelVoorBlad, deelTekst as geeftDeelTekst, landtOpBlad, isVoorwaardelijk, keuzeWoord, kiesTerugZin, worpVoorLevel, worpTekst, worpFormule, worpWatVan, worpWatIcoon, worpGroepen } from './geeft.js?v=61';
+import { ACTIE_SOORTEN, actiesVan, geeftTekst, voorstelVoorBlad, deelTekst as geeftDeelTekst, landtOpBlad, isVoorwaardelijk, keuzeWoord, kiesTerugZin, worpVoorLevel, worpTekst, worpFormule, worpWatVan, worpWatIcoon, worpGroepen } from './geeft.js?v=61';
 
 // ── Hulpfuncties ───────────────────────────────────────────────────
 const esc  = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -181,7 +182,7 @@ function _applyGlossaryToModal() {
 }
 
 function _kindLabel(kind) {
-  return kind === 'sub' ? 'Subclass' : kind === 'species' ? 'Origin' : kind === 'background' ? 'Background' : kind === 'shared' ? 'General' : kind === 'subclass' ? 'Feature' : 'Class';
+  return kind === 'eigen' ? 'Van jezelf' : kind === 'sub' ? 'Subclass' : kind === 'species' ? 'Origin' : kind === 'background' ? 'Background' : kind === 'shared' ? 'General' : kind === 'subclass' ? 'Feature' : 'Class';
 }
 function _featKey(scope, level, name) { return `${scope}|${level}|${name}`; }
 // ── Keuzes die een feature je geeft ─────────────────────────────────────────
@@ -347,8 +348,8 @@ function _featuresForLevel(prog, classData, subclass, level) {
 }
 
 // ── Module-state (minimaal) ────────────────────────────────────────
-let _view      = (typeof localStorage !== 'undefined' && localStorage.getItem('progView')) || 'tijdlijn';
-let _favFilter = false;
+let _filter = '';      // wat het uitklapje laat zien: '' is alles
+let _blokken = [];     // per raster: welke features erin horen (indexen in _featIndex)
 let _featIndex = [];   // voor kaart-detail modal
 
 // ── Hoofdfunctie ───────────────────────────────────────────────────
@@ -358,7 +359,9 @@ export async function renderProgressie(container, ctx) {
   // Stabiel doel-element: gebruik altijd het element met dit ID uit de live DOM
   const getEl = () => (container.id ? document.getElementById(container.id) : null) || container;
 
-  getEl().innerHTML = window._overgang.skelet.tegels(8, 'los');
+  // Staat zijn lijst er al, dan blijft die staan tot de nieuwe er is; anders knippert elke tik.
+  if (getEl().dataset.van !== String(ctx.charId) || !getEl().querySelector('.prog-panel')) getEl().innerHTML = window._overgang.skelet.tegels(8, 'los');
+  getEl().dataset.van = String(ctx.charId);
 
   // Data ophalen (progression + SRD + backgrounds parallel)
   let prog;
@@ -391,6 +394,8 @@ export async function renderProgressie(container, ctx) {
   // HTML bouwen
   const html = _buildPanel(prog, ctx, charId, favs, choices);
   getEl().innerHTML = html;
+  _blokkenBij(getEl());
+  window._krachtDeurenOver?.();
 
   // Glossary hover toepassen op beschrijvingen
   if (window.glossary?.applyDom) {
@@ -549,7 +554,7 @@ function _progBladen(f) {
   if (_progBeeld(f)) bladen.push({ soort: 'portret', label: 'Plaat' });
   const tekst = f.desc || _srdDesc(f.name, f.clsName) || '';
   bladen.push({ soort: 'beschrijving', label: 'Beschrijving', tekst,
-    html: tekst ? `<div class="tegel-tekst">${_md(tekst)}</div>` : _geenTekstBlok(f.name) });
+    html: tekst ? `<div class="tegel-tekst">${_md(tekst)}</div>` : f.kind === 'eigen' ? '<p class="prog-missing">Je schreef er nog niets bij.</p>' : _geenTekstBlok(f.name) });
   if (_isChoiceFeat(f) || _slotsVan(f).length) bladen.push({ soort: 'keuze', label: 'Jouw keuze' });
   return bladen;
 }
@@ -577,11 +582,12 @@ function _progBladInhoud(f, blad, fi) {
 
 // `vergrendeld` is een level dat je nog niet hebt: je ziet dát het komt, maar
 // het telt nog niet mee. Dat was een grijze balk en blijft een gedimde tegel.
-function _progTegel(f, fi, { vergrendeld = false, sub = '' } = {}) {
+function _progTegel(fi) {
+  const f = _featIndex[fi], vergrendeld = !!f.dicht, sub = f.sub || '';
   const charId = _lastRenderArgs?.ctx?.charId || null;
   const kleur  = f.cat?.kleur || '';
   const klassen = `entity-card tegel prog-tegel prog-tegel--${esc(f.kind || 'class')}`
-    + (_progBeeld(f) ? '' : ' no-img') + (vergrendeld ? ' prog-tegel--dicht' : '');
+    + (_progBeeld(f) ? '' : ' no-img') + (vergrendeld ? ' prog-tegel--dicht' : '') + (f.nu ? ' is-nu' : '') + (f.open ? ' prog-tegel--kies' : '');
   const beeldId = _progBeeld(f);
   const geerfd = beeldId && beeldId !== f.img;
   const beeld = beeldId
@@ -626,23 +632,28 @@ function _progTegel(f, fi, { vergrendeld = false, sub = '' } = {}) {
     : telMax > 0
       ? `<span class="prog-tegel-dots" onclick="event.stopPropagation()">${window._traitDotsHtml?.(tel.id, telMax, parseInt(tel.currentUses) || 0) || ''}</span>`
       : '';
+  // Wat het je kost, met hetzelfde teken als in het Heldenboek en op *Jouw beurt*.
+  const kost = _kosten(f).map(v => ACTIE_SOORTEN.find(o => o.v === v)).filter(Boolean)
+    .map(o => `<span class="prog-kost prog-kost--${o.v}" title="${o.label}">${icon(o.icon)}</span>`).join('');
+  const hoek = niv || kost ? `<span class="prog-tegel-hoek">${niv}${kost}</span>` : '';
+  const plek = f.kind === 'class' || f.kind === 'sub' || f.kind === 'subclass' || f.kind === 'shared' ? ` data-prog-level="${f.level}"` : '';
   const klik = `window.progressie.tegel(${fi})`;
 
   if (_progOpen !== fi) {
-    return `<div class="${klassen}" data-sleutel="p${fi}" role="button" tabindex="0"
+    return `<div class="${klassen}" data-sleutel="p${fi}"${plek} role="button" tabindex="0"
       title="${esc(f.name)}" ${kleur ? `style="--soort-c2:${esc(kleur)}"` : ''}
       onclick="${klik}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();${klik}}">
-      ${icoon}${beeld}${niv}${ster}
-      <div class="tegel-naamband"><span class="card-name">${esc(f.name)}${sub ? `<em>${esc(sub)}</em>` : ''}</span></div>
+      ${icoon}${beeld}${hoek}${ster}
+      <div class="tegel-naamband"><span class="card-name">${esc(f.name)}</span>${sub ? `<em class="prog-tegel-sub">${esc(sub)}</em>` : ''}</div>
       ${worpHtml}${oproepHtml}${telHtml}
     </div>`;
   }
   const bladen = _progBladen(f);
   const j = Math.min(_progBlad[fi] || 0, bladen.length - 1);
-  return `<div class="${klassen} tegel--open" data-sleutel="p${fi}" role="button" tabindex="0"
+  return `<div class="${klassen} tegel--open" data-sleutel="p${fi}"${plek} role="button" tabindex="0"
     aria-label="${esc(f.name)}, blad ${j + 1} van ${bladen.length}"
     ${kleur ? `style="--soort-c2:${esc(kleur)}"` : ''} onclick="${klik}">
-    ${icoon}${beeld}${niv}
+    ${icoon}${beeld}${hoek}
     <div class="tegel-blad" data-soort="${bladen[j].soort}">${_progBladInhoud(f, bladen[j], fi)}</div>
     <div class="tegel-voet" onclick="event.stopPropagation()">
       <div class="tegel-punten">${window._tegelPijlHtml?.(-1, bladen.length) || ''}${bladen.map((b, k) => `<button class="tegel-punt${k === j ? ' is-aan' : ''}"
@@ -654,24 +665,44 @@ function _progTegel(f, fi, { vergrendeld = false, sub = '' } = {}) {
   </div>`;
 }
 
-// Alleen het raster waar deze tegel in staat opnieuw tekenen: de rest van de
-// tijdlijn verandert niet, en het hele paneel hertekenen zou je uit je
-// scrollpositie tillen.
+// Wat een feature van je beurt vraagt: `['bonus']`, of niets.
+function _kosten(f) {
+  return f._kosten ||= [...new Set(actiesVan({ acties: f.acties, name: f.ruweNaam || f.name, desc: f.desc }).map(a => a.kost).filter(k => k !== 'check'))];
+}
+const _FILTERS = [['', 'Alles', 'scroll-text'], ['fav', 'Favorieten', 'star'],
+  ...ACTIE_SOORTEN.filter(o => o.v !== 'check').map(o => [o.v, o.label, o.icon]), ['tel', 'Met uses', 'hourglass']];
+// Favorieten mogen ook iets zijn waar je naar uitkijkt; de rest gaat over wat je nu kunt.
+function _past(f, filter = _filter) {
+  if (!filter) return true;
+  if (filter === 'fav') return f._fav;
+  if (f.dicht) return false;
+  return filter === 'tel' ? (parseInt(window._traitBlokVoor?.(f.name)?.maxUses) || 0) > 0 : _kosten(f).includes(filter);
+}
+const _rijHtml = (fis) => fis.filter(fi => _past(_featIndex[fi])).map(_progTegel).join('');
+function _rasterHtml(fis) { return `<div class="prog-traits" data-raster="${_blokken.push(fis) - 1}">${_rijHtml(fis)}</div>`; }
+
+// Alleen het raster waar deze tegel in staat opnieuw tekenen: de rest verandert
+// niet, en het hele paneel hertekenen zou je uit je scrollpositie tillen.
 function _progHerteken(fi) {
-  const el = document.querySelector(`.prog-tegel[data-sleutel="p${fi}"]`);
-  const raster = el?.closest('.prog-feats, .prog-traits');
-  if (!raster) return window.progressie?.herteken?.();
-  const vul = () => {
-    raster.querySelectorAll(':scope > .prog-tegel').forEach(t => {
-      const i = Number(t.dataset.sleutel.slice(1));
-      const f = _featIndex[i];
-      if (!f) return;
-      const doos = document.createElement('div');
-      doos.innerHTML = _progTegel(f, i, { vergrendeld: t.classList.contains('prog-tegel--dicht') }).trim();
-      if (doos.firstElementChild) t.replaceWith(doos.firstElementChild);
-    });
-  };
+  const raster = document.querySelector(`.prog-tegel[data-sleutel="p${fi}"]`)?.closest('[data-raster]');
+  if (!raster) return _refresh();
+  const vul = () => { raster.innerHTML = _rijHtml(_blokken[raster.dataset.raster]); };
   if (window._tegelFlip) window._tegelFlip(raster, vul); else vul();
+}
+
+function _filterBalk() {
+  const opties = _FILTERS.map(([v, naam, icoon]) => ({ v, naam, icoon, n: _featIndex.filter(f => _past(f, v) && (v || !f.dicht)).length }));
+  return tabs.uitklap(opties.filter(o => !o.v || o.n || o.v === _filter), _filter, 'window.progressie.kies');
+}
+// Een blok zonder tegels staat er niet (wat wegvaagt draagt geen sleutel meer en telt dus niet), en met een filter aan ook de losse regels niet.
+function _blokkenBij(el) {
+  for (const b of el.querySelectorAll('[data-prog-blok]')) {
+    const later = b.dataset.progBlok === 'later';
+    b.hidden = !!_filter && ((later && _filter !== 'fav') || !b.querySelector('[data-sleutel]'));
+    if (later && _filter === 'fav' && !b.hidden) b.open = true;
+  }
+  el.querySelectorAll('.prog-groeilijst').forEach(g => { g.hidden = !!_filter; });
+  const leeg = el.querySelector('.prog-niets'); if (leeg) leeg.hidden = !_filter || !!el.querySelector('[data-sleutel]');
 }
 
 // ── Panel opbouwen ─────────────────────────────────────────────────
@@ -679,31 +710,14 @@ function _buildPanel(prog, ctx, charId, favs, choices) {
   const cls     = _findClass(prog, ctx.klasse);
   const species = _findSpecies(prog, ctx.species);
   const background = _findBackground(_curBackgrounds, ctx.background);
-  const kaarten = false; // kaartweergave verwijderd
-
-  const head = `
-    <div class="prog-head">
-      <h3 class="prog-title">${icon('scroll-text')} Features &amp; Traits</h3>
-      <div class="prog-head-right">
-        ${charId ? `<button class="prog-fav-toggle${_favFilter ? ' active' : ''}"
-          onclick="window.progressie.toggleFavFilter()" title="Toon alleen favorieten"
-          >${_favFilter ? '★' : '☆'}</button>` : ''}
-        ${charId ? `<button class="prog-fav-toggle" title="Een eigen kenmerk toevoegen — iets wat niet uit een klasse of volk komt"
-          onclick="window._traitCustomOpen?.()">+</button>` : ''}
-        ${isDM() ? `<button class="prog-edit-btn" onclick="window.progressie.openEditor()"
-          title="Klassen, subklassen en soorten bewerken — inclusief afbeeldingen per ability"
-          >${icon('pencil')} Bewerk</button>` : ''}
-      </div>
-    </div>`;
+  _blokken = [];
 
   let body = '';
 
   // **Je class eerst**: daar zit wat je tijdens het spelen opzoekt. Waar je vandaan komt staat eronder.
   // Hoofdklasse
   if (cls) {
-    body += kaarten
-      ? _classCards(prog, cls, ctx.subclass, ctx.klasseLevel || ctx.level || 1, false, charId, favs, choices)
-      : _classTimeline(prog, cls, ctx.subclass, ctx.klasseLevel || ctx.level || 1, false, charId, favs, choices);
+    body += _classTimeline(prog, cls, ctx.subclass, ctx.klasseLevel || ctx.level || 1, false, charId, favs, choices);
   } else if (ctx.klasse) {
     body += `<div class="prog-missing">Geen progressie-data voor klasse <strong>${esc(ctx.klasse)}</strong>.${
       isDM() ? ' Voeg toe in de editor of pas de naam aan.' : ' Vraag de DM om deze klasse toe te voegen.'}</div>`;
@@ -719,9 +733,7 @@ function _buildPanel(prog, ctx, charId, favs, choices) {
       // tweede klasse een subklasse die in haar lijst niet bestaat, en dus
       // eeuwig "Choose your subclass". Vandaar een eigen veld.
       const _sub2 = ctx.multiSubclass || '';
-      body += kaarten
-        ? _classCards(prog, cls2, _sub2, ctx.multiKlasseLevel || 1, true, charId, favs, choices)
-        : _classTimeline(prog, cls2, _sub2, ctx.multiKlasseLevel || 1, true, charId, favs, choices);
+      body += _classTimeline(prog, cls2, _sub2, ctx.multiKlasseLevel || 1, true, charId, favs, choices);
     } else {
       body += `<div class="prog-missing">Geen data voor multiclass <strong>${esc(ctx.multiKlasse)}</strong>.</div>`;
     }
@@ -729,7 +741,7 @@ function _buildPanel(prog, ctx, charId, favs, choices) {
 
   // Soort
   if (species) {
-    body += kaarten ? _speciesCards(prog, species, ctx, charId, favs) : _speciesBlock(species, ctx, charId, favs);
+    body += _speciesBlock(species, ctx, charId, favs);
   } else if (ctx.species) {
     body += `<div class="prog-missing">Geen data voor origin <strong>${esc(ctx.species)}</strong>.${
       isDM() ? ' Voeg toe in de editor.' : ''}</div>`;
@@ -743,12 +755,24 @@ function _buildPanel(prog, ctx, charId, favs, choices) {
       isDM() ? ' Voeg toe in de editor.' : ''}</div>`;
   }
 
-  // Lege favorieten-melding
-  if (_favFilter && !_featIndex.some(f => f._fav)) {
-    body += `<div class="prog-missing">Nog geen favorieten — tik op het sterretje van een kaart.</div>`;
-  }
+  // Wat je er zelf bij zette. Dat werd bewaard en stond daarna nergens.
+  const eigen = charId ? (window._eigenKenmerken?.() || []) : [];
+  if (eigen.length) body += `<div class="player-dash-section" data-prog-blok="eigen">
+      <div class="player-dash-section-title">${icon('feather')} Van jezelf</div>
+      ${_rasterHtml(eigen.map(t => _featIndex.push({ name: t.name, desc: t.desc || '', level: 1, kind: 'eigen', cat: _resolveCat(t, 'eigen'),
+        sub: t.meta || '', key: _featKey('eigen', 1, t.name), _fav: favs.has(_featKey('eigen', 1, t.name)), traitId: t.id }) - 1))}</div>`;
 
-  return `<div class="prog-panel">${head}${body}</div>`;
+  // Bovenaan het spel van je class (klassekracht.js vult het), dan het uitklapje.
+  return `<div class="prog-panel">
+    <div class="prog-deuren" id="prog-deuren"></div>
+    <div class="prog-balk"><h3>Wat je kunt</h3>
+      ${isDM() ? `<button type="button" class="prog-edit-btn" onclick="window.progressie.openEditor()"
+        title="Klassen, subklassen en soorten bewerken — inclusief afbeeldingen per ability">${icon('pencil')} Bewerk</button>` : ''}
+      <span id="prog-filter">${_filterBalk()}</span></div>
+    ${body}
+    <p class="prog-missing prog-niets" hidden>Hier staat nu niets. Kies <button type="button" onclick="window.progressie.kies('')">Alles</button> om alles weer te zien.</p>
+    ${charId ? `<button type="button" class="prog-erbij" onclick="window._traitCustomOpen?.()">${icon('plus')} Eigen kenmerk toevoegen</button>` : ''}
+  </div>`;
 }
 
 // ── Een subklasse zonder tekst ──────────────────────────────────────
@@ -1278,203 +1302,93 @@ function _groeiPerLevel(prog, cls, subclass) {
 function _groeiHtml(rijen) {
   return (rijen || []).map(r => `
     <div class="prog-groei" title="${esc(r.naam)} — je kreeg hem op level ${r.van}">
-      <span class="prog-groei-kop">${icon('chevrons-up')} ${esc(r.naam)}</span>
+      <span class="prog-groei-kop"><span class="prog-tegel-niv">${r.lvl}</span> ${esc(r.naam)}</span>
       <span class="prog-groei-tekst">${_md(r.tekst)}</span>
     </div>`).join('');
 }
 
 // Welke classes je hebt uitgeklapt onder *Wat komt er nog*; een hertekening klapt ze niet dicht.
 const _laterOpen = new Set();
+// "Ranger Subclass" en "Subclass feature" zijn plaatshouders uit het boek. Heb je gekozen,
+// dan staan de echte features eronder en zegt de kop al welke het is.
+const _PLAATSHOUDER = /^(\w+ )?subclass( feature)?$/i;
 function _classTimeline(prog, cls, subclassName, charLevel, isMulti, charId, favs, choices) {
   const subclass = _findSubclass(cls.data, subclassName);
   const artKey   = _classArtKey(cls.key);
-  const rows = [], later = [];   // wat je nu kunt, en wat er nog komt
-  // Met het favorietenfilter aan kijk je naar een selectie; dan hoort een
-  // groeiregel van iets wat je niet geselecteerd hebt er niet tussen.
-  const groeiOp = _favFilter ? new Map() : _groeiPerLevel(prog, cls, subclass);
+  const klas = [], sub = [], later = [], gegroeid = [], groeitNog = [];
+  const groeiOp = _groeiPerLevel(prog, cls, subclass);
   for (let lvl = 1; lvl <= 20; lvl++) {
-    const feats = _featuresForLevel(prog, cls.data, subclass, lvl);
-    const groei = groeiOp.get(lvl) || [];
-    if (!feats.length && !groei.length) continue;
-    const unlocked  = lvl <= charLevel;
-    const isCurrent = lvl === charLevel;
-    const otherNames = feats.filter(x => !_isChoiceFeat(x)).map(x => x.name);
-    const featHtml  = feats.map(f => {
-      // Voeg toe aan featIndex zodat openFeature() en toggleFav() werken
-      const cat  = _resolveCat(f, f._kind);
+    const unlocked = lvl <= charLevel;
+    (unlocked ? gegroeid : groeitNog).push(...(groeiOp.get(lvl) || []).map(g => ({ ...g, lvl })));
+    for (const f of _featuresForLevel(prog, cls.data, subclass, lvl)) {
       const fKey = _featKey(cls.key, lvl, f.name);
-      const fav  = favs.has(fKey);
-      if (_favFilter && !fav) return '';
-      const fi   = _featIndex.push({
+      const huls = (f._kind === 'subclass' && subclass) || (f._kind !== 'subclass' && _PLAATSHOUDER.test(f.name) && (subclass || !/feature/i.test(f.name)));
+      if (huls && !_slotsVan({ ...f, clsName: cls.key, level: lvl, kind: f._kind }).length) continue;
+      const kiest = _isChoiceFeat(f), gekozen = kiest ? choices[fKey] || '' : '';
+      const fi = _featIndex.push({
         name: f._kind === 'subclass' && subclass ? `${f.name}: ${subclass.key}` : f.name,
-        // **De naam zoals hij in de progressie staat**, zonder de subclass
-        // erachter. Die getoonde naam is opmaak; alles wat een regel moet
-        // terugvinden (een keuzeslot, een groeitrede) hoort op de echte naam
-        // te zoeken. Zonder dit vond `_slotsVan` geen enkele subclass-feature
-        // — en dat zijn er juist veel: Student of War, Blessings of Knowledge,
-        // Acolyte of Nature.
+        // **De naam zoals hij in de progressie staat**, zonder de subclass erachter: alles
+        // wat een regel moet terugvinden (een keuzeslot, een groeitrede) zoekt daarop.
         ruweNaam: f.name,
-        desc: f.desc || _srdDesc(f.name, cls.key) || '', level: lvl, artKey, kind: f._kind,
-        // Berekend uit de bronregel, waar de vlag nog heel is — zie
-        // `_isChoiceFeat`. Zonder dit verdwijnt het keuzeblad van de tegel.
-        choice: _isChoiceFeat(f),
-        cat, img: f.img, imgKind: f.imgKind, key: fKey, _fav: fav, clsName: cls.key,
+        desc: f.desc || _srdDesc(f.name, cls.key) || '', level: lvl, artKey, kind: f._kind || 'class',
+        // Berekend uit de bronregel, waar de vlag nog heel is — zie `_isChoiceFeat`.
+        choice: kiest, geeft: f.geeft, acties: f.acties,
+        cat: _resolveCat(f, f._kind), img: f.img, imgKind: f.imgKind, key: fKey, _fav: favs.has(fKey), clsName: cls.key,
         subName: f._kind === 'sub' || f._kind === 'subclass' ? subclass?.key || '' : '',
+        dicht: !unlocked, nu: lvl === charLevel,
+        // Bij een keuze is het antwoord wat je wilt lezen, niet de vraag.
+        sub: gekozen || (kiest && unlocked ? 'Nog te kiezen' : f._kind === 'sub' && !unlocked ? subclass.key : ''), open: kiest && unlocked && !gekozen,
       }) - 1;
-
-      // De naam van de subclass hoort onder de featurenaam en niet erachter
-      // met een dubbele punt: op een tegel is daar plaats voor.
-      const sub = (f._kind === 'subclass' && subclass) ? subclass.key
-                : f._kind === 'sub' ? 'Subclass' : '';
-      return _progTegel(_featIndex[fi], fi, { vergrendeld: !unlocked, sub });
-    }).join('');
-    const groeiHtml = _groeiHtml(groei);
-    if (!featHtml.trim() && !groeiHtml.trim()) continue;
-    (unlocked ? rows : later).push(`
-      <!-- data-prog-level zodat de level-up er rechtstreeks naartoe kan
-           springen: "noteer het op het Progressie-tabblad" liet je zelf zoeken. -->
-      <div class="prog-row${unlocked ? ' prog-unlocked' : ' prog-preview'}${isCurrent ? ' prog-current' : ''}" data-prog-level="${lvl}">
-        <div class="prog-lvl"><span class="prog-lvl-num">${lvl}</span></div>
-        <div class="prog-feats">${featHtml}${groeiHtml}</div>
-      </div>`);
+      (!unlocked ? later : f._kind === 'sub' ? sub : klas).push(fi);
+    }
   }
-  const subLabel = subclassName ? (subclass ? esc(subclass.key) : `${esc(subclassName)} (geen data)`) : 'nog geen subclass';
+  const groei = (rij, open) => rij.length ? `<details class="prog-groeilijst"${open ? ' open' : ''}><summary>${icon('chevrons-up')} ${open ? 'Wat er meegroeit' : 'Meegegroeid'} <small>${rij.length}</small></summary>${_groeiHtml(rij)}</details>` : '';
+  const kop = (ic, naam, meta) => `<div class="player-dash-section-title">${icon(ic, { cls: 'icon-gi' })} ${esc(naam)} <span class="prog-sub-meta">${esc(meta)}</span></div>`;
   return `
-    <div class="prog-class${isMulti ? ' prog-class--multi' : ''}">
-      <div class="prog-sub-title">
-        ${icon('crossed-swords', { cls: 'icon-gi' })} ${esc(cls.key)}
-        <span class="prog-sub-meta">level ${charLevel} · ${subLabel}</span>
-      </div>
+    <div class="player-dash-section prog-class${isMulti ? ' prog-class--multi' : ''}" data-prog-blok="class">
+      ${kop('crossed-swords', cls.key, `level ${charLevel}${subclassName ? '' : ' · nog geen subclass'}`)}
       ${_subLeegHtml(subclass, subclassName)}
-      <div class="prog-timeline">${rows.join('')}</div>
-      ${later.length ? `<details class="prog-later" data-klas="${esc(cls.key)}"${_laterOpen.has(cls.key) || _favFilter ? ' open' : ''}
-        ontoggle="window.progressie.later(this)"><summary>${icon('lock')} Wat komt er nog<span>level ${charLevel + 1} en hoger</span></summary>
-        <div class="prog-timeline">${later.join('')}</div></details>` : ''}
-    </div>`;
+      ${_rasterHtml(klas)}${groei(gegroeid, false)}
+    </div>
+    ${sub.length ? `<div class="player-dash-section" data-prog-blok="sub">${kop('sparkles', subclass.key, 'subclass')}${_rasterHtml(sub)}</div>` : ''}
+    ${later.length || groeitNog.length ? `<details class="prog-later" data-prog-blok="later" data-klas="${esc(cls.key)}"${_laterOpen.has(cls.key) ? ' open' : ''}
+      ontoggle="window.progressie.later(this)"><summary>${icon('lock')} Wat komt er nog<span>${isMulti ? esc(cls.key) + ' ' : ''}level ${charLevel + 1} en hoger</span></summary>
+      ${_rasterHtml(later)}${groei(groeitNog, true)}</details>` : ''}`;
 }
 
 function _speciesBlock(species, ctx, charId, favs) {
   const charLvl = _totalLevel(ctx);
   const levels  = species.data.levels || {};
-  const rows    = Object.keys(levels).map(Number).sort((a, b) => a - b).flatMap(lvl =>
-    levels[lvl].map(f => {
-      const locked = lvl > charLvl;
-      const fKey   = _featKey(species.key, lvl, f.name);
-      const fav    = !!favs?.has(fKey);
-      const fi = _featIndex.push({
-        name: f.name,
-        desc: f.desc || _srdDesc(f.name, species.key) || '',
-        level: lvl, kind: 'species', cat: _resolveCat(f, 'species'),
-        key: fKey, _fav: fav, clsName: species.key, subName: ctx.originVariant || '',
-      }) - 1;
-      return _progTegel(_featIndex[fi], fi, { vergrendeld: locked });
-    })
-  ).join('');
+  const fis = Object.keys(levels).map(Number).sort((a, b) => a - b).flatMap(lvl => levels[lvl].map(f => {
+    const fKey = _featKey(species.key, lvl, f.name);
+    return _featIndex.push({
+      name: f.name, desc: f.desc || _srdDesc(f.name, species.key) || '',
+      level: lvl, kind: 'species', cat: _resolveCat(f, 'species'), geeft: f.geeft, acties: f.acties, dicht: lvl > charLvl,
+      key: fKey, _fav: !!favs?.has(fKey), clsName: species.key, subName: ctx.originVariant || '',
+    }) - 1;
+  }));
   return `
-    <div class="prog-species">
-      <div class="prog-sub-title">${icon('user')} ${esc(species.key)} <span class="prog-sub-meta">Origin</span></div>
-      <div class="prog-traits">${rows}</div>
+    <div class="player-dash-section prog-species" data-prog-blok="species">
+      <div class="player-dash-section-title">${icon('user')} ${esc(species.key)} <span class="prog-sub-meta">species</span></div>
+      ${_rasterHtml(fis)}
     </div>`;
 }
 
 function _backgroundBlock(background, charId, favs) {
   const feats = background.data.levels?.[1] || background.data.levels?.['1'] || [];
-  const rows  = feats.map(f => {
+  const fis = feats.map(f => {
     const fKey = _featKey('bg:' + background.key, 1, f.name);
-    const fav  = !!favs?.has(fKey);
-    const fi = _featIndex.push({
-      name: f.name, desc: f.desc || '',
-      level: 1, kind: 'background', cat: _resolveCat(f, 'background'),
-      key: fKey, _fav: fav, clsName: background.key,
+    return _featIndex.push({
+      name: f.name, desc: f.desc || '', level: 1, kind: 'background', cat: _resolveCat(f, 'background'), geeft: f.geeft, acties: f.acties,
+      key: fKey, _fav: !!favs?.has(fKey), clsName: background.key,
     }) - 1;
-    return _progTegel(_featIndex[fi], fi, {});
-  }).join('');
+  });
   return `
-    <div class="prog-species prog-background">
-      <div class="prog-sub-title">${icon('scroll-text')} ${esc(background.key)} <span class="prog-sub-meta">Background</span></div>
-      <div class="prog-traits">${rows}</div>
+    <div class="player-dash-section prog-background" data-prog-blok="background">
+      <div class="player-dash-section-title">${icon('scroll-text')} ${esc(background.key)} <span class="prog-sub-meta">background</span></div>
+      ${_rasterHtml(fis)}
     </div>`;
 }
-
-// ── Kaartweergave ──────────────────────────────────────────────────
-function _mediaArt(feat, artKey, big) {
-  if (feat?.img) {
-    const url = api.thumbUrl(feat.img);
-    if (feat.imgKind === 'video')
-      return `<video class="prog-card-art${big ? ' prog-detail-art' : ''}" src="${url}" autoplay muted loop playsinline></video>`;
-    return `<div class="prog-card-art${big ? ' prog-detail-art' : ''}" style="background-image:url('${url}')"></div>`;
-  }
-  if (artKey)
-    return `<div class="prog-card-art${big ? ' prog-detail-art' : ''}" style="background-image:url('/img/classes/${artKey}.png')"></div>`;
-  return '';
-}
-
-function _featCard(feat, level, artKey, kind, unlocked, scope, charId, favs, choices) {
-  const cat = _resolveCat(feat, kind);
-  const key = _featKey(scope, level, feat.name);
-  const fav = favs.has(key);
-  if (_favFilter && !fav) return '';
-  const clsName = scope?.includes(':') ? null : scope; // 'soort:Human' is geen klassenaam
-  const fi   = _featIndex.push({ name: feat.name, desc: feat.desc || _srdDesc(feat.name, clsName) || '', level, artKey, kind, cat,
-                                  img: feat.img, imgKind: feat.imgKind, key, _fav: fav, clsName }) - 1;
-  const art  = _mediaArt(feat, artKey, false);
-  const star = charId
-    ? `<span class="prog-card-fav${fav ? ' on' : ''}" onclick="event.stopPropagation();window.progressie.toggleFav(${fi})"
-        title="Favoriet">${fav ? '★' : '☆'}</span>` : '';
-  return `
-    <button class="prog-card${unlocked ? '' : ' prog-card--locked'} prog-card--${cat.id}${fav ? ' prog-card--fav' : ''}"
-      onclick="window.progressie.openFeature(${fi})">
-      ${art}<div class="prog-card-veil"></div>
-      ${cat.gegokt ? '' : `<span class="prog-card-cat" title="${esc(cat.label)}">${icon(cat.icon)}</span>`}
-      <span class="prog-card-lvl">${level}</span>
-      ${star}
-      ${unlocked ? '' : `<span class="prog-card-lock">${icon('lock')}</span>`}
-      ${(_isChoiceFeat(feat) && choices[key]) ? `<span class="prog-card-choice">${esc(choices[key])}</span>` : ''}
-      <div class="prog-card-foot">
-        <span class="prog-card-name">${esc(feat.name)}</span>
-        <span class="prog-card-chip prog-chip--${kind || 'class'}">${_kindLabel(kind)}</span>
-      </div>
-    </button>`;
-}
-
-function _classCards(prog, cls, subclassName, charLevel, isMulti, charId, favs, choices) {
-  const subclass = _findSubclass(cls.data, subclassName);
-  const artKey   = _classArtKey(cls.key);
-  const cards    = [];
-  for (let lvl = 1; lvl <= 20; lvl++) {
-    for (const f of _featuresForLevel(prog, cls.data, subclass, lvl)) {
-      if (f._kind === 'subclass' && !subclass) continue;
-      const feat = (f._kind === 'subclass' && subclass)
-        ? { name: `${f.name}: ${subclass.key}`, desc: f.desc } : f;
-      cards.push(_featCard(feat, lvl, artKey, f._kind, lvl <= charLevel, cls.key, charId, favs, choices));
-    }
-  }
-  const subLabel = subclassName ? (subclass ? esc(subclass.key) : `${esc(subclassName)} (geen data)`) : 'nog geen subclass';
-  return `
-    <div class="prog-class${isMulti ? ' prog-class--multi' : ''}">
-      <div class="prog-sub-title">${icon('crossed-swords', { cls: 'icon-gi' })} ${esc(cls.key)}
-        <span class="prog-sub-meta">level ${charLevel} · ${subLabel}</span></div>
-      ${_subLeegHtml(subclass, subclassName)}
-      <div class="prog-cardgrid">${cards.join('')}</div>
-    </div>`;
-}
-
-function _speciesCards(prog, species, ctx, charId, favs) {
-  const charLvl = _totalLevel(ctx);
-  const levels  = species.data.levels || {};
-  const cards   = [];
-  for (const lvl of Object.keys(levels).map(Number).sort((a, b) => a - b)) {
-    for (const f of levels[lvl]) {
-      cards.push(_featCard(f, lvl, null, 'species', lvl <= charLvl, 'soort:' + species.key, charId, favs, {}));
-    }
-  }
-  return `
-    <div class="prog-species">
-      <div class="prog-sub-title">${icon('user')} ${esc(species.key)} <span class="prog-sub-meta">Origin</span></div>
-      <div class="prog-cardgrid">${cards.join('')}</div>
-    </div>`;
-}
-
 
 // ── Publieke API (window.progressie) ──────────────────────────────
 // Wat je niet mag tonen, wijs je aan. Zelfde regel als bij de spreuken: de
@@ -1745,15 +1659,16 @@ window.progressie = {
     } catch { /* stille fout — sync is best-effort */ }
   },
 
-  setView(v) {
-    _view = (v === 'kaarten') ? 'kaarten' : 'tijdlijn';
-    try { localStorage.setItem('progView', _view); } catch {}
-    _refresh();
-  },
-
-  toggleFavFilter() {
-    _favFilter = !_favFilter;
-    _refresh();
+  // Laat een deel zien. Elk raster schuift zelf naar zijn nieuwe stand; de blokken blijven staan.
+  kies(v) {
+    const el = document.querySelector('.prog-panel'); _filter = v; _progOpen = null;
+    if (!el) return;
+    for (const r of el.querySelectorAll('[data-raster]')) {
+      const vul = () => { r.innerHTML = _rijHtml(_blokken[r.dataset.raster]); };
+      if (window._tegelFlip && r.offsetParent) window._tegelFlip(r, vul, { zacht: true }); else vul();
+    }
+    document.getElementById('prog-filter').innerHTML = _filterBalk();
+    _blokkenBij(el);
   },
 
   // Feat geselecteerd in dropdown → toon beschrijving + bevestig-knop
@@ -2040,7 +1955,7 @@ window.progressie = {
         <div class="prog-detail-body">
           <div class="prog-detail-chips">
             ${f.cat?.gegokt ? '' : `<span class="prog-detail-chip">${icon(f.cat.icon)} ${esc(f.cat.label)}</span>`}
-            <span class="prog-detail-chip">Level ${f.level}</span>
+            ${f.kind === 'eigen' ? '' : `<span class="prog-detail-chip">Level ${f.level}</span>`}
             <span class="prog-detail-chip prog-chip--${f.kind || 'class'}">${_kindLabel(f.kind)}</span>
             ${favBtn}
           </div>
@@ -2050,7 +1965,7 @@ window.progressie = {
             if (tekst) return `<div class="prog-detail-desc">${_md(tekst)}</div>`;
             // Geen tekst omdat deze campagne de bronteksten niet mag zien:
             // dan geen leeg vak maar een verwijzing. Zie window.app.bronLink.
-            return _geenTekstBlok(f.name);
+            return f.kind === 'eigen' ? '' : _geenTekstBlok(f.name);
           })()}
           ${_geeftVanFeature(f)}
           ${detailChoice}
@@ -2070,6 +1985,7 @@ window.progressie = {
             return window._bijhoudenBlokHtml?.(f.name, f.meta || '',
               window._traitBlokVoor?.(f.name)) || '';
           })()}
+          ${f.traitId ? `<button type="button" class="dm-btn dm-btn-sm dm-btn-ghost" onclick="window._playerTraitDelete('${escArg(f.traitId)}')">${icon('trash')} Verwijderen</button>` : ''}
         </div>
       </div>`);
     _applyGlossaryToModal(); window.schetsen?.start(document.getElementById('m-body'));

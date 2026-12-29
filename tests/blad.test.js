@@ -119,7 +119,7 @@ describe('Het spelersblad in de app', () => {
 
   it('latere levels zitten achter "Wat komt er nog", en een keuze daar klapt open', () => {
     const p = lees('public', 'js', 'render-progressie.js'), t = p.slice(p.indexOf('function _classTimeline('), p.indexOf('function _speciesBlock('));
-    assert.match(t, /\(unlocked \? rows : later\)\.push/); assert.match(t, /<details class="prog-later"/);
+    assert.match(t, /\(!unlocked \? later : f\._kind === 'sub' \? sub : klas\)\.push\(fi\)/); assert.match(t, /<details class="prog-later"/);
     assert.match(stuk('window._luNaarProgressie =', '// Naar de bibliotheek'), /closest\('details'\)\?\.setAttribute\('open'/);
   });
 });

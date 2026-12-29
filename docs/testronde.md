@@ -118,7 +118,13 @@ een speler ziet, **TAB** = het tafelscherm (`?display=1`), **ALL** = alle drie.
 - Een nieuw personage zonder class of species: *Wie je bent* staat er ook buiten *Beheer*. Idem voor een species waarvan je de variant nog moet kiezen.
 - Heroic Inspiration van de DM: een gouden regel bij je HP met *Gebruiken* (hij stond op Groep). In een gevecht staan *Jouw beurt* en je statussen er ook.
 - Het boekje onder je naam gaat mee met het tabblad. Op Personage staan de blokken op de eerste bladzijde; een Wizard ziet er geen Rage. Heb je als DM een van die teksten herschreven, dan staat jouw tekst er nog.
-- Vaardigheden begint bij je class; wat hoger is dan je level zit achter *Wat komt er nog*. Klik je bij een keuze op *Kiezen* voor zo'n level, dan klapt het open.
+- Vaardigheden: bovenaan staat de knop naar het spel van je class, dezelfde als op Personage; een tik opent het. Een Barbarian krijgt *De rotswand*.
+- Daaronder blokken: je class, je subclass, *Wat komt er nog*, je species, je background. Het getal op een tegel is het level, het teken ernaast zegt of hij een Action, Bonus Action of Reaction kost.
+- Kies in het uitklapje *Bonus Action*: alleen die blijven over, en lege blokken verdwijnen. *Alles* brengt de rest terug.
+- Een Ability Score Improvement zonder keuze heeft een stippelrand en zegt *Nog te kiezen*; kies je een feat, dan staat die naam er.
+- Voeg een eigen kenmerk toe: het staat meteen onder *Van jezelf*. Open het en kies *Verwijderen*: na de vraag is het weg.
+- Een feature met een worp (Hunter's Prey) heeft op de tegel een pil waarmee je hem gooit.
+- Klik je bij een level-up op *Kiezen*, dan springt het scherm naar die tegel, ook als er een filter aanstond of het level nog dicht zat.
 - Laptop: twee kolommen zonder gat ertussen. Wild Shape en Rage openen nog gewoon hun blok.
 
 ## Bladeren, tabs en filteren (28 dec 2026)
@@ -2522,7 +2528,7 @@ Grisburghs **data** te staan — niet in de code.
 - Weghalen vraagt om bevestiging; een token dat hem nog draagt houdt het kale id.
 
 ### Vaardigheden als tegels
-- Spelerstabblad → **Vaardigheden**: de features staan als tegels in een raster in plaats van als smalle balkjes. De tijdlijn met het level ernaast blijft.
+- Spelerstabblad → **Vaardigheden**: de features staan als tegels in een raster in plaats van als smalle balkjes, met het level in de hoek.
 - Een feature zonder eigen plaat leent die van zijn class, subclass of volk, áchter een sluier — zo zie je dat hij geërfd is.
 - Tik een tegel aan: hij vouwt open waar hij staat (plaat · beschrijving · jouw keuze), nog een tik bladert door. Het vergrootknopje opent het hele venster zoals voorheen.
 - Een level dat je nog niet hebt staat gedimd met een arcering erover.

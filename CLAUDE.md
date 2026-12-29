@@ -348,20 +348,20 @@ De app gebruikt querystring cache-busting (`?v=N`). **Vergeten = browser haalt o
 **Huidige versies (bij te houden):**
 
 ```
-index.html  : app.js?v=1658  sound-manager.js?v=18  theme.css?v=1166
+index.html  : app.js?v=1659  sound-manager.js?v=18  theme.css?v=1167
 app.js      : ac-rekenen.js?v=1  api.js?v=334  bastion.js?v=19  beurt.js?v=3
-              blad.js?v=3  bladtabs.js?v=3  bord.js?v=2  conditions.js?v=8  dagkeuze.js?v=16  dm-panel.js?v=471
+              blad.js?v=3  bladtabs.js?v=4  bord.js?v=2  conditions.js?v=8  dagkeuze.js?v=16  dm-panel.js?v=471
               dobbel-effect.js?v=2  dobbel-subklassen.js?v=2  dobbel3d.js?v=4
               geeft.js?v=61  geluidpaneel.js?v=2
               gevecht-regie.js?v=19  kaartsfeer.js?v=5
-              klanken.js?v=2  klassekracht.js?v=64  leven.js?v=6  lint.js?v=2
+              klanken.js?v=2  klassekracht.js?v=65  leven.js?v=6  lint.js?v=2
               media-picker.js?v=29  omslaan.js?v=7  overgang.js?v=4  rage.js?v=23
               render-archief.js?v=172  render-bestiarium.js?v=59
-              render-campagne.js?v=669  render-dungeon.js?v=96
+              render-campagne.js?v=670  render-dungeon.js?v=96
               render-handleiding.js?v=2  render-kaart.js?v=52
-              render-melding.js?v=4  render-progressie.js?v=170
+              render-melding.js?v=4  render-progressie.js?v=171
               render-relatiemap.js?v=58  render-spreuken.js?v=83
-              render-statblock.js?v=10  render-vaardigheden.js?v=409
+              render-statblock.js?v=10  render-vaardigheden.js?v=410
               schetsen.js?v=12  schuif.js?v=2  sigil.js?v=4  socket-client.js?v=134
               stemronde.js?v=16  summons.js?v=17  tafels.js?v=2
               terugblik.js?v=18  wizard.js?v=25
@@ -5350,7 +5350,11 @@ Volgorde: **Groep → Personage → Vaardigheden → Boedel → Spreukenboek →
 > - `miniHtml()` blijft bovenin als je HP uit beeld is; `data-spiegel` loopt mee met snelle klikken (`_hpVerzet`).
 > - **Eén boekje per tabblad** (`sv-knoppen`). De boekjes per blok bestaan nog en zijn hoofdstukken: een nieuw blok
 >   krijgt een regel in `HELP_HOOFDSTUKKEN` en geen eigen knop.
-> - In de Vaardigheden zitten latere levels achter *Wat komt er nog* (`.prog-later`).
+> - **Vaardigheden staat in blokken** (class, subclass, *Wat komt er nog*, species, background, *Van jezelf*), niet meer langs een
+>   rail. Elk raster draagt `data-raster` en onthoudt in `_blokken` welke features erin horen, ook die het filter weglaat;
+>   `progressie.kies()` hoeft dus niets opnieuw op te halen. Een nieuw veld uit de progressie hoort in **elke** `_featIndex.push`:
+>   `geeft` ontbrak daar, en daardoor stond er op het blad nooit een worp op een feature.
+> - `deurenOver()` in klassekracht.js zet bovenaan een kopie van de `.kk-boek`-knoppen van Personage. Een nieuw spel komt daar vanzelf bij.
 > - **`bladtabs.js` doet Groep, Boedel, Berichten en Facties** op dezelfde manier (29 dec 2026). Iedereen op Groep,
 >   ook een huurling of een gevangene, is één `wie({...})`. Wat een ander aan HP heeft staat er alleen in woorden, zonder ring (`hpWoord`,
 >   dezelfde als `HP_LABELS`).
@@ -5358,7 +5362,7 @@ Volgorde: **Groep → Personage → Vaardigheden → Boedel → Spreukenboek →
 >   (`groups[gid].beursVerzoeken`, `POST /characters/:id/beurs-verzoek`) dat de DM bij Vragen aftekent. Er staat een verschil
 >   in (`deltaCl`), geen nieuwe stand: anders draait goedkeuren een aankoop van intussen terug. `PATCH /player-currency` blijft van de DM. `bedrag()` leest *1,34* of *3 kn* en geeft anders `null`.
 > - Wat je in Berichten openvouwt onthoudt `_open`, want het blad hertekent zich bij elke melding.
-> Bewaakt door `tests/blad.test.js`, `tests/bladtabs.test.js` en `tests/beurs-verzoek.test.js`.
+> Bewaakt door `tests/blad.test.js`, `tests/bladtabs.test.js`, `tests/beurs-verzoek.test.js` en `tests/vaardigblad.test.js`.
 
 Lazy rendering: subtab-panels worden pas gevuld als de tab actief wordt (via `_setPlayerSubTab`).
 Context voor lazy render staat in `window._lastPlayerProfile`, `window._lastPlayerEntity`, `window._lastCharId`.

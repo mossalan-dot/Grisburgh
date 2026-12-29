@@ -16,7 +16,7 @@
 
 import { api } from './api.js?v=334';
 import { optieKaarten } from './klassekeuzes.js?v=1';
-import { naslagBron } from './render-progressie.js?v=170';
+import { naslagBron } from './render-progressie.js?v=171';
 // De condities staan op één plek, en dat is dit bestand — zie de kop daar.
 import { CONDITIONS, COND_ICON, condGroep, isEigenConditie, isAangepasteConditie } from './conditions.js?v=8';
 // Eén renderer voor elk statblok in de app — zie render-statblock.js.
