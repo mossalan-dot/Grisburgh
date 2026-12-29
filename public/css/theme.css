@@ -36830,3 +36830,4 @@ body.regie-aan .dm-section-layout { padding-bottom: var(--rb-hoogte, 0px); }
 @media (min-width: 761px) { .dm-section .dm-section-tabs { width: 82px; } .dm-section .dm-tab-label { font-size: 8.500px; } }
 .post-compose .dm-form-row { align-items: stretch !important; } .post-compose .dm-form-row > :is(select, input) { width: 100% !important; max-width: none; }
 .post-compose .dm-post-voet { flex-direction: row; align-items: center !important; } .post-compose .dm-post-voet > .dm-btn { width: auto; min-height: 40px; padding-inline: 22px; }
+@media (max-width: 760px) { .va-akte-plaat::after { background: linear-gradient(90deg, rgba(24,13,3,.9), rgba(24,13,3,.74)); } }
