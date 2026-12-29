@@ -8,18 +8,20 @@ const TOETS = `onkeydown="if((event.key==='Enter'||event.key===' ')&&event.targe
 
 // ── Groep ────────────────────────────────────────────────────────────────────
 // Dezelfde woorden als in een gevecht (HP_LABELS in dm-panel.js): wie "zwaar gewond" is,
-// heet dat op elk scherm. Een ander zijn cijfers staan er niet, alleen hoe hij eraan toe is.
-const HP_WOORD = [[1, 'ongedeerd'], [.8, 'geschaafd'], [.6, 'licht gewond'], [.4, 'gewond'], [.2, 'zwaar gewond'], [.0001, 'stervend'], [-Infinity, 'buiten gevecht']];
-export function hpWoord(pct) { return HP_WOORD.find(([min]) => pct / 100 >= min)[1]; }
+// heet dat op elk scherm. Van een ander zie je alleen dat woord: geen cijfers, en ook geen ring,
+// want aan een ring lees je het percentage alsnog af. De kleur hoort daarom bij het woord.
+const HP_WOORD = [[1, 'ongedeerd', 'healthy'], [.8, 'geschaafd', 'healthy'], [.6, 'licht gewond', 'lightly'], [.4, 'gewond', 'wounded'], [.2, 'zwaar gewond', 'critical'], [.0001, 'stervend', 'critical'], [-Infinity, 'buiten gevecht', 'down']];
+const _trede = (pct) => HP_WOORD.find(([min]) => pct / 100 >= min);
+export const hpWoord = (pct) => _trede(pct)[1];
 export function hpKlas(pct) { return pct > 75 ? 'hp-healthy' : pct > 50 ? 'hp-lightly' : pct > 25 ? 'hp-wounded' : pct > 0 ? 'hp-critical' : 'hp-down'; }
 
-/** Eén regel op Groep: portret met HP-ring, naam, wat hij is en hoe hij eraan toe is. */
+/** Eén regel op Groep: portret (bij jezelf met HP-ring), naam, wat hij is en hoe hij eraan toe is. */
 export function wie(w) {
-  const R = 44, om = +(2 * Math.PI * R).toFixed(1), ring = w.pct == null ? '' : hpKlas(w.pct), deel = p => (om * Math.max(0, Math.min(100, p)) / 100).toFixed(1);
+  const R = 44, om = +(2 * Math.PI * R).toFixed(1), ring = w.pct == null ? '' : w.zelf ? hpKlas(w.pct) : `hp-${_trede(w.pct)[2]}`, deel = p => (om * Math.max(0, Math.min(100, p)) / 100).toFixed(1);
   const conds = w.conds || [], stand = w.stand ? `<span class="sv-wie-stand${ring ? ` is-${ring}` : ''}">${w.stand}</span>` : '';
   return `<div class="party-portrait sv-wie${w.zelf ? ' party-portrait--self' : ''}${w.klas ? ` ${w.klas}` : ''}${w.afwezig ? ' party-portrait--afwezig' : ''}"${w.klik ? ` role="button" tabindex="0" onclick="${w.klik}" ${TOETS}` : ''}${w.titel ? ` title="${esc(w.titel)}"` : ''}>
     <div class="party-portrait-ring-wrap">
-      ${w.pct == null ? '' : `<svg class="party-hp-ring" viewBox="0 0 100 100" aria-hidden="true">
+      ${!w.zelf || w.pct == null ? '' : `<svg class="party-hp-ring" viewBox="0 0 100 100" aria-hidden="true">
         <circle cx="50" cy="50" r="${R}" class="party-hp-ring-bg"/>
         <circle cx="50" cy="50" r="${R}" class="party-hp-ring-fill party-hp-ring-${ring}" data-ring="${esc(w.id)}" data-pct="${w.pct}" stroke-dasharray="${deel(w.pct)} ${om}" transform="rotate(-90 50 50)"/>
         ${w.tempPct ? `<circle cx="50" cy="50" r="48" class="party-hp-ring-temp" stroke-dasharray="${(3.016 * Math.min(100, w.tempPct)).toFixed(1)} 301.6" transform="rotate(-90 50 50)"/>` : ''}
@@ -81,7 +83,7 @@ export function beurs(b) {
     <span class="player-currency-name">${esc(b.namen[m])}</span></div>`;
   return `<div class="player-dash-section sv-beurs"><div class="player-dash-section-title">${ic('coins')} Beurs${b.gedeeld ? `<span class="sv-kop-rechts">${ic('users')} van de hele party</span>` : ''}</div>
     <div class="sv-munten">${MUNTEN.map(vak).join('')}</div>
-    ${b.mag && !b.beheer ? `<div class="sv-betaal"><input id="dash-cur-bedrag" type="text" inputmode="decimal" autocomplete="off" placeholder="1,34" aria-label="Bedrag" oninput="window._bladtabs.reken()" onkeydown="if(event.key==='Enter')window._beursBoek(-1)">
+    ${b.mag && !b.beheer ? `<div class="sv-betaal"><input id="dash-cur-bedrag" type="text" inputmode="decimal" autocomplete="off" placeholder="Vul hier een bedrag in" aria-label="Bedrag" oninput="window._bladtabs.reken()" onkeydown="if(event.key==='Enter')window._beursBoek(-1)">
       <button type="button" class="dm-btn dm-btn-ghost" onclick="window._beursBoek(-1)">Betalen</button><button type="button" class="dm-btn dm-btn-ghost" onclick="window._beursBoek(1)">Ontvangen</button></div><p class="sv-betaal-uit" id="sv-betaal-uit" role="status"></p>` : ''}</div>`;
 }
 function reken() {
@@ -108,8 +110,9 @@ export function vakken(items, aan) {
   const n = {}; for (const i of items) { const v = vakVan(i); n[v] = (n[v] || 0) + 1; }
   const namen = [...VAK.map(v => v[0]), 'Overig'].filter(v => n[v]);
   if (items.length < 7 || namen.length < 2) return '';
-  const knop = (v, label, icoon, tel) => `<button type="button" aria-pressed="${aan === v}" onclick="window._boedelVakKies('${escArg(v)}')">${ic(icoon)} ${esc(label)} <small>${tel}</small></button>`;
-  return `<div class="sv-vakken" role="group" aria-label="Laat zien">${knop('', 'Alles', 'package', items.length)}${namen.map(v => knop(v, v, VAK.find(x => x[0] === v)?.[1] || 'package', n[v])).join('')}</div>`;
+  const icoon = (v) => VAK.find(x => x[0] === v)?.[1] || 'package', tel = (v) => v ? n[v] : items.length, regel = (v) => `${ic(icoon(v))} <span>${esc(v || 'Alles')}</span> <small>${tel(v)}</small>`;
+  return `<details class="sv-vakken"><summary aria-label="Laat zien: ${esc(aan || 'Alles')}">${regel(aan)}</summary>
+    <div class="sv-vakken-lijst">${['', ...namen].map(v => `<button type="button" aria-pressed="${aan === v}" onclick="window._boedelVakKies('${escArg(v)}')">${regel(v)}</button>`).join('')}</div></details>`;
 }
 
 export const goddelijk = (si) => !!(si.eed || si.zegen || ['eed', 'zegen', 'vloek'].includes(si.subtype) || si.status === 'vloek');
@@ -175,4 +178,9 @@ export function aanzien(f, icoon) {
     ${volgende ? `<p class="renown-volgende">${ic('lock')} <span>Hierna: <strong>${esc(volgende.naam)}</strong>${next && winst(next)[0]?.naam ? `, met ${esc(winst(next)[0].naam)}` : ''}</span></p>` : ''}</div>`;
 }
 
-if (globalThis.window) window._bladtabs = { reken };
+if (globalThis.window) {
+  window._bladtabs = { reken };
+  // Een <details> sluit niet uit zichzelf als je ernaast tikt of op Escape drukt.
+  const sluit = (ev) => document.querySelectorAll?.('.sv-vakken[open]').forEach(d => { if (ev.key === 'Escape' || (ev.type === 'click' && !d.contains(ev.target))) { d.open = false; if (ev.key) d.querySelector('summary').focus(); } });
+  globalThis.document?.addEventListener('click', sluit); globalThis.document?.addEventListener('keydown', sluit);
+}

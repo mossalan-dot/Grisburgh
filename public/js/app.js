@@ -46,7 +46,7 @@ import './stemronde.js?v=16';
 import './gevecht-regie.js?v=19';
 import './beurt.js?v=3';
 import * as blad from './blad.js?v=3';
-import * as tabs from './bladtabs.js?v=1';
+import * as tabs from './bladtabs.js?v=2';
 
 // De labels bij de voorwaarden op een gekregen spreuk ("Eén keer per Long Rest
 // zonder slot"). Uit geeft.js, want daar staat de lijst — overtypen zou een
@@ -7789,7 +7789,7 @@ window._boedelTegelVergroot = (id) => {
 // Welk vak van je rugzak je ziet. Verdwijnt het laatste voorwerp uit een vak, dan sta je
 // weer bij Alles: een leeg raster met een filter eronder leest als een lege rugzak.
 let _boedelVak = '';
-const _boedelVakNu = () => (window._knapzakCarouselItems || []).length >= 7 && (window._knapzakCarouselItems || []).some(i => tabs.vakVan(i) === _boedelVak) ? _boedelVak : '';
+const _boedelVakNu = (lijst = window._knapzakCarouselItems || []) => lijst.length >= 7 && lijst.some(i => tabs.vakVan(i) === _boedelVak) ? _boedelVak : '';
 const _boedelInBeeld = () => { const v = _boedelVakNu(); return (window._knapzakCarouselItems || []).filter(i => !v || tabs.vakVan(i) === v); };
 const _boedelVakkenTeken = () => { const el = document.getElementById('boedel-vakken'); if (el) el.innerHTML = tabs.vakken(window._knapzakCarouselItems || [], _boedelVakNu()); };
 window._boedelVakKies = (v) => { _boedelVak = v; _boedelTegelOpen = null; _boedelVakkenTeken(); _boedelTegelHerteken({ zacht: true }); };
@@ -10086,7 +10086,7 @@ async function renderMijnKarakter(opts = {}) {
         </div><div class="sv-boedel-breed">
         <!-- Geclaimde & losse voorwerpen -->
         <div class="player-dash-section">
-          <div class="player-dash-section-title">${icon('package')} ${state.role === 'dm' ? 'Voorwerpen' : 'Jouw voorwerpen'}</div>
+          <div class="player-dash-section-title">${icon('package')} ${state.role === 'dm' ? 'Voorwerpen' : 'Jouw voorwerpen'}<span class="sv-kop-rechts" id="boedel-vakken">${tabs.vakken(myItems, _boedelVakNu(myItems))}</span></div>
           ${(() => {
             window._knapzakCarouselItems = tabs.opVolgorde(myItems);
             window._boedelCtx = { charId, dex: _mod('dex') };
@@ -10094,7 +10094,7 @@ async function renderMijnKarakter(opts = {}) {
             // werd hertekend), dan krijgt dat de verse stand.
             setTimeout(() => window._boedelVensterVernieuw?.(), 0);
             if (!myItems.length) return `<p class="player-dash-empty">Nog geen voorwerpen.</p>`;
-            return `<div id="boedel-vakken">${tabs.vakken(myItems, _boedelVakNu())}</div><div class="boedel-raster" id="boedel-raster">${_boedelInBeeld().map(_boedelKaartHtml).join('')}</div>`;
+            return `<div class="boedel-raster" id="boedel-raster">${_boedelInBeeld().map(_boedelKaartHtml).join('')}</div>`;
           })()}
         </div>
         ${tabs.losseDingen(simpleItems.filter(si => !tabs.goddelijk(si)), blad.beheert())}
@@ -11530,7 +11530,7 @@ async function renderMijnKarakter(opts = {}) {
   window._beursBoek = async function(kant) {
     const veld = document.getElementById('dash-cur-bedrag'), uit = document.getElementById('sv-betaal-uit'), cl = tabs.bedrag(veld?.value);
     const fout = (t) => { if (uit) { uit.textContent = t; uit.classList.add('is-fout'); } veld?.focus(); };
-    if (!cl) return fout('Vul een bedrag in, bijvoorbeeld 1,34.');
+    if (!cl) return fout(veld?.value.trim() ? 'Dat bedrag begrijp ik niet.' : 'Vul eerst een bedrag in.');
     try {
       const nu = partyCurrency.enabled ? await api.getPartyCurrency() : await api.getPlayerCurrency(charId);
       const straks = tabs.inCl(nu) + kant * cl;
@@ -17314,7 +17314,7 @@ const HELP_CONFIG = {
     stappen: [
       {
         titel: 'Boedel & Knapzak',
-        tekst: 'Hier staan al je bezittingen: je beurs, jouw voorwerpen en de Zegeningen & Vloeken die je draagt. Je voorwerpen staan als kaartjes naast elkaar, net als in het archief: de rand zegt hoe zeldzaam iets is, rechtsboven staat een aantal of je AC, en onderaan hoeveel charges er nog over zijn. Klik op een kaartje voor de hele beschrijving; met de pijltjes of een veeg blader je naar het volgende. Heb je veel bij je, dan kies je boven de kaartjes welke soort je wilt zien.',
+        tekst: 'Hier staan al je bezittingen: je beurs, jouw voorwerpen en de Zegeningen & Vloeken die je draagt. Je voorwerpen staan als kaartjes naast elkaar, net als in het archief: de rand zegt hoe zeldzaam iets is, rechtsboven staat een aantal of je AC, en onderaan hoeveel charges er nog over zijn. Klik op een kaartje voor de hele beschrijving; met de pijltjes of een veeg blader je naar het volgende. Heb je veel bij je, dan kies je rechts in de kop welke soort je wilt zien.',
         afbeelding: null,
       },
       {

@@ -90,12 +90,12 @@ een speler ziet, **TAB** = het tafelscherm (`?display=1`), **ALL** = alle drie.
 ## Het spelersblad: Groep, Boedel, Berichten en Facties (29 dec 2026)
 
 - Personage op een telefoon: schuif tot je HP-getal half achter de bovenbalk zit. Dan staat de kleine kop met HP, AC en Initiative er al; schuif terug en hij is weg.
-- Groep: jij staat bovenaan met je HP in cijfers, je medespelers eronder met een woord (*licht gewond*). Zet als DM *Poisoned* op iemand in een gevecht: het staat bij zijn naam. Heroic Inspiration of een andere badge hangt nog aan het portret; een tik erop opent het kaartje daarvan, en anders het personagekaartje.
+- Groep: jij staat bovenaan met je HP in cijfers, je medespelers en wie er meeloopt eronder met alleen een woord (*licht gewond*), zonder HP-ring: daaraan zou je het percentage aflezen. Zet als DM *Poisoned* op iemand in een gevecht: het staat bij zijn naam. Heroic Inspiration of een andere badge hangt nog aan het portret; een tik erop opent het kaartje daarvan, en anders het personagekaartje.
 - Groep met een medestander, een huurling, een huisdier, een opgeroepen wezen, een gevangene en een gevallene: ieder staat in zijn eigen groepje, een huurling met zijn loon of achterstand. Zonder al die mensen staat er geen leeg blok, en op een laptop vult de party dan de hele breedte.
 - In een gevecht staat de volgorde op initiative bovenaan, met *aan zet* bij wie er is. Een monster dat je bestudeerd hebt opent zijn statblok.
-- Boedel met een gedeelde beurs: tik 1,34 in en *Betalen*. De app wisselt zelf terug en je medespelers zien het nieuwe bedrag. Meer dan erin zit: een rode regel, en er gebeurt niets. Tik *veel*: dan vraagt hij om een bedrag.
+- Boedel met een gedeelde beurs: in het veld staat *Vul hier een bedrag in*, helemaal leesbaar. Tik 1,34 in en *Betalen*. De app wisselt zelf terug en je medespelers zien het nieuwe bedrag. Meer dan erin zit: een rode regel, en er gebeurt niets. Tik *veel*: dan zegt hij dat hij dat bedrag niet begrijpt.
 - Boedel met een eigen beurs, als speler: je ziet je munten, zonder veld of knop, ook niet in *Beheer*. Als DM op datzelfde blad kan het wel.
-- Boedel met zeven of meer voorwerpen van meer dan één soort: boven de kaartjes kies je een soort. Open er dan een in het venster en blader: je blijft binnen die soort. Geef de laatste van die soort weg en je ziet alles weer.
+- Boedel met zeven of meer voorwerpen van meer dan één soort: rechts in de kop staat een uitklapje (*Alles*). Klap het open en kies een soort: het klapt dicht en zegt wat je ziet. Een tik ernaast of Escape sluit het ook. Open er dan een in het venster en blader: je blijft binnen die soort. Geef de laatste van die soort weg en je ziet alles weer.
 - Een voorwerp met een afbeelding heeft een lichte, leesbare naam op zijn kaartje.
 - *Beheer* op Boedel: schrijf een los ding op met een notitie en gooi het weer weg (hij vraagt eerst). Buiten *Beheer* staat er geen prullenbak.
 - Berichten: een nieuw geheim bericht ligt dicht tot je erop tikt. Laat de DM intussen iets doen waardoor je blad ververst: wat open lag, ligt nog open. *Weggooien* staat onderaan de brief en vraagt eerst.

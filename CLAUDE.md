@@ -348,9 +348,9 @@ De app gebruikt querystring cache-busting (`?v=N`). **Vergeten = browser haalt o
 **Huidige versies (bij te houden):**
 
 ```
-index.html  : app.js?v=1656  sound-manager.js?v=18  theme.css?v=1164
+index.html  : app.js?v=1657  sound-manager.js?v=18  theme.css?v=1165
 app.js      : ac-rekenen.js?v=1  api.js?v=334  bastion.js?v=19  beurt.js?v=3
-              blad.js?v=3  bladtabs.js?v=1  bord.js?v=2  conditions.js?v=8  dagkeuze.js?v=16  dm-panel.js?v=470
+              blad.js?v=3  bladtabs.js?v=2  bord.js?v=2  conditions.js?v=8  dagkeuze.js?v=16  dm-panel.js?v=470
               dobbel-effect.js?v=2  dobbel-subklassen.js?v=2  dobbel3d.js?v=4
               geeft.js?v=61  geluidpaneel.js?v=2
               gevecht-regie.js?v=19  kaartsfeer.js?v=5
@@ -5352,7 +5352,7 @@ Volgorde: **Groep → Personage → Vaardigheden → Boedel → Spreukenboek →
 >   krijgt een regel in `HELP_HOOFDSTUKKEN` en geen eigen knop.
 > - In de Vaardigheden zitten latere levels achter *Wat komt er nog* (`.prog-later`).
 > - **`bladtabs.js` doet Groep, Boedel, Berichten en Facties** op dezelfde manier (29 dec 2026). Iedereen op Groep,
->   ook een huurling of een gevangene, is één `wie({...})`. Wat een ander aan HP heeft staat er in woorden (`hpWoord`,
+>   ook een huurling of een gevangene, is één `wie({...})`. Wat een ander aan HP heeft staat er alleen in woorden, zonder ring (`hpWoord`,
 >   dezelfde als `HP_LABELS`).
 > - **Alleen wie de beurs mag bijhouden krijgt er knoppen**: `PATCH /player-currency` is van de DM, een gedeelde beurs van
 >   de party. `bedrag()` leest *1,34* of *3 kn* en geeft anders `null`.

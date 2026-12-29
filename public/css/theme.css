@@ -37795,8 +37795,11 @@ body.herberg-actief .herberg-scene[style] { background-color: transparent; }
 .sv-betaal { display: flex; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(196, 168, 122, .5); } .sv-betaal input { flex: 1; min-width: 70px; } .sv-betaal .dm-btn { min-height: 42px; }
 .sv-betaal input, .sv-erbij input { box-sizing: border-box; min-height: 42px; padding: 4px 11px; border: 1px solid #b08a4c; border-radius: 6px; background: #fffaf0; color: #2a1a08; font: 18px 'Crimson Text', serif; } :is(.sv-betaal, .sv-erbij) input::placeholder { color: #8a7250; }
 .sv-betaal-uit { margin: 7px 2px 0; font: 16px/1.3 'Crimson Text', serif; color: #5c4220; } .sv-betaal-uit:empty { display: none; } .sv-betaal-uit.is-fout { color: #a51f16; font-weight: 600; }
-.sv-vakken { display: flex; flex-wrap: wrap; gap: 7px; margin: 0 0 11px; } .sv-vakken button { display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 3px 13px 3px 10px; border: 1px solid #b08a4c; border-radius: 19px; background: rgba(255, 250, 238, .6); color: #4a2e08; font: 16px 'Crimson Text', serif; cursor: pointer; transition: background var(--duur-tik) var(--vaart); }
-.sv-vakken button:hover { background: #f7e8c4; } .sv-vakken button[aria-pressed="true"] { border-color: #7a4d00; background: #7a4d00; color: #fff3d0; } .sv-vakken .icon { width: 15px; height: 15px; } .sv-vakken small { font-size: 14px; opacity: .85; }
+.sv-vakken { position: relative; letter-spacing: 0; text-transform: none; } .sv-vakken > summary { display: flex; align-items: center; gap: 7px; min-height: 38px; box-sizing: border-box; padding: 3px 12px; border: 1px solid #b08a4c; border-radius: 19px; background: #fdf6e4; color: #4a2e08; font: 600 16px/1.15 'Crimson Text', serif; list-style: none; cursor: pointer; } .sv-vakken > summary::-webkit-details-marker { display: none; }
+.sv-vakken > summary::after { content: ''; flex: none; width: 7px; height: 7px; margin: -4px 1px 0 3px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform var(--duur-tik) var(--vaart); } .sv-vakken[open] > summary::after { margin-top: 4px; transform: rotate(225deg); }
+.sv-vakken-lijst { position: absolute; z-index: 30; top: calc(100% + 5px); right: 0; display: grid; width: max-content; min-width: 100%; padding: 5px; border: 1px solid #b08a4c; border-radius: 10px; background: #fdf6e4; box-shadow: 0 8px 22px rgba(40, 22, 4, .32); }
+.sv-vakken-lijst button { display: flex; align-items: center; gap: 9px; min-height: 42px; padding: 3px 12px 3px 10px; border: 0; border-radius: 6px; background: none; color: #4a2e08; font: 17px 'Crimson Text', serif; text-align: left; cursor: pointer; } .sv-vakken-lijst button span { flex: 1; } .sv-vakken-lijst button:hover { background: #f1e0b8; } .sv-vakken-lijst button[aria-pressed="true"] { background: #7a4d00; color: #fff3d0; }
+.sv-vakken :is(summary, button):focus-visible { outline: 2px solid #8b5e1a; outline-offset: 1px; } #pst-knapzak .sv-vakken .icon { width: 16px; height: 16px; color: inherit; opacity: 1; } .sv-vakken small { font-size: 15px; opacity: .85; }
 #pst-knapzak .att-count { font: 600 15px 'Crimson Text', serif; letter-spacing: 0; color: #5a3a9a; } #pst-knapzak .att-count--over { color: #a51f16; }
 #pst-knapzak .att-slot { justify-content: center; min-height: 84px; } #pst-knapzak .att-slot-name { font: 15px/1.15 'Crimson Text', serif; overflow-wrap: anywhere; word-break: normal; } #pst-knapzak .att-slot-empty-label { font: 15px 'Crimson Text', serif; letter-spacing: 0; text-transform: none; color: #7a68a4; }
 #pst-knapzak .att-slot--swappable { padding-bottom: 38px; } #pst-knapzak .att-swap-btn { min-height: 28px; padding: 1px 12px; font-size: 13px; color: #4a2a8a; } #pst-knapzak .att-swap-option { min-height: 38px; font: 16px 'Crimson Text', serif; }
@@ -37843,3 +37846,9 @@ body.herberg-actief .herberg-scene[style] { background-color: transparent; }
 #pst-party .player-dash-init-row { margin: 0; } #pst-party .player-dash-init-list { gap: 4px; }
 .sv-mini .sv-mini-hp { background: none; }
 #pst-party .party-portrait--afwezig { opacity: .75; }
+.sv-wie:not(.party-portrait--self) :is(.party-portrait-avatar-wrap, .party-portrait-img, .party-portrait-fallback) { width: 54px; height: 54px; }
+.sv-betaal { flex-wrap: wrap; } .sv-betaal input { flex: 1 1 100%; } .sv-betaal .dm-btn { flex: 1; }
+@media (max-width: 640px) {
+  .sv-vakken > summary { padding: 3px 11px; white-space: nowrap; } #pst-knapzak .sv-vakken > summary :is(.icon, small) { display: none; }
+  #pst-knapzak .boedel-kaart:not(.tegel--open) > .tegel-icoon { bottom: 42%; } #pst-knapzak .boedel-kaart:not(.tegel--open) .tegel-naamband { padding-top: 0; }
+}

@@ -17,10 +17,11 @@ describe('Groep', () => {
     for (const [, min, woord] of rij) assert.strictEqual(T.hpWoord(min === '-Infinity' ? 0 : Number(min) * 100), woord);
   });
 
-  it('een medespeler toont een woord en geen cijfers, en houdt zijn badges en ring', () => {
+  it('een medespeler toont een woord en geen cijfers, en houdt zijn badges', () => {
     const h = T.wie({ id: 'a', badges: true, naam: 'Teun <b>', beeld: '/x', pct: 45, stand: T.hpWoord(45), klik: 'k()', conds: [1, 2, 3, 4].map(i => ({ icoon: 'zap', kleur: '#111', label: `C${i}` })) });
-    assert.match(h, /gewond<\/span>/); assert.doesNotMatch(h, /\d+ \/ \d+/); assert.match(h, /Teun &lt;b&gt;/);
-    assert.match(h, /party-portrait-avatar-wrap"\s+data-char="a"/); assert.match(h, /data-ring="a" data-pct="45"/);
+    assert.match(h, /gewond<\/span>/); assert.doesNotMatch(h, /\d+ \/ \d+|party-hp-ring|45/, 'een ring verraadt het percentage'); assert.match(h, /Teun &lt;b&gt;/);
+    assert.match(h, /party-portrait-avatar-wrap"\s+data-char="a"/); assert.match(T.wie({ id: 'a', zelf: true, naam: 'x', pct: 45 }), /data-ring="a" data-pct="45"/);
+    const kleur = p => T.wie({ id: 'a', naam: 'x', pct: p, stand: T.hpWoord(p) }).match(/is-(hp-\w+)/)[1]; assert.strictEqual(kleur(41), kleur(59), 'de kleur verraadt niet meer dan het woord');
     assert.match(h, /C3/); assert.match(h, /title="C4">\+1/);
     assert.match(h, /role="button" tabindex="0"/); assert.doesNotMatch(T.wie({ id: 's', naam: 'Uil', pct: null }), /role="button"|party-hp-ring/);
   });
@@ -68,7 +69,8 @@ describe('De boedel', () => {
   it('een filter staat er pas als er iets te kiezen valt', () => {
     const vol = [...Array(6)].map((_, i) => item('Weapon', i));
     assert.strictEqual(T.vakken([...vol, item('Weapon', 9)], ''), ''); assert.strictEqual(T.vakken([item('Weapon'), item('Potion')], ''), '');
-    const h = T.vakken([...vol, item('Potion')], 'Verbruik'); assert.strictEqual(tel(h, /<button/g), 3); assert.match(h, /aria-pressed="true" onclick="window\._boedelVakKies\('Verbruik'\)"/);
+    const h = T.vakken([...vol, item('Potion')], 'Verbruik'); assert.strictEqual(tel(h, /<button/g), 3); assert.match(h, /^<details class="sv-vakken"><summary aria-label="Laat zien: Verbruik">/, 'dicht zie je wat er aanstaat');
+    assert.strictEqual(tel(app, /id="boedel-vakken"/g), 1); assert.match(h, /aria-pressed="true" onclick="window\._boedelVakKies\('Verbruik'\)"/);
     assert.deepStrictEqual(plat(T.opVolgorde([item('Vreemd'), item('Potion'), item('Weapon')]).map(i => i.name)), ['Weapon', 'Potion', 'Vreemd']);
     assert.match(stuk('window._boedelOpen = (id) => {', 'window._boedelVensterVernieuw'), /const l = _boedelInBeeld\(\)/, 'bladeren volgt het filter');
   });
