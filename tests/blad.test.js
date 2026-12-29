@@ -52,6 +52,18 @@ describe('Het spelersblad', () => {
     assert.ok(B.naslag(blad()).includes(kop)); assert.ok(lees('public', 'js', 'render-campagne.js').includes(kop)); assert.ok(lees('lib', 'character-sheet.js').includes(kop));
   });
 
+  it('Proficiencies staan in beide standen onderaan, onder je abilities en skills', () => {
+    const i = app.indexOf('${blad.abilities(_bladData)}'), blok = app.slice(i, app.indexOf('TAB: Facties', i));
+    assert.ok(i > 0); assert.match(blok, /blad\.skills\(_bladData\)\}\s*\$\{blad\.naslag\(_bladData\)\}/);
+    assert.strictEqual(tel(app, /blad\.naslag\(/g), 1, 'het blok staat er twee keer');
+  });
+
+  it('Beheer geeft het blad een andere tint, en alleen waar er iets te bewerken is', () => {
+    const f = ((s) => s.slice(s.indexOf('function knoppen(tab)'), s.indexOf('function beheer(aan)')))(lees('public', 'js', 'blad.js'));
+    assert.match(f, /classList\.toggle\('is-beheer', _beheer && MET_BEHEER\.includes\(tab\)\)/);
+    assert.match(lees('public', 'css', 'theme.css'), /\.player-dashboard\.is-beheer \.player-dash-section \{ background:/);
+  });
+
   it('een initiative die geen getal is, is geen knop', () => {
     assert.deepStrictEqual(['+4', '4', ' - 1', '−2', 'ADV', '', null, '1d4'].map(B.initWorp), ['+4', '+4', '-1', '-2', null, null, null, null]);
     assert.doesNotMatch(B.waarden(blad({ initiative: 'ADV' })), /data-sv-gooi/);
@@ -96,7 +108,7 @@ describe('Het spelersblad in de app', () => {
   it('er is bij de verbouwing niets van het tabblad gevallen', () => {
     for (const id of ['levelup-balk', 'gedaante-blok', 'rage-blok', 'kracht-blok', 'dagkeuze-blok', 'summon-blok']) assert.strictEqual(tel(paneel, new RegExp(`id="${id}"`, 'g')), 1, id);
     for (const x of ['blad.leven(', 'blad.abilities(', 'blad.skills(', 'window._condInfo(', 'playerBuffs.map(', 'window._dashEmote(', '_profielVeldenHtml()', 'window._beurt.wapenLijst(weapons)', '_weaponPropsPickerHtml(w, i)', 'window._wapenUitSpullen()', 'window._addWeapon()', 'window._deleteWeapon(']) assert.ok(paneel.includes(x), x);
-    assert.strictEqual(tel(paneel, /blad\.naslag\(/g), 2, 'links in Beheer, rechts bij het spelen');
+    assert.strictEqual(tel(paneel, /blad\.naslag\(/g), 1, 'onderaan, in beide standen');
     const data = stuk('const _bladData = {', 'const _beheer =');
     for (const x of ['armorProfs', 'weaponProfs', 'toolProfs', 'languages', 'senses', 'resistances', 'condImmunities', 'window._dashExhaustion(', "_beurt?.open()", '_hitDiceDotsHtml(', 'inspiratie: !!inspired']) assert.ok(data.includes(x), x);
   });

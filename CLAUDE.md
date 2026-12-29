@@ -348,20 +348,20 @@ De app gebruikt querystring cache-busting (`?v=N`). **Vergeten = browser haalt o
 **Huidige versies (bij te houden):**
 
 ```
-index.html  : app.js?v=1660  sound-manager.js?v=18  theme.css?v=1168
+index.html  : app.js?v=1662  sound-manager.js?v=18  theme.css?v=1169
 app.js      : ac-rekenen.js?v=1  api.js?v=334  bastion.js?v=19  beurt.js?v=3
-              bijhouden.js?v=1  blad.js?v=4  bladtabs.js?v=4  bord.js?v=2  conditions.js?v=8  dagkeuze.js?v=16  dm-panel.js?v=471
+              bijhouden.js?v=2  blad.js?v=5  bladtabs.js?v=5  bord.js?v=2  conditions.js?v=8  dagkeuze.js?v=16  dm-panel.js?v=471
               dobbel-effect.js?v=2  dobbel-subklassen.js?v=2  dobbel3d.js?v=4
               geeft.js?v=61  geluidpaneel.js?v=2
               gevecht-regie.js?v=19  kaartsfeer.js?v=5
               klanken.js?v=2  klassekracht.js?v=65  leven.js?v=6  lint.js?v=2
               media-picker.js?v=29  omslaan.js?v=7  overgang.js?v=4  rage.js?v=23
               render-archief.js?v=172  render-bestiarium.js?v=59
-              render-campagne.js?v=671  render-dungeon.js?v=96
+              render-campagne.js?v=673  render-dungeon.js?v=96
               render-handleiding.js?v=2  render-kaart.js?v=52
-              render-melding.js?v=4  render-progressie.js?v=172
+              render-melding.js?v=4  render-progressie.js?v=174
               render-relatiemap.js?v=58  render-spreuken.js?v=83
-              render-statblock.js?v=10  render-vaardigheden.js?v=411
+              render-statblock.js?v=10  render-vaardigheden.js?v=413
               schetsen.js?v=12  schuif.js?v=2  sigil.js?v=4  socket-client.js?v=134
               stemronde.js?v=16  summons.js?v=17  tafels.js?v=2
               terugblik.js?v=18  wizard.js?v=25
@@ -5345,6 +5345,7 @@ Volgorde: **Groep → Personage → Vaardigheden → Boedel → Spreukenboek →
 > - **Links staat wat je tijdens je beurt gebruikt, rechts waar je op gooit.** Het zijn echte kolommen (`.sv-kolom`),
 >   geen raster van rijen: daarin trekt een lang blok een gat naast een kort.
 > - **Een Hit Die heeft zijn eigen vorm** (`hitDice(zijden, totaal, vrij)`): op je blad en in het rustpaneel dezelfde steen.
+> - **In Beheer is het papier grijsgroen met een streepjesrand** (`.is-beheer`, gezet in `knoppen()`), alleen op een tabblad uit `MET_BEHEER`.
 > - **Wat leeg is staat er niet**, behalve in Beheer. Openstaande keuzes zijn één regel (`.sv-keuzes`).
 > - **De kop komt uit dezelfde lijst als de dobbelstenen** (`kopStijl`), altijd naar donker toe, zodat er één contrast is.
 > - `miniHtml()` blijft bovenin als je HP uit beeld is; `data-spiegel` loopt mee met snelle klikken (`_hpVerzet`).
@@ -5357,6 +5358,8 @@ Volgorde: **Groep → Personage → Vaardigheden → Boedel → Spreukenboek →
 > - **Beheer in Vaardigheden is een afvinklijst** (`bijhouden.js`: vinkje, uses, herinnering, aantekening, eigen keuzelijst). Hetzelfde
 >   formulier hangt in het venster van een feature. Bewaren gaat altijd met `_bijZet(naam, meta, {…})`; de regel in `playerTraits` ontstaat bij de eerste aanraking.
 >   Een feature zoek je op `f.bij` en niet op `f.name`: een Ability Score Improvement op 4 en op 8 zijn er twee.
+> - **`rechargeUit(tekst)`** leest bij de eerste use uit de Engelse tekst wanneer die terugkomt; alleen een zin over *terugkrijgen* telt, ruilen na een rust niet.
+>   Een rust haalt het vinkje alleen weg als er een keuze opengaat, niet bij gewoon bijvullen.
 > - **Een herinnering is geen `terug`.** `trait.herinner` is `'elk'` of een level; `_herinner()` zet `herinnerOpen` en haalt het vinkje
 >   weg, bij een level-up én als de DM het level met de hand zet. Hij staat op Personage tot *Gedaan*; de undo zet hem terug.
 > - `deurenOver()` in klassekracht.js zet bovenaan een kopie van de `.kk-boek`-knoppen van Personage. Een nieuw spel komt daar vanzelf bij.

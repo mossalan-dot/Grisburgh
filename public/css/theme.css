@@ -37886,8 +37886,23 @@ body.herberg-actief .herberg-scene[style] { background-color: transparent; }
 .bh-form { display: grid; gap: 9px; padding: 10px 12px 12px; border-top: 1px solid #dcc596; } .bh-rij { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 10px; min-width: 0; font: 17px 'Crimson Text', serif; color: #2a1a08; } .bh-rij > span:first-child { flex: 0 0 96px; color: #5c3d10; } .bh-rij--hoog { align-items: flex-start; } .bh-rij--hoog > span:first-child { padding-top: 8px; } .bh-vak { flex: 1 1 200px; min-width: 0; }
 .bh-form :is(select, textarea, input[type=text], input[type=number]) { box-sizing: border-box; min-height: 42px; padding: 5px 10px; border: 1px solid #b08a4c; border-radius: 6px; background: #fffdf6; color: #2a1a08; font: 17px 'Crimson Text', serif; } .bh-rij > :is(select, textarea, input[type=text]) { flex: 1 1 170px; min-width: 0; } .bh-form textarea { min-height: 62px; resize: vertical; } .bh-rij > input[type=number] { width: 84px; } .bh-lvl { display: inline-flex; align-items: center; gap: 7px; font: 17px 'Crimson Text', serif; } .bh-form .bh-lvl input { width: 70px; }
 .bh-stap { display: flex; align-items: center; } .bh-stap b { min-width: 34px; text-align: center; font: 700 19px 'Cinzel', serif; } .bh-stap button { width: 42px; height: 42px; border: 1px solid #b08a4c; border-radius: 50%; background: #fdf6e4; color: #4a2e08; font-size: 21px; line-height: 1; cursor: pointer; } .bh-stap button:disabled { opacity: .4; cursor: default; }
-.bh-dots .spell-slot-dot { width: 24px; height: 24px; } .bh-dots .trait-uses-dots { flex-wrap: wrap; gap: 7px; margin: 0; } .bh-dots .trait-uses-count { font-size: 15px; }
+.bh-dots .spell-slot-dot { width: 24px; height: 24px; } .bh-dots .trait-uses-dots { flex-wrap: wrap; gap: 7px; margin: 0; }
 .bh-keuzes > summary { min-height: 34px; color: #5c3d10; font: 17px/34px 'Crimson Text', serif; cursor: pointer; } .bh-keuzes[open] { display: grid; gap: 8px; } .bh-optie { display: flex; gap: 7px; margin-top: 7px; } .bh-optie input { flex: 1; min-width: 0; } .bh-voet { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 12px 12px; } .bh :is(.bh-voet, .bh-form) .dm-btn { min-height: 38px; }
 .bh :is(button, input, select, textarea, summary):focus-visible { outline: 2px solid #8b5e1a; outline-offset: 1px; }
 .prog-detail-bijhouden > summary { display: flex; align-items: center; gap: 8px; min-height: 40px; color: #5c3d10; font: 600 15px 'Cinzel', serif; cursor: pointer; } .prog-detail-bijhouden .bh-form { padding-inline: 0; border: 0; text-align: left; } .prog-detail-bijhouden .bh-kop b { font: 17px 'Crimson Text', serif; } .prog-detail-bijhouden .bh-vink { width: 34px; }
 .prog-kost--bel { background: #a3420e; } .prog-kost--note { background: #5d4a86; }
+
+/* ── Beheer staat aan: ander papier ── grijsgroen met een streepjesrand, zodat je ook
+   halverwege de pagina ziet dat je aan het bewerken bent. `blad.js` zet de klasse. */
+.player-dashboard .player-dash-section { transition: background-color var(--duur-paneel) var(--vaart), border-color var(--duur-paneel) var(--vaart); }
+.player-dashboard.is-beheer .player-dash-section { background: #dde3cf; border: 1px dashed #71804f; }
+.player-dashboard.is-beheer .player-dash-section-title { color: #4d5a30; }
+
+/* ── Beheer: de tekst van een feature, met ernaast (telefoon: eronder) wat je invult ── */
+.bh-dots .trait-uses-count { display: none; } /* de regel erboven zegt al hoeveel je er over hebt */
+.bh-in { border-top: 1px solid #dcc596; } .bh-in .bh-form { border-top: 0; }
+.bh-tekst { padding: 10px 14px 2px; color: #2a1a08; font: 17px/1.4 'Crimson Text', serif; overflow-wrap: anywhere; }
+.bh-tekst p { margin: 0 0 8px; } .bh-tekst .prog-missing { margin: 0; }
+.bh-lees.is-kort { max-height: 7em; overflow: hidden; -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); }
+.bh-meer { min-height: 38px; padding: 0; border: 0; background: none; color: #7a4d00; font: 600 16px 'Crimson Text', serif; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+@media (min-width: 900px) { .bh-in:has(> .bh-tekst) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .bh-in .bh-tekst { border-right: 1px solid #dcc596; padding-bottom: 12px; } }

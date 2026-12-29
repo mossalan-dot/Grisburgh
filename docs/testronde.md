@@ -123,8 +123,12 @@ een speler ziet, **TAB** = het tafelscherm (`?display=1`), **ALL** = alle drie.
 - Kies in het uitklapje *Bonus Action*: alleen die blijven over, en lege blokken verdwijnen. *Alles* brengt de rest terug.
 - Een Ability Score Improvement zonder keuze heeft een stippelrand en zegt *Nog te kiezen*; kies je een feat, dan staat die naam er.
 - Voeg een eigen kenmerk toe: het staat meteen onder *Van jezelf*. Open het en kies *Verwijderen*: na de vraag is het weg.
+- Zet *Beheer* aan: alle blokken worden grijsgroen met een streepjesrand. Ga naar Groep (daar valt niets te beheren): gewoon perkament. Terug naar Personage: weer grijsgroen. *Klaar* haalt het weg.
+- *Proficiencies, Senses & Languages* staat in beide standen onderaan, onder Ability Scores en Skills. Een wapen of los voorwerp zet je erbij met *Toevoegen*.
 - Vaardigheden → *Beheer*: elke feature is een regel met een vinkje, en bovenaan staat hoeveel er zijn ingesteld. Vink er een aan: de teller loopt mee, ook na herladen.
-- Tik op een naam: zet er twee uses op, kies wanneer ze terugkomen, en schrijf een aantekening. *Klaar*: de bolletjes en een veertje staan op de tegel, en de aantekening is een blad van de open tegel.
+- Tik op een naam: bovenaan staat de tekst van de feature (een lange met *Lees verder*; op een laptop ernaast), en daaronder wat je invult.
+- Druk bij Favored Enemy op + : *Recharge* springt zelf op *Long Rest*, en in de regel staat *1/1 · Long Rest*. Rage geeft *Eén per Short Rest*. Je kunt het altijd verzetten. Rust de party, dan komen de uses terug en blijft het vinkje staan.
+- Tik op een naam: zet er twee uses op, kies bij *Recharge* wanneer ze terugkomen, en schrijf een aantekening. *Klaar*: de bolletjes en een veertje staan op de tegel, en de aantekening is een blad van de open tegel.
 - Zet bij *Herinner me* een bepaald level met een tekst erbij en ga een level omhoog. Op dat level (niet eerder) staat hij in het level-upscherm en bovenaan Personage, en is het vinkje uit. *Gedaan* haalt hem weg. *Bij elk nieuw level* komt elk level terug.
 - Draai het level terug: de melding is weg en het vinkje staat er weer.
 - Tik een halve aantekening terwijl de DM iets doet waardoor je blad ververst: je tekst en je cursor blijven staan.
@@ -4956,7 +4960,7 @@ benefits, waaronder een voorwaardelijke en een zonder vakje op het blad.
 
 - Progressie → open een feature die je nog nooit aanraakte: onderaan staat **Bijhouden**. Klap het open: uses, een herinnering, een eigen keuzelijst, het vinkje *Ingesteld* en een aantekening. Hetzelfde formulier als in Beheer.
 - Zet bij een feature een keuzelijst (Bear/Eagle/Wolf), zet *Kies er* op 2 en kies er één: op Personage staat dat je nog mag kiezen. Kies de tweede en dat verdwijnt.
-- Vink *Ingesteld* aan met *Komt terug: na een Long Rest*, en laat de party rusten: het vinkje staat uit en de keuze staat weer open. Met *Niet vanzelf* blijft het vinkje staan.
+- Vink bij een feature met een eigen keuzelijst *Ingesteld* aan met *Recharge: Long Rest*, en laat de party rusten: het vinkje staat uit en de keuze staat weer open. Met *Niet vanzelf* blijft het vinkje staan.
 - DM → Heldenboek → dezelfde feature: tabblad **Spelers** toont wie hem bijhoudt, met zijn stand, zijn keuze en zijn aantekening. Een speler ziet dat tabblad niet.
 
 - Heldenboek → Conditions: de filterchips heten **Condition · Situational · Class Effect** (geen Nederlands ertussen).

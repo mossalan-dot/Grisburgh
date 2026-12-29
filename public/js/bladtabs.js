@@ -129,7 +129,7 @@ export function losseDingen(lijst, beheer) {
     ${lijst.length ? `<ul class="sv-los">${lijst.map(si => `<li><span><b>${esc(si.name)}</b>${si.note ? `<small>${esc(si.note)}</small>` : ''}</span>
       ${si.entityId ? `<button type="button" class="sv-rond" onclick="window._openDetail('${escArg(si.entityType)}','${escArg(si.entityId)}')" title="Bekijk kaartje" aria-label="Bekijk het kaartje van ${esc(si.name)}">${ic('arrow-up-right')}</button>` : ''}
       ${beheer ? `<button type="button" class="sv-rond" onclick="window._dashRemoveItem('${escArg(si.id)}','${escArg(si.name)}')" title="Weggooien" aria-label="${esc(si.name)} weggooien">${ic('trash')}</button>` : ''}</li>`).join('')}</ul>` : ''}
-    ${beheer ? `<div class="sv-erbij"><input id="dash-item-name" type="text" placeholder="Naam" aria-label="Naam" maxlength="80" onkeydown="if(event.key==='Enter')window._dashAddItem()"><input id="dash-item-note" type="text" placeholder="Notitie" aria-label="Notitie" maxlength="500" onkeydown="if(event.key==='Enter')window._dashAddItem()"><button type="button" class="dm-btn dm-btn-primary" onclick="window._dashAddItem()">Opschrijven</button></div>` : ''}</div>`;
+    ${beheer ? `<div class="sv-erbij"><input id="dash-item-name" type="text" placeholder="Naam" aria-label="Naam" maxlength="80" onkeydown="if(event.key==='Enter')window._dashAddItem()"><input id="dash-item-note" type="text" placeholder="Notitie" aria-label="Notitie" maxlength="500" onkeydown="if(event.key==='Enter')window._dashAddItem()"><button type="button" class="dm-btn dm-btn-primary" onclick="window._dashAddItem()">Toevoegen</button></div>` : ''}</div>`;
 }
 
 // ── Berichten ────────────────────────────────────────────────────────────────

@@ -55,7 +55,7 @@ describe('De spelerslaag staat op elke featurekaart', () => {
     const vorm = lees('public/js/bijhouden.js');
     for (const [wat, pat] of [
       ['de bolletjes',   /class="bh-dots">\$\{dots\}/],
-      ['het moment',     /zet\('terug'/],
+      ['het moment',     /<span>Recharge<\/span><select/],
       ['de keuzelijst',  /window\._bijOptie\(/],
       ['het vinkje',     /\{verwerkt:this\.checked\}/],
       ['de herinnering', /zet\('herinner'/],
@@ -213,6 +213,12 @@ describe('Wat de speler bijhoudt en wat de DM terugziet', () => {
     assert.strictEqual((await req('POST', `/api/characters/${CHAR}/level-up/undo${V}`, {}, dm)).status, 200);
     assert.deepStrictEqual((await open()).herinneringen, []); assert.strictEqual(trait().verwerkt, true); assert.strictEqual(trait().herinner, 7);
   });
+  it('een Long Rest vult de uses en laat het vinkje staan als er niets te kiezen valt', async () => {
+    const oud = trait().opties; await patch({ opties: [], maxUses: 2, currentUses: 2, terug: 'lang', verwerkt: true });
+    assert.strictEqual((await req('POST', `/api/party/long-rest${V}`, { groepId: 'g1' }, dm)).status, 200);
+    assert.strictEqual(trait().currentUses, 0); assert.strictEqual(trait().verwerkt, true, 'je stelt niet elke nacht opnieuw in');
+    await patch({ opties: oud });
+  });
   it('gedaan is gedaan op één level, en komt terug bij "elk level"', async () => {
     await req('PATCH', `/api/player-profile/${CHAR}${V}`, { level: '8' }, dm);   // de DM zet het met de hand, over 7 heen
     assert.strictEqual((await open()).herinneringen.length, 1, 'een overgeslagen level telt mee');
@@ -243,5 +249,21 @@ describe('Een half getikte aantekening', () => {
     d.R.bewaar(twee.v); assert.deepStrictEqual(JSON.parse(JSON.stringify(zet)), [['Rage', 'm', { note: 'half' }]]);
     assert.match(f, /'focusout', \(e\) => setTimeout\(\(\) => bewaar/, 'weghalen telt als verlaten');
     d.R.bewaar(twee.v); assert.strictEqual(zet.length, 1, 'zonder iets te tikken wordt er niets bewaard');
+  });
+});
+
+describe('Wanneer uses terugkomen', () => {
+  const vm = require('node:vm'), d = {}; vm.runInNewContext(`${lees('public/js/bijhouden.js').replace(/^export /gm, '')}\nthis.R = rechargeUit; this.T = tekens; this.F = formulier;`, d);
+  const srd = require('../bronnen/srd-features.json'), T = srd.teksten || srd, tekst = (k) => (typeof T[k] === 'string' ? T[k] : T[k].desc);
+  it('leest het uit de tekst zoals die in het boek staat', () => {
+    for (const [k, w] of [['Barbarian|Rage', 'kort-een'], ['Cleric|Channel Divinity', 'kort-een'], ['Ranger|Favored Enemy', 'lang'], ['Fighter|Action Surge', 'kort'], ["Monk|Monk's Focus", 'kort'], ['Paladin|Lay On Hands', 'lang'], ['Orc|Adrenaline Rush', 'kort'], ['Fighter|Indomitable', 'lang'],
+      // Hier komt niets terug: je mag na een rust iets ruilen, of het gaat over een ander getal.
+      ['Fighter|Weapon Mastery', ''], ["Hunter|Hunter's Prey", ''], ['Human|Resourceful', ''], ['Barbarian|Relentless Rage', '']]) assert.strictEqual(d.R(tekst(k)), w, k);
+    assert.strictEqual(d.R(''), '');
+  });
+  it('staat altijd in het formulier, en kort in de regel', () => {
+    assert.match(d.F('X', '', null, {}), /Recharge<\/span><select[^>]*maxUses:1/, 'zonder uses kun je hem niet kiezen');
+    assert.match(d.T({ maxUses: 2, currentUses: 1, terug: 'lang' }), /1\/2 · Long Rest/);
+    assert.match(lees('public/js/app.js').split('window._bijUses =')[1].slice(0, 700), /bij\.rechargeUit\(window\.progressie\?\.tekstVan/);
   });
 });

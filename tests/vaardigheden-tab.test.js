@@ -13,13 +13,13 @@ const stuk = (s, a, b) => { const i = s.indexOf(a); assert.ok(i >= 0, a); const 
 // De echte tijdlijn en het echte filter, met een klein beetje eromheen.
 function speel({ levels = {}, sub = null, keuzes = {}, level = 5, favs = [], uses = {}, groei = [], beheer = false, traits = null } = {}) {
   const d = { ACTIE_SOORTEN, actiesVan, tabs: { uitklap }, window: { _traitBlokVoor: (n) => traits?.[n] || (uses[n] ? { maxUses: uses[n] } : null) }, esc: String, icon: (n) => `<i ${n}>`,
-    _findSubclass: () => sub, _classArtKey: () => '', _groeiPerLevel: () => new Map(groei), _groeiHtml: (r) => r.map(x => x.naam).join(), _subLeegHtml: () => '', _laterOpen: new Set(), _srdDesc: () => '', _resolveCat: () => null, _slotsVan: () => [],
+    _findSubclass: () => sub, _classArtKey: () => '', _groeiPerLevel: () => new Map(groei), _groeiHtml: (r) => r.map(x => x.naam).join(), _subLeegHtml: () => '', _laterOpen: new Set(), _srdDesc: () => '', _md: String, escArg: String, _geenTekstBlok: () => 'GEEN TEKST', _resolveCat: () => null, _slotsVan: () => [],
     _featuresForLevel: (p, c, s, l) => (levels[l] || []).filter(f => s || f._kind !== 'sub'), _featKey: (a, b, c) => `${a}|${b}|${c}`, _isChoiceFeat: (f) => !!f.choice, bij, beheert: () => beheer, _progTegel: (fi) => `<t data-sleutel="p${fi}">` };
   vm.runInNewContext(`let _lastRenderArgs={ctx:{charId:'x'}}, _bhOpen='', _filter='', _blokken=[], _featIndex=[];
     ${stuk(rp, '// Zet een feature in de lijst', '// Alleen het raster waar deze tegel')}
     ${stuk(rp, 'const _telling =', '// Een blok zonder tegels')}
     ${stuk(rp, 'const _PLAATSHOUDER', 'function _speciesBlock(')}
-    this.R = { tijd: (...a) => _classTimeline(...a), balk: _filterBalk, telling: _telling, past: _past, zet: v => { _filter = v; }, get idx() { return _featIndex; }, get blokken() { return _blokken; }, rij: _rijHtml };`, d);
+    this.R = { tijd: (...a) => _classTimeline(...a), balk: _filterBalk, telling: _telling, past: _past, zet: v => { _filter = v; }, get idx() { return _featIndex; }, get blokken() { return _blokken; }, rij: _rijHtml, open: (n) => { _bhOpen = n; } };`, d);
   const html = d.R.tijd({}, { key: 'Ranger', data: {} }, sub?.key, level, false, 'x', new Set(favs), keuzes);
   return { html, R: d.R, namen: (i) => [...d.R.blokken[i]].map(n => d.R.idx[n].name) };
 }
@@ -51,6 +51,13 @@ describe('Vaardigheden op het spelersblad', () => {
     assert.match(html, /class="bh-lijst"/); assert.equal((R.rij(R.blokken[0]).match(/type="checkbox"/g) || []).length, 3); assert.equal(R.telling(), '1 van 4 ingesteld');
     const h = R.balk(); for (const x of ['Nog instellen</span> <small>3<', 'Met uses</span> <small>1<', 'Met aantekening</span> <small>1<', 'Met herinnering</span> <small>1<']) assert.ok(h.includes(x), x); assert.doesNotMatch(h, /Bonus Action/);
     R.zet('niet'); assert.doesNotMatch(R.rij(R.blokken[0]), /Spellcasting/);
+  });
+  it('een open regel in Beheer toont ook de tekst, en een lange begint ingekort', () => {
+    const { R } = speel({ levels: { 1: [{ name: 'Kort', desc: 'Je slaat harder.' }, { name: 'Lang', desc: 'woord '.repeat(100) }, { name: 'Leeg' }] }, beheer: true });
+    const lees = (n) => { R.open(n); return R.rij(R.blokken[0]); };
+    assert.doesNotMatch(lees(''), /bh-tekst/);
+    assert.match(lees('Kort'), /bh-lees">Je slaat harder\./); assert.doesNotMatch(lees('Kort'), /Lees verder/);
+    assert.match(lees('Lang'), /bh-lees is-kort">[\s\S]*Lees verder/); assert.match(lees('Leeg'), /GEEN TEKST/);
   });
   it('dezelfde feature op twee levels houd je apart bij', () => {
     const asi = { name: 'Ability Score Improvement', _kind: 'shared', choice: true };

@@ -5,8 +5,17 @@ const esc = (t) => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').
 const escArg = (t) => esc(String(t ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'"));
 const ic = (n) => globalThis.window?.icon?.(n) || '';
 
-export const MOMENTEN = [['', 'Niet vanzelf'], ['lang', 'Na een Long Rest'], ['kort', 'Na een Short of Long Rest'],
-  ['kort-een', 'Eén na een Short Rest, alles na een Long Rest'], ['dag', 'Elke dag'], ['level', 'Bij een nieuw level']];
+// Lang in de keuzelijst, kort naast de uses in de regel zelf.
+export const MOMENTEN = [['', 'Niet vanzelf'], ['lang', 'Long Rest', 'Long Rest'], ['kort', 'Short of Long Rest', 'Short Rest'],
+  ['kort-een', 'Eén per Short Rest, alles na een Long Rest', '1 per Short Rest'], ['dag', 'Elke dag', 'elke dag'], ['level', 'Bij een nieuw level', 'nieuw level']];
+/** Wanneer de uses terugkomen, gelezen uit de tekst zelf. Staat het er niet, dan ''. */
+export function rechargeUit(tekst) {
+  const t = String(tekst || '').replace(/(\w)- (?=[a-z])/g, '$1').replace(/\s+/g, ' ');
+  if (/regain one (?:of its |of your )?expended uses?[^.]*Short Rest/i.test(t)) return 'kort-een';
+  // Alleen een zin over terugkrijgen telt. "Whenever you finish a Long Rest, you can change…" gaat over ruilen.
+  const zin = t.split(/\.(?:\s|$)/).find(z => /\b(?:regain|replenish\w*|again|unavailable)\b/i.test(z) && /(?:Short|Long) Rest/.test(z));
+  return !zin ? '' : /Short or Long Rest|Short Rest or (?:a )?Long Rest/.test(zin) ? 'kort' : /Long Rest/.test(zin) ? 'lang' : 'kort';
+}
 
 /** De stand in het kort: `{ingesteld, max, over, note, bel, open}`. */
 export function stand(t) {
@@ -16,7 +25,7 @@ export function stand(t) {
 /** De tekens naast een naam: wat je hier bijhoudt, zonder het open te klappen. */
 export function tekens(t) {
   const s = stand(t);
-  return `${s.max ? `<span title="Uses">${s.over}/${s.max}</span>` : ''}${s.note ? `<span title="Er staat een aantekening bij">${ic('feather')}</span>` : ''}${s.open ? `<span class="is-nu" title="Herinnering sinds level ${s.open}">${ic('bell-ring')} nu</span>`
+  return `${s.max ? `<span title="Uses">${s.over}/${s.max}${t.terug ? ` · ${MOMENTEN.find(m => m[0] === t.terug)?.[2] || ''}` : ''}</span>` : ''}${s.note ? `<span title="Er staat een aantekening bij">${ic('feather')}</span>` : ''}${s.open ? `<span class="is-nu" title="Herinnering sinds level ${s.open}">${ic('bell-ring')} nu</span>`
     : s.bel ? `<span title="${s.bel === 'elk' ? 'Herinnering bij elk nieuw level' : `Herinnering op level ${s.bel}`}">${ic('bell-ring')} ${s.bel === 'elk' ? 'elk level' : `level ${s.bel}`}</span>` : ''}`;
 }
 
@@ -28,7 +37,7 @@ export function formulier(naam, meta, t, { level = 1, erbij = '', dots = '' } = 
   const opLevel = s.bel && s.bel !== 'elk', straks = Math.min(20, level + 1);
   return `<div class="bh-form" data-naam="${esc(naam)}" data-meta="${esc(meta || '')}" onclick="event.stopPropagation()">${erbij ? `<div class="bh-rij bh-rij--hoog"><span>Jouw keuze</span><div class="bh-vak">${erbij}</div></div>` : ''}
     <div class="bh-rij"><span>Uses</span><div class="bh-stap"><button type="button" aria-label="Eén minder" ${s.max ? '' : 'disabled'} onclick="window._bijUses(${wie},-1)">−</button><b>${s.max}</b><button type="button" aria-label="Eén meer" onclick="window._bijUses(${wie},1)">+</button></div>${s.max ? `<div class="bh-dots">${dots}</div>` : ''}</div>
-    ${s.max || opties.length ? `<label class="bh-rij"><span>Komt terug</span><select onchange="${zet('terug', 'this.value')}">${keus(MOMENTEN, t?.terug || '')}</select></label>` : ''}
+    <label class="bh-rij"><span>Recharge</span><select onchange="window._bijZet(${wie},{terug:this.value${s.max || opties.length ? '' : ',...(this.value?{maxUses:1}:{})'}})">${keus(MOMENTEN, t?.terug || '')}</select></label>
     ${level < 20 || s.bel ? `<div class="bh-rij"><span>Herinner me</span><select aria-label="Herinner me" onchange="${zet('herinner', `this.value==='op'?${straks}:this.value`)}">${keus([['', 'Niet'], ['elk', 'Bij elk nieuw level'], ['op', 'Op een bepaald level']], opLevel ? 'op' : s.bel)}</select>
 </div>` : ''}
     ${opLevel ? `<label class="bh-rij"><span>Level</span><input type="number" inputmode="numeric" min="${straks}" max="20" value="${esc(s.bel)}" onchange="${zet('herinner', 'this.value')}"></label>` : ''}
@@ -45,10 +54,10 @@ export function formulier(naam, meta, t, { level = 1, erbij = '', dots = '' } = 
 export const vink = (naam, meta, t) => `<label class="bh-vink"><input type="checkbox" ${t?.verwerkt ? 'checked' : ''} aria-label="${esc(naam)} is ingesteld" onchange="window._bijZet('${escArg(naam)}','${escArg(meta || '')}',{verwerkt:this.checked})"></label>`;
 
 /** Eén regel in Beheer: vinkje, naam, wat je bijhoudt, en opengeklapt het formulier. */
-export function rij({ sleutel, naam, toon, meta, level, sub, t, open, plek = '' }, form) {
+export function rij({ sleutel, naam, toon, meta, level, sub, t, open, plek = '' }, form, tekst = '') {
   return `<div class="bh${open ? ' is-open' : ''}${t?.verwerkt ? ' is-ingesteld' : ''}" data-sleutel="${esc(sleutel)}"${plek}>
     <div class="bh-kop">${vink(naam, meta, t)}<button type="button" class="bh-naam" aria-expanded="${!!open}" onclick="window.progressie.beheerOpen('${escArg(naam)}')">
-      ${level ? `<span class="prog-tegel-niv">${level}</span>` : ''}<span><b>${esc(toon)}</b>${sub ? `<em>${esc(sub)}</em>` : ''}</span><span class="bh-tekens">${tekens(t)}</span></button></div>${open ? form() : ''}</div>`;
+      ${level ? `<span class="prog-tegel-niv">${level}</span>` : ''}<span><b>${esc(toon)}</b>${sub ? `<em>${esc(sub)}</em>` : ''}</span><span class="bh-tekens">${tekens(t)}</span></button></div>${open ? `<div class="bh-in">${tekst}<div>${form()}</div></div>` : ''}</div>`;
 }
 
 // ── Wat je nog aan het tikken bent ──

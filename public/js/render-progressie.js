@@ -3,9 +3,9 @@
  */
 
 import { api } from './api.js?v=334';
-import * as tabs from './bladtabs.js?v=4';
-import * as bij from './bijhouden.js?v=1';
-import { beheert } from './blad.js?v=4';
+import * as tabs from './bladtabs.js?v=5';
+import * as bij from './bijhouden.js?v=2';
+import { beheert } from './blad.js?v=5';
 import { groeiVan } from './feature-groei.js?v=1';
 import { eisenUit, eisenStand, groepTekst, kennisVan, stilAlsGehaald, momentVan } from './eisen.js?v=9';
 import { ACTIE_SOORTEN, actiesVan, geeftTekst, voorstelVoorBlad, deelTekst as geeftDeelTekst, landtOpBlad, isVoorwaardelijk, keuzeWoord, kiesTerugZin, worpVoorLevel, worpTekst, worpFormule, worpWatVan, worpWatIcoon, worpGroepen } from './geeft.js?v=61';
@@ -558,7 +558,7 @@ function _progBeeld(f) {
 function _progBladen(f) {
   const bladen = [];
   if (_progBeeld(f)) bladen.push({ soort: 'portret', label: 'Plaat' });
-  const tekst = f.desc || _srdDesc(f.name, f.clsName) || '';
+  const tekst = _tekst(f);
   bladen.push({ soort: 'beschrijving', label: 'Beschrijving', tekst,
     html: tekst ? `<div class="tegel-tekst">${_md(tekst)}</div>` : f.kind === 'eigen' ? '<p class="prog-missing">Je schreef er nog niets bij.</p>' : _geenTekstBlok(f.name) });
   const note = bij.stand(_stand(f)).note;
@@ -685,11 +685,19 @@ function _neem(f) {
 }
 const _stand = (f) => window._traitBlokVoor?.(f.bij || f.name) || null;
 const _bijMeta = (f) => f.meta || `${f.clsName || 'Eigen'} · Lv. ${f.level}`;
+// Wat er staat, boven wat je invult. Een lange tekst begint ingekort, anders ligt het formulier een scherm lager.
+const _tekst = (f) => f.desc || _srdDesc(f.name, f.clsName) || '';
+let _bhHeel = '';
+function _bhTekst(f) {
+  const tekst = _tekst(f), lang = tekst.length > 420, heel = _bhHeel === f.bij;
+  if (!tekst) return f.kind === 'eigen' ? '' : `<div class="bh-tekst">${_geenTekstBlok(f.name)}</div>`;
+  return `<div class="bh-tekst"><div class="bh-lees${lang && !heel ? ' is-kort' : ''}">${_md(tekst)}</div>${lang ? `<button type="button" class="bh-meer" aria-expanded="${heel}" onclick="window.progressie.beheerLees('${escArg(f.bij)}')">${heel ? 'Minder' : 'Lees verder'}</button>` : ''}</div>`;
+}
 function _beheerRij(fi) {
   const f = _featIndex[fi], t = _stand(f), ctx = _lastRenderArgs?.ctx || {};
   return bij.rij({ sleutel: `p${fi}`, naam: f.bij, toon: f.name, meta: _bijMeta(f), level: ['species', 'background', 'eigen'].includes(f.kind) && f.level < 2 ? 0 : f.level, sub: f.sub, t, open: _bhOpen === f.bij, plek: ` data-prog-level="${f.level}"` },
     () => (window._bijFormHtml?.(f.bij, _bijMeta(f), _isChoiceFeat(f) || _slotsVan(f).length ? `${_slotsHtml(f)}${_isChoiceFeat(f) ? _choiceField(f.key, true, ctx.choices || {}, ctx.charId || null, f.name, f.level, f.clsName) : ''}` : '') || '')
-      + `<div class="bh-voet"><button type="button" class="dm-btn dm-btn-ghost dm-btn-sm" onclick="window.progressie.lees(${fi})">${icon('book-open')} Lees de tekst</button>${f.traitId ? `<button type="button" class="dm-btn dm-btn-ghost dm-btn-sm" onclick="window._playerTraitDelete('${escArg(f.traitId)}')">${icon('trash')} Verwijderen</button>` : ''}</div>`);
+      + (f.traitId ? `<div class="bh-voet"><button type="button" class="dm-btn dm-btn-ghost dm-btn-sm" onclick="window._playerTraitDelete('${escArg(f.traitId)}')">${icon('trash')} Verwijderen</button></div>` : ''), _bhOpen === f.bij ? _bhTekst(f) : '');
 }
 const _inBeheer = () => beheert() && !!_lastRenderArgs?.ctx?.charId;
 
@@ -1702,7 +1710,8 @@ window.progressie = {
     for (const n of new Set([vorige, naam])) if (n) this.bijRegel(n);
   },
   beheerNaar(naam) { _filter = ''; _bhOpen = _featIndex.find(f => f.bij === naam || _stand(f)?.name === naam)?.bij || naam; _bhNaar = true; },
-  lees(fi) { this.openFeature(fi); },
+  beheerLees(naam) { _bhHeel = _bhHeel === naam ? '' : naam; this.bijRegel(naam); },
+  tekstVan(naam) { const f = _featIndex.find(x => x.bij === naam || _stand(x)?.name === naam); return f ? _tekst(f) : ''; },
   // Eén regel of tegel bijwerken nadat er iets bewaard is. `stil`: alleen de tekens, want je tikt nog.
   bijRegel(naam, stil) {
     const fi = _featIndex.findIndex(f => f.bij === naam || _stand(f)?.name === naam), el = document.querySelector(`.prog-panel [data-sleutel="p${fi}"]`);

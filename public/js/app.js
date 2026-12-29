@@ -1,17 +1,17 @@
 import { api, campagneUitUrl, zetCampagne } from './api.js?v=334';
 import { keuzeWoord, SPREUK_VOORWAARDEN } from './geeft.js?v=61';
-import { initCampagne, renderArchiefDeuren, renderAvontuurDeuren, renderDienstenDeuren, renderPersonages, renderLocaties, renderOrganisaties, renderVoorwerpen, renderDocumenten, openEditor, WEAPON_PROPERTIES, PARAMETERIZABLE_PROPS } from "./render-campagne.js?v=671";
+import { initCampagne, renderArchiefDeuren, renderAvontuurDeuren, renderDienstenDeuren, renderPersonages, renderLocaties, renderOrganisaties, renderVoorwerpen, renderDocumenten, openEditor, WEAPON_PROPERTIES, PARAMETERIZABLE_PROPS } from "./render-campagne.js?v=673";
 import { initArchief, renderLogboek, openLogboekEditor } from "./render-archief.js?v=172";
 import { renderKaart, queueFlyTo, verversPins, nieuweKaart } from './render-kaart.js?v=52';
 import { renderDungeon } from './render-dungeon.js?v=96';
 import { renderRelatiemap } from './render-relatiemap.js?v=58';
-import { renderProgressie, levelupFeatures } from './render-progressie.js?v=172';
+import { renderProgressie, levelupFeatures } from './render-progressie.js?v=174';
 import { acVan, AC_SOORT } from './ac-rekenen.js?v=1';
 import { renderBestiarium } from './render-bestiarium.js?v=59';
 import { renderSpreuken } from './render-spreuken.js?v=83';
 import './render-handleiding.js?v=2';
 import './render-melding.js?v=4';
-import { renderVaardigheden, zoekVaardigheden, heldenboekTekst } from './render-vaardigheden.js?v=411';
+import { renderVaardigheden, zoekVaardigheden, heldenboekTekst } from './render-vaardigheden.js?v=413';
 import { renderStatblock } from './render-statblock.js?v=10';
 import { initSocket } from "./socket-client.js?v=134";
 import { initDmPanel } from "./dm-panel.js?v=471";
@@ -45,9 +45,9 @@ import './bastion.js?v=19';
 import './stemronde.js?v=16';
 import './gevecht-regie.js?v=19';
 import './beurt.js?v=3';
-import * as blad from './blad.js?v=4';
-import * as tabs from './bladtabs.js?v=4';
-import * as bij from './bijhouden.js?v=1';
+import * as blad from './blad.js?v=5';
+import * as tabs from './bladtabs.js?v=5';
+import * as bij from './bijhouden.js?v=2';
 
 // De labels bij de voorwaarden op een gekregen spreuk ("Eén keer per Long Rest
 // zonder slot"). Uit geeft.js, want daar staat de lijst — overtypen zou een
@@ -1933,7 +1933,7 @@ async function _landingNieuwTegel() {
   if (!host || !_groepsWachtwoord || document.getElementById('landing-nieuw')) return;
   let stand = null;
   try {
-    await import('./personage-maken.js?v=274');
+    await import('./personage-maken.js?v=276');
     stand = await window.personageMaken.stand();
   } catch { return; }
   if (stand?.instellingen && stand.instellingen.aan === false) return;
@@ -1955,7 +1955,7 @@ async function _landingNieuwTegel() {
 
 async function _landingNieuw() {
   try {
-    await import('./personage-maken.js?v=274');
+    await import('./personage-maken.js?v=276');
     const stand = await window.personageMaken.stand();
     // Ook als hij al bij de DM ligt: dan zie je dat, en kun je hem nog
     // terughalen om iets te veranderen.
@@ -9961,7 +9961,7 @@ async function renderMijnKarakter(opts = {}) {
           </div>` : ''}
           <div class="sv-rij-knoppen">
             <button type="button" class="dm-btn dm-btn-sm dm-btn-ghost" onclick="window._wapenUitSpullen()">${icon('backpack')} Uit je boedel en cantrips</button>
-            <button type="button" class="dm-btn dm-btn-sm dm-btn-ghost" onclick="window._addWeapon()">${icon('plus')} Lege regel</button>
+            <button type="button" class="dm-btn dm-btn-sm dm-btn-ghost" onclick="window._addWeapon()">${icon('plus')} Toevoegen</button>
           </div>`}
         </div>
 
@@ -9969,7 +9969,6 @@ async function renderMijnKarakter(opts = {}) {
         <div id="kracht-blok"></div>
         <div id="dagkeuze-blok"></div>
         <div id="summon-blok"></div>
-        ${_beheer ? blad.naslag(_bladData) : ''}
         ${displayEmotes.length > 0 ? `
         <div class="player-dash-section player-dash-emotes">
           <div class="player-dash-section-title">${icon('sparkles')} Emotes${isMyTurn ? ' <span class="player-dash-emote-turn-hint">— jouw beurt!</span>' : ''}</div>
@@ -9993,7 +9992,7 @@ async function renderMijnKarakter(opts = {}) {
         </div>` : ''}
         ${blad.abilities(_bladData)}
         ${blad.skills(_bladData)}
-        ${_beheer ? '' : blad.naslag(_bladData)}
+        ${blad.naslag(_bladData)}
         </div>
         </div>
       </div>
@@ -10847,7 +10846,9 @@ async function renderMijnKarakter(opts = {}) {
   window._bijZet  = (naam, meta, body) => _bijDoe(naam, meta, t => _traitPatch(t.id, body, 'note' in body || 'herinnerTekst' in body));
   window._bijUses = (naam, meta, d) => _bijDoe(naam, meta, t => {
     const max = Math.max(0, Math.min(20, (parseInt(t.maxUses, 10) || 0) + d));
-    return _traitPatch(t.id, { maxUses: max, currentUses: Math.min(parseInt(t.currentUses, 10) || 0, max) });
+    // De eerste use: wanneer die terugkomt staat meestal in de tekst. Hij komt in de keuzelijst, dus je kunt hem verzetten.
+    const terug = max && !parseInt(t.maxUses, 10) && !t.terug ? bij.rechargeUit(window.progressie?.tekstVan?.(naam)) : '';
+    return _traitPatch(t.id, { maxUses: max, currentUses: Math.min(parseInt(t.currentUses, 10) || 0, max), ...(terug ? { terug } : {}) });
   });
   window._bijOptie = (naam, meta, veld) => {
     const tekst = String(veld?.value || '').trim(); if (!tekst) return;
@@ -17103,7 +17104,7 @@ const HELP_CONFIG = {
     stappen: [
       { titel: 'Alles wat je kunt', tekst: 'Eerst je class en je subclass, dan je species, je background en wat je er zelf bij zette. Het getal in de hoek is het level waarop je het kreeg. Bovenaan staat de knop naar het spel van je class.', afbeelding: null },
       { titel: 'Snel iets vinden', tekst: 'Het uitklapje bovenaan laat een deel zien: je favorieten, alles wat een Action, Bonus Action of Reaction kost, of alles met uses. Aan het teken naast het level zie je op een tegel al wat hij kost.', afbeelding: null },
-      { titel: 'Beheer', tekst: 'Met *Beheer* in de kop wordt je lijst een afvinklijst. Zet een vinkje bij wat je al hebt ingesteld, en tik op een naam om er meer bij te zetten: hoeveel uses hij heeft en wanneer ze terugkomen, een aantekening, en een herinnering.', afbeelding: null },
+      { titel: 'Beheer', tekst: 'Met *Beheer* in de kop wordt je lijst een afvinklijst. Zet een vinkje bij wat je al hebt ingesteld, en tik op een naam: je leest de tekst, en eronder zet je hoeveel uses hij heeft, een aantekening en een herinnering. Bij *Recharge* kies je wanneer je uses terugkomen. Staat het in de tekst, dan vult de app dat bij je eerste use alvast in.', afbeelding: null },
       { titel: 'Herinneringen', tekst: 'Een herinnering gaat af bij elk nieuw level, of op één level dat jij kiest. Dan staat hij bovenaan je Personage-tabblad en gaat het vinkje bij die feature weer uit, tot je op *Gedaan* tikt.', afbeelding: null },
       { titel: 'Bijhouden en aantekenen', tekst: 'Open een feature en je ziet hoeveel uses hij heeft (tik op een bolletje om er een te gebruiken), hoeveel dat er zijn (− en +), en een veld voor je eigen aantekening. Bij een rust lopen ze weer vol.', afbeelding: null },
       { titel: 'Keuzes', tekst: 'Waar je iets moet kiezen, zoals een feat, staat *Nog te kiezen* op de tegel, met een stippelrand. Heb je gekozen, dan staat je keuze er. **Wijzigen** in de tegel zet hem weer open.', afbeelding: null },
@@ -17438,7 +17439,7 @@ const HELP_CONFIG = {
     titel: 'Weapons & Damage Cantrips',
     stappen: [
       { titel: 'Waar je mee aanvalt', tekst: 'De regels die je tijdens een gevecht nodig hebt: naam, je aanvalsbonus of Save DC, en de schade met zijn type. Je vult ze zelf in — dit is je eigen spiekbriefje.', afbeelding: null },
-      { titel: 'Uit je boedel en je cantrips', tekst: 'In *Beheer* kies je met *Uit je boedel en cantrips* welke wapens en damage cantrips je werkelijk draagt; wat je aanvinkt komt als regel in de tabel. *Lege regel* is voor iets wat nergens staat.', afbeelding: null },
+      { titel: 'Uit je boedel en je cantrips', tekst: 'In *Beheer* kies je met *Uit je boedel en cantrips* welke wapens en damage cantrips je werkelijk draagt; wat je aanvinkt komt als regel in de tabel. Met *Toevoegen* typ je er zelf een, voor iets wat nergens staat.', afbeelding: null },
       { titel: 'Wat de app zelf invult', tekst: 'Hij leest de eigenschappen van het wapen: Finesse of Ranged pakt je Dexterity, de rest je Strength, en bij Finesse je hoogste van de twee. Een magische bonus en je proficiency telt hij erbij op.', afbeelding: null },
       { titel: 'En wat je zelf beslist', tekst: 'Tik op een getal om te gooien. In *Beheer* worden het invulvelden en is elk vakje overtypbaar. De app vult voor; of het aan tafel ook zo uitpakt, bepalen jij en je DM.', afbeelding: null },
     ] }),

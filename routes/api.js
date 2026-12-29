@@ -13087,7 +13087,9 @@ function _traitsBijvullen(dmState, spelerIds, soort, level = 0) {
       // 3. En het vinkje valt om. Dat vinkje zegt "ik heb dit op mijn blad
       //    gezet"; komt de feature op dit moment terug, dan klopt dat niet
       //    meer en hoort de speler het opnieuw te verwerken.
-      if (t.verwerkt) { t.verwerkt = false; regel.verwerkt = true; }
+      //    Alleen uses erbij is geen reden: een Long Rest haalde anders elke
+      //    nacht het vinkje weg bij alles wat gewoon bijvult.
+      if (t.verwerkt && (regel.keuze || soort === 'level')) { t.verwerkt = false; regel.verwerkt = true; }
 
       if (regel.was !== undefined || regel.keuze || regel.verwerkt) uit.push(regel);
     }
