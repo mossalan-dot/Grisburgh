@@ -6,6 +6,13 @@ groot het is. Bijgewerkt 15 sep 2026.
 
 ## Nu aan de beurt
 
+- [ ] **Speeltafel in de herberg: een kaartspel met draken** → `docs/voorstel-drakenante.md`.
+      Eerst tegen NPC's, daarna spelers tegen elkaar. Nog te beslissen: echt geld uit de
+      beurs (met een maximum van de DM) of fiches. Voorstel van 29 dec 2026, nog niets gebouwd.
+- [ ] **Een aankoop geeft een schermvullend *Onthuld: …*.** Te groot voor iets wat je zelf
+      net kocht; een klein berichtje is genoeg. Te beslissen.
+- [ ] **De meesterkamer** → `docs/voorstel-meesterkamer.md` (29 dec 2026).
+
 - [ ] **Filteren op boek in het Heldenboek.** De boekcode (PHB'24, MM, XGE…)
       stond als label linksboven op elke tegel en is er op 12 dec 2026 uit
       gehaald: hij lag op precies dezelfde coördinaat als de actiepil, dus bij
