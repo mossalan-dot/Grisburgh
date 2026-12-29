@@ -8528,6 +8528,8 @@ function _openSpreukKeuzes(dmState, characterId) {
         uit.push({ ...k, levelUpId: regel.id, naar: regel.naar });
         continue;
       }
+      // Een stand of een herinnering heeft zijn eigen lijst; hier werd het "spreuken van level undefined".
+      if (!['cantrip', 'niveau'].includes(k.soort)) continue;
       const niveau = k.soort === 'cantrip' ? 0 : k.niveau;
       if (_spreukenOpNiveau(dmState, characterId, niveau) > (k.basis || 0)) continue;
       uit.push({ ...k, niveau, levelUpId: regel.id, naar: regel.naar });
@@ -10208,6 +10210,9 @@ router.get('/characters/:characterId/level-up', attachRole, (req, res) => {
       .filter(t => t.kiesOpen && (t.opties || []).length)
       .map(t => ({ id: t.id, naam: t.name, opties: t.opties, gekozen: t.gekozen || '',
                    terug: t.terug || '', bron: t.bron || '' })),
+    // Waar de speler zelf aan herinnerd wilde worden, tot hij het gedaan heeft.
+    herinneringen: ((dmState.playerTraits || {})[characterId] || []).filter(t => t.herinnerOpen)
+      .map(t => ({ id: t.id, naam: t.name, tekst: t.herinnerTekst || '', level: t.herinnerOpen })),
   });
 });
 
@@ -10344,6 +10349,10 @@ router.post('/characters/:characterId/level-up', attachRole, (req, res) => {
     if (k.keuze) kiezen.push({ soort: 'herkiezen', naam: k.naam, opties: k.opties, gekozen: k.gekozen });
     else if (k.verwerkt) kiezen.push({ soort: 'opnieuw-verwerken', naam: k.naam });
   }
+  // En waar de speler zelf om vroeg. Het vinkje van toen gaat mee in de regel: de undo zet het terug.
+  regel.herinnerd = _herinner(dmState, characterId, huidig, nieuwLevel);
+  if (!regel.herinnerd.length) delete regel.herinnerd;
+  else kiezen.push(...regel.herinnerd.map(h => ({ soort: 'herinnering', id: h.id, naam: h.naam, tekst: h.tekst })));
   regel.kiezen = kiezen;      // bewaren, anders is de knop in de omslag eenmalig
 
   storage.writeJSON('dm-state.json', dmState);
@@ -10412,6 +10421,12 @@ router.post('/characters/:characterId/level-up/undo', requireDM, (req, res) => {
     const g = getGroup(dmState, _playerGroupId(dmState, characterId));
     if (!g.levelUpTegoed) g.levelUpTegoed = {};
     g.levelUpTegoed[characterId] = (parseInt(g.levelUpTegoed[characterId]) || 0) + 1;
+  }
+
+  // Een herinnering die door dit level afging, was er dus nog niet.
+  for (const h of (regel.herinnerd || [])) {
+    const t = ((dmState.playerTraits || {})[characterId] || []).find(x => x.id === h.id);
+    if (t && t.herinnerOpen === regel.naar) { delete t.herinnerOpen; if (h.was) t.verwerkt = true; }
   }
 
   rij.pop();
@@ -12148,6 +12163,8 @@ router.patch('/player-profile/:characterId', attachRole, (req, res) => {
     if (req.body[key] !== undefined) updated[key] = req.body[key];
   }
   dmState.playerProfiles[characterId] = updated;
+  const [van, naar] = [existing, updated].map(p => parseInt(p.level) || 0);
+  if (van && naar > van) _herinner(dmState, characterId, van, naar);
   storage.writeJSON('dm-state.json', dmState);
   // Laat alle clients weten dat het profiel gewijzigd is (level, klasse, etc.)
   req.app.get('io')?.to(_campagneRoom(req))
@@ -12617,6 +12634,7 @@ router.get('/features/wie', requireDM, (req, res) => {
       over:  Math.max(0, (parseInt(t.maxUses, 10) || 0) - (parseInt(t.currentUses, 10) || 0)),
       terug: t.terug || '',
       terugLevel: t.terugLevel || 0,
+      herinner: t.herinner || '',
       gekozen: _gekozenLijst(t),
       kiesOpen: !!t.kiesOpen,
       verwerkt: !!t.verwerkt,
@@ -13077,6 +13095,20 @@ function _traitsBijvullen(dmState, spelerIds, soort, level = 0) {
   return uit;
 }
 
+// **Een herinnering die de speler zelf zette**: bij elk level, of op één. Staat los van `terug`,
+// want bolletjes die na een Long Rest vollopen en "wissel je cantrip bij level 8" kunnen allebei
+// op dezelfde feature zitten. `van` en `naar` omdat de DM een level ook met de hand kan zetten.
+function _herinner(dmState, characterId, van, naar) {
+  const uit = [];
+  for (const t of ((dmState.playerTraits || {})[characterId] || [])) {
+    const op = t.herinner === 'elk' ? naar : Number(t.herinner) || 0;
+    if (!(op > van && op <= naar)) continue;
+    uit.push({ id: t.id, naam: t.name, tekst: t.herinnerTekst || '', was: !!t.verwerkt });
+    t.herinnerOpen = naar; t.verwerkt = false;
+  }
+  return uit;
+}
+
 // **Wat er gekozen is, altijd als lijst.** Een keuze was één naam (`gekozen`
 // als string); sinds een speler zijn eigen lijst mag maken kan het er meer
 // dan één zijn — Expertise kiest er twee, Bonus Proficiencies drie. De oude
@@ -13205,6 +13237,20 @@ router.patch('/player-traits/:characterId/:traitId', attachRole, (req, res) => {
   // **Het vinkje: verwerkt op mijn blad.** Eenmalig als er geen moment staat;
   // staat er wel een, dan valt hij daar vanzelf weer om.
   if (req.body.verwerkt !== undefined) trait.verwerkt = !!req.body.verwerkt;
+  if (req.body.herinner !== undefined) {
+    const w = String(req.body.herinner || ''), n = parseInt(w, 10), nu = parseInt(((dmState.playerProfiles || {})[characterId] || {}).level, 10) || 0;
+    if (!w) { delete trait.herinner; delete trait.herinnerTekst; delete trait.herinnerOpen; }
+    else if (w === 'elk') trait.herinner = 'elk';
+    else if (!(n >= 1 && n <= 20)) return res.status(400).json({ error: 'Kies een level van 1 tot 20' });
+    else if (n <= nu) return res.status(409).json({ error: `Je bent al level ${nu}. Kies een hoger level.` });
+    else trait.herinner = n;
+  }
+  if (req.body.herinnerTekst !== undefined) trait.herinnerTekst = String(req.body.herinnerTekst || '').trim().slice(0, 120);
+  // Gedaan: het vinkje zetten of de melding wegtikken. Op één level is hij dan klaar, "elk level" blijft staan.
+  if (trait.herinnerOpen && (req.body.verwerkt === true || req.body.herinnerKlaar)) {
+    delete trait.herinnerOpen;
+    if (trait.herinner !== 'elk' && !(Number(trait.herinner) > (parseInt(((dmState.playerProfiles || {})[characterId] || {}).level, 10) || 0))) { delete trait.herinner; delete trait.herinnerTekst; }
+  }
   // **De gekozen stand.** Alleen een naam die in zijn eigen lijst staat — een
   // keuze die nergens naar wijst is erger dan geen keuze. Kiezen sluit het
   // keuzemoment: daarna staat er weer gewoon wat je bent.

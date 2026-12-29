@@ -123,6 +123,11 @@ een speler ziet, **TAB** = het tafelscherm (`?display=1`), **ALL** = alle drie.
 - Kies in het uitklapje *Bonus Action*: alleen die blijven over, en lege blokken verdwijnen. *Alles* brengt de rest terug.
 - Een Ability Score Improvement zonder keuze heeft een stippelrand en zegt *Nog te kiezen*; kies je een feat, dan staat die naam er.
 - Voeg een eigen kenmerk toe: het staat meteen onder *Van jezelf*. Open het en kies *Verwijderen*: na de vraag is het weg.
+- Vaardigheden → *Beheer*: elke feature is een regel met een vinkje, en bovenaan staat hoeveel er zijn ingesteld. Vink er een aan: de teller loopt mee, ook na herladen.
+- Tik op een naam: zet er twee uses op, kies wanneer ze terugkomen, en schrijf een aantekening. *Klaar*: de bolletjes en een veertje staan op de tegel, en de aantekening is een blad van de open tegel.
+- Zet bij *Herinner me* een bepaald level met een tekst erbij en ga een level omhoog. Op dat level (niet eerder) staat hij in het level-upscherm en bovenaan Personage, en is het vinkje uit. *Gedaan* haalt hem weg. *Bij elk nieuw level* komt elk level terug.
+- Draai het level terug: de melding is weg en het vinkje staat er weer.
+- Tik een halve aantekening terwijl de DM iets doet waardoor je blad ververst: je tekst en je cursor blijven staan.
 - Een feature met een worp (Hunter's Prey) heeft op de tegel een pil waarmee je hem gooit.
 - Klik je bij een level-up op *Kiezen*, dan springt het scherm naar die tegel, ook als er een filter aanstond of het level nog dicht zat.
 - Laptop: twee kolommen zonder gat ertussen. Wild Shape en Rage openen nog gewoon hun blok.
@@ -4949,9 +4954,9 @@ benefits, waaronder een voorwaardelijke en een zonder vakje op het blad.
 - Een feature met een gekozen Action-soort (bv. Cunning Action) toont op zijn kaartje **één** pil per soort in de kleur van de kost — geen aparte "Action"-pil ernaast. Een feature zonder gekozen soort houdt wél de kale kostpil.
 - `node scripts/feature-tags.js <campagne>` zonder `--schrijf`: meldt hoeveel features tags krijgen en laat het bestand ongemoeid. Met `--schrijf` draait hij idempotent — een tweede ronde laat alles wat al tags heeft met rust.
 
-- Progressie → open een feature die je nog nooit aanraakte: er staat **Zelf bijhouden**. Eén klik en het blok verschijnt — bolletjes, *Komt terug*, een eigen keuzelijst, het vinkje *Verwerkt op mijn blad* en een aantekening.
-- Zet bij een feature een keuzelijst (Bear/Eagle/Wolf), zet *hiervan kies je er* op 2 en kies er één: er staat **nog te kiezen**. Kies de tweede en dat verdwijnt.
-- Vink *Verwerkt op mijn blad* aan met *Komt terug: na een Long Rest*, en laat de party rusten: het vinkje staat uit en de keuze staat weer open. Met *eenmalig* blijft het vinkje staan.
+- Progressie → open een feature die je nog nooit aanraakte: onderaan staat **Bijhouden**. Klap het open: uses, een herinnering, een eigen keuzelijst, het vinkje *Ingesteld* en een aantekening. Hetzelfde formulier als in Beheer.
+- Zet bij een feature een keuzelijst (Bear/Eagle/Wolf), zet *Kies er* op 2 en kies er één: op Personage staat dat je nog mag kiezen. Kies de tweede en dat verdwijnt.
+- Vink *Ingesteld* aan met *Komt terug: na een Long Rest*, en laat de party rusten: het vinkje staat uit en de keuze staat weer open. Met *Niet vanzelf* blijft het vinkje staan.
 - DM → Heldenboek → dezelfde feature: tabblad **Spelers** toont wie hem bijhoudt, met zijn stand, zijn keuze en zijn aantekening. Een speler ziet dat tabblad niet.
 
 - Heldenboek → Conditions: de filterchips heten **Condition · Situational · Class Effect** (geen Nederlands ertussen).

@@ -32,10 +32,12 @@ describe('De spelerslaag staat op elke featurekaart', () => {
       'de uitstap die het blok onvindbaar maakte staat er nog');
   });
 
-  it('maakt de regel pas bij de eerste aanraking', () => {
+  it('maakt de regel pas bij de eerste aanraking, en nooit twee keer', () => {
     // Anders staat er na een avond scrollen een bak vol lege regels.
-    assert.match(app, /window\._traitStart = async function/, 'er is geen lui aanmaken');
-    assert.match(app, /if \(!t\) return `[\s\S]*?_traitStart/, 'zonder regel staat er geen knop');
+    const i = app.indexOf('const _bijDoe ='), f = app.slice(i, app.indexOf('window._bijZet', i));
+    assert.ok(i > 0); assert.match(f, /_bijRij = _bijRij\.then/, 'twee snelle tikken maken twee regels');
+    assert.match(f, /if \(!t\) \{[\s\S]*addPlayerTrait/);
+    assert.ok(!/addPlayerTrait/.test(app.slice(app.indexOf('window._bijhoudenBlokHtml ='), app.indexOf('window._traitDotsHtml ='))), 'kijken maakt al een regel aan');
   });
 
   it('houdt het bij de speler — de DM ziet de bibliotheek', () => {
@@ -49,14 +51,16 @@ describe('De spelerslaag staat op elke featurekaart', () => {
       'de DM krijgt bolletjes op een kaart uit de bibliotheek');
   });
 
-  it('biedt de vijf dingen aan die een speler zelf bijhoudt', () => {
+  it('biedt de zes dingen aan die een speler zelf bijhoudt', () => {
+    const vorm = lees('public/js/bijhouden.js');
     for (const [wat, pat] of [
-      ['de bolletjes',   /_traitDotsHtml\(id, max, cur\)/],
-      ['het moment',     /_traitMoment\('/],
-      ['de keuzelijst',  /_traitOptieErbij\('/],
-      ['het vinkje',     /_traitVerwerkt\('/],
-      ['de aantekening', /_traitNoteBlokHtml\(id/],
-    ]) assert.match(app, pat, `${wat} ontbreekt in het blok`);
+      ['de bolletjes',   /class="bh-dots">\$\{dots\}/],
+      ['het moment',     /zet\('terug'/],
+      ['de keuzelijst',  /window\._bijOptie\(/],
+      ['het vinkje',     /\{verwerkt:this\.checked\}/],
+      ['de herinnering', /zet\('herinner'/],
+      ['de aantekening', /data-bh="note"/],
+    ]) assert.match(vorm, pat, `${wat} ontbreekt in het blok`);
   });
 });
 
@@ -188,5 +192,56 @@ describe('Wat de speler bijhoudt en wat de DM terugziet', () => {
   it('houdt die vraag bij de DM', async () => {
     const r = await req('GET', '/api/features/wie?naam=Totem%20Spirit&campagne=veerhuis', null, null);
     assert.ok(r.status === 401 || r.status === 403, `een bezoeker kreeg ${r.status}`);
+  });
+
+  // ── De herinnering ──
+  const V = '?campagne=veerhuis', open = async () => (await req('GET', `/api/characters/${CHAR}/level-up${V}`, null, dm)).body;
+  const omhoog = () => req('POST', `/api/characters/${CHAR}/level-up${V}`, {}, dm);
+  it('herinnert op het gekozen level, en niet eerder', async () => {
+    await req('PATCH', `/api/player-profile/${CHAR}${V}`, { klasse: 'Fighter', level: '5' }, dm);
+    assert.strictEqual((await patch({ herinner: 5 })).status, 409, 'een level dat je al hebt komt nooit meer');
+    assert.strictEqual((await patch({ herinner: 21 })).status, 400);
+    await patch({ terug: 'lang', herinner: 7, herinnerTekst: 'Wissel je totem', verwerkt: true });
+    assert.strictEqual((await omhoog()).status, 200);
+    assert.deepStrictEqual((await open()).herinneringen, []); assert.strictEqual(trait().verwerkt, true);
+    const r = await omhoog();
+    assert.ok(r.body.kiezen.some(k => k.soort === 'herinnering' && k.tekst === 'Wissel je totem'), JSON.stringify(r.body.kiezen));
+    assert.deepStrictEqual((await open()).herinneringen.map(h => [h.naam, h.tekst, h.level]), [['Totem Spirit', 'Wissel je totem', 7]]);
+    assert.strictEqual(trait().verwerkt, false, 'het vinkje klopt niet meer');
+  });
+  it('een teruggedraaid level haalt de melding weg en zet het vinkje terug', async () => {
+    assert.strictEqual((await req('POST', `/api/characters/${CHAR}/level-up/undo${V}`, {}, dm)).status, 200);
+    assert.deepStrictEqual((await open()).herinneringen, []); assert.strictEqual(trait().verwerkt, true); assert.strictEqual(trait().herinner, 7);
+  });
+  it('gedaan is gedaan op één level, en komt terug bij "elk level"', async () => {
+    await req('PATCH', `/api/player-profile/${CHAR}${V}`, { level: '8' }, dm);   // de DM zet het met de hand, over 7 heen
+    assert.strictEqual((await open()).herinneringen.length, 1, 'een overgeslagen level telt mee');
+    await omhoog(); assert.strictEqual((await open()).herinneringen[0].level, 8, 'een herinnering die nog openstaat gaat opnieuw af');
+    await patch({ verwerkt: true });
+    assert.deepStrictEqual((await open()).herinneringen, []); assert.ok(!trait().herinner && !trait().herinnerTekst);
+    await patch({ herinner: 'elk' }); await omhoog(); await patch({ herinnerKlaar: true });
+    assert.deepStrictEqual((await open()).herinneringen, []); assert.strictEqual(trait().herinner, 'elk');
+    await omhoog(); assert.strictEqual((await open()).herinneringen.length, 1);
+  });
+  it('een nieuw level levert geen spreuk van "level undefined" op', async () => {
+    await patch({ terug: 'level', verwerkt: true }); await omhoog();
+    for (const k of (await open()).openKeuzes) assert.ok(['feat', 'cantrip', 'niveau'].includes(k.soort), k.soort);
+  });
+});
+
+// Wat je tikt terwijl je blad ververst. In bijhouden.js, los van de server.
+describe('Een half getikte aantekening', () => {
+  const vm = require('node:vm');
+  it('komt terug na een hertekening, en bewaart zich pas als je het veld echt verlaat', () => {
+    const f = lees('public/js/bijhouden.js'), zet = [], d = { window: { _bijZet: (...a) => zet.push(a) } };
+    vm.runInNewContext(`${f.slice(f.indexOf('let _half = null;'), f.indexOf('if (globalThis.document')).replace(/export /g, '')}\nthis.R = { onthoud, bewaar, zetTerug };`, d);
+    const vorm = (naam) => { const v = { dataset: { bh: 'note' }, value: '', selectionStart: 2, isConnected: true, closest: () => form, focus() { this.in = true; }, setSelectionRange(a) { this.plek = a; } };
+      const form = { dataset: { naam, meta: 'm' }, querySelector: () => v }; return { v, wortel: { querySelectorAll: () => [form] } }; };
+    const een = vorm('Rage'); een.v.value = 'half'; d.R.onthoud(een.v); een.v.isConnected = false; d.R.bewaar(een.v); assert.strictEqual(zet.length, 0);
+    const ander = vorm('Totem'); d.R.zetTerug(ander.wortel); assert.strictEqual(ander.v.value, '');
+    const twee = vorm('Rage'); d.R.zetTerug(twee.wortel); assert.deepStrictEqual([twee.v.value, twee.v.plek, twee.v.in], ['half', 2, true]);
+    d.R.bewaar(twee.v); assert.deepStrictEqual(JSON.parse(JSON.stringify(zet)), [['Rage', 'm', { note: 'half' }]]);
+    assert.match(f, /'focusout', \(e\) => setTimeout\(\(\) => bewaar/, 'weghalen telt als verlaten');
+    d.R.bewaar(twee.v); assert.strictEqual(zet.length, 1, 'zonder iets te tikken wordt er niets bewaard');
   });
 });

@@ -16,7 +16,7 @@
 
 import { api } from './api.js?v=334';
 import { optieKaarten } from './klassekeuzes.js?v=1';
-import { naslagBron } from './render-progressie.js?v=171';
+import { naslagBron } from './render-progressie.js?v=172';
 // De condities staan op één plek, en dat is dit bestand — zie de kop daar.
 import { CONDITIONS, COND_ICON, condGroep, isEigenConditie, isAangepasteConditie } from './conditions.js?v=8';
 // Eén renderer voor elk statblok in de app — zie render-statblock.js.
@@ -4802,7 +4802,8 @@ async function _wieLaden(naam) {
       p.gekozen?.length ? `koos ${p.gekozen.join(', ')}` : '',
       p.kiesOpen ? 'moet nog kiezen' : '',
       moment,
-      p.verwerkt ? 'verwerkt op zijn blad' : '',
+      p.verwerkt ? 'ingesteld' : '',
+      p.herinner ? `herinnering ${p.herinner === 'elk' ? 'bij elk level' : `op level ${p.herinner}`}` : '',
     ].filter(Boolean);
     return `<div class="vd-wie-rij">
       <span class="vd-wie-naam">${esc(p.naam)}</span>

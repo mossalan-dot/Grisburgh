@@ -192,7 +192,7 @@ function mini(el) {
 
 // ── De knopjes in de kop ── je blad afdrukken, Beheer, en één boekje dat meegaat met het tabblad.
 const BOEK = ['party', 'personage', 'progressie', 'knapzak', 'spreukenboek', 'facties', 'berichten'];
-const MET_BEHEER = ['personage', 'knapzak'];
+const MET_BEHEER = ['personage', 'progressie', 'knapzak'];
 function knoppen(tab) {
   const el = document.getElementById('sv-knoppen'); if (!el) return;
   el.innerHTML = `${MET_BEHEER.includes(tab) ? `<button type="button" class="sv-beheer" aria-pressed="${_beheer}" onclick="window._blad.beheer(${!_beheer})">${ic(_beheer ? 'check' : 'pencil')} ${_beheer ? 'Klaar' : 'Beheer'}</button>` : ''}${el.dataset.print ? `<a class="sv-knopje" href="${esc(el.dataset.print)}" target="_blank" rel="noopener" title="Je blad afdrukken" aria-label="Je blad afdrukken">${ic('scroll-text')}</a>` : ''}${BOEK.includes(tab) ? globalThis.window?._helpBtn?.(tab) || '' : ''}`;

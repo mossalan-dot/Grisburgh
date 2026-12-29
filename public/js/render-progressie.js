@@ -4,6 +4,8 @@
 
 import { api } from './api.js?v=334';
 import * as tabs from './bladtabs.js?v=4';
+import * as bij from './bijhouden.js?v=1';
+import { beheert } from './blad.js?v=4';
 import { groeiVan } from './feature-groei.js?v=1';
 import { eisenUit, eisenStand, groepTekst, kennisVan, stilAlsGehaald, momentVan } from './eisen.js?v=9';
 import { ACTIE_SOORTEN, actiesVan, geeftTekst, voorstelVoorBlad, deelTekst as geeftDeelTekst, landtOpBlad, isVoorwaardelijk, keuzeWoord, kiesTerugZin, worpVoorLevel, worpTekst, worpFormule, worpWatVan, worpWatIcoon, worpGroepen } from './geeft.js?v=61';
@@ -349,6 +351,7 @@ function _featuresForLevel(prog, classData, subclass, level) {
 
 // ── Module-state (minimaal) ────────────────────────────────────────
 let _filter = '';      // wat het uitklapje laat zien: '' is alles
+let _bhOpen = '';      // welke regel in Beheer openstaat, op naam
 let _blokken = [];     // per raster: welke features erin horen (indexen in _featIndex)
 let _featIndex = [];   // voor kaart-detail modal
 
@@ -391,9 +394,12 @@ export async function renderProgressie(container, ctx) {
   _curBackgrounds = (prog.backgrounds && Object.keys(prog.backgrounds || {}).length) ? prog.backgrounds : _bgLib;
   _featIndex = [];
 
-  // HTML bouwen
+  _lastRenderArgs = { container, ctx, prog };
+  if (!_filters().some(([v]) => v === _filter)) _filter = '';
   const html = _buildPanel(prog, ctx, charId, favs, choices);
   getEl().innerHTML = html;
+  bij.zetTerug(getEl());   // wat je half had ingetikt, met je cursor erin
+  if (_bhNaar) { _bhNaar = false; const v = getEl().querySelector('.bh.is-open'); v?.scrollIntoView({ block: 'center' }); }
   _blokkenBij(getEl());
   window._krachtDeurenOver?.();
 
@@ -412,7 +418,7 @@ export async function renderProgressie(container, ctx) {
 }
 
 // Bewaar laatste args zodat refresh() werkt
-let _lastRenderArgs = null;
+let _lastRenderArgs = null, _bhNaar = false;
 // Na een keuze tekent dit blad zichzelf opnieuw. Dat mag je niet merken — maar
 // de scrollpositie werd bewaard met `window.scrollY`, en op het spelersblad
 // scrolt niet het venster maar een bak eromheen. Die stond dus altijd op 0 en de
@@ -522,7 +528,7 @@ async function _syncNewFeaturesToTraits(prog, ctx, charId) {
 let _progOpen = null;          // index in _featIndex van de open tegel
 const _progBlad = {};          // index → welke bladzijde
 
-const _PROG_BLAD_ICOON = { portret: 'image', beschrijving: 'book-open', keuze: 'pencil' };
+const _PROG_BLAD_ICOON = { portret: 'image', beschrijving: 'book-open', keuze: 'pencil', notitie: 'feather' };
 
 // **Een feature erft de plaat van zijn class of species**, net als in het
 // Heldenboek (`_beeldKeten` daar). Zonder dat is dit een raster van lege
@@ -555,6 +561,8 @@ function _progBladen(f) {
   const tekst = f.desc || _srdDesc(f.name, f.clsName) || '';
   bladen.push({ soort: 'beschrijving', label: 'Beschrijving', tekst,
     html: tekst ? `<div class="tegel-tekst">${_md(tekst)}</div>` : f.kind === 'eigen' ? '<p class="prog-missing">Je schreef er nog niets bij.</p>' : _geenTekstBlok(f.name) });
+  const note = bij.stand(_stand(f)).note;
+  if (note) bladen.push({ soort: 'notitie', label: 'Aantekening', html: `<div class="tegel-tekst">${esc(note).replace(/\n/g, '<br>')}</div>` });
   if (_isChoiceFeat(f) || _slotsVan(f).length) bladen.push({ soort: 'keuze', label: 'Jouw keuze' });
   return bladen;
 }
@@ -583,11 +591,12 @@ function _progBladInhoud(f, blad, fi) {
 // `vergrendeld` is een level dat je nog niet hebt: je ziet dát het komt, maar
 // het telt nog niet mee. Dat was een grijze balk en blijft een gedimde tegel.
 function _progTegel(fi) {
-  const f = _featIndex[fi], vergrendeld = !!f.dicht, sub = f.sub || '';
+  const f = _featIndex[fi], vergrendeld = !!f.dicht;
+  let sub = f.sub || '';
   const charId = _lastRenderArgs?.ctx?.charId || null;
   const kleur  = f.cat?.kleur || '';
   const klassen = `entity-card tegel prog-tegel prog-tegel--${esc(f.kind || 'class')}`
-    + (_progBeeld(f) ? '' : ' no-img') + (vergrendeld ? ' prog-tegel--dicht' : '') + (f.nu ? ' is-nu' : '') + (f.open ? ' prog-tegel--kies' : '');
+    + (_progBeeld(f) ? '' : ' no-img') + (vergrendeld ? ' prog-tegel--dicht' : '') + (f.nu ? ' is-nu' : '') + (f.open || bij.stand(_stand(f)).open ? ' prog-tegel--kies' : '');
   const beeldId = _progBeeld(f);
   const geerfd = beeldId && beeldId !== f.img;
   const beeld = beeldId
@@ -606,7 +615,8 @@ function _progTegel(fi) {
     title="${f._fav ? 'Favoriet verwijderen' : 'Favoriet'}">${f._fav ? '★' : '☆'}</button>` : '';
   // Een teller hoort in één oogopslag zichtbaar te zijn en met één tik bij te
   // werken; hij stond drie klikken verderop in het detailvenster.
-  const tel = window._traitBlokVoor?.(f.name);
+  const tel = _stand(f), bel = bij.stand(tel);
+  if (bel.open) sub = tel.herinnerTekst || 'Herinnering';
   const telMax = tel ? (parseInt(tel.maxUses) || 0) : 0;
   // **Een keuze staat op dezelfde plek als de bolletjes**, want het antwoordt
   // op dezelfde vraag: wat heb ik hiervan nu. Alleen is het antwoord een naam
@@ -635,7 +645,8 @@ function _progTegel(fi) {
   // Wat het je kost, met hetzelfde teken als in het Heldenboek en op *Jouw beurt*.
   const kost = _kosten(f).map(v => ACTIE_SOORTEN.find(o => o.v === v)).filter(Boolean)
     .map(o => `<span class="prog-kost prog-kost--${o.v}" title="${o.label}">${icon(o.icon)}</span>`).join('');
-  const hoek = niv || kost ? `<span class="prog-tegel-hoek">${niv}${kost}</span>` : '';
+  const merk = `${bel.open ? `<span class="prog-kost prog-kost--bel" title="Herinnering">${icon('bell-ring')}</span>` : ''}${bel.note ? `<span class="prog-kost prog-kost--note" title="Er staat een aantekening bij">${icon('feather')}</span>` : ''}`;
+  const hoek = niv || kost || merk ? `<span class="prog-tegel-hoek">${niv}${kost}${merk}</span>` : '';
   const plek = f.kind === 'class' || f.kind === 'sub' || f.kind === 'subclass' || f.kind === 'shared' ? ` data-prog-level="${f.level}"` : '';
   const klik = `window.progressie.tegel(${fi})`;
 
@@ -665,21 +676,45 @@ function _progTegel(fi) {
   </div>`;
 }
 
+// Zet een feature in de lijst en geef zijn plek terug. Staat dezelfde naam er al (een Ability
+// Score Improvement op 4 én op 8), dan houd je die apart bij: `bij` is de naam om op te zoeken.
+function _neem(f) {
+  const dubbel = _featIndex.some(x => x.name.toLowerCase() === f.name.toLowerCase());
+  f.bij = dubbel ? `${f.name} (level ${f.level})` : f.name;
+  return _featIndex.push(f) - 1;
+}
+const _stand = (f) => window._traitBlokVoor?.(f.bij || f.name) || null;
+const _bijMeta = (f) => f.meta || `${f.clsName || 'Eigen'} · Lv. ${f.level}`;
+function _beheerRij(fi) {
+  const f = _featIndex[fi], t = _stand(f), ctx = _lastRenderArgs?.ctx || {};
+  return bij.rij({ sleutel: `p${fi}`, naam: f.bij, toon: f.name, meta: _bijMeta(f), level: ['species', 'background', 'eigen'].includes(f.kind) && f.level < 2 ? 0 : f.level, sub: f.sub, t, open: _bhOpen === f.bij, plek: ` data-prog-level="${f.level}"` },
+    () => (window._bijFormHtml?.(f.bij, _bijMeta(f), _isChoiceFeat(f) || _slotsVan(f).length ? `${_slotsHtml(f)}${_isChoiceFeat(f) ? _choiceField(f.key, true, ctx.choices || {}, ctx.charId || null, f.name, f.level, f.clsName) : ''}` : '') || '')
+      + `<div class="bh-voet"><button type="button" class="dm-btn dm-btn-ghost dm-btn-sm" onclick="window.progressie.lees(${fi})">${icon('book-open')} Lees de tekst</button>${f.traitId ? `<button type="button" class="dm-btn dm-btn-ghost dm-btn-sm" onclick="window._playerTraitDelete('${escArg(f.traitId)}')">${icon('trash')} Verwijderen</button>` : ''}</div>`);
+}
+const _inBeheer = () => beheert() && !!_lastRenderArgs?.ctx?.charId;
+
 // Wat een feature van je beurt vraagt: `['bonus']`, of niets.
 function _kosten(f) {
   return f._kosten ||= [...new Set(actiesVan({ acties: f.acties, name: f.ruweNaam || f.name, desc: f.desc }).map(a => a.kost).filter(k => k !== 'check'))];
 }
 const _FILTERS = [['', 'Alles', 'scroll-text'], ['fav', 'Favorieten', 'star'],
   ...ACTIE_SOORTEN.filter(o => o.v !== 'check').map(o => [o.v, o.label, o.icon]), ['tel', 'Met uses', 'hourglass']];
+// In Beheer zoek je iets anders: wat je nog moet doen, en waar je iets bij zette.
+const _BEHEERFILTERS = [['', 'Alles', 'scroll-text'], ['niet', 'Nog instellen', 'square'], ['tel', 'Met uses', 'hourglass'], ['note', 'Met aantekening', 'feather'], ['bel', 'Met herinnering', 'bell-ring']];
+const _filters = () => (_inBeheer() ? _BEHEERFILTERS : _FILTERS);
 // Favorieten mogen ook iets zijn waar je naar uitkijkt; de rest gaat over wat je nu kunt.
 function _past(f, filter = _filter) {
   if (!filter) return true;
   if (filter === 'fav') return f._fav;
   if (f.dicht) return false;
-  return filter === 'tel' ? (parseInt(window._traitBlokVoor?.(f.name)?.maxUses) || 0) > 0 : _kosten(f).includes(filter);
+  const s = bij.stand(_stand(f));
+  if (filter === 'niet') return !s.ingesteld;
+  if (filter === 'note') return !!s.note;
+  if (filter === 'bel') return !!(s.bel || s.open);
+  return filter === 'tel' ? s.max > 0 : _kosten(f).includes(filter);
 }
-const _rijHtml = (fis) => fis.filter(fi => _past(_featIndex[fi])).map(_progTegel).join('');
-function _rasterHtml(fis) { return `<div class="prog-traits" data-raster="${_blokken.push(fis) - 1}">${_rijHtml(fis)}</div>`; }
+const _rijHtml = (fis) => fis.filter(fi => _past(_featIndex[fi])).map(_inBeheer() ? _beheerRij : _progTegel).join('');
+function _rasterHtml(fis) { return `<div class="${_inBeheer() ? 'bh-lijst' : 'prog-traits'}" data-raster="${_blokken.push(fis) - 1}">${_rijHtml(fis)}</div>`; }
 
 // Alleen het raster waar deze tegel in staat opnieuw tekenen: de rest verandert
 // niet, en het hele paneel hertekenen zou je uit je scrollpositie tillen.
@@ -690,18 +725,20 @@ function _progHerteken(fi) {
   if (window._tegelFlip) window._tegelFlip(raster, vul); else vul();
 }
 
+const _telling = () => { const l = _featIndex.filter(f => !f.dicht); return `${l.filter(f => _stand(f)?.verwerkt).length} van ${l.length} ingesteld`; };
 function _filterBalk() {
-  const opties = _FILTERS.map(([v, naam, icoon]) => ({ v, naam, icoon, n: _featIndex.filter(f => _past(f, v) && (v || !f.dicht)).length }));
+  const opties = _filters().map(([v, naam, icoon]) => ({ v, naam, icoon, n: _featIndex.filter(f => _past(f, v) && (v || !f.dicht)).length }));
   return tabs.uitklap(opties.filter(o => !o.v || o.n || o.v === _filter), _filter, 'window.progressie.kies');
 }
 // Een blok zonder tegels staat er niet (wat wegvaagt draagt geen sleutel meer en telt dus niet), en met een filter aan ook de losse regels niet.
 function _blokkenBij(el) {
   for (const b of el.querySelectorAll('[data-prog-blok]')) {
     const later = b.dataset.progBlok === 'later';
-    b.hidden = !!_filter && ((later && _filter !== 'fav') || !b.querySelector('[data-sleutel]'));
+    b.hidden = (later && _inBeheer()) || (!!_filter && ((later && _filter !== 'fav') || !b.querySelector('[data-sleutel]')));
     if (later && _filter === 'fav' && !b.hidden) b.open = true;
   }
-  el.querySelectorAll('.prog-groeilijst').forEach(g => { g.hidden = !!_filter; });
+  el.querySelectorAll('.prog-groeilijst').forEach(g => { g.hidden = !!_filter || _inBeheer(); });
+  const tel = el.querySelector('#bh-telling'); if (tel) tel.textContent = _telling();
   const leeg = el.querySelector('.prog-niets'); if (leeg) leeg.hidden = !_filter || !!el.querySelector('[data-sleutel]');
 }
 
@@ -759,13 +796,13 @@ function _buildPanel(prog, ctx, charId, favs, choices) {
   const eigen = charId ? (window._eigenKenmerken?.() || []) : [];
   if (eigen.length) body += `<div class="player-dash-section" data-prog-blok="eigen">
       <div class="player-dash-section-title">${icon('feather')} Van jezelf</div>
-      ${_rasterHtml(eigen.map(t => _featIndex.push({ name: t.name, desc: t.desc || '', level: 1, kind: 'eigen', cat: _resolveCat(t, 'eigen'),
-        sub: t.meta || '', key: _featKey('eigen', 1, t.name), _fav: favs.has(_featKey('eigen', 1, t.name)), traitId: t.id }) - 1))}</div>`;
+      ${_rasterHtml(eigen.map(t => _neem({ name: t.name, desc: t.desc || '', level: 1, kind: 'eigen', cat: _resolveCat(t, 'eigen'),
+        sub: t.meta || '', key: _featKey('eigen', 1, t.name), _fav: favs.has(_featKey('eigen', 1, t.name)), traitId: t.id })))}</div>`;
 
   // Bovenaan het spel van je class (klassekracht.js vult het), dan het uitklapje.
   return `<div class="prog-panel">
-    <div class="prog-deuren" id="prog-deuren"></div>
-    <div class="prog-balk"><h3>Wat je kunt</h3>
+    ${_inBeheer() ? '' : '<div class="prog-deuren" id="prog-deuren"></div>'}
+    <div class="prog-balk"><h3>${_inBeheer() ? `<span id="bh-telling" role="status">${_telling()}</span>` : 'Wat je kunt'}</h3>
       ${isDM() ? `<button type="button" class="prog-edit-btn" onclick="window.progressie.openEditor()"
         title="Klassen, subklassen en soorten bewerken — inclusief afbeeldingen per ability">${icon('pencil')} Bewerk</button>` : ''}
       <span id="prog-filter">${_filterBalk()}</span></div>
@@ -1325,7 +1362,7 @@ function _classTimeline(prog, cls, subclassName, charLevel, isMulti, charId, fav
       const huls = (f._kind === 'subclass' && subclass) || (f._kind !== 'subclass' && _PLAATSHOUDER.test(f.name) && (subclass || !/feature/i.test(f.name)));
       if (huls && !_slotsVan({ ...f, clsName: cls.key, level: lvl, kind: f._kind }).length) continue;
       const kiest = _isChoiceFeat(f), gekozen = kiest ? choices[fKey] || '' : '';
-      const fi = _featIndex.push({
+      const fi = _neem({
         name: f._kind === 'subclass' && subclass ? `${f.name}: ${subclass.key}` : f.name,
         // **De naam zoals hij in de progressie staat**, zonder de subclass erachter: alles
         // wat een regel moet terugvinden (een keuzeslot, een groeitrede) zoekt daarop.
@@ -1338,7 +1375,7 @@ function _classTimeline(prog, cls, subclassName, charLevel, isMulti, charId, fav
         dicht: !unlocked, nu: lvl === charLevel,
         // Bij een keuze is het antwoord wat je wilt lezen, niet de vraag.
         sub: gekozen || (kiest && unlocked ? 'Nog te kiezen' : f._kind === 'sub' && !unlocked ? subclass.key : ''), open: kiest && unlocked && !gekozen,
-      }) - 1;
+      });
       (!unlocked ? later : f._kind === 'sub' ? sub : klas).push(fi);
     }
   }
@@ -1361,11 +1398,11 @@ function _speciesBlock(species, ctx, charId, favs) {
   const levels  = species.data.levels || {};
   const fis = Object.keys(levels).map(Number).sort((a, b) => a - b).flatMap(lvl => levels[lvl].map(f => {
     const fKey = _featKey(species.key, lvl, f.name);
-    return _featIndex.push({
+    return _neem({
       name: f.name, desc: f.desc || _srdDesc(f.name, species.key) || '',
       level: lvl, kind: 'species', cat: _resolveCat(f, 'species'), geeft: f.geeft, acties: f.acties, dicht: lvl > charLvl,
       key: fKey, _fav: !!favs?.has(fKey), clsName: species.key, subName: ctx.originVariant || '',
-    }) - 1;
+    });
   }));
   return `
     <div class="player-dash-section prog-species" data-prog-blok="species">
@@ -1378,10 +1415,10 @@ function _backgroundBlock(background, charId, favs) {
   const feats = background.data.levels?.[1] || background.data.levels?.['1'] || [];
   const fis = feats.map(f => {
     const fKey = _featKey('bg:' + background.key, 1, f.name);
-    return _featIndex.push({
+    return _neem({
       name: f.name, desc: f.desc || '', level: 1, kind: 'background', cat: _resolveCat(f, 'background'), geeft: f.geeft, acties: f.acties,
       key: fKey, _fav: !!favs?.has(fKey), clsName: background.key,
-    }) - 1;
+    });
   });
   return `
     <div class="player-dash-section prog-background" data-prog-blok="background">
@@ -1657,6 +1694,24 @@ window.progressie = {
       const prog = await api.progression();
       if (prog?.classes) await _syncNewFeaturesToTraits(prog, ctx, charId);
     } catch { /* stille fout — sync is best-effort */ }
+  },
+
+  // ── Beheer ──
+  beheerOpen(naam) {
+    const vorige = _bhOpen; _bhOpen = _bhOpen === naam ? '' : naam;
+    for (const n of new Set([vorige, naam])) if (n) this.bijRegel(n);
+  },
+  beheerNaar(naam) { _filter = ''; _bhOpen = _featIndex.find(f => f.bij === naam || _stand(f)?.name === naam)?.bij || naam; _bhNaar = true; },
+  lees(fi) { this.openFeature(fi); },
+  // Eén regel of tegel bijwerken nadat er iets bewaard is. `stil`: alleen de tekens, want je tikt nog.
+  bijRegel(naam, stil) {
+    const fi = _featIndex.findIndex(f => f.bij === naam || _stand(f)?.name === naam), el = document.querySelector(`.prog-panel [data-sleutel="p${fi}"]`);
+    if (fi < 0 || !el) return;
+    if (stil) { const s = el.querySelector('.bh-tekens'); if (s) { s.innerHTML = bij.tekens(_stand(_featIndex[fi])); return; } }
+    const doos = document.createElement('div'), sel = document.activeElement?.closest?.('.bh') === el ? [...el.querySelectorAll('button,input,select,textarea')].indexOf(document.activeElement) : -1;
+    doos.innerHTML = (_inBeheer() ? _beheerRij : _progTegel)(fi); const nieuw = doos.firstElementChild; el.replaceWith(nieuw);
+    if (sel >= 0) nieuw.querySelectorAll('button,input,select,textarea')[sel]?.focus({ preventScroll: true });
+    const t = document.getElementById('bh-telling'); if (t) t.textContent = _telling();
   },
 
   // Laat een deel zien. Elk raster schuift zelf naar zijn nieuwe stand; de blokken blijven staan.
@@ -1982,8 +2037,7 @@ window.progressie = {
             // aantekening. Niet omdat niemand het wil; omdat het onvindbaar
             // was. De regel ontstaat nu bij de eerste aanraking.
             if (!charId) return '';   // de DM kijkt naar de bibliotheek
-            return window._bijhoudenBlokHtml?.(f.name, f.meta || '',
-              window._traitBlokVoor?.(f.name)) || '';
+            return window._bijhoudenBlokHtml?.(f.bij, _bijMeta(f), _stand(f)) || '';
           })()}
           ${f.traitId ? `<button type="button" class="dm-btn dm-btn-sm dm-btn-ghost" onclick="window._playerTraitDelete('${escArg(f.traitId)}')">${icon('trash')} Verwijderen</button>` : ''}
         </div>

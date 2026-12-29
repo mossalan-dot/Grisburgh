@@ -131,7 +131,7 @@ it('Facties: de trap laat zien waar je staat en wat hierna komt', () => {
 
 it('elk tabblad heeft een boekje, en Beheer staat waar iets te beheren valt', () => {
   const blad = lees('public', 'js', 'blad.js');
-  assert.match(blad, /MET_BEHEER = \['personage', 'knapzak'\]/);
+  assert.match(blad, /MET_BEHEER = \['personage', 'progressie', 'knapzak'\]/);
   for (const t of blad.match(/const BOEK = \[([^\]]+)\]/)[1].match(/\w+/g)) assert.match(app, new RegExp(`^  ${t}: \\(\\) => \\(\\{`, 'm'), t);
 });
 

@@ -1,17 +1,17 @@
 import { api, campagneUitUrl, zetCampagne } from './api.js?v=334';
 import { keuzeWoord, SPREUK_VOORWAARDEN } from './geeft.js?v=61';
-import { initCampagne, renderArchiefDeuren, renderAvontuurDeuren, renderDienstenDeuren, renderPersonages, renderLocaties, renderOrganisaties, renderVoorwerpen, renderDocumenten, openEditor, WEAPON_PROPERTIES, PARAMETERIZABLE_PROPS } from "./render-campagne.js?v=670";
+import { initCampagne, renderArchiefDeuren, renderAvontuurDeuren, renderDienstenDeuren, renderPersonages, renderLocaties, renderOrganisaties, renderVoorwerpen, renderDocumenten, openEditor, WEAPON_PROPERTIES, PARAMETERIZABLE_PROPS } from "./render-campagne.js?v=671";
 import { initArchief, renderLogboek, openLogboekEditor } from "./render-archief.js?v=172";
 import { renderKaart, queueFlyTo, verversPins, nieuweKaart } from './render-kaart.js?v=52';
 import { renderDungeon } from './render-dungeon.js?v=96';
 import { renderRelatiemap } from './render-relatiemap.js?v=58';
-import { renderProgressie, levelupFeatures } from './render-progressie.js?v=171';
+import { renderProgressie, levelupFeatures } from './render-progressie.js?v=172';
 import { acVan, AC_SOORT } from './ac-rekenen.js?v=1';
 import { renderBestiarium } from './render-bestiarium.js?v=59';
 import { renderSpreuken } from './render-spreuken.js?v=83';
 import './render-handleiding.js?v=2';
 import './render-melding.js?v=4';
-import { renderVaardigheden, zoekVaardigheden, heldenboekTekst } from './render-vaardigheden.js?v=410';
+import { renderVaardigheden, zoekVaardigheden, heldenboekTekst } from './render-vaardigheden.js?v=411';
 import { renderStatblock } from './render-statblock.js?v=10';
 import { initSocket } from "./socket-client.js?v=134";
 import { initDmPanel } from "./dm-panel.js?v=471";
@@ -45,8 +45,9 @@ import './bastion.js?v=19';
 import './stemronde.js?v=16';
 import './gevecht-regie.js?v=19';
 import './beurt.js?v=3';
-import * as blad from './blad.js?v=3';
+import * as blad from './blad.js?v=4';
 import * as tabs from './bladtabs.js?v=4';
+import * as bij from './bijhouden.js?v=1';
 
 // De labels bij de voorwaarden op een gekregen spreuk ("Eén keer per Long Rest
 // zonder slot"). Uit geeft.js, want daar staat de lijst — overtypen zou een
@@ -1932,7 +1933,7 @@ async function _landingNieuwTegel() {
   if (!host || !_groepsWachtwoord || document.getElementById('landing-nieuw')) return;
   let stand = null;
   try {
-    await import('./personage-maken.js?v=273');
+    await import('./personage-maken.js?v=274');
     stand = await window.personageMaken.stand();
   } catch { return; }
   if (stand?.instellingen && stand.instellingen.aan === false) return;
@@ -1954,7 +1955,7 @@ async function _landingNieuwTegel() {
 
 async function _landingNieuw() {
   try {
-    await import('./personage-maken.js?v=273');
+    await import('./personage-maken.js?v=274');
     const stand = await window.personageMaken.stand();
     // Ook als hij al bij de DM ligt: dan zie je dat, en kun je hem nog
     // terughalen om iets te veranderen.
@@ -8567,14 +8568,32 @@ async function _levelUpBalk() {
         onclick="window._traitKiesOpen('${escArg(k.id)}')">Kiezen</button>
     </div>`).join('');
 
+  // Waar je zelf aan herinnerd wilde worden. Blijft staan tot je hem afvinkt, hier of in Beheer.
+  const bellen = (st?.herinneringen || []).map(k => `
+    <div class="levelup-herinnering levelup-herinnering--bel">
+      <span class="levelup-herinnering-icoon">${icon('bell-ring')}</span>
+      <span class="levelup-herinnering-tekst">${esc(k.tekst || `Kijk nog even naar ${k.naam}`)}
+        <span>${k.tekst ? `${esc(k.naam)}, ` : ''}je bent nu level ${k.level}</span></span>
+      <button class="dm-btn dm-btn-sm dm-btn-ghost" onclick="window._bijNaar('${escArg(k.naam)}')">Bekijken</button>
+      <button class="dm-btn dm-btn-sm dm-btn-ghost" onclick="window._bijKlaar('${escArg(k.id)}')">${icon('check')} Gedaan</button>
+    </div>`).join('');
+
   // **Eén regel, hoe veel er ook openstaat.** Vijf herinneringen onder elkaar duwden je
   // HP van het scherm. Ze klappen uit als je ze wil doen; eentje staat er gewoon.
-  const lijst = slots + herkies + kiesOpen + keuzes, n = lijst.split('class="levelup-herinnering ').length + lijst.split('class="levelup-herinnering"').length - 2;
+  const lijst = bellen + slots + herkies + kiesOpen + keuzes, n = lijst.split('class="levelup-herinnering ').length + lijst.split('class="levelup-herinnering"').length - 2;
   el.innerHTML = xp + (n < 2 ? lijst : `<details class="sv-keuzes"${_keuzesOpen ? ' open' : ''}>
-    <summary>${icon('pencil')} <b>${n} keuzes open</b></summary>${lijst}</details>`);
+    <summary>${icon('pencil')} <b>${n} ${bellen ? 'dingen te doen' : 'keuzes open'}</b></summary>${lijst}</details>`);
   el.querySelector('.sv-keuzes')?.addEventListener('toggle', e => { _keuzesOpen = e.target.open; });
 }
 let _keuzesOpen = false;
+window._bijKlaar = async (id) => {
+  try { await api.patchPlayerTrait(window._bladCharId, id, { herinnerKlaar: true, verwerkt: true }); window._reRenderKarakter?.(); }
+  catch (e) { window._showToast?.(e?.message || 'Dat lukte niet'); }
+};
+window._bijNaar = (naam) => {
+  window._luCineSluit?.(); window.progressie?.beheerNaar?.(naam);
+  blad.zetBeheer(true); window._setPlayerSubTab?.('progressie');
+};
 
 // Het venstertje waarin je die stand kiest. Klein en zonder omhaal: het is één
 // vraag met een handvol antwoorden, en je staat midden in iets anders.
@@ -8841,7 +8860,9 @@ function _levelUpCinematic(lu, kiezen = []) {
   // Het moment waarop je een spreuk gaat kiezen is nú — je hebt net gelevaled.
   // De knop springt naar de bibliotheek met de zeef alvast goed, zodat je niet
   // tussen 500 spreuken hoeft te zoeken welke van jouw klasse en niveau zijn.
-  const keuzeKnoppen = (kiezen || []).map(k => k.soort === 'feat'
+  const keuzeKnoppen = (kiezen || []).filter(k => ['feat', 'cantrip', 'niveau', 'herinnering'].includes(k.soort)).map(k => k.soort === 'herinnering'
+    ? `<button class="dm-btn dm-btn-primary dm-btn-sm" onclick="window._bijNaar('${escArg(k.naam)}')">${icon('bell-ring')} ${esc(k.tekst || k.naam)}</button>`
+    : k.soort === 'feat'
     ? `<button class="dm-btn dm-btn-primary dm-btn-sm" onclick="window._luNaarProgressie(${k.klasseLevel || 0})">
         ${icon('star')} Kies je feat of Ability Score Improvement</button>`
     : k.soort === 'cantrip'
@@ -8851,7 +8872,7 @@ function _levelUpCinematic(lu, kiezen = []) {
           ${icon('open-book')} Spreuken van level ${k.niveau}</button>`).join('');
   // Een feat gaat niet langs de DM, een spreuk wel: dan hoort die zin er ook
   // alleen te staan als er iets is dat langs hem gaat.
-  const gaatLangsDm = (kiezen || []).some(k => k.soort !== 'feat');
+  const gaatLangsDm = (kiezen || []).some(k => k.soort === 'cantrip' || k.soort === 'niveau');
 
   // De kleur van je klasse draagt het hele moment: de gloed, de vonken en de
   // rand komen allemaal uit deze ene variabele.
@@ -10718,17 +10739,11 @@ async function renderMijnKarakter(opts = {}) {
   // en heeft daarvoor de lijst nodig die hier in de closure zit.
   window._pinnedTraits = pinnedTraits;
   window._eigenKenmerken = () => (pinnedTraits || []).filter(t => t.source === 'custom');
-  window._traitBlokVoor = (naam) => (pinnedTraits || []).find(t =>
-    (t.name || '').toLowerCase() === String(naam || '').toLowerCase()) || null;
-  window._traitUsesRowHtml = (traitId, maxUses) => `
-    <div class="trait-uses-config">
-      <span class="trait-uses-label">Aantal:</span>
-      <button type="button" class="skill-adj-btn" onclick="window._traitAdjUses('${traitId}', -1)" title="Minder">−</button>
-      <span class="trait-uses-count-cfg">${maxUses}</span>
-      <button type="button" class="skill-adj-btn" onclick="window._traitAdjUses('${traitId}', 1)" title="Meer">+</button>
-    </div>`;
-  window._traitNoteBlokHtml = (traitId, note) =>
-    `<div class="trait-note-section" data-trait-id="${traitId}">${_traitNoteSectionHtml(traitId, note)}</div>`;
+  // Een subclass-feature kwam bij een level-up binnen als "Hunter's Lore (Hunter)"; dat is dezelfde.
+  window._traitBlokVoor = (naam) => {
+    const n = String(naam || '').toLowerCase(), l = (pinnedTraits || []).map(t => [t, (t.name || '').toLowerCase()]);
+    return (l.find(([, x]) => x === n) || l.find(([, x]) => x.startsWith(`${n} (`) && x.endsWith(')') && !x.includes('(level ')))?.[0] || null;
+  };
   // ── Bijhouden op een featurekaart ──────────────────────────────────────
   //
   // **Dit bestond al en niemand vond het.** De bolletjes, de aantekening en de
@@ -10739,85 +10754,24 @@ async function renderMijnKarakter(opts = {}) {
   // maar omdat de weg erheen onvindbaar was.
   //
   // Daarom staat het blok nu op élke featurekaart, ook als er nog niets is. De
-  // regel wordt pas aangemaakt zodra je iets aanraakt (`_traitStart`), dus er
+  // regel wordt pas aangemaakt zodra je iets aanraakt (`_bijDoe`), dus er
   // komt geen bak vol lege regels van features waar je langs scrolde.
   const _gekozenLijst = (t) => (Array.isArray(t?.gekozen) ? t.gekozen
     : (String(t?.gekozen || '').trim() ? [String(t.gekozen).trim()] : []));
   window._traitGekozenLijst = _gekozenLijst;
 
-  // De momenten. Dezelfde vijf als bij een benefit, plus "een bepaald level" —
-  // die versmalt het nieuwe level tot er één. `turn` staat er niet bij: de app
-  // kent geen beurtwissel buiten een gevecht, dus daar zou niets gebeuren.
-  const _TRAIT_MOMENTEN = [
-    ['',          'eenmalig'],
-    ['lang',      'na een Long Rest'],
-    ['kort',      'na een Short or Long Rest'],
-    ['kort-een',  'één na een Short Rest, alles na een Long Rest'],
-    ['dag',       'elke dag'],
-    ['level',     'bij een nieuw level'],
-  ];
-
-  window._bijhoudenBlokHtml = (naam, meta, t) => {
-    const id  = t?.id || '';
-    const max = parseInt(t?.maxUses, 10) || 0;
-    const cur = parseInt(t?.currentUses, 10) || 0;
-    const opties = Array.isArray(t?.opties) ? t.opties : [];
-    const gekozen = new Set(_gekozenLijst(t));
-    const aantal = Math.max(1, parseInt(t?.kiesAantal, 10) || 1);
-    const start = `window._traitStart('${escArg(naam)}','${escArg(meta || '')}')`;
-    // Nog geen regel: één knop, en pas dán verschijnt de rest.
-    if (!t) return `
-      <div class="prog-detail-bijhouden">
-        <button type="button" class="dm-btn dm-btn-ghost dm-btn-sm" onclick="${start}">
-          ${icon('plus')} Zelf bijhouden</button>
-      </div>`;
-    return `
-      <div class="prog-detail-bijhouden" data-trait-id="${esc(id)}">
-        <div class="bijhouden-kop">
-          <span class="bijhouden-titel">Jouw aantekeningen</span>
-          <label class="bijhouden-vink" title="Aangevinkt betekent: ik heb dit op mijn blad gezet.">
-            <input type="checkbox" ${t.verwerkt ? 'checked' : ''}
-              onchange="window._traitVerwerkt('${escArg(id)}', this.checked)">
-            <span>Verwerkt op mijn blad</span>
-          </label>
-        </div>
-        ${max > 0 ? `<div class="prog-detail-dots">${window._traitDotsHtml(id, max, cur)}</div>` : ''}
-        ${window._traitUsesRowHtml(id, max)}
-        <div class="bijhouden-moment">
-          <label class="bijhouden-label">Komt terug</label>
-          <select class="dm-input dm-input-sm" onchange="window._traitMoment('${escArg(id)}', this.value)">
-            ${_TRAIT_MOMENTEN.map(([v, l]) => `<option value="${v}"${(t.terug || '') === v ? ' selected' : ''}>${esc(l)}</option>`).join('')}
-          </select>
-          ${t.terug === 'level' ? `<label class="bijhouden-label">alleen op level</label>
-            <input class="dm-input dm-input-sm bijhouden-lvl" type="number" min="1" max="20"
-              value="${esc(String(t.terugLevel || ''))}" placeholder="elk"
-              onchange="window._traitMomentLevel('${escArg(id)}', this.value)">` : ''}
-        </div>
-        <div class="bijhouden-keuze">
-          <label class="bijhouden-label">Jouw keuzelijst</label>
-          ${opties.length ? `<div class="bijhouden-opties">
-            ${opties.map(o => `<button type="button" class="vd-lijst-chip${gekozen.has(o) ? ' is-aan' : ''}"
-              onclick="window._traitKies('${escArg(id)}','${escArg(o)}')"
-              title="${gekozen.has(o) ? 'Gekozen — klik om los te laten' : 'Kies deze'}">${esc(o)}</button>`).join('')}
-          </div>
-          <div class="bijhouden-hoeveel">
-            <span class="bijhouden-label">hiervan kies je er</span>
-            <input class="dm-input dm-input-sm bijhouden-lvl" type="number" min="1" max="20" value="${aantal}"
-              onchange="window._traitKiesAantal('${escArg(id)}', this.value)">
-            ${t.kiesOpen ? '<em class="bijhouden-open">nog te kiezen</em>' : ''}
-          </div>` : ''}
-          <div class="bijhouden-optie-nieuw">
-            <input class="dm-input dm-input-sm" placeholder="Bear, Eagle, Wolf…"
-              onkeydown="if(event.key==='Enter'){event.preventDefault();window._traitOptieErbij('${escArg(id)}', this)}">
-            <button type="button" class="dm-btn dm-btn-ghost dm-btn-sm"
-              onclick="window._traitOptieErbij('${escArg(id)}', this.previousElementSibling)">${icon('plus')} Optie</button>
-            ${opties.length ? `<button type="button" class="dm-btn dm-btn-ghost dm-btn-sm"
-              onclick="window._traitOptiesWeg('${escArg(id)}')" title="De hele lijst weghalen">${icon('trash')}</button>` : ''}
-          </div>
-        </div>
-        ${window._traitNoteBlokHtml(id, t.note || '')}
-      </div>`;
+  // Het formulier zelf woont in bijhouden.js: hetzelfde in Beheer en in het venster van een feature.
+  const _mijnLevel = () => parseInt(playerProfile.level) || 1;
+  window._bijFormHtml = (naam, meta, erbij = '') => {
+    const t = window._traitBlokVoor(naam);
+    return bij.formulier(naam, meta, t, { level: _mijnLevel(), erbij, dots: t ? window._traitDotsHtml(t.id, parseInt(t.maxUses, 10) || 0, parseInt(t.currentUses, 10) || 0) : '' });
   };
+  window._bijhoudenBlokHtml = (naam, meta, t) => `
+      <details class="prog-detail-bijhouden"${t && (bij.tekens(t) || (t.opties || []).length) ? ' open' : ''}>
+        <summary>${icon('pencil')} Bijhouden <span class="bh-tekens">${bij.tekens(t)}</span></summary>
+        <div class="bh-kop">${bij.vink(naam, meta, t)}<b>Ingesteld</b></div>
+        ${window._bijFormHtml(naam, meta)}
+      </details>`;
 
   window._traitDotsHtml = (traitId, maxUses, curUses) => maxUses > 0 ? `
     <span class="trait-uses-dots">
@@ -10857,47 +10811,50 @@ async function renderMijnKarakter(opts = {}) {
   // teken de kaart opnieuw. Hertekenen gaat via `window._progDetailHerteken`
   // — het blok verandert van vorm (een keuzelijst verschijnt, het levelvakje
   // komt erbij), dus een losse DOM-bewerking zou per veld anders zijn.
-  async function _traitPatch(traitId, body) {
+  async function _traitPatch(traitId, body, stil = false) {
     const t = pinnedTraits.find(x => x.id === traitId);
     if (!t) return null;
     try {
       const uit = await api.patchPlayerTrait(charId, traitId, body);
       Object.assign(t, uit && typeof uit === 'object' ? uit : body);
       // Een veld dat de server wegliet, hoort hier ook weg.
-      for (const k of ['opties', 'gekozen', 'terug', 'terugLevel', 'kiesOpen']) {
+      for (const k of ['opties', 'gekozen', 'terug', 'terugLevel', 'kiesOpen', 'herinner', 'herinnerTekst', 'herinnerOpen']) {
         if (uit && typeof uit === 'object' && !(k in uit)) delete t[k];
       }
-      window._progDetailHerteken?.();
+      _bijTeken(t, stil);
       return t;
-    } catch (e) { window._showToast?.(e?.message || 'Dat lukte niet'); return null; }
+    } catch (e) { window._showToast?.(e?.message || 'Dat lukte niet'); _bijTeken(t); return null; }
+  }
+  // Tekst bewaart zich als je het veld verlaat. Dan sta je vaak al in het volgende: alleen de tekens bijwerken.
+  function _bijTeken(t, stil) {
+    window.progressie?.bijRegel?.(t.name, stil);
+    if (!stil && document.querySelector('#modal-overlay.active .prog-detail')) window._progDetailHerteken?.();
   }
 
-  // **De regel ontstaat pas bij de eerste aanraking.** Anders staat er na een
-  // avond scrollen een bak vol lege regels van features waar je langs kwam.
-  window._traitStart = async function(naam, meta) {
-    try {
+  // **De regel ontstaat pas bij de eerste aanraking.** Anders staat er na een avond scrollen een
+  // bak vol lege regels. Achter elkaar, want twee snelle tikken mogen er geen twee van maken.
+  let _bijRij = Promise.resolve();
+  const _bijDoe = (naam, meta, doe) => (_bijRij = _bijRij.then(async () => {
+    let t = window._traitBlokVoor(naam);
+    if (!t) {
       const r = await api.addPlayerTrait(charId, { name: naam, meta, source: 'feature' });
-      const id = r?.id || r?.trait?.id;
-      if (!id) return;
-      if (!pinnedTraits.some(x => x.id === id)) pinnedTraits.push(r.trait || { id, name: naam, meta });
-      window._progDetailHerteken?.();
-    } catch (e) { window._showToast?.(e?.message || 'Dat lukte niet'); }
-  };
-
-  window._traitVerwerkt    = (id, aan)  => _traitPatch(id, { verwerkt: !!aan });
-  window._traitMoment      = (id, w)    => _traitPatch(id, { terug: w });
-  window._traitMomentLevel = (id, n)    => _traitPatch(id, { terugLevel: parseInt(n, 10) || 0 });
-  window._traitKiesAantal  = (id, n)    => _traitPatch(id, { kiesAantal: parseInt(n, 10) || 1 });
-  window._traitOptiesWeg   = (id)       => _traitPatch(id, { opties: [] });
-
-  window._traitOptieErbij = async function(traitId, veld) {
-    const tekst = String(veld?.value || '').trim();
-    if (!tekst) return;
-    const t = pinnedTraits.find(x => x.id === traitId);
-    if (!t) return;
+      t = r?.trait || { id: r?.id, name: naam, meta };
+      if (!t.id) return;
+      if (!pinnedTraits.some(x => x.id === t.id)) pinnedTraits.push(t);
+    }
+    await doe(t);
+  }).catch(e => window._showToast?.(e?.message || 'Dat lukte niet')));
+  window._bijZet  = (naam, meta, body) => _bijDoe(naam, meta, t => _traitPatch(t.id, body, 'note' in body || 'herinnerTekst' in body));
+  window._bijUses = (naam, meta, d) => _bijDoe(naam, meta, t => {
+    const max = Math.max(0, Math.min(20, (parseInt(t.maxUses, 10) || 0) + d));
+    return _traitPatch(t.id, { maxUses: max, currentUses: Math.min(parseInt(t.currentUses, 10) || 0, max) });
+  });
+  window._bijOptie = (naam, meta, veld) => {
+    const tekst = String(veld?.value || '').trim(); if (!tekst) return;
     veld.value = '';
-    await _traitPatch(traitId, { opties: [...(t.opties || []), tekst] });
+    return _bijDoe(naam, meta, t => _traitPatch(t.id, { opties: [...(t.opties || []), tekst] }));
   };
+  window._traitOptiesWeg   = (id)       => { if (confirm('Je keuzelijst weghalen?')) _traitPatch(id, { opties: [] }); };
 
   // **Kiezen is aan of uit.** Bij één keuze vervangt een nieuwe de oude —
   // anders moet je eerst loslaten en dan kiezen, en dat is een klik te veel
@@ -17146,6 +17103,8 @@ const HELP_CONFIG = {
     stappen: [
       { titel: 'Alles wat je kunt', tekst: 'Eerst je class en je subclass, dan je species, je background en wat je er zelf bij zette. Het getal in de hoek is het level waarop je het kreeg. Bovenaan staat de knop naar het spel van je class.', afbeelding: null },
       { titel: 'Snel iets vinden', tekst: 'Het uitklapje bovenaan laat een deel zien: je favorieten, alles wat een Action, Bonus Action of Reaction kost, of alles met uses. Aan het teken naast het level zie je op een tegel al wat hij kost.', afbeelding: null },
+      { titel: 'Beheer', tekst: 'Met *Beheer* in de kop wordt je lijst een afvinklijst. Zet een vinkje bij wat je al hebt ingesteld, en tik op een naam om er meer bij te zetten: hoeveel uses hij heeft en wanneer ze terugkomen, een aantekening, en een herinnering.', afbeelding: null },
+      { titel: 'Herinneringen', tekst: 'Een herinnering gaat af bij elk nieuw level, of op één level dat jij kiest. Dan staat hij bovenaan je Personage-tabblad en gaat het vinkje bij die feature weer uit, tot je op *Gedaan* tikt.', afbeelding: null },
       { titel: 'Bijhouden en aantekenen', tekst: 'Open een feature en je ziet hoeveel uses hij heeft (tik op een bolletje om er een te gebruiken), hoeveel dat er zijn (− en +), en een veld voor je eigen aantekening. Bij een rust lopen ze weer vol.', afbeelding: null },
       { titel: 'Keuzes', tekst: 'Waar je iets moet kiezen, zoals een feat, staat *Nog te kiezen* op de tegel, met een stippelrand. Heb je gekozen, dan staat je keuze er. **Wijzigen** in de tegel zet hem weer open.', afbeelding: null },
       { titel: 'Wat er nog komt', tekst: 'Onder je class klap je open wat je op een hoger level krijgt. *Meegegroeid* zegt welke features sterker werden sinds je ze kreeg.', afbeelding: null },
