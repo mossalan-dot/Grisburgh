@@ -94,6 +94,9 @@ een speler ziet, **TAB** = het tafelscherm (`?display=1`), **ALL** = alle drie.
 - Tik op Initiative, een ability, een Save, een skill en een wapen: elk gooit precies wat erop staat. Een tik naast een getal verandert niets.
 - Schuif naar beneden: HP, AC en Initiative blijven bovenin staan. Tik daar zes keer snel op −: er gaan er precies zes af en je blijft staan waar je was. Terug naar boven, dan verdwijnt hij.
 - *Beheer*: getallen worden invulvelden, en *Wie je bent* verschijnt. Zet Arcana op proficient, verzet een score, voeg een wapen toe; het blad blijft in *Beheer* tot je op *Klaar* tikt. Proficiencies en Senses die leeg zijn, zie je alleen hier.
+- Hit Dice hebben hun eigen vorm: een kubus voor een d6, een ruit voor een d8, een vlieger voor een d10, vijf hoeken voor een d12. Een multiclass ziet er twee soorten. Besteed er een bij een korte rust: daar staan dezelfde steentjes, en die ene is daarna een lege omtrek, ook op je blad.
+- Het blok met Armor, Weapons, Tools, Languages en Senses heet *Proficiencies, Senses & Languages*, ook op het kaartje van je personage en op de printversie.
+- De kop noemt class, level, subclass, species én background.
 - Een nieuw personage zonder class of species: *Wie je bent* staat er ook buiten *Beheer*. Idem voor een species waarvan je de variant nog moet kiezen.
 - Heroic Inspiration van de DM: een gouden regel bij je HP met *Gebruiken* (hij stond op Groep). In een gevecht staan *Jouw beurt* en je statussen er ook.
 - Het boekje onder je naam gaat mee met het tabblad. Op Personage staan de blokken op de eerste bladzijde; een Wizard ziet er geen Rage. Heb je als DM een van die teksten herschreven, dan staat jouw tekst er nog.

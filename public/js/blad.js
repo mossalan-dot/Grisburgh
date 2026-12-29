@@ -142,12 +142,27 @@ export function skills(b) {
   </section>`;
 }
 
+// ── Hit Dice ── een steen in zijn eigen vorm: de omtrek, en de randen erin.
+// Vol is nog te gebruiken, alleen een omtrek is op.
+const STEEN = {
+  6: ['M12 2 20.7 7v10L12 22 3.3 17V7z', 'M3.3 7 12 12 20.7 7M12 12V22'],
+  8: ['M12 1.5 21 12 12 22.5 3 12z', 'M3 12 12 15.5 21 12M12 15.5V22.5'],
+  10: ['M12 1.5 22 11.5 12 22.5 2 11.5z', 'M12 1.5 7 13 12 16 17 13zM2 11.5 7 13M22 11.5 17 13M12 16V22.5'],
+  12: ['M12 1.5 22.2 9 18.3 21.5H5.7L1.8 9z', 'M12 6.8 17 10.5 15.1 16.4H8.9L7 10.5zM12 1.5V6.8M22.2 9 17 10.5M18.3 21.5 15.1 16.4M5.7 21.5 8.9 16.4M1.8 9 7 10.5'],
+};
+export function hitDie(zijden, vrij) {
+  const [om, rand] = STEEN[zijden] || STEEN[8];
+  return `<svg class="hd-steen ${vrij ? 'is-vrij' : 'is-op'}" viewBox="0 0 24 24" aria-hidden="true"><path class="hd-om" d="${om}"/><path class="hd-rand" d="${rand}"/></svg>`;
+}
+export const hitDice = (zijden, totaal, vrij) =>
+  `<span class="hd-stenen" role="img" aria-label="${vrij} van ${totaal} d${zijden} over">${Array.from({ length: totaal }, (_, i) => hitDie(zijden, i < vrij)).join('')}</span>`;
+
 // ── Naslag ── wat leeg is, zie je alleen in Beheer.
 export function naslag(b) {
   const vol = b.naslag.filter(r => String(r.waarde || '').trim());
   if (!_beheer && !vol.length) return '';
   return `<section class="player-dash-section">
-    <div class="player-dash-section-title">${ic('globe')} Proficiencies &amp; Senses</div>
+    <div class="player-dash-section-title">${ic('globe')} Proficiencies, Senses &amp; Languages</div>
     ${_beheer ? `<div class="player-profs-grid">${b.naslag.map(r => r.veldHtml).join('')}</div>`
       : `<dl class="sv-naslag">${vol.map(r => `<div><dt>${esc(r.label)}${r.merk || ''}</dt><dd>${esc(r.waarde)}</dd></div>`).join('')}</dl>`}
   </section>`;

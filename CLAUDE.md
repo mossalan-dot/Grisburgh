@@ -348,16 +348,16 @@ De app gebruikt querystring cache-busting (`?v=N`). **Vergeten = browser haalt o
 **Huidige versies (bij te houden):**
 
 ```
-index.html  : app.js?v=1654  sound-manager.js?v=18  theme.css?v=1162
+index.html  : app.js?v=1655  sound-manager.js?v=18  theme.css?v=1163
 app.js      : ac-rekenen.js?v=1  api.js?v=334  bastion.js?v=19  beurt.js?v=3
-              blad.js?v=1  bord.js?v=2  conditions.js?v=8  dagkeuze.js?v=16  dm-panel.js?v=470
+              blad.js?v=2  bord.js?v=2  conditions.js?v=8  dagkeuze.js?v=16  dm-panel.js?v=470
               dobbel-effect.js?v=2  dobbel-subklassen.js?v=2  dobbel3d.js?v=4
               geeft.js?v=61  geluidpaneel.js?v=2
               gevecht-regie.js?v=19  kaartsfeer.js?v=5
               klanken.js?v=2  klassekracht.js?v=64  leven.js?v=6  lint.js?v=2
               media-picker.js?v=29  omslaan.js?v=7  overgang.js?v=4  rage.js?v=23
               render-archief.js?v=172  render-bestiarium.js?v=59
-              render-campagne.js?v=668  render-dungeon.js?v=96
+              render-campagne.js?v=669  render-dungeon.js?v=96
               render-handleiding.js?v=2  render-kaart.js?v=52
               render-melding.js?v=4  render-progressie.js?v=170
               render-relatiemap.js?v=58  render-spreuken.js?v=83
@@ -5344,6 +5344,7 @@ Volgorde: **Groep → Personage → Vaardigheden → Boedel → Spreukenboek →
 > - **Wat een rode rand heeft, kun je gooien** (`sv-gooi`, met de worp in `data-sv-gooi`). Zelfde teken als de wapens.
 > - **Links staat wat je tijdens je beurt gebruikt, rechts waar je op gooit.** Het zijn echte kolommen (`.sv-kolom`),
 >   geen raster van rijen: daarin trekt een lang blok een gat naast een kort.
+> - **Een Hit Die heeft zijn eigen vorm** (`hitDice(zijden, totaal, vrij)`): op je blad en in het rustpaneel dezelfde steen.
 > - **Wat leeg is staat er niet**, behalve in Beheer. Openstaande keuzes zijn één regel (`.sv-keuzes`).
 > - **De kop komt uit dezelfde lijst als de dobbelstenen** (`kopStijl`), altijd naar donker toe, zodat er één contrast is.
 > - `miniHtml()` blijft bovenin als je HP uit beeld is; `data-spiegel` loopt mee met snelle klikken (`_hpVerzet`).

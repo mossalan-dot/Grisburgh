@@ -8,7 +8,7 @@ const kaal = (f) => lees('public', 'js', f).replace(/^import .*$/gm, '').replace
 const c = { window: {}, globalThis: {}, console };
 vm.runInNewContext(`${kaal('dobbel-subklassen.js')}
 const W = (() => { ${kaal('subklasse.js')}\nreturn { stijl, meng, patroonPad }; })();
-this.SUB = SUB; this.B = (() => { const { stijl, meng, patroonPad } = W; ${kaal('blad.js')}\nreturn { meng, plus, beheert, zetBeheer, helder, kopStijl, kopDoek, initWorp, waarden, leven, abilities, skills, naslag, miniHtml }; })();`, c);
+this.SUB = SUB; this.B = (() => { const { stijl, meng, patroonPad } = W; ${kaal('blad.js')}\nreturn { meng, plus, beheert, zetBeheer, helder, kopStijl, kopDoek, initWorp, waarden, leven, abilities, skills, naslag, miniHtml, hitDice }; })();`, c);
 const { B, SUB } = c;
 const app = lees('public', 'js', 'app.js'), tel = (s, re) => (s.match(re) || []).length;
 const stuk = (van, tot) => { const i = app.indexOf(van), j = app.indexOf(tot, i); assert.ok(i > 0 && j > i, van); return app.slice(i, j); };
@@ -37,6 +37,19 @@ describe('Het spelersblad', () => {
     const w = [...alles(blad()).matchAll(/data-sv-gooi="([^"]+)"/g)].map(m => m[1]);
     assert.strictEqual(w.length, 1 + 6 * 2 + 2);
     for (const x of ['1d20+4 Initiative', '1d20-1 STR check', '1d20+0 DEX check', '1d20+4 DEX save', '1d20+12 Stealth', '1d20-1 Arcana']) assert.ok(w.includes(x), x);
+  });
+
+  it('elke Hit Die heeft zijn eigen vorm, en je ziet en hoort wat er over is', () => {
+    const om = s => B.hitDice(s, 1, 1).match(/hd-om" d="([^"]+)"/)[1];
+    assert.strictEqual(new Set([6, 8, 10, 12].map(om)).size, 4);
+    const h = B.hitDice(10, 9, 7);
+    assert.strictEqual(tel(h, /is-vrij/g), 7); assert.strictEqual(tel(h, /is-op/g), 2); assert.match(h, /aria-label="7 van 9 d10 over"/);
+    assert.strictEqual(tel(app, /blad\.hitDice\(s, totaal, vrij\)/g), 3, 'je blad, het rustpaneel en het rustpaneel na een worp');
+  });
+
+  it('de drie bladen noemen het blok hetzelfde', () => {
+    const kop = 'Proficiencies, Senses &amp; Languages';
+    assert.ok(B.naslag(blad()).includes(kop)); assert.ok(lees('public', 'js', 'render-campagne.js').includes(kop)); assert.ok(lees('lib', 'character-sheet.js').includes(kop));
   });
 
   it('een initiative die geen getal is, is geen knop', () => {

@@ -6128,7 +6128,7 @@ function _bladHtml(profiel, hp, e) {
             <div class="bl-stat"><span class="bl-stat-lbl">Spell Attack</span><b>${profiel.spellAttackBonus ? _blTeken(_blGetal(profiel.spellAttackBonus)) : '—'}</b></div>
           </div>
           ${paren.length ? `
-            <h3 class="bl-kop">Proficiencies &amp; Languages</h3>
+            <h3 class="bl-kop">Proficiencies, Senses &amp; Languages</h3>
             <dl class="bl-paren">${paren.map(([l, v]) => `<dt>${l}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` : ''}
           ${(() => {
             // Gekoppelde spreuken: chips die het spreukdetail openen, gegroepeerd

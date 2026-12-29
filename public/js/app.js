@@ -1,6 +1,6 @@
 import { api, campagneUitUrl, zetCampagne } from './api.js?v=334';
 import { keuzeWoord, SPREUK_VOORWAARDEN } from './geeft.js?v=61';
-import { initCampagne, renderArchiefDeuren, renderAvontuurDeuren, renderDienstenDeuren, renderPersonages, renderLocaties, renderOrganisaties, renderVoorwerpen, renderDocumenten, openEditor, WEAPON_PROPERTIES, PARAMETERIZABLE_PROPS } from "./render-campagne.js?v=668";
+import { initCampagne, renderArchiefDeuren, renderAvontuurDeuren, renderDienstenDeuren, renderPersonages, renderLocaties, renderOrganisaties, renderVoorwerpen, renderDocumenten, openEditor, WEAPON_PROPERTIES, PARAMETERIZABLE_PROPS } from "./render-campagne.js?v=669";
 import { initArchief, renderLogboek, openLogboekEditor } from "./render-archief.js?v=172";
 import { renderKaart, queueFlyTo, verversPins, nieuweKaart } from './render-kaart.js?v=52';
 import { renderDungeon } from './render-dungeon.js?v=96';
@@ -45,7 +45,7 @@ import './bastion.js?v=19';
 import './stemronde.js?v=16';
 import './gevecht-regie.js?v=19';
 import './beurt.js?v=3';
-import * as blad from './blad.js?v=1';
+import * as blad from './blad.js?v=2';
 
 // De labels bij de voorwaarden op een gekregen spreuk ("Eén keer per Long Rest
 // zonder slot"). Uit geeft.js, want daar staat de lijst — overtypen zou een
@@ -7500,14 +7500,13 @@ function _clientHitDicePool(profile) {
   }
   return pool;
 }
-// Korte samenvatting voor het stats-grid, bijv. "d10×3 · d6×2"
-// Hit Dice-dots-rij op de character sheet (totaal/verbruikt). spent async geladen.
+// De rij Hit Dice op de character sheet (totaal/verbruikt). spent async geladen.
 function _hitDiceDotsHtml(pool, spent) {
   const sides = Object.keys(pool).map(Number).sort((a, b) => b - a);
   if (!sides.length) return '';
   return sides.map(s => {
     const totaal = pool[s], vrij = totaal - ((spent || {})[s] || 0);
-    const dots = Array.from({ length: totaal }, (_, i) => `<span class="hd-dot ${i < vrij ? 'vrij' : 'gebruikt'}"></span>`).join('');
+    const dots = blad.hitDice(s, totaal, vrij);
     return `<span class="player-hd-groep"><span class="player-hd-type">d${s}</span>${dots}</span>`;
   }).join('');
 }
@@ -7964,7 +7963,7 @@ function _rustHitDicePaneel(charId, hd) {
   const conStr = conMod ? ` <span class="rust-hd-con">(${conMod >= 0 ? '+' : ''}${conMod} CON per worp)</span>` : '';
   const rows = sides.map(s => {
     const totaal = pool[s], vrij = totaal - (spent[s] || 0);
-    const dots = Array.from({ length: totaal }, (_, i) => `<span class="hd-dot ${i < vrij ? 'vrij' : 'gebruikt'}"></span>`).join('');
+    const dots = blad.hitDice(s, totaal, vrij);
     return `<div class="rust-hd-rij" data-sides="${s}">
       <span class="rust-hd-type">d${s}</span>
       <span class="rust-hd-dots">${dots}</span>
@@ -7987,7 +7986,7 @@ window._rustSpendHitDie = async function(charId, sides) {
       const s = Number(row.dataset.sides);
       const totaal = (r.hitDice.pool || {})[s] || 0, vrij = totaal - ((r.hitDice.spent || {})[s] || 0);
       const dotsEl = row.querySelector('.rust-hd-dots');
-      if (dotsEl) dotsEl.innerHTML = Array.from({ length: totaal }, (_, i) => `<span class="hd-dot ${i < vrij ? 'vrij' : 'gebruikt'}"></span>`).join('');
+      if (dotsEl) dotsEl.innerHTML = blad.hitDice(s, totaal, vrij);
       const btn = row.querySelector('.rust-hd-besteed');
       if (btn) btn.disabled = vrij <= 0;
     });
@@ -17653,7 +17652,7 @@ const HELP_CONFIG = {
     stappen: [
       { titel: 'Je levenspunten', tekst: 'Met **+** en **−** houd je bij hoeveel HP je nog hebt; het getal rechts is je maximum. Je DM ziet het meteen, en je portret verkleurt mee — zo weet de tafel hoe je ervoor staat zonder dat iemand het hoeft te vragen.', afbeelding: null },
       { titel: 'Temporary HP', tekst: 'Een aparte buffer die als eerste wordt opgegeten. Hij **stapelt niet**: krijg je een nieuwe hoeveelheid, dan geldt de hoogste van de twee, niet de som. Een lange rust haalt hem weg.', afbeelding: null },
-      { titel: 'Hit Dice', tekst: 'De bolletjes zijn je Hit Dice, afgeleid uit je class en level — bij een korte rust zet je er een in om te genezen. Een lange rust geeft ze allemaal terug.', afbeelding: null },
+      { titel: 'Hit Dice', tekst: 'De dobbelsteentjes zijn je Hit Dice, in de vorm van je class: een d6 is een kubus, een d12 heeft vijf hoeken. Een volle steen heb je nog, een lege omtrek is gebruikt. Hoeveel je er hebt volgt uit je level; bij een korte rust zet je er een in om te genezen. Een lange rust geeft ze allemaal terug.', afbeelding: null },
       { titel: 'Exhaustion', tekst: 'Zes bolletjes die je DM zet. De app telt ze alleen: wat een niveau met je doet, geldt aan tafel. Elke lange rust haalt er een af.', afbeelding: null },
     ] }),
 

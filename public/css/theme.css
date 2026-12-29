@@ -15429,7 +15429,7 @@ body.herberg-actief #app { position: relative; z-index: 1; }
 .rust-hd-con { font-family:'Crimson Text',serif; font-size:0.78rem; color:#9a8a60; letter-spacing:0; }
 .rust-hd-rij { display:flex; align-items:center; gap:10px; justify-content:center; flex-wrap:wrap; padding:5px 0; }
 .rust-hd-type { font-family:'Cinzel',serif; font-size:0.85rem; color:#e6d9b8; min-width:34px; text-align:right; }
-.rust-hd-dots { display:inline-flex; gap:5px; flex-wrap:nowrap; justify-content:center; }
+.rust-hd-dots { display:inline-flex; justify-content:center; }
 .rust-hd-besteed {
   font-family:'Cinzel',serif; font-size:0.72rem; color:#f2e8d2; background:rgba(196,147,10,0.16);
   border:1px solid rgba(196,147,10,0.45); border-radius:5px; padding:4px 10px; cursor:pointer; display:inline-flex; align-items:center; gap:5px;
@@ -15438,10 +15438,6 @@ body.herberg-actief #app { position: relative; z-index: 1; }
 .rust-hd-besteed:disabled { opacity:0.4; cursor:not-allowed; }
 .rust-hd-besteed .icon { width:13px; height:13px; }
 .rust-hd-feedback { min-height:20px; margin-top:8px; font-family:'IM Fell English',serif; font-style:italic; font-size:0.9rem; color:#8fd49a; }
-/* Hit Dice-dots (gedeeld: overlay + sheet) */
-.hd-dot { width:13px; height:13px; border-radius:50%; border:2px solid #c4930a; display:inline-block; background:transparent; }
-.hd-dot.gebruikt { background:transparent; border-color:rgba(120,100,60,0.5); opacity:0.5; }
-.hd-dot.vrij { background:#c4930a; }
 .rust-cinematic-sluit {
   display:block; margin:8px auto 0; font-family:'Cinzel',serif; font-size:0.85rem; color:#f2e8d2;
   background:rgba(196,168,122,0.14); border:1px solid rgba(196,168,122,0.45); border-radius:7px; padding:8px 20px; cursor:pointer;
@@ -37738,3 +37734,13 @@ body.herberg-actief .herberg-scene[style] { background-color: transparent; }
   .sv-lang { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .sv-mini { animation: none; } .sv-gooi:active { transform: none; } }
+
+/* ── Hit Dice in hun eigen vorm ── */
+.hd-stenen { display: inline-flex; flex-wrap: wrap; gap: 3px; }
+.hd-steen { width: 22px; height: 22px; flex: none; }
+.hd-steen path { stroke-linejoin: round; stroke-width: 1.5; }
+.hd-om { fill: none; stroke: #8a6206; }
+.hd-rand { fill: none; stroke: #8a6206; }
+.hd-steen.is-vrij .hd-om { fill: #dba51c; }
+.hd-steen.is-op { opacity: .5; }
+.hd-steen.is-op .hd-rand { display: none; }
