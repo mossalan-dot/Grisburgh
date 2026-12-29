@@ -13,7 +13,7 @@ import './render-handleiding.js?v=2';
 import './render-melding.js?v=4';
 import { renderVaardigheden, zoekVaardigheden, heldenboekTekst } from './render-vaardigheden.js?v=413';
 import { renderStatblock } from './render-statblock.js?v=10';
-import { initSocket } from "./socket-client.js?v=134";
+import { initSocket } from "./socket-client.js?v=135";
 import { initDmPanel } from "./dm-panel.js?v=471";
 import { COND_INFO, COND_LABEL, COND_MET_PLAATJE, COND_ICON } from './conditions.js?v=8';
 import './media-picker.js?v=29';
@@ -24,8 +24,8 @@ import './leven.js?v=6';
 import './schuif.js?v=2';
 import './overgang.js?v=4';
 import './bord.js?v=2';
-import './klanken.js?v=2';
-import './geluidpaneel.js?v=2';
+import './klanken.js?v=3';
+import './geluidpaneel.js?v=3';
 import { slaOm, slaOpen, vellen } from './omslaan.js?v=7';
 import { sigil } from './sigil.js?v=4';
 import { lint, staart } from './lint.js?v=2';
@@ -47,7 +47,7 @@ import './gevecht-regie.js?v=19';
 import './beurt.js?v=3';
 import * as blad from './blad.js?v=5';
 import * as tabs from './bladtabs.js?v=5';
-import * as diensten from './diensten.js?v=1';
+import * as diensten from './diensten.js?v=2';
 import * as bij from './bijhouden.js?v=2';
 diensten.koppel({ klein: api.thumbUrl, breed: api.thumbUrlBreed });
 
@@ -13913,8 +13913,8 @@ const _dienstFout = (el, e) => {
 // Wat er op het scherm staat blijft hier bewaard: van tab wisselen of een naam
 // aantikken tekent opnieuw zonder eerst weer langs de server te gaan.
 const _scherm = {};
-function _dienstWeg(sectie) { delete _scherm[sectie]; }   // een nieuw bezoek begint schoon
-const _tekenDienst = (sleutel, html) => { const el = document.getElementById(`section-${sleutel}`); if (el) el.innerHTML = html; };
+function _dienstWeg(sectie) { delete _scherm[sectie]; diensten.vanVoren(); }   // een nieuw bezoek begint schoon
+const _tekenDienst = (sleutel, html) => { const el = document.getElementById(`section-${sleutel}`); if (el) { el.innerHTML = html; diensten.schik(el); } };
 
 async function renderHerberg() {
   const el = document.getElementById('section-herberg');
@@ -14207,13 +14207,17 @@ window._renderPlayerLoot = async () => {
   }
 };
 
+// Het hok gaat open: bij wie hem adopteert, en op het tafelscherm. De rest van de
+// party krijgt een bericht, want die zit misschien ergens middenin.
+window._adoptieMoment = (d) => import('./adoptie.js?v=1').then(m => m.welkom({ ...d, beeld: api.thumbUrl(d.petId) }))
+  .catch(() => _tsToast(`${esc(d.naam)} is nu jullie metgezel!`));
 window._magizooAdopteer = async (petId) => {
   const { d } = _scherm.magizoo, p = d.adoptabel?.find(x => x.id === petId);
   const naam = (document.getElementById('magizoo-naam-' + petId)?.value || '').trim() || p?.naamSuggestie || p?.name || '';
   if (!await _dienstBon({ wat: `${naam || 'Dit dier'} adopteren`, onder: 'Hij gaat met de hele party mee.', cl: diensten.inCl(p?.prijs), beurs: d.currency, doe: 'Neem hem mee' })) return;
   try {
     const res = await api.adopteerPet(petId, naam);
-    _tsToast(`${esc(res.naam)} is nu jullie metgezel!`);
+    window._adoptieMoment(res);
     await renderMagizoo();
   } catch (err) { _tsToast(err.message || 'Adoptie mislukt.'); }
 };
@@ -15523,6 +15527,7 @@ const HELP_CONFIG = {
           tekst: 'Naam — alleen de identiteit van het wezen. Deels — verdediging, ability scores, resistances en talen. Volledig — traits, actions en Challenge Rating. Hoe meer je weet, hoe beter je de HP-balk in gevecht kunt aflezen: bij deels/volledig zie je exacte HP.',
           afbeelding: null,
         },
+        { titel: 'Een dier adopteren', tekst: 'Zoekt er een dier een baasje, dan staat het bij *Adoptie*. Geef het een naam en betaal de prijs, dan gaat het hok open. Het dier hoort daarna bij de hele party en luistert naar wie het adopteerde. Eén huisdier per party.', afbeelding: null },
       ],
     };
   },

@@ -50,9 +50,10 @@ const kaartje = (type, id, naam) => `<button type="button" class="dv-kaartje" ti
 
 /**
  * De romp van elk dienstscherm: de balk, wie er staat en wat hij zegt, en
- * daarnaast (op een telefoon eronder) wat er op tafel ligt.
+ * daarnaast (op een telefoon eronder) wat er op tafel ligt. Met `vast` houdt zijn
+ * tekstwolk op een telefoon altijd dezelfde maat, zodat een antwoord niets verschuift.
  */
-export function romp({ sleutel, plaat = null, terug = null, naam = '', onder = '', portret = null, teken = 'user', weg = false, focus = '', portretKlik = '', zegt = '', zegtExtra = '', beurs = null, titel, geluid = true, extra = '', bij = '', breed = false }, binnen) {
+export function romp({ sleutel, plaat = null, terug = null, naam = '', onder = '', portret = null, teken = 'user', weg = false, focus = '', portretKlik = '', zegt = '', zegtExtra = '', beurs = null, titel, geluid = true, extra = '', bij = '', breed = false, vast = false }, binnen) {
   const wie = naam || zegt;
   return `<div class="herberg-scene dv dv--${esc(sleutel)}"${plaat ? ` style="background-image:url('${esc(_breed(plaat))}')"` : ''}>
     <div class="herberg-content dv-ruimte${wie ? '' : ' dv-ruimte--los'}${breed ? ' dv-ruimte--breed' : ''}">
@@ -60,11 +61,11 @@ export function romp({ sleutel, plaat = null, terug = null, naam = '', onder = '
         ${terug ? `<button type="button" class="dv-terug" onclick="${terug.doe}">${ic('chevron-left')} ${esc(terug.naam)}</button>` : ''}
         <span class="dv-balk-rest">${W()._beursPil?.(beurs, titel) ?? ''}${extra}${geluid ? W()._geluidBtn?.() ?? '' : ''}${W()._helpBtn?.(sleutel) ?? ''}</span>
       </div>
-      ${wie ? `<div class="dv-wie">
+      ${wie ? `<div class="dv-wie${vast ? ' dv-wie--vast' : ''}">
         <div class="herberg-portrait-wrap dv-portret${weg ? ' is-weg' : ''}">${portretKlik ? `<button type="button" onclick="${portretKlik}" title="Bekijk het kaartje">` : ''}<span class="dv-lijst">${ic(teken)}${portret ? `<img src="${esc(_klein(portret))}" alt="${esc(naam)}"${focus ? ` style="object-position:${esc(focus)}"` : ''} onerror="this.remove()">` : ''}</span>${portretKlik ? '</button>' : ''}</div>
         <div class="dv-praat">
           ${naam ? `<h2 class="dv-naam">${esc(naam)}</h2>` : ''}${onder ? `<p class="dv-onder">${esc(onder)}</p>` : ''}
-          ${zegt ? `<div class="dv-wolk" aria-live="polite"><p>${esc(zegt)}</p>${zegtExtra}</div>` : ''}
+          ${zegt ? `<div class="dv-wolk${vast && zegt.length < 62 ? ' is-kort' : ''}" aria-live="polite"><p>${esc(zegt)}</p>${zegtExtra}${vast ? '<button type="button" class="dv-meer" aria-expanded="false" onclick="window._dienstMeer(this)" hidden>Lees verder</button>' : ''}</div>` : ''}
         </div>
       </div>` : ''}
       <div class="dv-tafel">${binnen}</div>
@@ -73,19 +74,62 @@ export function romp({ sleutel, plaat = null, terug = null, naam = '', onder = '
   </div>`;
 }
 
+// ── Bladeren door een lange lijst ───────────────────────────────────────────
+// Een rooster met `data-blader="rijen"` toont drie rijen (hoeveel er naast elkaar
+// passen weet alleen het scherm), met een getal zoveel stuks. De rest staat op een
+// volgend blad. Waar je was staat hier, want een klik tekent het scherm opnieuw.
+const RIJEN = 3, _blad = new Map();
+export const vanVoren = () => _blad.clear();
+export const bladzijden = (n, per) => Math.max(1, Math.ceil(n / Math.max(1, per)));
+const bladknoppen = (id) => `<div class="dv-blader" hidden><button type="button" aria-label="Vorige bladzijde" onclick="window._dienstBlad('${id}',-1)">${ic('chevron-left')}</button><span aria-live="polite"></span><button type="button" aria-label="Volgende bladzijde" onclick="window._dienstBlad('${id}',1)">${ic('chevron-right')}</button></div>`;
+export function blader(id, stap = 0) {
+  const bak = document.getElementById(id), rooster = bak?.querySelector('[data-blader]'); if (!rooster?.offsetWidth) return;
+  const wat = rooster.dataset.blader, per = wat === 'rijen' ? RIJEN * getComputedStyle(rooster).gridTemplateColumns.split(' ').length : Number(wat);
+  const alle = [...rooster.querySelectorAll('[data-naam]')], raak = alle.filter(e => !('weg' in e.dataset)), n = bladzijden(raak.length, per);
+  const nu = Math.min(n - 1, Math.max(0, (_blad.get(id) || 0) + stap)); _blad.set(id, nu);
+  const toon = (b) => alle.forEach(e => { const i = raak.indexOf(e); e.hidden = i < b * per || i >= (b + 1) * per; });
+  // Het langste blad bepaalt de hoogte: de pijlen blijven onder je vinger liggen.
+  const maat = `${per}:${raak.length}:${rooster.offsetWidth}`;
+  if (rooster.dataset.maat !== maat) {
+    let h = 0; rooster.style.minHeight = '';
+    if (n > 1) for (let b = 0; b < n; b++) { toon(b); h = Math.max(h, rooster.offsetHeight); }
+    rooster.style.minHeight = h ? `${h}px` : ''; rooster.dataset.maat = maat;
+  }
+  toon(nu);
+  const balk = bak.querySelector('.dv-blader'), [terug, verder] = balk.querySelectorAll('button');
+  balk.hidden = n < 2; balk.querySelector('span').textContent = `${nu + 1} van ${n}`; terug.disabled = nu === 0; verder.disabled = nu === n - 1;
+}
+/** Na het tekenen: wat pas te meten is als het er staat. */
+export function schik(el) {
+  el.querySelectorAll('[data-blader]').forEach(r => {
+    const id = r.closest('[id]').id; let b = -1;
+    blader(id);
+    if (globalThis.ResizeObserver) new ResizeObserver(() => { if (r.offsetWidth !== b) { b = r.offsetWidth; blader(id); } }).observe(r);
+    W()._veegNavigatie?.(r, { vorige: () => blader(id, -1), volgende: () => blader(id, 1), toetsen: false });
+  });
+  const w = el.querySelector('.dv-wie--vast .dv-wolk'), p = w?.querySelector('p');
+  if (p && p.scrollHeight > p.clientHeight + 3) { w.classList.add('is-lang'); w.querySelector('.dv-meer').hidden = false; }
+}
+/** Een lange roddel klapt open óver de tafel heen: er schuift niets op. */
+export function meer(knopje) {
+  const open = knopje.closest('.dv-wolk').classList.toggle('is-heel');
+  knopje.textContent = open ? 'Inklappen' : 'Lees verder'; knopje.setAttribute('aria-expanded', open);
+}
+
 /** Iemand uitkiezen: iedereen staat er met zijn gezicht, en typen maakt het korter. */
 export function kiezer(id, lijst, doe, { uit = false, type = false } = {}) {
   return `<div class="dv-kiezer" id="${id}">
     ${lijst.length > 6 ? `<label class="dv-zoek">${ic('search')}<input type="search" autocomplete="off" aria-label="Zoek op naam" oninput="window._dienstZoek('${id}',this.value)"></label>` : ''}
-    <div class="dv-gezichten">${[...lijst].sort((a, b) => a.name.localeCompare(b.name, 'nl')).map(e => `<span class="dv-mens" data-naam="${esc((W()._normSearch || (x => String(x).toLowerCase()))(e.name))}">
-      <button type="button"${uit ? ' disabled' : ''} onclick="${doe}('${escArg(e.id)}','${escArg(e.type)}','${escArg(e.name)}')">${gezicht(e.id, e.type === 'locaties' ? 'map-pin' : 'user')}<span class="dv-mens-naam">${esc(e.name)}</span></button>${type ? kaartje(e.type, e.id, e.name) : ''}</span>`).join('')}</div>
+    <div class="dv-gezichten" data-blader="rijen">${[...lijst].sort((a, b) => a.name.localeCompare(b.name, 'nl')).map(e => `<span class="dv-mens" data-naam="${esc((W()._normSearch || (x => String(x).toLowerCase()))(e.name))}">
+      <button type="button"${uit ? ' disabled' : ''} onclick="${doe}('${escArg(e.id)}','${escArg(e.type)}','${escArg(e.name)}')">${gezicht(e.id, e.type === 'locaties' ? 'map-pin' : 'user')}<span class="dv-mens-naam">${esc(e.name)}</span></button>${type ? kaartje(e.type, e.id, e.name) : ''}</span>`).join('')}</div>${bladknoppen(id)}
     <p class="dv-stil" data-niets hidden>Niemand van die naam bekend.</p></div>`;
 }
 /** Filtert een kiezer (of de wezens van de magizoöloog) op wat je typt. */
 export function zoek(id, q) {
   const bak = document.getElementById(id); if (!bak) return;
   const n = (W()._normSearch || (x => String(x).toLowerCase()))(q).trim(); let raak = 0;
-  bak.querySelectorAll('[data-naam]').forEach(el => { const ja = el.dataset.naam.includes(n); el.hidden = !ja; if (ja) raak++; });
+  bak.querySelectorAll('[data-naam]').forEach(el => { const ja = el.dataset.naam.includes(n); el.hidden = !ja; if (ja) { raak++; delete el.dataset.weg; } else el.dataset.weg = ''; });
+  _blad.delete(id); blader(id);
   const niets = bak.querySelector('[data-niets]'); if (niets) niets.hidden = raak > 0;
 }
 
@@ -161,7 +205,7 @@ export function herberg({ d, tab, keus, antwoord, groet, delen }) {
   const extra = antwoord?.over ? `<footer>over ${esc(antwoord.over.naam)}${antwoord.audioId ? `<button type="button" class="dv-kaartje" title="Luister" aria-label="Luister" onclick="window._audioToggle('${escArg(antwoord.audioId)}')">${ic('play')}</button>` : ''}${kaartje(antwoord.over.type, antwoord.over.id, antwoord.over.naam)}</footer>`
     : antwoord?.werk?.length ? `<footer class="dv-merken">${antwoord.werk.map(([soort, t]) => `<span class="dv-merk dv-merk--${soort}">${esc(t)}</span>`).join('')}</footer>` : '';
   return romp({
-    sleutel: 'herberg', plaat: W()._dienstBackdropId?.(c), naam: c.naam || 'De herberg', onder: c.waard || '', portret: c.imageId, teken: 'beer', weg: !!weg && !antwoord, beurs: currency,
+    sleutel: 'herberg', plaat: W()._dienstBackdropId?.(c), naam: c.naam || 'De herberg', onder: c.waard || '', portret: c.imageId, teken: 'beer', weg: !!weg && !antwoord, beurs: currency, vast: true,
     zegt: antwoord?.tekst || groet, zegtExtra: extra,
   }, `${tabs(kan, nu, 'window._herbergTab')}${nu === 'tap' ? tap() : nu === 'roddels' ? roddels() : vlak('hout', melding(`${esc(c.naam || 'De herberg')} verhuurt bedden, verder niets.`, 'bed'))}`);
 }
@@ -254,10 +298,11 @@ export function magizoo({ d, tab, groet, notitie, adoptieAan }) {
     ${notitie ? `<div class="dv-notitie"><p class="dv-dossier-kop">Veldnotitie</p><h3>${esc(notitie.naam)}</h3><p>Nu bekend: <strong>${TREDE_NAAM[notitie.niveau] || esc(notitie.niveau)}</strong></p>${notitie.roddel ? `<p class="dv-getypt">${esc(notitie.roddel)}</p>` : ''}${knop('Naar het bestiarium', "window.app.switchSection('bestiarium')", { stil: true, teken: 'arrow-up-right' })}</div>` : ''}
     <div class="dv-kop"><h3>Welk wezen onderzoekt hij?</h3></div>${weg ? melding(min ? `Hij werkt zijn aantekeningen nog bij, nog ongeveer ${min} min.` : 'Hij buigt zich nog over je vorige exemplaar. Kom terug na een Long Rest.', 'paw-print') : ''}
     ${!m.length ? melding('Jullie kennen nog geen wezens om te laten onderzoeken.', 'paw-print') : `<div id="mz-kies">${m.length > 6 ? `<label class="dv-zoek">${ic('search')}<input type="search" autocomplete="off" aria-label="Zoek een wezen" oninput="window._dienstZoek('mz-kies',this.value)"></label>` : ''}
-    <ul class="dv-wezens">${lijst.map(x => { const i = TREDE.indexOf(x.niveau) + 1; return `<li data-naam="${esc(norm(x.name))}"${x.niveau === 'volledig' ? ' class="is-af"' : ''}>${gezicht(x.imageId, 'paw-print', 'dv-gezicht--plaat')}
+    <ul class="dv-wezens" data-blader="5">${lijst.map(x => { const i = TREDE.indexOf(x.niveau) + 1; return `<li data-naam="${esc(norm(x.name))}"${x.niveau === 'volledig' ? ' class="is-af"' : ''}>${gezicht(x.imageId, 'paw-print', 'dv-gezicht--plaat')}
       <div class="dv-wezen-tekst"><strong>${esc(x.name)}</strong>${x.type ? `<em>${esc([x.size, x.type].filter(Boolean).join(' '))}</em>` : ''}<span class="dv-trede">${bolletjes(i, 3, `Trede ${i} van 3`)} ${TREDE_NAAM[x.niveau] || ''}${x.bron === 'magizoo' ? `<i title="Onderzocht door ${esc(c.naam)}">${ic('paw-print')}</i>` : ''}</span></div>
-      ${x.niveau === 'volledig' ? '' : `<div class="dv-wezen-doe">${knop(x.niveau === 'naam' ? 'Gedeeltelijk' : 'Volledig', `window._magizooOnderzoek('${escArg(x.id)}','stap')`, { prijs: c.prijs, beurs: currency, uit: weg, stil: x.niveau === 'naam' })}${x.niveau === 'naam' ? knop('Volledig', `window._magizooOnderzoek('${escArg(x.id)}','volledig')`, { prijs: c.prijsVolledig, beurs: currency, uit: weg }) : ''}</div>`}</li>`; }).join('')}</ul><p class="dv-stil" data-niets hidden>Geen wezen van die naam bekend.</p></div>`}`);
-  const adoptie = () => (metgezel ? vlak('papier', melding(`Jullie hebben al een metgezel: <strong>${esc(metgezel.name)}</strong>. Eén huisdier per party.`, 'paw-print'))
+      ${x.niveau === 'volledig' ? '' : `<div class="dv-wezen-doe">${knop(x.niveau === 'naam' ? 'Gedeeltelijk' : 'Volledig', `window._magizooOnderzoek('${escArg(x.id)}','stap')`, { prijs: c.prijs, beurs: currency, uit: weg, stil: x.niveau === 'naam' })}${x.niveau === 'naam' ? knop('Volledig', `window._magizooOnderzoek('${escArg(x.id)}','volledig')`, { prijs: c.prijsVolledig, beurs: currency, uit: weg }) : ''}</div>`}</li>`; }).join('')}</ul>${bladknoppen('mz-kies')}<p class="dv-stil" data-niets hidden>Geen wezen van die naam bekend.</p></div>`}`);
+  const adoptie = () => (metgezel ? `<div class="dv-hokken"><article class="dv-hok dv-hok--open"><span class="dv-hok-beeld">${ic('paw-print')}${metgezel.id ? `<img src="${esc(_klein(metgezel.id))}" alt="" onerror="this.remove()">` : ''}</span>
+      <div class="dv-hok-tekst"><h3>${esc(metgezel.name)}</h3>${metgezel.soort && metgezel.soort !== metgezel.name ? `<p class="dv-onder">${esc(metgezel.soort)}</p>` : ''}<p>Loopt met jullie mee${metgezel.baasje ? `, en luistert naar <strong>${esc(metgezel.baasje)}</strong>` : ''}. Eén huisdier per party is genoeg.</p>${metgezel.id ? knop('Bekijk kaartje', `window._openDetail('personages','${escArg(metgezel.id)}')`, { stil: true, teken: 'arrow-up-right' }) : ''}</div></article></div>`
     : !a.length ? vlak('papier', melding('Er zoekt vandaag geen dier een baasje.', 'paw-print'))
     : `<div class="dv-hokken">${a.map(p => `<article class="dv-hok"><span class="dv-hok-beeld">${ic('paw-print')}${p.imageId ? `<img src="${esc(_klein(p.imageId))}" alt="" loading="lazy" onerror="this.remove()">` : ''}</span>
       <div class="dv-hok-tekst"><h3>${esc(p.name)}</h3>${p.soortLabel ? `<p class="dv-onder">${esc(p.soortLabel)}</p>` : ''}${p.samenvatting ? `<p>${esc(p.samenvatting)}</p>` : ''}
@@ -331,11 +376,13 @@ const F_TEKEN = { tekst: 'sparkles', voorwerp: 'package', metgezel: 'user', verk
 const gunst = (u) => { const n = u.type === 'titel' ? u.titel || 'Titel' : u.naam || u.tekst || ''; if (!n) return ''; const t = `${ic(F_TEKEN[u.type] || 'sparkles')} ${esc(n)}`;
   return u.entityId ? `<button type="button" class="dv-gunst" title="${esc(u.tekst || 'Bekijk kaartje')}" onclick="window._openDetail('${escArg(u.entityType || 'voorwerpen')}','${escArg(u.entityId)}')">${t}</button>` : `<span class="dv-gunst"${u.tekst ? ` title="${esc(u.tekst)}"` : ''}>${t}</span>`; };
 const stand = (f) => { const l = f.ladder || [], v = l.find(r => !r.bereikt), max = !f.drempelVolgende; return { v, max, pct: max ? 100 : Math.min(100, Math.round((f.renown || 0) / f.drempelVolgende * 100)) }; };
+/** Wat er nog bij moet, en wat je daarvoor krijgt. "4 van 10, dan Broeder" las als een raadsel. */
+export const nogRenown = (f) => { const { v, max } = stand(f); return max ? 'Hoogste rang bereikt' : `Nog ${Math.max(0, f.drempelVolgende - (f.renown || 0))} renown tot ${v?.naam || 'de volgende rang'}`; };
 export function facties({ lijst, label, beurs, plaat, embleem }) {
   if (!lijst.length) return romp({ sleutel: 'facties', plaat, beurs, geluid: false }, `<h2 class="dv-plek">${esc(label)}</h2>${vlak('hout', melding('Nog geen facties onthuld.', 'landmark'))}`);
-  return romp({ sleutel: 'facties', plaat, beurs, breed: true }, `<h2 class="dv-plek">${esc(label)}</h2><div class="dv-vaandels">${lijst.map(f => { const { v, max, pct } = stand(f), i = f.rang?.index ?? 0;
+  return romp({ sleutel: 'facties', plaat, beurs, breed: true }, `<h2 class="dv-plek">${esc(label)}</h2><div class="dv-vaandels">${lijst.map(f => { const { pct } = stand(f), i = f.rang?.index ?? 0;
     return `<div class="dv-vaandel dv-vaandel--${esc((f.stijl || '').replace(/[^a-z]/gi, '').toLowerCase() || 'gewoon')}"><button type="button" onclick="window._factieOpen('${escArg(f.id)}')"><span class="dv-embleem">${embleem(f)}</span><strong>${esc(f.naam)}</strong><span class="dv-rang">${esc(f.rang?.naam || 'Buitenstaander')}</span>${bolletjes(i + 1, (f.ladder || []).length || 1, `Trede ${i + 1} van ${(f.ladder || []).length || 1}`)}
-      <span class="dv-renown"><i style="width:${pct}%"></i></span><small>${max ? 'Hoogste rang' : `${f.renown || 0} van ${f.drempelVolgende} renown${v ? `, dan ${esc(v.naam)}` : ''}`}</small></button>${f.entityId ? kaartje('organisaties', f.entityId, f.naam) : ''}</div>`; }).join('')}</div>`);
+      <span class="dv-renown"><i style="width:${pct}%"></i></span><small>${esc(nogRenown(f))}</small></button>${f.entityId ? kaartje('organisaties', f.entityId, f.naam) : ''}</div>`; }).join('')}</div>`);
 }
 export function factie({ f, missies = [], beurs, npcId, npcNaam, groet, embleem }) {
   const l = f.ladder || [], { v, max, pct } = stand(f), mijn = missies.filter(m => m.factieId === f.id), bezig = mijn.some(m => m.status === 'aangevraagd' || m.status === 'in-uitvoering'), h = f.hulp || {}, i = f.rang?.index ?? 0;
@@ -346,7 +393,7 @@ export function factie({ f, missies = [], beurs, npcId, npcNaam, groet, embleem 
   const open = mijn.filter(m => ['in-uitvoering', 'aangevraagd', 'actief'].includes(m.status)).sort((a, b) => (a.status === 'actief') - (b.status === 'actief'));
   const groepen = [...(f.leden || []).reduce((m, x) => { const k = (x.chef || '').trim(); m.set(k, [...(m.get(k) || []), x]); return m; }, new Map())].sort((a, b) => !!a[0] - !!b[0]);
   return romp({ sleutel: 'facties', plaat: f.locatieEntityId, terug: { naam: 'Facties', doe: 'window._factieTerugNaarLijst()' }, beurs, naam: f.naam, onder: npcNaam, portret: npcId, teken: 'users', portretKlik: npcId ? `window._openDetail('personages','${escArg(npcId)}')` : '', zegt: groet }, `
-    ${vlak('hout', `<div class="dv-kop"><span class="dv-embleem">${embleem(f)}</span><h3>${esc(f.rang?.naam || 'Buitenstaander')}</h3></div><span class="dv-renown"><i style="width:${pct}%"></i></span><p class="dv-stil">${max ? 'Hoogste rang bereikt' : `${f.renown || 0} van ${f.drempelVolgende} renown`}</p>${l.length > 1 ? ladder : ''}`)}
+    ${vlak('hout', `<div class="dv-kop"><span class="dv-embleem">${embleem(f)}</span><h3>${esc(f.rang?.naam || 'Buitenstaander')}</h3></div><span class="dv-renown"><i style="width:${pct}%"></i></span><p class="dv-stil">${esc(nogRenown(f))}</p>${l.length > 1 ? ladder : ''}`)}
     ${h.lopend ? `<div class="dv-band">${ic('user')}<span><strong>${esc(h.lopend.naam || 'Iemand')}</strong> loopt met jullie mee${h.lopend.duur === 'blijvend' ? '' : ' tot de volgende Long Rest'}</span>${knop('Bedanken', `window._factieHulpWeg('${escArg(f.id)}')`, { stil: true })}</div>` : h.beschikbaar ? `<div class="dv-band">${ic('user')}<span>Jullie mogen <strong>${esc(h.beschikbaar.naam || 'iemand van de factie')}</strong> om hulp vragen</span>${knop('Vraag hulp', `window._factieHulpRoep('${escArg(f.id)}')`)}</div>` : ''}
     ${open.length ? `<h3 class="dv-tussen">Missies</h3><div class="dv-missies">${open.map(missie).join('')}</div>` : ''}
     ${(f.verkopers || []).length ? `<h3 class="dv-tussen">Hier kun je terecht</h3>${f.verkopers.map(x => `<button type="button" class="dv-deur${x._dicht ? ' is-dicht' : ''}" onclick="window._openDetail('${escArg(x.winkelSoort || 'locaties')}','${escArg(x.winkelId)}',false,'voorraad')"${x._dicht ? ' title="Voor deze party nog dicht"' : ''}>${ic(x._dicht ? 'lock' : 'store')}<strong>${esc(x.winkelNaam)}</strong>${x.verkoperNaam ? `<em>${esc(x.verkoperNaam)}</em>` : ''}<b>${mv(x.aantal, 'ding', 'dingen')}</b></button>`).join('')}` : ''}
@@ -386,4 +433,4 @@ export function verkoop({ items = [], ratio }, winkelId) {
 }
 
 const uit = { bon, geld, inCl, leesBedrag, zoek, waren, verkoop };
-if (globalThis.window) { window._diensten = uit; window._dienstZoek = zoek; }
+if (globalThis.window) { window._diensten = uit; window._dienstZoek = zoek; window._dienstBlad = blader; window._dienstMeer = meer; }

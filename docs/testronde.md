@@ -5049,3 +5049,7 @@ benefits, waaronder een voorwaardelijke en een zonder vakje op het blad.
 - [ ] **Wedden en lenen** (SP) — vul een inzet in: eronder staat wat je bij winst krijgt. Bij de geldschieter rekent het kasboek mee terwijl je typt. *Een deel aflossen* vraagt een bedrag en laat je op hetzelfde scherm staan
 - [ ] **Winkel** (SP/DM) — de speler ziet waren met een knop, met eronder wat de winkel van je wil kopen; de DM houdt zijn tabel, en de prijzen zijn daar nu ook op de markt leesbaar
 - [ ] **Verborgen missies** (SP) — open de netwerktab bij het missiebord: een verborgen missie en de notities van de DM komen er niet meer in voor
+- [ ] **De waard praat, de knoppen blijven liggen** (SP, telefoon) — vraag een paar roddels en bestel iets: de tekstwolk houdt dezelfde maat en de tabjes eronder verschuiven niet. Bij een lange roddel staat *Lees verder*; die klapt open over de knoppen heen
+- [ ] **Bladeren bij de detective** (SP) — er staan drie rijen gezichten met eronder *1 van 3*. De pijlen en een veeg gaan een blad verder. Typ je een naam, dan blijven alleen de treffers over. Bij de magizoöloog staan er vijf wezens per blad
+- [ ] **Een dier adopteren** (SP/TAB) — na de bon gaat het hok open, loopt zijn spoor langs en valt zijn naambordje. Tik op het dier om het te aaien. Het tafelscherm speelt hetzelfde af, de rest van de party krijgt een bericht. Daarna staat jullie metgezel bij Adoptie, met zijn baasje
+- [ ] **Renown** (SP) — op een vaandel staat *Nog 6 renown tot Broeder*, bij de hoogste rang *Hoogste rang bereikt*

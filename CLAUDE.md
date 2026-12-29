@@ -348,13 +348,13 @@ De app gebruikt querystring cache-busting (`?v=N`). **Vergeten = browser haalt o
 **Huidige versies (bij te houden):**
 
 ```
-index.html  : app.js?v=1663  sound-manager.js?v=18  theme.css?v=1170
-app.js      : ac-rekenen.js?v=1  api.js?v=334  bastion.js?v=19  beurt.js?v=3
-              bijhouden.js?v=2  blad.js?v=5  bladtabs.js?v=5  bord.js?v=2  conditions.js?v=8  dagkeuze.js?v=16  diensten.js?v=1  dm-panel.js?v=471
+index.html  : app.js?v=1664  sound-manager.js?v=19  theme.css?v=1171
+app.js      : ac-rekenen.js?v=1  adoptie.js?v=1  api.js?v=334  bastion.js?v=19  beurt.js?v=3
+              bijhouden.js?v=2  blad.js?v=5  bladtabs.js?v=5  bord.js?v=2  conditions.js?v=8  dagkeuze.js?v=16  diensten.js?v=2  dm-panel.js?v=471
               dobbel-effect.js?v=2  dobbel-subklassen.js?v=2  dobbel3d.js?v=4
-              geeft.js?v=61  geluidpaneel.js?v=2
+              geeft.js?v=61  geluidpaneel.js?v=3
               gevecht-regie.js?v=19  kaartsfeer.js?v=6
-              klanken.js?v=2  klassekracht.js?v=65  leven.js?v=6  lint.js?v=2
+              klanken.js?v=3  klassekracht.js?v=65  leven.js?v=6  lint.js?v=2
               media-picker.js?v=29  omslaan.js?v=7  overgang.js?v=4  rage.js?v=23
               render-archief.js?v=172  render-bestiarium.js?v=59
               render-campagne.js?v=674  render-dungeon.js?v=96
@@ -362,7 +362,7 @@ app.js      : ac-rekenen.js?v=1  api.js?v=334  bastion.js?v=19  beurt.js?v=3
               render-melding.js?v=4  render-progressie.js?v=174
               render-relatiemap.js?v=58  render-spreuken.js?v=83
               render-statblock.js?v=10  render-vaardigheden.js?v=413
-              schetsen.js?v=12  schuif.js?v=2  sigil.js?v=4  socket-client.js?v=134
+              schetsen.js?v=12  schuif.js?v=2  sigil.js?v=4  socket-client.js?v=135
               stemronde.js?v=16  summons.js?v=17  tafels.js?v=2
               terugblik.js?v=18  wizard.js?v=25
 dm-panel.js : akte-schrijven.js?v=55  api.js?v=334  combat-canvas.js?v=55
@@ -5225,6 +5225,12 @@ schoon bij een nieuw bezoek, zodat de groet per bezoek wisselt en niet per klik.
 - **Eén veld voor een bedrag**, gelezen door `leesBedrag()`: *1,34*, *12* of *3 kn*.
 - **Iemand kiezen is `kiezer()`**: gezichten om aan te tikken, met een zoekveld vanaf zeven.
 - Een speler ziet in een winkel `waren()` en `verkoop()`, op de markt én op het kaartje; de DM houdt zijn tabel.
+- **Een lange lijst bladert**: `data-blader="rijen"` (drie rijen, hoeveel er ook naast elkaar passen) of een aantal stuks, met
+  `bladknoppen(id)` eronder. `schik(el)` meet het na elke tekening, `zoek()` zet weer op het eerste blad.
+- **Een tekstwolk die verandert staat op `vast: true`** (nu de herberg): op een telefoon altijd dezelfde maat, en wat niet past
+  klapt open over de tafel heen. Er mag niets verschuiven onder je vinger.
+- **Een adoptie is een moment: `public/js/adoptie.js`** (opmaak `.ad-`), pas geladen als het nodig is. Bij wie adopteert en via
+  `adoptie:display` op tafel; de rest van de party krijgt alleen een bericht.
 - `_kaartSfeer(el, sleutel, { achter: true })` legt de deeltjes achter wat er op tafel ligt.
 - Een nieuwe dienst: een functie hier, een regel in `DIENST_VOLGORDE`, en verder wat onder *Nieuwe dienst
   toevoegen* staat. De opmaak staat in één blok onderaan `theme.css` (`.dv-`).

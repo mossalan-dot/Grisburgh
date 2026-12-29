@@ -11731,11 +11731,13 @@ function _groupHasPet(g, entities) {
   return (g?.companions || []).some(id => (entities.personages || []).some(e => e.id === id && e.subtype === 'dier'));
 }
 
+const _dierSoort = (e) => e.data?.soortLabel || e.data?.ras || e.name;
+
 // Het huidige huisdier van een groep (entity + display-naam), of null.
 function _groupPet(g, entities) {
   for (const id of (g?.companions || [])) {
     const e = (entities.personages || []).find(x => x.id === id && x.subtype === 'dier');
-    if (e) return { id: e.id, name: (g.companionNames || {})[e.id] || e.name };
+    if (e) return { id: e.id, name: (g.companionNames || {})[e.id] || e.name, soort: _dierSoort(e), baasje: (entities.personages || []).find(x => x.id === (g.companionOwners || {})[id])?.name || '' };
   }
   return null;
 }
@@ -22005,10 +22007,12 @@ router.post('/magizoo/adopteer', attachRole, vereistDienst('magizoo'), (req, res
 
   const io = req.app.get('io');
   const room = _campagneRoom(req);
-  io.to(room).emit('companion:link', { npcId: petId, name: naam, groupId: gid });
+  io.to(room).emit('companion:link', { npcId: petId, name: naam, groupId: gid, van: characterId });
   io.to(room).emit('player:currency-updated', { characterId, currency: nieuweSaldo });
+  const moment = { petId, naam, soort: _dierSoort(pet), dier: pet.name, speed: pet.stats?.speed || '', baasje: (entities.personages || []).find(e => e.id === characterId)?.name || '' };
+  io.to(_displayRoom(req)).emit('adoptie:display', moment);
 
-  res.json({ ok: true, petId, naam, currency: nieuweSaldo });
+  res.json({ ok: true, ...moment, currency: nieuweSaldo });
 });
 
 router.post('/magizoo/onderzoek', attachRole, vereistDienst('magizoo'), (req, res) => {

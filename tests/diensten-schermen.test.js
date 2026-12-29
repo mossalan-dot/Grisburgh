@@ -100,6 +100,43 @@ describe('De schermen', () => {
   });
 });
 
+describe('Rust op het scherm', () => {
+  let D;
+  before(async () => { globalThis.window = { icon: () => '' }; D = await import('../public/js/diensten.js'); });
+  after(() => { delete globalThis.window; });
+
+  it('zegt wat er nog bij moet, niet wat je van hoeveel hebt', () => {
+    const ladder = [{ naam: 'Vertrouweling', bereikt: true }, { naam: 'Broeder', bereikt: false }];
+    assert.strictEqual(D.nogRenown({ renown: 4, drempelVolgende: 10, ladder }), 'Nog 6 renown tot Broeder');
+    assert.strictEqual(D.nogRenown({ renown: 50, drempelVolgende: null, ladder }), 'Hoogste rang bereikt');
+    const h = D.facties({ lijst: [{ id: 'f', naam: 'De Lantaarn', renown: 4, drempelVolgende: 10, ladder, rang: { index: 0, naam: 'Vertrouweling' } }], label: 'Facties', beurs: null, embleem: () => '' });
+    assert.match(h, /Nog 6 renown tot Broeder/);
+    assert.doesNotMatch(h, /4 van 10/);
+  });
+  it('bladert door een lange lijst, met pijlen die er pas staan als het nodig is', () => {
+    assert.strictEqual(D.bladzijden(16, 9), 2);
+    assert.strictEqual(D.bladzijden(9, 9), 1);
+    assert.strictEqual(D.bladzijden(0, 9), 1);
+    const h = D.kiezer('proef', [{ id: 'a', type: 'personages', name: 'Anne' }], 'window._gockKies');
+    assert.match(h, /data-blader="rijen"/);
+    assert.match(h, /<div class="dv-blader" hidden>/);
+  });
+  it('houdt de tekstwolk van de waard op een vaste maat', () => {
+    const waard = (tekst) => D.herberg({ d: { config: { naam: 'De Proefkroeg', menu: [], maxVragen: 3 }, state: {}, entities: [] }, tab: 'roddels', keus: [], antwoord: tekst ? { tekst } : null, groet: 'Kom binnen.', delen: { roddels: true } });
+    assert.match(waard(''), /dv-wie--vast/); assert.match(waard(''), /dv-wolk is-kort/);
+    assert.doesNotMatch(waard('Hij telt zijn vaten dubbel, en elke derde nacht telt hij er een te weinig.'), /is-kort/);
+    const telefoon = css.slice(css.lastIndexOf('.dv-wie--vast { position'), css.lastIndexOf('.dv-hok--open'));
+    assert.match(telefoon, /height: \d+px/);
+  });
+  it('tekent het hok met een veilige naam en het spoor van het dier', async () => {
+    const A = await import('../public/js/adoptie.js');
+    const h = A.hokHtml({ naam: '<b>Pip</b>', dier: 'Owl', baasje: 'Anne' });
+    assert.doesNotMatch(h, /<b>Pip/); assert.match(h, /ad-tralies/); assert.match(h, /sp-stap/); assert.match(h, /ad-knop/);
+    const t = A.hokHtml({ naam: 'Pip', dier: 'Owl', baasje: 'Anne', tafel: true });
+    assert.doesNotMatch(t, /ad-knop/); assert.match(t, /Anne heeft er een vriend bij/);
+  });
+});
+
 describe('Aan de tap en op het bord', () => {
   let server, io, dm, speler, gidA, gidB, waard, stil;
   before(async () => {
@@ -145,6 +182,19 @@ describe('Aan de tap en op het bord', () => {
     const r = await vraag(stil);
     assert.strictEqual(r.status, 404);
     assert.match(r.body.error, /weet hij niets van/);
+  });
+  it('laat een adoptie zien: bij de speler, op de markt van dieren en voor de tafel', async () => {
+    const uil = (await req(server, 'POST', '/api/entities/personages', { name: 'Owl', subtype: 'dier', data: { adopteerbaar: true, adoptiePrijsCl: 0, soortLabel: 'Kerkuil' } }, dm)).body.id;
+    const gestuurd = [], to = io.to.bind(io);
+    io.to = (kamer) => { const k = to(kamer), emit = k.emit.bind(k); k.emit = (soort, d) => { gestuurd.push([kamer, soort, d]); return emit(soort, d); }; return k; };
+    const a = await req(server, 'POST', '/api/magizoo/adopteer', { petId: uil, naam: 'Pip' }, speler); io.to = to;
+    assert.strictEqual(a.status, 200, JSON.stringify(a.body));
+    assert.deepStrictEqual([a.body.naam, a.body.soort, a.body.baasje], ['Pip', 'Kerkuil', 'Anne']);
+    const tafel = gestuurd.filter(x => x[1] === 'adoptie:display');
+    assert.deepStrictEqual(tafel.map(x => x[0]), ['display:grisburgh']);
+    assert.ok(gestuurd.find(x => x[1] === 'companion:link')[2].van, 'zonder afzender krijgt het baasje ook nog een bericht');
+    const m = (await req(server, 'GET', '/api/magizoo', null, speler)).body.metgezel;
+    assert.deepStrictEqual([m.name, m.soort, m.baasje], ['Pip', 'Kerkuil', 'Anne']);
   });
   it('stuurt een verborgen missie en de notities van de DM niet mee', async () => {
     const maak = (title) => req(server, 'POST', '/api/quests', { title, notes: 'De opdrachtgever liegt.' }, dm);

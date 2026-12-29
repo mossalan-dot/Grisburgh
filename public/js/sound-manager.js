@@ -7,7 +7,7 @@
 // elkaar: schade klonk op de laptop, een conditie alleen op het tafelscherm, en
 // een level-up uit alle toestellen tegelijk, net niet gelijk.
 import { bestand, context, eigen, isStil, kraan, opWijzig, sterkte, wek, zetStil } from './klankbord.js?v=1';
-import { CONDITIE, hoor, LUCHT, lucht } from './klanken.js?v=2';
+import { CONDITIE, hoor, LUCHT, lucht } from './klanken.js?v=3';
 
 let _tafelErIs = false;
 const _luidspreker = () => !!window._isDisplayMode || (!_tafelErIs && !!window.app?.isDM?.());

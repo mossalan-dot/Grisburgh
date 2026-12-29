@@ -838,13 +838,19 @@ function _ververOpenKaartje(id) {
   });
 
   // ── Medestanders ──
-  socket.on('companion:link', ({ npcId, name, groupId } = {}) => {
-    if (!window.app?.isDM?.() && name && groupId === window._myGroupId) {
+  socket.on('companion:link', ({ npcId, name, groupId, van } = {}) => {
+    // Wie hem net adopteerde ziet het hok al opengaan.
+    if (!window.app?.isDM?.() && name && groupId === window._myGroupId && !(van && van === window.app?.state?.characterId)) {
       _showToast(`${window.icon('swords')} <strong>${name}</strong> vergezelt nu de groep`);
     }
     if (window.app?.state?.activeSection === 'mijn-karakter') {
       _refreshSectionDebounced('mijn-karakter');
     }
+  });
+
+  // Alleen het tafelscherm: wie adopteert speelt het moment zelf af.
+  socket.on('adoptie:display', (d = {}) => {
+    if (window._isDisplayMode) window._adoptieMoment?.(d);
   });
 
   socket.on('companion:unlink', ({ npcId, name, groupId } = {}) => {
