@@ -119,7 +119,7 @@ describe('Snel op min en plus klikken', () => {
     const veld = { value: '40' }, verstuurd = [];
     let hertekend = 0;
     const { _hpVerzet } = new Function('document', `let _hpStempel = 0; ${code}; return { _hpVerzet };`)(
-      { getElementById: () => veld });
+      { getElementById: () => veld, querySelectorAll: () => [] });
     const klik = () => _hpVerzet({ sleutel: 'pc:current', veldId: 'x', delta: -1, max: 44,
       stuur: async (n) => { await new Promise(r => setTimeout(r, 5)); verstuurd.push(n); },
       klaar: async () => { hertekend++; } });

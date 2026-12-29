@@ -92,9 +92,7 @@ async function rageBlok() {
 
   el.innerHTML = `
     <div class="player-dash-section rage-blok${stand.actief ? ' is-actief' : ''}">
-      <div class="player-dash-section-title">${ic('angry')} Rage
-        <span class="rage-titel-hulp">${window._helpBtn?.('rage') || ''}</span>
-      </div>
+      <div class="player-dash-section-title">${ic('angry')} Rage</div>
       <div class="rage-kern">
         <button class="rage-knop" data-rage="${stand.actief ? 'uit' : 'aan'}"
           ${!stand.actief && stand.over <= 0 ? 'disabled' : ''}

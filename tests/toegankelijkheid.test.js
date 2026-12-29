@@ -8,6 +8,7 @@ const path = require('path');
 
 const lees = f => fs.readFileSync(path.join(__dirname, '..', 'public', f), 'utf8');
 const app = lees('js/app.js'), campagne = lees('js/render-campagne.js'), html = lees('index.html');
+const blad = lees('js/blad.js');
 
 describe('Toegankelijkheid', () => {
   it('het gedeelde venster is een dialoog met een naam en een benoemd kruisje', () => {
@@ -32,8 +33,8 @@ describe('Toegankelijkheid', () => {
   });
 
   it('bolletjes zonder tekst hebben een naam', () => {
-    assert.match(app, /class="player-save-dot[^"]*"\s+aria-label=/);
-    assert.match(app, /class="player-skill-prof-btn[^"]*"\s+aria-label=/);
+    assert.match(blad, /class="player-save-dot[^"]*"\s+aria-label=/);
+    assert.match(blad, /class="player-skill-prof-btn[^"]*"\s+aria-label=/);
   });
 
   it('een veld dat zichzelf bewaart is gemarkeerd, zodat Escape het venster mag sluiten', () => {

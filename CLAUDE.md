@@ -348,22 +348,22 @@ De app gebruikt querystring cache-busting (`?v=N`). **Vergeten = browser haalt o
 **Huidige versies (bij te houden):**
 
 ```
-index.html  : app.js?v=1653  sound-manager.js?v=18  theme.css?v=1161
+index.html  : app.js?v=1654  sound-manager.js?v=18  theme.css?v=1162
 app.js      : ac-rekenen.js?v=1  api.js?v=334  bastion.js?v=19  beurt.js?v=3
-              bord.js?v=2  conditions.js?v=8  dagkeuze.js?v=15  dm-panel.js?v=470
+              blad.js?v=1  bord.js?v=2  conditions.js?v=8  dagkeuze.js?v=16  dm-panel.js?v=470
               dobbel-effect.js?v=2  dobbel-subklassen.js?v=2  dobbel3d.js?v=4
               geeft.js?v=61  geluidpaneel.js?v=2
               gevecht-regie.js?v=19  kaartsfeer.js?v=5
-              klanken.js?v=2  klassekracht.js?v=63  leven.js?v=6  lint.js?v=2
-              media-picker.js?v=29  omslaan.js?v=7  overgang.js?v=4  rage.js?v=22
+              klanken.js?v=2  klassekracht.js?v=64  leven.js?v=6  lint.js?v=2
+              media-picker.js?v=29  omslaan.js?v=7  overgang.js?v=4  rage.js?v=23
               render-archief.js?v=172  render-bestiarium.js?v=59
-              render-campagne.js?v=667  render-dungeon.js?v=96
+              render-campagne.js?v=668  render-dungeon.js?v=96
               render-handleiding.js?v=2  render-kaart.js?v=52
-              render-melding.js?v=4  render-progressie.js?v=169
+              render-melding.js?v=4  render-progressie.js?v=170
               render-relatiemap.js?v=58  render-spreuken.js?v=83
-              render-statblock.js?v=10  render-vaardigheden.js?v=408
+              render-statblock.js?v=10  render-vaardigheden.js?v=409
               schetsen.js?v=12  schuif.js?v=2  sigil.js?v=4  socket-client.js?v=133
-              stemronde.js?v=16  summons.js?v=16  tafels.js?v=2
+              stemronde.js?v=16  summons.js?v=17  tafels.js?v=2
               terugblik.js?v=18  wizard.js?v=25
 dm-panel.js : akte-schrijven.js?v=55  api.js?v=334  combat-canvas.js?v=55
               conditions.js?v=8  render-statblock.js?v=10
@@ -5334,7 +5334,23 @@ Berichten) als referentie.
 
 
 
-Volgorde: **Party → Personage → Boedel → Progressie → Spreukenboek → Berichten**
+Volgorde: **Groep → Personage → Vaardigheden → Boedel → Spreukenboek → Facties → Berichten**
+
+> **Spelen en Beheer: `public/js/blad.js`** (29 dec 2026). Het Personage-tabblad was een formulier waarmee je
+> ook kon spelen. Nu zijn het twee standen van hetzelfde blad, met één knop *Beheer* onder je naam.
+> - **`blad.js` rekent en haalt niets op.** `renderMijnKarakter` legt alles klaar in `_bladData`; elke functie
+>   geeft een string terug voor de stand van dat moment. Een nieuw getal op het blad is een veld in `_bladData` en
+>   twee keer tekenen: leesbaar, en als invulveld in Beheer. In de speelstand staat geen invulveld op je HP na.
+> - **Wat een rode rand heeft, kun je gooien** (`sv-gooi`, met de worp in `data-sv-gooi`). Zelfde teken als de wapens.
+> - **Links staat wat je tijdens je beurt gebruikt, rechts waar je op gooit.** Het zijn echte kolommen (`.sv-kolom`),
+>   geen raster van rijen: daarin trekt een lang blok een gat naast een kort.
+> - **Wat leeg is staat er niet**, behalve in Beheer. Openstaande keuzes zijn één regel (`.sv-keuzes`).
+> - **De kop komt uit dezelfde lijst als de dobbelstenen** (`kopStijl`), altijd naar donker toe, zodat er één contrast is.
+> - `miniHtml()` blijft bovenin als je HP uit beeld is; `data-spiegel` loopt mee met snelle klikken (`_hpVerzet`).
+> - **Eén boekje per tabblad** (`sv-knoppen`). De boekjes per blok bestaan nog en zijn hoofdstukken: een nieuw blok
+>   krijgt een regel in `HELP_HOOFDSTUKKEN` en geen eigen knop.
+> - In de Vaardigheden zitten latere levels achter *Wat komt er nog* (`.prog-later`).
+> Bewaakt door `tests/blad.test.js`.
 
 Lazy rendering: subtab-panels worden pas gevuld als de tab actief wordt (via `_setPlayerSubTab`).
 Context voor lazy render staat in `window._lastPlayerProfile`, `window._lastPlayerEntity`, `window._lastCharId`.

@@ -52,10 +52,12 @@ function _teken(el) {
   if (!el) return;
   const heeftAanbod = _stand.aanbod.length > 0;
   if (!_stand.summons.length && !heeftAanbod) { el.innerHTML = ''; return; }
+  // Is er niemand, dan is een heel blok met "je hebt niemand" te veel: één knop zegt genoeg.
+  if (!_stand.summons.length) { el.innerHTML = `<button type="button" class="sv-leeg" onclick="window.summons.kies()">${ic('sparkles')} Iemand oproepen</button>`; return; }
   el.innerHTML = `
     <div class="player-dash-section summon-blok">
-      <div class="player-dash-section-title player-dash-section-title--with-btn">${ic('sparkles')} Opgeroepen<span class="pds-kop-hulp">${window._helpBtn?.('summons') || ''}</span></div>
-      ${_stand.summons.length ? `<div class="summon-lijst">${_stand.summons.map(s => `
+      <div class="player-dash-section-title player-dash-section-title--with-btn">${ic('sparkles')} Opgeroepen</div>
+      <div class="summon-lijst">${_stand.summons.map(s => `
         <div class="summon-rij${_oud(s) ? ' summon-rij--oud' : ''}">
           <span class="summon-naam">${esc(s.naam)}</span>
           <span class="summon-cijfers">${s.maxHp ? `${ic('heart')} ${esc(String(s.hp ?? s.maxHp))}/${esc(String(s.maxHp))}` : ''}${
@@ -64,8 +66,7 @@ function _teken(el) {
           ${_VERDWIJNT[s.verdwijnt] ? `<span class="summon-duur" title="Ingesteld op zijn kaartje in Naslag">${esc(_VERDWIJNT[s.verdwijnt])}</span>` : ''}
           <button type="button" class="summon-weg" title="Wegsturen"
             onclick="window.summons.weg('${escA(s.id)}')">${ic('x')}</button>
-        </div>`).join('')}</div>`
-        : '<p class="dm-hint summon-leeg">Je hebt niemand opgeroepen.</p>'}
+        </div>`).join('')}</div>
       ${heeftAanbod ? `<button type="button" class="dm-btn dm-btn-ghost dm-btn-sm summon-roep"
         onclick="window.summons.kies()">${ic('plus')} Roep op</button>` : ''}
     </div>`;

@@ -685,7 +685,6 @@ function _buildPanel(prog, ctx, charId, favs, choices) {
     <div class="prog-head">
       <h3 class="prog-title">${icon('scroll-text')} Features &amp; Traits</h3>
       <div class="prog-head-right">
-        <div class="prog-view-toggle"></div>
         ${charId ? `<button class="prog-fav-toggle${_favFilter ? ' active' : ''}"
           onclick="window.progressie.toggleFavFilter()" title="Toon alleen favorieten"
           >${_favFilter ? '★' : '☆'}</button>` : ''}
@@ -694,28 +693,12 @@ function _buildPanel(prog, ctx, charId, favs, choices) {
         ${isDM() ? `<button class="prog-edit-btn" onclick="window.progressie.openEditor()"
           title="Klassen, subklassen en soorten bewerken — inclusief afbeeldingen per ability"
           >${icon('pencil')} Bewerk</button>` : ''}
-        ${window._helpBtn?.('progressie') ?? ''}
       </div>
     </div>`;
 
   let body = '';
 
-  // Soort
-  if (species) {
-    body += kaarten ? _speciesCards(prog, species, ctx, charId, favs) : _speciesBlock(species, ctx, charId, favs);
-  } else if (ctx.species) {
-    body += `<div class="prog-missing">Geen data voor origin <strong>${esc(ctx.species)}</strong>.${
-      isDM() ? ' Voeg toe in de editor.' : ''}</div>`;
-  }
-
-  // Background
-  if (background) {
-    body += _backgroundBlock(background, charId, favs);
-  } else if (ctx.background) {
-    body += `<div class="prog-missing">Geen data voor background <strong>${esc(ctx.background)}</strong>.${
-      isDM() ? ' Voeg toe in de editor.' : ''}</div>`;
-  }
-
+  // **Je class eerst**: daar zit wat je tijdens het spelen opzoekt. Waar je vandaan komt staat eronder.
   // Hoofdklasse
   if (cls) {
     body += kaarten
@@ -742,6 +725,22 @@ function _buildPanel(prog, ctx, charId, favs, choices) {
     } else {
       body += `<div class="prog-missing">Geen data voor multiclass <strong>${esc(ctx.multiKlasse)}</strong>.</div>`;
     }
+  }
+
+  // Soort
+  if (species) {
+    body += kaarten ? _speciesCards(prog, species, ctx, charId, favs) : _speciesBlock(species, ctx, charId, favs);
+  } else if (ctx.species) {
+    body += `<div class="prog-missing">Geen data voor origin <strong>${esc(ctx.species)}</strong>.${
+      isDM() ? ' Voeg toe in de editor.' : ''}</div>`;
+  }
+
+  // Background
+  if (background) {
+    body += _backgroundBlock(background, charId, favs);
+  } else if (ctx.background) {
+    body += `<div class="prog-missing">Geen data voor background <strong>${esc(ctx.background)}</strong>.${
+      isDM() ? ' Voeg toe in de editor.' : ''}</div>`;
   }
 
   // Lege favorieten-melding
@@ -1284,10 +1283,12 @@ function _groeiHtml(rijen) {
     </div>`).join('');
 }
 
+// Welke classes je hebt uitgeklapt onder *Wat komt er nog*; een hertekening klapt ze niet dicht.
+const _laterOpen = new Set();
 function _classTimeline(prog, cls, subclassName, charLevel, isMulti, charId, favs, choices) {
   const subclass = _findSubclass(cls.data, subclassName);
   const artKey   = _classArtKey(cls.key);
-  const rows = [];
+  const rows = [], later = [];   // wat je nu kunt, en wat er nog komt
   // Met het favorietenfilter aan kijk je naar een selectie; dan hoort een
   // groeiregel van iets wat je niet geselecteerd hebt er niet tussen.
   const groeiOp = _favFilter ? new Map() : _groeiPerLevel(prog, cls, subclass);
@@ -1329,7 +1330,7 @@ function _classTimeline(prog, cls, subclassName, charLevel, isMulti, charId, fav
     }).join('');
     const groeiHtml = _groeiHtml(groei);
     if (!featHtml.trim() && !groeiHtml.trim()) continue;
-    rows.push(`
+    (unlocked ? rows : later).push(`
       <!-- data-prog-level zodat de level-up er rechtstreeks naartoe kan
            springen: "noteer het op het Progressie-tabblad" liet je zelf zoeken. -->
       <div class="prog-row${unlocked ? ' prog-unlocked' : ' prog-preview'}${isCurrent ? ' prog-current' : ''}" data-prog-level="${lvl}">
@@ -1346,6 +1347,9 @@ function _classTimeline(prog, cls, subclassName, charLevel, isMulti, charId, fav
       </div>
       ${_subLeegHtml(subclass, subclassName)}
       <div class="prog-timeline">${rows.join('')}</div>
+      ${later.length ? `<details class="prog-later" data-klas="${esc(cls.key)}"${_laterOpen.has(cls.key) || _favFilter ? ' open' : ''}
+        ontoggle="window.progressie.later(this)"><summary>${icon('lock')} Wat komt er nog<span>level ${charLevel + 1} en hoger</span></summary>
+        <div class="prog-timeline">${later.join('')}</div></details>` : ''}
     </div>`;
 }
 
@@ -1715,6 +1719,7 @@ export async function beurtFeatures(p) {
 }
 
 window.progressie = {
+  later: (el) => { _laterOpen[el.open ? 'add' : 'delete'](el.dataset.klas); },
   onderscheidingen,
   beurtFeatures,
   // Tikken op een optie: aan of uit. Mag je er maar één en kies je een tweede,

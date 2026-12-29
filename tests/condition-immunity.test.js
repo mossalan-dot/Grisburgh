@@ -37,7 +37,7 @@ describe('Condition Immunity is een eigen benefit', () => {
     // (`_profRijHtml`, met het herkomst-merkje erin), dus de veldnaam staat
     // niet meer los in een `onblur`. Wat deze regel bewaakt is onveranderd:
     // dát het vakje op het blad staat.
-    assert.match(app, /_profRijHtml\('Condition Immunities', 'condImmunities'/,
+    assert.match(app, /_naslagRij\('Condition Immunities', 'condImmunities'/,
       'het spelersblad toont het veld niet');
     assert.match(api, /'resistances', 'condImmunities'/,
       'de profiel-whitelist kent het veld niet — dan wordt het stil weggegooid');

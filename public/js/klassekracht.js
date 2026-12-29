@@ -335,8 +335,7 @@ function _medaillesHtml(q) {
   zetVerf(); const open = q.max - q.wapens.length;
   return `
     <div class="player-dash-section kk-blok kk-medailles">
-      <div class="player-dash-section-title">${ic('award')} Weapon Mastery
-        <span class="kk-hulp">${window._helpBtn?.('medaillekast') || ''}</span></div>
+      <div class="player-dash-section-title">${ic('award')} Weapon Mastery</div>
       ${q.wapens.length ? `<div class="kk-medailles-rij">${q.wapens.map(w => `<button type="button" class="kk-medaille" data-kk-medaille="${esc(w.naam)}">
         ${medaille({ mastery: w.mastery, wapen: w.naam, soort: w.soort })}<span><b>${esc(w.naam)}</b>${esc(w.mastery)}</span></button>`).join('')}</div>` : ''}
       <button type="button" class="kk-boek kk-boek--medailles" data-kk-medaille="">${ic('award')} De medaillekast<span>${open > 0 ? (open === 1 ? 'Nog 1 wapen te kiezen' : `Nog ${open} wapens te kiezen`) : `${q.wapens.length} wapens`}</span></button>
@@ -481,8 +480,7 @@ async function krachtBlok() {
       </div>` : ''}
     ${_stand.klassen.length ? `
       <div class="player-dash-section kk-blok" data-thema="${esc(_stand.klassen[0].thema)}">
-        <div class="player-dash-section-title">${ic(_stand.klassen[0].icoon)} ${esc(titel)}
-          <span class="kk-hulp">${window._helpBtn?.('klassekracht') || ''}</span></div>
+        <div class="player-dash-section-title">${ic(_stand.klassen[0].icoon)} ${esc(titel)}</div>
         ${_stand.klassen.map(_klasseHtml).join('')}
       </div>` : ''}
     ${_stand.medailles ? _medaillesHtml(_stand.medailles) : ''}`;

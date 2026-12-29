@@ -197,7 +197,7 @@ describe('Wat een feature geeft, van formulier tot blad', () => {
     // (`_profRijHtml`, met het herkomst-merkje erin), dus de veldnaam staat
     // niet meer los in een `onblur`. Wat deze regel bewaakt is onveranderd:
     // dát het vakje op het blad staat.
-    assert.match(app, /_profRijHtml\('Resistances', 'resistances'/,
+    assert.match(app, /_naslagRij\('Resistances', 'resistances'/,
       'het spelersblad toont het veld niet');
     assert.match(api, /'languages', 'senses', 'resistances'/,
       'het profiel-whitelist kent het veld niet — dan wordt het stil weggegooid');

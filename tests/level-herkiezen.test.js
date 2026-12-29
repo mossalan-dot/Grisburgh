@@ -50,7 +50,7 @@ describe('Bij een nieuw level mag je opnieuw kiezen', () => {
     // "je mag nog 0 kiezen".
     assert.match(app, /const slots = \(st\?\.openSlots \|\| \[\]\)\.filter\(k => k\.over > 0\)/,
       'een herkiesbare keuze staat ook in de lijst met openstaande keuzes');
-    assert.match(app, /el\.innerHTML = xp \+ slots \+ herkies \+ kiesOpen \+ keuzes;/,
+    assert.match(app, /const lijst = slots \+ herkies \+ kiesOpen \+ keuzes[\s\S]{0,300}el\.innerHTML = xp \+ \(n < 2 \? lijst : `<details class="sv-keuzes"[\s\S]{0,200}\$\{lijst\}<\/details>/,
       'het blok wordt niet getekend');
   });
 });

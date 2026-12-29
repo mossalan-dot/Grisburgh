@@ -1,17 +1,17 @@
 import { api, campagneUitUrl, zetCampagne } from './api.js?v=334';
 import { keuzeWoord, SPREUK_VOORWAARDEN } from './geeft.js?v=61';
-import { initCampagne, renderArchiefDeuren, renderAvontuurDeuren, renderDienstenDeuren, renderPersonages, renderLocaties, renderOrganisaties, renderVoorwerpen, renderDocumenten, openEditor, WEAPON_PROPERTIES, PARAMETERIZABLE_PROPS } from "./render-campagne.js?v=667";
+import { initCampagne, renderArchiefDeuren, renderAvontuurDeuren, renderDienstenDeuren, renderPersonages, renderLocaties, renderOrganisaties, renderVoorwerpen, renderDocumenten, openEditor, WEAPON_PROPERTIES, PARAMETERIZABLE_PROPS } from "./render-campagne.js?v=668";
 import { initArchief, renderLogboek, openLogboekEditor } from "./render-archief.js?v=172";
 import { renderKaart, queueFlyTo, verversPins, nieuweKaart } from './render-kaart.js?v=52';
 import { renderDungeon } from './render-dungeon.js?v=96';
 import { renderRelatiemap } from './render-relatiemap.js?v=58';
-import { renderProgressie, levelupFeatures } from './render-progressie.js?v=169';
+import { renderProgressie, levelupFeatures } from './render-progressie.js?v=170';
 import { acVan, AC_SOORT } from './ac-rekenen.js?v=1';
 import { renderBestiarium } from './render-bestiarium.js?v=59';
 import { renderSpreuken } from './render-spreuken.js?v=83';
 import './render-handleiding.js?v=2';
 import './render-melding.js?v=4';
-import { renderVaardigheden, zoekVaardigheden, heldenboekTekst } from './render-vaardigheden.js?v=408';
+import { renderVaardigheden, zoekVaardigheden, heldenboekTekst } from './render-vaardigheden.js?v=409';
 import { renderStatblock } from './render-statblock.js?v=10';
 import { initSocket } from "./socket-client.js?v=133";
 import { initDmPanel } from "./dm-panel.js?v=470";
@@ -34,17 +34,18 @@ import './dobbel-subklassen.js?v=2';
 import './dobbel3d.js?v=4';
 import './dobbel-effect.js?v=2';
 // Wat je elke dag opnieuw kiest; hangt zichzelf op aan window.
-import './dagkeuze.js?v=15';
+import './dagkeuze.js?v=16';
 import './wizard.js?v=25';
 import './tafels.js?v=2';
 import './terugblik.js?v=18';
-import './rage.js?v=22';
-import './summons.js?v=16';
-import './klassekracht.js?v=63';
+import './rage.js?v=23';
+import './summons.js?v=17';
+import './klassekracht.js?v=64';
 import './bastion.js?v=19';
 import './stemronde.js?v=16';
 import './gevecht-regie.js?v=19';
 import './beurt.js?v=3';
+import * as blad from './blad.js?v=1';
 
 // De labels bij de voorwaarden op een gekregen spreuk ("Eén keer per Long Rest
 // zonder slot"). Uit geeft.js, want daar staat de lijst — overtypen zou een
@@ -1930,7 +1931,7 @@ async function _landingNieuwTegel() {
   if (!host || !_groepsWachtwoord || document.getElementById('landing-nieuw')) return;
   let stand = null;
   try {
-    await import('./personage-maken.js?v=271');
+    await import('./personage-maken.js?v=272');
     stand = await window.personageMaken.stand();
   } catch { return; }
   if (stand?.instellingen && stand.instellingen.aan === false) return;
@@ -1952,7 +1953,7 @@ async function _landingNieuwTegel() {
 
 async function _landingNieuw() {
   try {
-    await import('./personage-maken.js?v=271');
+    await import('./personage-maken.js?v=272');
     const stand = await window.personageMaken.stand();
     // Ook als hij al bij de DM ligt: dan zie je dat, en kun je hem nog
     // terughalen om iets te veranderen.
@@ -2792,7 +2793,6 @@ function escJS(s) {
 // Standaard tonen we alleen de gekozen eigenschappen + een "+ Eigenschap"-knop; de volledige
 // lijst klapt pas open als de speler 'm nodig heeft (welke rijen open zijn → _openWeaponProps).
 const _openWeaponProps = new Set();
-let _wapensBewerken = false;   // de lijst leest als op je beurt; het potlood maakt er invulvelden van
 function _weaponPropsPickerHtml(w, i) {
   const sel  = Array.isArray(w.props) ? w.props : [];
   const open = _openWeaponProps.has(i);
@@ -7501,12 +7501,6 @@ function _clientHitDicePool(profile) {
   return pool;
 }
 // Korte samenvatting voor het stats-grid, bijv. "d10×3 · d6×2"
-function _hitDiceKort(profile) {
-  const pool = _clientHitDicePool(profile);
-  const sides = Object.keys(pool).map(Number).sort((a, b) => b - a);
-  if (!sides.length) return '—';
-  return sides.map(s => `d${s}×${pool[s]}`).join(' · ');
-}
 // Hit Dice-dots-rij op de character sheet (totaal/verbruikt). spent async geladen.
 function _hitDiceDotsHtml(pool, spent) {
   const sides = Object.keys(pool).map(Number).sort((a, b) => b - a);
@@ -8613,8 +8607,14 @@ async function _levelUpBalk() {
         onclick="window._traitKiesOpen('${escArg(k.id)}')">Kiezen</button>
     </div>`).join('');
 
-  el.innerHTML = xp + slots + herkies + kiesOpen + keuzes;
+  // **Eén regel, hoe veel er ook openstaat.** Vijf herinneringen onder elkaar duwden je
+  // HP van het scherm. Ze klappen uit als je ze wil doen; eentje staat er gewoon.
+  const lijst = slots + herkies + kiesOpen + keuzes, n = lijst.split('class="levelup-herinnering ').length + lijst.split('class="levelup-herinnering"').length - 2;
+  el.innerHTML = xp + (n < 2 ? lijst : `<details class="sv-keuzes"${_keuzesOpen ? ' open' : ''}>
+    <summary>${icon('pencil')} <b>${n} keuzes open</b></summary>${lijst}</details>`);
+  el.querySelector('.sv-keuzes')?.addEventListener('toggle', e => { _keuzesOpen = e.target.open; });
 }
+let _keuzesOpen = false;
 
 // Het venstertje waarin je die stand kiest. Klein en zonder omhaal: het is één
 // vraag met een handvol antwoorden, en je staat midden in iets anders.
@@ -8951,6 +8951,7 @@ window._luNaarProgressie = function (klasseLevel) {
   setTimeout(() => {
     const doel = document.querySelector(`[data-prog-level="${klasseLevel}"]`)
       || document.querySelector('.prog-row.prog-current');
+    doel?.closest('details')?.setAttribute('open', '');
     doel?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     doel?.classList.add('prog-level--gewezen');
     setTimeout(() => doel?.classList.remove('prog-level--gewezen'), 2600);
@@ -9106,7 +9107,7 @@ function _pdsInklapToepassen() {
     if (sec.tagName === 'DETAILS') continue;
     const kop = sec.querySelector(':scope > .player-dash-section-title');
     if (!kop || kop.dataset.pdsKlaar) continue;
-    const sleutel = _pdsSleutel(kop.textContent);
+    const sleutel = _pdsSleutel([...kop.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join(''));   // alleen de naam, niet wat ernaast staat
     if (_PDS_ALTIJD_OPEN.has(sleutel)) { sec.classList.add('pds-vast'); continue; }
     kop.dataset.pdsKlaar = '1';
     kop.dataset.pdsKey   = sleutel;
@@ -9233,6 +9234,7 @@ async function _hpVerzet({ sleutel, veldId, delta, max = Infinity, stuur, klaar 
   _hpKlik.set(sleutel, k);
   const naar = k.waarde = Math.max(0, Math.min(max, k.waarde + delta));
   if (el) el.value = naar;
+  document.querySelectorAll(`[data-spiegel="${veldId}"]`).forEach(x => { x.textContent = naar; });
   k.onderweg++;
   k.rij = k.rij.then(() => stuur(naar)).catch(() => { /* de hertekening toont wat er echt staat */ });
   await k.rij;
@@ -9722,8 +9724,48 @@ async function renderMijnKarakter(opts = {}) {
           </div>
 `;
 
+  // **Alles wat het blad toont, in één bak.** `blad.js` rekent niets uit en haalt
+  // niets op; het tekent wat hier klaarstaat, als speelstand of als Beheer.
+  const _merk = (veld, label) => window._herkomstMerkHtml?.(veld, label) || '';
+  const _naslagRij = (label, veld, hint) => ({ label, waarde: playerProfile[veld], merk: _merk(veld, label), veldHtml: window._profRijHtml(label, veld, hint, playerProfile[veld]) });
+  const _exh = parseInt(hpData.exhaustion) || 0;
+  // Een species met varianten waarvan je er één moet kiezen: dan is je blad niet af.
+  const _soort = progData?.species?.[playerProfile.origin];
+  const _variantOpen = !!Object.keys(_soort?.varianten || {}).length && _soort.variantVerplicht !== false && !String(playerProfile.originVariant || '').trim();
+  const _bladData = {
+    hp: hpNum, max: maxNum, pct: hpPct, hpCls, temp: tempNum, beeld: imgUrl,
+    ac: playerProfile.ac, initiative: playerProfile.initiative, speed: playerProfile.speed, extraSpeeds: _extraSpeeds,
+    profBonus: playerProfile.profBonus, passief: _passivePerc, inspiratie: !!inspired,
+    beurt: !myCombatant ? '' : charId === state.characterId
+      ? `<button type="button" class="bt-knop" onclick="window._beurt?.open()">${icon('swords')} Jouw beurt</button>`
+      : `<p class="player-dash-hp-note">${icon('swords')} Actief gevecht</p>`,
+    // De speler ziet Exhaustion zodra hij het heeft; alleen de DM kan hem verzetten.
+    exhaustion: !_exh && !_dmBlad ? '' : `<div class="player-exhaustion${_exh ? ' is-aan' : ''}">
+      <span class="player-exhaustion-kop">${icon('battery-low')} Exhaustion</span>
+      <div class="player-exhaustion-rij">
+        ${_dmBlad ? `<button class="player-hp-temp-btn" onclick="window._dashExhaustion(-1)" title="Eén niveau eraf">−</button>` : ''}
+        <span class="exh-bollen" title="${_exh ? `Exhaustion level ${_exh} van 6` : 'Geen exhaustion'}">${Array.from({ length: 6 }, (_, i) => `<span class="exh-bol${i < _exh ? ' is-aan' : ''}"></span>`).join('')}</span>
+        ${_dmBlad ? `<button class="player-hp-temp-btn" onclick="window._dashExhaustion(1)" title="Eén niveau erbij">+</button>` : ''}
+      </div>
+      ${_exh ? `<span class="player-exhaustion-effect">${_exh >= 6 ? 'Niveau 6 — je personage sterft.' : `−${_exh} op elke d20 test · gaat met één omlaag na een lange rust`}</span>` : ''}
+    </div>`,
+    hitDice: `<span class="player-hd-dots-wrap" id="player-dash-hd-${esc(charId)}">${_hitDiceDotsHtml(_clientHitDicePool(playerProfile), {})}</span>`,
+    abilities: ['str', 'dex', 'con', 'int', 'wis', 'cha'].map(ab => ({ ab, label: _AB_LABELS[ab], kleur: _AB_KLEUR[ab], score: _ab(ab), mod: _mod(ab), prof: _saveProfs.has(ab), save: _mod(ab) + (_saveProfs.has(ab) ? _profBonusNum : 0), merk: _merk(ab, _AB_LABELS[ab]) })),
+    skills: _getSkills().map(k => ({ key: k.key, label: k.label, ab: k.ab, kleur: _AB_KLEUR[k.ab] || '#8a7050', prof: _skillProfs[k.key] || null, adj: _skillAdj[k.key] || 0, bonus: _skillBonus(k) })),
+    naslag: [
+      _naslagRij('Armor', 'armorProfs', 'bv. Light armor, shields…'), _naslagRij('Weapons', 'weaponProfs', 'bv. Simple weapons, hand crossbows…'), _naslagRij('Tools', 'toolProfs', "bv. Thieves' tools, musical instruments…"),
+      _naslagRij('Languages', 'languages', 'bv. Common, Elvish, Dwarvish…'), _naslagRij('Senses', 'senses', 'bv. Darkvision 60 ft, Keen Smell…'),
+      // Resistances is van wat een feature oplevert de grootste groep; een conditie waar je
+      // immuun voor bent staat apart, want "Charmed" tussen Fire en Poison leest als schade.
+      _naslagRij('Resistances', 'resistances', 'bv. Fire, Poison…'), _naslagRij('Condition Immunities', 'condImmunities', 'bv. Charmed, Frightened…'),
+    ],
+  };
+  const _beheer = blad.beheert();
+  const _kopK = blad.kopStijl(_dominantKlasse || entity?.data?.klasse, _dominantKlasse === playerProfile.multiKlasse && _dominantKlasse !== playerProfile.klasse ? playerProfile.multiSubclass : playerProfile.subclass);
+
   el.innerHTML = `
     <div class="player-dashboard${hpNum !== null && maxNum ? ` gewond--${hpCls}` : ''}"${_themeAttr}>
+      ${blad.miniHtml(_bladData)}
       <!-- Karakter header (altijd zichtbaar) -->
       <!-- **Drie dingen op een rij, en de rij staat gecentreerd.** Links je
            portret met je HP-ring, in het midden je naam, rechts een tweede
@@ -9732,7 +9774,8 @@ async function renderMijnKarakter(opts = {}) {
            alleen te zien als je dáár stond — terwijl het het enige is op dit
            scherm dat je maar één keer per paar sessies doet en dan niet wil
            missen. Hij staat nu in de kop, die boven élk subtabblad hangt. -->
-      <div class="player-dash-hero player-dash-hero--mid" id="player-dash-hero">
+      <div class="player-dash-hero player-dash-hero--mid sv-kop" id="player-dash-hero" style="--sv-vel:${_kopK.vel};--sv-diep:${_kopK.diep};--sv-lijn:${_kopK.lijn}">
+        ${blad.kopDoek(_kopK)}
         <div class="player-dash-avatar-outer">
           ${(() => {
             const _hR = 45, _hC = +(2 * Math.PI * 45).toFixed(1);
@@ -9772,10 +9815,9 @@ async function renderMijnKarakter(opts = {}) {
                Nu is de hero wat een hero hoort te zijn: wie je bent, in één
                regel. Het formulier staat op de Personage-tab, waar de rest van
                je blad staat. -->
-          <p class="player-dash-feiten">${esc(_heroFeiten() || sub)}</p>
-          ${state.characterId === charId ? `
-            <a class="player-dash-print" href="/api/mijn/sheet?campagne=${esc(_campagneVoorLink())}"
-               target="_blank" rel="noopener" title="Je blad op papier">${icon('scroll-text')}<span>Blad afdrukken</span></a>` : ''}
+          <p class="player-dash-feiten">${(_heroFeiten() || sub).split(' · ').map((f, i, a) => `<span>${esc(f)}${i < a.length - 1 ? ' ·' : ''}</span>`).join(' ')}</p>
+<!-- Afdrukken, Beheer en één boekje dat meegaat met het tabblad: gevuld door blad.js. -->
+          <div class="sv-knoppen" id="sv-knoppen"${state.characterId === charId ? ` data-print="/api/mijn/sheet?campagne=${esc(_campagneVoorLink())}"` : ''}></div>
         </div>
         <!-- De penning wordt gevuld door dezelfde functie die de herinneringen
              op het Personage-tabblad tekent: één keer vragen wat de stand is,
@@ -9800,7 +9842,7 @@ async function renderMijnKarakter(opts = {}) {
         <button class="player-subtab${_playerSubTab === 'knapzak' ? ' active' : ''}"
           data-tab="knapzak" title="Boedel" onclick="window._setPlayerSubTab('knapzak')">${icon('backpack')}<span class="pst-label">Boedel</span>${(lootData?.actief && lootData.deelnemers?.includes(charId)) ? '<span class="player-loot-badge" id="loot-tab-badge"></span>' : ''}</button>
         ${window._spelerTabAan('spreukenboek') && _heeftMagie ? `<button class="player-subtab${_playerSubTab === 'spreukenboek' ? ' active' : ''}"
-          data-tab="spreukenboek" title="Spreukenboek" onclick="window._setPlayerSubTab('spreukenboek')">${icon('sparkles')}<span class="pst-label">Spreukenboek</span></button>` : ''}
+          data-tab="spreukenboek" title="Spreukenboek" onclick="window._setPlayerSubTab('spreukenboek')">${icon('sparkles')}<span class="pst-label">Spreuken<span class="sv-lang">boek</span></span></button>` : ''}
         ${window._spelerTabAan('facties') ? `<button class="player-subtab${_playerSubTab === 'facties' ? ' active' : ''}"
           data-tab="facties" title="${esc(window._factiesLabel?.() || 'Facties')}" onclick="window._setPlayerSubTab('facties')">${icon('landmark')}<span class="pst-label">${esc(window._factiesLabel?.() || 'Facties')}</span></button>` : ''}
         ${window._spelerTabAan('berichten') ? `<button class="player-subtab${_playerSubTab === 'berichten' ? ' active' : ''}"
@@ -9809,17 +9851,7 @@ async function renderMijnKarakter(opts = {}) {
 
       <!-- ═══ TAB: Party ═══ -->
       <div id="pst-party" class="player-subtab-panel${_playerSubTab !== 'party' ? ' hidden' : ''}">
-        <div style="display:flex;justify-content:flex-end;padding:4px 0 0">${_helpBtn('party')}</div>
         <div id="party-stemronde"></div>
-
-        ${inspired ? `
-        <div class="player-dash-section player-inspiration-section">
-          <div class="player-dash-section-title">${icon('sparkles')} Inspiratie</div>
-          <div class="player-inspiration-block">
-            <span class="player-inspiration-badge">✨ Je hebt inspiratie!</span>
-            <button class="player-inspiration-use-btn" onclick="window._dashUseInspiration()">Gebruik</button>
-          </div>
-        </div>` : ''}
 
         <div class="player-dash-section">
           <div class="player-dash-section-title">${icon('users')} Mijn party</div>
@@ -9955,7 +9987,6 @@ async function renderMijnKarakter(opts = {}) {
 
       <!-- ═══ TAB: Mijn personage ═══ -->
       <div id="pst-personage" class="player-subtab-panel${_playerSubTab !== 'personage' ? ' hidden' : ''}">
-        <div style="display:flex;justify-content:flex-end;padding:4px 0 0">${_helpBtn('personage')}</div>
 
         <div id="levelup-balk"></div>
 
@@ -9964,79 +9995,17 @@ async function renderMijnKarakter(opts = {}) {
              klassekracht-module, die die stand toch al ophaalt. -->
         <div id="gedaante-blok"></div>
 
-        <!-- HP blok (redesigned) -->
-        <!-- Rage, je klassekrachten en je dagkeuze stonden boven je HP, en
-             duwden het ding waar je tijdens een gevecht meteen bij moet naar
-             beneden. Ze staan nu ernaast: op een breed scherm in de tweede
-             kolom, op een smal scherm er gewoon onder. -->
-        <div class="player-dash-section pds--half">
-          <div class="player-dash-section-title player-dash-section-title--with-btn">${icon('heart')} HP<span class="pds-kop-hulp">${_helpBtn('personage_hp')}</span></div>
-          <div class="player-hp-hero">
-            <div class="player-hp-hero-row">
-              <button class="player-hp-btn-big" onclick="window._dashHpChange(-1)" title="Schade">−</button>
-              <div class="player-hp-nums">
-                <input id="dash-hp-current" type="number" class="player-hp-current" value="${hpNum ?? ''}"
-                  placeholder="?" onchange="window._dashHpSave()" onclick="event.stopPropagation()">
-                <span class="player-hp-sep">/</span>
-                <input id="dash-hp-max" type="number" class="player-hp-max" value="${maxNum ?? ''}"
-                  placeholder="max" onchange="window._dashHpSave()" onclick="event.stopPropagation()">
-              </div>
-              <button class="player-hp-btn-big" onclick="window._dashHpChange(1)" title="Genezing">+</button>
-            </div>
-            <div class="player-dash-hp-bar-wrap">
-              <div class="player-dash-hp-bar ${hpCls}" style="width:${hpPct}%"></div>
-            </div>
-            <div class="player-hp-temp-wrap">
-              <div class="player-hp-temp-label">Temporary HP</div>
-              <div class="player-hp-temp-row">
-                <button class="player-hp-temp-btn" onclick="window._dashTempHpChange(-1)" title="Verminder">−</button>
-                <input id="dash-hp-temp" type="number" class="player-hp-temp-inp" min="0" aria-label="Temporary HP"
-                  value="${tempNum}" onchange="window._dashTempHpSave()" onclick="event.stopPropagation()">
-                <button class="player-hp-temp-btn" onclick="window._dashTempHpChange(1)" title="Verhoog">+</button>
-              </div>
-            </div>
-            ${myCombatant ? (charId === state.characterId ? `<button type="button" class="bt-knop" onclick="window._beurt?.open()">${icon('swords')} Jouw beurt</button>` : `<p class="player-dash-hp-note">${icon('swords')} Actief in gevecht</p>`) : ''}
-            ${(() => {
-              // Exhaustion hoort bij je lijf, dus bij je HP. De speler ziet 'm
-              // altijd (ook op nul — dan weet je dát het bestaat); alleen de DM
-              // kan hem verzetten, want die deelt hem uit.
-              const n = parseInt(hpData.exhaustion) || 0;
-              const dm = window.app?.isDM?.();
-              if (!n && !dm) return '';
-              const bolletjes = Array.from({ length: 6 }, (_, i) =>
-                `<span class="exh-bol${i < n ? ' is-aan' : ''}"></span>`).join('');
-              // Het woord stond naast de bolletjes, en dan staat de rij scheef:
-              // links een lang woord, rechts zes puntjes en twee knoppen.
-              // Zelfde vorm als Temporary HP erboven — kopje erboven, de
-              // bediening eronder en gecentreerd.
-              return `<div class="player-exhaustion${n ? ' is-aan' : ''}">
-                <span class="player-exhaustion-kop">${icon('battery-low')} Exhaustion</span>
-                <div class="player-exhaustion-rij">
-                  ${dm ? `<button class="player-hp-temp-btn" onclick="window._dashExhaustion(-1)" title="Eén niveau eraf">−</button>` : ''}
-                  <span class="exh-bollen" title="${n ? `Exhaustion level ${n} van 6` : 'Geen exhaustion'}">${bolletjes}</span>
-                  ${dm ? `<button class="player-hp-temp-btn" onclick="window._dashExhaustion(1)" title="Eén niveau erbij">+</button>` : ''}
-                </div>
-                ${n ? `<span class="player-exhaustion-effect">${n >= 6
-                  ? 'Niveau 6 — je personage sterft.'
-                  : `−${n} op elke d20 test · gaat met één omlaag na een lange rust`}</span>` : ''}
-              </div>`;
-            })()}
-          </div>
-          <div class="player-hd-row">
-            <span class="player-hd-label">${icon('dice')} Hit Dice</span>
-            <span class="player-hd-dots-wrap" id="player-dash-hd-${esc(charId)}">${_hitDiceDotsHtml(_clientHitDicePool(playerProfile), {})}</span>
-          </div>
-        </div>
-
-        <!-- **HP en je statussen horen naast elkaar.** Dat zijn de twee dingen
-             die elke ronde veranderen; de statussen stonden tien blokken
-             lager, achter vier naslagblokken die je per avond één keer
-             opzoekt. De orde van dit tabblad loopt nu van "wat verandert
-             tijdens je beurt" naar "wat je één keer invult". -->
-        <!-- Actieve conditions -->
+        <!-- **Twee kolommen, en links staat wat je tijdens je beurt gebruikt.**
+             HP, wat er op je ligt, waar je mee slaat en wat je class kan; rechts
+             waar je op gooit en wat je opzoekt. Op een telefoon komt links gewoon
+             eerst. Het zijn echte kolommen en geen raster van rijen: in een raster
+             trekt een lang blok rechts een gat naast een kort blok links. -->
+        <div class="sv-kolommen">
+        <div class="sv-kolom">
+        ${blad.leven(_bladData)}
         ${conditions.length > 0 ? `
-        <div class="player-dash-section pds--half">
-          <div class="player-dash-section-title player-dash-section-title--with-btn">${icon('zap')} Actieve statussen<span class="pds-kop-hulp">${_helpBtn('personage_statussen')}</span></div>
+        <div class="player-dash-section">
+          <div class="player-dash-section-title">${icon('zap')} Actieve statussen</div>
           <div class="player-dash-conditions">
             ${conditions.map(cid => {
               const info    = PLAYER_COND_INFO[cid] || { label: cid };
@@ -10050,86 +10019,25 @@ async function renderMijnKarakter(opts = {}) {
           </div>
           <div id="player-cond-detail" class="player-cond-detail hidden" data-cid=""></div>
         </div>` : ''}
+        ${playerBuffs.length ? `
+        <div class="player-dash-section player-buffs-section">
+          <div class="player-dash-section-title">${icon('beer')} Aan de tap — actief tot je volgende lange rust</div>
+          <div class="player-buffs-lijst">
+            ${playerBuffs.map(b => `
+              <div class="player-buff-badge">
+                <span class="player-buff-label">${esc(b.label)}</span>
+                ${b.desc ? `<span class="player-buff-desc">${esc(b.desc)}</span>` : ''}
+              </div>`).join('')}
+          </div>
+        </div>` : ''}
 
-        <div id="rage-blok" class="pds--half"></div>
-        <div id="kracht-blok" class="pds--half"></div>
-        <div id="dagkeuze-blok" class="pds--half"></div>
-        <div id="summon-blok" class="pds--half"></div>
-
-        <!-- Combat stats strip. De kop stond er niet: de strook begon
-             zomaar onder het HP-blok, en daardoor was er ook geen plek voor
-             het boekje waarin de AC-rekenaar wordt uitgelegd. -->
-        <div class="player-dash-section-title player-dash-section-title--with-btn player-combat-strip-kop">${icon('shield')} Gevechtswaarden<span class="pds-kop-hulp">${_helpBtn('personage_stats')}</span></div>
-        <div class="player-combat-strip">
-          <div class="pcs-item">
-            <span class="pcs-label">AC</span>
-            <input class="pcs-input" type="number" min="1" max="30"
-              value="${esc(playerProfile.ac ?? '')}" placeholder="—"
-              onblur="window._saveProfileField('ac', this.value)">
-            <!-- Hetzelfde idee als bij de wapentabel: de gegevens staan op je
-                 harnaskaartje (Base AC, hoe de Dex meetelt, een Strength-eis),
-                 dus laat de app ze optellen en hou het veld aanpasbaar. -->
-            <button class="pcs-extra-speed-btn" onclick="window._acUitHarnas()"
-              title="Reken je AC uit wat je draagt">${icon('shield')}</button>
-          </div>
-          <div class="pcs-item">
-            <span class="pcs-label">Speed</span>
-            <input class="pcs-input" type="text"
-              value="${esc(playerProfile.speed ?? '')}" placeholder="—"
-              onblur="window._saveProfileField('speed', this.value)">
-            <button class="pcs-extra-speed-btn${_extraSpeeds.length ? ' pcs-extra-speed-btn--on' : ''}"
-              onclick="window._addExtraSpeed()"
-              title="Een snelheid erbij (vliegen, zwemmen, klimmen…)">+</button>
-          </div>
-          ${_extraSpeeds.map((sp, i) => `
-          <div class="pcs-item pcs-extra-speed-item">
-            <select class="pcs-speed-label-select" onchange="window._saveExtraSpeedFull()">
-              ${['Fly', 'Swim', 'Climb', 'Burrow', 'Hover'].map(l =>
-                `<option value="${l}"${(sp.label || '') === l ? ' selected' : ''}>${l}</option>`).join('')}
-              ${['Fly', 'Swim', 'Climb', 'Burrow', 'Hover'].includes(sp.label || '')
-                ? '' : `<option value="${esc(sp.label || '')}" selected>${esc(sp.label || '—')}</option>`}
-            </select>
-            <input class="pcs-input" type="text" value="${esc(sp.value ?? '')}" placeholder="—"
-              onblur="window._saveExtraSpeedFull()">
-            <button class="pcs-extra-speed-del" onclick="window._removeExtraSpeed(${i})"
-              title="Deze snelheid weghalen">${icon('x')}</button>
-          </div>`).join('')}
-          <div class="pcs-item">
-            <span class="pcs-label">Initiative</span>
-            <input class="pcs-input" type="text"
-              value="${esc(playerProfile.initiative ?? '')}" placeholder="—"
-              onblur="window._saveProfileField('initiative', this.value)">
-          </div>
-          <div class="pcs-item">
-            <span class="pcs-label">Prof. Bonus</span>
-            <input class="pcs-input" type="text"
-              value="${esc(playerProfile.profBonus ?? '')}" placeholder="—"
-              onblur="window._saveProfileField('profBonus', this.value); window._reRenderKarakter()">
-          </div>
-          <div class="pcs-item">
-            <span class="pcs-label">Hit Dice</span>
-            <div class="pcs-value" title="Afgeleid uit klasse + level">${_hitDiceKort(playerProfile)}</div>
-          </div>
-          <div class="pcs-item">
-            <span class="pcs-label">Pass. Perc</span>
-            <div class="pcs-value">${_passivePerc}</div>
-          </div>
-        </div>
-
-        <!-- Weapons & Damage Cantrips -->
+        <!-- Waar je mee slaat. In de speelstand dezelfde lijst als op je beurt;
+             in Beheer de invulvelden, en de twee manieren om er een bij te zetten. -->
         <div class="player-dash-section">
-          <div class="player-dash-section-title player-dash-section-title--with-btn">
-            ${icon('swords')} Weapons &amp; Damage Cantrips
-            <span class="pds-kop-knoppen">
-              <button class="player-weapon-add-btn" onclick="window._wapenUitSpullen()"
-                title="Kies uit je boedel en je cantrips">${icon('backpack')}</button>
-              ${weapons.length ? `<button class="player-weapon-add-btn" onclick="window._wapensBewerk()" aria-pressed="${_wapensBewerken}"
-                title="${_wapensBewerken ? 'Klaar met bewerken' : 'Wapens bewerken'}">${icon(_wapensBewerken ? 'check' : 'pencil')}</button>` : ''}
-              <button class="player-weapon-add-btn" onclick="window._addWeapon()" title="Lege regel erbij">+</button>
-              <span class="pds-kop-hulp">${_helpBtn('personage_wapens')}</span>
-            </span>
-          </div>
-          ${weapons.length > 0 && !_wapensBewerken && weapons.every(w => w.name) ? window._beurt.wapenLijst(weapons) : weapons.length > 0 ? `
+          <div class="player-dash-section-title">${icon('swords')} Weapons &amp; Damage Cantrips</div>
+          ${!_beheer ? (weapons.some(w => w.name) ? window._beurt.wapenLijst(weapons) : `
+          <button type="button" class="sv-leeg" onclick="window._wapenUitSpullen()">${icon('backpack')} Kies uit je boedel en je cantrips</button>`) : `
+          ${weapons.length ? `
           <div class="player-weapons-table">
             <div class="player-weapons-header">
               <span class="pwh-name">Naam</span>
@@ -10153,141 +10061,21 @@ async function renderMijnKarakter(opts = {}) {
               </div>
               ${_weaponPropsPickerHtml(w, i)}
             </div>`).join('')}
-          </div>` : `
-          <p class="player-weapons-empty">Nog geen wapens toegevoegd. Klik + om te beginnen.</p>`}
+          </div>` : ''}
+          <div class="sv-rij-knoppen">
+            <button type="button" class="dm-btn dm-btn-sm dm-btn-ghost" onclick="window._wapenUitSpullen()">${icon('backpack')} Uit je boedel en cantrips</button>
+            <button type="button" class="dm-btn dm-btn-sm dm-btn-ghost" onclick="window._addWeapon()">${icon('plus')} Lege regel</button>
+          </div>`}
         </div>
 
-        <!-- Ability Scores + Saving Throws -->
-        <div class="player-dash-section">
-          <div class="player-dash-section-title player-dash-section-title--with-btn">${icon('dice', {cls:'icon-gi'})} Ability Scores<span class="pds-kop-hulp">${_helpBtn('personage_abilities')}</span></div>
-          <div class="player-ability-grid">
-            ${['str','dex','con','int','wis','cha'].map(ab => {
-              const isProf = _saveProfs.has(ab);
-              const saveBonus = _mod(ab) + (isProf ? _profBonusNum : 0);
-              const saveBonusStr = (saveBonus >= 0 ? '+' : '') + saveBonus;
-              return `
-                <div class="player-ability-card" style="--ab-c:${_AB_KLEUR[ab]}">
-                  <!-- Hetzelfde schakeltje als bij de andere vakjes: wat een
-                       feature aan deze score bijdroeg. De veldentabel geeft bij
-                       een ability de afkorting terug, dus de kaart van de
-                       herkomst kent 'str' t/m 'cha' al — alleen het merkje
-                       ontbrak hier. (Geen backticks in dit commentaar: het
-                       staat in een template literal.) -->
-                  <div class="player-ability-label">${_AB_LABELS[ab]}${
-                    window._herkomstMerkHtml?.(ab, _AB_LABELS[ab]) || ''}</div>
-                  <input class="player-ability-score" type="number" min="1" max="30" aria-label="${_AB_LABELS[ab]}"
-                    value="${_ab(ab)}"
-                    onblur="window._saveAbilityScore('${ab}', this.value)">
-                  <div class="player-ability-mod-wrap">
-                    <span class="player-ability-mod player-roll" title="Rol ${_AB_LABELS[ab]}-check"
-                      onclick="window.dice?.rollFormula('1d20${_mod(ab) >= 0 ? '+' + _mod(ab) : _mod(ab)} ${_AB_LABELS[ab]} check')">${_modStr(ab)}</span>
-                  </div>
-                  <!-- Dat deze twee over de saving throw gaan stond nergens: je zag een
-                       bolletje en een getal en moest maar raden. -->
-                  <div class="player-ability-save">
-                    <span class="player-ability-save-kop">Save</span>
-                    <button class="player-save-dot${isProf ? ' active' : ''}"
-                      aria-label="${_AB_LABELS[ab]} Saving Throw: ${isProf ? 'proficient' : 'niet proficient'}" aria-pressed="${isProf}"
-                      onclick="window._toggleSaveProf('${ab}', ${!isProf})"
-                      data-wptip="${isProf ? 'Proficient in deze saving throw — tik om uit te zetten' : 'Niet proficient — tik om proficiency aan te zetten'}">
-                    </button>
-                    <span class="player-save-val player-roll" data-wptip="Rol een ${_AB_LABELS[ab]} saving throw"
-                      onclick="window.dice?.rollFormula('1d20${saveBonus >= 0 ? '+' + saveBonus : saveBonus} ${_AB_LABELS[ab]} save')">${saveBonusStr}</span>
-                  </div>
-                </div>`;
-            }).join('')}
-          </div>
-        </div>
-
-        <!-- Skills -->
-        <div class="player-dash-section pds--half">
-          <div class="player-dash-section-title player-dash-section-title--with-btn">${icon('target')} Skills<span class="pds-kop-hulp">${_helpBtn('personage_skills')}</span></div>
-          <div class="player-skills-list">
-            ${_getSkills().map(skill => {
-              const prof  = _skillProfs[skill.key] || null;
-              const bonus = _skillBonus(skill);
-              const bonusStr = (bonus >= 0 ? '+' : '') + bonus;
-              const adjVal = _skillAdj[skill.key] || 0;
-              const bonusCls = adjVal > 0 ? ' skill-bonus--buff' : adjVal < 0 ? ' skill-bonus--nerf' : '';
-              return `<div class="player-skill-row" style="--ab-c:${_AB_KLEUR[skill.ab] || '#8a7050'}">
-                <button class="player-skill-prof-btn${prof ? ' ' + prof : ''}"
-                  aria-label="${esc(skill.label)}: ${prof === 'expert' ? 'expertise' : prof === 'prof' ? 'proficient' : 'geen proficiency'}"
-                  onclick="window._cycleSkillProf('${skill.key}')"
-                  data-wptip="${prof === 'expert' ? 'Expertise — tik voor geen proficiency' : prof === 'prof' ? 'Proficient — tik voor expertise' : 'Geen proficiency — tik voor proficient'}"></button>
-                <span class="player-skill-bonus${bonusCls}">${bonusStr}</span>
-                <span class="player-skill-name player-roll" data-wptip="Rol ${skill.label}"
-                  onclick="window.dice?.rollFormula('1d20${bonus >= 0 ? '+' + bonus : bonus} ${skill.label}')">${skill.label}</span>
-                <span class="player-skill-ab">${skill.ab.toUpperCase()}</span>
-                <span class="skill-adj-ctrl">
-                  <button class="skill-adj-arrow" onclick="window._adjSkill('${skill.key}', 1)" data-wptip="Eén hoger — voor een tijdelijke bonus die niet uit je proficiency komt">▲</button>
-                  ${adjVal !== 0 ? `<span class="skill-adj-val${adjVal > 0 ? ' buff' : ' nerf'}">${adjVal > 0 ? '+' + adjVal : adjVal}</span>` : '<span class="skill-adj-val"></span>'}
-                  <button class="skill-adj-arrow" onclick="window._adjSkill('${skill.key}', -1)" data-wptip="Eén lager — voor een tijdelijk nadeel op deze skill">▼</button>
-                </span>
-              </div>`;
-            }).join('')}
-          </div>
-        </div>
-
-        <!-- Hier stond de klasse-eigen kaart (Rage, Bardic Inspiration, Sneak
-             Attack): een balk met bolletjes die je afstreepte. Die bolletjes
-             kun je al bij een kenmerk zetten, en dan staat de teller waar de
-             feature zelf staat in plaats van los bovenaan. De catalogus met
-             klassefeatures blijft bestaan: het klassekaartje in het heldenboek
-             en de kleur van de level-up komen eruit.
-             (Geen backticks in commentaar hierbinnen: template literal.) -->
-
-        <!-- Proficiencies -->
-        <div class="player-dash-section pds--half">
-          <div class="player-dash-section-title player-dash-section-title--with-btn">${icon('shield')} Proficiencies<span class="pds-kop-hulp">${_helpBtn('personage_proficiencies')}</span></div>
-          <div class="player-profs-grid">
-            ${window._profRijHtml('Armor', 'armorProfs', 'bv. Light armor, shields…', playerProfile.armorProfs)}
-            ${window._profRijHtml('Weapons', 'weaponProfs', 'bv. Simple weapons, hand crossbows…', playerProfile.weaponProfs)}
-            ${window._profRijHtml('Tools', 'toolProfs', 'bv. Thieves\' tools, musical instruments…', playerProfile.toolProfs)}
-          </div>
-        </div>
-
-        <!-- Languages & Senses — PHB-termen, dus Engels (zie CLAUDE.md) -->
-        <div class="player-dash-section pds--half">
-          <div class="player-dash-section-title player-dash-section-title--with-btn">${icon('globe')} Languages &amp; Senses<span class="pds-kop-hulp">${_helpBtn('personage_talen')}</span></div>
-          <div class="player-profs-grid">
-            ${window._profRijHtml('Languages', 'languages', 'bv. Common, Elvish, Dwarvish…', playerProfile.languages)}
-            ${window._profRijHtml('Senses', 'senses', 'bv. Darkvision 60 ft, Keen Smell…', playerProfile.senses)}
-            <!-- Resistances stond nergens op het blad, terwijl het van alles
-                 wat een feature oplevert de grootste groep is: zestig
-                 onvoorwaardelijke vermeldingen over de featureteksten van deze
-                 campagne. Je schreef het dus bij je aantekeningen of je
-                 onthield het. -->
-            ${window._profRijHtml('Resistances', 'resistances', 'bv. Fire, Poison…', playerProfile.resistances)}
-            <!-- En immuniteit voor een **conditie** apart. Dat stond in
-                 hetzelfde vakje, en "Charmed" tussen Fire en Poison leest als
-                 een schadesoort die niet bestaat. Negen features in deze
-                 campagne geven er een. -->
-            ${window._profRijHtml('Condition Immunities', 'condImmunities', 'bv. Charmed, Frightened…', playerProfile.condImmunities)}
-          </div>
-        </div>
-
-        ${playerBuffs.length ? `
-        <div class="player-dash-section player-buffs-section">
-          <div class="player-dash-section-title player-dash-section-title--with-btn">${icon('beer')} Aan de tap — actief tot je volgende lange rust<span class="pds-kop-hulp">${_helpBtn('personage_tap')}</span></div>
-          <div class="player-buffs-lijst">
-            ${playerBuffs.map(b => `
-              <div class="player-buff-badge">
-                <span class="player-buff-label">${esc(b.label)}</span>
-                ${b.desc ? `<span class="player-buff-desc">${esc(b.desc)}</span>` : ''}
-              </div>`).join('')}
-          </div>
-        </div>` : ''}
-
-        <!-- Kenmerken & Eigenschappen stonden hier als tweede lijst met exact
-             dezelfde namen als het tabblad Features & Traits (voorheen
-             Progressie): dezelfde features, één keer als kaart met een plaatje
-             en één keer als accordeon. Wat deze lijst uniek maakte — de
-             ladingenteller, je eigen aantekening, een zelfbedacht kenmerk —
-             hangt nu aan de featurekaart zelf. Eén onderwerp, één plek. -->
-        <!-- Emotes -->
+        <div id="rage-blok"></div>
+        <div id="kracht-blok"></div>
+        <div id="dagkeuze-blok"></div>
+        <div id="summon-blok"></div>
+        ${_beheer ? blad.naslag(_bladData) : ''}
         ${displayEmotes.length > 0 ? `
         <div class="player-dash-section player-dash-emotes">
-          <div class="player-dash-section-title player-dash-section-title--with-btn">${icon('sparkles')} Emotes${isMyTurn ? ' <span class="player-dash-emote-turn-hint">— jouw beurt!</span>' : ''}<span class="pds-kop-hulp">${_helpBtn('personage_emotes')}</span></div>
+          <div class="player-dash-section-title">${icon('sparkles')} Emotes${isMyTurn ? ' <span class="player-dash-emote-turn-hint">— jouw beurt!</span>' : ''}</div>
           <div class="player-dash-emote-btns">
             ${displayEmotes.map(e => `
               <button class="player-dash-emote-btn" onclick="window._dashEmote('${escArg(e.id)}')" title="${esc(e.label || '')}">
@@ -10296,22 +10084,26 @@ async function renderMijnKarakter(opts = {}) {
               </button>`).join('')}
           </div>
         </div>` : ''}
+        </div>
 
-        <!-- **Wie je bent** staat hier en niet meer in de kop. Het is een
-             formulier dat je één keer invult; het hoorde niet boven elk
-             subtabblad te staan. Dichtgeklapt, want je komt er zelden; de
-             samenvatting staat in de kop. -->
-        <details class="player-dash-section player-wiejebent pds--half" ${_wieLeeg() ? 'open' : ''}>
-          <summary class="player-dash-section-title">${icon('user')} Wie je bent
-            <span class="player-wiejebent-kort">${esc(_heroFeiten()) || 'nog niets ingevuld'}</span>
-            <span class="pds-kop-hulp">${_helpBtn('personage_wiejebent')}</span></summary>
+        <div class="sv-kolom">
+        <!-- Wie je bent is een formulier dat je één keer invult. Het staat er dus
+             alleen in Beheer, of als er nog iets in moet. -->
+        ${_beheer || _wieLeeg() || _variantOpen ? `
+        <div class="player-dash-section player-wiejebent">
+          <div class="player-dash-section-title">${icon('user')} Wie je bent</div>
           ${_profielVeldenHtml()}
-        </details>
+        </div>` : ''}
+        ${blad.abilities(_bladData)}
+        ${blad.skills(_bladData)}
+        ${_beheer ? '' : blad.naslag(_bladData)}
+        </div>
+        </div>
       </div>
 
       <!-- ═══ TAB: Facties & Aanzien ═══ -->
       <div id="pst-facties" class="player-subtab-panel${_playerSubTab !== 'facties' ? ' hidden' : ''}">
-        <div style="display:flex;justify-content:flex-end;padding:4px 0 0">${_geluidBtn()}${_helpBtn('facties')}</div>
+        <div style="display:flex;justify-content:flex-end;padding:4px 0 0">${_geluidBtn()}</div>
         ${!(factiesData || []).some(f => (f.rang?.index ?? 0) > 0)
           ? `<div class="player-dash-section"><p class="dm-hint" style="opacity:.7;text-align:center;padding:24px 0">Je hebt nog geen aanzien bij facties.</p></div>`
           : ''}
@@ -10339,7 +10131,6 @@ async function renderMijnKarakter(opts = {}) {
 
       <!-- ═══ TAB: Mijn knapzak ═══ -->
       <div id="pst-knapzak" class="player-subtab-panel${_playerSubTab !== 'knapzak' ? ' hidden' : ''}">
-        <div style="display:flex;justify-content:flex-end;padding:4px 0 0">${_helpBtn('knapzak')}</div>
         <div id="player-loot-slot">${_playerLootPanelHtml(lootData, charId)}</div>
 
         <!-- Valuta -->
@@ -10642,7 +10433,6 @@ async function renderMijnKarakter(opts = {}) {
 
       <!-- ═══ TAB: Mijn spreukenboek ═══ -->
       <div id="pst-spreukenboek" class="player-subtab-panel${_playerSubTab !== 'spreukenboek' ? ' hidden' : ''}">
-        <div style="display:flex;justify-content:flex-end;padding:4px 0 0">${_helpBtn('spreukenboek')}</div>
 
         <!-- Spreuk-statistieken -->
         <div class="player-spell-stats">
@@ -10761,6 +10551,8 @@ async function renderMijnKarakter(opts = {}) {
   // helemaal opnieuw wordt getekend; in een variabele zou hij telkens weg zijn.
   _pdsInklapToepassen();
   // Wat er sinds de vorige keer veranderde (HP, beurs) krijgt hier zijn beweging.
+  window._blad.knoppen(_playerSubTab);
+  window._blad.mini(el);
   window._leven?.blad(el, { charId, hp: hpNum, pct: hpPct,
     gedeeld: !!partyCurrency.enabled, munten: partyCurrency.enabled ? partyCurrency : currency });
   _levelUpBalk();
@@ -11851,9 +11643,8 @@ async function renderMijnKarakter(opts = {}) {
   };
 
   window._bladWapens = weapons;
-  window._wapensBewerk = () => { _wapensBewerken = !_wapensBewerken; renderMijnKarakter(opts); };
   window._addWeapon = async function() {
-    _wapensBewerken = true;
+    blad.zetBeheer(true);
     weapons.push({ name: '', atk: '', dmg: '', props: [] });
     await api.patchPlayerProfile(charId, { weapons: JSON.stringify(weapons) }).catch(() => {});
     renderMijnKarakter(opts);
@@ -12148,6 +11939,7 @@ async function renderMijnKarakter(opts = {}) {
 
     window._schuif?.tab(document.querySelector(`.player-subtab[data-tab="${tab}"]`));
     _playerSubTab = tab;
+    window._blad.knoppen(tab);
     localStorage.setItem('_playerSubTab', tab);
     ['party', 'personage', 'facties', 'knapzak', 'progressie', 'spreukenboek', 'berichten'].forEach(t => {
       const panel = document.getElementById('pst-' + t);
@@ -17816,7 +17608,7 @@ const HELP_CONFIG = {
     stappen: [
       {
         titel: 'Party-overzicht',
-        tekst: 'Dit tabblad toont de andere leden van jouw groep. Je kunt zien wie aanwezig is voor de sessie. Bovenaan staan eventuele ontdekkingen, Inspiration en de volgorde op initiative als er een gevecht loopt.',
+        tekst: 'Dit tabblad toont de andere leden van jouw groep. Je kunt zien wie aanwezig is voor de sessie. Bovenaan staan eventuele ontdekkingen en de volgorde op initiative als er een gevecht loopt.',
         afbeelding: null,
       },
       {
@@ -17875,8 +17667,8 @@ const HELP_CONFIG = {
   personage_stats: () => ({
     titel: 'Gevechtswaarden',
     stappen: [
-      { titel: 'De strook in één oogopslag', tekst: 'AC, Speed, Initiative, Proficiency Bonus, Hit Dice en Passive Perception — de getallen waar in een gevecht naar gevraagd wordt. De witte vakjes vul je zelf; de rest rekent de app uit je class, level en ability scores.', afbeelding: null },
-      { titel: 'AC laten uitrekenen', tekst: 'Het knopje naast AC kijkt naar wat er in je boedel ligt: kies je harnas en je shield, en hij telt Base AC, je Dexterity en de cap van dat harnassoort bij elkaar op. Je ziet de som voordat je hem overneemt.', afbeelding: null },
+      { titel: 'De strook in één oogopslag', tekst: 'AC, Initiative, Speed en Passive Perception: de getallen waar in een gevecht naar gevraagd wordt. Op Initiative kun je tikken om hem te gooien. In *Beheer* vul je ze in, samen met je Proficiency Bonus; Passive Perception rekent de app zelf uit.', afbeelding: null },
+      { titel: 'AC laten uitrekenen', tekst: 'In *Beheer* zit een knopje bij AC. Dat kijkt naar wat er in je boedel ligt: kies je harnas en je shield, en hij telt Base AC, je Dexterity en de cap van dat harnassoort bij elkaar op. Je ziet de som voordat je hem overneemt.', afbeelding: null },
       { titel: 'Het blijft jouw getal', tekst: 'De uitkomst is een voorstel, geen slot: je mag het veld altijd overtypen. Een Monk, een Barbarian of een randgeval dat nergens in past wint het van de rekensom.', afbeelding: null },
       { titel: 'Waarschuwingen tellen niet af', tekst: 'Ben je niet proficient met je harnas, of is het te zwaar voor je Strength, dan zegt hij dat — maar hij haalt er geen AC van af. Dat zijn regels voor aan tafel, geen getal dat stilletjes lager uitvalt.', afbeelding: null },
     ] }),
@@ -17885,24 +17677,24 @@ const HELP_CONFIG = {
     titel: 'Weapons & Damage Cantrips',
     stappen: [
       { titel: 'Waar je mee aanvalt', tekst: 'De regels die je tijdens een gevecht nodig hebt: naam, je aanvalsbonus of Save DC, en de schade met zijn type. Je vult ze zelf in — dit is je eigen spiekbriefje.', afbeelding: null },
-      { titel: 'Uit je boedel en je cantrips', tekst: 'Met het knapzakknopje kies je aan welke wapens en damage cantrips je werkelijk draagt; wat je aanvinkt komt als regel in de tabel. De **+** zet een lege regel neer voor iets wat nergens staat.', afbeelding: null },
+      { titel: 'Uit je boedel en je cantrips', tekst: 'In *Beheer* kies je met *Uit je boedel en cantrips* welke wapens en damage cantrips je werkelijk draagt; wat je aanvinkt komt als regel in de tabel. *Lege regel* is voor iets wat nergens staat.', afbeelding: null },
       { titel: 'Wat de app zelf invult', tekst: 'Hij leest de eigenschappen van het wapen: Finesse of Ranged pakt je Dexterity, de rest je Strength, en bij Finesse je hoogste van de twee. Een magische bonus en je proficiency telt hij erbij op.', afbeelding: null },
-      { titel: 'En wat je zelf beslist', tekst: 'Tik op een getal om te gooien. Met het **potlood** worden het invulvelden en is elk vakje overtypbaar. De app vult voor; of het aan tafel ook zo uitpakt, bepalen jij en je DM.', afbeelding: null },
+      { titel: 'En wat je zelf beslist', tekst: 'Tik op een getal om te gooien. In *Beheer* worden het invulvelden en is elk vakje overtypbaar. De app vult voor; of het aan tafel ook zo uitpakt, bepalen jij en je DM.', afbeelding: null },
     ] }),
 
   personage_abilities: () => ({
     titel: 'Ability Scores',
     stappen: [
-      { titel: 'De zes scores', tekst: 'Vul je scores in zoals ze op je character sheet staan. De **modifier** eronder rekent de app zelf uit — die hoef je nergens bij te houden.', afbeelding: null },
-      { titel: 'Saving throws', tekst: 'Vink aan waar je proficient in bent; de bonus loopt dan mee met je Proficiency Bonus, en die volgt je level. Verandert er iets, dan klopt het de volgende sessie vanzelf.', afbeelding: null },
+      { titel: 'De zes scores', tekst: 'Het grote getal is je **modifier**: tik erop voor een ability check. Je score staat er klein boven. Die vul je in via *Beheer*; de modifier rekent de app zelf uit.', afbeelding: null },
+      { titel: 'Saving throws', tekst: 'Onder elke ability staat je saving throw; tik erop om hem te gooien. Waar je proficient in bent is hij gevuld. Dat zet je aan in *Beheer*; de bonus loopt mee met je Proficiency Bonus. Verandert er iets, dan klopt het de volgende sessie vanzelf.', afbeelding: null },
     ] }),
 
   personage_skills: () => ({
     titel: 'Skills',
     stappen: [
-      { titel: 'Waar je goed in bent', tekst: 'Alle achttien skills met de ability waar ze aan hangen. De bonus volgt uit je score; je vinkt alleen aan waar je proficient in bent.', afbeelding: null },
-      { titel: 'Expertise', tekst: 'Klik een tweede keer en de skill staat op **Expertise**: je Proficiency Bonus telt dubbel. Een derde klik zet hem weer uit.', afbeelding: null },
-      { titel: 'Zelf bijstellen', tekst: 'Met de pijltjes leg je er handmatig iets bovenop, voor een feature of een voorwerp dat een bonus geeft die nergens anders vandaan komt.', afbeelding: null },
+      { titel: 'Waar je goed in bent', tekst: 'Alle achttien skills; tik er een aan om te gooien. Vet met een gevuld bolletje is waar je proficient in bent, een dubbel bolletje is **Expertise**. De streep ernaast heeft de kleur van de ability waar de skill aan hangt.', afbeelding: null },
+      { titel: 'Expertise', tekst: 'In *Beheer* zet je met het bolletje aan waar je proficient in bent. Klik een tweede keer en de skill staat op **Expertise**: je Proficiency Bonus telt dubbel. Een derde klik zet hem weer uit.', afbeelding: null },
+      { titel: 'Zelf bijstellen', tekst: 'In *Beheer* leg je er met + en − handmatig iets bovenop, voor een feature of een voorwerp dat een bonus geeft die nergens anders vandaan komt.', afbeelding: null },
     ] }),
 
   personage_proficiencies: () => ({
@@ -17937,7 +17729,7 @@ const HELP_CONFIG = {
     titel: 'Wie je bent',
     stappen: [
       { titel: 'De mens achter de cijfers', tekst: 'Je uiterlijk, je karakter, je idealen, je band met de anderen en wat je dwarszit. Niets hiervan rekent mee — het staat er om op terug te vallen als iemand vraagt wie je eigenlijk bent.', afbeelding: null },
-      { titel: 'Dichtgeklapt, met opzet', tekst: 'Het blok staat dicht omdat je het niet elke beurt nodig hebt. Klik de kop om het open te vouwen; wat je typt bewaart zichzelf.', afbeelding: null },
+      { titel: 'Alleen in Beheer', tekst: 'Je hebt dit niet elke beurt nodig, dus het blok staat alleen in *Beheer*, of zolang er nog iets in moet. Wat je typt bewaart zichzelf.', afbeelding: null },
     ] }),
 
   pact: () => ({
@@ -18116,12 +17908,12 @@ const HELP_CONFIG = {
     stappen: [
       {
         titel: 'Je blad',
-        tekst: 'Alles wat je tijdens een sessie bij de hand wil hebben: je HP, waar je mee aanvalt, je scores en wat er nu op je ligt. Elk blok heeft rechtsboven een eigen boekje met uitleg over dát blok.',
+        tekst: 'Alles wat je tijdens een sessie bij de hand wilt hebben: je HP, waar je mee aanvalt, je scores en wat er nu op je ligt. **Wat een rode rand heeft, kun je gooien**: tik erop en de dobbelsteen rolt. Schuif je naar beneden, dan blijven je HP en AC bovenin staan.\n\nWaar wil je meer over weten?',
         afbeelding: null,
       },
       {
-        titel: 'Wat je zelf invult',
-        tekst: 'De witte vakjes zijn van jou — je typt ze over van je character sheet en ze bewaren zichzelf. Wat de app uit je class, level en scores kan afleiden, vult hij voor; dat mag je altijd overtypen.',
+        titel: 'Beheer',
+        tekst: 'Met **Beheer** onder je naam worden de getallen invulvelden. Daar zet je je scores, je proficiencies, je maximum HP en je wapens, en vul je in wie je bent. Je typt ze over van je character sheet en ze bewaren zichzelf; met **Klaar** speel je weer verder. Je HP zelf kun je altijd intikken. Wat de app uit je class, level en scores kan afleiden, vult hij voor; dat mag je altijd overtypen.',
         afbeelding: null,
       },
       {
@@ -18478,6 +18270,22 @@ window._heeftHelp = (key) => !!_resolveHelp(key);
 window._helpSleutels = () => Object.keys(HELP_CONFIG);
 window._resolveHelp = _resolveHelp;
 
+// **Eén boekje per tabblad, met hoofdstukken.** Op het spelersblad had elk blok zijn
+// eigen knop: twaalf boekjes op één scherm. Nu opent er één, en op zijn eerste
+// bladzijde staan de blokken. De boekjes zelf bleven los, dus wat een DM herschreef
+// blijft staan. Een hoofdstuk over iets wat jij niet hebt, staat er niet bij.
+const HELP_HOOFDSTUKKEN = {
+  personage: [['personage_hp'], ['personage_stats'], ['personage_statussen', '.player-dash-conditions'], ['personage_wapens'],
+    ['rage', '#rage-blok:not(:empty)'], ['klassekracht', '#kracht-blok .kk-blok'], ['medaillekast', '#kracht-blok .kk-medailles'],
+    ['gedaante', '#gedaante-blok:not(:empty)'], ['dagkeuze', '#dagkeuze-blok:not(:empty)'], ['summons', '#summon-blok:not(:empty)'],
+    ['personage_abilities'], ['personage_skills'], ['personage_proficiencies'], ['personage_talen'],
+    ['personage_tap', '.player-buffs-section'], ['personage_emotes', '.player-dash-emotes'], ['personage_wiejebent']],
+};
+function _helpHoofdstukken(key) {
+  const rij = (HELP_HOOFDSTUKKEN[key] || []).filter(([k, sel]) => (!sel || document.querySelector(`#pst-${key} ${sel}`)) && _resolveHelp(k));
+  return rij.length ? `<div class="help-hoofdstukken">${rij.map(([k]) => `<button type="button" onclick="window._openHelp('${k}')">${esc(_resolveHelp(k).titel)}</button>`).join('')}</div>` : '';
+}
+
 window._openHelp = (key) => {
   document.getElementById('help-modal')?.remove();
   const config = _resolveHelp(key);
@@ -18524,6 +18332,7 @@ function _renderHelpModal(config, idx) {
       <div class="help-modal-body">
         <div class="help-modal-stap-titel">${esc(stap.titel)}</div>
         <div class="help-modal-tekst">${mdToHtml(stap.tekst)}</div>
+        ${idx === 0 ? _helpHoofdstukken(window._helpModalKey) : ''}
         <!-- Melden hoort hier en niet onder een eigen knop in de hoek. Je komt
              in dit boekje omdat je iets niet snapt — en dat is precies het
              moment waarop blijkt dat het aan het scherm ligt en niet aan jou.

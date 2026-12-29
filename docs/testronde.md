@@ -87,6 +87,19 @@ een speler ziet, **TAB** = het tafelscherm (`?display=1`), **ALL** = alle drie.
 
 ---
 
+## Het spelersblad: spelen en Beheer (29 dec 2026)
+
+- Open je tabblad op een telefoon: de kop heeft de kleur en het patroon van je subclass, en alle tabbladen staan er met hun naam onder het icoon, op één regel. Een zelfverzonnen class krijgt een bruine kop.
+- Personage: zonder scrollen zie je HP, Temporary HP, AC, Initiative, Speed en Passive Perception. Staan er keuzes open, dan is dat één regel met het aantal; tik erop en ze klappen uit, en na een klik op HP staan ze nog open.
+- Tik op Initiative, een ability, een Save, een skill en een wapen: elk gooit precies wat erop staat. Een tik naast een getal verandert niets.
+- Schuif naar beneden: HP, AC en Initiative blijven bovenin staan. Tik daar zes keer snel op −: er gaan er precies zes af en je blijft staan waar je was. Terug naar boven, dan verdwijnt hij.
+- *Beheer*: getallen worden invulvelden, en *Wie je bent* verschijnt. Zet Arcana op proficient, verzet een score, voeg een wapen toe; het blad blijft in *Beheer* tot je op *Klaar* tikt. Proficiencies en Senses die leeg zijn, zie je alleen hier.
+- Een nieuw personage zonder class of species: *Wie je bent* staat er ook buiten *Beheer*. Idem voor een species waarvan je de variant nog moet kiezen.
+- Heroic Inspiration van de DM: een gouden regel bij je HP met *Gebruiken* (hij stond op Groep). In een gevecht staan *Jouw beurt* en je statussen er ook.
+- Het boekje onder je naam gaat mee met het tabblad. Op Personage staan de blokken op de eerste bladzijde; een Wizard ziet er geen Rage. Heb je als DM een van die teksten herschreven, dan staat jouw tekst er nog.
+- Vaardigheden begint bij je class; wat hoger is dan je level zit achter *Wat komt er nog*. Klik je bij een keuze op *Kiezen* voor zo'n level, dan klapt het open.
+- Laptop: twee kolommen zonder gat ertussen. Wild Shape en Rage openen nog gewoon hun blok.
+
 ## Bladeren, tabs en filteren (28 dec 2026)
 
 - Open een kaartje en druk op → : het oude blad schuift naar links weg, het volgende komt van rechts. ← andersom. Het venster zelf blijft staan en verspringt niet van hoogte.
@@ -807,8 +820,8 @@ een speler ziet, **TAB** = het tafelscherm (`?display=1`), **ALL** = alle drie.
 - [x] **Party** (SP) — medespelers met portret en HP-balk, ontdekkingsteller per categorie, en wie er meedoet (de DM zet dat onder *Waarvan actief*) *(nagelopen 25 nov 2026 als speler: 28 portretten met HP-ring en een ontdekkingsteller die 150/158 staat.)*
 - [x] **De kop: portret · naam · level** (SP) — de drie staan gecentreerd op één rij, de twee penningen even groot. De rechter toont je level; staat er een level-up klaar, dan gloeit hij goud, staat er "Level 12 → 13" onder en opent klikken het level-up-venster. Hij staat boven élk subtabblad, dus ook als je in je Boedel of je Berichten zit *(nagelopen 24 nov 2026: één rij, allebei 140 px)*
 - [ ] **Level-penning op XP** (SP) — speelt de campagne op XP en staat er geen level-up klaar, dan loopt de ring om de penning mee met hoe ver je bent en staat eronder "nog N XP". Op milestone is de ring leeg (er valt niets te vullen) en staat er "je huidige level". Ligt je XP onder de drempel van je eigen level, dan zegt de regel op het Personage-tabblad waar hij wél zou moeten staan
-- [ ] **De kop op een telefoon** (SP) — de drie blijven op één rij (portret 76px, penning 64px, geen regel eronder); de kop is ongeveer 100px hoog, dus je HP staat meteen in beeld. Niets schuift opzij
-- [x] **De orde van het Personage-tabblad** (SP) — van boven naar beneden: HP en Actieve statussen naast elkaar, dan je krachten (Rage · klassekracht · dagkeuze · Wild Magic), dan Weapons, Ability Scores, Skills, Proficiencies, Languages & Senses, Aan de tap, Emotes, en als laatste het dichtgeklapte *Wie je bent*. Dus: wat elke ronde verandert bovenaan, wat je één keer invult onderaan *(nagelopen 24 nov 2026: HP → klassekracht → Gevechtswaarden → Weapons → Ability Scores → Skills → Proficiencies)*
+- ~~**De kop op een telefoon** (SP)~~ vervangen door *Het spelersblad: spelen en Beheer* (29 dec 2026).
+- ~~**De orde van het Personage-tabblad** (SP)~~ vervangen door *Het spelersblad: spelen en Beheer* (29 dec 2026).
 - [x] **Personage** (SP) — stats en modifiers, saves, skills met proficiency, AC, snelheid, conditions met iconen, inspiration, buffs en vloek *(nagelopen 25 nov 2026 als speler: de zes abilities met hun modifier én hun save op dezelfde regel, skills met bolletjes, een strook *Gevechtswaarden* (AC, Initiative, Speed), de HP-hero en de Hit Dice als bolletjes (d6). Zestien hulpboekjes op dat ene tabblad.)*
 - [x] **HP en Hit Dice** (SP/DM) — DM past HP aan → speler ziet het meteen; Hit Dice afgeleid uit klasse en level (ook multiklasse), getoond als bolletjes *(nagelopen 25 nov 2026: de Hit Dice staan als bolletjes in `.player-hd-row` ("Hit Dice d6"), afgeleid uit het **klasse**level (8) en niet uit het personagelevel (12) — dat is de regel. Dat de DM de HP aanpast en de speler het meteen ziet, is gisteren al met twee sessies tegelijk gemeten bij de omgevingseffecten.)*
 - [ ] **Medestanders** (SP) — een gekoppeld dier of NPC verschijnt bij de party met een melding, en verdwijnt bij ontkoppelen
@@ -1057,7 +1070,7 @@ een speler ziet, **TAB** = het tafelscherm (`?display=1`), **ALL** = alle drie.
 - [ ] **Toegang per groep werkt echt** (DM+speler) — zet een dienst voor je party op *verborgen* terwijl een speler hem open heeft staan: zijn scherm doet niets meer, ook niet als hij de knop nog ziet staan
 - [ ] **Arena-uitslag** (DM) — *Overwinning* betaalt het prijzengeld uit en sluit de partij; *Nederlaag* doet dat niet. Er is geen derde uitkomst meer die stilletjes als verlies telt
 - [ ] **Spreukenboek alleen waar het hoort** (speler) — een Fighter zonder spreuken heeft géén Spreukenboek-tab; geef hem één cantrip uit een feat en de tab staat er weer. Een Wizard van level 1 met een leeg boek houdt hem altijd
-- [ ] **Subtabs van de speler** (speler) — alle zeven tabs zijn zichtbaar zonder te schuiven; op een telefoon houdt alleen de actieve tab zijn naam. *Berichten* met ongelezen post valt nooit buiten beeld
+- ~~**Subtabs van de speler** (speler)~~ vervangen door *Het spelersblad: spelen en Beheer* (29 dec 2026).
 - [ ] **Spreukenboek sluit mee** (speler) — open je spreukenboek en laat de DM een bericht sturen: de app springt naar Berichten én het boek gaat dicht. De sluitknop brengt je terug naar de tab waar je vandaan kwam
 - [ ] **Leesbaarheid van de diensten** (ALL) — loop alle diensten langs (ook de herberg): het vlak met de tekst is overal even stevig, en de tekst is leesbaar zonder dat je de achtergrond kwijt bent
 - [ ] **Zoekveld bij Gock en de magizoöloog** (ALL) — typ een naam: je ziet wat je typt (het veld was wit-op-wit)
@@ -2544,13 +2557,9 @@ Grisburghs **data** te staan — niet in de code.
 
 - Bestel bij de waard iets met tijdelijke HP. De pil op het kaartje zegt *1d6 Temporary HP*, niet "temp HP" — dezelfde term als op het spelersblad en bij de DM.
 
-## Een boekje bij elk blok van het Personage-tabblad (22 nov 2026)
+## Een boekje bij elk blok van het Personage-tabblad (22 nov 2026, vervallen 29 dec 2026)
 
-- Open Personage als speler. Elke sectiekop heeft rechtsboven een boekje: HP, Actieve statussen, Gevechtswaarden, Weapons & Damage Cantrips, Ability Scores, Skills, Proficiencies, Languages & Senses, Aan de tap, Emotes en Wie je bent — plus de blokken die er alleen soms staan (je gedaante, Opgeroepen, je dagkeuze, Wild Magic Surge).
-- Klik het boekje bij *Wie je bent*: de uitleg opent en het blok klapt **niet** open of dicht.
-- Het boekje bovenaan het tabblad gaat over het blad als geheel en herhaalt geen enkel blok.
-- De strook met AC, Speed en Initiative heeft nu een kop (*Gevechtswaarden*); het boekje daar legt de AC-rekenaar uit.
-- De uitleg onder je gedaante ("Deze gelden zolang je die gedaante hebt…") staat niet meer op het scherm maar in het boekje.
+Er is nu één boekje per tabblad, met de blokken als hoofdstukken; zie *Het spelersblad: spelen en Beheer*.
 
 ## De kop van het spelersblad (22 nov 2026)
 

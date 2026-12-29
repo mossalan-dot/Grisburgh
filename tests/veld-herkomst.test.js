@@ -50,7 +50,9 @@ describe('Het merkje verschijnt alleen als er iets te zeggen valt', () => {
       'de rijen staan weer los uitgeschreven');
     // Zeven velden: Armor, Weapons, Tools, Languages, Senses, Resistances,
     // Condition Immunities. Een achtste hoort dezelfde bouwsteen te gebruiken.
-    assert.strictEqual((app.match(/window\._profRijHtml\(/g) || []).length, 7,
+    assert.strictEqual((app.match(/window\._profRijHtml\(/g) || []).length, 1, 'de rij wordt op meer plekken gebouwd');
+    assert.match(app, /const _naslagRij = [^\n]*window\._profRijHtml\(label, veld, hint/);
+    assert.strictEqual((app.match(/ _naslagRij\('/g) || []).length, 7,
       'niet elk vakje gebruikt de gedeelde rij');
   });
 
@@ -76,7 +78,7 @@ describe('Het merkje verschijnt alleen als er iets te zeggen valt', () => {
   it('gebruikt dat merkje ook bij de zes ability scores', () => {
     // Die hebben een ander soort vakje (een getal, geen tekstveld) maar
     // dezelfde vraag: welke feature gaf me dit punt?
-    assert.match(app, /window\._herkomstMerkHtml\?\.\(ab, _AB_LABELS\[ab\]\)/,
+    assert.match(app, /merk: _merk\(ab, _AB_LABELS\[ab\]\)/,
       'een ability score toont niet waar hij vandaan komt');
   });
 });
