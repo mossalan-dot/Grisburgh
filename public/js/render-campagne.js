@@ -6719,6 +6719,12 @@ window._detailLaatMaar = () => { _detailToken++; };
 // precies dezelfde voorraadtabel als op het kaartje (zie hierboven — één
 // renderer, twee ingangen). Het kaartje-tabblad blijft bestaan; dat is de
 // toonbank van de DM, met uitverkocht zetten en inkopen van de party.
+// De beurs die telt: die van de party als ze samen betalen, anders die van jezelf.
+async function _telBeurs(wie) {
+  if (!wie) return null;
+  const party = await api.getPartyCurrency().catch(() => null);
+  return party?.enabled ? party : api.getPlayerCurrency(wie).catch(() => null);
+}
 window._winkelSceneData = async function (soort, id) {
   const e = await api.getEntity(soort, id);
   const [besch, uitv, beurs] = await Promise.all([
@@ -6729,7 +6735,7 @@ window._winkelSceneData = async function (soort, id) {
     // helemaal geen bedrag, terwijl elke dienst er inmiddels een toont.
     (() => {
       const wie = window.app?.state?.characterId || window._alsSpeler || null;
-      return wie ? api.getPlayerCurrency(wie).catch(() => null) : Promise.resolve(null);
+      return _telBeurs(wie).then(b => (b ? { player: b } : null));
     })(),
   ]);
   const uitverkochtSet = new Set((uitv?.uitverkocht || []).map(k => (k || '').toLowerCase().trim()));
@@ -6738,12 +6744,12 @@ window._winkelSceneData = async function (soort, id) {
     sfeerTekst: besch?.sfeerTekst || '',
     html: window._winkelVoorraadHtml({
       e, tab: soort, beschikbaarData: besch, uitverkochtSet,
-      shopCurrencyData: beurs, heeftVoorraad: true,
+      shopCurrencyData: beurs, heeftVoorraad: true, inWinkel: true,
     }),
   };
 };
 
-window._winkelVoorraadHtml = function _winkelVoorraadHtml({ e, tab, beschikbaarData, uitverkochtSet, shopCurrencyData, heeftVoorraad }) {
+window._winkelVoorraadHtml = function _winkelVoorraadHtml({ e, tab, beschikbaarData, uitverkochtSet, shopCurrencyData, heeftVoorraad, inWinkel = false }) {
   let voorraadHtml = '';
   if (heeftVoorraad) {
     const _appMeta = window.app?.state?.meta || {};
@@ -6777,7 +6783,7 @@ window._winkelVoorraadHtml = function _winkelVoorraadHtml({ e, tab, beschikbaarD
     if (shopCurrencyData) {
       const cur = shopCurrencyData.player;
       const _cN = window._currency || { fl: 'fl', kn: 'kn', cl: 'cl' };
-      if (cur) {
+      if (cur && !inWinkel) {
         beursHtml = `<div class="shop-beurs">
           <span class="shop-beurs-label">${icon('coins')} Jouw beurs</span>
           <span class="shop-beurs-amount">${(() => {
@@ -6807,7 +6813,7 @@ window._winkelVoorraadHtml = function _winkelVoorraadHtml({ e, tab, beschikbaarD
     // Sfeer bovenaan
     const _sfeerTekst = beschikbaarData?.sfeerTekst || '';
     const _sfeerImageId = e.imageId || '';
-    const sfeerHtml = (_sfeerTekst || _sfeerImageId) ? `
+    const sfeerHtml = (_sfeerTekst || _sfeerImageId) && !inWinkel ? `
       <div class="shop-sfeer">
         ${_sfeerImageId ? `<img src="${api.thumbUrl(_sfeerImageId)}" class="shop-sfeer-img" alt="">` : ''}
         ${_sfeerTekst ? `<p class="shop-sfeer-tekst">${esc(_sfeerTekst)}</p>` : ''}
@@ -6818,40 +6824,16 @@ window._winkelVoorraadHtml = function _winkelVoorraadHtml({ e, tab, beschikbaarD
     // die niets koopt hoort er ook niet naar te laten raden. Het bod is het
     // percentage uit de winkelinstelling; het laatste woord heeft de DM.
     const _verkoop = beschikbaarData?.verkoop || null;
-    const verkoopHtml = (!isDM() && _verkoop?.koopt) ? (() => {
-      const rijen = (_verkoop.items || []);
-      const lijst = rijen.length ? rijen.map((v, i) => {
-        const _aanbod = v.aanbod ? _muntTekst(v.aanbod) : '';
-        return `
-          <div class="shop-verkoop-rij${v.verkoopbaar ? '' : ' shop-verkoop-rij--nee'}">
-            <span class="shop-verkoop-naam" title="Open het kaartje"
-              onclick="window._openDetailFromShop('${escArg(v.entityId)}')">${esc(v.naam)}</span>
-            <span class="shop-verkoop-aantal">${v.qty > 1 ? `${v.qty}×` : ''}</span>
-            <span class="shop-verkoop-bod">${v.verkoopbaar ? esc(_aanbod) : `<em>${esc(v.reden || 'Niet verkoopbaar')}</em>`}</span>
-            <span class="shop-verkoop-actie">
-              ${v.aangeboden
-                ? `<span class="shop-verkoop-wacht">${icon('hourglass')} Aangeboden</span>`
-                : v.verkoopbaar
-                  ? `${v.stapelbaar && v.qty > 1 ? `<input type="number" id="shop-vk-qty-${i}" class="shop-qty-input" value="1" min="1" max="${v.qty}" onclick="event.stopPropagation()" oninput="this.value=Math.min(${v.qty},Math.max(1,parseInt(this.value)||1))">` : ''}
-                     <button class="shop-koop-btn" onclick="window._verkoopItem('${escArg(_shopId)}','${escArg(v.entityId)}',this,${v.stapelbaar && v.qty > 1 ? `parseInt(document.getElementById('shop-vk-qty-${i}')?.value)||1` : '1'})">Aanbieden</button>`
-                  : ''}
-            </span>
-          </div>`;
-      }).join('') : `<p class="shop-verkoop-leeg">Je hebt niets in je boedel om aan te bieden.</p>`;
-      return `
-        <div class="shop-verkoop">
-          <div class="shop-verkoop-kop">
-            ${icon('coins')} Verkopen aan deze winkel
-            <span class="shop-verkoop-ratio">biedt ${_verkoop.ratio}% van de winkelprijs</span>
-          </div>
-          <div class="shop-verkoop-lijst">${lijst}</div>
-          <div id="shop-verkoop-feedback" class="shop-koop-feedback hidden"></div>
-        </div>`;
-    })() : '';
+    const verkoopHtml = (!isDM() && _verkoop?.koopt) ? window._diensten.verkoop(_verkoop, _shopId) : '';
 
     if (voorraadItems.length > 0) {
       // De onderhandelknop met DC-worp is vervallen: afdingen gebeurt aan
       // tafel en de DM tikt het afgesproken bedrag in.
+
+      // Een speler ziet waren met een prijs en een knop; de DM houdt zijn toonbank.
+      if (!isDM()) return `${sfeerHtml}${beursHtml}${roterendHtml}
+        <div class="dv-vlak dv-vlak--schap">${window._diensten.waren(voorraadItems, _shopId, shopCurrencyData?.player ?? null, _rarityKey)}</div>
+        <div id="shop-koop-feedback" class="shop-koop-feedback hidden"></div>${verkoopHtml}`;
 
       voorraadHtml = `
         ${sfeerHtml}
@@ -6867,7 +6849,6 @@ window._winkelVoorraadHtml = function _winkelVoorraadHtml({ e, tab, beschikbaarD
                 ${isDM() && roterend ? `<th class="px-3 py-2.5 text-center font-cinzel text-ink-dim text-[10px] tracking-wide shop-kol" title="Ligt nu in de schappen">In schap</th>` : ''}
                 ${isDM() ? `<th class="px-3 py-2.5 text-center font-cinzel text-ink-dim text-[10px] tracking-wide shop-kol" title="Uitverkocht voor deze party">Uitverkocht</th>` : ''}
                 ${isDM() ? `<th class="px-3 py-2.5 text-center font-cinzel text-ink-dim text-[10px] tracking-wide shop-kol" title="Afrekenen aan tafel">Afrekenen</th>` : ''}
-                ${!isDM() ? `<th class="px-2 py-2.5"></th>` : ''}
               </tr>
             </thead>
             <tbody>
@@ -6904,22 +6885,6 @@ window._winkelVoorraadHtml = function _winkelVoorraadHtml({ e, tab, beschikbaarD
                       onclick="window._dmAfrekenen('${escArg(_shopId)}','${escArg(item.naam || '')}','${escArg(item.entityId || '')}','${escArg(item.prijs || '')}')">
                       ${icon('coins')}
                     </button>
-                  </td>` : ''}
-                  ${!isDM() ? `
-                  <td class="px-2 py-2.5 text-right">
-                    ${uitverkocht ? `<span class="text-xs text-ink-faint italic">Uitverkocht</span>` : `
-                      <div class="flex items-center gap-1 justify-end">
-                        ${item.stapelbaar ? `
-                          <input type="number" min="1" max="99" value="1"
-                            class="shop-qty-input" id="shop-qty-${i}"
-                            onclick="event.stopPropagation()" oninput="this.value=Math.max(1,parseInt(this.value)||1)">
-                        ` : ''}
-                        <button class="shop-koop-btn"
-                          onclick="window._koopItem('${escArg(_shopId)}','${escArg(item.naam || '')}','${escArg(item.entityId || '')}',this,${item.stapelbaar ? `parseInt(document.getElementById('shop-qty-${i}')?.value)||1` : '1'})">
-                          Kopen
-                        </button>
-                      </div>
-                    `}
                   </td>` : ''}
                 </tr>`;
               }).join('')}
@@ -6990,7 +6955,7 @@ window._openDetail = async (tab, id, isBack = false, openTabKey = null) => {
         ? Promise.all([
             api.getPlayerCurrency(window.app?.state?.characterId).catch(() => ({ fl: 0, kn: 0, cl: 0 })),
             api.getPartyCurrency().catch(() => ({ enabled: false, fl: 0, kn: 0, cl: 0 })),
-          ]).then(([player, party]) => ({ player, party }))
+          ]).then(([player, party]) => ({ player: party?.enabled ? party : player, party }))
         : Promise.resolve(null),
     ]);
     // Het blad van een speler komt uit hetzelfde profiel als de print, zodat
@@ -8119,7 +8084,12 @@ window._openDetailFromShop = async (entityId) => {
 };
 
 // ── Speler koopt voorwerp uit winkel ──
-window._koopItem = async (shopId, itemNaam, entityId, btn, aantal = 1) => {
+window._koopItem = async (shopId, itemNaam, entityId, btn, aantal = 1, prijs = '') => {
+  const stuk = _prijsNaarCl(prijs), wie = window.app?.state?.characterId || window._alsSpeler;
+  if (stuk) {
+    const beurs = await _telBeurs(wie);
+    if (!await window._diensten.bon({ wat: aantal > 1 ? `${aantal} × ${itemNaam}` : itemNaam, cl: stuk * aantal, beurs, doe: 'Koop' })) return;
+  }
   if (btn) { btn.disabled = true; btn.textContent = '…'; }
   const feedback = document.getElementById('shop-koop-feedback');
   try {
@@ -8136,7 +8106,7 @@ window._koopItem = async (shopId, itemNaam, entityId, btn, aantal = 1) => {
       await window._openDetail(window._currentDetailTab, window._currentDetailId, false, 'voorraad');
     }
     // Succesbericht in de voorraadtab
-    const fb = document.getElementById('shop-koop-feedback');
+    const fb = window._marktWinkelOpenNu?.() ? null : document.getElementById('shop-koop-feedback');
     if (fb) {
       fb.innerHTML = `✓ ${aantal > 1 ? `${aantal}× ` : ''}<strong>${itemNaam}</strong> gekocht!`;
       fb.className = 'shop-koop-feedback shop-koop-feedback--ok';
@@ -8158,7 +8128,7 @@ window._koopItem = async (shopId, itemNaam, entityId, btn, aantal = 1) => {
         // de speler kreeg een schuld zonder ooit bij de schuldeiser te zijn
         // geweest. Nu alleen de constatering en de weg ernaartoe; hetzelfde
         // blok als bij het gokhuis.
-        feedback.innerHTML = window._tekortHtml(_tekortCl, '', true);
+        feedback.innerHTML = window._tekortHtml(_tekortCl);
         feedback.className = 'shop-koop-feedback';
       } else {
         feedback.innerHTML = '⚠ ' + esc(err.message || 'Kon niet kopen');
@@ -8169,7 +8139,7 @@ window._koopItem = async (shopId, itemNaam, entityId, btn, aantal = 1) => {
       // nadenken en de knop kunnen vinden.
       setTimeout(() => feedback.classList.add('hidden'), _tekortCl > 0 ? 20000 : 5000);
     }
-    if (btn) { btn.disabled = false; btn.textContent = 'Kopen'; }
+    if (btn) { btn.disabled = false; btn.textContent = 'Koop'; }
   }
 };
 
@@ -8177,19 +8147,13 @@ window._koopItem = async (shopId, itemNaam, entityId, btn, aantal = 1) => {
 // Geen directe afrekening: het bod gaat als verzoek naar de DM, die het bedrag
 // mag bijstellen. Aan tafel wordt immers gepingeld.
 window._verkoopItem = async (shopId, entityId, btn, aantal = 1) => {
-  if (btn) { btn.disabled = true; btn.textContent = '\u2026'; }
+  if (btn) btn.disabled = true;
   const feedback = document.getElementById('shop-verkoop-feedback');
   try {
     const res = await api.verkoopShopItem(shopId, { entityId, aantal });
-    const bod = res?.aanbod ? _muntTekst(res.aanbod) : '';
-    if (feedback) {
-      feedback.textContent = `\u2713 Aangeboden voor ${bod}. Je DM kijkt ernaar en mag het bedrag bijstellen.`;
-      feedback.className = 'shop-koop-feedback shop-koop-feedback--ok';
-      feedback.classList.remove('hidden');
-    }
-    if (window._currentDetailTab && window._currentDetailId) {
-      await window._openDetail(window._currentDetailTab, window._currentDetailId, false, 'voorraad');
-    }
+    if (window._marktWinkelOpenNu?.()) await window._marktWinkelVerversen();
+    else if (window._currentDetailTab && window._currentDetailId) await window._openDetail(window._currentDetailTab, window._currentDetailId, false, 'voorraad');
+    window._showToast?.(`${icon('check')} Aangeboden voor ${esc(res?.aanbod ? _muntTekst(res.aanbod) : '')}. De DM kijkt ernaar.`);
   } catch (err) {
     if (feedback) {
       feedback.textContent = '\u26a0 ' + (err.message || 'Kon niet aanbieden');
@@ -8197,7 +8161,7 @@ window._verkoopItem = async (shopId, entityId, btn, aantal = 1) => {
       feedback.classList.remove('hidden');
       setTimeout(() => feedback.classList.add('hidden'), 5000);
     }
-    if (btn) { btn.disabled = false; btn.textContent = 'Aanbieden'; }
+    if (btn) btn.disabled = false;
   }
 };
 
@@ -8225,6 +8189,7 @@ function _prijsNaarCl(tekst) {
   if (iets) return Math.round(cl);
   return /^\d+$/.test(t) ? parseInt(t) * 100 : null;   // kaal getal = hele munten
 }
+window._prijsNaarCl = _prijsNaarCl;
 const _clNaarKomma = (cl) => `${Math.floor(cl / 100)},${String(cl % 100).padStart(2, '0')}`;
 
 // {fl,kn,cl} → "1 Florinde 3 Knaker"; de muntnamen komen uit meta.

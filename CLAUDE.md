@@ -348,16 +348,16 @@ De app gebruikt querystring cache-busting (`?v=N`). **Vergeten = browser haalt o
 **Huidige versies (bij te houden):**
 
 ```
-index.html  : app.js?v=1662  sound-manager.js?v=18  theme.css?v=1169
+index.html  : app.js?v=1663  sound-manager.js?v=18  theme.css?v=1170
 app.js      : ac-rekenen.js?v=1  api.js?v=334  bastion.js?v=19  beurt.js?v=3
-              bijhouden.js?v=2  blad.js?v=5  bladtabs.js?v=5  bord.js?v=2  conditions.js?v=8  dagkeuze.js?v=16  dm-panel.js?v=471
+              bijhouden.js?v=2  blad.js?v=5  bladtabs.js?v=5  bord.js?v=2  conditions.js?v=8  dagkeuze.js?v=16  diensten.js?v=1  dm-panel.js?v=471
               dobbel-effect.js?v=2  dobbel-subklassen.js?v=2  dobbel3d.js?v=4
               geeft.js?v=61  geluidpaneel.js?v=2
-              gevecht-regie.js?v=19  kaartsfeer.js?v=5
+              gevecht-regie.js?v=19  kaartsfeer.js?v=6
               klanken.js?v=2  klassekracht.js?v=65  leven.js?v=6  lint.js?v=2
               media-picker.js?v=29  omslaan.js?v=7  overgang.js?v=4  rage.js?v=23
               render-archief.js?v=172  render-bestiarium.js?v=59
-              render-campagne.js?v=673  render-dungeon.js?v=96
+              render-campagne.js?v=674  render-dungeon.js?v=96
               render-handleiding.js?v=2  render-kaart.js?v=52
               render-melding.js?v=4  render-progressie.js?v=174
               render-relatiemap.js?v=58  render-spreuken.js?v=83
@@ -5206,59 +5206,29 @@ De DM kan directe berichten sturen via `playerSockets.get(characterId)`.
 
 ## Dienstschermen — de gedeelde romp
 
-Elk dienstscherm (herberg, tempel, Gock, Ursula, magizoo, Tweespalt,
-facties, markt) heeft dezelfde opbouw: `.herberg-scene` (schermvullend, met de
-achtergrond) → `.herberg-content` (het paneel) → een rond portret
-(`.herberg-portrait-round`) met een groet eronder. Die klassen heten `herberg-*`
-omdat de herberg er het eerst was; één element draagt zelfs
-`herberg-scene gock-scene facties-lijst-scene`. Hernoemen raakt honderden
-CSS-regels en levert niets op wat je ziet — dus dat blijft zo, maar weet dat de
-naam niets over de herberg zegt.
+Elke dienst tekent zich in **`public/js/diensten.js`** (29 dec 2026): functies die een string
+teruggeven en niets ophalen. `app.js` haalt de gegevens, bewaart ze in `_scherm[dienst]` en roept
+`_tekenDienst` aan; van tab wisselen tekent dus opnieuw zonder de server. `_dienstWeg()` maakt dat
+schoon bij een nieuw bezoek, zodat de groet per bezoek wisselt en niet per klik.
 
-- **Eén paneelmaat: 460 px.** `.herberg-content` zet hem; wie afwijkt schrijft de
-  reden erbij als `/* breder: zie .herberg-content */`. Er zijn er drie
-  (Tweespalt 640, Marktoverzicht 1040, winkelscène 860) en die staan alle drie
-  opgesomd bij `.herberg-content` zelf, zodat een vierde opvalt. Bewaakt door
-  `tests/dienst-panelen.test.js`.
-- **Een dienst noemt zichzelf.** Onder het portret de naam van de persoon
-  (`.tempel-priester-naam` — priester, waard, factie-NPC) en daaronder zo nodig
-  de naam van de zaak (`.dienst-huisnaam`). De herberg deed dat als enige niet:
-  je zag een vrouw, een groet en knoppen, maar niet waar je was.
-- **Begin een nieuwe dienst met `_dienstLaden(el)` en `_dienstFout(el, e)`**
-  (in `app.js`, vlak boven `renderHerberg`). Die twee stonden **dertien keer**
-  woordelijk in het bestand, inclusief een inline `style="opacity:.5"`.
-- **`.herberg-content` is een kolom met `align-items: center`** — precies goed
-  voor een portret met een groet, maar het laat een raster of een zoekveld
-  krimpen tot de eigen inhoud. Wil je de volle breedte (zoals de Markt), zet dan
-  `align-items: stretch` op je eigen contentklasse.
-- **Niet elke dienst heeft een portret.** De Tempel gaat rechtstreeks naar een
-  raster van goden, de Markt naar een zoekveld — dat is geen afwijking, daar
-  staat gewoon niemand achter de toonbank.
-- Facties wijkt wél echt af (lichte perkamentkaarten in plaats van het donkere
-  paneel); dat is een overzicht en geen bezoek.
-
-> **Het paneel staat op 0,76, en dat is met opzet stevig.** Het stond op 0,52
-> met een blur van 3px, en dat werd per dienst aanmodderen: op een drukke of
-> lichte achtergrond (de magizoöloog, een boekwinkel) moest je de tekstkleur
-> bijstellen om het leesbaar te houden, op een donkere viel het vlak juist weg.
-> Op 0,76 met blur 5px is het een échte ondergrond — je kunt er alles op zetten,
-> tot een tabel met een lichte kop aan toe, zonder per scherm te sleutelen. De
-> sfeer zit ín de achtergrond róndom het paneel, niet eronder.
-> **De herberg viel daar buiten**: die zet zijn achtergrond op
-> `body.herberg-actief` in plaats van als inline style op de scene, dus
-> `.herberg-scene[style]` greep er nooit — de dienst waar de klasse naar
-> vernoemd is, was de enige zónder paneel. Dat viel niet op omdat zijn
-> achtergrond toevallig donker is. Er staat nu een tweede regel voor
-> `body.herberg-actief .herberg-scene .herberg-content`.
-> **Facties houdt bewust zijn eigen vorm** (lichte perkamentkaarten, geen donker
-> paneel): dat is een overzicht en geen bezoek aan iemand.
-
-> **`.herberg-zoek-input` had geen enkele CSS-regel** (15 sep 2026). Het veld
-> stond op de witte browserstandaard terwijl de tekstkleur die het van elders
-> meekreeg bijna wit was: contrast **1,19** — wat je typte was onzichtbaar,
-> alleen de placeholder was te lezen omdat die zijn eigen kleur heeft. Het trof
-> Gock en de magizoöloog. Het deelt nu de opmaak van `.herberg-search`, die er al
-> was en klopt.
+- **Geen donker paneel meer.** De plaat is de ruimte, en wat je doet ligt op een voorwerp:
+  `vlak('hout'|'krijt'|'papier'|'dossier'|'fluweel'|'kasboek', …)`. Zo'n vlak zet zelf zijn inkt.
+  Zet nooit losse tekst op de plaat; een kopje dat er toch op staat krijgt `.dv-plek` of `.dv-tussen`.
+- **`romp({ sleutel, plaat, beurs, naam, zegt, … }, binnen)`** is de enige romp. Wie er staat krijgt een
+  portret en een tekstwolk; op een laptop staat hij links en blijft hij staan. Wat iemand antwoordt
+  (een roddel, *Proost!*) komt in dezelfde wolk. Zonder `naam` is het een overzicht (tempel, markt, facties).
+- **`herberg-scene` en `herberg-content` blijven op de romp staan**: de deuren (`overgang.js`), de lucht
+  (`leven.js`) en `body.herberg-actief` hangen eraan.
+- **Betalen gaat langs de bon** (`_dienstBon`, `diensten.bon()`): prijs, wat je hebt, wat je overhoudt, en bij
+  te weinig geld geen knop maar wat je tekortkomt. Nooit `confirm()` of `prompt()` in een dienst. Alleen een
+  drankje bestel je in één tik, behalve als je tekortkomt. `veld` maakt er een bon met een bedrag van.
+- **Eén veld voor een bedrag**, gelezen door `leesBedrag()`: *1,34*, *12* of *3 kn*.
+- **Iemand kiezen is `kiezer()`**: gezichten om aan te tikken, met een zoekveld vanaf zeven.
+- Een speler ziet in een winkel `waren()` en `verkoop()`, op de markt én op het kaartje; de DM houdt zijn tabel.
+- `_kaartSfeer(el, sleutel, { achter: true })` legt de deeltjes achter wat er op tafel ligt.
+- Een nieuwe dienst: een functie hier, een regel in `DIENST_VOLGORDE`, en verder wat onder *Nieuwe dienst
+  toevoegen* staat. De opmaak staat in één blok onderaan `theme.css` (`.dv-`).
+Bewaakt door `tests/diensten-schermen.test.js` en `tests/dienst-panelen.test.js`.
 
 ## Meesterkamer — gouden standaard (DM-tabs)
 

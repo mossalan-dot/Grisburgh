@@ -14229,6 +14229,9 @@ router.get('/quests', attachRole, (req, res) => {
     // speler verandert er niets, want hij vroeg hem zelf aan.
     ..._questDoor(states[q.id]),
   }));
+  // Een verborgen missie is voor een speler geen missie: hij stond niet op het
+  // bord, maar ging wel met titel en tekst mee over de lijn. De notities zijn van de DM.
+  if (req.role !== 'dm') return res.json(result.filter(q => q.status !== 'verborgen').map(({ notes, ...q }) => q));
   res.json(result);
 });
 
@@ -23735,11 +23738,19 @@ router.post('/herberg/vraag', attachRole, vereistDienst('herberg'), (req, res) =
   }
 
   if (!foundEntity) return res.status(404).json({ error: 'Entiteit niet gevonden' });
-  if (!foundEntity.data?.flavour) return res.status(404).json({ error: 'Geen roddel beschikbaar' });
-
-  // Markeer als uitgesproken
-  foundEntity.data.flavourUitgesproken = 'true';
-  storage.writeJSON('entities.json', entities);
+  // Dezelfde regels als in `GET /herberg`: per roddelregel en per party. Hier
+  // werd nog het oude enkele veld gelezen, dus een kaartje uit de nieuwe editor
+  // stond wél in de lijst en gaf bij de vraag "geen roddel".
+  const dmSt = readDmState();
+  const gid = characterId !== 'dm' ? _playerGroupId(dmSt, characterId) : dmSt.activeGroup;
+  const g = getGroup(dmSt, gid || undefined);
+  const zicht = (g.visibility || {})[entityId] || 'hidden';
+  if (req.role !== 'dm' && zicht !== 'visible') return res.status(404).json({ error: 'Daar weet hij niets van.' });
+  const gehoord = _roddelsGehoord(g, foundEntity);
+  const roddel = _roddelRegels(foundEntity.data).find(r => r.tekst && _roddelVoorParty(r, gid) && !gehoord.has(r.id));
+  if (!roddel) return res.status(404).json({ error: 'Geen roddel beschikbaar' });
+  _roddelHoren(g, foundEntity, roddel.id);
+  storage.writeJSON('dm-state.json', dmSt);
 
   // Update spelerstoestand
   playerState.vragen += 1;
@@ -23749,11 +23760,7 @@ router.post('/herberg/vraag', attachRole, vereistDienst('herberg'), (req, res) =
     // "geen wachttijd" en blijft dat betekenen.
     const geenWacht = (config.cooldownMinutenMin ?? 3) === 0 && (config.cooldownMinutenMax ?? 10) === 0;
     if (!geenWacht) {
-      const dmSt = readDmState();
-      const gRust = characterId && characterId !== 'dm'
-        ? getGroup(dmSt, _playerGroupId(dmSt, characterId))
-        : getGroup(dmSt);
-      playerState.wachtRust = _rustStand(gRust || {}, 'long');
+      playerState.wachtRust = _rustStand(g || {}, 'long');
       playerState.cooldownTot = null;
     }
   }
@@ -23764,7 +23771,7 @@ router.post('/herberg/vraag', attachRole, vereistDienst('herberg'), (req, res) =
   req.app.get('io').to(_campagneRoom(req)).emit('entity:updated', { type: foundType, id: entityId });
 
   res.json({
-    flavour: foundEntity.data.flavour,
+    flavour: roddel.tekst,
     audioId: foundEntity.data.audioId || null,
     entityName: foundEntity.name,
     entityId: foundEntity.id,

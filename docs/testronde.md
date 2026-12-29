@@ -5041,3 +5041,11 @@ benefits, waaronder een voorwaardelijke en een zonder vakje op het blad.
 - [ ] **Sfeer zonder bestand** (ALL) — loop de herberg, de tempel, de waarzegger, de magizoöloog, de detective, het gokhuis, de geldschieter en de markt binnen: overal klinkt iets anders, en het sterft weg als je weggaat. Bij een Long Rest buiten hoor je krekels en een vuur
 - [ ] **Van de app, eigen of stil** (DM) — Geluiden → Standaardgeluiden: ▶ laat de klank van de app horen, het doorgestreepte luidsprekertje maakt hem stil (ook aan tafel), en met het luidsprekertje daarna komt hij terug. Een eigen bestand gaat altijd voor
 - [ ] **Muziek erbij** (ALL, iPhone) — zet Spotify aan op je telefoon en open de app: de muziek speelt door als de app klinkt
+- [ ] **Diensten als plekken** (ALL) — loop alle diensten langs op telefoon en laptop: je ziet de plaat, de persoon praat in een tekstwolk, en wat je doet ligt op een voorwerp (krijtbord, dossier, kasboek, wedbriefje, affiche, vaandel, kraam). Op een laptop staat de persoon links en blijft hij staan als je doorleest
+- [ ] **De bon** (SP) — koop iets in een winkel, vraag een zegening, een onderzoek of een voorspelling: eerst een bon met prijs en wat je overhoudt. *Toch niet*, ernaast tikken of Escape kost niets. Met te weinig geld is er geen betaalknop, wel wat je tekortkomt en de weg naar de geldschieter
+- [ ] **Herberg** (SP) — tik een naam aan: het antwoord komt in de tekstwolk en er gaat een bolletje af. Ook bij een kaartje met meer roddels krijg je telkens de volgende. Bestel iets: meteen *Proost!* met wat het met je deed
+- [ ] **Detective en magizoöloog** (SP) — kies iemand op zijn gezicht of zoek op naam. Na een onderzoek blijft de Veldnotitie staan
+- [ ] **Waarzegger** (SP) — de kaarten draaien om; wat ze zag ligt open, de rest blijft dicht
+- [ ] **Wedden en lenen** (SP) — vul een inzet in: eronder staat wat je bij winst krijgt. Bij de geldschieter rekent het kasboek mee terwijl je typt. *Een deel aflossen* vraagt een bedrag en laat je op hetzelfde scherm staan
+- [ ] **Winkel** (SP/DM) — de speler ziet waren met een knop, met eronder wat de winkel van je wil kopen; de DM houdt zijn tabel, en de prijzen zijn daar nu ook op de markt leesbaar
+- [ ] **Verborgen missies** (SP) — open de netwerktab bij het missiebord: een verborgen missie en de notities van de DM komen er niet meer in voor

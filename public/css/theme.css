@@ -751,7 +751,6 @@ html {
   flex-shrink: 0;
 }
 
-
 /* ── Entity cards — paper look ── */
 /* Kaart-entree bij het openen van een archiefsectie — items materialiseren op het
    perkament. Alleen actief onder .section-cards-enter (toegevoegd bij sectiewissel
@@ -870,7 +869,6 @@ html {
 .entity-card:has(.bar-voorwerpen)  .card-img-fade { background: linear-gradient(to bottom, transparent 0%, #faf3e0 100%); }
 .entity-card:has(.bar-documenten)  .card-img-fade { background: linear-gradient(to bottom, transparent 0%, #f5f2f8 100%); }
 .entity-card:has(.bar-bestiarium)  .card-img-fade { background: linear-gradient(to bottom, transparent 0%, #f8efef 100%); z-index: 2; }
-
 
 /* Deceased card */
 .entity-card.card-deceased {
@@ -1768,7 +1766,6 @@ html {
   padding: 4px 14px;
   border-radius: 20px;
 }
-
 
 /* Gekoppelde spreuken op een voorwerp: kop links, chips ernaast. */
 .item-spellrij {
@@ -4110,7 +4107,6 @@ html {
 .app-player-switch-btn:hover { background: rgba(196,168,122,0.25); border-color: rgba(196,147,10,0.55); }
 .app-player-switch-btn.hidden { display: none; }
 
-
 /* DM party bar — below header, DM-only */
 .dm-party-bar {
   display: flex;
@@ -5360,7 +5356,6 @@ html {
   font-size: .8rem; text-align: right;
   background: rgba(20,14,8,0.92); border-radius: 4px; padding: 2px 8px;
 }
-
 
 /* ── De lade ─────────────────────────────────────────────────────────────────
    De tekst van de akte tijdens het spelen: schuift omhoog uit de regie-balk in
@@ -6846,25 +6841,8 @@ body.lade-dicht .regie-lade-body { display: none; }
 }
 
 /* ── Winkel: kopen-knop ── */
-.shop-koop-btn {
-  padding: 4px 10px;
-  font-family: 'Cinzel', serif;
-  font-size: 10px;
-  font-weight: 700;
-  background: rgba(196,147,10,0.18);
-  border: 1px solid rgba(196,147,10,0.45);
-  border-radius: 4px;
-  color: #5a3a08;
-  cursor: pointer;
-  transition: background var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart);
-  white-space: nowrap;
-}
-.shop-koop-btn:hover:not(:disabled) {
-  background: rgba(196,147,10,0.35);
-  border-color: #c4930a;
-}
-.shop-koop-btn--uitverkocht,
-.shop-koop-btn:disabled {
+
+.shop-koop-btn--uitverkocht{
   opacity: 0.45;
   cursor: default;
   font-size: 9px;
@@ -7463,7 +7441,6 @@ body.lade-dicht .regie-lade-body { display: none; }
   letter-spacing: 0.05em;
 }
 .dm-spell-link:hover { color: #5a3c00; text-decoration: underline; }
-
 
 /* ── Map rustic frame ── */
 .map-frame {
@@ -8400,7 +8377,6 @@ body.lade-dicht .regie-lade-body { display: none; }
   font-weight: 400;
   color: #c4930a;
 }
-
 
 /* ── Geheim-badge op personagekaart (DM-only) ── */
 /* Geheim-badge linksboven op de kaart (vervangt de oude onderbalk die de roddels
@@ -12043,8 +12019,7 @@ body.herberg-actief #app { position: relative; z-index: 1; }
 }
 .ursula-scene.herberg-scene[style]::before    { background: rgba(40,5,65,0.38); }
 .gock-scene.herberg-scene[style]::before      { background: rgba(5,25,50,0.40); }
-.tweespalt-scene.herberg-scene[style]::before { background: rgba(8,8,22,0.38); }
-.magizoo-scene.herberg-scene[style]::before   { background: rgba(20,45,25,0.40); }
+
 /* Een dienst zonder achtergrondfoto. Het donkere paneel hing aan `[style]` —
    dat attribuut staat er alleen als er een backdrop gekozen is. Een dienst
    waar de DM nog geen plaat bij zette (de woekeraar, pas vrijgegeven) viel
@@ -12109,76 +12084,19 @@ body.herberg-actief #app { position: relative; z-index: 1; }
 
 /* Portret */
 .herberg-portrait-wrap { flex-shrink: 0; }
-.herberg-portrait-round {
-  width: 140px;
-  height: 140px;
-  border-radius: 50%;
-  object-fit: cover;
-  object-position: top center;
-  border: 3px solid rgba(212, 168, 67, 0.7);
-  box-shadow: 0 0 0 6px rgba(212,168,67,0.12), 0 8px 28px rgba(0,0,0,0.6);
-  display: block;
-  transition: filter 0.6s ease, border-color 0.6s ease;
-}
+
 .herberg-portrait--weg {
   filter: grayscale(1) brightness(0.25);
   border-color: rgba(100,90,70,0.35);
 }
-.herberg-portrait-fallback {
-  display: flex; align-items: center; justify-content: center;
-  font-size: 3.5rem; background: rgba(60,40,10,0.6);
-}
 
-/* Groettekst */
-.herberg-groet {
-  font-family: 'IM Fell English', serif;
-  font-style: italic;
-  font-size: 1.05rem;
-  color: rgba(245, 225, 180, 0.97);
-  text-align: center;
-  line-height: 1.5;
-  text-shadow: 0 1px 6px rgba(0,0,0,0.9), 0 0 20px rgba(0,0,0,0.5);
-}
-
-/* Teller */
-.herberg-teller {
-  font-size: 0.78rem;
-  color: rgba(215,185,115,0.90);
-  font-style: italic;
-  text-align: center;
-  text-shadow: 0 1px 4px rgba(0,0,0,0.8);
-}
-
-/* Cooldown */
-.herberg-cooldown-tekst {
-  font-family: 'IM Fell English', serif;
-  font-style: italic;
-  font-size: 0.9rem;
-  color: rgba(200,170,100,0.7);
-  text-align: center;
-  padding: 12px 20px;
-  border: 1px solid rgba(196,168,122,0.25);
-  border-radius: 8px;
-  background: rgba(0,0,0,0.25);
-}
-
-/* Zoekbalk */
-.herberg-zoek-wrap { width: 100%; display: flex; flex-direction: column; gap: 10px; position: relative; }
-.herberg-zoek-hint { font-size: 0.8rem; color: rgba(180,150,90,0.5); font-style: italic; text-align: center; padding: 8px 0; margin: 0; }
 /* Resultatenlijst + hint zweven als dropdown ónder het zoekveld, zodat het paneel —
    en daarmee de scène-backdrop (background cover/center) — niet van hoogte verandert
    tijdens het typen en dus niet "verspringt". Alléén voor de type-to-search-diensten
    (gock, magizoo): die hebben een zoekveld (.herberg-zoek-input). De herberg gebruikt
    dezelfde wrap voor een vaste suggestielijst zónder zoekveld, met het roddel-antwoord
    eronder — die moet in de normale flow blijven, anders zweeft de lijst eroverheen. */
-.herberg-zoek-wrap:has(.herberg-zoek-input) > .herberg-zoek-hint,
-.herberg-zoek-wrap:has(.herberg-zoek-input) > .herberg-lijst {
-  position: absolute;
-  top: calc(100% + 6px);
-  left: 0;
-  right: 0;
-  z-index: 6;
-}
+
 .herberg-search-wrap { position: relative; }
 .herberg-search {
   width: 100%;
@@ -12198,112 +12116,9 @@ body.herberg-actief #app { position: relative; z-index: 1; }
 .herberg-search:focus { outline: none; border-color: rgba(212,168,67,0.65); background: rgba(30,18,6,0.85); }
 
 /* Lijst */
-/* `scrollbar-gutter: stable` houdt de breedte gelijk of er nu wel of niet
-   gescrold wordt — anders versprong de achtergrond van een dienstscherm zodra
-   er een balk bijkwam (die neemt breedte, en een `cover`-achtergrond
-   herschaalt dan mee). De padding houdt de balk los van de rand. */
-.herberg-lijst {
-  display: flex; flex-direction: column; gap: 5px;
-  max-height: 260px; overflow-y: auto;
-  scrollbar-gutter: stable; padding-right: 4px;
-}
-.herberg-item-row { display: flex; align-items: center; gap: 6px; }
-.herberg-item-row .herberg-item { flex: 1; min-width: 0; }
-.herberg-item-card-btn {
-  flex-shrink: 0;
-  width: 30px; height: 30px;
-  display: flex; align-items: center; justify-content: center;
-  background: rgba(196,168,122,0.1);
-  border: 1px solid rgba(196,168,122,0.28);
-  border-radius: 6px;
-  color: rgba(212,180,100,0.7);
-  font-size: 0.85rem;
-  cursor: pointer;
-  transition: background var(--duur-tik) var(--vaart), color var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart);
-}
-.herberg-item-card-btn:hover {
-  background: rgba(196,168,122,0.22);
-  border-color: rgba(212,168,67,0.6);
-  color: rgba(240,210,120,1);
-}
-.herberg-item {
-  display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  padding: 9px 14px;
-  background: rgba(30, 18, 6, 0.62);
-  border: 1px solid rgba(196,168,122,0.28);
-  border-radius: 7px;
-  cursor: pointer; text-align: left; width: 100%;
-  transition: background var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart);
-  backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
-}
-.herberg-item:hover { background: rgba(60,38,10,0.80); border-color: rgba(212,168,67,0.6); }
-.herberg-item-naam { font-size: 0.88rem; color: rgba(240,220,170,0.9); font-family: 'Crimson Text', serif; min-width: 0; }
-.herberg-item-type { flex-shrink: 0; white-space: nowrap; align-self: center; font-size: 0.68rem; color: rgba(180,150,90,0.6); text-transform: uppercase; letter-spacing: 0.06em; }
-.herberg-leeg { font-size: 0.82rem; color: rgba(180,150,90,0.55); font-style: italic; text-align: center; padding: 8px 0; }
-.herberg-item--shuffle { border-style: dashed; border-color: rgba(196,168,122,0.18); background: transparent; justify-content: center; }
-.herberg-item--shuffle .herberg-item-naam { color: rgba(180,150,90,0.6); font-style: italic; }
-.herberg-item--shuffle:hover { background: rgba(196,168,122,0.08); border-color: rgba(196,168,122,0.35); }
-
-/* ── Dienst-subtabs (gouden pills op het donkere dienst-thema) ── */
-.dienst-subtab-nav {
-  display: flex; gap: 8px; justify-content: center;
-  margin: 16px 0 10px;
-}
-.dienst-subtab-btn {
-  display: inline-flex; align-items: center; gap: 6px;
-  padding: 7px 18px;
-  background: rgba(30, 18, 6, 0.5);
-  border: 1px solid rgba(196,168,122,0.28);
-  border-radius: 20px;
-  color: rgba(200,175,120,0.72);
-  font-family: 'Cinzel', serif; font-size: 0.76rem; letter-spacing: 0.04em;
-  cursor: pointer;
-  transition: color var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart), background var(--duur-tik) var(--vaart), box-shadow var(--duur-tik) var(--vaart);
-  backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
-}
-.dienst-subtab-btn .icon { width: 14px; height: 14px; }
-.dienst-subtab-btn:hover { border-color: rgba(212,168,67,0.55); color: rgba(235,210,150,0.95); }
-.dienst-subtab-btn.active {
-  background: linear-gradient(180deg, rgba(212,170,60,0.30), rgba(150,112,28,0.16));
-  border-color: rgba(212,170,67,0.7);
-  color: #f4e2b4;
-  box-shadow: 0 0 12px rgba(212,170,60,0.20), inset 0 1px 0 rgba(255,240,200,0.18);
-}
-.dienst-subtab-panel.hidden { display: none; }
 
 /* ── Herberg "Aan de tap" — menu ── */
-.herberg-tap-beurs { text-align: center; font-size: 0.8rem; color: rgba(212,180,110,0.85); margin: -2px 0 12px; }
-.herberg-tap-beurs strong { color: #f2e0b0; }
-.dienst-menu-lijst { display: flex; flex-direction: column; gap: 8px; }
-.dienst-menu-kaart {
-  /* Van boven naar beneden in plaats van naast elkaar: de beschrijving kreeg
-     anders een smalle kolom omdat de prijs en de knop er rechts naast stonden.
-     Nu de naam gecentreerd, de tekst over de volle breedte, en de bestelknop
-     als balk onderaan. */
-  display: flex; flex-direction: column; gap: 8px;
-  padding: 12px 14px 0;
-  background: rgba(30, 18, 6, 0.62);
-  border: 1px solid rgba(196,168,122,0.28);
-  border-radius: 9px;
-  backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
-}
-.dienst-menu-kaart-body { flex: 1; min-width: 0; }
-.dienst-menu-kaart-naam {
-  font-family: 'Cinzel', serif; font-size: 1rem; color: #f0dcaa;
-  text-align: center; letter-spacing: .03em;
-}
-.dienst-menu-kaart-desc {
-  font-family: 'IM Fell English', serif; font-style: italic; font-size: 0.86rem;
-  line-height: 1.5; color: rgba(224,206,164,0.78); margin-top: 0;
-}
-.dienst-menu-effecten { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
-.dienst-menu-tag {
-  font-size: 0.66rem; letter-spacing: 0.03em;
-  padding: 2px 8px; border-radius: 10px;
-  background: rgba(212,170,60,0.16);
-  border: 1px solid rgba(212,170,67,0.4);
-  color: #e6c88a;
-}
+
 .dienst-menu-kaart-actie { display: flex; flex-direction: column; align-items: flex-end; justify-content: center; gap: 6px; flex-shrink: 0; }
 .dienst-menu-prijs { font-size: 0.78rem; color: rgba(212,180,110,0.9); white-space: nowrap; }
 
@@ -12359,51 +12174,8 @@ body.herberg-actief #app { position: relative; z-index: 1; }
    12px van de rechterrand van hun eigen blok. */
 .dm-dienst-kop .dm-sectie-hulp { margin-right: 0; }
 
-/* ── Tweespalt: het strijdperk (arena) ── */
-.ts-arena-status { margin-bottom: 12px; }
-.ts-arena-ingeschreven {
-  display: flex; align-items: center; gap: 8px;
-  padding: 10px 12px; margin-bottom: 6px;
-  background: linear-gradient(180deg, rgba(212,170,60,0.16), rgba(150,112,28,0.08));
-  border: 1px solid rgba(212,170,67,0.5);
-  border-radius: 9px;
-  font-family: 'IM Fell English', serif; font-size: 0.86rem; color: #f0dcaa;
-}
-/* Een arenapartij is nu een `.dienst-menu-kaart`, net als een menukaartje aan
-   de tap — doos, naam, beschrijving en de balk eronder komen daarvandaan.
-   Hier blijft alleen staan wat van het strijdperk zelf is: hoe een verslagen
-   en een legendarische partij eruitzien. Zonder dat weghalen won de oude
-   `padding: 12px 14px` het van de nieuwe (hij staat verderop in dit bestand)
-   en bleef er een rand onder de balk staan. */
-.ts-arena-kaart.is-verslagen { opacity: 0.62; filter: grayscale(0.4); border-color: rgba(150,60,50,0.4); }
-.ts-arena-kaart.is-verslagen .dienst-menu-kaart-naam { text-decoration: line-through; text-decoration-color: rgba(180,80,70,0.6); }
-.ts-arena-kaart.is-legendarisch {
-  border-color: rgba(226,190,110,0.65);
-  background: linear-gradient(135deg, rgba(60,40,12,0.72), rgba(40,24,6,0.72));
-  box-shadow: 0 0 14px rgba(226,190,110,0.28), inset 0 0 0 1px rgba(226,190,110,0.18);
-}
-.ts-arena-kaart.is-legendarisch .dienst-menu-kaart-naam { color: #f6dfa0; text-shadow: 0 0 8px rgba(226,190,110,0.4); }
-
 /* Antwoord bubble */
-.herberg-antwoord { width: 100%; }
-.herberg-bubble {
-  background: rgba(20, 12, 4, 0.78);
-  border: 1px solid rgba(212,168,67,0.4);
-  border-radius: 10px;
-  padding: 18px 20px;
-  display: flex; flex-direction: column; gap: 10px;
-  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
-  box-shadow: 0 4px 20px rgba(0,0,0,0.5);
-}
-.herberg-bubble-text {
-  font-family: 'IM Fell English', serif;
-  font-style: italic;
-  font-size: 0.97rem;
-  color: rgba(240,220,170,0.95);
-  line-height: 1.65;
-}
-.herberg-bubble-footer { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 4px; }
-.herberg-bubble-naam { font-size: 0.73rem; color: rgba(180,150,90,0.65); }
+
 .herberg-bubble-card-btn {
   flex-shrink: 0;
   width: 26px; height: 26px;
@@ -12422,7 +12194,6 @@ body.herberg-actief #app { position: relative; z-index: 1; }
   border-color: rgba(212,168,67,0.6);
   color: rgba(240,210,120,1);
 }
-.herberg-loading, .herberg-err { font-size: 0.85rem; color: rgba(180,150,90,0.6); font-style: italic; text-align: center; padding: 8px 0; }
 
 /* ── Bladwijzer toast ── */
 .bookmark-toast {
@@ -12540,10 +12311,7 @@ body.herberg-actief #app { position: relative; z-index: 1; }
   margin-bottom: 10px;
 }
 .shop-verkoop-head svg { width: 16px; height: 16px; }
-.shop-verkoop-ratio {
-  font-family: 'Crimson Text', serif; font-size: 0.78rem; font-style: italic;
-  color: var(--color-ink-dim, rgba(120,90,50,0.7)); margin-left: auto;
-}
+
 .shop-verkoop-cat {
   margin-left: 8px; font-size: 0.7rem; padding: 1px 7px; border-radius: 9px;
   background: rgba(196,168,122,0.18); color: var(--color-ink-dim, #7a5a32);
@@ -12895,7 +12663,6 @@ body.herberg-actief #app { position: relative; z-index: 1; }
 /* ═══════════════════════════════════════════════════════════════
    KLASSE-THEMA'S — spelerstabblad gepersonaliseerde look
    ═══════════════════════════════════════════════════════════════ */
-
 
 /* ── Gedeeld: achtergrond-laag via ::before ── */
 .player-dashboard[data-klasse]::before {
@@ -13903,19 +13670,6 @@ body.herberg-actief #app { position: relative; z-index: 1; }
   flex-shrink: 0;
 }
 
-/* Quantity input */
-.shop-qty-input {
-  width: 48px;
-  padding: 3px 6px;
-  background: var(--color-room-bg);
-  border: 1px solid rgba(196,168,122,0.35);
-  border-radius: 4px;
-  color: var(--color-ink-bright);
-  font-size: 0.82rem;
-  text-align: center;
-}
-.shop-qty-input:focus { outline: none; border-color: rgba(196,168,122,0.7); }
-
 /* Sfeer-sectie */
 .shop-sfeer {
   display: flex;
@@ -13942,10 +13696,7 @@ body.herberg-actief #app { position: relative; z-index: 1; }
   margin: 0;
 }
 
-
-/* ══ Tweespalt / Gokkantoor ══════════════════════════════════════════════════ */
-
-.ts-content { max-width: 640px; margin: 0 auto; padding: 20px 16px; }   /* breder: zie .herberg-content */
+   /* breder: zie .herberg-content */
 
 .ts-header {
   display: flex;
@@ -13954,138 +13705,12 @@ body.herberg-actief #app { position: relative; z-index: 1; }
   margin-bottom: 20px;
 }
 
-.ts-portrait-fallback {
-  width: 72px;
-  height: 72px;
-  border-radius: 50%;
-  background: rgba(58,30,10,0.55);
-  border: 2px solid rgba(196,168,122,0.4);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 2rem;
-  flex-shrink: 0;
-}
-
-.ts-beurs {
-  font-size: 0.9rem;
-  color: var(--color-ink-dim);
-  margin-top: 4px;
-}
-
-.ts-lening-banner {
-  background: rgba(139,42,42,0.10);
-  border: 1px solid rgba(139,42,42,0.30);
-  border-radius: 6px;
-  padding: 8px 12px;
-  font-size: 0.82rem;
-  margin-bottom: 16px;
-  color: #7a2020;
-}
-.ts-lening-sub { opacity: .7; font-style: italic; }
-
-.ts-sectie-label {
-  font-family: var(--font-cinzel);
-  font-size: 0.72rem;
-  letter-spacing: .08em;
-  text-transform: uppercase;
-  color: var(--color-ink-dim);
-  margin: 18px 0 8px;
-  border-bottom: 1px solid rgba(196,168,122,0.25);
-  padding-bottom: 4px;
-}
-.ts-sectie-label--afgerond { opacity: .65; }
-
-.ts-event {
-  background: rgba(58,30,10,0.25);
-  border: 1px solid rgba(196,168,122,0.28);
-  border-radius: 8px;
-  padding: 14px;
-  margin-bottom: 12px;
-}
 .ts-event--afgerond { opacity: .7; }
 
-.ts-event-head {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  margin-bottom: 10px;
-  flex-wrap: wrap;
-}
-.ts-event-type {
-  font-size: 0.72rem;
-  opacity: .6;
-  text-transform: uppercase;
-  letter-spacing: .05em;
-}
-.ts-event-naam {
-  font-family: var(--font-cinzel);
-  font-size: 1rem;
-  font-weight: 600;
-  color: var(--color-gold);
-  flex: 1;
-}
-.ts-event-timer {
-  font-size: 0.75rem;
-  opacity: .55;
-  font-style: italic;
-}
-
-.ts-opties { display: flex; flex-direction: column; gap: 8px; }
-
-.ts-optie {
-  background: rgba(255,255,255,0.04);
-  border: 1px solid rgba(196,168,122,0.2);
-  border-radius: 6px;
-  padding: 10px 12px;
-  transition: border-color var(--duur-tik) var(--vaart);
-}
 .ts-optie--gekozen {
   border-color: rgba(184,134,11,0.5);
   background: rgba(184,134,11,0.07);
 }
-
-.ts-optie-top {
-  display: flex;
-  gap: 10px;
-  align-items: baseline;
-  margin-bottom: 6px;
-  flex-wrap: wrap;
-}
-.ts-optie-naam {
-  flex: 1;
-  font-weight: 600;
-  font-size: 0.95rem;
-}
-.ts-optie-kans {
-  font-size: 0.78rem;
-  opacity: .6;
-}
-.ts-optie-payout {
-  font-size: 0.78rem;
-  color: var(--color-gold);
-}
-.ts-optie-ingezet {
-  font-size: 0.8rem;
-  color: var(--color-gold);
-  font-style: italic;
-}
-
-.ts-inzet-form { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.ts-inzet-velden { display: flex; align-items: center; gap: 4px; }
-.ts-inzet-input {
-  width: 56px;
-  padding: 4px 6px;
-  background: rgba(255,255,255,0.06);
-  border: 1px solid rgba(196,168,122,0.35);
-  border-radius: 4px;
-  color: var(--color-ink-bright);
-  font-family: var(--font-mono);
-  font-size: 0.85rem;
-  text-align: right;
-}
-.ts-inzet-input:focus { outline: none; border-color: rgba(184,134,11,0.6); }
-.ts-inzet-label { font-size: 0.78rem; opacity: .6; }
 
 .ts-wedden-btn {
   padding: 5px 14px;
@@ -14100,33 +13725,8 @@ body.herberg-actief #app { position: relative; z-index: 1; }
 }
 .ts-wedden-btn:hover { background: rgba(184,134,11,0.30); }
 
-.ts-uitslag {
-  padding: 10px 12px;
-  border-radius: 6px;
-  background: rgba(255,255,255,0.04);
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  font-size: 0.9rem;
-}
 .ts-uitslag--gewonnen { background: rgba(34,100,54,0.14); border: 1px solid rgba(34,140,70,0.45); }
 .ts-uitslag--verloren { background: rgba(130,25,25,0.10); border: 1px solid rgba(180,55,55,0.40); }
-.ts-uitslag-label { opacity: .6; font-size: 0.78rem; }
-.ts-uitslag-winst { color: #2a7a3a; font-weight: 600; font-size: 0.85rem; }
-.ts-uitslag-verlies { color: #8b2020; font-size: 0.82rem; font-style: italic; }
-
-.ts-npc-lijst {
-  margin-top: 10px;
-  padding-top: 8px;
-  border-top: 1px solid rgba(196,168,122,0.15);
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-.ts-npc-row { display: flex; gap: 8px; font-size: 0.78rem; opacity: .55; }
-.ts-npc-naam { font-style: italic; }
-.ts-npc-optie { opacity: .8; }
 
 .ts-taevin-hoofd { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 10px; }
 .ts-taevin-portret { width: 60px; height: 60px; border-radius: 50%; object-fit: cover; object-position: 50% 20%; border: 2px solid rgba(180,60,60,0.55); flex-shrink: 0; }
@@ -14201,75 +13801,11 @@ body.herberg-actief #app { position: relative; z-index: 1; }
 
 .gock-scene { --herberg-tint: rgba(10,40,70,0.6); }
 
-.gock-portret-fallback {
-  width: 72px;
-  height: 72px;
-  border-radius: 50%;
-  background: rgba(10,40,70,0.6);
-  border: 2px solid rgba(60,120,200,0.4);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 2rem;
-  flex-shrink: 0;
-}
-
-.gock-dossier {
-  background: rgba(245,235,200,0.08);
-  border: 1px solid rgba(196,168,122,0.35);
-  border-radius: 8px;
-  padding: 16px;
-  margin: 12px 0;
-}
-.gock-dossier-head {
-  font-family: var(--font-cinzel);
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: var(--color-gold);
-  margin-bottom: 10px;
-  border-bottom: 1px solid rgba(196,168,122,0.2);
-  padding-bottom: 6px;
-}
-.gock-dossier-tekst {
-  font-size: 0.92rem;
-  line-height: 1.6;
-  font-style: italic;
-  margin-bottom: 10px;
-}
-
 /* ── Tempel: godlijst en interior ── */
-.tempel-scene-list {
-  background-color: rgba(38,26,10,0.70);
-  background-size: cover;
-  background-position: center;
-  background-blend-mode: multiply;
-}
-.tempel-status-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 6px 0 10px;
-}
-.tempel-status-chip {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 0.75rem;
-  padding: 3px 8px;
-  border-radius: 12px;
-  border: 1px solid rgba(196,168,122,0.3);
-  color: rgba(220,190,130,0.85);
-  background: rgba(30,20,10,0.5);
-}
-.tempel-status-chip .icon { width: 12px; height: 12px; }
+
 .tempel-status-chip--eed  { border-color: rgba(180,160,90,0.5); }
 .tempel-status-chip--vloek{ border-color: rgba(160,60,60,0.5); color: rgba(220,130,130,0.85); }
-.tempel-status-chip--zegen{ border-color: rgba(100,160,100,0.4); color: rgba(150,220,150,0.85); }
 
-.tempel-scene-list .herberg-content {
-  max-width: 640px;
-  align-items: stretch;
-}
 .tempel-goden-grid {
   display: grid;
   /* Stond op repeat(3, 1fr) met een breekpunt naar 4 vanaf 560px. Op een
@@ -14528,88 +14064,12 @@ body.herberg-actief #app { position: relative; z-index: 1; }
    niets) houdt links, de beurs en de knoppen staan rechts bij elkaar. Zo leest
    elke dienst, de markt en een winkel hetzelfde: inhoud links, bediening
    rechts, met het bedrag er direct naast. */
-.dienst-beurs-topbar {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-  width: 100%;
-}
-.tempel-list-topbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  width: 100%;
-  margin-bottom: 10px;
-}
-.tempel-interior-topbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  width: 100%;
-  margin-bottom: 4px;
-}
+
 .tempel-beurs-top {
   font-size: 0.78rem;
   color: rgba(196,168,122,0.7);
   margin: 0;
 }
-.tempel-priester-naam {
-  font-family: 'Cinzel', serif;
-  font-size: 0.82rem;
-  font-weight: 600;
-  color: rgba(196,168,122,0.8);
-  margin: -4px 0 8px;
-  text-align: center;
-  letter-spacing: 0.03em;
-}
-.tempel-terug-btn {
-  background: none;
-  border: none;
-  color: rgba(196,168,122,0.45);
-  cursor: pointer;
-  padding: 2px 0 10px 0;
-  font-size: 0.75rem;
-  letter-spacing: 0.02em;
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  align-self: flex-start;
-  transition: color var(--duur-tik) var(--vaart);
-}
-.tempel-terug-btn:hover { color: rgba(196,168,122,0.85); }
-.tempel-terug-btn .icon { width: 12px; height: 12px; }
-
-/* Actieve zegening — compacte statusregel */
-.tempel-zegen-actief {
-  font-size: 0.82rem;
-  color: rgba(196,168,122,0.8);
-  margin: 4px 0 10px;
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  flex-wrap: wrap;
-}
-.tempel-zegen-actief .icon { width: 13px; height: 13px; color: #c4930a; }
-.tempel-zegen-actief em { font-style: italic; color: #c4930a; }
-.tempel-vloek-actief { color: rgba(180,60,40,0.8); }
-.tempel-vloek-actief .icon { color: rgba(180,60,40,0.9); }
-.tempel-vloek-actief em { color: rgba(200,60,40,1); }
-.tempel-zegen-link {
-  background: none;
-  border: none;
-  color: rgba(196,168,122,0.7);
-  cursor: pointer;
-  font-size: 0.78rem;
-  padding: 0;
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-.tempel-zegen-link:hover { color: #c4930a; }
-.tempel-zegen-link .icon { width: 11px; height: 11px; }
 
 /* Eed cinema overlay */
 @keyframes eed-flits {
@@ -14812,23 +14272,6 @@ body.herberg-actief #app { position: relative; z-index: 1; }
   margin-top: 8px;
 }
 
-.gock-kaartje-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 10px;
-  font-size: 0.8rem;
-}
-
-.gock-lopend {
-  background: rgba(10,40,70,0.12);
-  border: 1px solid rgba(60,120,200,0.25);
-  border-radius: 8px;
-  padding: 14px;
-  margin: 12px 0;
-  font-size: 0.9rem;
-  line-height: 1.6;
-}
 /* ── SRD Import ── */
 .dm-srd-import-panel { margin-bottom: 10px; background: rgba(196,168,122,0.06); border: 1px solid rgba(196,168,122,0.25); border-radius: 6px; padding: 8px 12px; }
 .dm-srd-summary { cursor: pointer; font-size: 0.8rem; color: var(--color-ink-dim); font-weight: 600; list-style: none; }
@@ -15151,51 +14594,6 @@ body.herberg-actief #app { position: relative; z-index: 1; }
   .pb-panel-meer-info, .pb-panel-remove { width: auto; flex: 1 1 auto; }
 }
 
-/* ══ Witte tekst op donkere backdrop (Tweespalt, Ursula, Gock) ══════════════ */
-
-/* Basis: alle tekst in het content-paneel lichter maken. Hing aan `[style]`,
-   net als het paneel zelf — en bij een dienst zonder achtergrondfoto stond er
-   dus donkere tekst op een paneel dat er niet was. Het paneel is er nu altijd,
-   dus de letters horen er ook altijd bij te passen. */
-.herberg-scene .herberg-content,
-.herberg-scene .herberg-content p,
-.herberg-scene .herberg-content span,
-.herberg-scene .herberg-content label,
-.herberg-scene .herberg-content strong {
-  color: rgba(240,235,225,0.93);
-}
-
-/* Tweespalt-specifieke overrides */
-.tweespalt-scene .ts-beurs                { color: rgba(220,210,190,0.85); }
-.tweespalt-scene .ts-sectie-label         { color: rgba(215,195,145,0.90); border-color: rgba(215,195,145,0.25); }
-.tweespalt-scene .ts-event                { background: rgba(0,0,0,0.35); border-color: rgba(215,195,145,0.25); }
-.tweespalt-scene .ts-event-type           { color: rgba(200,185,155,0.75); }
-.tweespalt-scene .ts-event-naam           { color: rgba(230,205,130,0.97); text-shadow: 0 1px 4px rgba(0,0,0,0.8); }
-.tweespalt-scene .ts-event-timer          { color: rgba(200,185,155,0.70); }
-.tweespalt-scene .ts-optie                { background: rgba(0,0,0,0.25); border-color: rgba(215,195,145,0.22); }
-.tweespalt-scene .ts-optie--gekozen      { border-color: rgba(200,175,70,0.75) !important; background: rgba(170,145,30,0.22) !important; box-shadow: 0 0 0 1px rgba(200,175,70,0.30), inset 0 0 14px rgba(170,145,30,0.12); }
-.tweespalt-scene .ts-optie-naam           { color: rgba(240,235,220,0.95); }
-.tweespalt-scene .ts-optie-kans           { color: rgba(200,185,155,0.75); }
-.tweespalt-scene .ts-uitslag-label        { color: rgba(200,185,155,0.75); }
-.tweespalt-scene .ts-uitslag--gewonnen   { background: rgba(30,110,55,0.38); border-color: rgba(90,210,120,0.50); }
-.tweespalt-scene .ts-uitslag--verloren   { background: rgba(130,22,22,0.42); border-color: rgba(225,80,80,0.50); }
-.tweespalt-scene .ts-uitslag-winst        { color: #6fda8a; }
-.tweespalt-scene .ts-uitslag-verlies     { color: rgba(255,135,135,0.92); }
-.tweespalt-scene .ts-inzet-label          { color: rgba(200,185,155,0.75); }
-.tweespalt-scene .ts-lening-banner        { color: rgba(255,170,170,0.90); background: rgba(100,20,20,0.35); border-color: rgba(180,60,60,0.4); }
-.tweespalt-scene .ts-npc-row              { color: rgba(185,170,145,0.70); }
-.tweespalt-scene .ts-npc-header          { font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: rgba(215,195,145,0.65); margin-bottom: 4px; }
-.tweespalt-scene .ts-npc-bedrag          { margin-left: auto; color: rgba(200,175,110,0.80); font-variant-numeric: tabular-nums; }
-.tweespalt-scene .ts-inzet-input         { color: rgba(240,235,220,0.95) !important; background: rgba(255,255,255,0.08); }
-.tweespalt-scene .ts-inzet-input::placeholder { color: rgba(200,185,155,0.45); }
-.tweespalt-scene .herberg-leeg            { color: rgba(200,185,155,0.65); }
-
-/* Ursula en Gock: zorg dat ook hun dim-tekst leesbaar blijft */
-.ursula-scene .herberg-cooldown-tekst,
-.gock-scene   .herberg-cooldown-tekst     { color: rgba(220,200,240,0.85); background: rgba(0,0,0,0.30); }
-.ursula-scene .ts-beurs,
-.gock-scene   .ts-beurs                   { color: rgba(220,210,190,0.85); }
-
 /* ══ Speler: brief-kaarten ══ */
 .speler-brief-card {
   background: #f9f0dc;
@@ -15512,10 +14910,10 @@ body.herberg-actief #app { position: relative; z-index: 1; }
 
 .factie-band-details:not([open]) .factie-band { display:none !important; }
 .factie-band { display:flex; gap:16px; flex-wrap:wrap; padding:8px 24px 4px; }
-.factie-ladder { flex:1; min-width:240px; max-width:330px; border-radius:10px; padding:12px 14px; border:1px solid rgba(0,0,0,0.3); box-shadow:0 2px 10px rgba(0,0,0,0.28); }
+
 .factie-ladder-head { display:flex; align-items:center; gap:8px; margin-bottom:10px; }
 .factie-ladder-embleem { font-size:1.3rem; }
-.factie-ladder-naam { font-family:'Cinzel',serif; font-weight:700; flex:1; }
+
 .factie-ladder-rang { font-size:0.72rem; opacity:0.85; text-align:right; }
 .factie-ladder-rungs { display:flex; flex-direction:column; gap:4px; }
 .factie-rung { border-radius:6px; padding:5px 9px; display:flex; flex-direction:column; gap:2px; }
@@ -15543,7 +14941,7 @@ body.herberg-actief #app { position: relative; z-index: 1; }
    zijn als bij de markt en de tempels. De gewone tint-overlay van een
    dienstscherm doet het werk nu. */
 .facties-lijst-scene > * { position: relative; z-index: 1; }
-.facties-lijst-scene--leeg { justify-content: center; align-items: center; min-height: 200px; }
+
 .facties-lijst-scene .factie-sectie { width: 100%; }
 
 .factie-sectie { padding: 16px; max-width: 900px; margin: 0 auto; }
@@ -15571,10 +14969,6 @@ body.herberg-actief #app { position: relative; z-index: 1; }
 .factie-voordelen { font-family: 'IM Fell English', serif; font-size: .85rem; color: #5a4030; margin-bottom: 10px; line-height: 1.45; }
 .factie-kaart-onbekend { font-family: 'IM Fell English', serif; font-style: italic; color: #9a8060; font-size: .85rem; }
 
-.factie-progress-wrap { height: 6px; background: rgba(196,168,122,0.3); border-radius: 3px; overflow: hidden; margin-bottom: 4px; }
-.factie-progress-bar { height: 100%; background: linear-gradient(90deg, #b8860b, #d4a318); border-radius: 3px; transition: width var(--duur-groot) var(--vaart); }
-.factie-progress-label { font-size: .75rem; color: #8a7050; margin-bottom: 8px; }
-
 .factie-boon-chip { font-family: 'Crimson Text', serif; font-size: .78rem; background: rgba(184,134,11,0.12); border: 1px solid rgba(184,134,11,0.35); color: #5a3800; padding: 2px 8px; border-radius: 12px; cursor: default; display: inline-flex; align-items: center; gap: 4px; }
 .factie-boon-chip:hover { background: rgba(184,134,11,0.22); }
 .factie-boon-chip--link { cursor: pointer; border-color: rgba(184,134,11,0.6); }
@@ -15598,111 +14992,20 @@ body.herberg-actief #app { position: relative; z-index: 1; }
 .factie-dm-rang-bereikt { font-size: .8rem; color: #2a7a20; background: rgba(42,122,32,0.1); border: 1px solid rgba(42,122,32,0.3); border-radius: 5px; padding: 3px 8px; margin-top: 4px; animation: factie-fade-out 4s forwards; }
 @keyframes factie-fade-out { 0%{opacity:1} 70%{opacity:1} 100%{opacity:0} }
 
-/* ── Factie interieur-view ── */
-.factie-interieur-scene .herberg-content { gap: 10px; }
-.factie-interieur-rang { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 100%; }
-.factie-rang-chip { font-family: 'Cinzel', serif; font-size: .8rem; font-weight: 700; padding: 3px 12px; border-radius: 14px; background: rgba(196,168,122,0.2); border: 1px solid rgba(196,168,122,0.5); color: #4a2e08; display: inline-flex; align-items: center; gap: 5px; }
-.factie-rang-chip .icon { width: 14px; height: 14px; }
-.factie-progress-wrap--interieur { width: 80%; max-width: 280px; }
-.factie-boons--interieur { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
-/* De interieur-scene heeft een donkere achtergrond — boon-chips dus licht i.p.v. donkerbruin. */
-.factie-boons--interieur .factie-boon-chip {
-  color: #f4e7c4;
-  background: rgba(184,134,11,0.28);
-  border-color: rgba(230,200,120,0.6);
-  text-shadow: 0 1px 2px rgba(0,0,0,0.5);
-}
-.factie-boons--interieur .factie-boon-chip--link:hover { background: rgba(230,200,120,0.42); color: #fff6e2; }
-.factie-boons--interieur .factie-boon-chip .icon { opacity: .9; }
-.factie-portret-klikbaar { cursor: pointer; transition: filter var(--duur-tik) var(--vaart); }
-.factie-portret-klikbaar:hover { filter: brightness(1.1); }
-
-/* ── Leden in factie-interieur ── */
-.factie-leden-sectie { width: 100%; margin-top: 10px; }
 /* Inklapbaar ledenstuk (native <details>) */
-.factie-leden-summary {
-  cursor: pointer; list-style: none; justify-content: center;
-  user-select: none; padding: 4px 0;
-}
-.factie-leden-summary::-webkit-details-marker { display: none; }
-.factie-leden-aantal {
-  font-family: 'Crimson Text', serif; font-size: .72rem; font-weight: 700;
-  color: #f4e7c4; background: rgba(184,134,11,0.28); border: 1px solid rgba(230,200,120,0.5);
-  border-radius: 999px; padding: 0 7px; line-height: 1.5;
-}
+
 .factie-leden-chev { width: 13px; height: 13px; transition: transform var(--duur-tik) var(--vaart); }
-.factie-leden-details[open] .factie-leden-chev { transform: rotate(90deg); }
-.factie-leden-groep { margin-bottom: 12px; }
-.factie-leden-rang-kop {
-  font-family: 'Cinzel', serif; font-size: .72rem; font-weight: 700; text-transform: uppercase;
-  letter-spacing: .08em; color: #9a7050; text-align: center; margin: 6px 0 8px;
-  display: flex; align-items: center; gap: 10px; justify-content: center;
-}
-.factie-leden-rang-kop::before, .factie-leden-rang-kop::after {
-  content: ''; height: 1px; flex: 1; max-width: 60px; background: rgba(196,168,122,0.5);
-}
-.factie-leden-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
-.factie-lid {
-  display: flex; flex-direction: column; align-items: center; gap: 4px; width: 84px;
-  background: none; border: none; cursor: pointer; padding: 4px; border-radius: 8px;
-  transition: background var(--duur-tik) var(--vaart);
-}
-.factie-lid:hover { background: rgba(250,244,230,0.5); }
-.factie-lid-portret-wrap { width: 56px; height: 56px; }
-.factie-lid-portret {
-  width: 56px; height: 56px; border-radius: 50%; object-fit: cover;
-  border: 2px solid rgba(196,168,122,0.8); box-shadow: 0 1px 4px rgba(60,40,10,0.18);
-}
-.factie-lid:hover .factie-lid-portret { border-color: #b8860b; }
-.factie-lid-portret--fallback {
-  display: none; align-items: center; justify-content: center;
-  background: rgba(196,168,122,0.25); color: #8a7050;
-}
-.factie-lid-portret--fallback .icon { width: 24px; height: 24px; }
-.factie-lid-naam {
-  font-family: 'Cinzel', serif; font-size: .72rem; font-weight: 700; color: #2a1a08;
-  line-height: 1.15; text-align: center; max-width: 84px;
-}
-.factie-lid-rol {
-  font-family: 'IM Fell English', serif; font-style: italic; font-size: .7rem;
-  color: #7a5a30; text-align: center; line-height: 1.1;
-}
+
 /* Leider-accent: groter portret + gouden ring + ster-badge voor de bovenste rang */
-.factie-leden-groep--hoofd .factie-leden-grid { gap: 18px; }
+
 .factie-lid--hoofd { width: 100px; }
-.factie-lid--hoofd .factie-lid-portret-wrap { width: 74px; height: 74px; }
-.factie-lid--hoofd .factie-lid-portret {
-  width: 74px; height: 74px; border-width: 3px; border-color: #c79a2e;
-  box-shadow: 0 2px 10px rgba(184,134,11,0.4);
-}
-.factie-lid--hoofd .factie-lid-naam { font-size: .78rem; max-width: 100px; }
-.factie-lid-kroon {
-  position: absolute; top: -6px; right: -2px; width: 22px; height: 22px;
-  display: flex; align-items: center; justify-content: center; border-radius: 50%;
-  background: linear-gradient(180deg, #f0d264, #c79a2e); color: #4a3208;
-  border: 1.5px solid #fff6e0; box-shadow: 0 1px 4px rgba(60,40,10,0.35);
-}
-.factie-lid-kroon .icon { width: 12px; height: 12px; }
-.factie-lid-portret-wrap { position: relative; }
 
 /* ── Missies in factie-interieur ── */
-.factie-missies-sectie { width: 100%; margin-top: 6px; }
-.factie-missies-label { font-family: 'Cinzel', serif; font-size: .78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: #9a7050; margin-bottom: 8px; display: flex; align-items: center; gap: 5px; }
-.factie-missies-label .icon { width: 13px; height: 13px; }
+
 .factie-missie { background: rgba(250,244,230,0.85); border: 1px solid rgba(196,168,122,0.45); border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; }
 .factie-missie--hout   { border-color: rgba(138,96,48,0.6); }
 .factie-missie--metaal { border-color: rgba(196,168,64,0.6); }
 .factie-missie--staal  { border-color: rgba(138,48,48,0.6); }
-.factie-missie-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 4px; }
-.factie-missie-titel { font-family: 'Cinzel', serif; font-size: .85rem; font-weight: 700; color: #2a1a08; }
-.factie-missie-pills { display: flex; gap: 5px; flex-shrink: 0; }
-.factie-missie-renown { font-size: .72rem; background: rgba(184,134,11,0.15); border: 1px solid rgba(184,134,11,0.4); color: #5a3800; border-radius: 10px; padding: 1px 7px; }
-.factie-missie-valuta { font-size: .72rem; background: rgba(42,122,32,0.12); border: 1px solid rgba(42,122,32,0.35); color: #1a4a10; border-radius: 10px; padding: 1px 7px; }
-.factie-missie-tekst { font-family: 'Crimson Text', serif; font-size: .88rem; color: #5a4020; margin: 4px 0 8px; }
-.factie-missie-btn { margin-top: 4px; padding: 4px 14px; font-size: .82rem; }
-.factie-missie-status-chip { font-size: .78rem; color: #7a6040; opacity: .8; display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; }
-.factie-missie-status-chip--actief { color: #2a6a20; opacity: 1; }
-.factie-missie-status-chip .icon { width: 12px; height: 12px; }
 
 /* ── DM: missie-aanvraag toast met actieknoppen ── */
 .missie-aanvraag-toast { max-width: 300px; padding: 12px 14px; }
@@ -15829,7 +15132,6 @@ body.herberg-actief #app { position: relative; z-index: 1; }
   background: rgba(245,235,210,0.35);
   border-radius: 6px;
 }
-
 
 /* ══════════════════════════════════════════════════════════
    ── Dungeon Maps ──────────────────────────────────────────
@@ -18190,10 +17492,8 @@ body.sb-boek-open { overflow: hidden; }
   100%     { transform: rotate(-90deg); }
 }
 
-
 /* ── 3D page-fold animation — transitions set via JS per direction ── */
 /* (default: no persistent transition so JS can control ease-in vs ease-out) */
-
 
 /* ── Flashy dice roll overlay ── */
 .sb-dice-flash {
@@ -18300,7 +17600,6 @@ body.sb-boek-open { overflow: hidden; }
                     .sb-badge { font-size: 8px; padding: 2px 5px; }
       }
 
-
 /* ── Telefoon in landschap ────────────────────────────────────────────────────
    Alle aanpassingen hierboven hangen aan de bréédte, en een telefoon in
    landschap is juist breed (iPhone 11: 812×375). Daardoor kreeg je daar de
@@ -18308,7 +17607,6 @@ body.sb-boek-open { overflow: hidden; }
    Deze query kijkt naar de hoogte én naar een grof aanwijsapparaat, dus hij
    raakt telefoons en kleine tablets in landschap, niet een laag browservenster
    op een desktop. */
-
 
 /* ── Damage-type visual effect overlay (left page) ── */
 .sb-damage-fx {
@@ -20072,80 +19370,13 @@ video.prog-detail-art { width: 100%; height: 180px; object-fit: cover; border-ra
 .card-gock-badge { position: absolute; right: 9px; bottom: 9px; z-index: 5; display: flex; align-items: center; justify-content: center; width: 23px; height: 23px; border-radius: 999px; color: #cfe0f0; background: rgba(20,50,80,0.82); border: 1px solid rgba(255,255,255,0.18); box-shadow: 0 1px 4px rgba(0,0,0,0.35); backdrop-filter: blur(3px); }
 .card-gock-badge .icon { width: 13px; height: 13px; }
 
-/* ── De Magizoöloog — dienst-specifiek ── */
-.magizoo-lijst { display: flex; flex-direction: column; gap: 8px; }
-/* Dit kaartje was als enige op een dienstscherm **licht**: perkament op 55 %
-   met donkerbruine letters. Alle andere kaartjes op zo'n scherm zijn donker,
-   want ze liggen op een achtergrondfoto. Half doorzichtig perkament boven de
-   groene waas van de magizoöloog werd grijsgroen, en de donkere letters erop
-   waren niet meer te lezen. Nu dezelfde doos als de rest. */
-.magizoo-item {
-  background: rgba(30, 18, 6, 0.62);
-  border: 1px solid rgba(196,168,122,0.28);
-  border-radius: 9px; padding: 9px 11px;
-  backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
-}
-.magizoo-item-head { display: flex; align-items: center; gap: 8px; }
-.magizoo-item-head .herberg-item-naam { font-family: 'Cinzel', serif; font-size: 0.95rem; color: #f0dcaa; }
 /* Dezelfde drie tinten als de pillen elders op een dienstscherm: neutraal
    goud voor "hier weten we alleen de naam van", blauw voor halverwege, groen
    voor af. */
-.magizoo-item-tier { font-family: 'JetBrains Mono', monospace; font-size: 0.66rem; padding: 2px 8px; border-radius: 999px; margin-left: auto; border: 1px solid; }
+
 .magizoo-tier--naam     { color: #e6c88a; background: rgba(212,170,60,0.16); border-color: rgba(212,170,67,0.4); }
 .magizoo-tier--deels    { color: #b4d4f5; background: rgba(70,130,210,0.16); border-color: rgba(110,170,235,0.45); }
 .magizoo-tier--volledig { color: #a8e6b8; background: rgba(60,170,90,0.16); border-color: rgba(90,200,120,0.45); }
-.magizoo-item-bron { color: #a8e6b8; display: inline-flex; }
-.magizoo-item-bron .icon { width: 14px; height: 14px; }
-/* Twee knoppen die hetzelfde aanbieden in twee maten horen naast elkaar; ze
-   braken af omdat de kolom smal is en ze niet mochten krimpen. */
-.magizoo-item-acties { display: flex; gap: 8px; margin-top: 8px; flex-wrap: nowrap; }
-/* Twee gelijke helften. `nowrap` stond erop en dan loopt een te lang label
-   gewoon buiten zijn knop door — de tekst stak over de rand van het paneel.
-   De namen zijn bovendien ingekort tot waar het over gaat. */
-.magizoo-item-acties .magizoo-btn {
-  flex: 1 1 0; min-width: 0; text-align: center;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-}
-.magizoo-btn { font-size: 0.82rem; padding: 6px 12px; }
-.magizoo-btn--premium { background: rgba(60,170,90,0.16); border-color: rgba(90,200,120,0.45); color: #a8e6b8; }
-.magizoo-btn--premium:hover { background: rgba(60,170,90,0.28); }
-/* Uitgeschakeld stond op 0.45: samen met de half doorzichtige doos eronder
-   bleef er niets leesbaars over. Je mag zien dát er een knop is. */
-.magizoo-btn[disabled] { opacity: 0.6; cursor: not-allowed; }
-.magizoo-item-klaar { font-family: 'IM Fell English', serif; font-style: italic; font-size: 0.82rem; color: #a8e6b8; margin-top: 4px; }
-.magizoo-dossier { border-color: rgba(42,106,58,0.4); }
-.magizoo-dossier-tier { font-family: 'Crimson Text', serif; font-size: 0.88rem; color: #4a3a24; margin: 2px 0 6px; }
-.magizoo-roddel { display: flex; gap: 7px; align-items: flex-start; font-family: 'IM Fell English', serif; font-size: 0.9rem; color: #2a6a3a; }
-.magizoo-roddel .icon { width: 15px; height: 15px; flex-shrink: 0; margin-top: 2px; opacity: 0.8; }
-
-/* ── Magizoöloog: metgezel-adoptie ── */
-.magizoo-adopt-wrap { margin: 16px 0; }
-.magizoo-adopt-wrap .herberg-teller { display: inline-flex; align-items: center; gap: 7px; }
-.magizoo-adopt-wrap .herberg-teller .icon { width: 17px; height: 17px; color: #2a6a3a; }
-.magizoo-adopt-lijst { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
-.magizoo-adopt-kaart {
-  display: flex; gap: 12px; align-items: stretch;
-  background: rgba(245,237,216,0.55); border: 1px solid rgba(42,106,58,0.25);
-  border-radius: 11px; padding: 10px 12px;
-}
-.magizoo-adopt-portret {
-  width: 64px; height: 64px; flex-shrink: 0; object-fit: cover;
-  border-radius: 10px; border: 1.5px solid rgba(42,106,58,0.35); background: rgba(42,106,58,0.08);
-}
-.magizoo-adopt-portret--fallback { display: flex; align-items: center; justify-content: center; color: #2a6a3a; }
-.magizoo-adopt-portret--fallback .icon { width: 30px; height: 30px; opacity: 0.7; }
-.magizoo-adopt-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.magizoo-adopt-naam { font-family: 'Cinzel', serif; font-size: 0.98rem; color: #2a1a08; }
-.magizoo-adopt-soort { font-family: 'IM Fell English', serif; font-style: italic; font-size: 0.82rem; color: #6b5638; }
-.magizoo-adopt-sam { font-family: 'Crimson Text', serif; font-size: 0.86rem; color: #4a3a24; margin-top: 2px; }
-.magizoo-adopt-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 6px; flex-wrap: wrap; }
-.magizoo-adopt-naamveld { display: flex; flex-direction: column; gap: 3px; margin-top: 6px; font-family: 'Cinzel', serif; font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.04em; color: #6b5638; }
-.magizoo-adopt-naamveld input {
-  font-family: 'Crimson Text', serif; font-size: 0.95rem; text-transform: none; letter-spacing: 0;
-  padding: 5px 8px; border: 1.5px solid rgba(42,106,58,0.35); border-radius: 7px;
-  background: rgba(245,237,216,0.7); color: #2a1a08;
-}
-.magizoo-adopt-naamveld input:focus { outline: none; border-color: #2a6a3a; }
 
 /* ── Huisdier-editor (DM, in de entity-editor) ── */
 /* Het eigen kader om de huisdier-instellingen is vervallen: ze staan nu op het
@@ -20284,7 +19515,6 @@ video.prog-detail-art { width: 100%; height: 180px; object-fit: cover; border-ra
   border-radius: 9px; padding: 7px 11px; margin-bottom: 10px;
 }
 .pet-tier-indicator .icon { width: 16px; height: 16px; color: #2a6a3a; flex-shrink: 0; }
-
 
 /* ════════════════════════════════════════════════════════════════════
    POLISH-PASS #1 — gelikter perkament (proef op Personages, gedeeld)
@@ -20599,18 +19829,17 @@ body.kaart-fs-active { overflow: hidden; }
 
 /* Soepele transitie + klik-respons op de prominente player-knoppen */
 .player-dash-add-item-btn, .player-dash-slot-rest-btn, .player-dash-slot-add-btn,
-.player-dash-hp-btn, .herberg-item-card-btn, .best-lib-btn, .kg-add-btn {
+.player-dash-hp-btn, .best-lib-btn, .kg-add-btn {
   transition: background .15s var(--gb-ease), border-color .15s var(--gb-ease),
               color .15s var(--gb-ease), transform .1s var(--gb-ease), box-shadow .15s var(--gb-ease);
 }
 .player-dash-add-item-btn:active, .player-dash-slot-rest-btn:active, .player-dash-slot-add-btn:active,
-.player-dash-hp-btn:active, .herberg-item-card-btn:active, .best-lib-btn:active, .kg-add-btn:active {
+.player-dash-hp-btn:active, .best-lib-btn:active, .kg-add-btn:active {
   transform: translateY(0.5px) scale(0.985);
 }
 
 /* Dienst-portret-fallbacks: icoon-formaat (van emoji vervangen) */
-.herberg-portrait-fallback .icon { width: 3rem; height: 3rem; color: #d8c4a0; }
-.ts-portrait-fallback .icon { width: 38px; height: 38px; }
+
 .renown-boete .icon, .gs-group-label .icon { width: 14px; height: 14px; vertical-align: -2px; }
 
 /* ── Akte-importer (Obsidian → regie-script) ── */
@@ -20634,7 +19863,6 @@ body.kaart-fs-active { overflow: hidden; }
 .script-dng-rooms { display:flex; flex-direction:column; gap:3px; margin:3px 0 0 14px;
   padding-left:8px; border-left:2px solid rgba(120,90,50,.25); }
 .script-dng-rooms .dm-btn { width:100%; font-size:.76rem; }
-
 
 /* ── Progressie: feature detail pagina's ── */
 .prog-detail-pages-wrap { position: relative; }
@@ -23169,7 +22397,6 @@ body.landing-open > *:not(#landing-overlay):not(#landing-zoom):not(#pm-overlay):
 .spreuk-geen-tekst .spreuk-detail-imgbtn { display: inline-flex; margin: 0; text-decoration: none; }
 .spreuk-geen-tekst-dm { font-size: 12px; font-style: italic; margin: 10px 0 0; }
 
-
 /* Zelfde verwijsblok als bij een spreuk, in het progressie-detailvenster. */
 .prog-geen-tekst {
   padding: 14px 16px; margin-top: 4px;
@@ -23322,7 +22549,6 @@ body.landing-open > *:not(#landing-overlay):not(#landing-zoom):not(#pm-overlay):
    naam over twee regels — vandaar geen krimp en geen afbreking. */
 .item-spellrij .cs-spell-chips { flex: 0 1 auto; min-width: 0; }
 .item-spellrij .cs-spell-chip { white-space: nowrap; flex: none; }
-
 
 /* Een geheime verbinding moet je in één oogopslag zien. De oude regel stond
    bovenin de stylesheet en verloor het daardoor van `.dm-btn-ghost` (gelijke
@@ -24515,56 +23741,13 @@ body.lade-open .dm-regie-balk-inner { height: auto; }
     rgba(20,10,2,0.95) 0%, rgba(20,10,2,0.85) 40%, rgba(20,10,2,0.45) 75%, rgba(20,10,2,0.3) 100%);
 }
 
-/* Het zoekveld van Gock en de magizoöloog (.herberg-zoek-input) had geen enkele
-   eigen regel: het stond op de witte browserstandaard, terwijl de tekstkleur die
-   het van elders meekreeg bijna wit was — rgba(240,235,225,.93) op #fff, een
-   contrast van 1,19. Wat je typte was dus onzichtbaar; alleen de placeholder was
-   te lezen omdat die zijn eigen kleur heeft. Het deelt nu de opmaak van
-   .herberg-search, die er al was en klopt. Onderaan de stylesheet, want die
-   regel staat op ~12150 en zou anders winnen op volgorde. */
-.herberg-zoek-input {
-  width: 100%;
-  padding: 10px 16px;
-  background: rgba(30, 18, 6, 0.72);
-  border: 1px solid rgba(196,168,122,0.45);
-  border-radius: 8px;
-  color: rgba(240,220,170,0.92);
-  font-family: 'IM Fell English', serif;
-  font-style: italic;
-  font-size: 0.92rem;
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-  box-sizing: border-box;
-}
-.herberg-zoek-input::placeholder { color: rgba(180,150,90,0.55); }
-.herberg-zoek-input:focus {
-  outline: none;
-  border-color: rgba(212,168,67,0.65);
-  background: rgba(30,18,6,0.85);
-}
-
 /* De laadstand van een dienstscherm stond dertien keer als inline-style in
    app.js (`style="opacity:.5"`); nu één klasse. */
 
-/* ── De Markt ───────────────────────────────────────────────────────────────
-   Zelfde romp als elk dienstscherm (.herberg-scene > .herberg-content), maar
-   zonder portret: er staat hier geen winkelier — het is een overzicht van waar
-   je heen kunt. Vandaar dat de zoekbalk bovenaan de plek van de groet inneemt. */
-.markt-scene { background: linear-gradient(160deg, #241605 0%, #150c03 100%); }
 /* .herberg-content is een kolom met align-items:center — precies goed voor een
    portret met een groet eronder, maar daardoor kromp het raster en het zoekveld
    tot hun eigen inhoud. Hier moeten de kinderen de volle breedte pakken. */
-.markt-content {
-  max-width: 1040px; width: 100%;   /* breder: zie .herberg-content */
-  padding: 22px 26px 30px;
-  align-items: stretch; text-align: left;
-}
 
-.markt-kop {
-  display: flex; align-items: center; gap: 14px;
-  margin-bottom: 20px; flex-wrap: wrap;
-}
-.markt-zoekwrap { position: relative; flex: 1 1 320px; }
 .markt-zoek { padding-left: 38px !important; }
 /* Het vergrootglas stond op dezelfde doorzichtigheid als de placeholder
    (0.6 tegen 0.55), maar een icoon is dunne lijnen en geen letterbeeld: bij
@@ -24585,7 +23768,6 @@ body.lade-open .dm-regie-balk-inner { height: auto; }
 }
 .markt-beurs .icon, .dienst-beurs .icon { width: 14px; height: 14px; }
 
-
 /* De kaartjes onder de klassenband lagen vijftien pixel buiten de band erboven,
    want die band heeft eigen padding en het raster niet. Niets is zo zichtbaar
    als twee randen die net niet onder elkaar staan. */
@@ -24601,9 +23783,6 @@ body.lade-open .dm-regie-balk-inner { height: auto; }
 .markt-sectie-kop:first-child { margin-top: 0; }
 .markt-sectie-kop .icon { width: 13px; height: 13px; }
 
-/* ── De winkels ── */
-.dienst-overzicht,
-.markt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
 /* ══════════════════════════════════════════════════════════════════
    DE OVERZICHTSKAART VAN EEN DIENST
    ══════════════════════════════════════════════════════════════════
@@ -24621,56 +23800,13 @@ body.lade-open .dm-regie-balk-inner { height: auto; }
    De markt-klassen blijven bestaan: zij hadden deze vorm al, en hernoemen
    kost een wijziging in elke plek die ernaar verwijst zonder dat er iets
    zichtbaars verandert. */
-.dienst-kaart,
-.markt-kaart {
-  display: flex; align-items: stretch; gap: 0; text-align: left; cursor: pointer;
-  background: rgba(38,24,10,0.72); border: 1px solid rgba(196,168,122,0.26);
-  border-radius: 9px; overflow: hidden; padding: 0;
-  transition: border-color var(--duur-tik) var(--vaart), background var(--duur-tik) var(--vaart), transform var(--duur-tik) var(--vaart);
-}
-.dienst-kaart:hover,
-.markt-kaart:hover {
-  background: rgba(52,33,13,0.85); border-color: rgba(212,168,67,0.55);
-  transform: translateY(-2px);
-}
+
 .markt-kaart--dicht { opacity: .55; border-style: dashed; }
-.dienst-kaart-beeld,
-.markt-kaart-beeld {
-  position: relative; flex: 0 0 76px; width: 76px; background: rgba(20,12,4,0.6);
-  display: flex; align-items: center; justify-content: center; overflow: hidden;
-}
-.dienst-kaart-beeld img,
-.markt-kaart-beeld img { width: 100%; height: 100%; object-fit: cover; }
-.dienst-kaart-icoon,
-.markt-kaart-icoon {
-  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
-  color: rgba(196,168,122,0.35); pointer-events: none;
-}
-.dienst-kaart-beeld img + .dienst-kaart-icoon,
-.markt-kaart-beeld img + .markt-kaart-icoon { display: none; }
+
 /* Op het kaartje staat de wínkelier, niet de gevel — die hangt al als
    achtergrond achter het hele scherm. Een portret wil van bovenaf bijgesneden
    worden, anders kijk je tegen een kin aan. */
-.dienst-kaart-portret,
-.markt-kaart-portret { object-position: 50% 22%; }
-.dienst-kaart-icoon .icon,
-.markt-kaart-icoon .icon { width: 26px; height: 26px; }
-.dienst-kaart-body,
-.markt-kaart-body { display: flex; flex-direction: column; gap: 3px; padding: 11px 13px; min-width: 0; }
-.dienst-kaart-naam,
-.markt-kaart-naam { font-family: 'Cinzel', serif; font-size: 0.92rem; color: #f2e3c2; line-height: 1.2; }
-.dienst-kaart-sub,
-.markt-kaart-type {
-  font-family: 'Cinzel', serif; font-size: 0.6rem; letter-spacing: .1em;
-  text-transform: uppercase; color: rgba(196,168,122,0.7);
-}
-.dienst-kaart-stand,
-.markt-kaart-tel { font-family: 'Crimson Text', serif; font-size: 0.82rem; color: rgba(240,228,196,0.6); }
-.markt-kaart-dicht {
-  display: inline-flex; align-items: center; gap: 4px;
-  font-size: 0.72rem; font-style: italic; color: rgba(220,150,110,0.85);
-}
-.markt-kaart-dicht .icon { width: 11px; height: 11px; }
+.dienst-kaart-portret{ object-position: 50% 22%; }
 
 /* ── De treffers ── */
 .markt-treffers { display: flex; flex-direction: column; gap: 10px; }
@@ -24717,13 +23853,9 @@ body.lade-open .dm-regie-balk-inner { height: auto; }
 .markt-leeg .icon { width: 18px; height: 18px; opacity: .7; }
 
 @media (max-width: 640px) {
-  .markt-content { padding: 16px 14px 24px; }
-  .dienst-overzicht, .markt-grid { grid-template-columns: 1fr; }
+
   .markt-beurs { width: 100%; justify-content: center; }
 }
-/* De hulpknop hoort rechtsboven; .markt-content rekt zijn kinderen, dus hij
-   werd anders een balk over de volle breedte met het boekje links. */
-.markt-content > .help-btn-wrap { align-self: flex-end; margin-bottom: 4px; }
 
 /* Gebiedsfilter op de Markt: breed vóór smal (Grisburgh boven Luimpoort). */
 .markt-chips { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 16px; }
@@ -24770,45 +23902,6 @@ body.lade-open .dm-regie-balk-inner { height: auto; }
    op de maat van de tekst ernaast. */
 .herberg-bubble-card-btn .icon,
 .player-loot-link .icon { width: 11px; height: 11px; vertical-align: -1px; }
-
-/* ── Eén winkel binnen de Markt ─────────────────────────────────────────────
-   Zelfde vorm als de andere diensten: portret, naam, groet. De voorraadtabel
-   eronder is dezelfde die op het kaartje staat, dus die heeft hier geen eigen
-   opmaak nodig — alleen ruimte. */
-.markt-winkel { max-width: 860px;   /* breder: zie .herberg-content */ width: 100%; padding: 18px 24px 30px; text-align: center; }
-.markt-terug {
-  align-self: flex-start; display: inline-flex; align-items: center; gap: 5px;
-  background: none; border: none; cursor: pointer; padding: 4px 2px;
-  font-family: 'Cinzel', serif; font-size: 0.72rem; letter-spacing: .06em;
-  color: rgba(196,168,122,0.75);
-}
-.markt-terug:hover { color: #f2e3c2; }
-.markt-terug .icon { width: 13px; height: 13px; }
-.markt-winkel-naam {
-  font-family: 'Cinzel', serif; font-size: 1.35rem; color: #f2e3c2;
-  margin: 10px 0 2px; line-height: 1.2;
-}
-.markt-winkel-wie {
-  font-family: 'Cinzel', serif; font-size: 0.68rem; letter-spacing: .12em;
-  text-transform: uppercase; color: rgba(196,168,122,0.7); margin: 0 0 10px;
-}
-.markt-winkel-waren { margin-top: 14px; text-align: left; }
-@media (max-width: 640px) { .markt-winkel { padding: 14px 12px 24px; } }
-
-/* De herberg zet zijn achtergrond op `body.herberg-actief` in plaats van als
-   inline style op de scene, dus `.herberg-scene[style]` greep daar nooit: de
-   dienst waar de klasse naar vernoemd is, was de enige zónder paneel. Dat viel
-   niet op omdat zijn achtergrond toevallig donker is — zet er een lichte gevel
-   neer en de tekst valt uit elkaar. Zelfde vlak, zelfde regels. */
-body.herberg-actief .herberg-scene .herberg-content {
-  position: relative;
-  z-index: 1;
-  background: rgba(0,0,0,0.76);
-  border-radius: 12px;
-  padding: 24px 20px;
-  backdrop-filter: blur(5px);
-  -webkit-backdrop-filter: blur(5px);
-}
 
 /* ── De subtabbalk van de speler verstopte zijn eigen navigatie ─────────────
    Er stond een blok "Change 6: Berichten tab mobile fix" dat de balk liet
@@ -25326,15 +24419,6 @@ body.kaart-fs-active .combat-overlay { z-index: 1350; top: 0; }
 .dm-textarea::placeholder,
 .dm-input-sm::placeholder { color: rgba(58, 36, 16, .48); opacity: 1; }
 
-/* ── Prijzen in een voorraadtabel op een donkere dienst-achtergrond ────────
-   `text-ink-medium` is #5a4030 — donkerbruin, prima op een kaartje maar
-   onleesbaar op de donkere scene van een winkel. Alleen daar bijsturen; op het
-   kaartje zelf blijft de tabel zoals hij was. */
-.herberg-scene .winkel-voorraad .text-ink-medium,
-.markt-winkel   .winkel-voorraad .text-ink-medium { color: #f2e8d2; }
-.herberg-scene .winkel-voorraad .text-ink-faint,
-.markt-winkel   .winkel-voorraad .text-ink-faint { color: rgba(242, 232, 210, .55); }
-
 /* ── Party-tab: jij bovenaan, dan de rest ──────────────────────────────────
    De hele party stond als één doorlopende rij naast elkaar, met een streepje
    tussen de groepen. Bij twaalf spelers zocht je jezelf. Nu: jij op je eigen
@@ -25622,41 +24706,6 @@ body.akte-schrijf-open .mp-overlay { z-index: 1320; }
    op volgorde bij gelijke specificiteit. */
 .factie-boon-chip .icon { width: 13px; height: 13px; vertical-align: -2px; margin-right: 3px; opacity: .75; }
 
-.factie-vereist {
-  display: flex; flex-wrap: wrap; gap: 6px 14px;
-  margin: 8px 0 2px; font-size: .84rem; color: #7a6040;
-}
-.factie-vereist-regel { display: inline-flex; align-items: center; gap: 5px; }
-.factie-vereist-regel .icon { width: 13px; height: 13px; }
-.factie-vereist-regel em { font-family: 'IM Fell English', serif; opacity: .85; }
-.factie-vereist--ok .factie-vereist-regel { color: #4a7a3a; }
-
-.factie-hulp {
-  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
-  margin-top: 10px; padding: 9px 13px;
-  border: 1px solid rgba(196, 168, 122, .5); border-radius: 9px;
-  background: rgba(242, 232, 210, .42);
-}
-.factie-hulp-tekst { flex: 1 1 220px; font-size: .9rem; color: #3a2410; }
-.factie-hulp-tekst .icon { width: 15px; height: 15px; vertical-align: -3px; margin-right: 5px; color: #a8833c; }
-.factie-hulp--actief { background: rgba(122, 150, 90, .16); border-color: rgba(122, 150, 90, .45); }
-
-/* ── Facties: waar je terecht kunt ───────────────────────────────────────── */
-.factie-verkopers { margin-top: 12px; }
-.factie-verkoper {
-  display: flex; align-items: baseline; gap: 8px; width: 100%;
-  margin-bottom: 4px; padding: 7px 11px; text-align: left;
-  border: 1px solid rgba(196, 168, 122, .45); border-radius: 8px;
-  background: rgba(242, 232, 210, .4); cursor: pointer;
-  font-family: 'Crimson Text', serif; color: #3a2410;
-}
-.factie-verkoper:hover { background: rgba(242, 232, 210, .7); }
-.factie-verkoper-naam { font-family: 'Cinzel', serif; font-size: .92rem; }
-.factie-verkoper-wie  { font-family: 'IM Fell English', serif; color: #7a6040; font-size: .86rem; }
-.factie-verkoper-aantal {
-  margin-left: auto; font-size: .78rem; color: #7a6040;
-  font-variant-numeric: tabular-nums;
-}
 /* Alleen de DM ziet een winkel die voor de party nog dicht zit. */
 .factie-verkoper--dicht { border-style: dashed; opacity: .72; }
 
@@ -25738,32 +24787,6 @@ body.akte-schrijf-open .mp-overlay { z-index: 1320; }
   border-radius: 999px;
   box-shadow: 0 1px 3px rgba(0,0,0,0.35);
   pointer-events: none;
-}
-
-/* ── Roddelteller in de herberg ───────────────────────────────────────────
-   Hergebruikt .geheim-teller (zelfde bewoording als op een kaartje in het
-   archief), maar die klasse zet géén kleur en erft dus wat er toevallig
-   boven staat — in de herberg is dat een donker paneel. Daarom hier expliciet
-   het warme goud van .herberg-teller, en gecentreerd in plaats van de
-   inline-marge die bij een label-achter-een-titel hoort. Onderaan omdat
-   .geheim-teller op regel 22917 staat en anders op volgorde wint. */
-.herberg-roddelstand {
-  display: block;
-  margin: 0 0 6px;
-  text-align: center;
-  color: rgba(215,185,115,0.78);
-  opacity: 1;
-}
-
-/* ── Beurs naast de hulpknop in een dienstscherm ──────────────────────────
-   `.dienst-beurs-topbar` is een flexrij zonder gap en zonder align-items, dus
-   het bedrag eindigde exact tegen de rand van de 30px-knop aan ("… 9 cl|📖")
-   en de tekst zat op een andere hoogte dan het icoon. Bij een korte beurs valt
-   dat niet op; bij vijf cijfers leest het als doorlopende tekst. Vijf diensten
-   gebruiken deze balk. Onderaan, want de basisregel staat op regel 14650. */
-.dienst-beurs-topbar {
-  align-items: center;
-  gap: 10px;
 }
 
 /* ── Naam van het huis in een dienstscherm ────────────────────────────────
@@ -26017,7 +25040,6 @@ body.akte-schrijf-open .mp-overlay { z-index: 1320; }
   text-transform: uppercase;
 }
 .dm-beurs-uit { margin: 0; font-size: 12.5px; }
-
 
 /* ── Instellingen: drie tabjes ─────────────────────────────────────────────────
    De inactieve panelen blijven in de DOM staan (de opslaanknop leest alle
@@ -26547,7 +25569,6 @@ body.akte-schrijf-open .mp-overlay { z-index: 1320; }
 .dm-gunnen-stap:hover:not(:disabled) { background: rgba(196,168,122,.28); }
 .dm-gunnen-stap:disabled { opacity: .35; cursor: default; }
 
-
 /* Gunnen en Verzoeken zijn twee richtingen, dus twee panelen onder één balk. */
 .dm-verz-paneel[hidden] { display: none; }
 
@@ -26691,14 +25712,7 @@ body.akte-schrijf-open .mp-overlay { z-index: 1320; }
 /* Een lid van een factie: naam, zijn rol van het kaartje, en de rang die de
    factie eraan geeft. */
 .factie-lid-rij { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
-.factie-lid-naam {
-  flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  font-family: 'Crimson Text', serif; font-size: 13.5px; color: #3a2410;
-}
-.factie-lid-rol {
-  flex-shrink: 0; font-family: 'Crimson Text', serif; font-size: 11.5px;
-  font-style: italic; color: #8a6a3a;
-}
+
 .dm-factie-kaartlink {
   background: none; border: 0; padding: 0; cursor: pointer;
   font: inherit; color: #8a5a10; text-decoration: underline;
@@ -26719,86 +25733,10 @@ body.akte-schrijf-open .mp-overlay { z-index: 1320; }
   background: rgba(212,168,67,0.25); border-color: rgba(212,168,67,0.7); color: #f2e3c2;
 }
 
-/* In de winkel: de terugknop links, het boekje rechts — zoals op de markt
-   erbuiten. Zonder deze balk stond het boekje onder de knop. */
-.markt-winkel-balk {
-  display: flex; align-items: center; justify-content: flex-end;
-  gap: 8px; margin-bottom: 6px;
-  /* .markt-winkel centreert zijn kinderen, dus zonder breedte krimpt de balk
-     mee met zijn inhoud en staan terugknop en boekje samen in het midden. */
-  width: 100%;
-}
-.markt-winkel-balk .help-btn-wrap { align-self: auto; margin-bottom: 0; }
-
-
 /* ── Verkopen aan de winkel ──────────────────────────────────────────────── */
 /* Alleen zichtbaar als de winkel inkoopt; zie `winkelConfig.koopt`. */
-.shop-verkoop {
-  margin-top: 18px;
-  border: 1px solid var(--color-room-border);
-  border-radius: 6px;
-  overflow: hidden;
-}
-.shop-verkoop-kop {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  padding: 8px 12px;
-  background: var(--color-room-elevated);
-  border-bottom: 1px solid var(--color-room-border);
-  font-family: 'Cinzel', serif;
-  font-size: 0.78rem;
-  letter-spacing: 0.04em;
-  color: var(--color-ink-dim);
-}
-.shop-verkoop-kop svg { width: 15px; height: 15px; }
-.shop-verkoop-ratio {
-  margin-left: auto;
-  font-family: 'Crimson Text', serif;
-  font-style: italic;
-  letter-spacing: 0;
-  color: var(--color-ink-faint);
-}
-.shop-verkoop-rij {
-  display: grid;
-  grid-template-columns: 1fr auto minmax(90px, auto) auto;
-  gap: 10px;
-  align-items: center;
-  padding: 7px 12px;
-  border-bottom: 1px solid rgba(90,64,48,0.12);
-  font-size: 0.88rem;
-}
-.shop-verkoop-rij:last-child { border-bottom: 0; }
+
 .shop-verkoop-rij--nee { opacity: 0.55; }
-.shop-verkoop-naam { cursor: pointer; color: var(--color-ink-bright); }
-.shop-verkoop-naam:hover { text-decoration: underline; }
-.shop-verkoop-aantal { color: var(--color-ink-faint); font-size: 0.8rem; }
-.shop-verkoop-bod { text-align: right; color: var(--color-ink-dim); }
-.shop-verkoop-bod em { font-size: 0.78rem; color: var(--color-ink-faint); }
-.shop-verkoop-actie { display: flex; align-items: center; gap: 6px; justify-content: flex-end; }
-.shop-verkoop-wacht {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 0.78rem;
-  font-style: italic;
-  color: var(--color-ink-faint);
-}
-.shop-verkoop-wacht svg { width: 13px; height: 13px; }
-.shop-verkoop-leeg {
-  padding: 14px 12px;
-  text-align: center;
-  font-family: 'Crimson Text', serif;
-  font-style: italic;
-  color: var(--color-ink-faint);
-}
-/* De telefoon: vier kolommen passen niet, dus naam boven, bod en knop eronder. */
-@media (max-width: 640px) {
-  .shop-verkoop-rij { grid-template-columns: 1fr auto; row-gap: 4px; }
-  .shop-verkoop-bod { grid-column: 1; text-align: left; }
-  .shop-verkoop-actie { grid-column: 2; }
-}
 
 /* Het bedrag dat de DM bij een aanbod mag bijstellen */
 .dm-verzoek-bedrag { width: 96px; flex-shrink: 0; }
@@ -26889,7 +25827,6 @@ body.akte-schrijf-open .mp-overlay { z-index: 1320; }
 }
 .factie-leden-kop svg { width: 13px; height: 13px; }
 .factie-leden-kop:first-child { margin-top: 0; }
-.factie-lid-rij--leiding .factie-lid-naam,
 .factie-lid-rij--leiding .dm-factie-kaartlink { font-weight: 600; }
 
 /* Wat een rang oplevert: één rij per gunst, met de soort voorop */
@@ -27111,41 +26048,18 @@ body.akte-schrijf-open .mp-overlay { z-index: 1320; }
 .magizoo-dier--weg { opacity: .55; }
 
 /* ── De detective: een praatje rondstrooien ──────────────────────────────── */
-.gock-gerucht { margin-top: 18px; padding-top: 14px; border-top: 1px dashed rgba(196,168,122,0.3); }
+
 .gock-gerucht-kop {
   display: flex; align-items: center; justify-content: center; gap: 7px;
   font-family: 'Cinzel', serif; font-size: 0.82rem; letter-spacing: 0.05em;
   color: var(--color-ink-dim); margin-bottom: 8px;
 }
 .gock-gerucht-kop svg { width: 16px; height: 16px; }
-/* Het praatje dat je zelf schrijft. Zag er anders uit dan het zoekveld
-   erboven: het vroeg om 'EB Garamond', en die wordt nergens geladen — de
-   browser viel terug op zijn eigen serif. Nu dezelfde doos als de velden
-   ernaast, met het handschrift dat de app voor eigen tekst gebruikt. */
-.gock-gerucht-tekst {
-  width: 100%; box-sizing: border-box; min-height: 72px; resize: vertical;
-  margin-top: 8px; padding: 10px 14px;
-  background: rgba(30, 18, 6, 0.72);
-  border: 1px solid rgba(196,168,122,0.45);
-  border-radius: 8px;
-  color: rgba(240,220,170,0.92);
-  /* Zelfde letter als het zoekveld erboven. Het stond op 'Kalam' (handschrift)
-     en dat sprong eruit naast een veld dat IM Fell gebruikt — twee velden van
-     hetzelfde formulier horen dezelfde stem te hebben. */
-  font-family: 'IM Fell English', serif; font-style: italic;
-  font-size: 0.92rem; line-height: 1.5;
-  outline: none;
-}
-.gock-gerucht-tekst::placeholder { color: rgba(240,220,170,0.38); }
-.gock-gerucht-tekst:focus { border-color: rgba(230,185,100,0.8); }
+
 /* Wie je koos blijft staan. */
-#gock-ger-lijst .herberg-item.is-gekozen {
-  border-color: rgba(230,185,100,0.75);
-  background: rgba(212,170,60,0.16);
-}
+
 .gock-gerucht-klein { font-size: 0.75rem; font-style: italic; opacity: .6; margin-top: 6px; text-align: center; }
-.gock-gerucht-wacht { font-style: italic; opacity: .75; text-align: center; }
-.gock-gerucht-wacht svg { width: 14px; height: 14px; vertical-align: -2px; }
+
 .dm-verzoek-gerucht { width: 100%; margin-top: 5px; resize: vertical; font-family: 'Crimson Text', serif; }
 
 /* Een featurekaart draagt nu ook zijn ladingen en je aantekening — dat stond in
@@ -27592,9 +26506,6 @@ body.akte-schrijf-open .mp-overlay { z-index: 1320; }
 .vk-feats--omgekeerd .vk-feat { display: inline-flex; align-items: center; gap: 4px; }
 .vk-feats--omgekeerd .vk-feat .icon { width: 12px; height: 12px; opacity: .75; }
 
-/* De knoppen onder de leningbanner. */
-.ts-lening-knoppen { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
-
 /* ── Het schuldenregister in de Meesterkamer ─────────────────────────────── */
 .dm-schuld {
   border: 1px solid rgba(138,109,63,0.28);
@@ -27620,70 +26531,9 @@ body.akte-schrijf-open .mp-overlay { z-index: 1320; }
 .dm-schuld-knoppen { margin-top: 8px; }
 
 /* ── De woekeraar ──────────────────────────────────────────────────────────── */
-/* Deze drie blokken waren als enige op een dienstscherm licht: ze zijn
-   geschreven toen de woekeraar nog geen eigen deur had en zijn blokken in het
-   DM-paneel stonden. Op het donkere paneel van een dienst werd dat een grijze
-   doos met grijze velden erin. Zelfde doos als elk ander kaartje op zo'n
-   scherm. */
-.wk-schuld, .wk-vraag, .wk-wacht {
-  border: 1px solid rgba(196,168,122,0.28); border-radius: 10px;
-  padding: 13px 16px; margin-bottom: 12px;
-  background: rgba(30, 18, 6, 0.62);
-  backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
-}
-.wk-vraag .dm-input, .wk-vraag .bedrag-veld input {
-  background: rgba(12, 7, 2, 0.5); border-color: rgba(196,168,122,0.3);
-  color: rgba(240,235,225,0.93);
-}
-/* De placeholders bleven de donkere kleur van een licht formulier houden en
-   waren op dit paneel nauwelijks te zien. */
-.wk-vraag .dm-input::placeholder, .wk-vraag .bedrag-veld input::placeholder {
-  color: rgba(224,206,164,0.42);
-}
-.wk-vraag .bedrag-veld-munt, .wk-vraag .dm-hint { color: rgba(212,180,110,0.78); }
-.wk-vraag .dm-form-label, .wk-schuld-kop, .wk-vraag-kop { color: #e6c88a; }
-.wk-schuld-cijfers b { color: #f0dcaa; }
-.wk-op { color: #e0897e; }
-.wk-schuld { border-left: 4px solid #8b2a2a; }
-.wk-schuld-kop, .wk-vraag-kop {
-  font-family: 'Cinzel', serif; font-size: 13px; margin-bottom: 9px;
-  display: flex; align-items: center; gap: 6px;
-}
-.wk-schuld-cijfers { display: flex; flex-wrap: wrap; gap: 6px 24px; }
-.wk-schuld-cijfers > div { display: flex; flex-direction: column; }
-.wk-schuld-cijfers span {
-  font-family: 'Cinzel', serif; font-size: 8px; letter-spacing: .14em;
-  text-transform: uppercase; color: rgba(212,180,110,0.75);
-}
-.wk-schuld-cijfers b { font-family: 'Cinzel', serif; font-size: 15px; }
-.wk-op { color: #8b2a2a; }
-.wk-waarvoor {
-  margin: 8px 0 0; font-family: 'Crimson Text', serif; font-size: 12.5px;
-  font-style: italic; color: rgba(224,206,164,0.72);
-}
-.wk-knoppen { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
-.wk-vraag-rij { margin-bottom: 9px; }
-/* Het bedrag komt uit `_bedragVeldHtml` en vult de regel; het veld eronder
-   stond op zijn eigen breedte, waardoor de placeholder op een telefoon
-   halverwege afbrak ("Hij vraagt het, en hij ont"). Twee velden onder elkaar
-   die hetzelfde formulier zijn, horen even breed te zijn. */
-.wk-vraag-rij > .dm-input { width: 100%; box-sizing: border-box; }
-.wk-wacht {
-  border-left: 4px solid #b8860b;
-  font-family: 'Crimson Text', serif; font-size: 13.5px;
-  display: flex; align-items: center; gap: 7px;
-}
 
 /* Een schuld waar iemand een woordje over heeft gedaan: de rente staat stil. */
 .wk-schuld--rust { border-left-color: #2a6a3a; }
-.wk-afspraak {
-  margin: 0 0 9px; padding: 7px 10px; border-radius: 6px;
-  color: #a8e6b8;
-  background: rgba(60,170,90,0.14); border: 1px solid rgba(90,200,120,0.4);
-  font-family: 'Crimson Text', serif; font-size: 12.5px; line-height: 1.45;
-  display: flex; align-items: flex-start; gap: 6px;
-}
-.wk-afspraak .icon { width: 14px; height: 14px; margin-top: 2px; flex: none; }
 
 /* De trap waarop een schuld staat. */
 .dm-schuld-trap { color: #8b2a2a; display: flex; align-items: flex-start; gap: 5px; }
@@ -28351,43 +27201,6 @@ body.wizard-open { overflow: hidden; }
 }
 .campagne-let svg { width: 14px; height: 14px; flex: 0 0 auto; margin-top: 2px; }
 
-/* ══════════════════════════════════════════════════════════════════════════
-   DE VOORSPELLING ZOALS DE SPELER HEM KRIJGT
-   ══════════════════════════════════════════════════════════════════════════
-   Dit blok leunde op `.ursula-zintuig` — maar die klasse is gemaakt voor het
-   DM-formulier waarin je de voorspelling schrijft (labels, textarea's). De
-   onthulling heeft heel andere kinderen, en die hadden geen enkele regel: een
-   icoon, een zintuignaam en een zin stonden gewoon onder elkaar als kale tekst.
-   Viel niemand op omdat de knop die hem oproept tot 2 okt 2026 niet werkte. */
-.ursula-onthuld {
-  display: flex; flex-direction: column; gap: 9px;
-  margin-top: 10px; width: 100%;
-}
-.ursula-roll-label {
-  font-family: 'Cinzel', serif; font-size: .8em; letter-spacing: .06em;
-  text-transform: uppercase; color: rgba(200, 186, 216, .8); text-align: center; margin: 0 0 2px;
-}
-/* Eén zintuig: het icoon ernaast, de naam erboven, de zin eronder. */
-.ursula-zin {
-  display: grid; grid-template-columns: auto 1fr; gap: 1px 10px;
-  align-items: start; padding: 10px 12px;
-  border: 1px solid rgba(140, 90, 220, .34); border-left: 3px solid #8a5ad8;
-  border-radius: 5px; background: rgba(90, 40, 150, .2);
-}
-.ursula-zintuig-icon { grid-row: span 2; display: flex; align-items: center; color: rgba(198, 160, 245, .95); }
-.ursula-zintuig-icon svg { width: 20px; height: 20px; }
-.ursula-zintuig-label {
-  font-family: 'Cinzel', serif; font-size: .74em; letter-spacing: .07em;
-  text-transform: uppercase; color: rgba(198, 160, 245, .95);
-}
-/* **Dit paneel is donker.** Ursula wijkt af van de rest van de diensten: de
-   andere schermen kregen een licht paneel op 0,76, zij houdt haar paarse nacht.
-   Inktkleur zou hier onleesbaar zijn — zelfde kleuren dus als de tekst eromheen
-   (zie `.ursula-scene .ts-beurs`). */
-.ursula-zintuig-tekst {
-  font-family: 'Crimson Text', serif; font-size: 1.02em; line-height: 1.5;
-  color: rgba(228, 220, 240, .92);
-}
 /* Het concrete beeld bij een zes: dat is de hele worp waard, dus het valt op. */
 /* Het concrete beeld bij een zes: dat is de hele worp waard, dus het valt op —
    goud op donker, niet inkt op goud. */
@@ -28848,20 +27661,6 @@ body.wizard-open { overflow: hidden; }
 }
 
 /* ── Aan de tap: het menukaartje ──────────────────────────────────────────── */
-/* De bestelknop als balk over de volle breedte, met de prijs erin. Hij stond
-   als klein knopje rechts met het bedrag erboven; dan moet je twee dingen
-   lezen om te weten wat je indrukt. */
-.dienst-bestel-balk {
-  display: flex; align-items: center; justify-content: center; gap: 8px;
-  width: calc(100% + 28px); margin: 4px -14px 0; padding: 10px 14px;
-  border: 0; border-top: 1px solid rgba(196,168,122,0.28);
-  border-radius: 0 0 9px 9px; cursor: pointer;
-  background: rgba(212,170,60,0.12); color: #f0dcaa;
-  font-family: 'Cinzel', serif; font-size: .84em; letter-spacing: .04em;
-  transition: background var(--duur-tik) var(--vaart), color var(--duur-tik) var(--vaart);
-}
-.dienst-bestel-balk:hover { background: rgba(212,170,60,0.26); color: #fff6dd; }
-.dienst-bestel-balk svg { width: 15px; height: 15px; }
 
 /* Het plafond van de woekeraar: een getal waar je je bedrag op afstemt, geen
    uitleg. De voorwaarden eromheen (rente, hoe lang hij telt) staan in het
@@ -28870,23 +27669,6 @@ body.wizard-open { overflow: hidden; }
   font-family: 'IM Fell English', serif; font-style: italic;
   font-size: .78em; opacity: .62; text-transform: none; letter-spacing: 0;
 }
-/* Eén knop onder één veld: dan hoort hij in het midden, niet links. */
-.wk-vraag-knop { display: block; margin: 10px auto 0; padding: 9px 22px; font-size: .88rem; }
-.wk-plafond {
-  font-family: 'IM Fell English', serif; font-size: .86rem;
-  color: rgba(224,206,164,0.82); margin: 2px 0 8px;
-}
-
-/* De regel onder de naam: "tegen Grommel de Tweede". Hetzelfde plekje als een
-   ondertitel elders — direct onder de naam, gecentreerd, en stiller. */
-.dienst-menu-kaart-onder {
-  font-family: 'IM Fell English', serif; font-style: italic; font-size: .8rem;
-  text-align: center; color: rgba(224,206,164,0.66); margin-top: 1px;
-}
-/* Een balk die niets meer te bieden heeft: je ziet dat hij er is, maar niet
-   dat je erop moet drukken. */
-.dienst-bestel-balk:disabled { opacity: .5; cursor: default; }
-.dienst-bestel-balk:disabled:hover { background: rgba(212,170,60,0.12); color: #f0dcaa; }
 
 /* De effectpillen droegen alle drie hetzelfde goud, en dan zegt de kleur
    niets. Zelfde betekenis als elders in de app: genezing groen, tijdelijke HP
@@ -28941,44 +27723,12 @@ body.wizard-open { overflow: hidden; }
 .vaardig-dmknop--vague   { color: #e8c56a; }
 .vaardig-dmknop--visible { color: #9fe0a8; }
 
-/* De renownbalk van een factie past in dezelfde standregel als "7 dingen in de
-   schappen". Smal, want hij is een bijzin, geen kop. */
-.dienst-kaart-balk {
-  display: block; height: 4px; width: 100%; margin-top: 5px;
-  border-radius: 2px; background: rgba(255,255,255,.13); overflow: hidden;
-}
-.dienst-kaart-balk > span {
-  display: block; height: 100%; border-radius: 2px;
-  background: linear-gradient(90deg, #8a6206, #d4aa3c);
-}
-/* Een embleem in plaats van een portret: rond, gecentreerd, en met wat lucht
-   eromheen zodat een wapen niet tegen de rand plakt. */
-.dienst-kaart-embleem {
-  width: 46px; height: 46px; border-radius: 50%;
-  display: flex; align-items: center; justify-content: center;
-  background: rgba(20,12,4,.55); border: 1px solid rgba(196,168,122,.35);
-  overflow: hidden;
-}
-.dienst-kaart-embleem img { width: 100%; height: 100%; object-fit: cover; }
-.dienst-kaart-embleem svg { width: 24px; height: 24px; color: #d4aa3c; }
 /* De factie waar je eed ligt of waar iets speelt: dezelfde markering als een
    actieve god, en in dezelfde kleur als de rest van het scherm. */
 .dienst-kaart--actief { border-color: rgba(212,168,67,.7); background: rgba(60,40,12,.82); }
 /* De doorklik naar het kaartje achter een dienst: rechtsboven op de kaart,
    als eigen knop ernaast (een knop in een knop is geen geldige HTML). */
-.dienst-kaart-wrap { position: relative; display: block; }
-.dienst-kaart-wrap > .dienst-kaart { width: 100%; }
-.dienst-kaart-link {
-  position: absolute; top: 7px; right: 7px; z-index: 2;
-  display: flex; align-items: center; justify-content: center;
-  width: 24px; height: 24px; padding: 0; cursor: pointer;
-  border: 1px solid rgba(196,168,122,.3); border-radius: 5px;
-  background: rgba(20,12,4,.6); color: #d4aa3c;
-  opacity: 0; transition: opacity var(--duur-tik) var(--vaart);
-}
-.dienst-kaart-wrap:hover .dienst-kaart-link { opacity: 1; }
-@media (hover: none) { .dienst-kaart-link { opacity: .8; } }
-.dienst-kaart-link svg { width: 13px; height: 13px; }
+
 .vd-kleurrij { display: flex; align-items: center; gap: 10px; flex: 1; }
 .vd-kleurveld {
   width: 44px; height: 30px; padding: 0; cursor: pointer;
@@ -28995,7 +27745,6 @@ body.wizard-open { overflow: hidden; }
    tekst eronder met de ruimte die overblijft. De rug ertussen is een naad
    tussen twee pagina's die nu boven elkaar liggen, dus die klapt om. */
 
-
 /* ── "Je komt tekort" ─────────────────────────────────────────────────────
    Eén blok, op elk dienstscherm hetzelfde: wat je mist, dat er hier niet
    wordt aangeschreven, en de deur van de woekeraar. Donker, want het hoort
@@ -29009,16 +27758,6 @@ body.wizard-open { overflow: hidden; }
   display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
   backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
 }
-.dienst-tekort-regel {
-  margin: 0; font-family: 'Cinzel', serif; font-size: .9rem; color: #f0cf96;
-  display: flex; align-items: center; gap: 7px;
-}
-.dienst-tekort-regel .icon { width: 15px; height: 15px; }
-.dienst-tekort-regel strong { color: #fff0cc; }
-.dienst-tekort-sub {
-  margin: 0; font-family: 'IM Fell English', serif; font-style: italic;
-  font-size: .86rem; color: rgba(224,206,164,0.78);
-}
 
 /* Hetzelfde blok op perkament: in een kaartjesmodal (de voorraad van een
    winkel) is de ondergrond licht, en dan valt de donkere doos erin als een gat. */
@@ -29027,9 +27766,6 @@ body.wizard-open { overflow: hidden; }
   border-color: rgba(170,140,90,0.4);
   border-left-color: rgba(184,134,11,0.7);
 }
-.dienst-tekort--licht .dienst-tekort-regel { color: #6a4a16; }
-.dienst-tekort--licht .dienst-tekort-regel strong { color: #3a2a0e; }
-.dienst-tekort--licht .dienst-tekort-sub { color: #6a5430; }
 
 /* Zolang het spreukenboek openligt gaat het dobbeltabje weg. Het boek is een
    overlay met eigen knoppen in de hoeken, en het tabje plakt aan de rand van
@@ -29079,10 +27815,6 @@ body:has(#sb-overlay.sb-open) .dm-dice-fab { display: none !important; }
   .dice-fab:hover, .dm-dice-fab:hover,
   .dice-fab:active, .dm-dice-fab:active { transform: none; opacity: 1; width: 24px; }
 }
-
-/* De terugknop van een winkel houdt de linkerkant; de beurs en het boekje
-   staan rechts, net als op elk ander dienstscherm. */
-.markt-winkel-balk .markt-terug { margin-right: auto; }
 
 /* Eén brief in de instellingen: onderwerp en sjabloonknop op een regel, de
    inhoud eronder. Een kader eromheen, zodat drie brieven onder elkaar niet
@@ -29299,7 +28031,6 @@ body:has(#sb-overlay.sb-open) .dm-dice-fab { display: none !important; }
   color: #8a6a2a;
 }
 .quest-card-door svg { width: 11px; height: 11px; flex-shrink: 0; }
-
 
 /* ── Een tabel in een vaardigheidstekst ──────────────────────────────────────
    De spreukentabel van een domein, de Draconic Spells van een Sorcerer. Hij
@@ -31204,7 +29935,6 @@ body.gr-slowmo .combat-overlay { filter: grayscale(.85) contrast(1.1) brightness
   .dramatic-reveal-overlay .dramatic-reveal-card { padding: 22px 18px; gap: 8px; }
 }
 
-
 /* ── De kist op het tafelscherm ging niet open ──
    De video ligt absoluut over de kist (inset 0) en staat op opacity 0 tot hij
    speelt. Onzichtbaar is niet hetzelfde als doorklikbaar: hij ving elke tik op,
@@ -31220,7 +29950,6 @@ body.gr-slowmo .combat-overlay { filter: grayscale(.85) contrast(1.1) brightness
 }
 .wikilink-unknown .wikilink-maak .icon { width: 11px; height: 11px; }
 .wikilink-unknown .wikilink-maak:hover { background: #c4a87a; color: #2a1a08; }
-
 
 /* ── Het kamervenster is licht perkament ──
    De vloerkiezer en de spookknop zijn gemaakt voor de donkere ondergrond van
@@ -31252,21 +29981,6 @@ body.gr-slowmo .combat-overlay { filter: grayscale(.85) contrast(1.1) brightness
 }
 .landing-leeg .landing-leeg-dm:hover { background: rgba(196,168,122,.22); color: #f2e8d2; }
 .landing-leeg .landing-leeg-dm .icon { width: 15px; height: 15px; }
-
-/* ── Spelersronde 7 nov 2026 ─────────────────────────────────────────
-   De voorraadtabel is gemaakt voor een licht kaartje (`_winkelVoorraadHtml`),
-   maar in de Markt staat hij op het donkere paneel: de rijen zijn daar
-   doorzichtig en de Kopen-knoppen (donkerbruin) vielen weg in het zwart.
-   Hier krijgt hij dus zijn eigen vel perkament — dezelfde tabel, dezelfde
-   ondergrond als op het kaartje. */
-.markt-winkel .markt-winkel-waren {
-  background: #f2e8d2;
-  color: #2a1a08;
-  border-radius: 8px;
-  padding: 4px;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, .35);
-}
-.markt-winkel-balk .markt-terug { white-space: nowrap; }
 
 /* De verzegelde brief en het "Onthuld"-venster liggen op dezelfde hoogte, zodat
    de volgorde van binnenkomen beslist: wat later kwam ligt bovenop (beide
@@ -33392,72 +32106,6 @@ button.player-dash-niveau-penning { cursor: pointer; }
   white-space: nowrap;
 }
 
-/* ── De hele hiërarchie van een factie ───────────────────────────────────────
-   Het interieur toonde je rang en een balk naar de volgende, en verder niets
-   — terwijl elke factie zes benoemde treden heeft die gewoon in de data
-   staan. Waar sta ik en wat komt er nog, is precies de vraag die je bij een
-   factie stelt. Dichtgeklapt zodra je ergens staat; op trede nul staat hij
-   open, want dan is de ladder het enige wat er te zien valt. */
-.factie-ladder {
-  margin: 10px 0 2px;
-  border: 1px solid rgba(196, 168, 122, 0.5);
-  border-radius: 8px;
-  background: rgba(255, 252, 244, 0.45);
-}
-.factie-ladder-kop {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  flex-wrap: wrap;
-  padding: 8px 10px;
-  cursor: pointer;
-  font-family: 'Cinzel', serif;
-  font-size: .78rem;
-  color: #5a4030;
-}
-.factie-ladder-kop svg { width: 14px; height: 14px; }
-.factie-ladder-kort {
-  margin-left: auto;
-  font-family: 'IM Fell English', Georgia, serif;
-  font-style: italic;
-  font-size: .9em;
-  color: #8a7050;
-}
-.factie-ladder-lijst {
-  list-style: none;
-  margin: 0;
-  padding: 0 10px 10px;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.factie-ladder-trede {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 6px;
-  border-radius: 5px;
-  font-family: 'Crimson Text', Georgia, serif;
-  font-size: .9rem;
-  color: #8a7050;
-}
-.factie-ladder-trede.is-bereikt { color: #3a2410; }
-.factie-ladder-trede.is-nu {
-  background: rgba(196, 168, 122, 0.28);
-  font-weight: 600;
-}
-.factie-ladder-merk { display: inline-flex; color: #9a8868; }
-.factie-ladder-trede.is-bereikt .factie-ladder-merk { color: #5a7040; }
-.factie-ladder-merk svg { width: 14px; height: 14px; }
-.factie-ladder-naam { flex: 1; min-width: 0; }
-.factie-ladder-drempel {
-  font-family: 'Cinzel', serif;
-  font-size: .72rem;
-  color: #8a7050;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
 /* ── De penning even groot als het portret ───────────────────────────────────
    "Zelfde buitenmaat als het portret (140px)" sloeg op de kolom eromheen, niet
    op de schijf: die was 110 px, terwijl links de HP-ring de volle 140 vult. Dat
@@ -33506,7 +32154,6 @@ body:has(#sb-overlay.sb-open) .help-modal-overlay { z-index: 9200; }
    het spreukenboek op 9100, dus een spreuk die je vanuit de inhoudsopgave
    openslaat kwam achter het boek terecht. */
 body:has(#sb-overlay.sb-open) .spreuk-detail-overlay { z-index: 9200; }
-
 
 /* ── De aanvinklijst in de filterbalk ────────────────────────────────────────
    Zeventien gebieden naast elkaar was geen filter maar een inhoudsopgave, en
@@ -35509,7 +34156,6 @@ body:has(#sb-overlay.sb-open) .spreuk-detail-overlay { z-index: 9200; }
   background: rgba(228, 170, 118, .85);
   color: #8a3f12;
 }
-
 
 /* ── De tekens wisselen elkaar af op een kleine tegel ────────────────────────
    Vier tekens naast elkaar onder de actiepil maken een tegel van 150 px druk.
@@ -37906,3 +36552,137 @@ body.herberg-actief .herberg-scene[style] { background-color: transparent; }
 .bh-lees.is-kort { max-height: 7em; overflow: hidden; -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); }
 .bh-meer { min-height: 38px; padding: 0; border: 0; background: none; color: #7a4d00; font: 600 16px 'Crimson Text', serif; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 @media (min-width: 900px) { .bh-in:has(> .bh-tekst) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .bh-in .bh-tekst { border-right: 1px solid #dcc596; padding-bottom: 12px; } }
+
+/* ════════════════════════════════════════════════════════════════════════════
+   DE DIENSTEN (diensten.js): de plaat is de ruimte, wat je doet ligt op een voorwerp
+   ════════════════════════════════════════════════════════════════════════════
+   Er is geen donker paneel meer. Tekst staat altijd op een eigen ondergrond
+   (`.dv-vlak--…`, de tekstwolk, een band), en die zet samen `--v` (vlak) en
+   `--i` (inkt). Zet dus nooit losse letters op de plaat: `.dv-plek` en
+   `.dv-tussen` hebben daarom een eigen lintje. */
+.dv { --goud: #e2bd62; padding: 0; background-attachment: local; color: #f3e6c8; font: 17px/1.4 'Crimson Text', serif; }
+.dv.herberg-scene[style]::before { background: linear-gradient(rgba(12,6,2,.5), rgba(12,6,2,.12) 24%, rgba(12,6,2,.32) 70%, rgba(12,6,2,.62)); }
+.dv.herberg-scene .dv-ruimte.herberg-content { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; align-content: start; gap: 14px; max-width: 1080px; /* breder: zie .herberg-content */ padding: 0 14px 90px; border-radius: 0; background: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.dv .dv-ruimte > * { min-width: 0; }
+:where(.dv) :is(h2, h3, h4, p, dl, dd, ul, ol) { margin: 0; padding: 0; } .dv :is(ul, ol) { list-style: none; } .dv .icon { width: 17px; height: 17px; flex: none; }
+.dv :is(button, input, textarea, summary, label.dv-optie):focus-visible, .dv-bon :is(button, input):focus-visible { outline: 2px solid #ffdf8f; outline-offset: 2px; }
+.dv :is(.dv-wolk, .dv-notitie, .dv-vlak) { scroll-margin-top: 72px; }
+.dv [hidden] { display: none !important; }
+
+.dv-balk { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 8px; margin: 0 -14px; padding: 10px 14px; background: linear-gradient(rgba(12,6,2,.72), rgba(12,6,2,0)); }
+.dv-balk-rest { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.dv .dienst-beurs { background: rgba(18,9,2,.82); border-color: rgba(226,189,98,.55); color: #ffe9b0; }
+.dv .dv-balk :is(.help-btn, .sf-toggle-btn, .geluid-btn) { width: 38px; height: 38px; background: rgba(18,9,2,.82); border: 1px solid rgba(226,189,98,.55); border-radius: 50%; color: #ffe9b0; }
+.dv-terug { display: inline-flex; align-items: center; gap: 4px; min-height: 38px; padding: 0 15px 0 9px; border: 1px solid rgba(226,189,98,.55); border-radius: 20px; background: rgba(18,9,2,.82); color: #ffe9b0; font: 600 14px 'Cinzel', serif; cursor: pointer; }
+
+/* Wie er staat, en wat hij zegt. */
+.dv-wie { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 14px; align-items: start; }
+.dv-portret button { display: block; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 50%; }
+.dv-lijst { position: relative; display: grid; place-items: center; width: 96px; aspect-ratio: 1; overflow: hidden; border-radius: 50%; border: 3px solid var(--goud); outline: 1px solid #3b2408; background: #3a240e; box-shadow: 0 6px 22px rgba(0,0,0,.6), inset 0 0 0 2px #6b4614; color: #d9b569; }
+.dv .dv-lijst .icon { width: 42px; height: 42px; } .dv-lijst img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top center; }
+.dv-portret.is-weg .dv-lijst { filter: grayscale(1) brightness(.4); }
+.dv-praat { min-width: 0; } .dv-naam { color: #fff1cf; font: 700 20px/1.15 'Cinzel', serif; text-shadow: 0 1px 3px #000, 0 0 14px #000, 0 0 3px #000; } .dv-praat > .dv-onder { color: #ffe3a6; font-size: 16px; text-shadow: 0 1px 3px #000, 0 0 10px #000; }
+.dv-wolk { position: relative; margin-top: 9px; padding: 11px 15px 12px; border-radius: 4px 16px 16px 16px; background: #f8edd2; color: #2c1a08; box-shadow: 0 5px 18px rgba(0,0,0,.45); font: italic 18px/1.35 'IM Fell English', serif; overflow-wrap: anywhere; animation: dv-zegt var(--duur-paneel) var(--vaart); }
+.dv-wolk::before { content: ''; position: absolute; left: -11px; top: 0; border: solid transparent; border-width: 0 12px 14px 0; border-right-color: #f8edd2; }
+.dv-wolk footer { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; color: #6a4a1c; font: 16px 'Crimson Text', serif; }
+@keyframes dv-zegt { from { opacity: 0; transform: translate(-6px, 4px) scale(.98); } }
+
+/* Wat er op tafel ligt. */
+.dv-tafel { display: grid; gap: 12px; min-width: 0; } .dv-tafel > * { min-width: 0; }
+.dv-vlak { --v: #2d1a0b; --i: #f5e7c8; --zacht: #d9bf8c; --lijn: rgba(226,189,98,.3); position: relative; padding: 16px; border-radius: 10px; background: var(--v); color: var(--i); box-shadow: 0 8px 26px rgba(0,0,0,.5); }
+.dv-vlak > * + * { margin-top: 12px !important; }
+.dv-vlak--hout { background: repeating-linear-gradient(178deg, rgba(255,200,120,.045) 0 2px, transparent 2px 9px, rgba(0,0,0,.12) 9px 10px, transparent 10px 21px), linear-gradient(#3a220f, #28160a); border: 1px solid #6d4a1e; }
+.dv-vlak--krijt { --v: #26302c; --i: #f4f3e8; --zacht: #c9d2c4; --lijn: rgba(244,243,232,.22); padding: 18px 16px; border: 9px solid #5d3a18; border-radius: 6px; box-shadow: 0 8px 26px rgba(0,0,0,.5), inset 0 0 0 1px #2e1a08, inset 0 0 40px rgba(0,0,0,.45); background: radial-gradient(60% 40% at 30% 20%, rgba(255,255,255,.07), transparent), radial-gradient(50% 30% at 75% 70%, rgba(255,255,255,.05), transparent), #26302c; }
+:is(.dv-vlak--papier, .dv-vlak--dossier, .dv-vlak--kasboek, .dv-vlak--schap), .dv--winkel .dv-tafel, .dv-briefje, .dv-bon, .dv-hok, .dv-missie { --v: #f4e7c9; --i: #2c1a08; --zacht: #674a20; --lijn: rgba(120,84,30,.32); background: linear-gradient(170deg, #faf0d8, #efdfba); color: var(--i); }
+.dv-vlak--dossier { margin-top: 12px; padding-top: 22px; border-radius: 3px 10px 10px 10px; background: linear-gradient(#e4c88f, #d8b876); --zacht: #5a3f16; } .dv-vlak--dossier::before { content: ''; position: absolute; left: 0; bottom: 100%; width: 120px; height: 13px; border-radius: 8px 8px 0 0; background: #e4c88f; }
+.dv-vlak--fluweel { --v: #351447; --i: #f6e8ff; --zacht: #dcb9ee; --lijn: rgba(231,190,255,.3); text-align: center; background: radial-gradient(90% 70% at 50% 0, #572270, #2a0f3a); border: 1px solid #a56fc4; } .dv-vlak--fluweel .dv-knoppen { justify-content: center; }
+.dv-vlak--kasboek { padding-left: 34px; background: linear-gradient(90deg, transparent 21px, rgba(176,58,40,.5) 21px 22px, transparent 22px), repeating-linear-gradient(transparent 0 27px, rgba(70,100,140,.16) 27px 28px), #f7edd4; border-left: 7px solid #5a1f16; }
+.dv-vlak--schap { padding: 6px 12px; } .dv--winkel .dv-tafel { padding: 12px; border-radius: 10px; box-shadow: 0 8px 26px rgba(0,0,0,.5); } .dv--winkel .dv-vlak--schap:not(.dv-verkoop) { padding: 0; } .dv--winkel .dv-vlak--schap { background: none; box-shadow: none; }
+
+.dv-kop { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 14px; } :is(.dv-tafel, .dv-bon, .dv-vlak) h3 { margin: 0; color: inherit; font: 700 18px/1.2 'Cinzel', serif; overflow-wrap: anywhere; } .dv-tafel h4 { font: 700 17px/1.2 'Cinzel', serif; }
+.dv-stand { display: inline-flex; align-items: center; gap: 6px; color: var(--zacht, #ffe3a6); font-size: 16px; } .dv-stil, .dv-vlak .dv-onder, .dv-hok .dv-onder { color: var(--zacht); font-size: 16px; }
+.dv-plek, .dv-tafel h3.dv-tussen { justify-self: start; padding: 5px 17px 6px; border-left: 3px solid var(--goud); border-radius: 3px; background: rgba(18,9,2,.8); color: #ffedc4; font: 700 22px/1.2 'Cinzel', serif; } .dv-tafel h3.dv-tussen { margin-top: 6px; font-size: 17px; }
+.dv-melding { display: flex; align-items: flex-start; gap: 9px; } .dv-melding .icon { margin-top: 3px; }
+.dv-fout { color: #a3230e; font-weight: 600; } .dv-bol-rij { display: inline-flex; gap: 5px; } .dv-bol-rij i { width: 12px; height: 12px; border: 1.5px solid currentColor; border-radius: 50%; } .dv-bol-rij i.is-vol { background: currentColor; }
+.dv-knoppen { display: flex; flex-wrap: wrap; gap: 9px; }
+.dv-knop { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 6px 17px; border: 1px solid #6a4310; border-radius: 8px; background: linear-gradient(#f3d484, #c9942f); color: #2a1604; box-shadow: inset 0 1px 0 rgba(255,250,220,.75), 0 2px 5px rgba(0,0,0,.35); font: 700 15px/1.15 'Cinzel', serif; cursor: pointer; transition: filter var(--duur-tik) var(--vaart), transform var(--duur-tik) var(--vaart); }
+.dv-knop:hover:not(:disabled) { filter: brightness(1.08); } .dv-knop:active:not(:disabled) { transform: translateY(1px); } .dv-knop:disabled { opacity: .5; cursor: default; } .dv-knop b { white-space: nowrap; font: 700 17px 'Crimson Text', serif; } .dv-knop b::before { content: ''; display: inline-block; width: 1px; height: 15px; margin-right: 8px; vertical-align: -2px; background: currentColor; opacity: .4; }
+.dv-knop--stil { background: none; border-color: currentColor; box-shadow: none; color: inherit; font-weight: 600; } .dv-knop.is-teduur:not(.dv-knop--stil) { filter: saturate(.35) brightness(.94); } .dv-knop.is-teduur b { text-decoration: underline wavy #a3230e 1.5px; text-underline-offset: 4px; }
+.dv-kaartje { display: grid; place-items: center; flex: none; width: 36px; height: 36px; padding: 0; border: 1px solid currentColor; border-radius: 50%; background: none; color: inherit; cursor: pointer; }
+.dv-tabs { display: flex; gap: 4px; padding: 4px; border-radius: 10px; background: rgba(18,9,2,.82); } .dv-tab { display: flex; flex: 1; align-items: center; justify-content: center; gap: 7px; min-width: 0; min-height: 44px; padding: 5px 8px; border: 0; border-radius: 7px; background: none; color: #f3dfb0; font: 600 15px/1.1 'Cinzel', serif; cursor: pointer; } .dv-tab.is-nu { background: linear-gradient(#f3d484, #c9942f); color: #2a1604; }
+.dv-merken { display: flex; flex-wrap: wrap; gap: 5px; } .dv-merk { padding: 1px 9px 2px; border: 1px solid currentColor; border-radius: 11px; font: 600 15px/1.25 'Crimson Text', serif; } .dv-merk--heal { color: #a9e0a0; } .dv-merk--temp { color: #a8d3f2; } .dv-merk--buff { color: #f6d98f; } .dv-wolk .dv-merk--heal { color: #27601f; } .dv-wolk .dv-merk--temp { color: #1f5580; } .dv-wolk .dv-merk--buff { color: #74500a; }
+.dv-gezicht { position: relative; display: grid; place-items: center; flex: none; width: 62px; aspect-ratio: 1; overflow: hidden; border: 2px solid #b98a34; border-radius: 50%; background: #4a2f14; color: #e2c078; } .dv-gezicht img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top center; } .dv .dv-gezicht .icon, .dv-gezicht .icon { width: 26px; height: 26px; } .dv-gezicht--plaat { border-radius: 8px; } .dv-gezicht--plaat img { object-position: center; }
+.dv-veld { display: grid; gap: 4px; font: 600 16px 'Crimson Text', serif; } .dv-veld :is(input, textarea), .dv-zoek input { box-sizing: border-box; width: 100%; min-height: 44px; padding: 7px 12px; border: 1px solid #a57c39; border-radius: 7px; background: #fffaf0; color: #2a1a08; font: 18px/1.35 'Crimson Text', serif; } .dv-veld textarea { min-height: 96px; resize: vertical; }
+.dv-zoek { position: relative; display: block; } .dv-zoek .icon { position: absolute; left: 13px; top: 14px; color: #7a5a2c; } .dv-zoek input { padding-left: 40px; } .dv-zoek input::placeholder { color: #7a5f38; opacity: 1; } .dv-zoek--markt input { min-height: 50px; }
+
+/* Iemand uitkiezen. */
+.dv-kiezer { display: grid; gap: 11px; } .dv-gezichten { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 12px 6px; } .dv-kiezer .dv-gezichten { max-height: 396px; overflow-y: auto; overscroll-behavior: contain; }
+.dv-mens { position: relative; min-width: 0; } .dv-mens > button:first-child { display: flex; flex-direction: column; align-items: center; gap: 5px; width: 100%; padding: 5px 2px; border: 0; border-radius: 8px; background: none; color: inherit; cursor: pointer; } .dv-mens > button:first-child:hover { background: rgba(201,148,47,.2); } .dv-mens-naam { font: 600 16px/1.15 'Crimson Text', serif; text-align: center; overflow-wrap: anywhere; } .dv-mens small { font-size: 15px; color: var(--zacht); }
+.dv-mens > .dv-kaartje { position: absolute; top: 0; right: 0; width: 30px; height: 30px; background: #2a1809; color: #ffe3a6; }
+.dv-gekozen { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; } .dv-gekozen h3 { flex: 1; min-width: 100px; }
+
+/* De herberg: het krijtbord. */
+.dv-krijt-kop { font: 700 27px/1 'Kalam', cursive !important; text-align: center; transform: rotate(-1.5deg); } .dv-menu li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px dashed var(--lijn); } .dv-menu-tekst { display: grid; gap: 3px; min-width: 0; } .dv-menu strong { font: 700 20px/1.15 'Kalam', cursive; } .dv-menu em { color: var(--zacht); font-size: 17px; line-height: 1.25; } .dv-menu .dv-knop { flex: none; }
+
+/* De tempel: nissen in de kleur van hun domein. */
+.dv-altaren { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 14px; } .dv-altaar { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; padding: 8px 8px 14px; border: 1px solid var(--god-diep); border-radius: 110px 110px 10px 10px; background: linear-gradient(#2b2130, #150e17); color: #f7ebd2; box-shadow: 0 8px 24px rgba(0,0,0,.5); cursor: pointer; transition: transform var(--duur-tik) var(--vaart), box-shadow var(--duur-tik) var(--vaart); }
+.dv-altaar:hover { transform: translateY(-3px); } .dv-altaar:hover, .dv-altaar.is-nu { box-shadow: 0 0 0 1px var(--god), 0 0 26px var(--god-diep); } .dv-nis { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 4/5; margin-bottom: 7px; overflow: hidden; border-radius: 110px 110px 4px 4px; background: radial-gradient(70% 55% at 50% 38%, var(--god), var(--god-diep) 62%, #1a1018); color: #1f1210; } .dv-nis .icon { width: 42px; height: 42px; } .dv-nis img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top center; } .dv-nis::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 3px var(--god), inset 0 -34px 36px rgba(12,5,10,.6); }
+.dv-altaar-naam { font: 700 18px/1.15 'Cinzel', serif; overflow-wrap: anywhere; } .dv-altaar-domein { color: var(--god); font-size: 16px; line-height: 1.2; } .dv-altaar-eed { display: flex; align-items: center; gap: 5px; margin-top: 3px; font-size: 16px; }
+.dv-verkoop { margin-top: 14px; padding: 13px 12px; } .dv-tafel .dv-verkoop { padding: 12px 0 0; border-top: 2px solid var(--lijn); border-radius: 0; } .dv-verkoop .dv-gokkers li { flex-wrap: wrap; }
+.dv-offers { position: relative; display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; } .dv-offer { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 18px 14px; border: 1px solid var(--god); border-radius: 12px; background: radial-gradient(90% 60% at 50% 0, var(--god-diep), transparent), linear-gradient(#2b2130, #150e17); color: #f7ebd2; text-align: center; box-shadow: 0 8px 24px rgba(0,0,0,.5); } .dv-offer .dv-knop { margin-top: auto; } .dv-offer-teken { display: grid; place-items: center; width: 54px; height: 54px; border: 2px solid var(--god); border-radius: 50%; background: #1b1119; color: var(--god); } .dv-offer-teken .icon { width: 25px; height: 25px; }
+.dv-band { --zacht: #e6cc98; display: flex; flex-wrap: wrap; align-items: center; gap: 9px 12px; padding: 10px 14px; border-left: 4px solid var(--goud); border-radius: 6px; background: rgba(18,9,2,.86); color: #f7ebd2; } .dv-band > span:not([class]) { flex: 1 1 150px; min-width: 0; } .dv-band--vloek { border-color: #c2442c; } .dv-band--schuld { border-color: #c2442c; }
+
+/* De detective en de magizoöloog: papier, klem en stempel. */
+.dv-dossier-kop { color: var(--zacht); font: 600 15px/1 'Cinzel', serif; } .dv-klem { float: right; margin: 0 0 6px 12px; padding: 6px 6px 16px; background: #fffaf0; box-shadow: 0 3px 9px rgba(0,0,0,.35); transform: rotate(4deg); } .dv-klem .dv-gezicht { width: 78px; border: 0; border-radius: 0; } .dv-getypt { font: 17px/1.5 'Special Elite', monospace; overflow-wrap: anywhere; }
+.dv-stempel { display: inline-block; padding: 3px 11px; border: 2.5px solid currentColor; border-radius: 5px; color: #a3230e; font: 700 16px/1.1 'Special Elite', monospace; transform: rotate(-4deg); } .dv-stempel--goed { color: #2c6420; }
+.dv-notitie { display: grid; justify-items: start; gap: 7px; padding: 13px 14px; border: 1px dashed #8a6428; border-radius: 6px; background: rgba(255,252,240,.75); }
+.dv-wezens li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 13px; padding: 12px 0; border-top: 1px solid var(--lijn); } .dv-wezens .dv-gezicht { width: 72px; } .dv-wezens .is-af { opacity: .75; } .dv-wezen-tekst { display: grid; flex: 1 1 150px; gap: 2px; min-width: 0; } .dv-wezen-tekst strong { font: 700 17px/1.2 'Cinzel', serif; } .dv-wezen-tekst em { color: var(--zacht); font-size: 16px; } .dv-trede { display: flex; align-items: center; gap: 7px; color: #5b4310; } .dv-trede > i { display: inline-flex; } .dv-wezen-doe { display: flex; flex-wrap: wrap; gap: 8px; }
+.dv-hokken { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 13px; } .dv-hok { overflow: hidden; border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.5); } .dv-hok-beeld { position: relative; display: grid; place-items: center; height: 170px; overflow: hidden; background: #4a3a20; color: #e2c078; } .dv-hok-beeld .icon { width: 44px; height: 44px; } .dv-hok-beeld img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; } .dv-hok-beeld::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 34px, #3b2a12 34px 36px, #d0a653 36px 38px, #6b4a1c 38px 40px); opacity: .9; transition: opacity var(--duur-groot) var(--vaart); } .dv-hok:is(:hover, :focus-within) .dv-hok-beeld::after { opacity: .18; } .dv-hok-tekst { display: grid; gap: 8px; padding: 13px 14px 15px; }
+
+/* De waarzegger: de bol en de kaarten. */
+.dv-glas { position: relative; width: 150px; aspect-ratio: 1; margin: 4px auto 26px; border-radius: 50%; background: radial-gradient(circle at 34% 28%, #fff, rgba(255,255,255,0) 17%), radial-gradient(circle at 50% 58%, #e6bfff, #8d46bb 55%, #351148 92%); box-shadow: 0 0 44px rgba(208,140,255,.65), inset 0 -10px 26px rgba(30,4,46,.7); } .dv-glas::after { content: ''; position: absolute; left: 21%; right: 21%; top: 95%; height: 20px; border-radius: 4px 4px 12px 12px; background: linear-gradient(#e0b557, #7c5216); } .dv-glas i { position: absolute; inset: 13%; border-radius: 50%; background: radial-gradient(60% 34% at 34% 44%, rgba(255,240,255,.6), transparent), radial-gradient(48% 26% at 66% 64%, rgba(190,235,255,.5), transparent); animation: dv-mist 9s linear infinite; } .dv-glas i + i { animation-duration: 14s; animation-direction: reverse; opacity: .7; } @keyframes dv-mist { to { transform: rotate(1turn); } }
+.dv-kop--bol { flex-direction: column; justify-content: center; } .dv-glas--klein { width: 74px; margin-bottom: 14px; } .dv-glas--klein::after { height: 11px; } .dv-glas--klein b { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font: 700 30px 'Cinzel', serif; text-shadow: 0 0 10px #35104a, 0 1px 3px #35104a; }
+.dv-tarot { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; } .dv-kaart { position: relative; flex: 0 1 70px; min-height: 104px; perspective: 700px; } .dv-kaart.is-open { flex: 1 0 100%; min-height: 0; } .dv-tarot:not(:has(.dv-kaart:not(.is-open))) .dv-kaart { flex: 1 1 190px; } .dv-kaart-rug, .dv-kaart-voor { border-radius: 9px; backface-visibility: hidden; -webkit-backface-visibility: hidden; } .dv-kaart-voor { display: flex; flex-direction: column; align-items: center; gap: 7px; box-sizing: border-box; height: 100%; padding: 14px 10px; border: 3px double #a97b2d; background: linear-gradient(#fbf2dc, #efdcb2); color: #2c1a08; } .dv-kaart-voor .icon { width: 27px; height: 27px; color: #6b2c86; } .dv-kaart:not(.is-open) .dv-kaart-voor { justify-content: center; padding: 8px 2px; } .dv-kaart-voor strong { font: 700 16px 'Cinzel', serif; } .dv-kaart-voor p { font: 19px/1.32 'IM Fell English', serif; overflow-wrap: anywhere; }
+.dv-kaart:not(.is-open) .dv-kaart-voor { background: repeating-linear-gradient(45deg, #43185a 0 9px, #51216a 9px 18px); color: #f0d9ff; } .dv-kaart:not(.is-open) .dv-kaart-voor .icon { color: #e6c26e; } .dv-kaart-rug { position: absolute; inset: 0; display: none; place-items: center; border: 3px double #e6c26e; background: repeating-linear-gradient(45deg, #43185a 0 9px, #51216a 9px 18px); color: #e6c26e; }
+.dv-kaart.is-open.draait .dv-kaart-rug { display: grid; animation: dv-rug .55s calc(.35s + var(--i) * .22s) var(--vaart) both; } .dv-kaart.is-open.draait .dv-kaart-voor { animation: dv-voor .55s calc(.35s + var(--i) * .22s) var(--vaart) both; } @keyframes dv-rug { to { transform: rotateY(180deg); } } @keyframes dv-voor { from { transform: rotateY(-180deg); } }
+.dv-concreet { margin: 0; padding: 12px 16px; border-block: 1px solid #e6c26e; color: #ffedc4; font: italic 20px/1.35 'IM Fell English', serif; }
+
+/* Het gokhuis: wedbriefjes en affiches. */
+.dv-briefje { position: relative; display: grid; gap: 12px; padding: 15px 15px 17px; border-radius: 3px; box-shadow: 0 8px 24px rgba(0,0,0,.5); -webkit-mask: radial-gradient(circle at 8px 100%, transparent 5px, #000 5.5px) -8px 0/16px 100%; mask: radial-gradient(circle at 8px 100%, transparent 5px, #000 5.5px) -8px 0/16px 100%; } .dv-briefje header { display: grid; justify-items: start; gap: 2px; } .dv-soort { color: #8b2b12; font: 700 15px 'Cinzel', serif; } .dv-briefje.is-af { grid-template-columns: minmax(0, 1fr) auto; align-items: center; } .dv-briefje.is-af header { grid-column: 1 / -1; }
+.dv-uitslag { font-size: 18px; }
+.dv-opties { display: grid; gap: 7px; } .dv-optie { display: grid; grid-template-columns: minmax(0, 1fr) 64px 38px 34px; align-items: center; gap: 9px; min-height: 44px; padding: 4px 12px; border: 1px solid #b28c4c; border-radius: 7px; background: rgba(255,252,240,.6); } form .dv-optie { grid-template-columns: 20px minmax(0, 1fr) 64px 38px 34px; cursor: pointer; } .dv-optie input { width: 19px; height: 19px; margin: 0; accent-color: #8b2b12; } .dv-optie:is(.is-nu, :has(input:checked)) { border-color: #8b2b12; background: #ffe9b8; box-shadow: inset 0 0 0 1px #8b2b12; } .dv-optie-naam { font-weight: 700; overflow-wrap: anywhere; } .dv-kans { height: 8px; overflow: hidden; border-radius: 4px; background: rgba(120,84,30,.25); } .dv-kans i { display: block; height: 100%; background: #8b5e1a; } .dv-kans-getal { color: var(--zacht); font-size: 16px; text-align: right; } .dv-keer { font: 700 17px 'Cinzel', serif; text-align: right; }
+.dv-inzet-rij { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; } .dv-inzet-rij .dv-veld { flex: 1 1 120px; } .dv-briefje form { display: grid; gap: 12px; } .dv-gokkers summary { min-height: 30px; color: var(--zacht); cursor: pointer; } .dv-gokkers li { display: flex; gap: 10px; padding: 3px 0; border-top: 1px dotted var(--lijn); font-size: 16px; } .dv-gokkers li em { flex: 1; color: var(--zacht); }
+.dv-affiches { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; } .dv-affiche { display: flex; flex-direction: column; align-items: center; gap: 9px; padding: 18px 14px; border: 1px solid #7a5a2c; outline: 2px solid #7a2316; outline-offset: -9px; background: linear-gradient(175deg, #f2dfb4, #dcc087); color: #2c1406; text-align: center; box-shadow: 0 8px 24px rgba(0,0,0,.5); } .dv-affiche:nth-child(odd) { rotate: -.7deg; } .dv-affiche:nth-child(even) { rotate: .8deg; } .dv-affiche h3 { padding-top: 6px; color: #7a1f12; font: 400 29px/1.05 'UnifrakturMaguntia', serif; } .dv-tegen { font: 700 19px/1.2 'Cinzel', serif; } .dv-tegen span, .dv-prijzengeld span { display: block; font: italic 16px 'Crimson Text', serif; } .dv-prijzengeld strong { font: 700 27px/1.1 'Cinzel', serif; } .dv-affiche > :last-child { margin-top: auto; } .dv-affiche.is-koning { background: linear-gradient(175deg, #3a1210, #1d0806); color: #f8dfae; } .dv-affiche.is-koning h3 { color: #f0b840; } .dv-affiche.is-verslagen { filter: grayscale(.6) brightness(.86); }
+
+/* De geldschieter: het kasboek. */
+.dv-schuld { font: 700 34px/1 'Cinzel', serif; } .dv-schuld.is-op { color: #a3230e; } .dv-schuldbalk { height: 11px; overflow: hidden; border: 1px solid #7a5a2c; border-radius: 6px; background: #fffaf0; } .dv-schuldbalk i { display: block; height: 100%; background: linear-gradient(90deg, #c9942f, #a3230e); } .dv-regels div, .dv-bon-rij { display: flex; justify-content: space-between; gap: 14px; padding: 4px 0; border-bottom: 1px dotted var(--lijn); } .dv-regels dd, .dv-bon dd { font-weight: 700; text-align: right; }
+.dv-prognose { width: 100%; border-collapse: collapse; } .dv-prognose caption { padding-bottom: 4px; font: 700 16px 'Cinzel', serif; text-align: left; } .dv-prognose :is(th, td) { padding: 5px 8px 5px 0; border-bottom: 1px dotted var(--lijn); font-weight: 400; text-align: left; white-space: nowrap; } .dv-prognose td:nth-child(2) { font-weight: 700; text-align: right; } .dv-staaf { width: 38%; } .dv-staaf i { display: block; height: 10px; border-radius: 0 5px 5px 0; background: linear-gradient(90deg, #c9942f, #a3230e); transition: width var(--duur-groot) var(--vaart); }
+
+/* De facties: vaandels en een ladder. */
+.dv-vaandels { display: grid; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 16px; } .dv-vaandel { position: relative; filter: drop-shadow(0 7px 12px rgba(0,0,0,.5)); } .dv-vaandel > button:first-child { display: flex; flex-direction: column; align-items: center; gap: 8px; box-sizing: border-box; width: 100%; height: 100%; padding: 20px 6px 52px; border: 0; border-top: 8px solid #d0a04a; background: linear-gradient(#6d2a20, #431510); color: #fbe9c8; text-align: center; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 28px), 0 100%); cursor: pointer; } .dv-vaandel:nth-child(3n+2) > button:first-child { background: linear-gradient(#23495a, #112834); } .dv-vaandel:nth-child(3n) > button:first-child { background: linear-gradient(#4c4a1d, #29280d); } .dv-vaandel strong { font: 700 17px/1.2 'Cinzel', serif; overflow-wrap: anywhere; } .dv-vaandel small { font-size: 16px; line-height: 1.2; } .dv-vaandel > .dv-kaartje { position: absolute; top: 15px; right: 7px; background: rgba(18,9,2,.6); color: #ffe3a6; }
+.dv-embleem { display: grid; place-items: center; flex: none; width: 58px; height: 58px; border: 2px solid var(--goud); border-radius: 50%; background: rgba(18,9,2,.5); color: #f6d58a; } .dv-embleem .icon { width: 29px; height: 29px; } .dv-rang { color: #ffd98a; font-weight: 700; } .dv-renown { display: block; width: 100%; height: 9px; overflow: hidden; border: 1px solid rgba(226,189,98,.55); border-radius: 5px; background: rgba(0,0,0,.4); } .dv-renown i { display: block; height: 100%; background: linear-gradient(90deg, #a5701d, #ffdf8f); } .dv--facties .dv-vlak > .dv-kop { justify-content: flex-start; }
+.dv-ladder li { position: relative; display: flex; gap: 13px; padding: 8px 0; color: var(--zacht); } .dv-ladder li::before { content: ''; position: absolute; left: 14px; top: 0; bottom: 0; width: 2px; background: rgba(226,189,98,.32); } .dv-ladder li:first-child::before { top: 20px; } .dv-ladder li:last-child::before { bottom: calc(100% - 20px); } .dv-sport { position: relative; display: grid; place-items: center; flex: none; width: 30px; height: 30px; box-sizing: border-box; border: 2px solid #8b6a34; border-radius: 50%; background: #28160a; } .dv-ladder .is-bereikt { color: #fbe9c8; } .dv-ladder .is-bereikt .dv-sport { border-color: var(--goud); background: #7a531a; } .dv-ladder .is-nu .dv-sport { box-shadow: 0 0 0 4px rgba(226,189,98,.35), 0 0 16px #e2bd62; } .dv-ladder strong { margin-right: 9px; font: 700 17px/1.6 'Cinzel', serif; } .dv-gunsten { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; } .dv-gunst { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 2px 11px; border: 1px solid var(--goud); border-radius: 16px; background: rgba(18,9,2,.4); color: #ffe9b8; font: 16px/1.2 'Crimson Text', serif; text-align: left; } button.dv-gunst { text-decoration: underline; text-underline-offset: 3px; cursor: pointer; } .dv-eisen li { display: flex; align-items: center; gap: 7px; padding: 2px 0; } .dv-eisen li::before { display: none; }
+.dv-missies { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 13px; } .dv-missie { display: flex; flex-direction: column; gap: 8px; padding: 17px 15px 14px; border-radius: 3px; box-shadow: 0 7px 20px rgba(0,0,0,.45); } .dv-missie::before { content: ''; position: absolute; width: 15px; height: 15px; margin: -23px auto 0; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #f29a86, #a3230e 60%, #5a1006); box-shadow: 1px 3px 4px rgba(0,0,0,.5); align-self: center; } .dv-missie footer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: auto; } .dv-missie .dv-merk { color: #6b4508; } .dv-missie .dv-knop { margin-left: auto; }
+.dv-deur { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 10px; min-height: 50px; padding: 8px 15px; border: 1px solid #6d4a1e; border-radius: 8px; background: linear-gradient(#3a220f, #28160a); color: #f5e7c8; font: 17px 'Crimson Text', serif; text-align: left; cursor: pointer; } .dv-deur strong { font: 700 16px 'Cinzel', serif; } .dv-deur em { color: #d9bf8c; } .dv-deur b { margin-left: auto; font-weight: 400; } .dv-deur.is-dicht { opacity: .7; }
+
+/* De markt: kramen, en in een winkel de waren. */
+.dv-kramen { display: grid; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 20px 14px; } .dv-kraam { position: relative; display: flex; flex-direction: column; min-width: 0; padding: 0; border: 0; border-radius: 0 0 9px 9px; background: linear-gradient(#3f2611, #26140a); color: #f7ebd2; text-align: left; box-shadow: 0 9px 24px rgba(0,0,0,.5); cursor: pointer; transition: transform var(--duur-tik) var(--vaart); } .dv-kraam:hover { transform: translateY(-3px); } .dv-luifel { position: absolute; z-index: 1; left: -3px; right: -3px; top: -5px; height: 33px; background: repeating-linear-gradient(90deg, var(--luifel) 0 16px, #f6ead0 16px 32px); -webkit-mask: radial-gradient(circle at 8px 24px, #000 8px, transparent 8.6px) 0 0/16px 100%, linear-gradient(#000 0 0) 0 0/100% 24px no-repeat; mask: radial-gradient(circle at 8px 24px, #000 8px, transparent 8.6px) 0 0/16px 100%, linear-gradient(#000 0 0) 0 0/100% 24px no-repeat; box-shadow: inset 0 7px 9px rgba(0,0,0,.3); } .dv-pui { position: relative; display: block; height: 128px; overflow: hidden; background: #4a2f14; } .dv-pui > img { width: 100%; height: 100%; object-fit: cover; } .dv-pui .dv-gezicht { position: absolute; right: 8px; bottom: 8px; width: 60px; box-shadow: 0 3px 9px rgba(0,0,0,.55); } .dv-kraam-tekst { display: grid; gap: 1px; padding: 10px 12px 13px; } .dv-kraam-tekst strong { font: 700 17px/1.2 'Cinzel', serif; overflow-wrap: anywhere; } .dv-kraam-tekst em { color: #ecd09a; } .dv-kraam-tekst small { font-size: 16px; line-height: 1.25; color: #e2cfa6; } .dv-kraam.is-dicht { opacity: .7; }
+.dv--markt :is(.markt-chips, .markt-treffer, .markt-sectie-kop) { background: rgba(18,9,2,.82); } .dv--markt :is(.markt-chips, .markt-sectie-kop) { padding: 9px 12px; border-radius: 8px; } .dv--markt .markt-sectie-kop { justify-self: start; margin: 4px 0 0; border: 0; color: #ffe3a6; font-size: 15px; letter-spacing: 0; text-transform: none; } .dv--markt :is(.markt-aanbod-winkel, .markt-aanbod-prijs) { color: #f7ebd2; font-size: 17px; } .dv--markt .markt-aanbod-prijs--teduur { color: #ffb09c; } .dv--markt .markt-treffer { max-width: none; }
+.dv-waren li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 13px; padding: 10px 0; border-top: 1px solid var(--lijn); } .dv-waren li:first-child { border-top: 0; } .dv-waren .dv-gezicht { width: 58px; } .dv-waar-tekst { display: grid; flex: 1 1 110px; justify-items: start; gap: 1px; min-width: 0; } .dv-waar-tekst > :first-child { padding: 0; border: 0; background: none; color: #2c1a08; font: 700 18px/1.2 'Crimson Text', serif; text-align: left; overflow-wrap: anywhere; } .dv-waar-tekst > button { text-decoration: underline; text-decoration-color: #a57c39; text-underline-offset: 3px; cursor: pointer; } .dv-waar-tekst .dv-prijs { color: #6b4508; font-weight: 700; } .dv-waar-tekst .is-teduur { color: #a3230e; } .dv-koop { display: flex; align-items: center; gap: 7px; } .dv-koop input { box-sizing: border-box; width: 58px; min-height: 44px; border: 1px solid #a57c39; border-radius: 7px; background: #fffaf0; color: #2a1a08; font: 18px 'Crimson Text', serif; text-align: center; } .dv-waren .is-op { opacity: .72; }
+.dv-slot { display: grid; place-items: center; } .dv-slot .icon { width: 38px; height: 38px; } .dv--dicht.herberg-scene .dv-ruimte.herberg-content { max-width: 460px; } .dv--dicht .dv-vlak { text-align: center; }
+
+/* De bon. */
+.dv-bon-achter { position: fixed; inset: 0; z-index: 10030; display: grid; place-items: end center; padding: 16px; overflow-y: auto; background: rgba(12,6,2,.62); animation: dv-in var(--duur-tik) var(--vaart); } @keyframes dv-in { from { opacity: 0; } }
+.dv-bon { display: grid; gap: 12px; box-sizing: border-box; width: min(390px, 100%); padding: 22px 20px 26px; font: 18px/1.35 'Crimson Text', serif; -webkit-mask: linear-gradient(-45deg, transparent 7px, #000 0) 0 0/20px 100%, linear-gradient(45deg, transparent 7px, #000 0) 0 0/20px 100%; mask: linear-gradient(-45deg, transparent 7px, #000 0) 0 0/14px 100% intersect, linear-gradient(45deg, transparent 7px, #000 0) 0 0/14px 100%; animation: dv-bon-op var(--duur-paneel) var(--vaart); } @keyframes dv-bon-op { from { transform: translateY(46px); } }
+.dv-bon :is(h3, p, dl, dd) { margin: 0; } .dv-bon h3 { font-size: 21px; } .dv-bon-onder { color: var(--zacht); font-size: 17px; } .dv-bon-rij.is-prijs { font-size: 21px; } .dv-bon-knoppen { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .dv-bon-knoppen > :only-child { grid-column: 1 / -1; } .dienst-tekort { display: grid; justify-items: start; gap: 9px; padding: 11px 13px; border-left: 4px solid #a3230e; border-radius: 6px; background: #f7dcc0; color: #4a1509; font: 18px/1.35 'Crimson Text', serif; text-align: left; } .dienst-tekort p { display: flex; align-items: flex-start; gap: 8px; margin: 0; } .dienst-tekort p .icon { flex: none; width: 18px; height: 18px; margin-top: 3px; }
+
+@media (min-width: 640px) { .dv-bon-achter { place-items: center; } }
+@media (max-width: 420px) { .dv-tab { gap: 5px; padding-inline: 4px; font-size: 14px; } .dv-tab .icon { width: 15px; height: 15px; } .dv-balk { gap: 6px; } .dv-balk-rest { gap: 6px; } .dv .dienst-beurs { padding-inline: 10px; gap: 6px; } .dv-menu li { align-items: flex-start; flex-direction: column; } .dv-menu .dv-knop { width: 100%; } .dv-wezen-doe { width: 100%; } .dv-wezen-doe .dv-knop { flex: 1; padding-inline: 8px; } }
+/* Op een laptop staat hij naast wat er op tafel ligt, en blijft hij staan als je doorleest. */
+@media (min-width: 900px) {
+  .dv.herberg-scene .dv-ruimte.herberg-content { grid-template-columns: minmax(250px, 310px) minmax(0, 620px); justify-content: center; gap: 18px 44px; padding: 0 28px 90px; } .dv-balk { grid-column: 1 / -1; margin: 0 -28px; padding: 14px 28px; background: none; }
+  .dv.herberg-scene .dv-ruimte.herberg-content.dv-ruimte--breed { max-width: 1180px; } .dv.herberg-scene .dv-ruimte.herberg-content.dv-ruimte--breed:not(.dv-ruimte--los) { grid-template-columns: 270px minmax(0, 780px); } .dv.herberg-scene .dv-ruimte.herberg-content.dv-ruimte--los { grid-template-columns: minmax(0, 1fr); } .dv.herberg-scene .dv-ruimte.herberg-content.dv-ruimte--los.dv-ruimte--breed { max-width: 1040px; }
+  .dv-wie { position: sticky; top: 76px; grid-template-columns: 1fr; justify-items: center; gap: 12px; text-align: center; } .dv-lijst { width: 212px; } .dv-naam { font-size: 26px; } .dv-wolk { border-radius: 16px; font-size: 20px; text-align: left; } .dv-wolk::before { left: 50%; top: -12px; margin-left: -9px; border-width: 0 9px 13px 9px; border-color: transparent transparent #f8edd2; }
+  .dv-vlak { padding: 22px 24px; } .dv-vlak--kasboek { padding-left: 42px; } .dv-altaren { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 20px; } .dv-kramen { grid-template-columns: repeat(auto-fill, minmax(225px, 1fr)); gap: 26px 20px; } .dv-vaandels { grid-template-columns: repeat(auto-fill, minmax(205px, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) { .dv-glas i, .dv-wolk, .dv-bon, .dv-bon-achter, .dv-kaart.draait * { animation: none !important; } .dv-kaart.is-open.draait .dv-kaart-rug { display: none; } }

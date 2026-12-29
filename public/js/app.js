@@ -1,6 +1,6 @@
 import { api, campagneUitUrl, zetCampagne } from './api.js?v=334';
 import { keuzeWoord, SPREUK_VOORWAARDEN } from './geeft.js?v=61';
-import { initCampagne, renderArchiefDeuren, renderAvontuurDeuren, renderDienstenDeuren, renderPersonages, renderLocaties, renderOrganisaties, renderVoorwerpen, renderDocumenten, openEditor, WEAPON_PROPERTIES, PARAMETERIZABLE_PROPS } from "./render-campagne.js?v=673";
+import { initCampagne, renderArchiefDeuren, renderAvontuurDeuren, renderDienstenDeuren, renderPersonages, renderLocaties, renderOrganisaties, renderVoorwerpen, renderDocumenten, openEditor, WEAPON_PROPERTIES, PARAMETERIZABLE_PROPS } from "./render-campagne.js?v=674";
 import { initArchief, renderLogboek, openLogboekEditor } from "./render-archief.js?v=172";
 import { renderKaart, queueFlyTo, verversPins, nieuweKaart } from './render-kaart.js?v=52';
 import { renderDungeon } from './render-dungeon.js?v=96';
@@ -18,7 +18,7 @@ import { initDmPanel } from "./dm-panel.js?v=471";
 import { COND_INFO, COND_LABEL, COND_MET_PLAATJE, COND_ICON } from './conditions.js?v=8';
 import './media-picker.js?v=29';
 // Sfeer bij het vergroten van een kaart; hangt zichzelf op aan window.
-import './kaartsfeer.js?v=5';
+import './kaartsfeer.js?v=6';
 // Wat er beweegt als er iets verandert (HP, beurs, slots, mist); idem.
 import './leven.js?v=6';
 import './schuif.js?v=2';
@@ -47,7 +47,9 @@ import './gevecht-regie.js?v=19';
 import './beurt.js?v=3';
 import * as blad from './blad.js?v=5';
 import * as tabs from './bladtabs.js?v=5';
+import * as diensten from './diensten.js?v=1';
 import * as bij from './bijhouden.js?v=2';
+diensten.koppel({ klein: api.thumbUrl, breed: api.thumbUrlBreed });
 
 // De labels bij de voorwaarden op een gekregen spreuk ("Eén keer per Long Rest
 // zonder slot"). Uit geeft.js, want daar staat de lijst — overtypen zou een
@@ -732,6 +734,7 @@ function switchSection(section) {
   // Een dienst gaat open als een deur, één keer per bezoek (overgang.js).
   if (state.activeSection !== section) {
     window._overgang?.binnen(window.DIENST_VOLGORDE.includes(section) ? document.getElementById('section-' + section) : null);
+    _dienstWeg(section);
   }
   state.activeSection = section;
   location.hash = section;
@@ -5177,24 +5180,13 @@ window._sbNext = function() {
 // `licht` voor de plekken waar het blok niet op een dienstpaneel staat maar in
 // een kaartjesmodal (de voorraad van een winkel). Daar is de ondergrond
 // perkament; een donkere doos valt er als een gat in.
-window._tekortHtml = function(tekortCl, dienstNaam = '', licht = false) {
-  const bedrag = window.formatCl ? window.formatCl(tekortCl) : `${tekortCl} cl`;
-  // Zonder eigen naam heet hij "de woekeraar" — met een kleine letter, want
-  // het is geen naam. Aan het begin van een zin moet hij wel omhoog.
-  const naam = window.app?.state?.meta?.woekeraar?.naam || 'de geldschieter';
-  const Naam = naam.charAt(0).toUpperCase() + naam.slice(1);
-  // Drie sloten, en ze moeten alle drie open staan: de module aan, de akte
-  // laat hem toe, en deze party heeft hem al ontmoet.
-  const uit = (window.app?.state?.meta?.verborgen?.secties || []).includes('woekeraar');
-  const kan = !uit && !window._dienstDicht('woekeraar')
-    && _getDienstToegang('woekeraar') === 'beschikbaar';
+window._tekortHtml = function(tekortCl) {
+  const naam = window._dienstNaam('woekeraar');
+  // Hier wordt niet geleend: alleen wat je tekortkomt, en de weg naar wie dat wel doet.
   return `
-    <div class="dienst-tekort${licht ? ' dienst-tekort--licht' : ''}">
-      <p class="dienst-tekort-regel">${icon('coins')} Je komt <strong>${esc(bedrag)}</strong> tekort${dienstNaam ? ` bij ${esc(dienstNaam)}` : ''}.</p>
-      ${kan ? `
-        <p class="dienst-tekort-sub">Hier wordt niet aangeschreven. ${esc(Naam)} leent wel — tegen zijn voorwaarden.</p>
-        <button class="${licht ? 'dm-btn dm-btn-primary dm-btn-sm' : 'ts-wedden-btn'}" onclick="window._naarWoekeraar()">${icon('arrow-up-right')} Ga langs ${esc(naam)}</button>`
-        : '<p class="dienst-tekort-sub">Hier wordt niet aangeschreven.</p>'}
+    <div class="dienst-tekort">
+      <p>${icon('coins')} <span>Je komt <strong>${esc(diensten.geld(tekortCl))}</strong> tekort.</span></p>
+      ${_woekeraarOpen() ? `<button type="button" class="dv-knop dv-knop--stil" onclick="window._naarWoekeraar()">${icon('arrow-up-right')} Ga langs ${esc(naam)}</button>` : ''}
     </div>`;
 };
 
@@ -13569,27 +13561,9 @@ function _getDienstToegang(dienst) {
   return state.dienstenToegang?.[dienst] || 'beschikbaar';
 }
 
-function _dienstNietBeschikbaar(el, naam) {
-  el.innerHTML = `
-    <div class="herberg-scene" style="justify-content:center;align-items:center;min-height:220px">
-      <div class="herberg-content" style="text-align:center;padding:2rem 1.5rem">
-        <div style="font-size:2.2rem;margin-bottom:.6rem">${icon('lock')}</div>
-        <p class="herberg-groet" style="margin:0">${esc(naam)} is momenteel niet beschikbaar.</p>
-        <p style="opacity:.5;font-size:.85rem;margin-top:.5rem">De DM heeft deze dienst tijdelijk gesloten.</p>
-      </div>
-    </div>`;
-}
-
-function _dienstNietBereikbaar(el, naam) {
-  el.innerHTML = `
-    <div class="herberg-scene" style="justify-content:center;align-items:center;min-height:220px">
-      <div class="herberg-content" style="text-align:center;padding:2rem 1.5rem">
-        <div style="font-size:2.2rem;margin-bottom:.6rem">${icon('lock')}</div>
-        <p class="herberg-groet" style="margin:0">${esc(naam)} is momenteel niet bereikbaar.</p>
-        <p style="opacity:.5;font-size:.85rem;margin-top:.5rem">De groep bevindt zich buiten ${esc(window._campagneNaam())}.</p>
-      </div>
-    </div>`;
-}
+const _dienstDichtHtml = (naam, regel) => diensten.gesloten(naam, regel);
+function _dienstNietBeschikbaar(el, naam) { el.innerHTML = _dienstDichtHtml(`${naam} is momenteel niet beschikbaar.`, 'De DM heeft deze dienst tijdelijk gesloten.'); }
+function _dienstNietBereikbaar(el, naam) { el.innerHTML = _dienstDichtHtml(`${naam} is momenteel niet bereikbaar.`, `De groep bevindt zich buiten ${window._campagneNaam()}.`); }
 
 let _herbergActiveTab = 'roddels';   // 'roddels' | 'tap' — onthouden over re-renders
 
@@ -13688,52 +13662,19 @@ function _marktTeken() {
   const winkels = _marktData.winkels || [];
   const q = _marktZoek.trim();
 
-  el.innerHTML = `
-    <div class="herberg-scene markt-scene"${_marktGevel
-      ? ` style="background-image:url('${api.thumbUrlBreed(_marktGevel.id)}')"` : ''}>
-      <div class="herberg-content markt-content">
-        <!-- Trechter naast het boekje, zoals op een archieftabblad. De twee
-             chiprijen zijn samen een muur van knoppen zodra er een paar
-             gebieden en facties zijn; ze horen pas in beeld als je ze zoekt —
-             of vanzelf, zodra er iets gefilterd staat. -->
-        <!-- Dezelfde kop als elk ander dienstscherm: de beurs links, de knoppen
-             rechts, en daaronder pas het zoekveld over de volle breedte. De
-             beurs hing hier naast de zoekbalk en de knoppen stonden op een
-             eigen regel erboven — twee rijen die bij een dienst één rij zijn. -->
-        <div class="dienst-beurs-topbar">
-          ${window._beursPil?.(_marktData.beurs, 'Wat de party te besteden heeft') ?? ''}
-          <button class="sf-toggle-btn${_marktFilterOpen || _marktGebied || _marktFactie ? ' sf-toggle-btn--active' : ''}"
-            onclick="window._marktFilterToggle()" title="Filter op gebied en factie">
-            ${icon('filter')}
-          </button>
-          ${window._helpBtn?.('markt') ?? ''}
-        </div>
-        <div class="markt-kop">
-          <div class="markt-zoekwrap">
-            ${icon('search', { cls: 'markt-zoek-icoon' })}
-            <input type="text" class="herberg-zoek-input markt-zoek" id="markt-zoek"
-              placeholder="Zoek een voorwerp of een winkel…" value="${esc(_marktZoek)}"
-              oninput="window._marktZoek(this.value)">
-          </div>
-        </div>
-        ${(_marktFilterOpen || _marktGebied || _marktFactie) ? `
-          ${_marktGebiedBalk(winkels)}
-          ${_marktFactieBalk()}` : ''}
-        ${(() => {
-          let zicht = _marktGebied
-            ? winkels.filter(w => (w.gebieden || []).includes(_marktGebied))
-            : winkels;
-          if (_marktFactie) zicht = zicht.filter(w => (w.facties || []).some(f => f.id === _marktFactie));
-          return q ? _marktTreffers(zicht, q) : _marktWinkels(zicht);
-        })()}
-      </div>
-      <!-- **Zeggen van wie de gevel is.** De Markt heeft geen eigen gebouw en
-           leent daarom bij elk bezoek de gevel van een winkel die deze party
-           kent. Dat stond zo in de aantekeningen ("met een bijschrift
-           eronder") maar was er nooit gekomen: je keek naar een pand zonder
-           te weten welk. -->
-      ${_marktGevel?.naam ? `<div class="markt-gevel-bij">${esc('Gevel van ' + _marktGevel.naam)}</div>` : ''}
-    </div>`;
+  let zicht = _marktGebied ? winkels.filter(w => (w.gebieden || []).includes(_marktGebied)) : winkels;
+  if (_marktFactie) zicht = zicht.filter(w => (w.facties || []).some(f => f.id === _marktFactie));
+  const filter = _marktFilterOpen || _marktGebied || _marktFactie;
+  // De Markt heeft geen eigen gebouw en leent de gevel van een winkel die deze
+  // party kent; het bijschrift zegt van wie.
+  el.innerHTML = diensten.romp({
+    sleutel: 'markt', plaat: _marktGevel?.id, beurs: _marktData.beurs, titel: 'Wat de party te besteden heeft', geluid: false, breed: true,
+    extra: `<button class="sf-toggle-btn${filter ? ' sf-toggle-btn--active' : ''}" onclick="window._marktFilterToggle()" title="Filter op gebied en factie">${icon('filter')}</button>`,
+    bij: _marktGevel?.naam ? `<div class="markt-gevel-bij">${esc('Gevel van ' + _marktGevel.naam)}</div>` : '',
+  }, `
+    <label class="dv-zoek dv-zoek--markt">${icon('search')}<input type="search" id="markt-zoek" autocomplete="off" aria-label="Zoek een voorwerp of een winkel" placeholder="Voorwerp of winkel" value="${esc(_marktZoek)}" oninput="window._marktZoek(this.value)"></label>
+    ${filter ? `${_marktGebiedBalk(winkels)}${_marktFactieBalk()}` : ''}
+    ${q ? _marktTreffers(zicht, q) : _marktWinkels(zicht)}`);
 
   const inp = document.getElementById('markt-zoek');
   if (inp && q) { inp.focus(); inp.setSelectionRange(q.length, q.length); }
@@ -13829,35 +13770,11 @@ window._marktWinkelOpen = async (soort, id) => {
 window._marktTerug = () => { _marktWinkel = null; _marktTeken(); };
 
 function _marktWinkelTeken(el) {
-  const { w, html } = _marktWinkel;
-  const gevel = w.imageId ? api.thumbUrlBreed(w.imageId) : null;
-  const eig = w.eigenaar;
-  el.innerHTML = `
-    <div class="herberg-scene markt-scene"${gevel ? ` style="background-image:url('${gevel}')"` : ''}>
-      <div class="herberg-content markt-winkel">
-        <div class="markt-winkel-balk">
-          <button class="markt-terug" onclick="window._marktTerug()">
-            ${icon('chevron-left')} Markt</button>
-          <!-- Een winkel toonde als enige plek waar je geld uitgeeft helemaal
-               geen bedrag. -->
-          ${window._beursPil?.(_marktData?.beurs) ?? ''}
-          ${window._helpBtn?.('winkel') ?? ''}
-        </div>
-        ${eig
-          ? `<div class="herberg-portrait-wrap">
-               <img src="${api.thumbUrl(eig.imageId)}" class="herberg-portrait-round"
-                 alt="${esc(eig.naam)}"${eig.imgFocus ? ` style="object-position:${esc(eig.imgFocus)}"` : ''}
-                 onerror="this.style.display='none'">
-             </div>`
-          : ''}
-        <h2 class="markt-winkel-naam">${esc(w.naam)}</h2>
-        ${eig ? `<p class="markt-winkel-wie">${esc(eig.naam)}</p>` : ''}
-        <!-- De sfeertekst stond hier én in de voorraadweergave eronder, dus
-             las je hem twee keer. Die tweede is de rijkere: daar hoort ook het
-             sfeerbeeld bij. -->
-        <div class="markt-winkel-waren">${html}</div>
-      </div>
-    </div>`;
+  const { w, html, sfeerTekst } = _marktWinkel;
+  el.innerHTML = diensten.romp({
+    sleutel: 'winkel', plaat: w.imageId, terug: { naam: 'Markt', doe: 'window._marktTerug()' }, beurs: _marktData?.beurs, geluid: false,
+    naam: w.naam, onder: w.eigenaar?.naam || w.type || '', portret: w.eigenaar?.imageId || w.imageId, focus: w.eigenaar?.imgFocus || '', teken: 'store', zegt: sfeerTekst,
+  }, html);
   // De voorraadtabel bevat spreuk- en voorwerpnamen die het lexicon kent.
   window.glossary?.applyDom?.(el);
 }
@@ -13865,40 +13782,8 @@ function _marktWinkelTeken(el) {
 window._marktGebiedKies = (g) => { _marktGebied = (_marktGebied === g) ? '' : g; _marktTeken(); };
 
 // ── Zonder zoekterm: de winkels ──
-function _marktWinkels(winkels) {
-  if (!winkels.length) {
-    return `<p class="markt-leeg">${icon('store')} ${_marktGebied
-      ? `Geen winkels in ${esc(_marktGebied)}.`
-      : 'Je kent nog geen winkels — of ze liggen niet op de route van deze akte.'}</p>`;
-  }
-  return `<div class="markt-grid">
-    ${winkels.map(w => {
-      const dicht = w._verborgen || w._onbereikbaar;
-      const reden = w._verborgen ? 'Verborgen voor deze party' : w._onbereikbaar ? 'Niet bereikbaar in deze akte' : '';
-      return `
-      <button class="markt-kaart${dicht ? ' markt-kaart--dicht' : ''}"
-        onclick="window._marktOpen('${escArg(w.soort)}','${escArg(w.id)}')"
-        title="${esc(w.naam)} openen">
-        <span class="markt-kaart-beeld">
-          ${w.eigenaar ? `<img src="${api.thumbUrl(w.eigenaar.imageId)}" loading="lazy" alt=""
-             class="markt-kaart-portret"${w.eigenaar.imgFocus ? ` style="object-position:${esc(w.eigenaar.imgFocus)}"` : ''}
-             onerror="this.remove()">` : ''}
-          <span class="markt-kaart-icoon">${icon(w.type ? (window._locIcoonNaam?.(w.type) || 'store') : 'store')}</span>
-        </span>
-        <span class="markt-kaart-body">
-          <span class="markt-kaart-naam">${esc(w.naam)}</span>
-          ${w.eigenaar
-            ? `<span class="markt-kaart-type">${esc(w.eigenaar.naam)}</span>`
-            : w.type ? `<span class="markt-kaart-type">${esc(w.type)}</span>` : ''}
-          <span class="markt-kaart-tel">${w.rotatieOnbekend
-            ? 'Wisselend assortiment — kom langs om te zien wat er ligt'
-            : `${w.items.length} ${w.items.length === 1 ? 'ding' : 'dingen'} in de schappen`}</span>
-          ${dicht ? `<span class="markt-kaart-dicht">${icon('lock')} ${esc(reden)}</span>` : ''}
-        </span>
-      </button>`;
-    }).join('')}
-  </div>`;
-}
+const _marktWinkels = (winkels) => diensten.kramen(winkels, _marktGebied
+  ? `Geen winkels in ${_marktGebied}.` : 'Je kent nog geen winkels, of ze liggen niet op de route van deze akte.');
 
 // ── Mét zoekterm: de treffers, per voorwerp, goedkoopste eerst ──
 // Eén regel per voorwerp met alle winkels die het hebben, want dát is de vraag
@@ -13954,7 +13839,7 @@ function _marktTreffers(winkels, q) {
                 onclick="window._marktOpen('${escArg(a.winkel.soort)}','${escArg(a.winkel.id)}')"
                 title="Naar ${esc(a.winkel.naam)}">
                 <span class="markt-aanbod-winkel">${esc(a.winkel.naam)}</span>
-                <span class="markt-aanbod-prijs${teduur ? ' markt-aanbod-prijs--teduur' : ''}">${esc(a.prijs || '—')}</span>
+                <span class="markt-aanbod-prijs${teduur ? ' markt-aanbod-prijs--teduur' : ''}">${esc(a.prijsCl == null ? a.prijs || '—' : diensten.geld(a.prijsCl))}</span>
                 ${a.uitverkocht ? `<span class="markt-aanbod-op">uitverkocht</span>`
                   : best ? `<span class="markt-aanbod-best">goedkoopst</span>` : ''}
               </button>`;
@@ -13970,13 +13855,6 @@ function _marktBeursCl() {
   const b = _marktData?.beurs;
   if (!b) return null;
   return (b.fl || 0) * 100 + (b.kn || 0) * 10 + (b.cl || 0);
-}
-
-function _muntTekst(b) {
-  if (!b) return '—';
-  const n = window._muntNamen?.() || { fl: 'Gold', kn: 'Silver', cl: 'Copper' };
-  return [[b.fl, n.fl], [b.kn, n.kn], [b.cl, n.cl]]
-    .filter(([v]) => v > 0).map(([v, naam]) => `${v} ${naam}`).join(' · ') || `0 ${n.cl}`;
 }
 
 // Klikken opent de winkelscène hierboven. Wil je het kaartje zelf (de toonbank
@@ -14020,267 +13898,78 @@ window._beursPil = (currency, titel = 'Wat je te besteden hebt') => {
     icon('coins')} <span class="dienst-beurs-tel">${_magizooBeurs(currency)}</span></span>`;
 };
 
-// ════════════════════════════════════════════════════════════════════════════
-//  DE KOP VAN EEN DIENSTSCHERM — ÉÉN KEER
-// ════════════════════════════════════════════════════════════════════════════
-// Elk dienstscherm begon met dezelfde vier dingen en elk deed het nét anders:
-// de beurs stond bij de een linksboven en bij de ander nergens, de naam van de
-// zaak stond alleen bij de herberg, en de naam van wie je tegenover je hebt
-// alleen bij de herberg, De Gock en de geldschieter. Eén functie dus.
-//
-// **Eén naam per dienst.** Hij stond overal anders: bij de herberg twee regels
-// (de waard én het pand), bij de rest één — en bij de een was dat een persoon
-// ("Juliaan de Gock") en bij de ander een plek ("De Tweespalt"). Nu overal
-// precies één regel, uit hetzelfde veld: `naam`, wat de DM deze dienst noemde.
-// Wie er staat zie je aan het portret erboven en hoor je in de groet eronder.
-function _dienstKop({ sleutel, naam = '', portret = '', groet = '', groetData = '', currency = null }) {
-  const beurs = window._beursPil(currency);
-  return `
-    <div class="dienst-beurs-topbar">
-      ${beurs}
-      ${_geluidBtn()}${_helpBtn(sleutel)}
-    </div>
-    ${portret ? `<div class="herberg-portrait-wrap">${portret}</div>` : ''}
-    ${naam ? `<p class="tempel-priester-naam">${esc(naam)}</p>` : ''}
-    ${groet ? `<p class="herberg-groet"${groetData}>${esc(groet)}</p>` : ''}`;
-}
+// ── Afrekenen, overal hetzelfde ──
+// Een bon in plaats van een kaal browservenster: wat het kost en wat je overhoudt.
+// `cl` is de prijs in de kleinste munt, `beurs` wat je hebt (null: niet bekend).
+const _dienstBon = (b) => diensten.bon(b);
 
 // Wat er tijdens het ophalen staat, en wanneer niet: zie `laden()` in overgang.js.
 const _dienstLaden = (el) => window._overgang.laden(el);
 const _dienstFout = (el, e) => {
   if (!el) return;
-  const m = e?.message || 'Er ging iets mis';
-  el.innerHTML = `<div class="herberg-scene"><div class="herberg-content"><p class="herberg-err">${esc(m)}</p></div></div>`;
+  el.innerHTML = diensten.gesloten(e?.message || 'Er ging iets mis', 'Probeer het zo nog eens.');
 };
+
+// Wat er op het scherm staat blijft hier bewaard: van tab wisselen of een naam
+// aantikken tekent opnieuw zonder eerst weer langs de server te gaan.
+const _scherm = {};
+function _dienstWeg(sectie) { delete _scherm[sectie]; }   // een nieuw bezoek begint schoon
+const _tekenDienst = (sleutel, html) => { const el = document.getElementById(`section-${sleutel}`); if (el) el.innerHTML = html; };
 
 async function renderHerberg() {
   const el = document.getElementById('section-herberg');
   if (!el) return;
-
   const meta = window.app?.state?.meta || {};
-  if (window._dienstDicht('herberg')) {
-    _dienstNietBereikbaar(el, meta.herberg?.naam || 'De herberg');
-    return;
-  }
-
+  if (window._dienstDicht('herberg')) { _dienstNietBereikbaar(el, meta.herberg?.naam || 'De herberg'); return; }
   let data;
   try { data = await api.get('/herberg'); }
-  catch { el.innerHTML = '<p class="p-8 text-ink-dim">Herberg niet beschikbaar.</p>'; return; }
-
-  const { config, state: hState, entities, playerFirstName, currency, roddelStand } = data;
-  // Zonder ingevulde waard stond er "heeft niets nieuws te vertellen." — een zin
-  // zonder onderwerp. Een herberg heeft altijd iemand achter de tap.
-  const _waard = (config.waard || '').trim() || 'De waard';
-  const remaining = config.maxVragen - hState.vragen;
-  // De waard wacht op een nacht, niet op de klok — net als De Gock en de
-  // Magizoöloog. `cooldownTot` kan nog binnenkomen van een klok die nog liep
-  // toen de regel veranderde; die dienen we gewoon uit.
-  const cooldownActief = hState.wachtOpRust
-    || (hState.cooldownTot && new Date(hState.cooldownTot) > new Date());
-  const menu = Array.isArray(config.menu) ? config.menu : [];
-  const heeftMenu = menu.length > 0;
-
-  // Begroetingstekst — {naam} vervangen door voornaam speler. Eén per functie:
-  // de waard die je roddels vertelt zegt iets anders dan de waard die je een
-  // kroes inschenkt.
-  const _groetVoor = (welk) => {
-    const g = window._dienstGroet(config, '', welk);
-    return g
-      ? g.replace(/\{naam\}/gi, esc(playerFirstName || 'avonturier'))
-      : `${playerFirstName ? esc(playerFirstName) + '!' : 'Avonturiers!'} Wat kan ik voor je betekenen?`;
+  catch (e) { _dienstFout(el, e); return; }
+  // De DM staat hier zonder beurs, tenzij hij voor een speler handelt.
+  if (window.app?.isDM?.() && !window._alsSpeler) data.currency = null;
+  const oud = _scherm.herberg, wie = data.playerFirstName;
+  // Een groet per functie en per bezoek: de waard die roddelt zegt iets anders dan
+  // de waard die inschenkt, en hij begint niet na elke klik opnieuw.
+  const groet = (welk) => {
+    const g = window._dienstGroet(data.config, '', welk);
+    return g ? g.replace(/\{naam\}/gi, wie || 'avonturier').replace(/^./, c => c.toUpperCase()) : `${wie ? `${wie}!` : 'Avonturiers!'} Wat kan ik voor je betekenen?`;
   };
-  const _groetTekst    = _groetVoor(1);
-  const _groetTekstTap = _groetVoor(2);
-
-  // Alleen entiteiten tonen waarvan de roddel nog niet uitgesproken is
-  const beschikbaar = entities.filter(e => !e.uitgesproken);
-
-  // 3 gerandomiseerde voorbeelden
-  const _sample = (arr, n) => {
-    const a = [...arr];
-    for (let i = a.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [a[i], a[j]] = [a[j], a[i]];
-    }
-    return a.slice(0, n);
-  };
-  let _gesamplede = _sample(beschikbaar, 3);
-
-  const tellerTekst = !cooldownActief && hState.vragen > 0
-    ? remaining === 1
-      ? `Het is druk in de herberg. ${esc(_waard)} heeft nog tijd voor een vraag.`
-      : remaining === 2
-        ? `Het is druk in de herberg. ${esc(_waard)} heeft nog tijd voor twee vragen.`
-        : ''
-    : '';
-
-  // Paneel 1 — Roddels (de bestaande vraag-de-waard-functie)
-  const roddelPaneel = `
-        ${cooldownActief
-          ? `<p class="herberg-cooldown-tekst">${esc(_waard)} helpt even een andere klant en is zo weer bij je.</p>`
-          : remaining <= 0
-            ? `<p class="herberg-cooldown-tekst">${esc(_waard)} heeft genoeg gesproken voor vandaag.</p>`
-            : `<div class="herberg-zoek-wrap">
-                ${tellerTekst ? `<p class="herberg-teller">${tellerTekst}</p>` : ''}
-                ${roddelStand && roddelStand.totaal
-                  // Hoeveel er nog in de pot zit — dezelfde bewoording als de
-                  // teller op een kaartje in het archief. Alleen voor de DM:
-                  // een speler die weet dat er nog 121 liggen, weet ineens
-                  // hoeveel hij mist.
-                  ? `<p class="geheim-teller herberg-roddelstand" title="Roddelregels op kaartjes die deze party kent. Een lange rust in de herberg put uit dezelfde pot.">${
-                      roddelStand.verteld} van ${roddelStand.totaal} onthuld</p>`
-                  : ''}
-                <div id="herberg-lijst" class="herberg-lijst">
-                  ${beschikbaar.length === 0
-                    ? `<p class="herberg-leeg">${esc(_waard)} heeft niets nieuws te vertellen.</p>`
-                    : _gesamplede.map(e => `
-                        <div class="herberg-item-row">
-                          <button class="herberg-item"
-                            onclick="window._herbergVraag('${escArg(e.id)}')"
-                            data-name="${esc(e.name.toLowerCase())}">
-                            <span class="herberg-item-naam">${esc(e.name)}</span>
-                            <span class="herberg-item-type">${e.type === 'personages' ? 'persoon' : 'locatie'}</span>
-                          </button>
-                          <button class="herberg-item-card-btn"
-                            onclick="event.stopPropagation();window._openDetail('${escArg(e.type)}','${escArg(e.id)}')"
-                            title="Bekijk kaartje">${icon('arrow-up-right')}</button>
-                        </div>`).join('')}
-                  ${beschikbaar.length > 3 ? `
-                    <button class="herberg-item herberg-item--shuffle"
-                      onclick="window._herbergShuffle()"
-                      title="Andere suggesties">
-                      <span class="herberg-item-naam">${icon('dice',{cls:'icon-gi'})} Andere suggesties…</span>
-                    </button>` : ''}
-                </div>
-              </div>`
-        }
-        <div id="herberg-antwoord" class="herberg-antwoord hidden"></div>`;
-
-  // Paneel 2 — Aan de tap (drankjes/maaltijden: Temporary HP + status)
-  const tapPaneel = `
-        <!-- "Brÿlwaen schuift wat voor je aan de tap" stond hier boven de
-             beurs. Dat zag je al: je hebt net op *Aan de tap* geklikt en zijn
-             begroeting staat erboven. Weg dus.
-             Heette hier "Op zak" en overal elders "Beurs". Eén woord voor één
-             ding; anders lijkt het iets anders te zijn. -->
-        ${currency ? `<p class="herberg-tap-beurs">Beurs: <strong>${_magizooBeurs(currency)}</strong></p>` : ''}
-        <div class="dienst-menu-lijst">
-          ${menu.map(m => _herbergMenuKaart(m)).join('')}
-        </div>
-        <div id="herberg-bestel-resultaat" class="herberg-antwoord hidden"></div>`;
-
-  // De herberg was de enige dienst die haar achtergrond nooit op het scherm
-  // zette: de route stuurde `backdropId` niet mee (dat is sinds vandaag
-  // verholpen) én de scene hier vroeg er niet om. Twee gaten achter elkaar, en
-  // dus bleef het bij een leeg paneel hoe vaak je ook een plaat koos.
-  const _hbBd = window._dienstBackdropId(config);
-  const _hbBackdrop = _hbBd ? `style="background-image:url('${api.thumbUrlBreed(_hbBd)}')"` : '';
-
-  el.innerHTML = `
-    <div class="herberg-scene" ${_hbBackdrop}>
-      <div class="herberg-content">
-        ${_dienstKop({
-          sleutel: 'herberg', naam: config.naam, currency,
-          portret: config.imageId
-            ? `<img src="${api.thumbUrl(config.imageId)}" class="herberg-portrait-round${cooldownActief ? ' herberg-portrait--weg' : ''}" alt="${esc(config.waard || config.naam || '')}">`
-            : `<div class="herberg-portrait-round herberg-portrait-fallback${cooldownActief ? ' herberg-portrait--weg' : ''}">${icon('beer')}</div>`,
-          groet: _herbergActiveTab === 'tap' ? _groetTekstTap : _groetTekst,
-          groetData: ` id="herberg-groet" data-roddels="${esc(_groetTekst)}" data-tap="${esc(_groetTekstTap)}"`,
-        })}
-
-        ${(() => {
-          // Twee deelfuncties die los van elkaar uit kunnen: de roddels en de
-          // tap. Blijft er één over, dan is een tabbalk van één knop onzin.
-          const _roddels = window._deelAan('herberg-roddels');
-          const _tap     = heeftMenu && window._deelAan('herberg-tap');
-          if (_roddels && _tap) return `
-            <div class="dienst-subtab-nav">
-              <button class="dienst-subtab-btn${_herbergActiveTab === 'roddels' ? ' active' : ''}" data-tab="roddels" onclick="window._herbergTab('roddels')">${icon('message-circle')} Roddels</button>
-              <button class="dienst-subtab-btn${_herbergActiveTab === 'tap' ? ' active' : ''}" data-tab="tap" onclick="window._herbergTab('tap')">${icon('beer')} Aan de tap</button>
-            </div>
-            <div class="dienst-subtab-panel${_herbergActiveTab === 'roddels' ? '' : ' hidden'}" id="herberg-panel-roddels">${roddelPaneel}</div>
-            <div class="dienst-subtab-panel${_herbergActiveTab === 'tap' ? '' : ' hidden'}" id="herberg-panel-tap">${tapPaneel}</div>`;
-          if (_tap) return tapPaneel;
-          if (_roddels) return roddelPaneel;
-          // Alleen een bed: dan is er hier niets te doen, en dat mag je weten.
-          return `<p class="herberg-zoek-hint">${esc(config.naam || 'De herberg')} verhuurt bedden, verder niets.</p>`;
-        })()}
-      </div>
-    </div>
-  `;
+  _scherm.herberg = { d: data, groet: oud?.groet || { roddels: groet(1), tap: groet(2) }, antwoord: oud?.antwoord || null };
+  _herbergKeus(oud?.keus);
+  _herbergTeken();
 }
-
-// Eén menukaartje in "Aan de tap"
-function _herbergMenuKaart(m) {
-  const effecten = [];
-  const spec = (waarde, achter) => {
-    const t = String(waarde ?? '').trim();
-    if (/^\d+d\d+/i.test(t)) return `${t} ${achter}`;
-    const n = parseInt(t, 10) || 0;
-    return n > 0 ? `+${n} ${achter}` : '';
-  };
-  // Elk soort effect zijn eigen kleur, zoals overal in de app: genezing groen,
-  // tijdelijke HP blauw, en wat de DM erbij schrijft neutraal. Ze droegen
-  // alle drie hetzelfde goud, en dan zegt de kleur niets.
-  const _heal = spec(m.heal, 'HP');
-  const _temp = spec(m.tempHp, 'Temporary HP');
-  if (_heal) effecten.push({ tekst: _heal, soort: 'heal' });
-  if (_temp) effecten.push({ tekst: _temp, soort: 'temp' });
-  if (m.buffDesc) effecten.push({ tekst: esc(m.buffDesc), soort: 'buff' });
-  // De prijs stond als los getal naast een knop "Bestel", en de beschrijving
-  // werd daardoor in een smalle kolom geperst. Nu één kaartje van boven naar
-  // beneden: naam gecentreerd, de tekst over de volle breedte, en onderaan één
-  // balk waar de prijs in staat — dan weet je wat je indrukt.
-  return `
-    <div class="dienst-menu-kaart">
-      <div class="dienst-menu-kaart-body">
-        <div class="dienst-menu-kaart-naam">${esc(m.naam)}</div>
-        ${m.beschrijving ? `<div class="dienst-menu-kaart-desc">${esc(m.beschrijving)}</div>` : ''}
-        ${effecten.length ? `<div class="dienst-menu-effecten">${effecten.map(e => `<span class="dienst-menu-tag dienst-menu-tag--${e.soort}">${e.tekst}</span>`).join('')}</div>` : ''}
-      </div>
-      <button class="dienst-bestel-balk" onclick="window._herbergBestel('${escArg(m.id)}')">
-        ${icon('beer')} Bestel${m.prijs ? ` · ${esc(m.prijs)}` : ' · gratis'}
-      </button>
-    </div>`;
+// Drie namen uit wie er nog een roddel heeft. Wat er al hing blijft hangen.
+function _herbergKeus(oud = []) {
+  const h = _scherm.herberg, vrij = h.d.entities.filter(e => !e.uitgesproken), houd = oud.map(o => vrij.find(e => e.id === o.id)).filter(Boolean);
+  const rest = vrij.filter(e => !houd.includes(e)).map(e => [Math.random(), e]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+  h.keus = [...houd, ...rest].slice(0, 3);
 }
-
-// Wissel tussen Roddels en Aan de tap (client-side, onthouden over re-renders).
-window._herbergTab = (name) => {
-  _herbergActiveTab = name;
-  document.querySelectorAll('#section-herberg .dienst-subtab-panel')
-    .forEach(p => p.classList.toggle('hidden', p.id !== 'herberg-panel-' + name));
-  document.querySelectorAll('#section-herberg .dienst-subtab-btn')
-    .forEach(b => b.classList.toggle('active', b.dataset.tab === name));
-  // De begroeting hoort bij de functie waar je in staat: de waard die roddels
-  // vertelt zegt iets anders dan de waard die inschenkt.
-  const groet = document.getElementById('herberg-groet');
-  if (groet) groet.textContent = groet.dataset[name === 'tap' ? 'tap' : 'roddels'] || groet.textContent;
+function _herbergTeken() {
+  const h = _scherm.herberg; if (!h) return;
+  _tekenDienst('herberg', diensten.herberg({ d: h.d, tab: _herbergActiveTab, keus: h.keus, antwoord: h.antwoord, groet: h.groet[_herbergActiveTab] || h.groet.roddels, delen: { roddels: window._deelAan('herberg-roddels'), tap: window._deelAan('herberg-tap') } }));
+}
+window._herbergTab = (name) => { _herbergActiveTab = name; if (_scherm.herberg) _scherm.herberg.antwoord = null; _herbergTeken(); };
+window._herbergShuffle = () => {
+  const h = _scherm.herberg, was = h.keus;
+  // Een paar keer proberen: drie keer dezelfde namen is geen antwoord op "andere namen".
+  for (let i = 0; i < 8; i++) { _herbergKeus(); if (h.keus.some(k => !was.includes(k))) break; }
+  _herbergTeken();
 };
 
 window._herbergBestel = async (itemId) => {
-  const resEl = document.getElementById('herberg-bestel-resultaat');
+  const h = _scherm.herberg, m = h.d.config.menu.find(x => x.id === itemId), cl = m?.prijs ? diensten.leesBedrag(m.prijs) : 0;
+  // Een drankje bestel je in één tik. Alleen als je tekort komt, komt de bon.
+  if (cl && h.d.currency && cl > diensten.inCl(h.d.currency)) { await _dienstBon({ wat: m.naam, cl, beurs: h.d.currency }); return; }
   try {
-    const res = await api.post('/herberg/bestel', { itemId });
-    const effecten = [];
-    if (res.heal) effecten.push(`${icon('heart')} ${esc(res.heal.formule)} → ${res.heal.hersteld} HP hersteld`);
-    if (res.tempRoll) effecten.push(`${icon('dice')} ${esc(res.tempRoll.formule)} → ${res.tempRoll.resultaat} Temporary HP`);
-    else if (res.tempHp) effecten.push(`+${res.tempHp} Temporary HP`);
-    if (res.buff) effecten.push(`${icon('sparkles')} ${esc(res.buff.desc || res.buff.label)} — staat op je blad`);
-    if (resEl) {
-      resEl.classList.remove('hidden');
-      resEl.innerHTML = `
-        <div class="herberg-bubble">
-          <p class="herberg-bubble-text">„${esc(res.item.beschrijving || 'Proost!')}“</p>
-          ${effecten.length ? `<div class="dienst-menu-effecten" style="margin-top:8px;justify-content:center">${effecten.map(e => `<span class="dienst-menu-tag">${e}</span>`).join('')}</div>` : ''}
-        </div>`;
-    }
-    _tsToast(`${res.item.naam} besteld — proost!`);
-    // Beurs in het tap-paneel live bijwerken
-    const beursEl = document.querySelector('#herberg-panel-tap .herberg-tap-beurs strong');
-    if (beursEl && res.currency) beursEl.textContent = _magizooBeurs(res.currency);
-  } catch (err) {
-    _tsToast(err.message || 'Bestellen mislukt');
-  }
+    const res = await api.post('/herberg/bestel', { itemId }), werk = [];
+    if (res.heal) werk.push(['heal', `${res.heal.formule}: ${res.heal.hersteld} HP erbij`]);
+    if (res.tempRoll) werk.push(['temp', `${res.tempRoll.formule}: ${res.tempRoll.resultaat} Temporary HP`]);
+    else if (res.tempHp) werk.push(['temp', `+${res.tempHp} Temporary HP`]);
+    if (res.buff) werk.push(['buff', `${res.buff.desc || res.buff.label}, staat op je blad`]);
+    if (res.currency) h.d.currency = res.currency;
+    h.antwoord = { tekst: `${res.item.naam}. Proost!`, werk };
+    window._hoor?.('slok');
+    _herbergTeken();
+  } catch (err) { _tsToast(err.message || 'Bestellen mislukt'); }
 };
 
 window._getExtraSpeedsFromDOM = function() {
@@ -14317,337 +14006,77 @@ window._removeExtraSpeed = async function(idx) {
   window.app.refreshSection('mijn-karakter');
 };
 
-window._herbergFilter = (q) => {
-  document.querySelectorAll('.herberg-item').forEach(btn => {
-    btn.classList.toggle('hidden', !btn.dataset.name.includes(q.toLowerCase()));
-  });
-};
-
-window._herbergShuffle = () => {
-  // Herlaad herberg zodat een nieuwe sample getoond wordt
-  window.app?.refreshSection('herberg');
-};
-
 window._herbergVraag = async (entityId) => {
-  const antwoord = document.getElementById('herberg-antwoord');
-  if (!antwoord) return;
-  antwoord.classList.remove('hidden');
-  antwoord.innerHTML = '<p class="herberg-loading">…</p>';
+  const h = _scherm.herberg;
   try {
     const res = await api.post('/herberg/vraag', { entityId });
-    const bubbleHtml = `
-      <div class="herberg-bubble">
-        <p class="herberg-bubble-text">\u201e${esc(res.flavour)}\u201c</p>
-        ${res.audioId ? `<button class="flavour-audio-btn" onclick="window._audioToggle('${escArg(res.audioId)}')">▶</button>` : ''}
-        <div class="herberg-bubble-footer">
-          <p class="herberg-bubble-naam">— over ${esc(res.entityName)}</p>
-          <button class="herberg-bubble-card-btn"
-            onclick="window._openDetail('${escArg(res.entityType)}','${escArg(res.entityId)}')"
-            title="Bekijk kaartje van ${esc(res.entityName)}">${icon('arrow-up-right')}</button>
-        </div>
-      </div>`;
-    antwoord.innerHTML = bubbleHtml;
+    h.antwoord = { tekst: `\u201e${res.flavour}\u201c`, audioId: res.audioId, over: { id: res.entityId, type: res.entityType, naam: res.entityName } };
     if (res.audioId) window._audioToggle(res.audioId);
-    // Re-render herberg (toont bijgewerkte lijst zonder zojuist verteld item), bewaar antwoord
-    renderHerberg().then(() => {
-      const a = document.getElementById('herberg-antwoord');
-      if (a) { a.classList.remove('hidden'); a.innerHTML = bubbleHtml; }
-    });
-  } catch (err) {
-    antwoord.innerHTML = `<p class="herberg-err">${err.message || 'Fout'}</p>`;
-  }
+    await renderHerberg();
+    // Op een telefoon staat de waard boven de lijst waar je net op tikte.
+    document.querySelector('#section-herberg .dv-wolk')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  } catch (err) { _tsToast(err.message || 'Hij weet van niets.'); }
 };
 
 // ── De Gock / Privédetective ────────────────────────────────────────────────
 
-// Welke helft van de detective je openhad. Zelfde patroon als de herberg en
-// het gokhuis: onthouden over een hertekening heen, anders klap je telkens
-// terug naar de eerste.
+// Welke helft van de detective je openhad, onthouden over een hertekening heen.
 let _gockActiveTab = 'onderzoek';   // 'onderzoek' | 'geruchten'
 
 async function renderGock() {
   const el = document.getElementById('section-gock');
   if (!el) return;
-
   const meta = window.app?.state?.meta || {};
-  if (window._dienstDicht('gock')) {
-    _dienstNietBereikbaar(el, meta.gock?.naam || 'De detective');
-    return;
-  }
-
+  if (window._dienstDicht('gock')) { _dienstNietBereikbaar(el, meta.gock?.naam || 'De detective'); return; }
   _dienstLaden(el);
-
   let data;
-  try { data = await api.getGock(); }
-  catch (e) {
-    _dienstFout(el, e);
-    return;
-  }
-
-  const { config, geval, beschikbaar = [], currency } = data;
-  const heeftLopendeZaak = geval && !geval.gereed;
-  const heeftKlaarZaak = geval && geval.gereed && !geval.opgehaald;
-
+  try { data = await api.getGock(); } catch (e) { _dienstFout(el, e); return; }
   // Loopt er al een praatje van deze speler? Dan geen tweede formulier maar de
   // stand: hij ligt bij de DM en die tekent hem af.
-  let lopendGerucht = null;
-  if (window._deelAan?.('gock-geruchten')) {
-    try { lopendGerucht = (await api.gockGeruchten()).geruchten?.[0] || null; } catch {}
-  }
-
-  function beursTekst(cur) {
-    return window._muntKort(cur, ' · ');
-  }
-
-  let restTijdTekst = '';
-  if (heeftLopendeZaak && geval.klaarOp) {
-    const ms = new Date(geval.klaarOp) - Date.now();
-    if (ms > 0) {
-      const uren = Math.floor(ms / 3600000);
-      const min  = Math.ceil((ms % 3600000) / 60000);
-      restTijdTekst = uren > 0 ? `${uren} uur en ${min} min` : `${min} min`;
-    }
-  }
-
-  const geruchtPrijs = prijsTekst(config.geruchtPrijs || config.prijs || {});
-
-  const _bd = window._dienstBackdropId(config);
-  const backdrop = _bd ? `style="background-image:url('${api.thumbUrlBreed(_bd)}')"` : '';
-  const portret  = config.imageId
-    ? `<img src="${api.thumbUrl(config.imageId)}" class="herberg-portrait-round" alt="${esc(config.naam)}">`
-    : `<div class="gock-portret-fallback">${icon('search')}</div>`;
-
-  // De beurs staat sinds de gedeelde kop al bovenin; hier stond hij een
-  // tweede keer, één scherm lager.
-  const beursRegel = '';
-
-  // Paneel 1 — Onderzoek: iets uit de wereld halen.
-  const onderzoekPaneel = `
-        ${beursRegel}
-        <!-- Stond hier als "Resultaat binnen 24 uur"; de wachttijd hangt sinds
-             21 sep aan de lange rust, dus dat beloofde iets anders dan de app doet.
-             (Geen backticks in commentaar hierbinnen: template literal.) -->
-        <p class="ts-beurs">Vooruitbetaling: <strong>${prijsTekst(config.prijs)}</strong> · Rapport na de volgende lange rust</p>
-
-        ${heeftKlaarZaak ? `
-          <div class="gock-dossier">
-            <div class="gock-dossier-head">${icon('folder-open')} Dossier: ${esc(geval.entityName)}</div>
-            <p class="gock-dossier-tekst">${esc(geval.tekst)}</p>
-            ${geval.isGeheim && geval.entityId
-              ? `<button class="herberg-bubble-card-btn gock-kaartje-btn"
-                  onclick="window._openDetail('${escArg(geval.entityType)}','${escArg(geval.entityId)}')"
-                  title="Open kaartje">${icon('arrow-up-right')} Bekijk kaartje</button>`
-              : ''}
-            <button class="ts-wedden-btn" style="margin-top:10px" onclick="window._gockOpgehaald()">Dossier ontvangen</button>
-          </div>` : ''}
-
-        ${heeftLopendeZaak ? `
-          <div class="gock-lopend">
-            <p>${icon('search')} <strong>${esc(config.naam)}</strong> doet onderzoek naar <strong>${esc(geval.entityName)}</strong>.</p>
-            ${restTijdTekst ? `<p class="ts-beurs">Geschatte doorlooptijd: nog ${restTijdTekst}</p>` : '<p class="ts-beurs">Het rapport is bijna klaar…</p>'}
-          </div>` : ''}
-
-        ${!heeftLopendeZaak && !heeftKlaarZaak ? (beschikbaar.length === 0
-          ? `<p class="herberg-cooldown-tekst">Er zijn nog geen personen bekend.</p>`
-          : `<div class="herberg-zoek-wrap">
-              <p class="herberg-teller">Naar wie wil je onderzoek laten doen?</p>
-              <!-- "Begin met typen om te zoeken" stond onder een veld waar al
-                   "Typ een naam…" in staat. Twee keer dezelfde aanwijzing; de
-                   regel blijft staan om te melden dát er niets gevonden is. -->
-              <input type="text" class="herberg-zoek-input" placeholder="Typ een naam…"
-                oninput="window._gockFilter(this.value)"
-                id="gock-zoek" autocomplete="off">
-              <p class="herberg-zoek-hint" id="gock-hint"></p>
-              <div class="herberg-lijst" id="gock-lijst">
-                ${beschikbaar.map(e => `
-                  <button class="herberg-item" data-naam="${esc(e.name.toLowerCase())}"
-                    style="display:none"
-                    onclick="window._gockKies('${escArg(e.id)}','${escArg(e.type)}','${escArg(e.name)}')">
-                    <span class="herberg-item-naam">${esc(e.name)}</span>
-                  </button>`).join('')}
-              </div>
-            </div>`) : ''}`;
-
-  // Paneel 2 — Geruchten: iets in de wereld brengen. Dit stond als blok ónder
-  // het onderzoek, en dat is iets anders: je komt voor het een of voor het
-  // ander. Zelfde tweedeling als de herberg (slapen én schenken) en het
-  // gokhuis (wedden én vechten), dus dezelfde tabbalk.
-  // (Geen backticks in commentaar hierbinnen: template literal.)
-  const geruchtPaneel = `
-        ${beursRegel}
-        <p class="ts-beurs">Een praatje rondstrooien: <strong>${esc(geruchtPrijs)}</strong></p>
-        <div class="gock-gerucht">
-          ${lopendGerucht ? `
-            <p class="gock-gerucht-wacht">${icon('hourglass')} ${esc(window._dienstNaam('gock'))} gaat je praatje over <strong>${esc(lopendGerucht.entityNaam)}</strong> verspreiden.</p>`
-          : beschikbaar.length === 0
-            ? `<p class="herberg-cooldown-tekst">Er zijn nog geen mensen over wie je iets kunt laten rondgaan.</p>`
-            : `
-            <!-- Stond als keuzelijst terwijl het onderzoek ernaast een
-                 zoeklijst heeft. Twee keer dezelfde vraag ("over wie gaat
-                 het?") op twee manieren; met honderd namen is een dropdown
-                 bovendien onwerkbaar. -->
-            <p class="herberg-teller">Over wie gaat het?</p>
-            <input type="text" class="herberg-zoek-input" placeholder="Typ een naam…"
-              oninput="window._gockGerFilter(this.value)" id="gock-ger-zoek" autocomplete="off">
-            <p class="herberg-zoek-hint" id="gock-ger-hint"></p>
-            <div class="herberg-lijst" id="gock-ger-lijst">
-              ${beschikbaar.map(e => `
-                <button class="herberg-item" data-naam="${esc(e.name.toLowerCase())}"
-                  data-doel="${esc(e.id)}|${esc(e.type)}" style="display:none"
-                  onclick="window._gockGerKies(this)">
-                  <span class="herberg-item-naam">${esc(e.name)}</span>
-                </button>`).join('')}
-            </div>
-            <textarea id="gock-ger-tekst" class="gock-gerucht-tekst" rows="3"
-              placeholder="Wat moet er over hem rondgaan? Schrijf het zoals je het aan de bar zou horen."></textarea>
-            <!-- Stond op .herberg-knop, en die klasse bestaat nergens in de
-                 stylesheet: de knop was al die tijd kale tekst. Dezelfde knop
-                 als "Dossier ontvangen" een paneel verderop. -->
-            <button class="ts-wedden-btn" style="margin-top:4px" onclick="window._gockGerucht()">${icon('venetian-mask')} Laat het rondgaan</button>`}
-        </div>`;
-
-  // Hij begroet je anders als je komt om iets te laten rondgaan dan als je
-  // komt om iets te laten uitzoeken — tweede begroetingstafel, net als de waard.
-  const _groet    = window._dienstGroet(config, `${config.naam} kijkt op van zijn bureau en trekt een wenkbrauw op.`);
-  const _groet2   = window._dienstGroet(config, _groet, 2);
-  const _geruchtenAan = !!window._deelAan?.('gock-geruchten');
-
-  el.innerHTML = `
-    <div class="herberg-scene gock-scene" ${backdrop}>
-      <div class="herberg-content">
-        ${_dienstKop({
-          sleutel: 'gock', naam: config.naam, currency,
-          portret,
-          groet: _gockActiveTab === 'geruchten' && _geruchtenAan ? _groet2 : _groet,
-          groetData: ` id="gock-groet" data-onderzoek="${esc(_groet)}" data-geruchten="${esc(_groet2)}"`,
-        })}
-
-        ${!_geruchtenAan ? onderzoekPaneel : `
-          <div class="dienst-subtab-nav">
-            <button class="dienst-subtab-btn${_gockActiveTab === 'onderzoek' ? ' active' : ''}" data-tab="onderzoek" onclick="window._gockTab('onderzoek')">${icon('search')} Onderzoek</button>
-            <button class="dienst-subtab-btn${_gockActiveTab === 'geruchten' ? ' active' : ''}" data-tab="geruchten" onclick="window._gockTab('geruchten')">${icon('venetian-mask')} Geruchten</button>
-          </div>
-          <div class="dienst-subtab-panel${_gockActiveTab === 'onderzoek' ? '' : ' hidden'}" id="gock-panel-onderzoek">${onderzoekPaneel}</div>
-          <div class="dienst-subtab-panel${_gockActiveTab === 'geruchten' ? '' : ' hidden'}" id="gock-panel-geruchten">${geruchtPaneel}</div>`}
-      </div>
-    </div>`;
-
-  // De zoeklijst begint leeg en vult zich terwijl je typt; bij het openen van
-  // de tab staat de hint er nog niet. Zelfde aanroep als de herberg doet.
-  window._gockFilter?.(document.getElementById('gock-zoek')?.value || '');
+  let gerucht = null;
+  if (window._deelAan?.('gock-geruchten')) { try { gerucht = (await api.gockGeruchten()).geruchten?.[0] || null; } catch {} }
+  const oud = _scherm.gock, groet = window._dienstGroet(data.config, `${data.config.naam} kijkt op van zijn bureau en trekt een wenkbrauw op.`);
+  _scherm.gock = { d: data, gerucht, over: gerucht ? null : oud?.over || null, tekst: gerucht ? '' : oud?.tekst || '', groet: oud?.groet || { onderzoek: groet, geruchten: window._dienstGroet(data.config, groet, 2) } };
+  _gockTeken();
 }
+function _gockTeken() {
+  const g = _scherm.gock; if (!g) return;
+  _tekenDienst('gock', diensten.gock({ ...g, tab: _gockActiveTab, groet: g.groet[_gockActiveTab], geruchtenAan: !!window._deelAan?.('gock-geruchten') }));
+}
+window._gockTab = (naam) => { _gockActiveTab = naam; _gockTeken(); };
+window._gockGerKies = (id, type, naam) => { _scherm.gock.over = id ? { id, type, naam } : null; _gockTeken(); if (id) document.getElementById('gock-ger-tekst')?.focus(); };
+window._gockGerTekst = (t) => { _scherm.gock.tekst = t; };
 
-// Wissel tussen Onderzoek en Geruchten. Zoals bij de herberg: de begroeting
-// hoort bij de helft waar je in staat.
-// Dezelfde zoeklijst als bij het onderzoek: filteren op wat je typt, en wie je
-// aanklikt blijft staan als gekozen doelwit.
-window._gockGerFilter = (q) => {
-  const lijst = document.getElementById('gock-ger-lijst');
-  const hint  = document.getElementById('gock-ger-hint');
-  if (!lijst) return;
-  const term = (q || '').trim().toLowerCase();
-  if (term.length < 2) {
-    lijst.querySelectorAll('.herberg-item').forEach(el => { el.style.display = 'none'; });
-    if (hint) hint.textContent = '';
-    return;
-  }
-  let n = 0;
-  lijst.querySelectorAll('.herberg-item').forEach(el => {
-    const raak = (el.dataset.naam || '').includes(term);
-    el.style.display = raak ? '' : 'none';
-    if (raak) n++;
-  });
-  if (hint) hint.textContent = n ? '' : 'Niemand gevonden.';
-};
-
-window._gockGerKies = (knop) => {
-  document.querySelectorAll('#gock-ger-lijst .herberg-item').forEach(el => el.classList.remove('is-gekozen'));
-  knop.classList.add('is-gekozen');
-  // Niet ook in het zoekveld plakken: dan staat dezelfde naam twee keer onder
-  // elkaar. De opgelichte regel is het antwoord.
-  document.getElementById('gock-ger-lijst')?.querySelectorAll('.herberg-item')
-    .forEach(el => { if (el !== knop) el.style.display = 'none'; });
-  document.getElementById('gock-ger-tekst')?.focus();
-};
-
-window._gockTab = (naam) => {
-  _gockActiveTab = naam;
-  document.querySelectorAll('#section-gock .dienst-subtab-panel')
-    .forEach(p => p.classList.toggle('hidden', p.id !== 'gock-panel-' + naam));
-  document.querySelectorAll('#section-gock .dienst-subtab-btn')
-    .forEach(b => b.classList.toggle('active', b.dataset.tab === naam));
-  const groet = document.getElementById('gock-groet');
-  if (groet) groet.textContent = groet.dataset[naam] || groet.textContent;
-};
-
-// De knop *Werp de d6* riep `window._ursulaVoorspel()` aan, en die bestond
-// nergens: de route, de API-wrapper en het onthulscherm waren er wél. Eén klik
-// op de enige knop die de waarzegger heeft deed dus niets — geen melding, geen
-// afschrijving, niets. Hij betaalt, rolt, en het scherm hertekent zichzelf;
-// de brief in het berichtentabblad regelt de server al.
 window._ursulaVoorspel = async () => {
-  const cfg = window.app?.state?.meta?.ursula || {};
-  const p = cfg.prijs || {};
-  const prijs = window.formatCl((p.fl || 0) * 100 + (p.kn || 0) * 10 + (p.cl || 0));
-  if (!confirm(`Een blik op wat komen gaat, voor ${prijs}?\n\nEén worp per akte, voor de hele groep — dit kan maar één keer.`)) return;
+  const u = _scherm.ursula?.d; if (!u) return;
+  if (!await _dienstBon({ wat: 'Een voorspelling', onder: 'Eén worp per akte, voor de hele groep. Dit kan maar één keer.', cl: diensten.inCl(u.config.prijs), beurs: u.currency, doe: 'Laat haar kijken' })) return;
   try {
     const r = await api.ursulaVoorspel();
-    await renderUrsula();
+    window._hoor?.('onthul');
+    await renderUrsula(true);
     _tsToast(r.roll === 6 ? 'Een volledig visioen.' : `Ze werpt een ${r.roll}.`);
-  } catch (err) { alert('Lukt niet: ' + (err.message || err)); }
+  } catch (err) { _tsToast(err.message || 'De bol blijft donker.'); }
 };
 
 window._gockGerucht = async () => {
-  const gekozen = document.querySelector('#gock-ger-lijst .herberg-item.is-gekozen');
-  const doel = gekozen?.dataset.doel || '';
-  const tekst = document.getElementById('gock-ger-tekst')?.value.trim() || '';
-  const [entityId, entityType] = doel.split('|');
-  if (!entityId) { _tsToast('Zoek eerst op over wie het gaat.'); return; }
-  if (tekst.length < 8) { _tsToast('Schrijf het praatje dat rond moet gaan.'); return; }
-  if (!confirm(`Dit praatje over ${gekozen.textContent.trim()} laten verspreiden?\n\n"${tekst}"\n\nDe betaling is meteen.`)) return;
+  const g = _scherm.gock, tekst = (g.tekst || '').trim(), prijs = g.d.config.geruchtPrijs || g.d.config.prijs;
+  if (!g.over) return;
+  if (tekst.length < 8) { _tsToast('Schrijf eerst het praatje dat rond moet gaan.'); document.getElementById('gock-ger-tekst')?.focus(); return; }
+  if (!await _dienstBon({ wat: `Een praatje over ${g.over.naam}`, onder: `\u201e${tekst}\u201c`, cl: diensten.inCl(prijs), beurs: g.d.currency, doe: 'Laat het rondgaan' })) return;
   try {
-    await api.gockGerucht({ entityId, entityType, tekst });
+    await api.gockGerucht({ entityId: g.over.id, entityType: g.over.type, tekst });
     await renderGock();
-    // Wie het verspreidt staat erbij: "hij" is op een dienst die de DM zelf een
-    // naam gaf een vreemde die niemand kent.
     _tsToast(`${window._dienstNaam('gock')} gaat dit praatje verspreiden.`);
-  } catch (err) { alert('Lukt niet: ' + (err.message || err)); }
-};
-
-window._gockFilter = (q) => {
-  const lijst = document.getElementById('gock-lijst');
-  const hint  = document.getElementById('gock-hint');
-  if (!lijst) return;
-  const s = q.trim().toLowerCase();
-  if (!s) {
-    lijst.querySelectorAll('.herberg-item').forEach(btn => { btn.style.display = 'none'; });
-    if (hint) { hint.style.display = 'none'; hint.textContent = ''; }
-    return;
-  }
-  // De regel onder het veld zegt niet meer "begin met typen" (dat staat al in
-  // het veld), maar meldt wél als er niemand van die naam bekend is.
-  let raak = 0;
-  lijst.querySelectorAll('.herberg-item').forEach(btn => {
-    const past = btn.dataset.naam.includes(s);
-    btn.style.display = past ? '' : 'none';
-    if (past) raak++;
-  });
-  if (hint) {
-    hint.style.display = raak ? 'none' : '';
-    hint.textContent = raak ? '' : 'Niemand van die naam bekend.';
-  }
-  window._zoeklijstPassend(lijst);
+  } catch (err) { _tsToast(err.message || 'Dat lukte niet.'); }
 };
 
 window._gockKies = async (entityId, entityType, entityName) => {
-  if (!confirm(`Opdracht geven aan De Gock voor onderzoek naar "${entityName}"? Betaling vindt direct plaats.`)) return;
+  const { config: c, currency } = _scherm.gock.d;
+  if (!await _dienstBon({ wat: `Onderzoek naar ${entityName}`, onder: `${c.naam} heeft het rapport na de volgende Long Rest.`, cl: diensten.inCl(c.prijs), beurs: currency, doe: 'Geef de opdracht' })) return;
   try {
     await api.gockOpdracht({ entityId, entityType });
     await renderGock();
-    _tsToast('Opdracht ingediend. Het rapport ligt er na de volgende lange rust.');
-  } catch (err) {
-    _tsToast(err.message || 'Fout bij indienen opdracht.');
-  }
+  } catch (err) { _tsToast(err.message || 'Fout bij indienen opdracht.'); }
 };
 
 window._gockOpgehaald = async () => {
@@ -14655,53 +14084,11 @@ window._gockOpgehaald = async () => {
   await renderGock();
 };
 
-// De zoeklijst van een dienst zweeft onder het zoekveld (zie `.herberg-zoek-wrap`
-// in de stylesheet): zo verspringt de achtergrond niet terwijl je typt. Maar
-// zweven betekent ook dat de lijst niet weet waar het paneel ophoudt — op een
-// telefoon liep hij onder het zwarte vlak door. Dit geeft hem de ruimte die er
-// werkelijk ís en niet meer; binnen die ruimte scrollt hij vanzelf.
-window._zoeklijstPassend = (lijst) => {
-  if (!lijst) return;
-  const paneel = lijst.closest('.herberg-content');
-  if (!paneel) return;
-  lijst.style.maxHeight = '';                       // eerst terug naar de CSS-maat
-  const vol = parseFloat(getComputedStyle(lijst).maxHeight) || 260;
-  const ruimte = paneel.getBoundingClientRect().bottom
-    - lijst.getBoundingClientRect().top - 16;       // 16 = de voet van het paneel
-  lijst.style.maxHeight = `${Math.max(120, Math.min(vol, ruimte))}px`;
-};
-
-window._magizooFilter = (q) => {
-  const lijst = document.getElementById('magizoo-lijst');
-  const hint  = document.getElementById('magizoo-hint');
-  if (!lijst) return;
-  const s = q.trim().toLowerCase();
-  if (!s) {
-    lijst.querySelectorAll('.magizoo-item').forEach(el => { el.style.display = 'none'; });
-    if (hint) hint.style.display = '';
-    return;
-  }
-  if (hint) hint.style.display = 'none';
-  lijst.querySelectorAll('.magizoo-item').forEach(el => {
-    el.style.display = el.dataset.naam.includes(s) ? '' : 'none';
-  });
-  window._zoeklijstPassend(lijst);
-};
-
 // ── De Magizoöloog ───────────────────────────────────────────────────────────
 // Onderzoekt monsters die de party al kent (≥ naam). Per onderzoek één trede
 // omhoog (naam→deels + roddel → volledig) of premium direct naar volledig.
-let _magizooData = null;
 let _magizooActiveTab = 'onderzoek';   // 'onderzoek' | 'adoptie' — onthouden over re-renders
-
-// Wissel tussen de twee magizoo-diensten (monster-onderzoek vs. adoptie).
-window._magizooTab = (name) => {
-  _magizooActiveTab = name;
-  document.querySelectorAll('#section-magizoo .dienst-subtab-panel')
-    .forEach(p => p.classList.toggle('hidden', p.id !== 'magizoo-panel-' + name));
-  document.querySelectorAll('#section-magizoo .dienst-subtab-btn')
-    .forEach(b => b.classList.toggle('active', b.dataset.tab === name));
-};
+window._magizooTab = (name) => { _magizooActiveTab = name; _magizooTeken(); };
 
 function _magizooBeurs(cur) {
   return window._muntKort(cur, ' · ');
@@ -14709,7 +14096,6 @@ function _magizooBeurs(cur) {
 function _magizooPrijs(p) {
   return window._muntKort(p, ' ', 'gratis');
 }
-const _MAGIZOO_NIV_LABEL = { naam: 'Naam', deels: 'Deels', volledig: 'Volledig' };
 
 // ── De woekeraar ───────────────────────────────────────────────────────────
 // Zijn eigen deur. Je hoeft niet verloren te hebben om bij hem aan te kloppen:
@@ -14722,93 +14108,26 @@ async function renderWoekeraar() {
   const meta = window.app?.state?.meta || {};
   if (window._dienstDicht('woekeraar')) { _dienstNietBereikbaar(el, meta.woekeraar?.naam || 'De geldschieter'); return; }
   _dienstLaden(el);
-
   let data;
   try { data = await api.get('/woekeraar'); } catch (e) { _dienstFout(el, e); return; }
-  const cfg = data.config || {};
-  const currency = data.currency || null;
-  const schuld = (data.schulden || [])[0] || null;
-  const verzoek = data.verzoek || null;
-  const geld = (cl) => window.formatCl?.(cl) ?? `${cl} cl`;
-
-  const bd = window._dienstBackdropId(cfg);
-  const backdrop = bd ? `style="background-image:url('${api.thumbUrlBreed(bd)}')"` : '';
-  const portret = (cfg.imageId || cfg.entityId)
-    ? `<img src="${api.thumbUrl(cfg.imageId || cfg.entityId)}" class="herberg-portrait-round" alt="${esc(cfg.naam || 'De geldschieter')}">`
-    // Zelfde terugval als elke andere dienst: een rond portret met een icoon
-    // erin. De ts-portrait-fallback die hier stond is van de Tweespalt en
-    // heeft een eigen maat.
-    : `<div class="herberg-portrait-round herberg-portrait-fallback">${icon('coins')}</div>`;
-
-  // Wat er nu openstaat. Dit is zijn eigen scherm, dus hier staat de schuld —
-  // niet alleen bij het gokhuis waar hij toevallig ook rondhangt.
-  const ontspannen = data.ontspannen || null;
-  const schuldBlok = schuld ? `
-    <div class="wk-schuld${ontspannen ? ' wk-schuld--rust' : ''}">
-      <div class="wk-schuld-kop">${icon('scroll-text')} Je staat bij hem in het krijt</div>
-      ${ontspannen ? `<p class="wk-afspraak">${icon('shield')} Iemand van <strong>${esc(ontspannen.naam)}</strong> heeft een woordje gedaan. De rente staat stil — je betaalt wat je leende, en verder niets.</p>` : ''}
-      <div class="wk-schuld-cijfers">
-        <div><span>Geleend</span><b>${geld(schuld.hoofdsomCl)}</b></div>
-        <div><span>Staat nu</span><b class="${schuld.stand?.huidigVerschuldigdCl > schuld.hoofdsomCl ? 'wk-op' : ''}">${geld(schuld.stand?.huidigVerschuldigdCl ?? schuld.hoofdsomCl)}</b></div>
-        <div><span>Nachten</span><b>${schuld.stand?.rusten ?? 0}</b></div>
-      </div>
-      ${schuld.waarvoor ? `<p class="wk-waarvoor">Je leende het voor: ${esc(schuld.waarvoor)}</p>` : ''}
-      ${schuld.stand?.afgetopt ? `<p class="wk-op">Hij is gestopt met tellen. Dat is geen goed teken.</p>` : ''}
-      <div class="wk-knoppen">
-        <button class="dm-btn dm-btn-primary dm-btn-sm" onclick="window._tsAflossen()">${icon('coins')} Alles aflossen</button>
-        <button class="dm-btn dm-btn-ghost dm-btn-sm" onclick="window._tsAflossenDeel()">Een deel aflossen</button>
-      </div>
-    </div>` : '';
-
-  const wachtBlok = verzoek ? `
-    <div class="wk-wacht">${icon('hourglass')} Je vroeg <strong>${geld(verzoek.bedragCl)}</strong>${verzoek.waarvoor ? ` voor ${esc(verzoek.waarvoor)}` : ''} — hij denkt erover na.</div>` : '';
-
-  // Het formulier verdwijnt zodra je iets openstaan hebt: één schuld tegelijk.
-  const formulier = (schuld || verzoek) ? '' : `
-    <div class="wk-vraag">
-      <div class="wk-vraag-kop">Iets lenen</div>
-      <div class="wk-vraag-rij">
-        ${window._bedragVeldHtml?.('wk-bedrag', 0, { label: 'Hoeveel heb je nodig?' }) ?? `
-          <label class="dm-form-label" for="wk-bedrag-cl">Hoeveel (in de kleinste munt)</label>
-          <input id="wk-bedrag-cl" class="dm-input" type="number" min="1" placeholder="0">`}
-      </div>
-      <!-- "Waarvoor?" stond hier als tweede veld. Het is niet verplicht en het
-           verandert niets aan wat je krijgt; wil de DM het weten, dan vraagt
-           hij het aan tafel. Eén veld, één knop. -->
-      <!-- De voorwaarden stonden hier als alinea onder het formulier. Dat is
-           uitleg, en uitleg hoort in het boekje — dat staat rechtsboven op dit
-           scherm. Wat je hier wél moet weten is het plafond: dat is een getal
-           waar je je bedrag op afstemt, geen uitleg. -->
-      <p class="wk-plafond">Hij leent tot <strong>${geld(cfg.maxLeenCl || 0)}</strong>.</p>
-      <!-- Stond op de knopvorm van het DM-paneel; elke andere knop op een
-           dienstscherm is een .ts-wedden-btn. -->
-      <button class="ts-wedden-btn wk-vraag-knop" onclick="window._wkVraag()">${icon('coins')} Leen het bedrag</button>
-    </div>`;
-
-  el.innerHTML = `
-    <div class="herberg-scene" ${backdrop}>
-      <div class="herberg-content">
-        ${_dienstKop({
-          sleutel: 'woekeraar', naam: cfg.naam || 'De geldschieter', currency, portret,
-          groet: window._dienstGroet(cfg,
-            // De server levert de naam klein ("de geldschieter"), omdat hij
-            // meestal midden in een zin staat. Hier opent hij de zin.
-            `${(n => n.charAt(0).toUpperCase() + n.slice(1))(cfg.naam || 'De geldschieter')} kijkt je aan zonder te knipperen en schuift zijn boek opzij.`),
-        })}
-        ${schuldBlok}${wachtBlok}${formulier}
-      </div>
-    </div>`;
+  const c = data.config || {}, naam = c.naam || 'De geldschieter';
+  // De server levert de naam klein ("de geldschieter"), omdat hij meestal midden in
+  // een zin staat. Hier opent hij de zin.
+  _scherm.woekeraar = { d: data, groet: _scherm.woekeraar?.groet || window._dienstGroet(c, `${naam.charAt(0).toUpperCase()}${naam.slice(1)} kijkt je aan zonder te knipperen en schuift zijn boek opzij.`) };
+  _tekenDienst('woekeraar', diensten.woekeraar(_scherm.woekeraar));
 }
-
+// Het kasboek rekent mee terwijl je typt: dat is het enige eerlijke aan hem.
+window._wkReken = (t) => {
+  const c = _scherm.woekeraar.d.config, cl = diensten.leesBedrag(t) || 0, grens = document.getElementById('wk-grens');
+  document.getElementById('wk-prognose').innerHTML = diensten.prognose(cl, c);
+  grens?.classList.toggle('dv-fout', cl > (c.maxLeenCl || 0));
+};
 window._wkVraag = async function () {
-  const munten = window._bedragLeesMunten?.('wk-bedrag');
-  const cl = munten
-    ? (munten.fl * 100 + munten.kn * 10 + munten.cl)
-    : parseInt(document.getElementById('wk-bedrag-cl')?.value || '0', 10);
-  if (!(cl > 0)) { window._showToast?.('Vul een bedrag in.'); return; }
+  const c = _scherm.woekeraar.d.config, cl = diensten.leesBedrag(document.getElementById('wk-bedrag')?.value);
+  if (!cl) { _tsToast('Vul hier een bedrag in.'); return; }
+  if (cl > (c.maxLeenCl || 0)) { _tsToast(`Hij leent tot ${diensten.geld(c.maxLeenCl)}.`); return; }
   try {
     await api.post('/woekeraar/verzoek', { bedrag: { fl: 0, kn: 0, cl }, waarvoor: '' });
-    window._showToast?.(`${icon('hourglass')} Gevraagd. Hij denkt erover na.`, null, 5000);
     renderWoekeraar();
   } catch (e) { window._showToast?.(e.message || 'Vragen mislukt', null, 5000); }
 };
@@ -14816,147 +14135,18 @@ window._wkVraag = async function () {
 async function renderMagizoo() {
   const el = document.getElementById('section-magizoo');
   if (!el) return;
-
   const meta = window.app?.state?.meta || {};
   if (window._dienstDicht('magizoo')) { _dienstNietBereikbaar(el, meta.magizoo?.naam || 'De Magizoöloog'); return; }
-
   _dienstLaden(el);
-
   let data;
-  try { data = await api.getMagizoo(); }
-  catch (e) {
-    _dienstFout(el, e);
-    return;
-  }
-  _magizooData = data;
-  const { config, monsters = [], adoptabel = [], metgezel = null, currency, cooldownTot, wachtOpRust } = data;
-
-  // De wachttijd hangt aan de **lange rust**, niet aan de klok (zie
-  // `_magizooWacht` in routes/api.js). Een aftelling in echte minuten zei niets
-  // aan tafel; "kom terug na een nacht" wel. `cooldownTot` kan nog binnenkomen
-  // zolang er ergens een oude klok uitloopt.
-  const cooldownActief = wachtOpRust || (cooldownTot && new Date(cooldownTot) > new Date());
-  let cooldownTekst = '';
-  if (wachtOpRust) {
-    cooldownTekst = `${esc(config.naam || 'De Magizoöloog')} buigt zich nog over je vorige exemplaar. Kom terug na een lange rust.`;
-  } else if (cooldownActief) {
-    const min = Math.ceil((new Date(cooldownTot) - Date.now()) / 60000);
-    cooldownTekst = `${esc(config.naam || 'De Magizoöloog')} werkt zijn aantekeningen nog bij — nog ± ${min} min.`;
-  }
-
-  const geruchtPrijs = prijsTekst(config.geruchtPrijs || config.prijs || {});
-
-  const _bd = window._dienstBackdropId(config);
-  const backdrop = _bd ? `style="background-image:url('${api.thumbUrlBreed(_bd)}')"` : '';
-  const portret  = config.imageId
-    ? `<img src="${api.thumbUrl(config.imageId)}" class="herberg-portrait-round" alt="${esc(config.naam)}">`
-    : `<div class="gock-portret-fallback">${icon('paw-print')}</div>`;
-
-  const onderzoekbaar = monsters.filter(m => m.volgende || m.niveau !== 'volledig');
-
-  el.innerHTML = `
-    <div class="herberg-scene magizoo-scene" ${backdrop}>
-      <div class="herberg-content">
-        ${_dienstKop({
-          sleutel: 'magizoo', naam: config.naam, currency, portret,
-          groet: window._dienstGroet(config, `${config.naam} kijkt op van een kooi en veegt een inktvlek van zijn notitieboek.`),
-        })}
-        <!-- Adoptie is een deelfunctie: een magizoöloog die alleen onderzoekt
-             en geen dieren verkoopt, hoort dat tweede tabje niet te hebben. -->
-        ${window._deelAan('magizoo-adoptie') ? `
-        <div class="dienst-subtab-nav">
-          <button class="dienst-subtab-btn${_magizooActiveTab === 'onderzoek' ? ' active' : ''}" data-tab="onderzoek" onclick="window._magizooTab('onderzoek')">${icon('search')} Onderzoek</button>
-          <button class="dienst-subtab-btn${_magizooActiveTab === 'adoptie' ? ' active' : ''}" data-tab="adoptie" onclick="window._magizooTab('adoptie')">${icon('paw-print')} Adoptie</button>
-        </div>` : ''}
-
-        <div class="dienst-subtab-panel${_magizooActiveTab === 'onderzoek' || !window._deelAan('magizoo-adoptie') ? '' : ' hidden'}" id="magizoo-panel-onderzoek">
-          <!-- Alleen de twee bedragen. "Eén onderzoek per lange rust" stond
-               erachter als uitleg, en dat merk je vanzelf: op het moment dat
-               het geldt staat de regel erónder in beeld ("Kom terug na een
-               lange rust"). Twee keer hetzelfde zeggen, waarvan één keer
-               voordat het ergens over gaat. De regel staat in het boekje. -->
-          <p class="ts-beurs">Onderzoek: <strong>${_magizooPrijs(config.prijs)}</strong> per trede · Volledig ineens: <strong>${_magizooPrijs(config.prijsVolledig)}</strong></p>
-
-          ${cooldownActief ? `<div class="gock-lopend"><p class="herberg-cooldown-tekst">${icon('paw-print')} ${cooldownTekst}</p></div>` : ''}
-
-          <div id="magizoo-resultaat"></div>
-
-          ${monsters.length === 0
-            ? `<p class="herberg-cooldown-tekst">De party kent nog geen wezens om te laten onderzoeken. Kom terug nadat je iets bent tegengekomen.</p>`
-            : `<div class="herberg-zoek-wrap">
-                <p class="herberg-teller">Welk wezen wil je laten onderzoeken?</p>
-                <input type="text" class="herberg-zoek-input" placeholder="Typ een naam…"
-                  oninput="window._magizooFilter(this.value)"
-                  id="magizoo-zoek" autocomplete="off">
-                <p class="herberg-zoek-hint" id="magizoo-hint">Begin met typen om te zoeken.</p>
-                <div class="herberg-lijst magizoo-lijst" id="magizoo-lijst">
-                  ${monsters.map(m => `<div class="magizoo-item" data-naam="${esc(m.name.toLowerCase())}" style="display:none">${_magizooItemBody(m, cooldownActief)}</div>`).join('')}
-                </div>
-              </div>`}
-        </div>
-
-        <div class="dienst-subtab-panel${_magizooActiveTab === 'adoptie' && window._deelAan('magizoo-adoptie') ? '' : ' hidden'}" id="magizoo-panel-adoptie">
-          <div class="magizoo-adopt-wrap">
-            <p class="herberg-teller">${icon('paw-print')} Adopteer een metgezel</p>
-            ${metgezel
-              ? `<p class="herberg-zoek-hint">Jullie party heeft al een metgezel: <strong>${esc(metgezel.name)}</strong>. Eén huisdier per party.</p>`
-              : adoptabel.length === 0
-                ? `<p class="herberg-zoek-hint">De Magizoöloog heeft vandaag geen dieren ter adoptie.</p>`
-                : `<div class="magizoo-adopt-lijst">${adoptabel.map(p => _magizooAdoptKaart(p)).join('')}</div>`}
-          </div>
-        </div>
-      </div>
-    </div>`;
+  try { data = await api.getMagizoo(); } catch (e) { _dienstFout(el, e); return; }
+  const oud = _scherm.magizoo;
+  _scherm.magizoo = { d: data, notitie: oud?.notitie || null, groet: oud?.groet || window._dienstGroet(data.config, `${data.config.naam} kijkt op van een kooi en veegt een inktvlek van zijn notitieboek.`) };
+  _magizooTeken();
 }
-
-function _magizooItemBody(m, cooldownActief) {
-  const klaar = m.niveau === 'volledig';
-  const nivLabel = _MAGIZOO_NIV_LABEL[m.niveau] || '—';
-  const volgendeLabel = m.volgende ? _MAGIZOO_NIV_LABEL[m.volgende] : null;
-  const disabled = cooldownActief || klaar;
-  return `
-      <div class="magizoo-item-head">
-        <span class="herberg-item-naam">${esc(m.name)}</span>
-        <span class="magizoo-item-tier magizoo-tier--${m.niveau}">${nivLabel}</span>
-        ${m.bron === 'magizoo' ? `<span class="magizoo-item-bron" title="Onderzocht door de Magizoöloog">${icon('paw-print')}</span>` : ''}
-      </div>
-      ${klaar
-        ? `<p class="magizoo-item-klaar">Volledig onderzocht.</p>`
-        : `<div class="magizoo-item-acties">
-            <!-- "Onderzoek → Deels" en "Volledig ineens" zeiden niet wat je
-                 koopt. Het zijn twee soorten onderzoek, dus noemen we ze zo. -->
-            <button class="ts-wedden-btn magizoo-btn" ${disabled ? 'disabled' : ''}
-              onclick="window._magizooOnderzoek('${escArg(m.id)}','stap')"
-              title="Eén trede verder: ${esc(volgendeLabel || '')}">
-              Gedeeltelijk</button>
-            ${m.niveau === 'naam'
-              ? `<button class="ts-wedden-btn magizoo-btn magizoo-btn--premium" ${disabled ? 'disabled' : ''}
-                  onclick="window._magizooOnderzoek('${escArg(m.id)}','volledig')"
-                  title="In één keer alles">
-                  Volledig</button>`
-              : ''}
-          </div>`}`;
-}
-
-function _magizooAdoptKaart(p) {
-  const portret = p.imageId
-    ? `<img src="${api.thumbUrl(p.imageId)}" class="magizoo-adopt-portret" alt="${esc(p.name)}" onerror="this.style.display='none'">`
-    : `<div class="magizoo-adopt-portret magizoo-adopt-portret--fallback">${icon('paw-print')}</div>`;
-  return `<div class="magizoo-adopt-kaart">
-      ${portret}
-      <div class="magizoo-adopt-body">
-        <div class="magizoo-adopt-naam">${esc(p.name)}</div>
-        ${p.soortLabel ? `<div class="magizoo-adopt-soort">${esc(p.soortLabel)}</div>` : ''}
-        ${p.samenvatting ? `<div class="magizoo-adopt-sam">${esc(p.samenvatting)}</div>` : ''}
-        <label class="magizoo-adopt-naamveld">Naam je metgezel
-          <input type="text" id="magizoo-naam-${esc(p.id)}" value="${esc(p.naamSuggestie || '')}" maxlength="40" placeholder="${esc(p.naamSuggestie || 'Naam…')}">
-        </label>
-        <div class="magizoo-adopt-foot">
-          <span class="ts-beurs">${_magizooPrijs(p.prijs)}</span>
-          <button class="ts-wedden-btn magizoo-btn" onclick="window._magizooAdopteer('${escArg(p.id)}')">Adopteer</button>
-        </div>
-      </div>
-    </div>`;
+function _magizooTeken() {
+  const m = _scherm.magizoo; if (!m) return;
+  _tekenDienst('magizoo', diensten.magizoo({ ...m, tab: _magizooActiveTab, adoptieAan: window._deelAan('magizoo-adoptie') }));
 }
 
 // ── Lootverdeler — spelerpaneel in de Boedel-subtab ──
@@ -15018,132 +14208,46 @@ window._renderPlayerLoot = async () => {
 };
 
 window._magizooAdopteer = async (petId) => {
-  const p = _magizooData?.adoptabel?.find(x => x.id === petId);
+  const { d } = _scherm.magizoo, p = d.adoptabel?.find(x => x.id === petId);
   const naam = (document.getElementById('magizoo-naam-' + petId)?.value || '').trim() || p?.naamSuggestie || p?.name || '';
-  if (!confirm(`${naam || 'Dit dier'} adopteren voor ${_magizooPrijs(p?.prijs)}? De kosten worden direct van je beurs afgeschreven.`)) return;
+  if (!await _dienstBon({ wat: `${naam || 'Dit dier'} adopteren`, onder: 'Hij gaat met de hele party mee.', cl: diensten.inCl(p?.prijs), beurs: d.currency, doe: 'Neem hem mee' })) return;
   try {
     const res = await api.adopteerPet(petId, naam);
-    _tsToast(`${res.naam} is nu jullie metgezel!`);
+    _tsToast(`${esc(res.naam)} is nu jullie metgezel!`);
     await renderMagizoo();
-  } catch (err) {
-    _tsToast(err.message || 'Adoptie mislukt.');
-  }
+  } catch (err) { _tsToast(err.message || 'Adoptie mislukt.'); }
 };
 
 window._magizooOnderzoek = async (monsterId, modus) => {
-  const m = _magizooData?.monsters?.find(x => x.id === monsterId);
-  const premie = modus === 'volledig';
-  const prijs = premie ? _magizooData?.config?.prijsVolledig : _magizooData?.config?.prijs;
-  if (!confirm(`${premie ? 'Volledig onderzoek' : 'Onderzoek'} naar "${m?.name || 'dit wezen'}" voor ${_magizooPrijs(prijs)}? Betaling vindt direct plaats.`)) return;
+  const s = _scherm.magizoo, m = s.d.monsters?.find(x => x.id === monsterId), heel = modus === 'volledig';
+  const prijs = heel ? s.d.config.prijsVolledig : s.d.config.prijs;
+  if (!await _dienstBon({ wat: `${heel || m?.niveau === 'deels' ? 'Volledig' : 'Gedeeltelijk'} onderzoek: ${m?.name || 'dit wezen'}`, cl: diensten.inCl(prijs), beurs: s.d.currency, doe: 'Laat hem onderzoeken' })) return;
   try {
-    const res = await api.magizooOnderzoek({ monsterId, modus });
-    // Resultaat-blok tonen
-    const rb = document.getElementById('magizoo-resultaat');
-    if (rb) {
-      rb.innerHTML = `
-        <div class="gock-dossier magizoo-dossier">
-          <div class="gock-dossier-head">${icon('paw-print')} Veldnotitie — ${esc(res.naam)}</div>
-          <p class="magizoo-dossier-tier">Kennisniveau nu: <strong>${_MAGIZOO_NIV_LABEL[res.niveau] || res.niveau}</strong>. Bekijk het volledige statblock in het Bestiarium.</p>
-          ${res.roddel ? `<div class="magizoo-roddel">${icon('message-circle')} <em>${esc(res.roddel)}</em></div>` : ''}
-        </div>`;
-      rb.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    }
-    _tsToast('Onderzoek voltooid.');
-    // Lijst + beurs verversen (na korte tel zodat de toast zichtbaar is)
+    // De notitie hoort bij het scherm: hij werd vroeger getoond en een tel later
+    // door de verversing weer weggeveegd.
+    s.notitie = await api.magizooOnderzoek({ monsterId, modus });
     await renderMagizoo();
+    document.querySelector('#section-magizoo .dv-notitie')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     if (window.bestiarium?.refresh) window.bestiarium.refresh();
-  } catch (err) {
-    _tsToast(err.message || 'Onderzoek mislukt.');
-  }
+  } catch (err) { _tsToast(err.message || 'Onderzoek mislukt.'); }
 };
 
 // ── Madame Ursula / Waarzegger ───────────────────────────────────────────────
-
-// Zintuig-label → icoon. Ze stonden allemaal net naast de zin die ze aankondigen
-// — een bliksemschicht bij horen, een laboratoriumkolf bij ruiken, een hartje
-// bij voelen. Dezelfde vijf als in het meesterpaneel, zodat wat jij instelt en
-// wat je speler leest hetzelfde teken dragen.
-const _URSULA_ICONS = { Zien: 'eye', Horen: 'bell-ring', Ruiken: 'wind', Proeven: 'potion', Voelen: 'hand' };
-
-function _ursulaOnthuldHtml(onthuld, roll, doorNaam) {
-  const rollLabel  = roll === 6 ? 'Volledig visioen!' : `Worp: ${roll}`;
-  const doorLabel  = doorNaam ? ` — gevraagd door ${esc(doorNaam)}` : '';
-  const zinHtml    = (onthuld?.zintuigen || []).map(z => `
-    <div class="ursula-zin">
-      <span class="ursula-zintuig-icon">${icon(_URSULA_ICONS[z.label] || 'sparkles')}</span>
-      <span class="ursula-zintuig-label">${esc(z.label)}</span>
-      <span class="ursula-zintuig-tekst">${esc(z.tekst)}</span>
-    </div>`).join('');
-  const conHtml    = onthuld?.concreet
-    ? `<div class="ursula-concreet">${icon('star')} <em>${esc(onthuld.concreet)}</em></div>`
-    : '';
-  return `
-    <div class="ursula-onthuld">
-      <p class="ursula-roll-label">${rollLabel}${doorLabel}</p>
-      ${zinHtml}${conHtml}
-    </div>`;
-}
-
-async function renderUrsula() {
+async function renderUrsula(draait = false) {
   const el = document.getElementById('section-ursula');
   if (!el) return;
-
   const meta = window.app?.state?.meta || {};
   if (window._dienstDicht('ursula')) { _dienstNietBereikbaar(el, meta.ursula?.naam || 'De waarzegger'); return; }
-
   _dienstLaden(el);
-
   let data;
-  try { data = await api.getUrsula(); }
-  catch (e) { _dienstFout(el, e); return; }
-
-  const { config, beschikbaar, geenSessie, geenAkte, alGeworpen, roll, doorNaam, onthuld, currency } = data;
-  const beursTekst = (cur) => window._muntKort(cur, ' · ');
-
-  const weg = geenSessie; // Ursula is er niet wanneer er geen sessie/akte loopt
-  const geruchtPrijs = prijsTekst(config.geruchtPrijs || config.prijs || {});
-
-  const _bd = window._dienstBackdropId(config);
-  const backdrop = _bd ? `style="background-image:url('${api.thumbUrlBreed(_bd)}')"` : '';
-  const portret = config.imageId
-    ? `<img src="${api.thumbUrl(config.imageId)}" class="herberg-portrait-round${weg ? ' herberg-portrait--weg' : ''}" alt="${esc(config.naam)}">`
-    : `<div class="herberg-portrait-round herberg-portrait-fallback${weg ? ' herberg-portrait--weg' : ''}">${icon('sparkles')}</div>`;
-
-  const groet = geenSessie
-    ? `Op de deur hangt een briefje: <em>“${esc(config.naam)} is even een fles jenever halen.”</em>`
-    : esc(window._dienstGroet(config, `${config.naam} legt haar handen op de kristallen bol.`));
-
-  let body;
-  if (geenSessie) {
-    body = `<p class="herberg-cooldown-tekst">Er is nu niemand die de toekomst leest. Kom terug wanneer er een sessie loopt.</p>`;
-  } else if (geenAkte) {
-    body = `<p class="herberg-cooldown-tekst">${esc(config.naam)} schudt haar hoofd: voorbij dit punt is de toekomst nog ongeschreven.</p>`;
-  } else if (!beschikbaar) {
-    body = `<p class="herberg-cooldown-tekst">${esc(config.naam)} tuurt in haar bol… maar de nevelen tonen nu niets.</p>`;
-  } else if (alGeworpen && onthuld) {
-    body = _ursulaOnthuldHtml(onthuld, roll, doorNaam);
-  } else {
-    body = `
-      <p class="ts-beurs">Een blik op wat komen gaat — één worp per akte, voor de hele groep.</p>
-      <p class="ts-beurs">Offer: <strong>${prijsTekst(config.prijs)}</strong></p>
-      <button class="ts-wedden-btn" style="margin-top:8px" onclick="window._ursulaVoorspel()">${icon('sparkles')} Werp de d6 — vraag de voorspelling</button>`;
-  }
-
-  el.innerHTML = `
-    <div class="herberg-scene gock-scene" ${backdrop}>
-      <div class="herberg-content">
-        ${_dienstKop({
-          sleutel: 'ursula', naam: config.naam, currency, portret,
-          groet: typeof groet === 'string' ? groet.replace(/<[^>]*>/g, '') : '',
-        })}
-        ${body}
-      </div>
-    </div>`;
+  try { data = await api.getUrsula(); } catch (e) { _dienstFout(el, e); return; }
+  _scherm.ursula = { d: data, groet: _scherm.ursula?.groet || window._dienstGroet(data.config, `${data.config.naam} legt haar handen op de kristallen bol.`) };
+  _tekenDienst('ursula', diensten.ursula({ ..._scherm.ursula, draait: draait === true }));
 }
 
 // ── De Tempel ──────────────────────────────────────────────────────────────
 
-let _tempelActiveGodId = null; // null = godlijst, string = temple interior
+let _tempelActiveGodId = null; // null = de rij altaren, string = bij een altaar
 
 async function renderTempel() {
   const el = document.getElementById('section-tempel');
@@ -15162,179 +14266,18 @@ async function renderTempel() {
   // Bouw een naam → portret-URL mapping voor auto-matching van god-avatars
   const _godPortraitMap = {};
   for (const p of personages) {
-    if (p.name) _godPortraitMap[p.name.trim().toLowerCase()] = api.thumbUrl(p.id);
+    if (p.name) _godPortraitMap[p.name.trim().toLowerCase()] = p.id;
   }
 
-  const { config, huidigeZegen, huidigeEed, currency } = data;
-  const goden = config.goden || [];
-  const beursTekst = (cur) =>
-    window._muntKort(cur, ' · ');
-
-  const activeGod = _tempelActiveGodId ? goden.find(g => g.id === _tempelActiveGodId) : null;
-
-  if (activeGod) {
-    // ── VIEW 2: Temple interior ────────────────────────────────────────────
-    _renderTempelInterior(el, activeGod, config, huidigeEed, huidigeZegen, currency, beursTekst, prijsTekst, personages);
-  } else {
-    // ── VIEW 1: God list ──────────────────────────────────────────────────
-    _renderTempelLijst(el, goden, config, huidigeEed, huidigeZegen, currency, beursTekst, prijsTekst, _godPortraitMap);
-  }
-}
-
-function _renderTempelLijst(el, goden, config, huidigeEed, huidigeZegen, currency, beursTekst, prijsTekst, godPortraitMap = {}) {
-  const statusBlokken = [];
-  if (huidigeEed) {
-    const isVloek = huidigeEed.status === 'vloek';
-    statusBlokken.push(`<div class="tempel-status-chip${isVloek ? ' tempel-status-chip--vloek' : ' tempel-status-chip--eed'}">
-      ${isVloek ? icon('skull') : icon('scroll-text')}
-      ${isVloek ? 'Vloek' : 'Eed'}: <em>${esc(huidigeEed.godNaam || '')}</em>
-    </div>`);
-  }
-  if (huidigeZegen) {
-    statusBlokken.push(`<div class="tempel-status-chip tempel-status-chip--zegen">
-      ${icon('sparkles')} Zegening: <em>${esc(huidigeZegen.godNaam || '')}</em>
-      ${huidigeZegen.usesMax ? `· ${huidigeZegen.uses || 0}/${huidigeZegen.usesMax}` : ''}
-    </div>`);
-  }
-
-  const _tempelBd = window._dienstBackdropId(config);
-  const backdrop = _tempelBd
-    ? `style="background-image:url('${api.thumbUrlBreed(_tempelBd)}')"`
-    : '';
-
-  el.innerHTML = `
-    <div class="herberg-scene tempel-scene-list" ${backdrop}>
-      <div class="herberg-content">
-        <div class="tempel-list-topbar">
-          ${statusBlokken.length ? `<div class="tempel-status-chips">${statusBlokken.join('')}</div>` : '<div></div>'}
-          <div style="display:flex;align-items:center;gap:8px">
-            ${window._beursPil?.(currency) ?? ''}
-            ${_geluidBtn()}${_helpBtn('tempel')}
-          </div>
-        </div>
-        ${goden.length === 0
-          ? (window.app?.isDM?.()
-              // Er is geen ingebouwd pantheon meer (zie TEMPEL_GODEN_DEFAULT in
-              // routes/api.js), dus in een verse campagne is dit het eerste wat
-              // de DM hier ziet — dan moet er staan waar een god vandaan komt.
-              ? `<p class="herberg-cooldown-tekst">Er staan nog geen goden in deze tempel.<br>
-                   Een god ontstaat uit <strong>Blessing-kaartjes</strong> in het archief: geef ze dezelfde <em>godNaam</em>
-                   en zet per kaartje of het een zegen, een eed of een vloek is. In Meesterkamer&nbsp;→&nbsp;Diensten&nbsp;→&nbsp;Tempel
-                   geef je ze daarna een domein, een symbool en een portret.</p>`
-              : `<p class="herberg-cooldown-tekst">Er zijn nog geen goden bekend in deze tempel.</p>`)
-          // Dezelfde kaart als op de markt en bij de facties: beeld links,
-          // naam en ondertitel rechts, en één regel over hoe het ervoor
-          // staat. Drie overzichten die dezelfde vraag stellen hoorden niet
-          // drie verschillende vormen te hebben.
-          : `<div class="dienst-overzicht">
-              ${goden.map(g => {
-                const actiefEed = huidigeEed && huidigeEed.godId === g.id;
-                // Portret: DM-geconfigureerde imageId → anders automatisch entity-match op naam
-                const portraitUrl = g.imageId
-                  ? api.thumbUrl(g.imageId)
-                  : godPortraitMap[(g.naam || '').trim().toLowerCase()];
-                return `
-                  <button class="dienst-kaart${actiefEed ? ' dienst-kaart--actief' : ''}"
-                       onclick="window._tempelBinnenTreden('${escArg(g.id)}')" title="${esc(g.naam)}">
-                    <span class="dienst-kaart-beeld">
-                      <!-- remove() en niet display:none: het icoon eronder is een
-                           adjacent sibling van de img, dus zolang die in de DOM
-                           staat blijft het icoon verborgen — en dan zie je een
-                           leeg vak in plaats van een terugval.
-                           (Geen backticks in commentaar hierbinnen: template literal.) -->
-                      ${portraitUrl ? `<img src="${portraitUrl}" alt="" loading="lazy" onerror="this.remove()">` : ''}
-                      <span class="dienst-kaart-icoon">${icon('church')}</span>
-                    </span>
-                    <span class="dienst-kaart-body">
-                      <span class="dienst-kaart-naam">${esc(g.naam)}</span>
-                      ${g.domein ? `<span class="dienst-kaart-sub">${esc(g.domein)}</span>` : ''}
-                      <span class="dienst-kaart-stand">${actiefEed
-                        ? `${icon('scroll-text')} je eed ligt hier`
-                        : 'Zegeningen en eden'}</span>
-                    </span>
-                  </button>`;
-              }).join('')}
-            </div>`}
-      </div>
-    </div>`;
-}
-
-function _renderTempelInterior(el, g, config, huidigeEed, huidigeZegen, currency, beursTekst, prijsTekst, personages = []) {
-  // Sla god + config op voor de cinema (voorkomt lange inline onclick-strings)
-  window._tempelCinemaGod    = g;
-  window._tempelCinemaConfig = config;
-  const eedGebonden = !!huidigeEed;
-  const isVloek     = huidigeEed?.status === 'vloek';
-  const actiefEed   = huidigeEed && huidigeEed.godId === g.id;
-  const eenmalig    = (g.eenmaligeZegens || []).filter(Boolean);
-
-  const backdropFileId  = g.backdropId   || g.locatieEntityId  || null;
-  const priestFileId    = g.priestImageId || g.priesterEntityId || null;
-  const backdrop    = backdropFileId ? `style="background-image:url('${api.thumbUrlBreed(backdropFileId)}')"` : '';
-  const priesterEntityId = g.priesterEntityId || null;
-  const priesterNaam = priesterEntityId
-    ? (personages.find(p => p.id === priesterEntityId)?.name || '')
-    : '';
-  const portretClick = priesterEntityId
-    ? `onclick="window._openDetail('personages','${escArg(priesterEntityId)}')" style="cursor:pointer" title="Bekijk kaartje"`
-    : '';
-  const portret     = priestFileId
-    ? `<img src="${api.thumbUrl(priestFileId)}" class="herberg-portrait-round" alt="Priester" onerror="this.style.display='none'" ${portretClick}>`
-    : `<div class="herberg-portrait-round herberg-portrait-fallback" ${portretClick}>${icon('church')}</div>`;
-
-  el.innerHTML = `
-    <div class="herberg-scene gock-scene" ${backdrop}>
-      <div class="herberg-content">
-        <div class="tempel-interior-topbar">
-          <button class="tempel-terug-btn" onclick="window._tempelTerugNaarLijst()">${icon('chevron-left')} Terug</button>
-          <div style="display:flex;align-items:center;gap:8px">
-            ${window._beursPil?.(currency) ?? ''}
-            ${_geluidBtn()}${_helpBtn('tempel')}
-          </div>
-        </div>
-        <div class="herberg-portrait-wrap">${portret}</div>
-        ${(g?.naam || priesterNaam || config.naam) ? `<p class="tempel-priester-naam">${esc(g?.naam || priesterNaam || config.naam)}</p>` : ''}
-        <p class="herberg-groet">${esc(
-          window._dienstGroet(g, '') ||
-          g.priesterGreet ||
-          window._dienstGroet(config, 'Welkom, pelgrim. Waarvoor bent u hier?'))}</p>
-
-        ${huidigeEed && isVloek ? `
-          <div class="tempel-zegen-actief tempel-vloek-actief">
-            ${icon('skull')} Vloek van <em>${esc(huidigeEed.godNaam || '')}</em>
-            ${huidigeEed.entityId
-              ? ` · <button class="tempel-zegen-link" onclick="window._openDetail('${escArg(huidigeEed.entityType||'voorwerpen')}','${escArg(huidigeEed.entityId)}')">${icon('scroll-text')} bekijk vloek</button>`
-              : ''}
-          </div>
-          <button class="ts-wedden-btn" style="margin-bottom:8px" onclick="window._tempelBoete()">${icon('sparkles')} Doe boete (${esc(prijsTekst(
-            (config.goden || []).find(x => x.naam === huidigeEed.godNaam)?.boetePrijs || config.boetePrijs))}) — hef de vloek op</button>
-        ` : huidigeEed ? `
-          <div class="tempel-zegen-actief">
-            ${icon('scroll-text')} Eed aan <em>${esc(huidigeEed.godNaam || '')}</em> actief
-            ${huidigeEed.entityId
-              ? ` · <button class="tempel-zegen-link" onclick="window._openDetail('${escArg(huidigeEed.entityType||'voorwerpen')}','${escArg(huidigeEed.entityId)}')">${icon('scroll-text')} bekijk eed</button>`
-              : ''}
-          </div>` : ''}
-        ${huidigeZegen ? `
-          <div class="tempel-zegen-actief">
-            ${icon('sparkles')} Zegening van <em>${esc(huidigeZegen.godNaam || '')}</em> actief
-            ${huidigeZegen.entityId
-              ? ` · <button class="tempel-zegen-link" onclick="window._openDetail('voorwerpen','${escArg(huidigeZegen.entityId)}')">${icon('sparkles')} bekijk zegening</button>`
-              : ''}
-          </div>` : ''}
-
-        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">
-          ${!eedGebonden && window._deelAan('tempel-eden') ? `
-          <button class="ts-wedden-btn" onclick="window._tempelEedCinema()">
-            ${icon('scroll-text')} Eed afleggen · ${esc(prijsTekst(g.eedPrijs || config.eedPrijs))}
-          </button>` : ''}
-          ${eenmalig.length ? `
-          <button class="ts-wedden-btn" onclick="window._tempelKies('${escArg(g.id)}','${escArg(g.naam)}')">
-            ${icon('dice')} Zegening (d${eenmalig.length}) · ${esc(prijsTekst((g.prijs && g.prijs.fl) ? g.prijs : config.prijs))}
-          </button>` : ''}
-        </div>
-      </div>
-    </div>`;
+  const goden = data.config.goden || [], g = _tempelActiveGodId ? goden.find(x => x.id === _tempelActiveGodId) : null;
+  _scherm.tempel = { d: data };
+  if (!g) { _tekenDienst('tempel', diensten.tempel({ d: data, portretten: _godPortraitMap, isDM: window.app?.isDM?.() })); return; }
+  // De eed-cinema leest god en prijzen hier, dat scheelt lange onclick-teksten.
+  window._tempelCinemaGod = g; window._tempelCinemaConfig = data.config;
+  _tekenDienst('tempel', diensten.altaar({
+    d: data, g, priester: personages.find(p => p.id === g.priesterEntityId)?.name || '', edenAan: window._deelAan('tempel-eden'),
+    groet: window._dienstGroet(g, '') || g.priesterGreet || window._dienstGroet(data.config, 'Welkom, pelgrim. Waarvoor bent u hier?'),
+  }));
 }
 
 window._tempelBinnenTreden = async (godId) => {
@@ -15342,11 +14285,11 @@ window._tempelBinnenTreden = async (godId) => {
   await renderTempel();
   // **Een god binnentreden is hetzelfde gebaar als een kaart vergroten**, dus
   // krijgt het dezelfde sfeer (zie `kaartsfeer.js`): de kleur en de vorm van
-  // zijn domein over het paneel heen. Zonder domein blijft het goud — de kleur
+  // zijn domein door de ruimte, achter wat er op tafel ligt. Zonder domein blijft het goud — de kleur
   // van de tempel zelf.
   const god = (window._tempelCinemaGod?.id === godId) ? window._tempelCinemaGod : null;
-  const paneel = document.querySelector('#section-tempel .herberg-content');
-  if (paneel) window._kaartSfeer?.(paneel, window._kaartSfeerSleutel?.(god?.domein || '', 'god') || 'god');
+  const paneel = document.querySelector('#section-tempel .herberg-scene');
+  if (paneel) window._kaartSfeer?.(paneel, window._kaartSfeerSleutel?.(god?.domein || '', 'god') || 'god', { achter: true });
 };
 
 window._tempelTerugNaarLijst = () => {
@@ -15355,7 +14298,8 @@ window._tempelTerugNaarLijst = () => {
 };
 
 window._tempelKies = async (godId, godNaam) => {
-  if (!confirm(`${godNaam}: een zegening (met dobbelworp) ontvangen? De betaling vindt direct plaats; het voorwerp komt in je knapzak.`)) return;
+  const { d } = _scherm.tempel, g = d.config.goden.find(x => x.id === godId);
+  if (!await _dienstBon({ wat: `Een zegening van ${godNaam}`, onder: 'Je vindt hem daarna in je Boedel.', cl: diensten.inCl(diensten.inCl(g?.prijs) ? g.prijs : d.config.prijs), beurs: d.currency, doe: 'Offer' })) return;
   try {
     const r = await api.tempelZegen({ godId });
     await renderTempel();
@@ -15369,6 +14313,9 @@ window._tempelEedCinema = () => {
   const g      = window._tempelCinemaGod;
   const config = window._tempelCinemaConfig;
   if (!g) return;
+  // Kom je tekort, dan hoor je dat hier en niet pas na het zweren.
+  const _cl = diensten.inCl(g.eedPrijs || config.eedPrijs), _beurs = _scherm.tempel?.d?.currency;
+  if (_beurs && _cl > diensten.inCl(_beurs)) { _dienstBon({ wat: `Een eed aan ${g.naam}`, cl: _cl, beurs: _beurs }); return; }
 
   document.getElementById('tempel-eed-cinema')?.remove();
 
@@ -15458,7 +14405,8 @@ window._tempelVloekCinema = async (godNaam, vloekEffect) => {
 };
 
 window._tempelBoete = async () => {
-  if (!confirm('Boete doen om je van de vloek te bevrijden? De betaling vindt direct plaats.')) return;
+  const { d } = _scherm.tempel, god = d.config.goden.find(x => x.naam === d.huidigeEed?.godNaam);
+  if (!await _dienstBon({ wat: 'Boete doen', onder: `De vloek van ${d.huidigeEed?.godNaam || 'de god'} gaat van je af.`, cl: diensten.inCl(god?.boetePrijs || d.config.boetePrijs), beurs: d.currency, doe: 'Doe boete' })) return;
   try {
     await api.tempelBoete();
     await renderTempel();
@@ -15495,247 +14443,54 @@ function _tsGeldschieterNaam() { return _tsGeldschieter().naam; }
 // Aflossen. Dit kon tot 1 okt 2026 niet: de enige uitweg was dat de DM het
 // schuldbewijs uit je boedel haalde. Een speler die het geld bij elkaar spaarde
 // kon dus niets, en dan is een schuld geen schuld maar een vlek.
-window._tsAflossen = async function () {
-  try {
-    const r = await api.tsAflossen(null);
-    window._showToast?.(r.restCl > 0
-      ? `${icon('coins')} Afbetaald. Er staat nog ${window.formatCl?.(r.restCl) ?? r.restCl + ' cl'} open.`
-      : `${icon('check-circle')} Je schuld is voldaan.`, null, 5000);
-    renderTweespalt();
-  } catch (e) { window._showToast?.(e.message || 'Aflossen mislukt', null, 5000); }
+const _schuldNu = async () => {
+  const d = await api.get('/woekeraar').catch(() => null), l = d?.schulden?.[0];
+  return { cl: l?.stand?.huidigVerschuldigdCl ?? l?.hoofdsomCl ?? 0, beurs: d?.currency ?? null };
 };
-
-// Een deel aflossen: wat je hebt, niet wat je moet. De bedragkiezer van de app
-// zou hier mooier zijn, maar die hangt aan een formulier; dit is één getal in
-// de kleinste munt, met de uitleg erbij.
-window._tsAflossenDeel = async function () {
-  const munt = (window.app?.state?.meta?.currency || {});
-  const in_ = prompt(`Hoeveel wil je aflossen? Vul het aantal ${munt.cl || window._muntNamen().cl} in.\n\nDe rest blijft staan als nieuwe hoofdsom, en de nachten beginnen opnieuw te tellen.`, '');
-  if (in_ === null) return;
-  const cl = parseInt(String(in_).replace(/[^0-9]/g, ''), 10);
-  if (!(cl > 0)) return;
+async function _losAf(bedrag) {
   try {
-    const r = await api.tsAflossen({ fl: 0, kn: 0, cl });
+    const r = await api.tsAflossen(bedrag);
     window._showToast?.(r.restCl > 0
-      ? `${icon('coins')} Afbetaald. Er staat nog ${window.formatCl?.(r.restCl) ?? r.restCl + ' cl'} open.`
+      ? `${icon('coins')} Afbetaald. Er staat nog ${esc(diensten.geld(r.restCl))} open.`
       : `${icon('check-circle')} Je schuld is voldaan.`, null, 5000);
-    renderTweespalt();
+    window.app.refreshSection(state.activeSection);
   } catch (e) { window._showToast?.(e.message || 'Aflossen mislukt', null, 5000); }
+}
+window._tsAflossen = async function () {
+  const { cl, beurs } = await _schuldNu();
+  if (await _dienstBon({ wat: 'Alles aflossen', cl, beurs, doe: 'Los af' })) await _losAf(null);
+};
+// Een deel aflossen: wat je hebt, niet wat je moet. Er staat al in wat je kunt missen.
+window._tsAflossenDeel = async function () {
+  const { cl, beurs } = await _schuldNu(), kan = beurs ? Math.min(cl, diensten.inCl(beurs)) : cl;
+  const af = await _dienstBon({ wat: 'Aflossen', onder: 'De rest blijft staan, en de nachten tellen opnieuw.', veld: `Bedrag in ${window._muntAfk('fl')}`, waarde: kan, rijen: [['Schuld', diensten.geld(cl)]], beurs, doe: 'Los af' });
+  if (af) await _losAf(af >= cl ? null : { fl: 0, kn: 0, cl: af });
 };
 
 async function renderTweespalt() {
   const el = document.getElementById('section-tweespalt');
   if (!el) return;
-
-  const meta = window.app?.state?.meta || {};
-  if (window._dienstDicht('tweespalt')) {
-    _dienstNietBereikbaar(el, 'Het gokhuis');
-    return;
-  }
-
+  if (window._dienstDicht('tweespalt')) { _dienstNietBereikbaar(el, 'Het gokhuis'); return; }
   _dienstLaden(el);
-
   let data;
   try { data = await api.getTweespalt(); if (data?.config?.geldschieter) _tsGeldschieterCache = data.config.geldschieter; }
-  catch (e) {
-    _dienstFout(el, e);
-    return;
-  }
-
-  const { events = [], currency, lening, nameFirst = [], nameLast = [], config = {}, arena = [], arenaSignups = [], arenaVerslagen = [] } = data;
-  const openEvents = events.filter(e => e.status === 'open');
-  const afgerondEvents = events.filter(e => e.status === 'afgerond');
-
-  const formatCl = window.formatCl;
-  function beursTekst(cur) {
-    if (!cur) return '';
-    return window._muntKort(cur, ' · ');
-  }
-
-  function npcBets(event) {
-    if (!event.opties.length) return '';
-    if (!nameFirst.length && !nameLast.length) return '';
-    // Stable pseudo-random per event
-    const seed = event.id.split('').reduce((a, c) => a + c.charCodeAt(0), 0);
-    function prng(s) { const x = Math.sin(s + 1) * 10000; return x - Math.floor(x); }
-    const count = 3 + Math.floor(prng(seed) * 3); // 3–5 gokkers
-    const rows = [];
-    for (let i = 0; i < count; i++) {
-      const first = nameFirst.length ? nameFirst[Math.floor(prng(seed + i * 7)  * nameFirst.length)] : '';
-      const last  = nameLast.length  ? nameLast[Math.floor(prng(seed + i * 13) * nameLast.length)]  : '';
-      const naam  = [first, last].filter(Boolean).join(' ');
-      const optie = event.opties[Math.floor(prng(seed + i * 3) * event.opties.length)];
-      const bedrag = 1 + Math.floor(prng(seed + i * 17) * 200); // 1–200 fl
-      rows.push(`<div class="ts-npc-row"><span class="ts-npc-naam">${esc(naam)}</span><span class="ts-npc-optie">→ ${esc(optie.naam)}</span><span class="ts-npc-bedrag">${bedrag} fl</span></div>`);
-    }
-    return `<div class="ts-npc-lijst"><div class="ts-npc-header">Laatste gokkers</div>${rows.join('')}</div>`;
-  }
-
-  function renderOptieKnop(event, opt) {
-    const mijnInzet = event.mijnInzet;
-    const heeftIngezet = !!mijnInzet;
-    const isGekozen = mijnInzet?.optieId === opt.id;
-    return `
-      <div class="ts-optie${isGekozen ? ' ts-optie--gekozen' : ''}" data-optie-id="${esc(opt.id)}" data-event-id="${esc(event.id)}">
-        <div class="ts-optie-top">
-          <span class="ts-optie-naam">${esc(opt.naam)}</span>
-          <span class="ts-optie-kans">${opt.kans}% kans</span>
-          <span class="ts-optie-payout">× ${opt.payout + 1} bij winst</span>
-        </div>
-        ${isGekozen
-          ? `<div class="ts-optie-ingezet">✓ Jouw inzet: ${formatCl(mijnInzet.bedragCl)}</div>`
-          : heeftIngezet ? '' : `
-          <div class="ts-inzet-form" id="ts-form-${esc(event.id)}-${esc(opt.id)}">
-            <div class="ts-inzet-velden">
-              <input type="text" inputmode="decimal" placeholder="bijv. 1,28" class="ts-inzet-input" id="ts-fl-input-${esc(event.id)}-${esc(opt.id)}" style="width:100px">
-              <span class="ts-inzet-label">fl</span>
-            </div>
-            <button class="ts-wedden-btn" onclick="window._tsWedden('${escArg(event.id)}','${escArg(opt.id)}')">Inzetten</button>
-          </div>`}
-      </div>`;
-  }
-
-  function renderEvent(event) {
-    const isAfgerond = event.status === 'afgerond';
-    const winnaarOptie = isAfgerond ? event.opties.find(o => o.id === event.uitkomst) : null;
-    const gewonnen = isAfgerond && event.mijnInzet?.optieId === event.uitkomst;
-    const verloren = isAfgerond && event.mijnInzet && !gewonnen;
-    // Een weddenschap valt na de lange rust, niet op de klok: de party speelt
-    // geen realtime uren. Er stond een aftellende timer die tijdens een pauze
-    // gewoon doorliep. `sluitTijd` bestaat nog voor wat er al lag.
-    const opRust = event.uitkomstModus === 'auto' && event.sluitRust !== null && event.sluitRust !== undefined;
-    const restTijd = (!opRust && event.sluitTijd) ? Math.max(0, new Date(event.sluitTijd) - Date.now()) : null;
-    const minRest = restTijd !== null ? Math.ceil(restTijd / 60000) : null;
-
-    return `
-      <div class="ts-event${isAfgerond ? ' ts-event--afgerond' : ''}">
-        <div class="ts-event-head">
-          <span class="ts-event-type">${icon('dice')} ${esc(event.soort || 'Weddenschap')}</span>
-          <span class="ts-event-naam">${esc(event.naam)}</span>
-          ${!isAfgerond && opRust
-            ? `<span class="ts-event-timer" title="De uitslag valt zodra jullie een lange rust hebben gehad">${icon('moon')} na de lange rust</span>`
-            : !isAfgerond && minRest !== null
-              ? `<span class="ts-event-timer">${minRest < 60 ? `${minRest} min` : `${Math.ceil(minRest/60)} uur`}</span>`
-              : ''}
-        </div>
-        ${isAfgerond
-          ? `<div class="ts-uitslag${gewonnen ? ' ts-uitslag--gewonnen' : verloren ? ' ts-uitslag--verloren' : ''}">
-              <span class="ts-uitslag-label">Uitslag:</span>
-              <strong>${esc(winnaarOptie?.naam || '—')}</strong>
-              ${gewonnen ? `<span class="ts-uitslag-winst">${icon('coins')} Gewonnen! +${formatCl(event.mijnInzet.bedragCl * winnaarOptie.payout)}</span>` : ''}
-              ${verloren ? `<span class="ts-uitslag-verlies">Niet gewonnen</span>` : ''}
-            </div>`
-          : `<div class="ts-opties">${event.opties.map(o => renderOptieKnop(event, o)).join('')}</div>
-             ${npcBets(event)}`}
-      </div>`;
-  }
-
-  const leningBanner = lening
-    ? `<div class="ts-lening-banner">
-        ${icon('scroll-text')} Openstaande lening bij ${esc(_tsGeldschieterNaam())} — oorspronkelijk ${formatCl(lening.bedragCl)},
-        huidig verschuldigd: <strong>${formatCl(lening.huidigVerschuldigdCl)}</strong>
-        <span class="ts-lening-sub">${lening.afgetopt
-          ? `${esc(_tsGeldschieterNaam())} is gestopt met tellen — hij komt het halen.`
-          : `${lening.rentePerRust ?? 30}% rente per nacht · ${lening.rusten ?? 0} ${(lening.rusten === 1) ? 'nacht' : 'nachten'} verstreken`}</span>
-        <div class="ts-lening-knoppen">
-          <button class="dm-btn dm-btn-primary dm-btn-sm" onclick="window._tsAflossen()">${icon('coins')} Alles aflossen</button>
-          <button class="dm-btn dm-btn-ghost dm-btn-sm" onclick="window._tsAflossenDeel()">Een deel aflossen</button>
-        </div>
-       </div>` : '';
-
-  const _tsBd = window._dienstBackdropId(config);
-  const tsBackdrop = _tsBd ? `style="background-image:url('${api.thumbUrlBreed(_tsBd)}')"` : '';
-  const tsPortret  = config.imageId
-    ? `<img src="${api.thumbUrl(config.imageId)}" class="herberg-portrait-round" alt="${esc(config.naam || 'Het gokhuis')}">`
-    : `<div class="ts-portrait-fallback">${icon('dice',{cls:'icon-gi'})}</div>`;
-
-  el.innerHTML = `
-    <div class="herberg-scene tweespalt-scene" ${tsBackdrop}>
-      <div class="herberg-content ts-content">
-        ${_dienstKop({
-          sleutel: 'tweespalt', naam: config.naam, currency, portret: tsPortret,
-          groet: window._dienstGroet(config, `Welkom bij ${config.naam || 'Het gokhuis'}.`),
-        })}
-        ${leningBanner}
-
-        ${(() => {
-          const weddenPaneel = `
-            ${openEvents.length
-              ? `<div class="ts-sectie-label">Openstaande weddenschappen</div>${openEvents.map(renderEvent).join('')}`
-              : `<p class="herberg-leeg">Er zijn momenteel geen openstaande weddenschappen.</p>`}
-            ${afgerondEvents.length
-              ? `<div class="ts-sectie-label ts-sectie-label--afgerond">Afgeronde events</div>${afgerondEvents.map(renderEvent).join('')}`
-              : ''}`;
-
-          const arenaPaneel = `
-            ${arenaSignups.length ? `
-              <div class="ts-arena-status">
-                ${arenaSignups.map(s => `<div class="ts-arena-ingeschreven">${icon('swords',{cls:'icon-gi'})} Je staat ingeschreven voor <strong>${esc(s.boutNaam)}</strong>${s.tegenstander ? ` tegen ${esc(s.tegenstander)}` : ''}. De kamprechter roept je zo.${s.prijs ? ` Prijzengeld: ${esc(s.prijs)}.` : ''}</div>`).join('')}
-              </div>` : ''}
-            ${arena.length === 0
-              ? `<p class="herberg-leeg">Er staan nu geen partijen op het programma.</p>`
-              : `<div class="dienst-menu-lijst">${arena.map(b => _arenaBoutKaart(b, arenaSignups, arenaVerslagen)).join('')}</div>`}`;
-
-          const heeftArena = window._deelAan('gokhuis-arena') && (arena.length > 0 || arenaSignups.length > 0);
-          if (!heeftArena) return weddenPaneel;
-          return `
-            <div class="dienst-subtab-nav">
-              <button class="dienst-subtab-btn${_tsActiveTab === 'wedden' ? ' active' : ''}" data-tab="wedden" onclick="window._tsTab('wedden')">${icon('coins')} Weddenschappen</button>
-              <button class="dienst-subtab-btn${_tsActiveTab === 'arena' ? ' active' : ''}" data-tab="arena" onclick="window._tsTab('arena')">${icon('crossed-swords',{cls:'icon-gi'})} Strijdperk</button>
-            </div>
-            <div class="dienst-subtab-panel${_tsActiveTab === 'wedden' ? '' : ' hidden'}" id="tweespalt-panel-wedden">${weddenPaneel}</div>
-            <div class="dienst-subtab-panel${_tsActiveTab === 'arena' ? '' : ' hidden'}" id="tweespalt-panel-arena">${arenaPaneel}</div>`;
-        })()}
-      </div>
-    </div>`;
+  catch (e) { _dienstFout(el, e); return; }
+  _scherm.tweespalt = { d: data, groet: _scherm.tweespalt?.groet || window._dienstGroet(data.config, `Welkom bij ${data.config?.naam || 'het gokhuis'}.`) };
+  _tsTeken();
 }
-
-// Eén arenapartij-kaartje. Zelfde model als een menukaartje aan de tap: de
-// naam gecentreerd, de beschrijving over de volle breedte, de getallen als
-// pillen, en onderaan één balk met daarin wat het kost. Twee diensten die
-// hetzelfde doen — iets uitzoeken en er één knop onder zetten — hoorden er
-// niet verschillend uit te zien.
-function _arenaBoutKaart(b, signups, verslagenIds) {
-  const ingeschreven = (signups || []).some(s => s.boutId === b.id);
-  const verslagen = (verslagenIds || []).includes(b.id);
-  const legend = !!b.verborgen && !verslagen;
-  // De inleg kost je iets, het prijzengeld levert iets op. Dezelfde tweedeling
-  // als genezing en tijdelijke HP aan de tap, dus dezelfde twee kleuren.
-  const pillen = [
-    b.inzet ? { tekst: `Inleg ${esc(b.inzet)}`, soort: 'kosten' } : null,
-    b.prijs ? { tekst: `Prijs ${esc(b.prijs)}`, soort: 'heal' } : null,
-    verslagen ? { tekst: `${icon('skull')} Verslagen`, soort: 'uit' } : null,
-    legend ? { tekst: `${icon('star')} Ontgrendeld`, soort: 'buff' } : null,
-  ].filter(Boolean);
-  const knop = verslagen
-    ? `<button class="dienst-bestel-balk" disabled>${icon('skull')} Al verslagen</button>`
-    : ingeschreven
-      ? `<button class="dienst-bestel-balk" disabled>${icon('check')} Ingeschreven</button>`
-      : `<button class="dienst-bestel-balk" onclick="window._arenaAanmeld('${escArg(b.id)}')">
-          ${icon('crossed-swords',{cls:'icon-gi'})} Betreed het strijdperk${b.inzet ? ` · ${esc(b.inzet)}` : ''}
-        </button>`;
-  return `
-    <div class="dienst-menu-kaart ts-arena-kaart${verslagen ? ' is-verslagen' : ''}${legend ? ' is-legendarisch' : ''}">
-      <div class="dienst-menu-kaart-body">
-        <div class="dienst-menu-kaart-naam">${esc(b.naam || 'Arenapartij')}</div>
-        ${b.tegenstander ? `<div class="dienst-menu-kaart-onder">tegen ${esc(b.tegenstander)}</div>` : ''}
-        ${b.beschrijving ? `<div class="dienst-menu-kaart-desc">${esc(b.beschrijving)}</div>` : ''}
-        ${pillen.length ? `<div class="dienst-menu-effecten">${pillen.map(p => `<span class="dienst-menu-tag dienst-menu-tag--${p.soort}">${p.tekst}</span>`).join('')}</div>` : ''}
-      </div>
-      ${knop}
-    </div>`;
+function _tsTeken() {
+  const t = _scherm.tweespalt; if (!t) return;
+  _tekenDienst('tweespalt', diensten.tweespalt({ ...t, tab: _tsActiveTab, arenaAan: window._deelAan('gokhuis-arena'), geldschieter: _tsGeldschieterNaam(), kanHeen: _woekeraarOpen() }));
 }
-
-window._tsTab = (name) => {
-  _tsActiveTab = name;
-  document.querySelectorAll('#section-tweespalt .dienst-subtab-panel')
-    .forEach(p => p.classList.toggle('hidden', p.id !== 'tweespalt-panel-' + name));
-  document.querySelectorAll('#section-tweespalt .dienst-subtab-btn')
-    .forEach(b => b.classList.toggle('active', b.dataset.tab === name));
-};
+window._tsTab = (name) => { _tsActiveTab = name; _tsTeken(); };
+// Drie sloten, en ze moeten alle drie open staan: de module aan, de akte laat hem
+// toe, en deze party heeft hem al ontmoet.
+const _woekeraarOpen = () => !(window.app?.state?.meta?.verborgen?.secties || []).includes('woekeraar')
+  && !window._dienstDicht('woekeraar') && _getDienstToegang('woekeraar') === 'beschikbaar';
 
 window._arenaAanmeld = async (boutId) => {
-  if (!confirm('Je meldt je aan voor deze arenapartij. De kamprechter roept je wanneer het zover is — een eventuele inleg wordt nu van je beurs afgeschreven. Doorgaan?')) return;
+  const { d } = _scherm.tweespalt, b = d.arena.find(x => x.id === boutId);
+  if (!await _dienstBon({ wat: b?.naam || 'Arenapartij', onder: 'De kamprechter roept je als het zover is.', cl: b?.inzet ? diensten.leesBedrag(b.inzet) || 0 : 0, beurs: d.currency, doe: 'Schrijf me in' })) return;
   try {
     await api.post(`/tweespalt/arena/${boutId}/aanmeld`, {});
     _tsToast('Je bent ingeschreven voor het strijdperk!');
@@ -15743,59 +14498,22 @@ window._arenaAanmeld = async (boutId) => {
   } catch (err) { _tsToast(err.message || 'Aanmelden mislukt'); }
 };
 
-// Parseert een bedrag met komma: "1,28" of "1.28" → { fl:1, kn:2, cl:8, bedragCl:128 }
-function _tsParseInzet(raw) {
-  const s = (raw || '').trim().replace(',', '.');
-  const m = s.match(/^(\d+)(?:\.(\d{1,2}))?$/);
-  if (!m) return null;
-  const fl = parseInt(m[1]) || 0;
-  const decs = (m[2] || '').padEnd(2, '0');
-  const kn = parseInt(decs[0]) || 0;
-  const cl = parseInt(decs[1]) || 0;
-  return { fl, kn, cl, bedragCl: fl * 100 + kn * 10 + cl };
-}
-
-window._tsWedden = async (eventId, optieId) => {
-  const inputEl = document.getElementById(`ts-fl-input-${eventId}-${optieId}`);
-  const parsed = _tsParseInzet(inputEl?.value);
-
-  if (!parsed) { _tsToast('Vul een geldig bedrag in (bijv. 1,28).'); return; }
-  if (parsed.bedragCl === 0) { _tsToast('Vul een inzet in.'); return; }
-
-  const { fl, kn, cl, bedragCl } = parsed;
-
-  let currency;
+// Onder een wedbriefje staat wat je krijgt als je wint, terwijl je het invult.
+window._tsReken = (form) => {
+  const op = form.querySelector('[name=optie]:checked'), cl = diensten.leesBedrag(form.bedrag.value), som = form.querySelector('[data-som]');
+  som.textContent = !op ? 'Kies op wie je wedt.' : !cl ? 'Vul je inzet in.' : `Bij winst krijg je ${diensten.geld(diensten.winst(cl, op.dataset.keer))}.`;
+};
+window._tsWedden = async (form) => {
+  const op = form.querySelector('[name=optie]:checked'), cl = diensten.leesBedrag(form.bedrag.value), { d } = _scherm.tweespalt;
+  if (!op || !cl) { window._tsReken(form); (op ? form.bedrag : form.querySelector('[name=optie]'))?.focus(); return; }
+  const ev = d.events.find(e => e.id === form.dataset.wed), o = ev?.opties.find(x => x.id === op.value);
+  if (!await _dienstBon({ wat: `Wedden op ${o?.naam || ''}`, onder: ev?.naam, cl, beurs: d.currency, rijen: [['Bij winst', diensten.geld(diensten.winst(cl, o?.payout ?? 0))]], doe: 'Zet in' })) return;
   try {
-    const res = await api.getTweespalt();
-    currency = res.currency;
-  } catch { currency = null; }
-
-  const heeftCl = currency ? (currency.fl * 100 + currency.kn * 10 + currency.cl) : Infinity;
-
-  if (bedragCl > heeftCl) {
-    // Het gokhuis leende hier zelf uit, met een eigen knop en een eigen route.
-    // Nu wijst het alleen de weg; zie `window._tekortHtml`.
-    _tsTekortTonen(eventId, optieId, bedragCl - heeftCl);
-    return;
-  }
-
-  try {
-    await api.weddenTweespalt(eventId, { optieId, bedrag: { fl, kn, cl } });
+    await api.weddenTweespalt(ev.id, { optieId: op.value, bedrag: { fl: 0, kn: 0, cl } });
     await renderTweespalt();
     _tsToast(`${icon('check')} Inzet geplaatst.`);
-  } catch (err) {
-    _tsToast(err.message || 'Fout bij inzetten.');
-  }
+  } catch (err) { _tsToast(err.message || 'Fout bij inzetten.'); }
 };
-
-function _tsTekortTonen(eventId, optieId, tekortCl) {
-  document.querySelector('.dienst-tekort')?.remove();
-  const bak = document.createElement('div');
-  bak.innerHTML = window._tekortHtml(tekortCl, window._dienstNaam('tweespalt'));
-  const vak = bak.firstElementChild;
-  const form = document.getElementById(`ts-form-${eventId}-${optieId}`);
-  if (form) form.after(vak); else _tsToast('Je komt tekort.');
-}
 
 // ── Facties & Aanzien (speler-sectie) ──────────────────────────────────────
 
@@ -15816,7 +14534,7 @@ async function renderFacties() {
   let data;
   try { data = await api.getFacties(); }
   catch {
-    el.innerHTML = `<div class="herberg-scene"><div class="herberg-content"><p class="herberg-groet">Facties konden niet geladen worden.</p></div></div>`;
+    _dienstFout(el, new Error('De facties konden niet geladen worden.'));
     return;
   }
   // Haal quests op; factie-missies zijn quests met een factieId
@@ -15828,7 +14546,7 @@ async function renderFacties() {
 
   if (_factieActiveId) {
     const actief = data.facties?.find(f => f.id === _factieActiveId);
-    if (actief) { _renderFactieInterieur(el, actief, missies); return; }
+    if (actief) { await _renderFactieInterieur(el, actief, missies); return; }
     _factieActiveId = null;
   }
 
@@ -15846,217 +14564,19 @@ async function renderFacties() {
       _grisburghLocId = (stad && locs.find(l => (l.name || '').trim().toLowerCase() === stad)?.id) || null;
     } catch { _grisburghLocId = null; }
   }
-  const _factieBackdrop = _grisburghLocId ? `style="background-image:url('${api.thumbUrlBreed(_grisburghLocId)}')"` : '';
 
-  if (!zichtbaar.length) {
-    el.innerHTML = `<div class="herberg-scene gock-scene facties-lijst-scene facties-lijst-scene--leeg" ${_factieBackdrop}><div class="herberg-content" style="text-align:center"><p class="herberg-groet" style="margin:0">${icon('landmark')} Nog geen facties onthuld.</p></div></div>`;
-    return;
-  }
-
-  el.innerHTML = `
-    <!-- Dit overzicht lag als enige dienst niet op het donkere paneel maar
-         onder een lichte perkamentwaas: lichte kaarten op een lichte grond,
-         terwijl de markt en de tempels precies dezelfde kaarten op het donkere
-         vlak tonen. Nu dezelfde romp als de rest. -->
-    <div class="herberg-scene gock-scene facties-lijst-scene" ${_factieBackdrop}>
-      <div class="herberg-content">
-        ${_dienstKop({ sleutel: 'facties', naam: window._factiesLabel(), currency: data?.currency || null })}
-        <div class="dienst-overzicht">
-          ${zichtbaar.map(f => _renderFactieKaart(f)).join('')}
-        </div>
-      </div>
-    </div>`;
+  _tekenDienst('facties', diensten.facties({ lijst: zichtbaar, label: window._factiesLabel(), beurs: data.currency || window._lastCurrency || null, plaat: _grisburghLocId, embleem: _factieEmbleem }));
 }
+const _factieEmbleem = (f) => icon(_FACTIE_ICON_SET_APP.has(f.embleem) ? f.embleem : 'landmark');
 
-function _renderFactieInterieur(el, f, missies) {
-  const backdrop = f.locatieEntityId ? `style="background-image:url('${api.thumbUrlBreed(f.locatieEntityId)}')"` : '';
-  const stijl    = (f.stijl || '').replace(/[^a-z]/gi,'').toLowerCase();
-
-  // Dag/nacht NPC: npcEntityIdDag = 06:00–18:00, npcEntityId = 18:00–06:00
-  const _uur    = new Date().getHours();
-  const _isNacht = _uur < 6 || _uur >= 18;
-  const actieveNpcId = (f.npcEntityIdDag && !_isNacht) ? f.npcEntityIdDag : (f.npcEntityId || null);
-  const portretUrl   = actieveNpcId ? api.thumbUrl(actieveNpcId) : null;
-  const npcNaam      = f._npcNaam || '';
-
-  const portret = portretUrl
-    ? `<img src="${portretUrl}" class="herberg-portrait-round factie-portret-klikbaar" alt="${esc(f.naam)}"
-         onclick="window._openDetail('personages','${escArg(actieveNpcId)}')"
-         title="Bekijk kaartje" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
-       <div class="herberg-portrait-round herberg-portrait-fallback" style="display:none">${icon('users')}</div>`
-    : `<div class="herberg-portrait-round herberg-portrait-fallback">${icon('users')}</div>`;
-
-  const ladder = f.ladder || [];
-  const verworven = ladder.filter(r => r.bereikt && r.index > 0).flatMap(r => r.unlocks || r.boons || []);
-  const isMax = !f.drempelVolgende;
-  const pct = isMax ? 100 : Math.min(100, Math.round(((f.renown || 0) / f.drempelVolgende) * 100));
-  const nextRang = ladder.find(r => !r.bereikt);
-
-  const beursTekst = (cur) => window._muntKort(cur, ' · ');
-  const currency = window._lastCurrency;   // gevuld bij renderen spelerstabblad
-
-  // Quest-statussen: 'actief' = beschikbaar voor spelers, 'aangevraagd' = wacht op DM, 'in-uitvoering' = actief
-  const beschikbaar = missies.filter(m => m.factieId === f.id && m.status === 'actief');
-  const aangevraagd = missies.filter(m => m.factieId === f.id && m.status === 'aangevraagd');
-  const actief      = missies.filter(m => m.factieId === f.id && m.status === 'in-uitvoering');
-  // Party kan max. 1 actieve missie per factie hebben
-  const heeftActief = aangevraagd.length > 0 || actief.length > 0;
-
-  const _missieHtml = (m, type) => {
-    const renownPill = m.renownBeloning ? `<span class="factie-missie-renown">+${m.renownBeloning} renown</span>` : '';
-    const _valutaCl  = (v) => ((v?.fl||0)*100) + ((v?.kn||0)*10) + (v?.cl||0);
-    const valutaPill = m.valuta && _valutaCl(m.valuta) > 0 ? `<span class="factie-missie-valuta">${beursTekst(m.valuta)}</span>` : '';
-    const actieHtml  = type === 'beschikbaar'
-      ? heeftActief
-        ? `<span class="factie-missie-status-chip" title="Rond eerst de actieve missie af">${icon('lock')} Al een missie actief</span>`
-        : `<button class="ts-wedden-btn factie-missie-btn" onclick="window._factieAccepteer('${escArg(m.id)}','${escArg(m.title||m.titel||'')}')">${icon('check')} Accepteer</button>`
-      : type === 'aangevraagd'
-        ? `<span class="factie-missie-status-chip">${icon('hourglass')} Wacht op DM-goedkeuring</span>`
-        : `<span class="factie-missie-status-chip factie-missie-status-chip--actief">${icon('swords')} Actief</span>`;
-    return `<div class="factie-missie${stijl ? ' factie-missie--' + stijl : ''}">
-      <div class="factie-missie-header">
-        <span class="factie-missie-titel">${esc(m.title || m.titel || '')}</span>
-        <div class="factie-missie-pills">${renownPill}${valutaPill}</div>
-      </div>
-      ${(m.description||m.tekst) ? `<p class="factie-missie-tekst">${esc(m.description||m.tekst)}</p>` : ''}
-      ${actieHtml}
-    </div>`;
-  };
-
-  // ── Leden: portret + naam + rol, gegroepeerd per rang (volgorde van toevoegen) ──
-  const _ledenHtml = (() => {
-    const leden = f.leden || [];
-    if (!leden.length) return '';
-    // De indeling komt uit het organogram van het organisatiekaartje: wie
-    // niemand boven zich heeft is de leiding, de rest staat onder zijn chef.
-    // Eerder stond hier een eigen rangveld dat de DM apart moest invullen —
-    // twee lijsten voor één vraag, en ze liepen uit elkaar.
-    const groepen = [];
-    const idxVan = {};
-    for (const l of leden) {
-      const key = (l.chef || '').trim() || '__leiding__';
-      if (idxVan[key] === undefined) { idxVan[key] = groepen.length; groepen.push({ rang: key, leden: [] }); }
-      groepen[idxVan[key]].leden.push(l);
-    }
-    // De leiding bovenaan, ongeacht in welke volgorde ze op het kaartje staan.
-    groepen.sort((a, b) => (a.rang === '__leiding__' ? 0 : 1) - (b.rang === '__leiding__' ? 0 : 1));
-    const _lid = (l, isHoofd) => `
-      <button class="factie-lid${isHoofd ? ' factie-lid--hoofd' : ''}" onclick="window._openDetail('personages','${escArg(l.entityId)}')" title="Bekijk ${esc(l.naam)}">
-        <span class="factie-lid-portret-wrap">
-          <img class="factie-lid-portret" src="${api.thumbUrl(l.entityId)}" alt=""
-            onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
-          <span class="factie-lid-portret factie-lid-portret--fallback" style="display:none">${icon('user')}</span>
-          ${isHoofd ? `<span class="factie-lid-kroon" title="Leiding">${icon('crown')}</span>` : ''}
-        </span>
-        <span class="factie-lid-naam">${esc(l.naam)}</span>
-        ${l.rol ? `<span class="factie-lid-rol">${esc(l.rol)}</span>` : ''}
-      </button>`;
-    const meerdereGroepen = groepen.length > 1;
-    // De bovenste, benoemde rang-groep krijgt een leider-accent (alleen bij een echte hiërarchie).
-    return `
-      <details class="factie-leden-sectie factie-leden-details">
-        <summary class="factie-missies-label factie-leden-summary">${icon('users')} Leden <span class="factie-leden-aantal">${leden.length}</span>${icon('chevron-right', { cls: 'factie-leden-chev' })}</summary>
-        ${groepen.map((g, gi) => {
-          const isHoofdGroep = meerdereGroepen && g.rang === '__leiding__';
-          return `
-          <div class="factie-leden-groep${isHoofdGroep ? ' factie-leden-groep--hoofd' : ''}">
-            ${meerdereGroepen ? `<div class="factie-leden-rang-kop">${g.rang === '__leiding__' ? 'Leiding' : 'Onder ' + esc(g.rang)}</div>` : ''}
-            <div class="factie-leden-grid">${g.leden.map(l => _lid(l, isHoofdGroep)).join('')}</div>
-          </div>`;
-        }).join('')}
-      </div>`;
-  })();
-
-  el.innerHTML = `
-    <div class="herberg-scene gock-scene factie-interieur-scene${stijl ? ' factie-scene--' + stijl : ''}" ${backdrop}>
-      <div class="herberg-content">
-        <div class="tempel-interior-topbar">
-          <button class="tempel-terug-btn" onclick="window._factieTerugNaarLijst()">${icon('chevron-left')} Terug</button>
-          <div style="display:flex;align-items:center;gap:8px">
-            ${window._beursPil?.(currency) ?? ''}
-            ${_geluidBtn()}${_helpBtn('facties')}
-          </div>
-        </div>
-        <div class="herberg-portrait-wrap">${portret}</div>
-        ${npcNaam ? `<p class="tempel-priester-naam">${esc(npcNaam)}</p>` : ''}
-        <p class="herberg-groet">${esc(window._dienstGroet(f, '') || f.npcGreet || `Welkom bij ${f.naam}.`)}</p>
-
-        <div class="factie-interieur-rang">
-          <span class="factie-rang-chip${stijl ? ' factie-rang-chip--' + stijl : ''}">${icon(f.embleem || 'landmark')} ${esc(f.rang?.naam || 'Buitenstaander')}</span>
-          <div class="factie-progress-wrap factie-progress-wrap--interieur">
-            <div class="factie-progress-bar" style="width:${pct}%"></div>
-          </div>
-          <span class="factie-progress-label">${isMax ? 'Max aanzien bereikt' : `${f.renown || 0} / ${f.drempelVolgende} renown`}${nextRang ? ` — volgende: <strong>${esc(nextRang.naam)}</strong>` : ''}</span>
-        </div>
-
-        <!-- **De hele ladder, niet alleen de volgende trede.** Hier stond je
-             rang en de balk naar de volgende, en verder niets — terwijl elke
-             factie zes benoemde treden heeft die gewoon in de data staan. Dat
-             is precies wat je wil zien bij een factie: waar sta ik, en wat
-             komt er nog. Bereikt is gevuld, de rest is open, en achter elke
-             trede staat wat hij vraagt. -->
-        ${ladder.length > 1 ? `
-        <details class="factie-ladder" ${f.rang?.index ? '' : 'open'}>
-          <summary class="factie-ladder-kop">${icon('landmark')} De hele hiërarchie
-            <span class="factie-ladder-kort">${esc(f.rang?.naam || 'Buitenstaander')} · trede ${(f.rang?.index ?? 0) + 1} van ${ladder.length}</span></summary>
-          <ol class="factie-ladder-lijst">
-            ${ladder.map(r => `
-              <li class="factie-ladder-trede${r.bereikt ? ' is-bereikt' : ''}${r.index === f.rang?.index ? ' is-nu' : ''}">
-                <span class="factie-ladder-merk">${icon(r.bereikt ? 'check' : 'circle-dashed')}</span>
-                <span class="factie-ladder-naam">${esc(r.naam || '—')}</span>
-                ${Number.isFinite(Number(r.drempel)) ? `<span class="factie-ladder-drempel">${Number(r.drempel)} renown</span>` : ''}
-              </li>`).join('')}
-          </ol>
-        </details>` : ''}
-
-        ${verworven.length ? `
-        <div class="factie-boons factie-boons--interieur">
-          ${window._factieUnlockChips(verworven)}
-        </div>` : ''}
-
-        ${nextRang ? window._factieVereistHtml(nextRang.vereist) : ''}
-
-        ${_factieHulpHtml(f)}
-
-        ${(f.verkopers || []).length ? `
-        <div class="factie-verkopers">
-          <div class="factie-missies-label">${icon('store')} Hier kun je terecht</div>
-          ${(f.verkopers || []).map(v => `
-            <button class="factie-verkoper${v._dicht ? ' factie-verkoper--dicht' : ''}"
-              onclick="window._openDetail('${escArg(v.winkelSoort || 'locaties')}','${escArg(v.winkelId)}',false,'voorraad')"
-              title="${v._dicht ? 'Voor deze party nog dicht' : 'Naar de voorraad'}">
-              <span class="factie-verkoper-naam">${esc(v.winkelNaam)}</span>
-              ${v.verkoperNaam ? `<span class="factie-verkoper-wie">${esc(v.verkoperNaam)}</span>` : ''}
-              <span class="factie-verkoper-aantal">${v.aantal}</span>
-            </button>`).join('')}
-        </div>` : ''}
-
-        ${beschikbaar.length || actief.length || aangevraagd.length ? `
-        <div class="factie-missies-sectie">
-          <div class="factie-missies-label">${icon('scroll-text')} Missies</div>
-          ${[...beschikbaar.map(m => _missieHtml(m,'beschikbaar')),
-             ...aangevraagd.map(m => _missieHtml(m,'aangevraagd')),
-             ...actief.map(m => _missieHtml(m,'actief'))].join('')}
-        </div>` : ''}
-
-        ${_ledenHtml}
-      </div>
-    </div>`;
-
-  // NPC-naam asynchroon ophalen als nog niet bekend
-  if (actieveNpcId && !npcNaam) {
-    api.listEntities('personages').then(list => {
-      const npc = list.find(p => p.id === actieveNpcId);
-      if (npc) {
-        const nameEl = el.querySelector('.tempel-priester-naam');
-        if (nameEl) nameEl.textContent = npc.name;
-        else {
-          const groet = el.querySelector('.herberg-groet');
-          if (groet) groet.insertAdjacentHTML('beforebegin', `<p class="tempel-priester-naam">${esc(npc.name)}</p>`);
-        }
-      }
-    }).catch(() => {});
-  }
+async function _renderFactieInterieur(el, f, missies) {
+  // Overdag kan er iemand anders staan dan 's nachts (06:00 tot 18:00).
+  const uur = new Date().getHours(), npcId = (f.npcEntityIdDag && uur >= 6 && uur < 18) ? f.npcEntityIdDag : (f.npcEntityId || null);
+  const teken = (npcNaam) => _tekenDienst('facties', diensten.factie({ f, missies, beurs: _factieData?.currency || window._lastCurrency || null, npcId, npcNaam, embleem: _factieEmbleem, groet }));
+  const groet = window._dienstGroet(f, '') || f.npcGreet || `Welkom bij ${f.naam}.`;
+  let naam = f._npcNaam || '';
+  if (npcId && !naam) { try { naam = (await api.listEntities('personages')).find(p => p.id === npcId)?.name || ''; } catch { /* dan zonder naam */ } }
+  if (_factieActiveId === f.id) teken(naam);
 }
 
 window._factieOpen = (id) => {
@@ -16071,7 +14591,7 @@ window._factieTerugNaarLijst = () => {
 };
 
 window._factieAccepteer = async (id, titel) => {
-  if (!confirm(`Missie "${titel}" aanvragen? De DM moet dit goedkeuren.`)) return;
+  if (!await _dienstBon({ wat: titel, onder: 'De DM kijkt er nog naar voor jullie beginnen.', kaal: true, doe: 'Neem de missie aan' })) return;
   try {
     await api.missieAccepteer(id);
     _tsToast(`${icon('scroll-text')} Aanvraag ingediend — wacht op DM-goedkeuring.`);
@@ -16109,38 +14629,9 @@ window._factieUnlockChips = function (unlocks, extraCls = '') {
   }).join('');
 };
 
-// De ladder vraagt soms meer dan renown — level, of een aantal voltooide
-// missies. Voorrekenen, niet blokkeren: dit zegt wat er gevraagd wordt en wat
-// de party heeft, en verder niets.
-window._factieVereistHtml = function (vereist) {
-  if (!vereist || !vereist.regels?.length) return '';
-  return `<div class="factie-vereist${vereist.voldaan ? ' factie-vereist--ok' : ''}">
-    ${vereist.regels.map(r => `<span class="factie-vereist-regel">
-      ${icon(r.ok ? 'check' : 'lock')} ${esc(r.wat)} <em>(${esc(r.hebben)})</em>
-    </span>`).join('')}
-  </div>`;
-};
-
-// Hulp inroepen. Bewust een knop met een bevestiging die zegt wat het kost —
-// je krijgt iemand tot de volgende lange rust, en daarna mag je pas weer.
-function _factieHulpHtml(f) {
-  const h = f.hulp || {};
-  if (h.lopend) {
-    return `<div class="factie-hulp factie-hulp--actief">
-      <span class="factie-hulp-tekst">${icon('user')} <strong>${esc(h.lopend.naam || 'Iemand')}</strong> loopt met jullie mee${h.lopend.duur === 'blijvend' ? '' : ' tot de volgende lange rust'}.</span>
-      <button class="dm-btn dm-btn-sm dm-btn-ghost" onclick="window._factieHulpWeg('${escArg(f.id)}')">Bedanken</button>
-    </div>`;
-  }
-  if (!h.beschikbaar) return '';
-  const naam = h.beschikbaar.naam || 'iemand van de factie';
-  return `<div class="factie-hulp">
-    <span class="factie-hulp-tekst">${icon('user')} Jullie aanzien is genoeg om <strong>${esc(naam)}</strong> om hulp te vragen.</span>
-    <button class="dm-btn dm-btn-sm dm-btn-primary" onclick="window._factieHulpRoep('${escArg(f.id)}')">Hulp inroepen</button>
-  </div>`;
-}
-
+// Hulp inroepen: je krijgt iemand tot de volgende lange rust, daarna mag je pas weer.
 window._factieHulpRoep = async function (factieId) {
-  if (!confirm('Om hulp vragen? Hij loopt met jullie mee tot de volgende lange rust; daarna moet je het opnieuw vragen.')) return;
+  if (!await _dienstBon({ wat: 'Om hulp vragen', onder: 'Hij loopt mee tot de volgende Long Rest. Daarna moet je het opnieuw vragen.', kaal: true, doe: 'Vraag hulp' })) return;
   try {
     const r = await api.factieHulp(factieId);
     window._showToast(`${icon('user')} ${r?.hulp?.naam || 'Er'} komt jullie helpen.`);
@@ -16155,50 +14646,6 @@ window._factieHulpWeg = async function (factieId) {
     await renderFacties();
   } catch (e) { window._showToast(e.message || 'Dat lukte niet.'); }
 };
-
-function _renderFactieKaart(f) {
-  const embIcon = _FACTIE_ICON_SET_APP.has(f.embleem) ? icon(f.embleem) : icon('landmark');
-  const stijl = (f.stijl || '').replace(/[^a-z]/gi, '').toLowerCase();
-  const isMax = !f.drempelVolgende;
-  const pct = isMax ? 100 : Math.min(100, Math.round(((f.renown || 0) / f.drempelVolgende) * 100));
-  const ladder = f.ladder || [];
-  const verworven = ladder.filter(r => r.bereikt && r.index > 0).flatMap(r => r.unlocks || r.boons || []);
-  const nextRang = ladder.find(r => !r.bereikt);
-  const rangIdx = f.rang?.index ?? 0;
-
-  // Dezelfde kaart als op de markt en in de tempel: beeld links, naam en
-  // rang rechts, en één regel over hoe het ervoor staat. Dit was een lichte
-  // perkamentkaart met een gouden kop op een donker scherm — mooi op zichzelf,
-  // maar het derde uiterlijk voor dezelfde vraag: waar wil je heen?
-  //
-  // Wat er van de oude kaart overblijft staat in het paneel dat je opent:
-  // de voordelen, de verworven gunsten en de hele ladder. Een overzicht hoort
-  // te zeggen wáár je staat, niet alles al te vertellen.
-  const stand = rangIdx > 0
-    ? `${isMax ? 'Max aanzien bereikt' : `${f.renown || 0} / ${f.drempelVolgende} renown`}${nextRang ? ` — volgende: ${esc(nextRang.naam)}` : ''}`
-    : `Nog geen aanzien${nextRang ? ` — eerste rang: ${esc(nextRang.naam)}` : ''}`;
-  // De doorklik naar het organisatiekaartje stond op de oude kaart en hoort er
-  // te blijven. Hij ligt náást de knop en niet erin: een knop in een knop is
-  // geen geldige HTML, en dan werkt de binnenste op de helft van de apparaten
-  // niet.
-  return `
-  <span class="dienst-kaart-wrap">
-  ${f.entityId ? `<button class="dienst-kaart-link" title="Bekijk het organisatiekaartje"
-    onclick="window._openDetail('organisaties','${escArg(f.entityId)}')">${icon('arrow-up-right')}</button>` : ''}
-  <button class="dienst-kaart${stijl ? ' dienst-kaart--' + stijl : ''}"
-    onclick="window._factieOpen('${escArg(f.id)}')" title="${esc(f.naam)} openen">
-    <span class="dienst-kaart-beeld">
-      <span class="dienst-kaart-embleem">${embIcon}</span>
-    </span>
-    <span class="dienst-kaart-body">
-      <span class="dienst-kaart-naam">${esc(f.naam)}</span>
-      <span class="dienst-kaart-sub">${esc(f.rang?.naam || 'Buitenstaander')}</span>
-      <span class="dienst-kaart-stand">${stand}</span>
-      ${rangIdx > 0 ? `<span class="dienst-kaart-balk"><span style="width:${pct}%"></span></span>` : ''}
-    </span>
-  </button>
-  </span>`;
-}
 
 function showMissieAanvraagToast({ missieId, titel, door, factieId }) {
   // DM-specifieke toast met goedkeur/weiger-knoppen
@@ -16402,7 +14849,7 @@ const HELP_CONFIG = {
 
   woekeraar: () => ({ titel: 'De geldschieter', stappen: [
     { titel: 'Hij leent, als enige', tekst: 'Geen winkel schrijft aan, geen tempel geeft krediet. Als je geld tekortkomt is er één adres, en dat is het zijne. Dat maakt een schuld ook iets dat je kunt vertellen: je weet bij wie je in het krijt staat.', afbeelding: null },
-    { titel: 'Vragen gaat langs de DM', tekst: 'Je vult in hoeveel je nodig hebt en waarvoor. Hij denkt erover na — de DM beslist of je het krijgt, en voor hoeveel. Eén schuld tegelijk: los eerst af voor je opnieuw aanklopt.', afbeelding: null },
+    { titel: 'Vragen gaat langs de DM', tekst: 'Je vult in hoeveel je nodig hebt; eronder zie je meteen wat je na een paar nachten terugbetaalt. De DM beslist of je het krijgt, en voor hoeveel. Eén schuld tegelijk: los eerst af voor je opnieuw aanklopt.', afbeelding: null },
     { titel: 'De rente loopt op rust', tekst: 'Niet op de kalender: elke **lange rust** van je gezelschap is een nacht die telt. Haast je dus niet met slapen als je rood staat. Het bedrag groeit tot een plafond; daarna stopt hij met tellen — en dan komt hij het halen.', afbeelding: null },
     { titel: 'Aflossen', tekst: 'Alles in één keer, of een deel. Bij een deel wordt wat overblijft de nieuwe hoofdsom en beginnen de nachten opnieuw te tellen — aflossen loont dus, ook als je er niet helemaal uitkomt.', afbeelding: null },
   ] }),
@@ -17004,10 +15451,10 @@ const HELP_CONFIG = {
     titel: 'In de winkel',
     stappen: [
       { titel: 'Achter de toonbank', tekst: 'Je staat in één winkel: de winkelier, zijn groet en zijn schappen. Wat erin ligt is wat hij vandaag heeft. *Markt* linksboven brengt je terug naar het overzicht.', afbeelding: null },
-      { titel: 'Kopen', tekst: 'Kies het aantal en klik **Kopen**. Het bedrag gaat van je eigen beurs af, of van de gedeelde beurs als die aanstaat. Kun je het niet betalen, dan kleurt de prijs rood en gebeurt er niets.', afbeelding: null },
-      { titel: 'Verkopen', tekst: 'Koopt deze winkel in, dan staat onder de voorraad je eigen boedel met wat hij ervoor biedt. **Aanbieden** stuurt het naar je DM; je krijgt het geld zodra hij aftekent. Zie je dit blok niet, dan koopt deze winkel niets in. Zegeningen, gunsten en class-features blijven buiten de handel.', afbeelding: null },
+      { titel: 'Kopen', tekst: 'Kies het aantal en tik op **Koop**. Je krijgt eerst een bon te zien met de prijs en wat je overhoudt; pas als je daar bevestigt betaal je. Het gaat van je eigen beurs af, of van de gedeelde beurs als die aanstaat. Een rode prijs kun je nu niet betalen.', afbeelding: null },
+      { titel: 'Verkopen', tekst: 'Koopt deze winkel in, dan staat onder de voorraad je eigen boedel met wat hij ervoor biedt. **Bied aan** stuurt het naar je DM; je krijgt het geld zodra hij aftekent. Wat hij niet wil hebben staat achter het uitklapje. Zie je dit blok niet, dan koopt deze winkel niets in. Zegeningen, gunsten en class-features blijven buiten de handel.', afbeelding: null },
       { titel: 'Afdingen doe je aan tafel', tekst: 'Er is geen knop om te onderhandelen: dat speel je uit. Het bod van de winkel is een uitgangspunt — je DM mag het bedrag bijstellen voor hij uitbetaalt, omhoog zowel als omlaag.', afbeelding: null },
-      { titel: 'Uitverkocht', tekst: 'Een doorgestreepte regel is er even niet. Bij een winkel met een **wisselend assortiment** ligt er elke keer iets anders in de schappen; wat je vandaag ziet is wat er vandaag is.', afbeelding: null },
+      { titel: 'Uitverkocht', tekst: 'Met het stempel *Uitverkocht* is iets er even niet. Bij een winkel met een **wisselend assortiment** ligt er elke keer iets anders in de schappen; wat je vandaag ziet is wat er vandaag is.', afbeelding: null },
       { titel: 'Wat iets ís', tekst: 'Klik de naam van een voorwerp: dan opent zijn **kaartje**, met de beschrijving, het beeld en wat het doet. Daarna kun je gewoon terug.', afbeelding: null },
     ] }),
 
@@ -17050,7 +15497,7 @@ const HELP_CONFIG = {
       },
       {
         titel: 'Missies accepteren',
-        tekst: 'In het interieur van een factie staan beschikbare missies. Klik op "Accepteer" om een missie aan te vragen — de DM keurt dit goed of af. De party kan per factie maar één actieve missie tegelijk hebben.',
+        tekst: 'In het interieur van een factie staan beschikbare missies. Tik op *Neem aan* en de DM kijkt of jullie eraan mogen beginnen. De party kan per factie maar één actieve missie tegelijk hebben.',
         afbeelding: null,
       },
       {
@@ -17085,16 +15532,9 @@ const HELP_CONFIG = {
     return {
       titel: naam,
       stappen: [
-        {
-          titel: naam,
-          tekst: `${naam} leest de toekomst via de zintuigen van het lot. Eén keer per akte kan de groep een voorspelling vragen — de uitslag is voor iedereen tegelijk zichtbaar. De voorspelling is vaag en poëtisch, nooit een garantie.`,
-          afbeelding: null,
-        },
-        {
-          titel: 'De zintuigen',
-          tekst: `Je kiest vijf zintuigen die je wilt bevragen: Zien, Horen, Ruiken, Proeven, Voelen. ${naam} rolt een d6: een 1–5 onthult één zintuig, een 6 alle vijf. Wélk zintuig het wordt, is aan het lot.`,
-          afbeelding: null,
-        },
+        { titel: 'Eén keer per akte', tekst: 'De hele groep krijgt samen één voorspelling per akte. Wie op de knop tikt, vraagt hem voor iedereen.', afbeelding: null },
+        { titel: 'De kaarten', tekst: 'Er liggen vijf kaarten: Zien, Horen, Ruiken, Proeven en Voelen. Ze werpt een d6. Bij 1 tot en met 5 gaat er één kaart open, bij een 6 alle vijf. De rest blijft dicht.', afbeelding: null },
+        { titel: 'Betalen', tekst: 'De knop laat zien wat het kost. Tik je erop, dan komt er een bon met de prijs en wat je overhoudt. Pas als je daar bevestigt betaal je. Kom je tekort, dan staat dat op de bon.', afbeelding: null },
       ],
     };
   },
@@ -17699,16 +16139,9 @@ const HELP_CONFIG = {
     return {
       titel: naam,
       stappen: [
-        {
-          titel: naam,
-          tekst: `Bij ${naam} kun je overnachten en rusten. Een lange rust herstelt je HP en spell slots volledig. Je kunt ook inkopen doen als er een voorraad beschikbaar is.`,
-          afbeelding: null,
-        },
-        {
-          titel: 'Lange rust',
-          tekst: 'Na een lange rust worden je HP, je spell slots en je Hit Dice volledig hersteld. De kosten voor een overnachting worden automatisch van je beurs afgeschreven.',
-          afbeelding: null,
-        },
+        { titel: 'Roddels', tekst: 'Er hangen drie namen. Tik er een aan en de waard vertelt wat hij over diegene weet. Je hebt een paar vragen per bezoek; de bolletjes laten zien hoeveel nog. Met *Andere namen* hang je er drie andere op. Het pijltje op een gezicht opent het kaartje.', afbeelding: null },
+        { titel: 'Aan de tap', tekst: 'Op het bord staat wat er te krijgen is en wat het met je doet. Tik op *Bestel* en het staat voor je neus: het bedrag gaat meteen van je beurs en HP of Temporary HP komen op je blad.', afbeelding: null },
+        { titel: 'Slapen', tekst: 'Een Long Rest in de herberg begint de DM, voor de hele party. De overnachting gaat dan vanzelf van ieders beurs.', afbeelding: null },
       ],
     };
   },
@@ -17720,7 +16153,7 @@ const HELP_CONFIG = {
       stappen: [
         {
           titel: naam,
-          tekst: `Bij ${naam} kun je wedden op uitkomsten van events in de campagne. Kies een weddenschapsoptie, bepaal je inzet en bevestig. Als de uitkomst in jouw voordeel uitvalt, keert de DM de winst uit.`,
+          tekst: `Bij ${naam} kun je wedden op uitkomsten van events in de campagne. Kies op wie of wat je wedt en vul je inzet in; eronder staat wat je bij winst krijgt. Het getal met het kruisje is hoeveel keer je inzet je terugkrijgt. De uitslag valt meestal na een Long Rest.`,
           afbeelding: null,
         },
         {
@@ -17739,7 +16172,7 @@ const HELP_CONFIG = {
       stappen: [
         {
           titel: 'Onderzoek',
-          tekst: `${naam} is een particulier onderzoeksbureau. Je huurt hem in om een persoon, locatie of organisatie te laten uitzoeken; je betaalt vooruit en na de volgende lange rust ligt er een rapport, dat in het archief verschijnt.\n\nHeeft het doelwit meer dan één geheim, dan kiest de DM eerst welke hij vindt. Eén zaak tegelijk.`,
+          tekst: `${naam} is een particulier onderzoeksbureau. Tik iemand of een plek aan, of typ een naam om sneller te zoeken; je betaalt vooruit en na de volgende lange rust ligt er een rapport, dat in het archief verschijnt.\n\nHeeft het doelwit meer dan één geheim, dan kiest de DM eerst welke hij vindt. Eén zaak tegelijk.`,
           afbeelding: null,
         },
         {

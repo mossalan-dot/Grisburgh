@@ -15,22 +15,19 @@ describe('Dienstpanelen houden één maat', () => {
     assert.strictEqual(m[1], '460');
   });
 
-  it('laat elke afwijkende breedte zijn reden noemen', () => {
-    // Alle klassen die óók een dienstpaneel zijn (ze staan naast
-    // .herberg-content in de markup) en een eigen max-width zetten.
-    const app = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'app.js'), 'utf8');
-    const extra = new Set([...app.matchAll(/class="herberg-content ([a-z-]+)"/g)].map(x => x[1]));
-    assert.ok(extra.size >= 2, 'er horen er een paar te zijn: ' + [...extra]);
+  it('laat de romp van een dienst zijn eigen breedte uitleggen', () => {
+    // Sinds diensten.js is er nog één afwijking: `.dv-ruimte`, voor alle diensten samen.
+    const regel = css.match(/\n\.dv\.herberg-scene \.dv-ruimte\.herberg-content \{[^}]*max-width:\s*\d+px[^}]*\}/);
+    assert.ok(regel, '.dv-ruimte hoort een eigen breedte te hebben');
+    assert.match(regel[0], /breder: zie \.herberg-content/);
+  });
 
-    for (const klasse of extra) {
-      // De reden mag binnen de regel staan of er als staartcommentaar achter,
-      // dus lees een stukje voorbij de sluitende accolade mee.
-      const re = new RegExp('\\.' + klasse + '\\s*\\{[^}]*max-width:\\s*\\d+px[^}]*\\}.{0,80}', 's');
-      const regel = css.match(re);
-      if (!regel) continue;                       // geen eigen breedte: prima
-      assert.match(regel[0], /breder: zie \.herberg-content/,
-        `.${klasse} wijkt af van 460px zonder de reden erbij te zetten`);
-    }
+  it('bouwt nergens nog een dienst buiten de romp om', () => {
+    // Een eigen `herberg-content` in app.js is een scherm dat uit de pas gaat lopen.
+    // Alleen het wachten (skelet) staat daar nog, en dat hoort in diensten.js te landen.
+    const app = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'app.js'), 'utf8');
+    const eigen = [...app.matchAll(/<div class="[^"]*herberg-content[^"]*"/g)].map(x => x[0]);
+    assert.deepStrictEqual(eigen.filter(x => !/dv-ruimte/.test(x)), []);
   });
 });
 

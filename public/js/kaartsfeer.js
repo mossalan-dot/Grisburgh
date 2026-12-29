@@ -301,7 +301,9 @@ function _donker(el) {
   return false;
 }
 
-export function speelSfeer(venster, sleutel) {
+// `achter`: in een dienst hoort de sfeer in de ruimte, achter wat er op tafel ligt.
+// Dan komt het doek ín het venster te liggen in plaats van eroverheen.
+export function speelSfeer(venster, sleutel, { achter = false } = {}) {
   if (_bezig) { _bezig.remove(); _bezig = null; }
   const spec = SFEER[sleutel];
   if (!venster || !spec) return;
@@ -309,7 +311,7 @@ export function speelSfeer(venster, sleutel) {
   const r = venster.getBoundingClientRect();
   if (!r.width || !r.height) return;
 
-  const donker = _donker(venster);
+  const donker = achter || _donker(venster);
   const cv = document.createElement('canvas');
   cv.className = 'kaartsfeer';
   cv.setAttribute('aria-hidden', 'true');
@@ -317,7 +319,8 @@ export function speelSfeer(venster, sleutel) {
     left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`,
     mixBlendMode: donker ? 'screen' : 'multiply',
   });
-  document.body.appendChild(cv);
+  if (achter) cv.style.zIndex = 0;
+  (achter ? venster : document.body).appendChild(cv);
   _bezig = cv;
 
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
