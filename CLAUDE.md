@@ -5362,7 +5362,7 @@ Volgorde: **Groep → Personage → Vaardigheden → Boedel → Spreukenboek →
 >   (`groups[gid].beursVerzoeken`, `POST /characters/:id/beurs-verzoek`) dat de DM bij Vragen aftekent. Er staat een verschil
 >   in (`deltaCl`), geen nieuwe stand: anders draait goedkeuren een aankoop van intussen terug. `PATCH /player-currency` blijft van de DM. `bedrag()` leest *1,34* of *3 kn* en geeft anders `null`.
 > - Wat je in Berichten openvouwt onthoudt `_open`, want het blad hertekent zich bij elke melding.
-> Bewaakt door `tests/blad.test.js`, `tests/bladtabs.test.js`, `tests/beurs-verzoek.test.js` en `tests/vaardigblad.test.js`.
+> Bewaakt door `tests/blad.test.js`, `tests/bladtabs.test.js`, `tests/beurs-verzoek.test.js` en `tests/vaardigheden-tab.test.js`.
 
 Lazy rendering: subtab-panels worden pas gevuld als de tab actief wordt (via `_setPlayerSubTab`).
 Context voor lazy render staat in `window._lastPlayerProfile`, `window._lastPlayerEntity`, `window._lastCharId`.

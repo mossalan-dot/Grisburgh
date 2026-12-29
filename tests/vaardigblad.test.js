@@ -1,65 +1,162 @@
-// Het tabblad Vaardigheden op het spelersblad: blokken, uitklapje, en de knop naar het spel van je class.
-import { describe, it } from 'node:test';
-import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import vm from 'node:vm';
-import { uitklap } from '../public/js/bladtabs.js';
-import { ACTIE_SOORTEN, actiesVan } from '../public/js/geeft.js';
+// **De progressie als spreadsheet, en terug.**
+//
+// 1563 features, waarvan 1123 zonder enkele benefit. Die in de editor
+// invullen is per feature vijf handelingen; in een tabel is het een kolom
+// doorslepen. Daarom drie CSV's — één rij per feature, per benefit en per eis —
+// die je in Excel invult en weer inleest.
+//
+// **De controle die ertoe doet is de heen-en-terug**: exporteren en meteen
+// weer inlezen hoort *niets* te willen veranderen. Zelfde afspraak als bij
+// `scripts/helpteksten.js`, en met dezelfde reden: pas als die controle geen
+// ruis geeft, is een melding over een echte wijziging te vertrouwen. Hij vond
+// in deze ronde twee dingen die ik anders niet had gezien — `onder` is geen
+// vinkje maar de variant van een species, en de route kapte één advantage-regel
+// stil af op 60 tekens.
+const { describe, it } = require('node:test');
+const assert = require('node:assert');
+const V = require('../lib/vaardigblad.js');
+const api = require('../routes/api.js');
 
-const lees = (f) => fs.readFileSync(new URL(`../public/${f}`, import.meta.url), 'utf8'), rp = lees('js/render-progressie.js'), kk = lees('js/klassekracht.js'), app = lees('js/app.js');
-const stuk = (s, a, b) => { const i = s.indexOf(a); assert.ok(i >= 0, a); const j = s.indexOf(b, i + a.length); assert.ok(j > i, b); return s.slice(i, j); };
+// Een kleine progressie met één van elk: een benefit met een voorwaarde, een
+// trap, een lijstveld, en een eis met een variant erin.
+const proef = () => ({
+  classes: {
+    Barbarian: {
+      levels: { 1: [{ name: 'Rage', desc: 'Je raast; ook met een puntkomma; erin',
+        geeft: [{ soort: 'resistance', schade: 'Fire', mits: "While you're raging" },
+                { soort: 'worp', worp: '1d6', schade: 'Fire' },
+                { soort: 'worp', worp: '2d6', schade: 'Fire', level: 10 }] }] },
+      subclasses: { 'Path of the Zealot': { levels: { 3: [{ name: 'Divine Fury',
+        geeft: [{ soort: 'bron', naam: 'Uses', formule: 'keuze', opties: ['Ardor', 'Vigor'], terug: 'lang' }] }] } } },
+    },
+  },
+  species: { Elf: { levels: { 1: [{ name: 'Languages' }] } } },
+  feats: {
+    general: [{ name: 'Wood Elf Magic', categorie: 'General', vereist: 'Elf (Wood)',
+      eisen: [[{ soort: 'species', naam: 'Elf', onder: 'Wood' }]] }],
+    epic: [],
+  },
+});
 
-// De echte tijdlijn en het echte filter, met een klein beetje eromheen.
-function speel({ levels = {}, sub = null, keuzes = {}, level = 5, favs = [], uses = {}, groei = [] } = {}) {
-  const d = { ACTIE_SOORTEN, actiesVan, tabs: { uitklap }, window: { _traitBlokVoor: (n) => (uses[n] ? { maxUses: uses[n] } : null) }, esc: String, icon: (n) => `<i ${n}>`,
-    _findSubclass: () => sub, _classArtKey: () => '', _groeiPerLevel: () => new Map(groei), _groeiHtml: (r) => r.map(x => x.naam).join(), _subLeegHtml: () => '', _laterOpen: new Set(), _srdDesc: () => '', _resolveCat: () => null, _slotsVan: () => [],
-    _featuresForLevel: (p, c, s, l) => (levels[l] || []).filter(f => s || f._kind !== 'sub'), _featKey: (a, b, c) => `${a}|${b}|${c}`, _isChoiceFeat: (f) => !!f.choice, _progTegel: (fi) => `<t data-sleutel="p${fi}">` };
-  vm.runInNewContext(`let _filter='', _blokken=[], _featIndex=[];
-    ${stuk(rp, '// Wat een feature van je beurt vraagt', '// Alleen het raster waar deze tegel')}
-    ${stuk(rp, 'function _filterBalk()', '// Een blok zonder tegels')}
-    ${stuk(rp, 'const _PLAATSHOUDER', 'function _speciesBlock(')}
-    this.R = { tijd: (...a) => _classTimeline(...a), balk: _filterBalk, past: _past, zet: v => { _filter = v; }, get idx() { return _featIndex; }, get blokken() { return _blokken; }, rij: _rijHtml };`, d);
-  const html = d.R.tijd({}, { key: 'Ranger', data: {} }, sub?.key, level, false, 'x', new Set(favs), keuzes);
-  return { html, R: d.R, namen: (i) => [...d.R.blokken[i]].map(n => d.R.idx[n].name) };
-}
+describe('Eruit, en in Excel te openen', () => {
+  it('schrijft drie tabellen met een rij per ding', () => {
+    const uit = V.exporteer(proef());
+    assert.deepEqual(Object.keys(uit).sort(), ['benefits', 'eisen', 'features']);
+    const rijen = (t) => V.csvLees(t);
+    assert.equal(rijen(uit.features).length, 4, 'vier features');
+    assert.equal(rijen(uit.benefits).length, 4, 'vier benefits');
+    assert.equal(rijen(uit.eisen).length, 1, 'één eis');
+  });
 
-describe('Vaardigheden op het spelersblad', () => {
-  const levels = { 1: [{ name: 'Spellcasting' }, { name: 'Rush', acties: [{ kost: 'bonus' }] }], 3: [{ name: 'Subclass', _kind: 'subclass' }, { name: 'Ranger Subclass' }, { name: 'Hunter’s Lore', _kind: 'sub' }], 4: [{ name: 'Ability Score Improvement', _kind: 'shared', choice: true }], 9: [{ name: 'Dash!', acties: [{ kost: 'bonus' }] }] };
-  const sub = { key: 'Hunter', data: {} };
+  it('doet de drie dingen die Excel nodig heeft', () => {
+    const t = V.exporteer(proef()).features;
+    // Een BOM, anders leest Excel het als Latin-1.
+    assert.ok(t.startsWith('﻿'), 'geen BOM — dan staan de accenten fout in Excel');
+    // `sep=;` want een Nederlandse Excel maakt van een komma-CSV één kolom.
+    assert.match(t, /^﻿sep=;\n/, 'geen scheidingsteken-instructie');
+    // En quoting: de beschrijving van Rage heeft een puntkomma.
+    assert.match(t, /"[^"]*puntkomma[^"]*"/, 'een veld met een scheidingsteken staat niet tussen quotes');
+  });
 
-  it('class, subclass en later staan elk in hun eigen blok, zonder de plaatshouders', () => {
-    const { html, namen } = speel({ levels, sub });
-    assert.deepEqual(namen(0), ['Spellcasting', 'Rush', 'Ability Score Improvement']); assert.deepEqual(namen(1), ['Hunter’s Lore']); assert.deepEqual(namen(2), ['Dash!']);
-    for (const b of ['class', 'sub', 'later']) assert.match(html, new RegExp(`data-prog-blok="${b}"`));
+  it('zet geen formule in een cel', () => {
+    // Een cel die met = of @ begint wordt door Excel uitgevoerd. Er staat hier
+    // niets van buiten, maar de regel is goedkoop — en de apostrof gaat er bij
+    // het inlezen weer af, zodat de waarde heel blijft.
+    const prog = proef();
+    prog.classes.Barbarian.levels['1'][0].geeft.push({ soort: 'tekst', tekst: '=1+1' });
+    const t = V.exporteer(prog).benefits;
+    assert.match(t, /'=1\+1/, 'de formule staat er onbeschermd in');
+    const terug = V.csvLees(t).find(r => r.soort === 'tekst');
+    assert.equal(terug.tekst, '=1+1', 'de apostrof blijft aan de waarde hangen');
   });
-  it('zonder subclass blijft de keuze ervoor zichtbaar', () => assert.ok(speel({ levels }).namen(0).includes('Subclass')));
-  it('een open keuze zegt dat, en een gemaakte keuze zegt wat', () => {
-    const asi = (k) => { const { R } = speel({ levels, sub, keuzes: k }); return R.idx.find(f => /Ability/.test(f.name)); };
-    assert.deepEqual([asi({}).sub, asi({}).open], ['Nog te kiezen', true]);
-    const f = asi({ 'Ranger|4|Ability Score Improvement': 'Sentinel' }); assert.deepEqual([f.sub, f.open], ['Sentinel', false]);
+});
+
+describe('Terug naar binnen', () => {
+  it('wil na een kale heen-en-terug niets veranderen', () => {
+    const prog = proef();
+    const uit = V.exporteer(prog);
+    const { wijzigingen, meldingen, index } = V.leesBladen(prog, uit);
+    assert.deepEqual(meldingen, []);
+    for (const [sleutel, w] of wijzigingen) {
+      const { f } = index.get(sleutel);
+      if (w.geeft) assert.ok(V.gelijk(api.geeftUitBody(w.geeft), f.geeft || []),
+        `${sleutel}: de benefits komen er anders uit dan ze erin gingen`);
+      if (w.eisen) assert.ok(V.gelijk(api.eisenUitBody(w.eisen), f.eisen || []),
+        `${sleutel}: de eisen komen er anders uit dan ze erin gingen`);
+    }
   });
-  it('het uitklapje toont alleen wat er is, en telt wat je nu kunt', () => {
-    const { R } = speel({ levels, sub, favs: ['Ranger|9|Dash!'], uses: { Spellcasting: 2 } }), h = R.balk();
-    assert.match(h, /<span>Alles<\/span> <small>4</); assert.match(h, /Bonus Action<\/span> <small>1</, 'Dash! op level 9 telt nog niet');
-    assert.match(h, /Favorieten<\/span> <small>1</); assert.match(h, /Met uses<\/span> <small>1</); assert.doesNotMatch(h, /Reaction/);
-    R.zet('bonus'); assert.equal(R.rij(R.blokken[0]).match(/data-sleutel/g).length, 1); assert.equal(R.rij(R.blokken[2]), '');
-    R.zet('fav'); assert.notEqual(R.rij(R.blokken[2]), '', 'een favoriet waar je naar uitkijkt hoort er wel bij');
+
+  it('houdt een variant van een species heel', () => {
+    // `onder` lijkt een vlag maar is een naam: "Elf (Wood)". Las je hem als
+    // vinkje, dan werd Wood Elf Magic een eis aan élke Elf — en dat zag je
+    // alleen door de heen-en-terug naast elkaar te leggen.
+    const prog = proef();
+    const { wijzigingen } = V.leesBladen(prog, { eisen: V.exporteer(prog).eisen });
+    const w = [...wijzigingen.values()].find(x => x.eisen);
+    assert.deepEqual(api.eisenUitBody(w.eisen), [[{ soort: 'species', naam: 'Elf', onder: 'Wood' }]]);
   });
-  it('wat een feature geeft en kost komt op de tegel aan', () => {
-    for (const [a, b] of [['function _classTimeline(', 'function _speciesBlock('], ['function _speciesBlock(', 'function _backgroundBlock('], ['function _backgroundBlock(', '// ── Publieke API']]) assert.match(stuk(rp, a, b), /geeft: f\.geeft, acties: f\.acties/);
-    assert.match(stuk(rp, 'function _progTegel(fi)', '\n}\n'), /prog-kost--\$\{o\.v\}/);
+
+  it('neemt een rij erbij als een nieuwe benefit', () => {
+    // Dit is waar de tabel voor is: een rij kopiëren, de sleutel laten staan,
+    // de velden invullen.
+    const prog = proef();
+    const uit = V.exporteer(prog);
+    const extra = 'species|Elf||1|Languages;Languages;;;taal;Druidic;;;;;;;;;;;;;;;;;;\n';
+    const { wijzigingen } = V.leesBladen(prog, { benefits: uit.benefits + extra });
+    const w = wijzigingen.get('species|Elf||1|Languages');
+    assert.ok(w, 'de nieuwe rij kwam nergens terecht');
+    assert.deepEqual(api.geeftUitBody(w.geeft), [{ soort: 'taal', naam: 'Druidic' }]);
   });
-  it('wat meegroeide staat er met zijn level bij', () => assert.match(speel({ levels, sub, groei: [[5, [{ naam: 'Mark' }]]] }).html, /prog-groeilijst[\s\S]*Meegegroeid[\s\S]*Mark/));
-  it('een eigen kenmerk staat er weer, en is weg te halen', () => {
-    assert.match(stuk(app, 'window._eigenKenmerken =', '\n'), /source === 'custom'/); assert.match(stuk(rp, 'function _buildPanel(', '// ── Een subklasse zonder tekst'), /_eigenKenmerken\?\.\(\)/);
-    assert.match(stuk(rp, '  openFeature(fi) {', '  async toggleFav('), /f\.traitId \?[\s\S]*_playerTraitDelete/);
+
+  it('haalt alleen weg wat een x in de kolom weg heeft', () => {
+    const prog = proef();
+    const uit = V.exporteer(prog);
+    // Een rij met `weg` gaat eruit…
+    const metX = uit.benefits.replace(/^(species\|Elf.*)$/m, (r) => r);
+    const rijen = V.csvLees(uit.benefits);
+    const idx = rijen.findIndex(r => r.worp === '2d6');
+    assert.ok(idx >= 0);
+    const regels = uit.benefits.split('\n');
+    const i = regels.findIndex(r => r.includes(';2d6;'));
+    regels[i] = regels[i].replace(/;;worp;/, ';x;worp;');
+    const { wijzigingen } = V.leesBladen(prog, { benefits: regels.join('\n') });
+    const w = wijzigingen.get('class|Barbarian||1|Rage');
+    assert.equal(api.geeftUitBody(w.geeft).filter(d => d.soort === 'worp').length, 1,
+      'de rij met een x staat er nog');
+    // …en een feature die helemáál niet in het bestand staat blijft met rust,
+    // zodat je met een deel van de tabel kunt werken.
+    const alleenRage = [regels[0], regels[1], ...regels.filter(r => r.startsWith('class|Barbarian'))].join('\n');
+    const { wijzigingen: w2 } = V.leesBladen(prog, { benefits: alleenRage });
+    assert.ok(!w2.has('subclass|Barbarian|Path of the Zealot|3|Divine Fury'),
+      'een feature buiten het bestand wordt alsnog aangeraakt');
   });
-  it('bovenaan staan de knoppen naar het spel, dezelfde als op Personage', () => {
-    const f = stuk(kk, 'function deurenOver()', '\n}\n'); assert.match(f, /#kracht-blok \.kk-boek/); assert.match(f, /'barbarian'[\s\S]*OPENT\.rots\(\)/);
-    const blok = stuk(kk, 'async function krachtBlok()', '\nlet _klankenOpen'); assert.equal((blok.match(/deurenOver\(\)/g) || []).length, 2);
-    assert.match(stuk(rp, 'export async function renderProgressie(', '\n}\n'), /_krachtDeurenOver\?\.\(\)/); assert.match(kk, /window\._krachtDeurenOver = deurenOver/);
+
+  it('meldt een sleutel die niet bestaat en gooit hem weg', () => {
+    const prog = proef();
+    const uit = V.exporteer(prog);
+    const { wijzigingen, meldingen } = V.leesBladen(prog,
+      { benefits: uit.benefits + 'class|Verzonnen||1|Niks;Niks;;;taal;Elvish;;;;;;;;;;;;;;;;;;\n' });
+    assert.ok(!wijzigingen.has('class|Verzonnen||1|Niks'), 'er wordt een feature uit de tabel aangemaakt');
+    assert.match(meldingen.join(' '), /bestaat niet in deze campagne/);
   });
-  it('een level-up vindt zijn tegel, ook als er een filter aanstond', () => {
-    assert.match(stuk(rp, 'function _progTegel(fi)', '\n}\n'), /data-prog-level="\$\{f\.level\}"/); assert.match(stuk(app, 'window._luNaarProgressie =', '// Naar de bibliotheek'), /progressie\?\.kies\?\.\(''\)/);
+
+  it('gebruikt de zeef van de app en niet een eigen', () => {
+    const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'scripts/vaardigblad.js'), 'utf8');
+    assert.match(src, /api\.geeftUitBody\(/, 'het script keurt benefits zelf');
+    assert.match(src, /api\.eisenUitBody\(/, 'het script keurt eisen zelf');
+    // Een worp die de dobbelsteen niet kan gooien valt eruit — dezelfde
+    // weigering als in de editor.
+    assert.deepEqual(api.geeftUitBody([{ soort: 'worp', worp: '1d12 + your Strength modifier' }]), []);
+  });
+});
+
+describe('Het bijzonderhedenveld van een advantage', () => {
+  it('wordt niet meer stil afgekapt', () => {
+    // 64 tekens: "against any creature within 5 feet of you that is hostile to
+    // you" (Totem Spirit). Op 60 werd dat "…hostile to", en dat kan het
+    // tegenovergestelde gaan betekenen.
+    const lang = 'against any creature within 5 feet of you that is hostile to you';
+    const uit = api.geeftUitBody([{ soort: 'advantage', waarop: 'attack', naam: lang }]);
+    assert.equal(uit[0].naam, lang, 'de bijzin wordt ingekort');
   });
 });
