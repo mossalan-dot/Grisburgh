@@ -180,20 +180,22 @@ export function miniHtml(b) {
 let _kijk = null, _miniAan = false;
 function mini(el) {
   _kijk?.disconnect(); _kijk = null;
-  const m = el.querySelector('#sv-mini'), doel = el.querySelector('.sv-leven'); if (!m || !doel) return;
+  const m = el.querySelector('#sv-mini'), doel = el.querySelector('.sv-leven .player-hp-hero-row'); if (!m || !doel) return;
   const kop = document.getElementById('app-header')?.getBoundingClientRect().bottom || 0;
   m.style.setProperty('--sv-top', `${Math.max(0, Math.round(kop))}px`);
   m.hidden = !_miniAan; if (!globalThis.IntersectionObserver) return;
+  // Je getal is niet meer te lezen zodra het voor meer dan de helft achter de kop zit; dan komt deze.
   // Verborgen (een ander subtabblad) telt niet als weggeschoven: dan is er niets om naar terug te wijzen.
-  _kijk = new IntersectionObserver(([e]) => { _miniAan = !e.isIntersecting && !!doel.offsetParent && e.boundingClientRect.top < 0; m.hidden = !_miniAan; }, { rootMargin: `-${Math.round(kop) + 10}px 0px 0px` });
+  _kijk = new IntersectionObserver(([e]) => { _miniAan = e.intersectionRatio < .5 && !!doel.offsetParent && e.boundingClientRect.top < kop + 10; m.hidden = !_miniAan; }, { threshold: [0, .5], rootMargin: `-${Math.round(kop) + 6}px 0px 0px` });
   _kijk.observe(doel);
 }
 
 // ── De knopjes in de kop ── je blad afdrukken, Beheer, en één boekje dat meegaat met het tabblad.
-const BOEK = ['party', 'personage', 'progressie', 'knapzak', 'spreukenboek', 'facties'];
+const BOEK = ['party', 'personage', 'progressie', 'knapzak', 'spreukenboek', 'facties', 'berichten'];
+const MET_BEHEER = ['personage', 'knapzak'];
 function knoppen(tab) {
   const el = document.getElementById('sv-knoppen'); if (!el) return;
-  el.innerHTML = `${tab === 'personage' ? `<button type="button" class="sv-beheer" aria-pressed="${_beheer}" onclick="window._blad.beheer(${!_beheer})">${ic(_beheer ? 'check' : 'pencil')} ${_beheer ? 'Klaar' : 'Beheer'}</button>` : ''}${el.dataset.print ? `<a class="sv-knopje" href="${esc(el.dataset.print)}" target="_blank" rel="noopener" title="Je blad afdrukken" aria-label="Je blad afdrukken">${ic('scroll-text')}</a>` : ''}${BOEK.includes(tab) ? globalThis.window?._helpBtn?.(tab) || '' : ''}`;
+  el.innerHTML = `${MET_BEHEER.includes(tab) ? `<button type="button" class="sv-beheer" aria-pressed="${_beheer}" onclick="window._blad.beheer(${!_beheer})">${ic(_beheer ? 'check' : 'pencil')} ${_beheer ? 'Klaar' : 'Beheer'}</button>` : ''}${el.dataset.print ? `<a class="sv-knopje" href="${esc(el.dataset.print)}" target="_blank" rel="noopener" title="Je blad afdrukken" aria-label="Je blad afdrukken">${ic('scroll-text')}</a>` : ''}${BOEK.includes(tab) ? globalThis.window?._helpBtn?.(tab) || '' : ''}`;
 }
 function beheer(aan) { zetBeheer(aan); globalThis.window?._reRenderKarakter?.(); }
 

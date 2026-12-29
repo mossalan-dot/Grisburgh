@@ -45,7 +45,8 @@ import './bastion.js?v=19';
 import './stemronde.js?v=16';
 import './gevecht-regie.js?v=19';
 import './beurt.js?v=3';
-import * as blad from './blad.js?v=2';
+import * as blad from './blad.js?v=3';
+import * as tabs from './bladtabs.js?v=1';
 
 // De labels bij de voorwaarden op een gekregen spreuk ("Eén keer per Long Rest
 // zonder slot"). Uit geeft.js, want daar staat de lijst — overtypen zou een
@@ -7677,6 +7678,7 @@ const _BOEDEL_TYPE_ICOON = {
   Scroll: 'scroll-text', Ring: 'gem', Amulet: 'sparkles', 'Magic Item': 'sparkles',
   'Wondrous item': 'sparkles', Wondrous: 'sparkles', Toveritem: 'sparkles',
   'Musical instrument': 'music', Blessing: 'sparkle', Boon: 'award',
+  Wand: 'wand', Staff: 'wand-sparkles', Rod: 'wand', Ammunition: 'bow-arrow', Poison: 'biohazard', Tools: 'hammer', 'Adventuring Gear': 'backpack', Spellbook: 'open-book', 'Gaming Set': 'dices', Treasure: 'gem',
 };
 function _boedelTypeIcoon(item) {
   return icon(_BOEDEL_TYPE_ICOON[item.data?.itemType || item.subtype || ''] || 'package');
@@ -7784,11 +7786,19 @@ window._boedelTegelVergroot = (id) => {
   window._tegelVensterUit(tegel, () => window._boedelOpen(id), () => window._boedelOpenId === id);
 };
 
-function _boedelTegelHerteken() {
+// Welk vak van je rugzak je ziet. Verdwijnt het laatste voorwerp uit een vak, dan sta je
+// weer bij Alles: een leeg raster met een filter eronder leest als een lege rugzak.
+let _boedelVak = '';
+const _boedelVakNu = () => (window._knapzakCarouselItems || []).length >= 7 && (window._knapzakCarouselItems || []).some(i => tabs.vakVan(i) === _boedelVak) ? _boedelVak : '';
+const _boedelInBeeld = () => { const v = _boedelVakNu(); return (window._knapzakCarouselItems || []).filter(i => !v || tabs.vakVan(i) === v); };
+const _boedelVakkenTeken = () => { const el = document.getElementById('boedel-vakken'); if (el) el.innerHTML = tabs.vakken(window._knapzakCarouselItems || [], _boedelVakNu()); };
+window._boedelVakKies = (v) => { _boedelVak = v; _boedelTegelOpen = null; _boedelVakkenTeken(); _boedelTegelHerteken({ zacht: true }); };
+
+function _boedelTegelHerteken(opties) {
   const raster = document.getElementById('boedel-raster');
   if (!raster) return;
-  const vul = () => { raster.innerHTML = (window._knapzakCarouselItems || []).map(_boedelKaartHtml).join(''); };
-  if (window._tegelFlip) window._tegelFlip(raster, vul); else vul();
+  const vul = () => { raster.innerHTML = _boedelInBeeld().map(_boedelKaartHtml).join(''); };
+  if (window._tegelFlip) window._tegelFlip(raster, vul, opties); else vul();
 }
 
 function _boedelKaartHtml(item) {
@@ -7801,14 +7811,14 @@ function _boedelKaartHtml(item) {
   // charges nog. Bijstellen doe je in het venster.
   const stand = [];
   if (item._maxCharges > 0) stand.push(`<span class="boedel-kaart-stand" title="Charges">${icon('zap')} ${item._charges}/${item._maxCharges}</span>`);
-  if (attune) stand.push(`<span class="boedel-kaart-stand" title="Requires Attunement">${icon('flask-conical')}</span>`);
+  if (attune) stand.push(`<span class="boedel-kaart-stand" title="Requires Attunement">${icon('gem')}</span>`);
   const id = esc(item.id);
   const klik = `window._boedelTegelKlik('${escArg(item.id)}')`;
   const beeld = `
       <span class="tegel-icoon boedel-kaart-icoon" aria-hidden="true">${window._werkbankPlaatje?.(item) || _boedelTypeIcoon(item)}</span>
       <img class="tegel-img" loading="lazy" src="${api.thumbForEntity(item)}" alt=""
         style="${item.data?.imgFocus ? `object-position:${esc(item.data.imgFocus)}` : ''}"
-        onerror="this.closest('.tegel')?.classList.add('no-img');this.remove()">`;
+        onload="this.closest('.tegel')?.classList.remove('no-img')" onerror="this.remove()">`;
   const merken = `
       ${item._stapelbaar && item._qty > 1 ? `<span class="boedel-kaart-aantal" title="Aantal">×${item._qty}</span>` : ''}
       ${acr ? `<span class="card-armor-ac-pill" title="${esc(acr.tooltip)}">${esc(acr.pill)}</span>` : ''}
@@ -7925,7 +7935,7 @@ window._boedelOpen = (id) => {
   // Bladeren met de pijltjes en met een veeg, net als in het Heldenboek: de
   // volgende is de volgende in het raster.
   window._bladerBron = (richting) => {
-    const l = window._knapzakCarouselItems || [];
+    const l = _boedelInBeeld();
     const i = l.findIndex(x => x.id === window._boedelOpenId);
     const doel = i >= 0 ? l[i + richting] : null;
     if (!doel) return false;
@@ -7949,8 +7959,8 @@ window._boedelVensterVernieuw = () => {
 
 window._knapzakCarouselRender = () => {
   const raster = document.getElementById('boedel-raster');
-  const lijst = window._knapzakCarouselItems || [];
-  if (raster) raster.innerHTML = lijst.map(_boedelKaartHtml).join('');
+  _boedelVakkenTeken();
+  if (raster) raster.innerHTML = _boedelInBeeld().map(_boedelKaartHtml).join('');
   window._boedelVensterVernieuw();
 };
 
@@ -8304,27 +8314,9 @@ async function _partyGevangenen() {
   try { lijst = await api.get('/party/gevangenen'); } catch { return; }
   if (!lijst?.length) { el.innerHTML = ''; return; }
   const datum = (iso) => { try { return new Date(iso).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' }); } catch { return ''; } };
-  el.innerHTML = `<div class="party-groep-kop">${icon('columns-4')} Gevangenen</div>
-    <div class="player-dash-party-row">
-      ${lijst.map(g => `
-        <div class="party-portrait party-portrait--companion party-portrait--gevangen"
-          onclick="window._openDetail('personages','${escArg(g.id)}')"
-          title="${esc(g.name)}${g.waar ? ` — ${esc(g.waar)}` : ''}${g.sinds ? ` (sinds ${datum(g.sinds)})` : ''}">
-          <div class="party-portrait-ring-wrap">
-            <div class="party-portrait-avatar-wrap">
-              <img src="${api.thumbUrl(g.imageId)}" class="party-portrait-img" alt=""
-                ${g.imgFocus ? `style="object-position:${esc(g.imgFocus)}"` : ''}
-                onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
-              <div class="party-portrait-fallback" style="display:none">${icon('user')}</div>
-              <span class="party-portrait-tralies" aria-hidden="true"></span>
-            </div>
-            <span class="party-portrait-soort" title="Gevangene">${icon('columns-4')}</span>
-          </div>
-          <div class="party-portrait-name">${esc(_roepnaam(g.name))}</div>
-          ${g.waar ? `<div class="party-portrait-sub">${esc(g.waar)}</div>`
-                   : (g.rol ? `<div class="party-portrait-sub">${esc(g.rol)}</div>` : '')}
-        </div>`).join('')}
-    </div>`;
+  el.innerHTML = `<div class="party-groep-kop">${icon('columns-4')} Gevangenen</div><div class="sv-wie-rij">${lijst.map(g => tabs.wie({
+    id: g.id, naam: _roepnaam(g.name), beeld: api.thumbUrl(g.imageId), focus: g.imgFocus, tralies: true, klas: 'party-portrait--companion party-portrait--gevangen',
+    sub: esc(g.waar || g.rol || ''), stand: g.sinds ? `sinds ${datum(g.sinds)}` : '', titel: g.name, klik: `window._openDetail('personages','${escArg(g.id)}')` })).join('')}</div>`;
 }
 window._partyGevangenen = _partyGevangenen;
 
@@ -8348,48 +8340,17 @@ function _roepnaam(naam) {
 
 // Eén metgezel-portret. Stond inline in de partyrij; nu een eigen functie omdat
 // bondgenoten en huisdieren er elk hun eigen regel mee vullen.
-function _partyMetgezelHtml(lijst) {
-  return (lijst || []).map(e => {
-              const pImgUrl   = api.thumbForEntity(e);
-              const firstName = esc(_roepnaam(e.name));
-              const isDier    = e.soort === 'dier' || e.subtype === 'dier';
-              const isSummon  = e.soort === 'summon';
-              const h         = e.huurling || null;
-              const psub      = [e.data?.ras, e.data?.klasse].filter(Boolean).join(' · ');
-              // Een metgezel kreeg geen HP-ring terwijl iedereen eromheen er wel
-              // een heeft — terwijl juist een dier in een gevecht doodgaat.
-              const cHp    = typeof e.hp === 'number' ? e.hp : null;
-              const cMaxHp = typeof e.maxHp === 'number' ? e.maxHp : null;
-              const cPct   = (cHp !== null && cMaxHp) ? Math.max(0, Math.min(100, (cHp / cMaxHp) * 100)) : null;
-              const cCls   = cPct === null ? '' : cPct > 75 ? 'hp-healthy' : cPct > 50 ? 'hp-lightly' : cPct > 25 ? 'hp-wounded' : cPct > 0 ? 'hp-critical' : 'hp-down';
-              const cR = 38, cC = +(2 * Math.PI * 38).toFixed(1);
-              const cFill = cPct > 0 ? +(cC * cPct / 100).toFixed(1) : 0;
-              return `<div class="party-portrait party-portrait--companion party-portrait--${isSummon ? 'summon' : isDier ? 'dier' : 'bondgenoot'}"
-                ${isSummon ? '' : `onclick="window._openDetail('personages','${escArg(e.id)}')"`}
-                title="${esc(e.name)}${e.baasje ? ` — van ${e.baasje}` : ''}">
-                <div class="party-portrait-ring-wrap">
-                  ${cPct !== null ? `<svg class="party-hp-ring" viewBox="0 0 100 100" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none">
-                    <circle cx="50" cy="50" r="${cR}" class="party-hp-ring-bg"/>
-                    <circle cx="50" cy="50" r="${cR}" class="party-hp-ring-fill party-hp-ring-${cCls}" data-ring="${esc(e.id)}" data-pct="${cPct}"
-                      stroke-dasharray="${cFill} ${cC}" transform="rotate(-90 50 50)"/>
-                  </svg>` : ''}
-                  <div class="party-portrait-avatar-wrap">
-                    ${isSummon ? '' : `<img src="${pImgUrl}" class="party-portrait-img"
-                      onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">`}
-                    <div class="party-portrait-fallback" style="display:${isSummon ? 'flex' : 'none'}">${icon(isSummon ? 'sparkles' : isDier ? 'paw-print' : 'shield')}</div>
-                  </div>
-                  <span class="party-portrait-soort" title="${isSummon ? 'Opgeroepen' : h ? 'Huurling' : isDier ? 'Huisdier' : 'Bondgenoot'}">${icon(isSummon ? 'sparkles' : h ? 'coins' : isDier ? 'paw-print' : 'shield')}</span>
-                </div>
-                <div class="party-portrait-name">${firstName}</div>
-                ${h ? `<div class="party-portrait-sub party-huurling-loon${h.achterstand ? ' party-huurling-loon--achter' : ''}"
-                        title="${h.betalerNaam ? `Betaald door ${esc(h.betalerNaam)}` : ''}">${
-                        h.wilWeg ? `${icon('door-open')} wil vertrekken`
-                        : h.achterstand ? `${h.achterstand} ${h.achterstand === 1 ? 'dag' : 'dagen'} achterstallig`
-                        : `${esc(window.formatCl(h.loon))} per dag`}</div>`
-                    : e.baasje ? `<div class="party-portrait-sub">van ${esc(e.baasje.split(' ')[0])}</div>`
-                           : (psub ? `<div class="party-portrait-sub">${esc(psub)}</div>` : '')}
-              </div>`;
-  }).join('');
+// Een metgezel als regel voor bladtabs.js. Een opgeroepen wezen heeft geen kaartje: hij
+// bestaat zolang zijn baasje hem laat bestaan, dus daar valt niet op te klikken.
+function _metgezelWie(e) {
+  const dier = e.soort === 'dier' || e.subtype === 'dier', summon = e.soort === 'summon', h = e.huurling || null;
+  const pct = typeof e.hp === 'number' && e.maxHp ? Math.max(0, Math.min(100, e.hp / e.maxHp * 100)) : null;
+  return { id: e.id, naam: _roepnaam(e.name), titel: `${e.name}${e.baasje ? `, van ${e.baasje}` : ''}`, beeld: summon ? '' : api.thumbForEntity(e), pct, stand: pct === null ? '' : tabs.hpWoord(pct),
+    icoon: summon ? 'sparkles' : dier ? 'paw-print' : 'shield', klas: `party-portrait--companion party-portrait--${summon ? 'summon' : dier ? 'dier' : 'bondgenoot'}`,
+    klik: summon ? '' : `window._openDetail('personages','${escArg(e.id)}')`,
+    subKlas: h ? `party-huurling-loon${h.achterstand ? ' party-huurling-loon--achter' : ''}` : '',
+    sub: h ? (h.wilWeg ? `${icon('door-open')} wil vertrekken` : h.achterstand ? `${h.achterstand} ${h.achterstand === 1 ? 'dag' : 'dagen'} achterstallig` : `${esc(window.formatCl(h.loon))} per dag`) + (h.betalerNaam ? `, betaald door ${esc(_roepnaam(h.betalerNaam))}` : '')
+      : e.baasje ? `van ${esc(e.baasje.split(' ')[0])}` : esc([e.data?.ras, e.data?.klasse].filter(Boolean).join(' · ')) };
 }
 
 // Een tint per ability, en dezelfde tint bij de skills die eronder hangen.
@@ -9731,6 +9692,32 @@ async function renderMijnKarakter(opts = {}) {
   // Een species met varianten waarvan je er één moet kiezen: dan is je blad niet af.
   const _soort = progData?.species?.[playerProfile.origin];
   const _variantOpen = !!Object.keys(_soort?.varianten || {}).length && _soort.variantVerplicht !== false && !String(playerProfile.originVariant || '').trim();
+  // Wie er op het tabblad Groep staat. Jijzelf eerst, dan de rest.
+  const _condsVan = ids => (ids || []).map(id => { const [icoon, kleur] = COND_ICON[id] || ['zap', '#8a8a8a']; return { icoon, kleur, label: COND_LABEL[id] }; });
+  const _meelopers = companions.map(c => ({ c, w: _metgezelWie(c) }));
+  const _soortVan = c => c.soort === 'summon' ? 'summon' : c.huurling ? 'huurling' : (c.soort || (c.subtype === 'dier' ? 'dier' : 'bondgenoot'));
+  const _groepData = {
+    party: [{ id: charId, zelf: true, badges: true, naam: _roepnaam(playerName), beeld: imgUrl, pct: hpPct, tempPct: maxNum && tempNum ? tempNum / maxNum * 100 : 0,
+        sub: esc([[playerProfile.klasse || entity?.data?.klasse, playerProfile.level].filter(Boolean).join(' '), playerProfile.origin || entity?.data?.ras].filter(Boolean).join(' · ')),
+        stand: hpNum === null ? '' : `${hpNum} / ${maxHp}${tempNum ? ` <small>+${tempNum}</small>` : ''}`, conds: _condsVan(myCombatant?.conditions),
+        klik: `window._badgeKaartje(event,'${escArg(charId)}')` },
+      ...partyMembers.map(e => {
+        const pct = typeof e.hp === 'number' && e.maxHp ? Math.max(0, Math.min(100, e.hp / e.maxHp * 100)) : null;
+        return { id: e.id, badges: true, naam: _roepnaam(e.name), beeld: api.thumbForEntity(e), pct, stand: pct === null ? '' : tabs.hpWoord(pct), afwezig: !!e.afwezig,
+          sub: esc([[e.klasse || e.data?.klasse, e.level].filter(Boolean).join(' '), e.data?.ras].filter(Boolean).join(' · ')), conds: _condsVan(e.conditions),
+          titel: e.afwezig ? 'Doet vanavond niet mee' : '', klik: `if(!window._badgeKaartje(event,'${escArg(e.id)}'))window._openDetail('personages','${escArg(e.id)}')` };
+      })],
+    // Een huurling is een medestander met een loonstrookje: een eigen groepje, want "wie
+    // betalen we?" is een andere vraag dan "wie loopt mee?".
+    groepen: [['bondgenoot', 'Medestanders', 'shield'], ['huurling', 'Huurlingen', 'coins'], ['dier', 'Huisdieren', 'paw-print'], ['summon', 'Opgeroepen', 'sparkles']]
+      .map(([soort, kop, icoon]) => ({ kop, icoon, lijst: _meelopers.filter(m => _soortVan(m.c) === soort).map(m => m.w) })),
+    beurten: !combat?.active ? [] : (combat.combatants || []).map((c, i) => {
+      const kent = c.type === 'monster' && c._niveau && c._niveau !== 'naam';
+      if (kent) _combatMonsterCache.set(c.id, c);
+      return { naam: c.type === 'player' ? _roepnaam(c.name) : c.name, nu: i === combat.currentTurn, zelf: c.entityId === charId || c.name === playerName, conds: _condsVan((c.conditions || []).slice(0, 3)),
+        klik: kent ? `window.app.openCombatMonsterPanel(window._combatMonsterCache?.get('${escArg(c.id)}'))` : '' };
+    }),
+  };
   const _bladData = {
     hp: hpNum, max: maxNum, pct: hpPct, hpCls, temp: tempNum, beeld: imgUrl,
     ac: playerProfile.ac, initiative: playerProfile.initiative, speed: playerProfile.speed, extraSpeeds: _extraSpeeds,
@@ -9850,138 +9837,7 @@ async function renderMijnKarakter(opts = {}) {
 
       <!-- ═══ TAB: Party ═══ -->
       <div id="pst-party" class="player-subtab-panel${_playerSubTab !== 'party' ? ' hidden' : ''}">
-        <div id="party-stemronde"></div>
-
-        <div class="player-dash-section">
-          <div class="player-dash-section-title">${icon('users')} Mijn party</div>
-          <!-- Jij staat op je eigen regel, gecentreerd en een maat groter: op een
-               tab die "Mijn party" heet zoek je jezelf niet tussen elf anderen.
-               Daaronder de medespelers, en daar weer onder de metgezellen —
-               bondgenoten en huisdieren elk op hun eigen regel, met een kopje,
-               in plaats van achter een streepje aan de rij geplakt. -->
-          <div class="player-dash-party-row player-dash-party-row--zelf">
-            <!-- Zichzelf (altijd zichtbaar) -->
-            ${(() => {
-              const _ringR = 44, _ringC = +(2 * Math.PI * 44).toFixed(1);
-              const _ringFill = hpPct > 0 ? +(_ringC * hpPct / 100).toFixed(1) : 0;
-              const _tmpR = 47, _tmpC = +(2 * Math.PI * 47).toFixed(1);
-              const _tmpFill = (maxNum && tempNum > 0) ? +(_tmpC * Math.min(tempNum, maxNum) / maxNum).toFixed(1) : 0;
-              return `<div class="party-portrait party-portrait--self"
-                onclick="window._badgeKaartje(event,'${escArg(window.app?.state?.characterId || '')}')">
-              <div class="party-portrait-ring-wrap">
-                <svg class="party-hp-ring" viewBox="0 0 100 100" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2">
-                  <circle cx="50" cy="50" r="${_ringR}" class="party-hp-ring-bg"/>
-                  <circle cx="50" cy="50" r="${_ringR}" class="party-hp-ring-fill party-hp-ring-${hpCls}" data-ring="${esc(charId)}" data-pct="${hpPct}"
-                    stroke-dasharray="${_ringFill} ${_ringC}" transform="rotate(-90 50 50)"/>
-                  <circle cx="50" cy="50" r="${_tmpR}" class="party-hp-ring-temp-bg"/>
-                  ${_tmpFill > 0 ? `<circle cx="50" cy="50" r="${_tmpR}" class="party-hp-ring-temp"
-                    stroke-dasharray="${_tmpFill} ${_tmpC}" transform="rotate(-90 50 50)"/>` : ''}
-                </svg>
-                <div class="party-portrait-avatar-wrap avatar-${hpCls}" data-char="${esc(window.app?.state?.characterId || '')}">
-                  <img src="${imgUrl}" class="party-portrait-img"
-                    onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
-                  <div class="party-portrait-fallback" style="display:none">${icon('user')}</div>
-                </div>
-              </div>
-              <div class="party-portrait-name">${esc(_roepnaam(playerName))}</div>
-              <div class="party-portrait-sub">${hp !== '—' ? `${hp} / ${maxHp} HP${tempNum > 0 ? ` <span class="party-portrait-temp">+${tempNum}</span>` : ''}` : '—'}</div>
-            </div>`;
-            })()}
-          </div>
-          ${partyMembers.length ? '<div class="player-dash-party-row">' : ''}
-            ${partyMembers.map(e => {
-              const pImgUrl   = api.thumbForEntity(e);
-              const firstName = esc(_roepnaam(e.name));
-              // Level erbij: dat is aan tafel ook geen geheim, en het is precies
-              // wat je van een medespeler wil weten.
-              const psub      = [e.data?.ras, e.klasse || e.data?.klasse, e.level ? `${e.level}` : '']
-                                  .filter(Boolean).join(' · ');
-              const pHp       = typeof e.hp === 'number' ? e.hp : null;
-              const pMaxHp    = typeof e.maxHp === 'number' ? e.maxHp : null;
-              const pHpPct    = (pHp !== null && pMaxHp) ? Math.max(0, Math.min(100, (pHp / pMaxHp) * 100)) : 0;
-              const pHpCls    = pHpPct > 75 ? 'hp-healthy' : pHpPct > 50 ? 'hp-lightly' : pHpPct > 25 ? 'hp-wounded' : pHpPct > 0 ? 'hp-critical' : 'hp-down';
-              const pRingR = 38, pRingC = +(2 * Math.PI * 38).toFixed(1);
-              const pRingFill = pHpPct > 0 ? +(pRingC * pHpPct / 100).toFixed(1) : 0;
-              const pConds = (e.conditions || []).slice(0, 3).map(cid => {
-                const [icn, kleur] = COND_ICON[cid] || ['zap', '#8a8a8a'];
-                return `<span class="party-portrait-cond" style="color:${kleur}" title="${esc(COND_LABEL[cid])}">${icon(icn)}</span>`;
-              }).join('');
-              return `<div class="party-portrait${e.afwezig ? ' party-portrait--afwezig' : ''}"
-                onclick="if(!window._badgeKaartje(event,'${escArg(e.id)}'))window._openDetail('personages','${escArg(e.id)}')"${e.afwezig ? ' title="Doet vanavond niet mee"' : ''}>
-                <div class="party-portrait-ring-wrap">
-                  <svg class="party-hp-ring" viewBox="0 0 100 100" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2">
-                    <circle cx="50" cy="50" r="${pRingR}" class="party-hp-ring-bg"/>
-                    <circle cx="50" cy="50" r="${pRingR}" class="party-hp-ring-fill party-hp-ring-${pHpCls}" data-ring="${esc(e.id)}" data-pct="${pHpPct}"
-                      stroke-dasharray="${pRingFill} ${pRingC}" transform="rotate(-90 50 50)"/>
-                  </svg>
-                  <div class="party-portrait-avatar-wrap" data-char="${esc(e.id)}">
-                    <img src="${pImgUrl}" class="party-portrait-img"
-                      onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
-                    <div class="party-portrait-fallback" style="display:none">${icon('user')}</div>
-                  </div>
-                </div>
-                ${pConds ? `<div class="party-portrait-conds">${pConds}</div>` : ''}
-                <div class="party-portrait-name">${firstName}</div>
-                ${psub ? `<div class="party-portrait-sub">${esc(psub)}</div>` : ''}
-                ${e.afwezig ? `<div class="party-portrait-afwezig">${icon('moon')} niet mee</div>` : ''}
-              </div>`;
-            }).join('')}
-          ${partyMembers.length ? '</div>' : ''}
-          ${(() => {
-            // Een huurling is een medestander met een loonstrookje: eigen rij,
-            // want "wie betalen we?" is een andere vraag dan "wie loopt mee?".
-            const groepen = [
-              { soort: 'bondgenoot', kop: 'Medestanders', ic: 'shield' },
-              { soort: 'huurling',   kop: 'Huurlingen',   ic: 'coins' },
-              { soort: 'dier',       kop: 'Huisdieren',   ic: 'paw-print' },
-              // Een opgeroepen wezen loopt net zo goed mee. Hij heeft geen
-              // kaartje — hij bestaat zolang zijn baasje hem laat bestaan —
-              // dus hij heeft geen doorklik, maar hij hoort wel in de rij.
-              { soort: 'summon',     kop: 'Opgeroepen',   ic: 'sparkles' },
-            ];
-            const soortVan = c => c.soort === 'summon' ? 'summon'
-              : c.huurling ? 'huurling' : (c.soort || (c.subtype === 'dier' ? 'dier' : 'bondgenoot'));
-            return groepen.map(g => {
-              const lijst = companions.filter(c => soortVan(c) === g.soort);
-              if (!lijst.length) return '';
-              return `<div class="party-groep-kop">${icon(g.ic)} ${g.kop}</div>
-                <div class="player-dash-party-row">${_partyMetgezelHtml(lijst)}</div>`;
-            }).join('');
-          })()}
-          <div id="party-gevangenen"></div>
-        </div>
-
-        <div id="party-gevallenen"></div>
-
-        <!-- Initiativevolgorde (alleen tijdens gevecht) -->
-        ${combat?.active && (combat.combatants?.length || 0) > 0 ? `
-        <div class="player-dash-section player-dash-initiative">
-          <div class="player-dash-section-title">${icon('swords')} Initiativevolgorde</div>
-          <div class="player-dash-init-list">
-            ${(combat.combatants || []).map((c, i) => {
-              const isActive = i === combat.currentTurn;
-              const isMe = c.entityId === charId || c.name === playerName;
-              const displayName = c.type === 'player' ? c.name.split(' ')[0] : c.name;
-              // Was een eigen lijstje van zestien met een paar verkeerde keuzes
-              // (`lock` voor restrained én paralyzed, `minus` voor prone). Nu
-              // dezelfde sprite en kleur als op een token in het gevecht.
-              const conds = (c.conditions || []).slice(0, 3);
-              const condHtml = conds.map(cid => {
-                const [icn, kleur] = COND_ICON[cid] || ['zap', '#8a8a8a'];
-                return `<span class="player-dash-init-cond" style="color:${kleur}" title="${esc(COND_LABEL[cid])}">${icon(icn)}</span>`;
-              }).join('');
-              const isStudied = c.type === 'monster' && c._niveau && c._niveau !== 'naam';
-              if (isStudied) _combatMonsterCache.set(c.id, c);
-              const clickAttr = isStudied ? `onclick="window.app.openCombatMonsterPanel(window._combatMonsterCache?.get('${escArg(c.id)}'))" style="cursor:pointer"` : '';
-              return `<div class="player-dash-init-row${isActive ? ' player-dash-init-active' : ''}${isMe ? ' player-dash-init-me' : ''}${isStudied ? ' player-dash-init-studied' : ''}" ${clickAttr}>
-                <span class="player-dash-init-num">${i + 1}</span>
-                <span class="player-dash-init-name">${esc(displayName)}</span>
-                ${isStudied ? `<span class="player-dash-init-kennis" title="Bestudeerd — klik voor stat block">${icon('book-open')}</span>` : ''}
-                ${condHtml ? `<span class="player-dash-init-conds">${condHtml}</span>` : ''}
-              </div>`;
-            }).join('')}
-          </div>
-        </div>` : ''}
+        ${tabs.groep(_groepData)}
       </div>
 
       <!-- ═══ TAB: Mijn personage ═══ -->
@@ -10102,72 +9958,22 @@ async function renderMijnKarakter(opts = {}) {
 
       <!-- ═══ TAB: Facties & Aanzien ═══ -->
       <div id="pst-facties" class="player-subtab-panel${_playerSubTab !== 'facties' ? ' hidden' : ''}">
-        <div style="display:flex;justify-content:flex-end;padding:4px 0 0">${_geluidBtn()}</div>
-        ${!(factiesData || []).some(f => (f.rang?.index ?? 0) > 0)
-          ? `<div class="player-dash-section"><p class="dm-hint" style="opacity:.7;text-align:center;padding:24px 0">Je hebt nog geen aanzien bij facties.</p></div>`
-          : ''}
-
-        ${(factiesData || []).filter(f => (f.rang?.index ?? 0) > 0).map(f => {
-          const stijl = (f.stijl || '').replace(/[^a-z]/gi, '').toLowerCase();
-          const ladder = f.ladder || [];
-          const verworven = ladder.filter(r => r.bereikt).flatMap(r => r.unlocks || r.boons || []);
-          const next = ladder.find(r => !r.bereikt && ((r.unlocks || r.boons || []).length));
-          return `
-        <div class="player-dash-section">
-          <div class="player-dash-section-title">${_FACTIE_ICON_SET_APP.has(f.embleem) ? icon(f.embleem) : icon('landmark')} Aanzien bij ${esc(f.naam)}</div>
-          <div class="renown-card factie-card--${stijl}">
-            <div class="renown-rang">${esc(f.rang?.naam || '')}<span class="renown-trap">${(f.rang?.index ?? 0) + 1}/${f.rang?.aantal || 1}</span></div>
-            ${f.rang?.voordelen ? `<div class="renown-voordelen">${esc(f.rang.voordelen)}</div>` : ''}
-            ${verworven.length ? `<div class="factie-boons">${verworven.map(b => (b.entityId && b.entityType)
-              ? `<button class="factie-boon factie-boon--klik" title="${esc(b.tekst || b.naam || '')}"
-                  onclick="window._openDetail('${escArg(b.entityType)}','${escArg(b.entityId)}')">${esc(b.naam || '')}${icon('arrow-up-right')}</button>`
-              : `<span class="factie-boon factie-boon--stil" title="${esc(b.tekst || b.naam || '')}">${esc(b.naam || '')}</span>`).join('')}</div>` : ''}
-            ${next ? `<div class="renown-volgende">${icon('lock')} Volgende — <strong>${esc(next.naam)}</strong>${next.boons[0] ? `: ${esc(next.boons[0].naam || '')}` : ''}</div>`
-                   : (f.rang?.volgende ? `<div class="renown-volgende">Volgende — <strong>${esc(f.rang.volgende.naam)}</strong></div>` : '')}
-          </div>
-        </div>`; }).join('')}
+        ${(() => {
+          const lijst = (factiesData || []).filter(f => (f.rang?.index ?? 0) > 0);
+          return lijst.length ? `<div class="sv-facties">${lijst.map(f => tabs.aanzien(f, _FACTIE_ICON_SET_APP.has(f.embleem) ? f.embleem : 'landmark')).join('')}</div>`
+            : '<div class="player-dash-section"><p class="player-dash-empty">Je hebt nog geen aanzien bij een factie.</p></div>';
+        })()}
       </div>
 
       <!-- ═══ TAB: Mijn knapzak ═══ -->
       <div id="pst-knapzak" class="player-subtab-panel${_playerSubTab !== 'knapzak' ? ' hidden' : ''}">
         <div id="player-loot-slot">${_playerLootPanelHtml(lootData, charId)}</div>
 
-        <!-- Valuta -->
-        <div class="player-dash-section">
-          <div class="player-dash-section-title">
-            ${icon('coins')} Beurs
-            ${partyCurrency.enabled ? `<span class="currency-shared-badge">${icon('users')} Gedeeld</span>` : ''}
-          </div>
-          <div class="player-dash-currency-new">
-            <div class="player-currency-item player-currency-gold">
-              <span class="player-currency-coin" style="display:inline-flex;align-items:center;justify-content:center"><span style="display:inline-block;width:.9em;height:.9em;border-radius:50%;background:#c9a227;box-shadow:0 0 0 1px rgba(0,0,0,.2)"></span></span>
-              <div class="player-currency-body">
-                <span class="player-currency-name">${esc(_cNames.fl || MUNT_STANDAARD.fl)}</span>
-                <input class="player-currency-input" type="number" min="0" id="dash-cur-fl" aria-label="${esc(_cNames.fl || MUNT_STANDAARD.fl)}"
-                  value="${partyCurrency.enabled ? partyCurrency.fl : currency.fl}"
-                  oninput="window._dashCurrencySave()">
-              </div>
-            </div>
-            <div class="player-currency-item player-currency-silver">
-              <span class="player-currency-coin" style="display:inline-flex;align-items:center;justify-content:center"><span style="display:inline-block;width:.9em;height:.9em;border-radius:50%;background:#9090a8;box-shadow:0 0 0 1px rgba(0,0,0,.2)"></span></span>
-              <div class="player-currency-body">
-                <span class="player-currency-name">${esc(_cNames.kn || MUNT_STANDAARD.kn)}</span>
-                <input class="player-currency-input" type="number" min="0" id="dash-cur-kn" aria-label="${esc(_cNames.kn || MUNT_STANDAARD.kn)}"
-                  value="${partyCurrency.enabled ? partyCurrency.kn : currency.kn}"
-                  oninput="window._dashCurrencySave()">
-              </div>
-            </div>
-            <div class="player-currency-item player-currency-copper">
-              <span class="player-currency-coin" style="display:inline-flex;align-items:center;justify-content:center"><span style="display:inline-block;width:.9em;height:.9em;border-radius:50%;background:#9a5530;box-shadow:0 0 0 1px rgba(0,0,0,.2)"></span></span>
-              <div class="player-currency-body">
-                <span class="player-currency-name">${esc(_cNames.cl || MUNT_STANDAARD.cl)}</span>
-                <input class="player-currency-input" type="number" min="0" id="dash-cur-cl" aria-label="${esc(_cNames.cl || MUNT_STANDAARD.cl)}"
-                  value="${partyCurrency.enabled ? partyCurrency.cl : currency.cl}"
-                  oninput="window._dashCurrencySave()">
-              </div>
-            </div>
-          </div>
-        </div>
+        <!-- Links wat je bij je hebt, rechts je beurs en wat er op je afgestemd is. Op
+             een telefoon komt de beurs eerst: die zoek je vaker dan je touw. -->
+        <div class="sv-boedel"><div class="sv-boedel-smal">
+        ${tabs.beurs({ munten: partyCurrency.enabled ? partyCurrency : currency, gedeeld: !!partyCurrency.enabled, mag: !!partyCurrency.enabled || state.role === 'dm', beheer: blad.beheert(),
+          namen: { fl: _cNames.fl || MUNT_STANDAARD.fl, kn: _cNames.kn || MUNT_STANDAARD.kn, cl: _cNames.cl || MUNT_STANDAARD.cl } })}
 
         <!-- Attunement -->
         ${(() => {
@@ -10190,21 +9996,20 @@ async function renderMijnKarakter(opts = {}) {
           const _vanServer = Array.isArray(ownershipData.attunement) ? ownershipData.attunement : [];
 
           const over = attItems.length > max;
-          const _ATT_TYPE_ICON = { Weapon:icon('sword'), Armor:icon('shield'), Shield:icon('shield'), Ring:icon('swords'), Amulet:icon('swords'), 'Magic Item':icon('sparkles'), Wondrous:icon('sparkles'), Scroll:icon('scroll-text'), Other:icon('package') };
 
           function _attSectionHtml(slotIds) {
             const overflowIds = allIds.filter(id => !slotIds.includes(id));
             return `
             <div class="player-dash-section player-dash-section--attunement" id="att-section">
               <div class="player-dash-section-title">
-                ${icon('flask-conical')} Attunement
-                <span class="att-count ${over ? 'att-count--over' : ''}">${attItems.length}/${max}${over ? ` <span class="att-warn" title="Je hebt meer dan drie voorwerpen die attunement vereisen.">⚠️</span>` : ''}</span>
+                ${icon('gem')} Attunement
+                <span class="sv-kop-rechts att-count ${over ? 'att-count--over' : ''}"${over ? ` title="Je hebt meer voorwerpen dan je plekken hebt"` : ''}>${attItems.length}/${max}</span>
               </div>
               <div class="att-slots">
                 ${slotIds.map((id, idx) => {
                   const it = attItems.find(i => i.id === id);
                   if (!it) return '';
-                  const typeIcon = _ATT_TYPE_ICON[it.data?.itemType] || icon('sparkles');
+                  const typeIcon = _boedelTypeIcoon(it);
                   const canSwap = overflowIds.length > 0;
                   return `<div class="att-slot-wrap" id="att-wrap-${idx}">
                     <button class="att-slot${canSwap ? ' att-slot--swappable' : ''}"
@@ -10212,7 +10017,7 @@ async function renderMijnKarakter(opts = {}) {
                       <span class="att-slot-icon">${typeIcon}</span>
                       <span class="att-slot-name">${esc(it.name)}</span>
                     </button>
-                    ${canSwap ? `<button class="att-swap-btn" onclick="event.stopPropagation();window._attOpenSwap(${idx})" title="Vervang door ander voorwerp">↔</button>` : ''}
+                    ${canSwap ? `<button class="att-swap-btn" onclick="event.stopPropagation();window._attOpenSwap(${idx})" title="Vervang door ander voorwerp">Ruil</button>` : ''}
                   </div>`;
                 }).join('')}
                 ${Array.from({length: Math.max(0, max - slotIds.length)}, () =>
@@ -10238,7 +10043,7 @@ async function renderMijnKarakter(opts = {}) {
             popup.innerHTML = overflowIds.map(id => {
               const it = window._attAllItems.find(i => i.id === id);
               if (!it) return '';
-              const _attIcon = _ATT_TYPE_ICON[it.data?.itemType] || icon('sparkles');
+              const _attIcon = _boedelTypeIcoon(it);
               return `<button class="att-swap-option" onclick="window._attDoSwap(${slotIdx},'${escArg(id)}')">
                 <span>${_attIcon}</span> ${esc(it.name)}
               </button>`;
@@ -10278,71 +10083,25 @@ async function renderMijnKarakter(opts = {}) {
           return _attSectionHtml(slotIds);
         })()}
 
+        </div><div class="sv-boedel-breed">
         <!-- Geclaimde & losse voorwerpen -->
         <div class="player-dash-section">
           <div class="player-dash-section-title">${icon('package')} ${state.role === 'dm' ? 'Voorwerpen' : 'Jouw voorwerpen'}</div>
-          ${myItems.length > 0 ? (() => {
-            const _ITEM_CATS = [
-              { key: 'Wapen',                 label: 'Wapens',      icon: icon('sword') },
-              { key: 'Weapon',                label: 'Wapens',      icon: icon('sword') },
-              { key: 'Uitrusting',            label: 'Uitrusting',  icon: icon('shield') },
-              { key: 'Armor',                 label: 'Uitrusting',  icon: icon('shield') },
-              { key: 'Shield',                label: 'Uitrusting',  icon: icon('shield') },
-              { key: 'Toveritem',             label: 'Toveritems',  icon: icon('sparkles') },
-              { key: 'Magic Item',            label: 'Toveritems',  icon: icon('sparkles') },
-              { key: 'Wondrous item',         label: 'Toveritems',  icon: icon('sparkles') },
-              { key: 'Drank',                 label: 'Drankjes',    icon: icon('flask-conical') },
-              { key: 'Potion',                label: 'Drankjes',    icon: icon('flask-conical') },
-              { key: 'Scroll',                label: 'Scrolls',     icon: icon('scroll-text') },
-              { key: 'Ring',                  label: 'Ringen',      icon: icon('star') },
-              { key: 'Amulet',                label: 'Amuletten',   icon: icon('sparkles') },
-              { key: 'Musical instrument',    label: 'Instrument',  icon: icon('volume-2') },
-              { key: 'Consumable',            label: 'Verbruiksitem', icon: icon('flask-conical') },
-            ];
-            // Sort items by category order, then overig
-            const _catOrder = _ITEM_CATS.map(c => c.key);
-            const sortedItems = [...myItems].sort((a, b) => {
-              const tA = a.data?.itemType || a.subtype || '';
-              const tB = b.data?.itemType || b.subtype || '';
-              const iA = _catOrder.indexOf(tA);
-              const iB = _catOrder.indexOf(tB);
-              const rA = iA === -1 ? 999 : iA;
-              const rB = iB === -1 ? 999 : iB;
-              return rA - rB || a.name.localeCompare(b.name);
-            });
-            window._knapzakCarouselItems = sortedItems;
+          ${(() => {
+            window._knapzakCarouselItems = tabs.opVolgorde(myItems);
             window._boedelCtx = { charId, dex: _mod('dex') };
             // Stond er een venster open (je dronk net een drankje, de tab
             // werd hertekend), dan krijgt dat de verse stand.
             setTimeout(() => window._boedelVensterVernieuw?.(), 0);
-            return `<div class="boedel-raster" id="boedel-raster">${sortedItems.map(_boedelKaartHtml).join('')}</div>`;
-          })() : ''}
-          ${(() => {
-            const _isGoddelijk = (si) => si.eed || si.zegen || si.subtype === 'eed' || si.subtype === 'zegen' || si.subtype === 'vloek';
-            const gewone = simpleItems.filter(si => !_isGoddelijk(si));
-            return gewone.length ? `<ul class="player-dash-simple-list">${gewone.map(si => `
-              <li class="player-dash-simple-item">
-                <span class="player-dash-simple-name">${esc(si.name)}</span>
-                ${si.note ? `<span class="player-dash-simple-note">${esc(si.note)}</span>` : ''}
-                ${si.entityId ? `<button class="herberg-bubble-card-btn" style="margin-left:4px;font-size:0.65rem;padding:1px 4px;line-height:1.3;" onclick="window._openDetail('${escArg(si.entityType)}','${escArg(si.entityId)}')" title="Open kaartje">${icon('arrow-up-right')}</button>` : ''}
-                <button class="player-dash-simple-del" onclick="window._dashRemoveItem('${escArg(si.id)}')" title="Verwijder">×</button>
-              </li>`).join('')}</ul>` : '';
+            if (!myItems.length) return `<p class="player-dash-empty">Nog geen voorwerpen.</p>`;
+            return `<div id="boedel-vakken">${tabs.vakken(myItems, _boedelVakNu())}</div><div class="boedel-raster" id="boedel-raster">${_boedelInBeeld().map(_boedelKaartHtml).join('')}</div>`;
           })()}
-          ${myItems.length === 0 && simpleItems.filter(si => !si.eed && !si.zegen).length === 0 ? '<p class="player-dash-empty">Nog geen voorwerpen.</p>' : ''}
-          <div class="player-dash-add-item">
-            <input id="dash-item-name" class="player-dash-add-item-input" type="text"
-              placeholder="Naam voorwerp…" maxlength="80"
-              onkeydown="if(event.key==='Enter')window._dashAddItem()">
-            <input id="dash-item-note" class="player-dash-add-item-note" type="text"
-              placeholder="Notitie (optioneel)" maxlength="500"
-              onkeydown="if(event.key==='Enter')window._dashAddItem()">
-            <button class="player-dash-add-item-btn" onclick="window._dashAddItem()">+</button>
-          </div>
         </div>
+        ${tabs.losseDingen(simpleItems.filter(si => !tabs.goddelijk(si)), blad.beheert())}
 
         <!-- Zegeningen & Vloeken — aparte sectie onder Jouw voorwerpen -->
         ${(() => {
-          const goddelijk = simpleItems.filter(si => si.eed || si.zegen);
+          const goddelijk = simpleItems.filter(tabs.goddelijk);
           if (!goddelijk.length) return '';
           const _renderGoddelijkSlide = (si) => {
             const isVloek = si.status === 'vloek';
@@ -10425,6 +10184,7 @@ async function renderMijnKarakter(opts = {}) {
               <div class="boedel-raster">${goddelijk.map(_godKaart).join('')}</div>
             </div>`;
         })()}
+        </div></div>
       </div>
 
       <!-- ═══ TAB: Progressie ═══ -->
@@ -10480,63 +10240,8 @@ async function renderMijnKarakter(opts = {}) {
              post: ze staan nu in het zoekvenster (leeg veld) en als ster-filter
              boven een tabblad. -->
 
-        ${(() => {
-          const brieven   = berichtenLijst.filter(m => m.type === 'brief');
-          const berichten = berichtenLijst.filter(m => m.type !== 'brief');
-          let out = '';
-
-          // Brieven (document-kaarten)
-          if (brieven.length > 0) {
-            out += `<div class="player-dash-section">
-              <div class="player-dash-section-title">${icon('mail')} Brieven &amp; berichten</div>
-              ${brieven.map(m => `
-                <div class="speler-brief-card${m.gelezen ? '' : ' speler-brief-card--nieuw'}${m.thema ? ` speler-brief-card--${esc(m.thema)}` : ''}${m.thema === 'factie' && !m.gelezen ? ' speler-brief-card--verzegeld' : ''}" data-mid="${esc(m.id)}"${m.thema === 'factie' ? ` style="--brief-kleur:${_factieKleurHex(m.kleur)}"` : ''} onclick="window._briefToggle('${escArg(m.id)}')">
-                  ${m.thema ? `<div class="speler-brief-letterhead speler-brief-letterhead--${esc(m.thema)}">${_briefLetterhead(m)}</div>` : ''}
-                  <div class="speler-brief-header">
-                    <div class="speler-brief-header-main">
-                      ${m.titel ? `<div class="speler-brief-titel">${esc(m.titel)}</div>` : ''}
-                      ${m.afzender ? `<div class="speler-brief-afzender-inline">van <em>${esc(m.afzender)}</em></div>` : ''}
-                      <div class="speler-brief-meta-inline">${m.datum ? m.datum : _fmtBerichtDate(m.timestamp)}${m.gelezen ? '' : ' · <strong>nieuw</strong>'}</div>
-                    </div>
-                    ${m.gelezen || m.thema === 'factie' ? '' : '<span class="brief-was" aria-hidden="true"><i></i><i></i></span>'}
-                    <span class="speler-brief-chevron">▾</span>
-                    <button class="bericht-del-btn speler-brief-trash" title="Weggooien" onclick="event.stopPropagation();window._briefPlayerDelete('${escArg(m.id)}')">${icon('trash')}</button>
-                  </div>
-                  <div class="speler-brief-body">
-                    ${m.afzender ? `<div class="speler-brief-afzender">
-                      Van: <em>${esc(m.afzender)}</em>${m.entityId ? ` <button class="herberg-bubble-card-btn" style="font-size:0.65rem;padding:1px 4px;line-height:1.3;margin-left:3px" onclick="event.stopPropagation();window._openDetail('${escArg(m.entityType)}','${escArg(m.entityId)}')" title="Open kaartje">${icon('arrow-up-right')}</button>` : ''}
-                    </div>` : ''}
-                    <div class="speler-brief-tekst parchment-block" data-stijl="${esc(m.briefstijl || 'oud')}">${(window.renderParchment || mdToHtml)(m.tekst || '').replace(/👁/g,icon('eye')).replace(/👂/g,icon('zap')).replace(/👃/g,icon('flask-conical')).replace(/👅/g,icon('potion')).replace(/✋/g,icon('heart'))}</div>
-                  </div>
-                </div>`).join('')}
-            </div>`;
-          }
-
-          // Gewone geheime berichten (tekstbubbles)
-          if (berichten.length > 0) {
-            out += `<div class="player-dash-section">
-              <div class="player-dash-section-title">${icon('message-circle')} Geheime berichten</div>
-              ${berichten.slice().reverse().map(m => `
-                <div class="speler-bericht-item${m.gelezen ? '' : ' speler-bericht-item--nieuw'}"
-                  data-mid="${esc(m.id)}" onclick="window._berichtMarkGelezen('${escArg(m.id)}')">
-                  <div class="speler-bericht-row">
-                    <div class="speler-bericht-tekst">${esc(m.tekst)}</div>
-                    <button class="bericht-del-btn" title="Verwijder" onclick="event.stopPropagation();window._berichtPlayerDelete('${escArg(m.id)}')">${icon('x')}</button>
-                  </div>
-                  <div class="speler-bericht-meta">${_fmtBerichtDate(m.timestamp)}${m.gelezen ? '' : ' · <strong>nieuw</strong>'}</div>
-                </div>`).join('')}
-            </div>`;
-          }
-
-          if (brieven.length === 0 && berichten.length === 0) {
-            out += `<div class="player-dash-section">
-              <div class="player-dash-section-title">${icon('message-circle')} Berichten</div>
-              <p class="player-dash-empty">Nog geen berichten ontvangen.</p>
-            </div>`;
-          }
-
-          return out;
-        })()}
+        ${tabs.post({ lijst: berichtenLijst, briefhoofd: _briefLetterhead, datum: _fmtBerichtDate, kleur: _factieKleurHex,
+          tekst: t => (window.renderParchment || mdToHtml)(t).replace(/👁/g, icon('eye')).replace(/👂/g, icon('zap')).replace(/👃/g, icon('flask-conical')).replace(/👅/g, icon('potion')).replace(/✋/g, icon('heart')) })}
       </div>
 
     </div>`;
@@ -11781,7 +11486,8 @@ async function renderMijnKarakter(opts = {}) {
     } catch { /* ok */ }
   };
 
-  window._dashRemoveItem = async function(itemId) {
+  window._dashRemoveItem = async function(itemId, naam) {
+    if (!confirm(`"${naam || 'Dit'}" weggooien?`)) return;
     try {
       await api.removePlayerItem(charId, itemId);
       renderMijnKarakter(opts);
@@ -11819,6 +11525,22 @@ async function renderMijnKarakter(opts = {}) {
   // ── Valuta ──
   window._dashCurrencyFlush = async function() { /* no-op: saves happen immediately on input */ };
 
+  // Betalen of ontvangen: eerst vers ophalen wat er in de beurs zit, want van een gedeelde
+  // beurs kan een ander net iets uitgegeven hebben. De app wisselt zelf terug.
+  window._beursBoek = async function(kant) {
+    const veld = document.getElementById('dash-cur-bedrag'), uit = document.getElementById('sv-betaal-uit'), cl = tabs.bedrag(veld?.value);
+    const fout = (t) => { if (uit) { uit.textContent = t; uit.classList.add('is-fout'); } veld?.focus(); };
+    if (!cl) return fout('Vul een bedrag in, bijvoorbeeld 1,34.');
+    try {
+      const nu = partyCurrency.enabled ? await api.getPartyCurrency() : await api.getPlayerCurrency(charId);
+      const straks = tabs.inCl(nu) + kant * cl;
+      if (straks < 0) return fout(`Dat zit er niet in: je hebt ${window.formatCl(tabs.inCl(nu))}.`);
+      const m = tabs.uitCl(straks);
+      if (partyCurrency.enabled) await api.patchPartyCurrency(m); else await api.patchPlayerCurrency(charId, m);
+      veld?.blur();
+      renderMijnKarakter(opts);
+    } catch (e) { fout(e?.message || 'Dat lukte niet.'); }
+  };
   window._dashCurrencySave = async function() {
     const fl = Math.max(0, parseInt(document.getElementById('dash-cur-fl')?.value) || 0);
     const kn = Math.max(0, parseInt(document.getElementById('dash-cur-kn')?.value) || 0);
@@ -12043,16 +11765,26 @@ async function renderMijnKarakter(opts = {}) {
   window._briefToggle = function(msgId) {
     const card = document.querySelector(`.speler-brief-card[data-mid="${msgId}"]`);
     if (!card) return;
-    card.classList.toggle('speler-brief-card--open');
-    // Mark as read when opening
-    if (card.classList.contains('speler-brief-card--open')) {
-      window._leven?.brief(card);
-      window._berichtMarkGelezen(msgId);
-    }
+    const open = card.classList.toggle('speler-brief-card--open');
+    tabs.zetOpen(msgId, open);
+    card.querySelector('.sv-brief-kop')?.setAttribute('aria-expanded', open);
+    window._hoor?.('kaartje');
+    if (open) { window._leven?.brief(card); window._berichtMarkGelezen(msgId); }
+  };
+  // Een geheim bericht ligt dicht tot je het openvouwt: wie naast je zit leest anders mee.
+  window._briefjeVouw = function(msgId) {
+    const el = document.querySelector(`.speler-bericht-item[data-mid="${msgId}"]`);
+    if (!el) return;
+    const open = el.classList.toggle('is-open');
+    tabs.zetOpen(msgId, open);
+    el.querySelector('.sv-briefje-kop')?.setAttribute('aria-expanded', open);
+    window._hoor?.('kaartje');
+    if (open) window._berichtMarkGelezen(msgId);
   };
 
   window._berichtPlayerDelete = async function(msgId) {
     if (!charId || !msgId) return;
+    if (!confirm('Dit bericht weggooien?')) return;
     const item = document.querySelector(`.speler-bericht-item[data-mid="${msgId}"]`);
     if (item) item.remove();
     try { await api.deleteBericht(charId, msgId); } catch { /* ok */ }
@@ -12061,6 +11793,7 @@ async function renderMijnKarakter(opts = {}) {
   // Zachte verwijdering van een brief (DM ziet 'weggegooid', speler ziet het niet meer)
   window._briefPlayerDelete = async function(postId) {
     if (!charId || !postId) return;
+    if (!confirm('Deze brief weggooien?')) return;
     const item = document.querySelector(`.speler-brief-card[data-mid="${postId}"]`);
     if (item) item.remove();
     try { await api.deletePost(charId, postId); } catch { /* ok */ }
@@ -17581,7 +17314,17 @@ const HELP_CONFIG = {
     stappen: [
       {
         titel: 'Boedel & Knapzak',
-        tekst: 'Hier staan al je bezittingen: je beurs, jouw voorwerpen en de Zegeningen & Vloeken die je draagt. Je voorwerpen staan als kaartjes naast elkaar, net als in het archief: de rand zegt hoe zeldzaam iets is, rechtsboven staat een aantal of je AC, en onderaan hoeveel charges er nog over zijn. Klik op een kaartje voor de hele beschrijving; met de pijltjes of een veeg blader je naar het volgende.',
+        tekst: 'Hier staan al je bezittingen: je beurs, jouw voorwerpen en de Zegeningen & Vloeken die je draagt. Je voorwerpen staan als kaartjes naast elkaar, net als in het archief: de rand zegt hoe zeldzaam iets is, rechtsboven staat een aantal of je AC, en onderaan hoeveel charges er nog over zijn. Klik op een kaartje voor de hele beschrijving; met de pijltjes of een veeg blader je naar het volgende. Heb je veel bij je, dan kies je boven de kaartjes welke soort je wilt zien.',
+        afbeelding: null,
+      },
+      {
+        titel: 'Je beurs',
+        tekst: 'Hier staat hoeveel geld je hebt. Is de beurs van de hele party, dan kun je zelf **Betalen** en **Ontvangen**: tik een bedrag in en de app wisselt terug. Met een komma gaat het snel: `1,34` is één gouden munt, drie zilveren en vier koperen. `3 sp` mag ook. Heb je een eigen beurs, dan houdt je DM die bij; wat je in een winkel uitgeeft gaat er vanzelf af.',
+        afbeelding: null,
+      },
+      {
+        titel: 'Beheer',
+        tekst: 'Met **Beheer** bovenaan schrijf je losse spullen op die geen kaartje hebben (een zilveren knoop, drie dagen rantsoen) en gooi je ze weer weg. Is de beurs van de hele party, dan zet je daar ook de aantallen recht.',
         afbeelding: null,
       },
       {
@@ -17602,12 +17345,28 @@ const HELP_CONFIG = {
     ],
   }),
 
+  berichten: () => ({
+    titel: 'Berichten',
+    stappen: [
+      {
+        titel: 'Brieven',
+        tekst: 'Post die je personage krijgt. Een brief met een lakzegel heb je nog niet gelezen: tik erop en hij gaat open. Nog een tik en hij gaat weer dicht. Weggooien staat onderaan de brief.',
+        afbeelding: null,
+      },
+      {
+        titel: 'Geheime berichten',
+        tekst: 'Wat je DM alleen jou vertelt. Een nieuw bericht ligt dichtgevouwen, zodat wie naast je zit niet meeleest. Tik erop om het open te vouwen, en nog eens om het weer weg te stoppen.',
+        afbeelding: null,
+      },
+    ],
+  }),
+
   party: () => ({
     titel: 'Party',
     stappen: [
       {
         titel: 'Party-overzicht',
-        tekst: 'Dit tabblad toont de andere leden van jouw groep. Je kunt zien wie aanwezig is voor de sessie. Bovenaan staan eventuele ontdekkingen en de volgorde op initiative als er een gevecht loopt.',
+        tekst: 'Wie er in je party zit, met jezelf bovenaan. Achter elke naam staat hoe iemand eraan toe is, van ongedeerd tot buiten gevecht, en eronder welke condities er op hem liggen. Tik op iemand voor zijn kaartje. Loopt er een gevecht, dan staat bovenaan de volgorde op initiative.',
         afbeelding: null,
       },
       {

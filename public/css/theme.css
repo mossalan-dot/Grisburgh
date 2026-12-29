@@ -37744,3 +37744,102 @@ body.herberg-actief .herberg-scene[style] { background-color: transparent; }
 .hd-steen.is-vrij .hd-om { fill: #dba51c; }
 .hd-steen.is-op { opacity: .5; }
 .hd-steen.is-op .hd-rand { display: none; }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   HET SPELERSBLAD: GROEP, BOEDEL, BERICHTEN EN FACTIES (bladtabs.js)
+   ══════════════════════════════════════════════════════════════════════════ */
+:is(#pst-party, #pst-knapzak, #pst-berichten, #pst-facties) .player-dash-section { margin: 0 0 12px; padding: 13px 14px; }
+:is(#pst-party, #pst-knapzak, #pst-berichten, #pst-facties) .player-dash-section-title { font-size: 15px; }
+:is(#pst-party, #pst-knapzak, #pst-berichten, #pst-facties) .player-dash-empty { margin: 4px 0; font: 17px 'Crimson Text', serif; color: #6f5228; }
+.sv-kop-rechts .icon { width: 15px; height: 15px; vertical-align: -2px; }
+
+/* ── Groep: iedereen op een eigen regel ── */
+.sv-meelopers:not(:has(.sv-wie)) { display: none; }
+@media (min-width: 900px) {
+  .sv-kolommen:has(> .sv-kolom--erbij):not(:has(> .sv-kolom--erbij :is(.sv-wie, .party-gevallen))) { grid-template-columns: minmax(0, 1fr); }
+  .sv-kolommen:has(> .sv-kolom--erbij):not(:has(> .sv-kolom--erbij :is(.sv-wie, .party-gevallen))) .sv-wie-rij { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 26px; }
+}
+.party-portrait.sv-wie { position: relative; display: grid; grid-template-columns: 62px minmax(0, 1fr) auto; align-items: center; gap: 0 13px; width: auto; min-width: 0; max-width: none; padding: 8px 4px; border-bottom: 1px solid rgba(196, 168, 122, .38); text-align: left; transform: none; }
+.party-portrait.sv-wie:last-child { border-bottom: 0; } .party-portrait.sv-wie[role="button"] { cursor: pointer; transition: background var(--duur-tik) var(--vaart); } .party-portrait.sv-wie[role="button"]:hover { background: rgba(255, 250, 238, .6); }
+.party-portrait.sv-wie:focus-visible { outline: 2px solid #8b5e1a; outline-offset: -2px; border-radius: 8px; }
+.sv-wie.party-portrait--self { margin: 0 -4px 6px; padding: 10px 8px; border: 1px solid #d0a03a !important; border-radius: 10px; background: linear-gradient(100deg, rgba(255, 246, 214, .9), rgba(247, 228, 178, .5)); }
+.sv-wie .party-portrait-ring-wrap { position: relative; width: 62px; height: 62px; margin: 0; display: grid; place-items: center; }
+.sv-wie .party-hp-ring { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.sv-wie .party-portrait-avatar-wrap { width: 49px; height: 49px; margin: 0; }
+.sv-wie .party-portrait-img, .sv-wie .party-portrait-fallback { width: 49px; height: 49px; }
+.sv-wie-tekst { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.sv-wie .party-portrait-name { max-width: none; overflow: visible; font: 700 17px/1.15 'Cinzel', serif; letter-spacing: 0; text-transform: none; text-align: left; white-space: normal; color: #2a1a08; }
+.sv-wie .party-portrait-sub { max-width: none; font: 16px/1.2 'Crimson Text', serif; text-align: left; white-space: normal; color: #6f5228; }
+.sv-wie .party-huurling-loon--achter { color: #9c2a18; font-weight: 600; } .sv-wie .party-portrait-sub .icon { width: 14px; height: 14px; vertical-align: -2px; }
+.sv-wie-stand { font: 600 16px/1.15 'Crimson Text', serif; color: #2c6e31; text-align: right; } .sv-wie-stand.is-hp-wounded { color: #a94a00; } .sv-wie-stand.is-hp-lightly { color: #6d5c00; } .sv-wie-stand:is(.is-hp-critical, .is-hp-down) { color: #a51f16; }
+.sv-wie-stand .icon { width: 14px; height: 14px; vertical-align: -2px; } .sv-wie-stand small { font-size: 14px; color: #2d6a96; } .sv-wie.party-portrait--self .sv-wie-stand { font: 700 18px 'Cinzel', serif; }
+.party-portrait--gevangen .sv-wie-stand, .party-portrait--afwezig .sv-wie-stand { color: #6f5228; }
+.sv-wie-conds { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; } .sv-wie-conds i { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px 1px 6px; border: 1px solid color-mix(in srgb, var(--c, #8a6d3a) 60%, #d8c08e); border-radius: 11px; background: rgba(255, 250, 238, .8); color: #3a2410; font: 15px/1.25 'Crimson Text', serif; }
+.sv-wie-conds .icon { width: 13px; height: 13px; color: var(--c); }
+#pst-party .party-groep-kop { margin: 12px 0 0; font: 600 14px 'Cinzel', serif; letter-spacing: .02em; text-transform: none; color: #6f5228; } #pst-party .player-dash-section-title + .party-groep-kop { margin-top: 2px; }
+#pst-party .player-dash-init-list { margin: 0; padding: 0; list-style: none; } #pst-party .player-dash-init-row { position: relative; min-height: 40px; box-sizing: border-box; padding: 5px 10px; font-size: 17px; } #pst-party .player-dash-init-row[role="button"] { cursor: pointer; }
+#pst-party .player-dash-init-active { background: linear-gradient(100deg, #f7df9a, rgba(247, 228, 178, .45)); box-shadow: inset 0 0 0 1px #d0a03a; } #pst-party .player-dash-init-num { font-size: 14px; color: #7a5c2c; }
+#pst-party .player-dash-init-name { font: inherit; font-family: 'Crimson Text', serif; } #pst-party :is(.player-dash-init-kennis, .player-dash-init-cond) .icon { width: 16px; height: 16px; } #pst-party .player-dash-init-kennis { color: #2f6f9c; opacity: 1; }
+.sv-aanzet { padding: 1px 9px; border-radius: 10px; background: #7a4d00; color: #fff3d0; font: 600 13px/1.5 'Cinzel', serif; }
+
+/* ── Boedel ── */
+.sv-boedel { display: flex; flex-direction: column; } .sv-boedel > * { min-width: 0; }
+@media (min-width: 900px) { .sv-boedel { display: grid; grid-template-columns: minmax(0, 1fr) 350px; gap: 0 18px; align-items: start; } .sv-boedel-smal { order: 2; } .sv-boedel-breed { order: 1; } }
+.sv-munten { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.player-dashboard .sv-munt { position: relative; display: grid; grid-template-columns: auto auto; justify-content: center; align-items: center; gap: 1px 9px; min-width: 0; padding: 4px 2px; border: 0; border-radius: 0; background: none; } .player-dashboard .sv-munt + .sv-munt { border-left: 1px solid rgba(196, 168, 122, .5); }
+.sv-munt .player-currency-coin { display: block; line-height: 0; }
+.sv-munt .player-currency-coin > span { --m: #d9ab35; --d: #8a5f0c; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: radial-gradient(circle at 34% 28%, #fff7 0 12%, #fff0 42%), radial-gradient(circle, var(--m) 0 54%, var(--d) 56% 61%, var(--m) 63% 100%); box-shadow: inset 0 0 0 1.5px var(--d), 0 2px 3px rgba(40, 22, 4, .35); }
+.sv-munt--kn .player-currency-coin > span { --m: #c3c6cf; --d: #6a6e7a; } .sv-munt--cl .player-currency-coin > span { --m: #c47a4a; --d: #7a3d1a; }
+.sv-munt > b { font: 700 25px/1.1 'Cinzel', serif; color: #2a1a08; } .sv-munt .player-currency-name { grid-column: 1 / -1; font: 16px/1.2 'Crimson Text', serif; letter-spacing: 0; text-transform: none; text-align: center; color: #6f5228; }
+.sv-munt .player-currency-input { width: 62px; min-height: 40px; font: 700 20px 'Cinzel', serif; }
+.sv-betaal { display: flex; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(196, 168, 122, .5); } .sv-betaal input { flex: 1; min-width: 70px; } .sv-betaal .dm-btn { min-height: 42px; }
+.sv-betaal input, .sv-erbij input { box-sizing: border-box; min-height: 42px; padding: 4px 11px; border: 1px solid #b08a4c; border-radius: 6px; background: #fffaf0; color: #2a1a08; font: 18px 'Crimson Text', serif; } :is(.sv-betaal, .sv-erbij) input::placeholder { color: #8a7250; }
+.sv-betaal-uit { margin: 7px 2px 0; font: 16px/1.3 'Crimson Text', serif; color: #5c4220; } .sv-betaal-uit:empty { display: none; } .sv-betaal-uit.is-fout { color: #a51f16; font-weight: 600; }
+.sv-vakken { display: flex; flex-wrap: wrap; gap: 7px; margin: 0 0 11px; } .sv-vakken button { display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 3px 13px 3px 10px; border: 1px solid #b08a4c; border-radius: 19px; background: rgba(255, 250, 238, .6); color: #4a2e08; font: 16px 'Crimson Text', serif; cursor: pointer; transition: background var(--duur-tik) var(--vaart); }
+.sv-vakken button:hover { background: #f7e8c4; } .sv-vakken button[aria-pressed="true"] { border-color: #7a4d00; background: #7a4d00; color: #fff3d0; } .sv-vakken .icon { width: 15px; height: 15px; } .sv-vakken small { font-size: 14px; opacity: .85; }
+#pst-knapzak .att-count { font: 600 15px 'Crimson Text', serif; letter-spacing: 0; color: #5a3a9a; } #pst-knapzak .att-count--over { color: #a51f16; }
+#pst-knapzak .att-slot { justify-content: center; min-height: 84px; } #pst-knapzak .att-slot-name { font: 15px/1.15 'Crimson Text', serif; overflow-wrap: anywhere; word-break: normal; } #pst-knapzak .att-slot-empty-label { font: 15px 'Crimson Text', serif; letter-spacing: 0; text-transform: none; color: #7a68a4; }
+#pst-knapzak .att-slot--swappable { padding-bottom: 38px; } #pst-knapzak .att-swap-btn { min-height: 28px; padding: 1px 12px; font-size: 13px; color: #4a2a8a; } #pst-knapzak .att-swap-option { min-height: 38px; font: 16px 'Crimson Text', serif; }
+.sv-los { margin: 0; padding: 0; list-style: none; } .sv-los li { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 5px 2px; border-bottom: 1px solid rgba(196, 168, 122, .35); } .sv-los li:last-child { border-bottom: 0; }
+.sv-los li > span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .sv-los b { display: block; font: 600 18px/1.2 'Crimson Text', serif; color: #2a1a08; } .sv-los small { display: block; font: 16px/1.25 'Crimson Text', serif; color: #6f5228; }
+.sv-rond { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border: 1px solid rgba(176, 138, 76, .7); border-radius: 50%; background: rgba(255, 250, 238, .7); color: #5c3d10; cursor: pointer; } .sv-rond .icon { width: 16px; height: 16px; } .sv-rond:hover { background: #f7e8c4; }
+.sv-erbij { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; } .sv-erbij input { flex: 1 1 160px; min-width: 0; } .sv-erbij .dm-btn { min-height: 42px; }
+
+/* ── Berichten: een brief open je, een geheim bericht vouw je open ── */
+.sv-post { display: flex; flex-direction: column; gap: 10px; }
+#pst-berichten :is(.speler-brief-card, .speler-bericht-item) { margin: 0; padding: 0; cursor: default; }
+:is(.sv-brief-kop, .sv-briefje-kop) { display: block; box-sizing: border-box; width: 100%; padding: 11px 13px; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; } :is(.sv-brief-kop, .sv-briefje-kop):focus-visible { outline: 2px solid #8b5e1a; outline-offset: -3px; border-radius: 7px; }
+.sv-brief-kop .speler-brief-letterhead { display: block; font-size: 14px; } .sv-brief-kop .speler-brief-header-main > * { display: block; }
+#pst-berichten .speler-brief-titel { font-size: 17px; line-height: 1.2; letter-spacing: 0; } #pst-berichten .speler-brief-afzender-inline { font-size: 16.5px; line-height: 1.25; } #pst-berichten .speler-brief-meta-inline { font: 15px/1.3 'Crimson Text', serif; color: #6f5228; }
+#pst-berichten .speler-brief-body { margin: 0 13px; padding: 10px 0 12px; } #pst-berichten .speler-brief-chevron { font-size: 18px; color: #7a5c2c; }
+#pst-berichten .speler-brief-tekst { font-size: 17.5px; }
+.sv-nieuw { display: none; margin-left: 8px; padding: 0 8px; border-radius: 9px; background: #8c1f12; color: #fff3dc; font: 600 14px/1.4 'Crimson Text', serif; } :is(.speler-brief-card--nieuw, .speler-bericht-item--nieuw) .sv-nieuw { display: inline-block; }
+.sv-brief-voet { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 12px; } .sv-brief-voet .dm-btn { min-height: 38px; }
+#pst-berichten .sv-briefje { position: relative; border: 1px solid #c8a87a; border-radius: 3px; background: linear-gradient(178deg, #fdf6e2, #f3e4c0); box-shadow: 0 2px 5px rgba(60, 34, 6, .16); }
+.sv-briefje-kop { display: flex; align-items: center; gap: 11px; min-height: 58px; }
+.sv-briefje:not(.is-open) { clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 0 100%); } .sv-briefje:not(.is-open)::after { content: ''; position: absolute; top: 0; right: 0; width: 20px; height: 20px; background: linear-gradient(45deg, #d3b67e 48%, #a9854a 50%, transparent 52%); }
+.sv-briefje-kop > .icon { width: 19px; height: 19px; color: #8b5e1a; } .sv-briefje-kop > span:nth-of-type(1) { flex: 1; } .sv-dicht { display: block; font: 600 16px 'Cinzel', serif; color: #3a2410; } .sv-briefje-kop small { font: 15px 'Crimson Text', serif; color: #6f5228; }
+.sv-briefje.is-open .speler-brief-chevron { transform: rotate(180deg); }
+.sv-briefje-in { display: grid; padding: 0 14px 12px; } .sv-briefje:not(.is-open) .sv-briefje-in { display: none; } .sv-briefje.is-open .sv-briefje-in { transform-origin: top; animation: sv-vouw var(--duur-groot) var(--vaart); }
+@keyframes sv-vouw { from { opacity: 0; transform: perspective(800px) rotateX(-55deg); } }
+#pst-berichten .speler-bericht-tekst { margin: 0; font: 20px/1.4 'Kalam', cursive; color: #2f2210; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* ── Facties: je rang als trap ── */
+@media (min-width: 900px) { .sv-facties { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 18px; align-items: start; } .sv-facties > :only-child { grid-column: 1 / -1; } }
+.sv-factie .renown-rang { display: block; font-size: 21px; } .sv-factie p { margin: 7px 0 0; } .sv-factie .renown-voordelen { font: 17px/1.35 'Crimson Text', serif; color: #3a2410; }
+.sv-factie .renown-volgende { padding-top: 9px; font: 16px/1.3 'Crimson Text', serif; color: #6f5228; } .sv-factie .renown-volgende .icon { width: 15px; height: 15px; opacity: 1; } .sv-factie .factie-boons { margin-top: 9px; } .sv-factie .factie-boon { min-height: 34px; font-size: 15.5px; }
+.sv-ladder { display: flex; margin: 9px 0 4px; padding: 0; list-style: none; } .sv-ladder li { position: relative; flex: 1; height: 16px; } .sv-ladder li:last-child { flex: none; width: 16px; }
+.sv-ladder li::before { content: ''; position: absolute; z-index: 1; left: 0; top: 2px; box-sizing: border-box; width: 13px; height: 13px; border: 2px solid #a98a55; border-radius: 50%; background: #f6edd8; } .sv-ladder li:not(:last-child)::after { content: ''; position: absolute; left: 12px; right: 0; top: 7px; height: 3px; background: rgba(169, 138, 85, .45); }
+.sv-ladder .is-geweest::before, .sv-ladder .is-nu::before { border-color: #8a5f0c; background: #d9ab35; } .sv-ladder .is-geweest::after { background: #b9892a !important; } .sv-ladder .is-nu::before { box-shadow: 0 0 0 3px rgba(217, 171, 53, .4); }
+@media (prefers-reduced-motion: reduce) { .sv-briefje.is-open .sv-briefje-in { animation: none; } }
+#pst-berichten .speler-brief-card--factie :is(.speler-brief-titel, .speler-brief-letterhead, .speler-brief-afzender-inline) { color: color-mix(in srgb, var(--brief-kleur, #b8860b) 45%, #2a1204); }
+.sv-wie .party-portrait-fallback { background: #e2cc9c; color: #6a4a1a; } .sv-wie .party-portrait-fallback .icon { width: 24px; height: 24px; opacity: 1; }
+:is(#pst-party, #pst-knapzak, #pst-berichten, #pst-facties) .dm-btn { font-size: 14px; }
+#pst-knapzak .boedel-kaart .card-meta, #pst-knapzak .boedel-kaart .card-meta-sub { font: 15px/1.2 'Crimson Text', serif; color: #6f5228; } #pst-knapzak .boedel-kaart:not(.tegel--open) .card-name { font-size: 14px; } #pst-knapzak .tegel:not(.tegel--open) .tegel-ondertitel { font: 15px/1.2 'Crimson Text', serif; }
+#pst-knapzak .boedel-kaart-stand, #pst-knapzak .boedel-kaart-aantal { font: 600 14px/1.2 'Crimson Text', serif; } #pst-knapzak .boedel-kaart-stand { padding: 1px 6px; border-radius: 9px; background: rgba(255, 250, 238, .88); color: #4a2e08; } #pst-knapzak .boedel-kaart-stand .icon { width: 13px; height: 13px; }
+#pst-knapzak .att-slots { align-items: stretch; } #pst-knapzak .att-slot-wrap .att-slot { flex: 1; } #pst-knapzak .att-slot-icon .icon { width: 20px; height: 20px; color: #4a2a8a; }
+@media (max-width: 640px) { #pst-knapzak .tegel.entity-card:not(.tegel--open) { aspect-ratio: 1; } }
+#pst-party .party-gevallen { width: 92px; } #pst-party .party-gevallen-naam { font-size: 14px; line-height: 1.2; } #pst-party .party-gevallen-rol { font: 15px/1.2 'Crimson Text', serif; opacity: 1; }
+#pst-party .player-dash-init-row { margin: 0; } #pst-party .player-dash-init-list { gap: 4px; }
+.sv-mini .sv-mini-hp { background: none; }
+#pst-party .party-portrait--afwezig { opacity: .75; }

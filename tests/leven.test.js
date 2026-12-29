@@ -92,9 +92,13 @@ describe('De haakjes zitten er nog', () => {
     assert.match(api.slice(i, api.indexOf('\n});', i)), /emit\('player:currency-updated'/);
   });
   it('elke HP-ring zegt van wie hij is, anders beweegt hij niet mee', () => {
-    const ringen = app.match(/class="party-hp-ring-fill[^>]*/g) || [];
-    assert.ok(ringen.length >= 4);
-    for (const r of ringen) assert.match(r, /data-ring=.*data-pct=/);
+    // De kop staat in app.js; iedereen op Groep komt uit één functie in bladtabs.js.
+    const bron = { app, tabs: fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'bladtabs.js'), 'utf8') };
+    for (const [naam, s] of Object.entries(bron)) {
+      const ringen = s.match(/class="party-hp-ring-fill[^>]*/g) || [];
+      assert.ok(ringen.length >= 1, naam);
+      for (const r of ringen) assert.match(r, /data-ring=.*data-pct=/, naam);
+    }
   });
   it('de herberg laat zijn eigen plaat zien', () => {
     const vlak = css.indexOf('\n.herberg-scene:not([style]) {');
