@@ -1806,17 +1806,11 @@ router.post('/entities/:type/:id/herinner', requireDM, (req, res) => {
   res.json({ ok: true });
 });
 
-router.get('/ontdekkingen', attachRole, (req, res) => {
+// Alleen voor de DM: wie de totalen kent, weet hoeveel er nog verborgen ligt.
+router.get('/ontdekkingen', requireDM, (req, res) => {
   const dmState  = readDmState();
   const entities = storage.readJSON('entities.json');
-  let gid;
-  if (req.role === 'dm') {
-    gid = dmState.activeGroup;
-  } else {
-    if (!req.session.characterId) return res.json({});
-    gid = _playerGroupId(dmState, req.session.characterId) || dmState.activeGroup;
-  }
-  const g   = getGroup(dmState, gid);
+  const g   = getGroup(dmState, dmState.activeGroup);
   const vis = g?.visibility || {};
   const out = {};
   const isOntdekt = (e) => ['vague', 'visible'].includes(vis[e.id]);
@@ -12893,7 +12887,9 @@ function _spreukInBoek(dmState, characterId, body) {
   if (ritual !== undefined)        entry.ritual        = ritual;
   if (casting_time) entry.casting_time = casting_time;
   if (range)        entry.range        = range;
-  if (components)   entry.components   = components;
+  // Ook hier: de bibliotheek levert een lijst (['V','S','M']) met het materiaal ernaast.
+  if (components)   entry.components   = Array.isArray(components)
+    ? components.join(', ') + (body?.material ? ` (${body.material})` : '') : components;
   if (duration)     entry.duration     = duration;
   // **Op welk level hij hem kreeg.** Dat bepaalt hoe geel zijn bladzijde in het
   // spreukenboek is: wat je op level 1 leerde ligt er al jaren in. Je vulde dat

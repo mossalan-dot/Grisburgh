@@ -146,10 +146,8 @@
       "id": "homunculus-servant",
       "naam": "Homunculus Servant",
       "geeft": "Homunculus Servant",
-      "klasse": "Artificer",
-      "soort": "feature",
-      "boek": "Eberron: Forge of the Artificer",
-      "statblok": "Homunculus"
+      "soort": "spreuk",
+      "boek": "Eberron: Forge of the Artificer"
     },
     {
       "id": "reanimated-companion",

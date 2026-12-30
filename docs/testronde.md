@@ -49,7 +49,7 @@ een speler ziet, **TAB** = het tafelscherm (`?display=1`), **ALL** = alle drie.
 - [ ] **Levels aan de rand** (SP) — de tabjes tonen alleen de levels die je hebt; tik op 3 en je staat bij je eerste spreuk van level 3
 - [ ] **Het leeslint** (SP) — bij de rug hangt een kort eind rood satijn. Tik erop: het rolt over de hele bladzijde en komt onder het boek uit. Tik op het lint: weer kort. Blader weg van een favoriet: het lint draait mee met zijn bladzijde
 - [ ] **Geen los plaatje-icoon** (SP) — herlaad en open als eerste een spreuk zonder afbeelding: je ziet meteen de cirkel, geen vierkant plaatje-teken
-- [ ] **Het lakzegel** (SP) — tik door: lege kring, rode was, gouden was, en terug. De teller ernaast telt goud niet mee; bij een Cantrip staat er geen teller. Het zegel staat naast de naam en duwt de tekst niet omlaag. Een Cantrip is altijd goud en niet aan te tikken. Nergens anders in het boek staat nog een knop om voor te bereiden
+- [ ] **Het lakzegel** (SP) — tik door: lege kring, rode was, gouden was, en terug. De teller ernaast telt goud niet mee; bij een Cantrip staat er geen teller. Het zegel staat in de rij onder de naam en duwt de tekst niet omlaag. Een Cantrip is altijd goud en niet aan te tikken. Nergens anders in het boek staat nog een knop om voor te bereiden
 - [ ] **Slots van een spreuk die niet paraat is** (SP) — de bolletjes staan er gedimd. Tik erop: er gaat geen slot af, het zegel wiebelt. Maak de spreuk paraat: ze lichten op en werken
 - [ ] **Concentrating** (SP) — tik op *Concentration* onder de naam: er staat *Concentrating* en de knop gloeit
 - [ ] **Cirkels worden verschillend getekend** (SP) — blader langs een stuk of tien: de een loopt met de klok mee, de ander ertegenin, met twee pennen naar elkaar toe, op zes plekken tegelijk, vanuit het hart naar buiten of andersom. Terug bij dezelfde spreuk: dezelfde manier
@@ -5131,8 +5131,9 @@ benefits, waaronder een voorwaardelijke en een zonder vakje op het blad.
 - [ ] **Bewijs ophangen** (speler): via *Kaartje* prik je ook een voorwerp of document. Wat de party niet kent staat niet in de lijst
 - [ ] **Een kaartje weer verborgen** (DM en speler): zet een kaartje dat op het bord hangt op verborgen. De speler leest *Nog onbekend*, de DM de naam
 
-## Spells uit Arcana Unleashed (30 dec 2026)
-- [ ] **Ze staan erin** (ALL): zoek in de spreukenbibliotheek op *arcana*: 26 spells, van *Aura of Evasion* tot *Zone of Amicability*
+## Spells uit de nieuwere boeken (30 dec 2026)
+- [ ] **Drie knoppen bij elkaar** (speler): in je spreukenboek staan *Paraat*, *Concentration* en *Materiaal* in één rij onder de naam. Tik op elk: hij wisselt, en er verschuift niets behalve bij *Materiaal*, dat er een teller bij krijgt
+- [ ] **Ze staan erin** (ALL): zoek in de spreukenbibliotheek op *arcana*: 26 spells, van *Aura of Evasion* tot *Zone of Amicability*. Zoek op *faerun*: 18, en *Homunculus Servant* staat er ook
 - [ ] **In het kort** (ALL): open *Detonate*. Er staat een samenvatting, met de naam van het boek en een knop om de hele tekst elders te lezen
 - [ ] **In het spreukenboek** (speler): vraag *Grave Ground* aan en laat de DM hem goedkeuren. In je boek staan Casting Time, Range en Duration, met de samenvatting eronder
 - [ ] **Je eigen tekst** (DM): schrijf bij zo'n spell een beschrijving. Die komt in de plaats van de samenvatting; maak je hem leeg, dan is de samenvatting terug
@@ -5149,6 +5150,6 @@ benefits, waaronder een voorwaardelijke en een zonder vakje op het blad.
 - [ ] **Je knoppen** (DM): zichtbaarheid, houding, toestand, bewerken en je aantekeningen staan samen in de smalle kolom
 - [ ] **Een document** (ALL): op het kaartje lees je de eerste regels in het juiste handschrift; een gecodeerde brief laat alleen tekens zien. De DM kan een document nu ook op *Vaag* zetten
 - [ ] **Een ster op een open kaartje** (speler): klap een kaartje open en geef het een ster. Het blijft open op dezelfde plek; pas als je het dichtdoet gaat het naar de stapel. Haal je de ster eraf, dan blijft het ook staan tot het dichtgaat
-- [ ] **Geen telling van wat verborgen is** (DM en speler): als DM staat er op een archieftabblad een tellertje in de bovenbalk (20/22); als speler staat het er niet, ook niet als er net iets onthuld wordt
+- [ ] **Geen telling van wat verborgen is** (DM en speler): als DM staat er op een archieftabblad een tellertje in de bovenbalk (20/22); als speler staat het er niet, ook niet als er net iets onthuld wordt. Hetzelfde geldt voor *Ontdekt* in het logboek
 - [ ] **Een vaag kaartje** (speler): tikken geeft een korte melding in plaats van niets
 - [ ] **Bestiarium** (DM): ligt op naam, en op creature type, challenge of wat de party weet. Een *Large Beast* ligt bij de Beasts

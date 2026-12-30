@@ -1,7 +1,7 @@
 import { api, campagneUitUrl, zetCampagne } from './api.js?v=334';
 import { keuzeWoord, SPREUK_VOORWAARDEN } from './geeft.js?v=61';
 import { initCampagne, renderArchiefDeuren, renderAvontuurDeuren, renderDienstenDeuren, renderPersonages, renderLocaties, renderOrganisaties, renderVoorwerpen, renderDocumenten, openEditor, WEAPON_PROPERTIES, PARAMETERIZABLE_PROPS } from "./render-campagne.js?v=679";
-import { initArchief, renderLogboek, openLogboekEditor } from "./render-archief.js?v=180";
+import { initArchief, renderLogboek, openLogboekEditor } from "./render-archief.js?v=181";
 import { renderKaart, queueFlyTo, verversPins, nieuweKaart } from './render-kaart.js?v=53';
 import { renderDungeon, verversDungeon, plattegrondje, groepVanSpeler } from './render-dungeon.js?v=100';
 import { renderRelatiemap } from './render-relatiemap.js?v=62';
@@ -13,7 +13,7 @@ import './render-handleiding.js?v=2';
 import './render-melding.js?v=4';
 import { renderVaardigheden, zoekVaardigheden, heldenboekTekst } from './render-vaardigheden.js?v=414';
 import { renderStatblock } from './render-statblock.js?v=10';
-import { initSocket } from "./socket-client.js?v=144";
+import { initSocket } from "./socket-client.js?v=145";
 import { initDmPanel } from "./dm-panel.js?v=477";
 import { COND_INFO, COND_LABEL, COND_MET_PLAATJE, COND_ICON } from './conditions.js?v=8';
 import './media-picker.js?v=29';
@@ -40,7 +40,7 @@ import './tafels.js?v=2';
 import './terugblik.js?v=18';
 import './rage.js?v=23';
 import './summons.js?v=17';
-import './klassekracht.js?v=66';
+import './klassekracht.js?v=67';
 import './bastion.js?v=19';
 import './stemronde.js?v=16';
 import './gevecht-regie.js?v=19';
@@ -4982,8 +4982,9 @@ function _ensureSpellbookOverlay() {
         <div class="sb-page-right" id="sb-page-right">
           <button class="sb-lint" id="sb-ribbon" onclick="window._sbTogglePin()" title="Vastpinnen">${lint('sb-lint')}</button>
           <header class="sb-kop">
-            <div class="sb-kop-tekst"><h2 class="sb-spell-name" id="sb-naam"></h2><div class="sb-spell-meta-row" id="sb-merken"></div></div>
-            <div class="sb-prepared-zone" id="sb-prepared-zone"></div>
+            <!-- Alles wat je aan deze spreuk omzet staat in één rij onder de naam. -->
+            <div class="sb-kop-tekst"><h2 class="sb-spell-name" id="sb-naam"></h2><div class="sb-spell-meta-row">
+              <div class="sb-prepared-zone" id="sb-prepared-zone"></div><div class="sb-merken" id="sb-merken"></div></div></div>
           </header>
           <div class="sb-right-content" id="sb-right-content"></div>
           <footer class="sb-voet" id="sb-voet"></footer>
@@ -6308,8 +6309,8 @@ async function _sbSlotZet(lvl, i) {
 // de hand (een component pouch dekt alles zonder prijs).
 // "V, S, M (a ball of bat guano)" → de letters, en wat de M precies is.
 function _sbComponenten(spell) {
-  const c = String(spell?.components || ''), i = c.indexOf('(');
-  return i < 0 ? [c, ''] : [c.slice(0, i).trim(), c.slice(i + 1).replace(/\)\s*$/, '')];
+  const c = String(spell?.components || ''), i = c.indexOf('('), los = (x) => x.split(',').map(y => y.trim()).filter(Boolean).join(', ');
+  return i < 0 ? [los(c), ''] : [los(c.slice(0, i)), c.slice(i + 1).replace(/\)\s*$/, '')];
 }
 
 function _sbMatChips(m) {
@@ -6361,21 +6362,17 @@ function _sbRenderMateriaal() {
         <button class="sb-mat-knop" onclick="window._sbMatNiet()">Niet casten</button>
       </div>
     </div>` : '';
-  zone.innerHTML = `
-    <div class="sb-mat-kop">
-      <span class="sb-meta-key">Material</span>
-      ${_sbComponenten(spell)[1] ? `<span class="sb-mat-stof">${esc(_sbComponenten(spell)[1])}</span>` : ''}
-      ${_sbMatChips(m)}
-      <button class="sb-mat-modus${m.modus === 'altijd' ? ' is-aan' : ''}" onclick="window._sbMatModus('${m.modus === 'altijd' ? 'voorraad' : 'altijd'}')"
-        title="${m.modus === 'altijd' ? 'Altijd bij de hand: een component pouch of focus dekt het. Klik om het te tellen' : 'Elke cast kost één keer materiaal. Klik als je het altijd bij de hand hebt'}">${
-        m.modus === 'altijd' ? `${icon('check')} Bij de hand` : `${icon('package')} Voorraad`}</button>
+  zone.innerHTML = opPaneel;
+  // De knop zelf staat bij Paraat en Concentration, onder de naam.
+  const bij = document.getElementById('sb-mat-bij');
+  if (bij) bij.innerHTML = `<button class="sb-badge sb-badge--knop sb-mat-modus${m.modus === 'altijd' ? ' is-aan' : ''}" onclick="window._sbMatModus('${m.modus === 'altijd' ? 'voorraad' : 'altijd'}')"
+        aria-pressed="${m.modus === 'altijd'}" title="${m.modus === 'altijd' ? 'Altijd bij de hand: een component pouch of focus dekt het. Klik om het te tellen' : 'Elke cast kost één keer materiaal. Klik als je het altijd bij de hand hebt'}">${
+        icon(m.modus === 'altijd' ? 'check' : 'package')} Materiaal</button>
       ${m.modus === 'voorraad' ? `<div class="sb-mat-teller">
-        <button onclick="window._sbMatAantal(-1)" ${m.aantal > 0 ? '' : 'disabled'} title="Eén minder">−</button>
+        <button onclick="window._sbMatAantal(-1)" ${m.aantal > 0 ? '' : 'disabled'} title="Eén minder" aria-label="Eén minder">−</button>
         <span class="sb-mat-aantal${m.aantal ? '' : ' is-leeg'}" title="Zo vaak kun je hem nog casten">${m.aantal}×</span>
-        <button onclick="window._sbMatAantal(1)" title="Eén meer">+</button>
-      </div>` : ''}
-    </div>
-    ${opPaneel}`;
+        <button onclick="window._sbMatAantal(1)" title="Eén meer" aria-label="Eén meer">+</button>
+      </div>` : ''}`;
 }
 
 async function _sbMatOpslaan(nieuw) {
@@ -6473,9 +6470,9 @@ function _sbRenderPrepared() {
   // Alleen de was die je nú drukt mag vallen; bij bladeren ligt hij er al.
   const vers = oud && oud !== zone.dataset.stand && oud.startsWith(`${spell.index}:`) && stand !== 'leeg';
   zone.innerHTML = `<button class="sb-zegel sb-zegel--${stand}${vers ? ' sb-zegel--vers' : ''}" onclick="window._sbCyclePrepared()"
-      title="${uitleg}"${(spell.level || 0) === 0 ? ' disabled' : ''}><span>${tekst}</span><i>${teken}</i></button>${(spell.level || 0) === 0 ? '' : `
+      title="${uitleg}"${(spell.level || 0) === 0 ? ' disabled' : ''}><i>${teken}</i><span>${tekst}</span></button>${(spell.level || 0) === 0 ? '' : `
     <button class="sb-prep-counter${over ? ' sb-prep-counter--over' : ''}"
-      onclick="window._sbEditPreparedMax()" title="Voorbereide spreuken (klik om het maximum aan te passen)">${max ? `${count} / ${max}` : count}</button>`}`;
+      onclick="window._sbEditPreparedMax()" title="Voorbereide spreuken (klik om het maximum aan te passen)">${max ? `${count}/${max}` : count}</button>`}`;
 }
 
 // Cycle: niet voorbereid → paraat (telt mee) → altijd paraat (gratis) → niet voorbereid.
@@ -6681,8 +6678,9 @@ function _sbRender() {
       const vwBadges = (Array.isArray(spell.voorwaarden) ? spell.voorwaarden : [])
         .map(v => `<span class="sb-badge sb-badge--vw">${esc(_SB_VW_LABEL[v] || v)}</span>`).join('');
       const badges = [
-        spell.concentration ? `<button class="sb-badge sb-badge--conc${spell.concentrationActive ? ' is-aan' : ''}" onclick="window._sbToggleConcentration()"
+        spell.concentration ? `<button class="sb-badge sb-badge--knop sb-badge--conc${spell.concentrationActive ? ' is-aan' : ''}" onclick="window._sbToggleConcentration()"
           aria-pressed="${!!spell.concentrationActive}" title="${spell.concentrationActive ? 'Je houdt Concentration vast, klik om te stoppen' : 'Klik zodra je Concentration vasthoudt'}">${icon('flame')} ${spell.concentrationActive ? 'Concentrating' : 'Concentration'}</button>` : '',
+        spell._materiaal ? '<span class="sb-mat-bij" id="sb-mat-bij"></span>' : '',
         spell.ritual        ? `<span class="sb-badge sb-badge--ritual">Ritual</span>`       : '',
         bronBadge, vwBadges,
       ].filter(Boolean).join('');
@@ -6693,7 +6691,7 @@ function _sbRender() {
       contentEl.innerHTML = `
         ${feiten.length ? `<dl class="sb-feiten sb-feiten--${kort.length === 4 || kort.length < 3 ? 2 : 3}">${
           [...lang, ...kort].map(([k, v, van]) => `<div class="${van ? 'sb-feit--jij' : v.length > 30 ? 'sb-feit--lang' : ''}"><dt class="sb-feit-kop">${k}</dt><dd>${_sbWiki(esc(v))}</dd></div>`).join('')}${
-          stof && !spell._materiaal ? `<p class="sb-feit-stof">${_sbWiki(esc(stof))}</p>` : ''}</dl>` : ''}
+          stof ? `<p class="sb-feit-stof">${_sbWiki(esc(stof))}${spell._materiaal ? ` ${_sbMatChips(spell._materiaal)}` : ''}</p>` : ''}</dl>` : ''}
         ${spell._materiaal ? '<div class="sb-materiaal" id="sb-materiaal-zone"></div>' : ''}
         ${spell._voorwerp?.naam ? `<div class="sb-oproep">
           <span class="sb-oproep-kop">${icon('package')} ${esc(spell._voorwerp.naam)}</span>
@@ -13126,7 +13124,7 @@ async function _uitnodigingAfhandelen() {
 // `import` bovenaan maar hier: zodra de app er staat, op een moment dat de browser niets doet.
 // Ligt het spreukenboek dan al open op een schets, dan tekent die zich alsnog.
 function _schetsenLaden() {
-  const haal = () => import('./schetsen.js?v=13').then(() => {
+  const haal = () => import('./schetsen.js?v=14').then(() => {
     if (document.getElementById('sb-overlay')?.classList.contains('sb-open') && _sbBeeld() === 'schets') _sbRender();
   }).catch(() => {});
   if (window.requestIdleCallback) requestIdleCallback(haal, { timeout: 2500 }); else setTimeout(haal, 800);
@@ -15789,10 +15787,10 @@ const HELP_CONFIG = {
       { titel: 'Bladeren', tekst: 'Pak een **omgevouwen hoek** onderaan, veeg over de bladzijde, of gebruik de pijltjes op je toetsenbord. De **tabjes aan de rand** zijn de levels die je hebt: *C* zijn je Cantrips, een cijfer is dat level. Zoek je één bepaalde spreuk, kies dan **Inhoud** linksboven. Na de laatste spreuk bladert het boek helemaal terug naar de eerste.', afbeelding: null },
       { titel: 'De magische cirkel', tekst: 'Op een telefoon klapt de plaat in zodra je door de tekst schuift; schuif terug naar boven en hij is er weer. Heeft een spreuk nog geen afbeelding, dan tekent het boek een cirkel die alleen bij deze spreuk hoort. Je kunt hem lezen: de **figuur** hoort bij de school (een salamander of vlammen bij Evocation, een slang of schilden bij Abjuration, wortels of doorns bij Necromancy), de **punten** tellen het level plus drie, de **penningen** V, S en M zijn de componenten, een **losse ring** die draait betekent Concentration en een **krans van stippen** betekent Ritual. Cast je de spreuk, dan licht hij op, elke school op zijn eigen manier.\n\nDe knop rechtsboven wisselt wat je op de linkerbladzijde ziet: de **afbeelding**, de **cirkel** of een **schets** die uittekent wat de spreuk doet. Tik op de schets om hem nog eens te zien, dan met geluid. De afbeeldingen blijven gewoon op de spreukkaartjes in het Heldenboek staan.', afbeelding: null },
       { titel: 'De bolletjes', tekst: 'Elk bolletje is een spell slot: **vol** is vrij, **open** is verbruikt. Tik er een aan om hem te verbruiken: dat is casten. Per ongeluk? Tik hem nog eens aan. Zijn ze **grijzig**, dan is de spreuk niet voorbereid: tik eerst op het zegel. Met de pijltjes ernaast kies je een **hoger slot**; doet de spreuk dan meer, dan licht *At Higher Levels* onder de tekst op.', afbeelding: null },
-      { titel: 'Het lakzegel', tekst: 'Het zegel naast de naam zegt of je de spreuk hebt voorbereid. Een **lege kring** is niet paraat, **rode was** is paraat, **gouden was** is altijd paraat en telt niet mee. Tik erop voor de volgende stand. Ernaast staat hoeveel je er hebt voorbereid en hoeveel er mogen; dat maximum pas je aan door erop te tikken.', afbeelding: null },
+      { titel: 'Het lakzegel', tekst: 'Onder de naam staan de knoppen van deze spreuk bij elkaar. Het zegel vooraan zegt of je de spreuk hebt voorbereid. Een **lege kring** is niet paraat, **rode was** is paraat, **gouden was** is altijd paraat en telt niet mee. Tik erop voor de volgende stand. Ernaast staat hoeveel je er hebt voorbereid en hoeveel er mogen; dat maximum pas je aan door erop te tikken.', afbeelding: null },
       { titel: 'Lint en incantatie', tekst: 'Het **rode lint** in de rug markeert een favoriet: tik op het korte eind en het valt over de hele bladzijde, tot onder het boek uit. Met de **veer** op de plaat schrijf je wat jouw personage zegt als hij de spreuk uitspreekt. Dat briefje kun je daarna verslepen naar waar het mooi hangt.', afbeelding: null },
       { titel: 'Concentration', tekst: 'Vraagt de spreuk Concentration, dan staat dat als knop onder de naam. Tik erop zodra je hem vasthoudt, dan staat er **Concentrating**, gloeit hij en weet de rest van de app het ook. Begin je aan een tweede, dan laat de eerste vanzelf los.', afbeelding: null },
-      { titel: 'Material', tekst: 'Heeft een spreuk een M-component, dan staat onder de gegevens wat het is, wat het waard is en of de spreuk het **verbruikt**. Achter het materiaal staat een knop; tik erop om te wisselen. **Bij de hand** is voor als een component pouch of focus het dekt, of als je het (dure) ding gewoon bezit. **Voorraad** is voor als je het telt: elke keer dat je voor deze spreuk een slot afvinkt gaat er één af, en met − en + stel je bij wat je hebt. Verbruikt materiaal met een prijs staat vanzelf op Voorraad, beginnend bij nul.\n\nIs je voorraad op, dan houdt het boek je cast even vast. Je kunt **toch casten** (je hebt het wél, of de DM gaf het je), **niet casten**, of, als je DM dat toestaat, het bedrag **uit de beurs afrekenen**. Dat bedrag is een voorstel: staat er "per target" in de tekst, tik dan zelf het juiste getal in.', afbeelding: null },
+      { titel: 'Material', tekst: 'Heeft een spreuk een M-component, dan staat onder de gegevens wat het is, wat het waard is en of de spreuk het **verbruikt**. De knop **Materiaal** staat onder de naam; tik erop om te wisselen. Een **vinkje** betekent bij de hand: voor als een component pouch of focus het dekt, of als je het (dure) ding gewoon bezit. Staat er een **teller** achter, dan tel je het: elke keer dat je voor deze spreuk een slot afvinkt gaat er één af, en met − en + stel je bij wat je hebt. Verbruikt materiaal met een prijs krijgt vanzelf een teller, beginnend bij nul.\n\nIs je voorraad op, dan houdt het boek je cast even vast. Je kunt **toch casten** (je hebt het wél, of de DM gaf het je), **niet casten**, of, als je DM dat toestaat, het bedrag **uit de beurs afrekenen**. Dat bedrag is een voorstel: staat er "per target" in de tekst, tik dan zelf het juiste getal in.', afbeelding: null },
     ],
   }),
 
@@ -16283,7 +16281,8 @@ const HELP_CONFIG = {
       { titel: 'Zoeken', tekst: 'Zoeken kijkt door alle aktes tegelijk: titels, verslagen, namen en wie er tegenover jullie stond. Tik op wat je vond om op die plek verder te lezen.', afbeelding: null },
       { titel: 'Je eigen aantekening', rol: 'speler', tekst: 'Onder elk verslag kun je iets voor jezelf opschrijven. Het bewaart zichzelf.', afbeelding: null },
       { titel: 'Wat je spelers zien', rol: 'dm', tekst: 'Een verslag met *Je spelers zien dit verslag nog niet* is alleen voor jou. Zichtbaar maken doe je bij **Bewerken**. Het oogje op een plaat gaat over die ene plaat. Met **Terugblik** speelt het tafelscherm een verslag af; het oog ernaast laat hem eerst aan jou zien.', afbeelding: null },
-      { titel: 'Genadeslagen en Ontdekt', tekst: 'Onder de aktes staan er nog twee. **Genadeslagen** verzamelt elke keer dat iemand bij *How do you want to do this?* beschreef hoe hij een tegenstander velde; zolang er nog geen is, staat hij er niet. **Ontdekt** laat zien hoeveel jullie al kennen van wat er in het archief ligt.', afbeelding: null },
+      { titel: 'Genadeslagen', tekst: 'Onder de aktes staat **Genadeslagen**: elke keer dat iemand bij *How do you want to do this?* beschreef hoe hij een tegenstander velde. Zolang er nog geen is, staat hij er niet.', afbeelding: null },
+      { titel: 'Ontdekt', rol: 'dm', tekst: '**Ontdekt** laat zien hoeveel deze party al kent van wat er in het archief ligt. Alleen jij ziet dit: aan een totaal kun je aflezen hoeveel er nog verborgen is.', afbeelding: null },
     ],
   }),
   missies: () => ({

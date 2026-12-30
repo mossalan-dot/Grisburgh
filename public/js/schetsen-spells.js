@@ -16,6 +16,7 @@ export const KLEED = { Abjuration: 'hemel', Conjuration: 'oker', Divination: 'ul
 const ALLES = {
   // ── Vuur ───────────────────────────────────────────────────────────────────
   'hel oranje umber rood': {
+    'Songal\'s Elemental Suffusion': vorm('Even een genie zijn', { extra: ['vuur'], soort: 'vuur', plus: 'Fly 30 feet' }),
     'Detonate': knal('Hij is nu zelf de bom', { soort: 'vuur', plus: '10d10', roep: 'tik… tik…' }),
     'Fire Bolt': schiet('Een vuurbal voor één doelwit', { soort: 'vuur', plus: '1d10' }),
     'Fireball': knal('BOEM. Iedereen in de buurt', { soort: 'vuur', plus: '8d6' }),
@@ -69,6 +70,7 @@ const ALLES = {
   },
   // ── Bliksem, donder en wind ────────────────────────────────────────────────
   'storm indigo umber goud': {
+    'Cacophonic Shield': aura('Een muur van herrie', { soort: 'donder', ding: 'noot', vrienden: 0, vijanden: 2, roep: '3d6' }),
     'Lightning Ring': aura('Een ring van bliksem om je heen', { soort: 'bliksem', vrienden: 0, vijanden: 2, doet: 'au', roep: '3d6 + 3d6' }),
     'Shocking Grasp': slaan('Een schok, en hij kan niet reageren', { wapen: 'vuist', soort: 'bliksem', plus: '1d8' }),
     'Lightning Lure': spring('Je trekt hem naar je toe', { soort: 'bliksem', schade: 'trek' }),
@@ -129,6 +131,8 @@ const ALLES = {
   },
   // ── Aarde en steen ─────────────────────────────────────────────────────────
   'bergen zand umber sienna': {
+    'Deryan\'s Helpful Homunculi': maak('Vele handjes, half zo lang werk', { dingen: ['ring', 'laars'], soort: 'licht' }),
+    'Homunculus Servant': roep('Klein bouwsel, grote praatjes', { wat: 'robot', soort: 'steen' }),
     'Mold Earth': tik('Een beetje aarde verplaatsen', { ding: 'steen', soort: 'steen' }),
     'Magic Stone': schiet('Drie steentjes die hard aankomen', { soort: 'steen', n: 3, plus: '1d6' }),
     'Catapult': schiet('Alles is een kanonskogel', { soort: 'steen', plus: '3d8' }),
@@ -153,6 +157,7 @@ const ALLES = {
   },
   // ── Planten en dieren ──────────────────────────────────────────────────────
   'bos turq den goud': {
+    'Syluné\'s Viper': vang('Een slang als sjaal, en hij bijt', { met: 'schild', soort: 'gif', zelf: true, terug: 'gif', plus: '15 Temporary HP' }),
     'Battle Familiar': roep('Klein, maar hij bijt van zich af', { wat: 'wolf', soort: 'fee', blauw: true }),
     'Summon Dinosaur': roep('Tweehonderd miljoen jaar te laat', { wat: 'dino', soort: 'natuur', zeg: 'GRRR' }),
     'Summon Plant': roep('Deze boom slaat terug', { wat: 'boom', soort: 'natuur' }),
@@ -218,6 +223,8 @@ const ALLES = {
   },
   // ── Dood ───────────────────────────────────────────────────────────────────
   'graf lood umber gif': {
+    'Death Armor': vang('Raak hem, en je voelt het zelf', { met: 'schild', soort: 'dood', terug: 'dood', plus: '2d4' }),
+    'Dirge': aura('Bij dit lied geneest er niets', { soort: 'dood', ding: 'noot', vrienden: 0, vijanden: 2, roep: '3d10' }),
     'Grave Ground': grijp('De doden houden je even vast', { wat: 'hand', soort: 'dood', n: 2, plus: '6d6', schade: 'dood' }),
     'Spirit Lantern': tik('Hij spaart stukjes ziel', { ding: 'vlam', dan: 'spook', soort: 'dood' }),
     'Wail of the Banshee': indruk('Wie dit hoort valt om', { hoe: 'dood', soort: 'dood', n: 2, roep: 'AAAAH', ding: 'schedel' }),
@@ -261,6 +268,9 @@ const ALLES = {
   },
   // ── Licht en genezing ──────────────────────────────────────────────────────
   'kerk goud zand oranje': {
+    'Laeral\'s Silver Lance': schiet('Zilver, recht door de hele rij', { wat: 'straal', soort: 'maan', n: 2, doet: 'om', plus: '3d10' }),
+    'Spellfire Flare': schiet('Dekking helpt je niet', { soort: 'licht', plus: '2d10' }),
+    'Spellfire Storm': zuil('Hier werkt jouw magie even niet', { soort: 'licht', n: 2, plus: '4d10' }),
     'Aura of Evasion': aura('Samen duiken jullie overal onderuit', { soort: 'licht', ding: 'laars', vrienden: 2, vijanden: 0 }),
     'Dueling Ground': slaan('Een eerlijk duel, niemand sterft', { n: 2, soort: 'licht', doet: 'om', plus: 'Stable' }),
     'Iron Body': vang('Alles ketst op je af', { met: 'lijf', soort: 'steen', zelf: true, plus: 'KLANG' }),
@@ -339,6 +349,7 @@ const ALLES = {
   },
   // ── Schaduw ────────────────────────────────────────────────────────────────
   'daken indigo umber paars': {
+    'Doomtide': wolk('De mist rolt langzaam naar je toe', { soort: 'schaduw', doet: 'suf', plus: '5d6' }),
     'Darkness': wolk('Donker waar niemand doorheen kijkt', { soort: 'schaduw', doet: 'suf' }),
     'Darkvision': zie('Zien in het donker', { wat: 'donker', plus: '150 feet' }),
     'Shadow Blade': slaan('Een zwaard van schaduw', { soort: 'schaduw', gloei: true, plus: '2d8' }),
@@ -362,6 +373,8 @@ const ALLES = {
   },
   // ── Maan en sterren ────────────────────────────────────────────────────────
   'maannacht indigo den ijs': {
+    'Alustriel\'s Mooncloak': aura('Schuilen onder een mantel van maanlicht', { soort: 'maan', ding: 'schild', vrienden: 2, vijanden: 0 }),
+    'Simbul\'s Synostodweomer': schenk('Elke spell geneest hem een beetje', { ding: 'hart', soort: 'maan', eerst: 'moe', plus: 'Hit Dice' }),
     'Moonbeam': zuil('Maanlicht dat meeloopt', { soort: 'maan', plus: '2d10' }),
     'Starry Wisp': schiet('Een sterretje dat blijft gloeien', { soort: 'licht', plus: '1d8', blijft: 'ster' }),
     'Dancing Lights': roep('Vier lichtjes zweven met je mee', { wat: 'lichtjes', soort: 'licht', uit: 'niets', doet: 'niets' }),
@@ -377,6 +390,12 @@ const ALLES = {
   },
   // ── Magie op zijn puurst ───────────────────────────────────────────────────
   'sterren paars indigo goud': {
+    'Backlash': vang('Hier heb je hem terug', { met: 'schild', soort: 'kracht', zelf: true, terug: 'kracht', plus: '4d6' }),
+    'Elminster\'s Elusion': immuun('Magie glijdt langs je af'),
+    'Elminster\'s Effulgent Spheres': kiesUit('Zes bollen: vangen of gooien', ['vlam', 'sneeuw', 'bliksem'], { soort: 'kracht' }),
+    'Holy Star of Mystra': schiet('Je eigen ster schiet mee', { soort: 'licht', plus: '4d10' }),
+    'Wardaway': schiet('Tollen, en dan even niets', { wat: 'bol', soort: 'kracht', doet: 'suf', plus: '2d4' }),
+    'Conjure Constructs': roep('Kleine bouwsels, heel ordelijk', { wat: 'modron', n: 2, soort: 'kracht', plus: '3d6' }),
     'Reweave Fate': dubbel('Nee, het liep anders', { a: 5, b: 18 }),
     'Moment of Prescience': dubbel('Je wist het allang: een 20', { a: 3, b: 20 }),
     'Mordenkainen\'s Lucubration': schenk('Twee spell slots terug', { zelf: true, n: 2, ding: 'ster', soort: 'kracht', eerst: 'moe' }),

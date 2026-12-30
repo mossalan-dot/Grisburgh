@@ -949,6 +949,649 @@
       "kort": "Binnen 60 feet om je heen is iedereen net wat makkelijker te overtuigen: gooi je daar een ability check om iemand te beïnvloeden, dan telt een 9 of lager als een 10.",
       "boek": "Arcana Unleashed",
       "source": "extra"
+    },
+    {
+      "index": "alustriels-mooncloak",
+      "name": "Alustriel's Mooncloak",
+      "level": 5,
+      "school": {
+        "name": "Abjuration"
+      },
+      "classes": [
+        {
+          "name": "Bard"
+        },
+        {
+          "name": "Druid"
+        },
+        {
+          "name": "Ranger"
+        },
+        {
+          "name": "Wizard"
+        }
+      ],
+      "casting_time": "Action",
+      "range": "Self (20-foot emanation)",
+      "components": [
+        "V",
+        "S",
+        "M"
+      ],
+      "material": "a moonstone worth 50+ GP",
+      "ritual": false,
+      "duration": "Concentration, up to 1 minute",
+      "concentration": true,
+      "desc": [],
+      "higher_level": [],
+      "damage": null,
+      "kort": "Maanlicht, 20 feet om je heen: jij en je bondgenoten hebben Half Cover en Resistance tegen Cold, Lightning en Radiant damage. Je kunt de spell opmaken om een mislukte save tegen Frightened, Grappled of Restrained toch te halen (Reaction), of om iemand 4d10 plus je spellcasting modifier te genezen (Magic action).",
+      "boek": "Forgotten Realms: Heroes of Faerûn",
+      "source": "extra"
+    },
+    {
+      "index": "backlash",
+      "name": "Backlash",
+      "level": 4,
+      "school": {
+        "name": "Abjuration"
+      },
+      "classes": [
+        {
+          "name": "Bard"
+        },
+        {
+          "name": "Sorcerer"
+        },
+        {
+          "name": "Warlock"
+        },
+        {
+          "name": "Wizard"
+        }
+      ],
+      "casting_time": "Reaction, which you take in response to taking damage",
+      "range": "60 feet",
+      "components": [
+        "V"
+      ],
+      "ritual": false,
+      "duration": "Instantaneous",
+      "concentration": false,
+      "desc": [],
+      "higher_level": [],
+      "damage": "4d6 force",
+      "kort": "Je krijgt damage en vangt 4d6 plus je spellcasting modifier op. Kwam die van een wezen binnen 60 feet, dan mag je het laten terugslaan: Constitution save, 4d6 Force damage of de helft.",
+      "kort_hoger": "Allebei 4d6 meer per level boven 4.",
+      "boek": "Forgotten Realms: Heroes of Faerûn",
+      "source": "extra"
+    },
+    {
+      "index": "cacophonic-shield",
+      "name": "Cacophonic Shield",
+      "level": 3,
+      "school": {
+        "name": "Evocation"
+      },
+      "classes": [
+        {
+          "name": "Bard"
+        },
+        {
+          "name": "Sorcerer"
+        },
+        {
+          "name": "Wizard"
+        }
+      ],
+      "casting_time": "Action",
+      "range": "Self (10-foot emanation)",
+      "components": [
+        "V",
+        "S"
+      ],
+      "ritual": false,
+      "duration": "Concentration, up to 10 minutes",
+      "concentration": true,
+      "desc": [],
+      "higher_level": [],
+      "damage": "3d6 thunder",
+      "kort": "Een muur van lawaai, 10 feet om je heen: Constitution save, 3d6 Thunder damage en Deafened, of alleen de halve damage. Jij kiest wie er geen last van heeft. Zelf heb je Resistance tegen Thunder, en wie van afstand op je schiet doet dat met Disadvantage.",
+      "kort_hoger": "3d6 meer per level boven 3.",
+      "boek": "Forgotten Realms: Heroes of Faerûn",
+      "source": "extra"
+    },
+    {
+      "index": "conjure-constructs",
+      "name": "Conjure Constructs",
+      "level": 3,
+      "school": {
+        "name": "Conjuration"
+      },
+      "classes": [
+        {
+          "name": "Wizard"
+        }
+      ],
+      "casting_time": "Action",
+      "range": "60 feet",
+      "components": [
+        "V",
+        "S",
+        "M"
+      ],
+      "material": "a brass cog",
+      "ritual": false,
+      "duration": "Concentration, up to 10 minutes",
+      "concentration": true,
+      "desc": [],
+      "higher_level": [],
+      "damage": "3d6 force",
+      "kort": "Een groepje geesten in de vorm van modrons. Met een Magic action raken ze iemand vlak naast zich (Dexterity save, 3d6 Force damage of de helft) of geven ze 1d6 plus je spellcasting modifier Temporary Hit Points. Loop jij, dan mogen zij 30 feet mee.",
+      "kort_hoger": "3d6 meer damage en Temporary Hit Points per level boven 3.",
+      "boek": "Forgotten Realms: Heroes of Faerûn",
+      "source": "extra"
+    },
+    {
+      "index": "death-armor",
+      "name": "Death Armor",
+      "level": 2,
+      "school": {
+        "name": "Necromancy"
+      },
+      "classes": [
+        {
+          "name": "Sorcerer"
+        },
+        {
+          "name": "Wizard"
+        }
+      ],
+      "casting_time": "Action",
+      "range": "Touch",
+      "components": [
+        "V",
+        "S",
+        "M"
+      ],
+      "material": "an onyx worth 50+ GP, which the spell consumes",
+      "ritual": false,
+      "duration": "1 hour",
+      "concentration": false,
+      "desc": [],
+      "higher_level": [],
+      "damage": "2d4 necrotic",
+      "kort": "Een inktzwarte gloed om wie je aanraakt: Advantage op Death Saving Throws, en één keer per beurt krijgt iemand die hem van dichtbij raakt 2d4 Necrotic damage.",
+      "boek": "Forgotten Realms: Heroes of Faerûn",
+      "source": "extra"
+    },
+    {
+      "index": "deryans-helpful-homunculi",
+      "name": "Deryan's Helpful Homunculi",
+      "level": 2,
+      "school": {
+        "name": "Conjuration"
+      },
+      "classes": [
+        {
+          "name": "Cleric"
+        },
+        {
+          "name": "Wizard"
+        }
+      ],
+      "casting_time": "Action or Ritual",
+      "range": "Self",
+      "components": [
+        "V",
+        "S",
+        "M"
+      ],
+      "material": "powdered gemstones worth 100+ GP, which the spell consumes, and one set of Artisan's Tools with which you have proficiency",
+      "ritual": true,
+      "duration": "8 hours",
+      "concentration": false,
+      "desc": [],
+      "higher_level": [],
+      "damage": null,
+      "kort": "Handige geesten helpen je acht uur lang met knutselen. Samen tellen ze als één assistent, en halveren ze de tijd die je nodig hebt om iets te maken.",
+      "boek": "Forgotten Realms: Heroes of Faerûn",
+      "source": "extra"
+    },
+    {
+      "index": "dirge",
+      "name": "Dirge",
+      "level": 6,
+      "school": {
+        "name": "Enchantment"
+      },
+      "classes": [
+        {
+          "name": "Bard"
+        },
+        {
+          "name": "Cleric"
+        }
+      ],
+      "casting_time": "Action",
+      "range": "Self (60-foot emanation)",
+      "components": [
+        "V"
+      ],
+      "ritual": false,
+      "duration": "Concentration, up to 1 minute",
+      "concentration": true,
+      "desc": [],
+      "higher_level": [],
+      "damage": "3d10 necrotic",
+      "kort": "Doodse kracht, 60 feet om je heen: wie jij niet uitzondert kan geen HP terugkrijgen. Constitution save, 3d10 Necrotic damage en Prone, of de halve damage en halve Speed. Met minstens twee anderen erbij kan het als Circle spell: dan duurt hij langer en geeft hij ook Exhaustion.",
+      "boek": "Forgotten Realms: Heroes of Faerûn",
+      "source": "extra"
+    },
+    {
+      "index": "doomtide",
+      "name": "Doomtide",
+      "level": 4,
+      "school": {
+        "name": "Conjuration"
+      },
+      "classes": [
+        {
+          "name": "Bard"
+        },
+        {
+          "name": "Cleric"
+        },
+        {
+          "name": "Warlock"
+        }
+      ],
+      "casting_time": "Action",
+      "range": "120 feet",
+      "components": [
+        "V",
+        "S",
+        "M"
+      ],
+      "material": "soot and a dried eel",
+      "ritual": false,
+      "duration": "Concentration, up to 1 minute",
+      "concentration": true,
+      "desc": [],
+      "higher_level": [],
+      "damage": "5d6 psychic",
+      "kort": "Een bol inktzwarte mist met een straal van 20 feet, vol magical Darkness. Wisdom save, 5d6 Psychic damage en 1d6 van je saves af, of alleen de halve damage. Elke beurt rolt hij 10 feet van je weg. Kan ook als Circle spell, met minstens vijf anderen.",
+      "boek": "Forgotten Realms: Heroes of Faerûn",
+      "source": "extra"
+    },
+    {
+      "index": "elminsters-effulgent-spheres",
+      "name": "Elminster's Effulgent Spheres",
+      "level": 6,
+      "school": {
+        "name": "Evocation"
+      },
+      "classes": [
+        {
+          "name": "Druid"
+        },
+        {
+          "name": "Sorcerer"
+        },
+        {
+          "name": "Wizard"
+        }
+      ],
+      "casting_time": "Action",
+      "range": "Self",
+      "components": [
+        "V",
+        "S",
+        "M"
+      ],
+      "material": "an opal worth 1,000 GP+",
+      "ritual": false,
+      "duration": "1 hour",
+      "concentration": false,
+      "desc": [],
+      "higher_level": [],
+      "damage": "3d6 fire",
+      "kort": "Zes gekleurde bollen draaien om je heen. Geef er een uit als Reaction voor Resistance tegen Acid, Cold, Fire, Lightning of Thunder, of schiet er een weg als Bonus Action: spell attack, 120 feet ver, 3d6 van een van die soorten.",
+      "kort_hoger": "Eén bol meer per level boven 6.",
+      "boek": "Forgotten Realms: Heroes of Faerûn",
+      "source": "extra"
+    },
+    {
+      "index": "elminsters-elusion",
+      "name": "Elminster's Elusion",
+      "level": 2,
+      "school": {
+        "name": "Abjuration"
+      },
+      "classes": [
+        {
+          "name": "Wizard"
+        }
+      ],
+      "casting_time": "Bonus Action",
+      "range": "Self",
+      "components": [
+        "V",
+        "S"
+      ],
+      "ritual": false,
+      "duration": "Concentration, up to 10 minutes",
+      "concentration": true,
+      "desc": [],
+      "higher_level": [],
+      "damage": null,
+      "kort": "Je hebt Advantage op saves tegen spells en magie. Haal je zo'n save en zou je halve damage krijgen, dan krijg je niets.",
+      "boek": "Forgotten Realms: Heroes of Faerûn",
+      "source": "extra"
+    },
+    {
+      "index": "holy-star-of-mystra",
+      "name": "Holy Star of Mystra",
+      "level": 8,
+      "school": {
+        "name": "Evocation"
+      },
+      "classes": [
+        {
+          "name": "Cleric"
+        },
+        {
+          "name": "Wizard"
+        }
+      ],
+      "casting_time": "Bonus Action",
+      "range": "Self",
+      "components": [
+        "V",
+        "S"
+      ],
+      "ritual": false,
+      "duration": "Concentration, up to 1 minute",
+      "concentration": true,
+      "desc": [],
+      "higher_level": [],
+      "damage": "4d10 radiant",
+      "kort": "Een ster boven je hoofd geeft je Three-Quarters Cover. Bij het casten, en daarna elke beurt als Bonus Action, schiet hij: spell attack, 120 feet ver, 4d10 plus je spellcasting modifier Force of Radiant damage. Haal je een save tegen een spell van level 7 of lager die alleen jou raakt, dan kaats je die met je Reaction terug.",
+      "boek": "Forgotten Realms: Heroes of Faerûn",
+      "source": "extra"
+    },
+    {
+      "index": "laerals-silver-lance",
+      "name": "Laeral's Silver Lance",
+      "level": 3,
+      "school": {
+        "name": "Evocation"
+      },
+      "classes": [
+        {
+          "name": "Cleric"
+        },
+        {
+          "name": "Sorcerer"
+        },
+        {
+          "name": "Wizard"
+        }
+      ],
+      "casting_time": "Action",
+      "range": "Self (120-foot line)",
+      "components": [
+        "V",
+        "S",
+        "M"
+      ],
+      "material": "a silver pin worth 250+ GP",
+      "ritual": false,
+      "duration": "Instantaneous",
+      "concentration": false,
+      "desc": [],
+      "higher_level": [],
+      "damage": "3d10 force",
+      "kort": "Een zilveren straal, 120 feet lang en 5 feet breed. Wie jij kiest doet een Strength save: 3d10 Force damage en Prone, of alleen de halve damage.",
+      "kort_hoger": "3d10 meer per level boven 3.",
+      "boek": "Forgotten Realms: Heroes of Faerûn",
+      "source": "extra"
+    },
+    {
+      "index": "simbuls-synostodweomer",
+      "name": "Simbul's Synostodweomer",
+      "level": 7,
+      "school": {
+        "name": "Transmutation"
+      },
+      "classes": [
+        {
+          "name": "Sorcerer"
+        },
+        {
+          "name": "Wizard"
+        }
+      ],
+      "casting_time": "Action",
+      "range": "Touch",
+      "components": [
+        "V",
+        "S"
+      ],
+      "ritual": false,
+      "duration": "1 hour",
+      "concentration": false,
+      "desc": [],
+      "higher_level": [],
+      "damage": null,
+      "kort": "Een uur lang geneest wie je aanraakt van zijn eigen spells: cast hij met een slot, dan mag hij evenveel ongebruikte Hit Dice gooien als het level van dat slot, plus jouw spellcasting modifier. Die Hit Dice zijn dan op.",
+      "boek": "Forgotten Realms: Heroes of Faerûn",
+      "source": "extra"
+    },
+    {
+      "index": "songals-elemental-suffusion",
+      "name": "Songal's Elemental Suffusion",
+      "level": 5,
+      "school": {
+        "name": "Transmutation"
+      },
+      "classes": [
+        {
+          "name": "Druid"
+        },
+        {
+          "name": "Sorcerer"
+        },
+        {
+          "name": "Wizard"
+        }
+      ],
+      "casting_time": "Action",
+      "range": "Self",
+      "components": [
+        "V",
+        "S",
+        "M"
+      ],
+      "material": "a pearl worth 100+ GP",
+      "ritual": false,
+      "duration": "Concentration, up to 1 minute",
+      "concentration": true,
+      "desc": [],
+      "higher_level": [],
+      "damage": "2d6 fire",
+      "kort": "De kracht van een genie: Resistance tegen een soort naar keuze (Acid, Cold, Fire, Lightning of Thunder) en een Fly Speed van 30 feet. Bij het casten en aan het begin van elke beurt barst er energie uit je, 15 feet ver: Dexterity save, 2d6 damage en Prone, of de helft. Kan ook als Circle spell.",
+      "boek": "Forgotten Realms: Heroes of Faerûn",
+      "source": "extra"
+    },
+    {
+      "index": "spellfire-flare",
+      "name": "Spellfire Flare",
+      "level": 1,
+      "school": {
+        "name": "Evocation"
+      },
+      "classes": [
+        {
+          "name": "Sorcerer"
+        },
+        {
+          "name": "Wizard"
+        }
+      ],
+      "casting_time": "Action",
+      "range": "60 feet",
+      "components": [
+        "V",
+        "S"
+      ],
+      "ritual": false,
+      "duration": "Instantaneous",
+      "concentration": false,
+      "desc": [],
+      "higher_level": [],
+      "damage": "2d10 radiant",
+      "kort": "Een straal verblindend vuur: spell attack, 60 feet ver, 2d10 Radiant damage. Half Cover en Three-Quarters Cover helpen niet.",
+      "kort_hoger": "Eén straal meer per level boven 1, los te richten.",
+      "boek": "Forgotten Realms: Heroes of Faerûn",
+      "source": "extra"
+    },
+    {
+      "index": "spellfire-storm",
+      "name": "Spellfire Storm",
+      "level": 4,
+      "school": {
+        "name": "Evocation"
+      },
+      "classes": [
+        {
+          "name": "Sorcerer"
+        },
+        {
+          "name": "Wizard"
+        }
+      ],
+      "casting_time": "Action",
+      "range": "60 feet",
+      "components": [
+        "V",
+        "S"
+      ],
+      "ritual": false,
+      "duration": "Concentration, up to 1 minute",
+      "concentration": true,
+      "desc": [],
+      "higher_level": [],
+      "damage": "4d10 radiant",
+      "kort": "Een zuil van spellfire, straal en hoogte 20 feet: Constitution save, 4d10 Radiant damage of de helft. Wie erin een spell cast doet nog een Constitution save. Mislukt die, dan verdampt de spell, maar het slot blijft. Jij kiest wie er geen last van heeft. Kan ook als Circle spell.",
+      "kort_hoger": "4d10 meer per level boven 4.",
+      "boek": "Forgotten Realms: Heroes of Faerûn",
+      "source": "extra"
+    },
+    {
+      "index": "sylunes-viper",
+      "name": "Syluné's Viper",
+      "level": 3,
+      "school": {
+        "name": "Conjuration"
+      },
+      "classes": [
+        {
+          "name": "Druid"
+        },
+        {
+          "name": "Wizard"
+        }
+      ],
+      "casting_time": "Bonus Action",
+      "range": "Self",
+      "components": [
+        "V",
+        "S",
+        "M"
+      ],
+      "material": "a snake fang",
+      "ritual": false,
+      "duration": "1 hour",
+      "concentration": false,
+      "desc": [],
+      "higher_level": [],
+      "damage": "1d6 force",
+      "kort": "Een spookslang kronkelt om je heen: 15 Temporary Hit Points, en je klimt even snel als je loopt. Met een Magic action bijt hij, tot 50 feet ver: spell attack, 1d6 Force damage, Poisoned en Incapacitated tot je volgende beurt. Zijn je Temporary Hit Points op, dan is hij weg.",
+      "kort_hoger": "5 Temporary Hit Points en 1d6 meer per level boven 3.",
+      "boek": "Forgotten Realms: Heroes of Faerûn",
+      "source": "extra"
+    },
+    {
+      "index": "wardaway",
+      "name": "Wardaway",
+      "level": 1,
+      "school": {
+        "name": "Abjuration"
+      },
+      "classes": [
+        {
+          "name": "Bard"
+        },
+        {
+          "name": "Cleric"
+        },
+        {
+          "name": "Paladin"
+        },
+        {
+          "name": "Wizard"
+        }
+      ],
+      "casting_time": "Action",
+      "range": "60 feet",
+      "components": [
+        "V",
+        "S",
+        "M"
+      ],
+      "material": "a miniature clay hand",
+      "ritual": false,
+      "duration": "Instantaneous",
+      "concentration": false,
+      "desc": [],
+      "higher_level": [],
+      "damage": "2d4 force",
+      "kort": "Een duw magie waar je van gaat tollen: Constitution save, 2d4 Force damage, halve Speed, en de volgende beurt een action óf een Bonus Action, niet allebei. Bij een geslaagde save alleen de halve damage. Constructs en Undead slagen altijd.",
+      "kort_hoger": "2d4 meer per level boven 1.",
+      "boek": "Forgotten Realms: Heroes of Faerûn",
+      "source": "extra"
+    },
+    {
+      "index": "homunculus-servant",
+      "name": "Homunculus Servant",
+      "level": 2,
+      "school": {
+        "name": "Conjuration"
+      },
+      "classes": [
+        {
+          "name": "Artificer"
+        }
+      ],
+      "casting_time": "1 hour or Ritual",
+      "range": "10 feet",
+      "components": [
+        "V",
+        "S",
+        "M"
+      ],
+      "material": "a gem worth 100+ GP",
+      "ritual": true,
+      "duration": "Instantaneous",
+      "concentration": false,
+      "desc": [],
+      "higher_level": [],
+      "damage": null,
+      "kort": "Je maakt een klein bouwsel dat met je meevecht, direct na jouw beurt. Hoe het eruitziet bepaal je zelf. Je hebt er één tegelijk: een nieuwe vervangt de oude.",
+      "kort_hoger": "Zijn HP en damage groeien mee met het slot.",
+      "boek": "Eberron: Forge of the Artificer",
+      "source": "extra"
     }
   ]
 }

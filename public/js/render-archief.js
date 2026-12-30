@@ -246,7 +246,8 @@ function _logboekInhoudHtml(rijen) {
   const slagen = _genadeslagen(_logboekCache.allEntries, _logboekCache.hk);
   return av.inhoudHtml({ rijen, open: _logboekOpen, zoek: logboekSearch, hulp: window._helpBtn?.('logboek') ?? '', extra: rijen.length ? [
     ...(slagen.length ? [{ key: 'genade', naam: 'Genadeslagen', icoon: 'swords', n: slagen.length }] : []),
-    { key: 'ontdekt', naam: 'Ontdekt', icoon: 'compass' }] : [] });
+    // Alleen voor de DM: een totaal vertelt een speler hoeveel er nog verborgen is.
+    ...(isDM() ? [{ key: 'ontdekt', naam: 'Ontdekt', icoon: 'compass' }] : [])] : [] });
 }
 
 window._logboekSearch = (q) => { logboekSearch = q; _logboekHerteken(); };
@@ -620,7 +621,7 @@ function _logboekHerteken(ookInhoud = false) {
   const blad = document.getElementById('av-blad'), inhoud = document.getElementById('av-inhoud');
   if (!blad || !inhoud || !_logboekCache) return;
   const rijen = _logboekRijen(), q = logboekSearch.trim();
-  if (!rijen.some(r => r.key === _logboekOpen) && !['genade', 'ontdekt'].includes(_logboekOpen)) _logboekOpen = rijen[0]?.key ?? null;
+  if (!rijen.some(r => r.key === _logboekOpen) && !['genade', ...(isDM() ? ['ontdekt'] : [])].includes(_logboekOpen)) _logboekOpen = rijen[0]?.key ?? null;
   if (ookInhoud) inhoud.innerHTML = _logboekInhoudHtml(rijen);
   // Nooit de balk zelf bij het typen: dan ben je je cursor kwijt.
   inhoud.classList.toggle('is-zoekend', !!q);

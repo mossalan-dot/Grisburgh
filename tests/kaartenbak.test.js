@@ -121,6 +121,10 @@ describe('De tegels en het venster', () => {
     const f = stuk(C, 'window._tegelFavoriet = ', '\n};'); assert.match(f, /open && _tegelOpen\[type\] === id \? \{ alleen: \[id\] \}/);
     for (const k of ['window._tegelDicht = ', 'window._tegelKlik = ']) assert.match(stuk(C, k, '\n};'), /verhuist = _plekVrij\(type\)[\s\S]*verhuist \? \{\} :/);
   });
+  it('houdt de totalen helemaal bij de DM: ook in het logboek en op de server', () => {
+    assert.match(fs.readFileSync(path.join(__dirname, '..', 'routes', 'api.js'), 'utf8'), /router\.get\('\/ontdekkingen', requireDM,/);
+    const r = lees('js', 'render-archief.js'); assert.match(stuk(r, 'function _logboekInhoudHtml(', '\n}\n'), /isDM\(\) \? \[\{ key: 'ontdekt'/); assert.match(stuk(r, 'function _logboekHerteken(', '\n}\n'), /isDM\(\) \? \['ontdekt'\]/);
+  });
   it('zet het maatje van het venster weer terug', () => { assert.match(stuk(lees('js', 'app.js'), 'function openModal(', '\n}\n'), /classList\.remove\('modal--wide', 'modal--kaartje'\)/); });
   it('geeft elk tabblad een boekje, ook het venster van een document', () => { for (const k of ['personages', 'locaties', 'organisaties', 'voorwerpen', 'documenten']) assert.match(lees('js', 'app.js'), new RegExp(`hulp_kijk_${k}_info:`)); });
 });

@@ -192,6 +192,17 @@ describe('Het spreukenboek: opbouw en opmaak passen op elkaar', () => {
     const r = stuk("// ── Left: uploaded image", '// ── Left: spell slots');
     assert.match(r, /if \(beeld === 'plaat'\) imgEl\.src =[^\n]*\n\s*else imgEl\.removeAttribute\('src'\)/); assert.match(r, /if \(beeld !== 'schets'\) \{ vel\.innerHTML = ''/); assert.match(r, /spellHtml\(spell\)/);
   });
+  it('zet Paraat, Concentration en Materiaal in één rij onder de naam', () => {
+    const kop = stuk('<header class="sb-kop">', '</header>'), rij = kop.slice(kop.indexOf('sb-spell-meta-row'));
+    assert.ok(rij.includes('id="sb-prepared-zone"') && rij.includes('id="sb-merken"'));
+    const badges = stuk('const badges = [', '].filter(Boolean)'); assert.ok(badges.indexOf('sb-badge--conc') < badges.indexOf('id="sb-mat-bij"') && badges.indexOf('id="sb-mat-bij"') < badges.indexOf('sb-badge--ritual'));
+    assert.match(stuk('function _sbRenderMateriaal()', 'async function _sbMatOpslaan'), /getElementById\('sb-mat-bij'\);[\s\S]*sb-badge--knop sb-mat-modus/);
+  });
+  it('schrijft V, S, M met komma en spatie, hoe het ook bewaard is', () => {
+    const w = {}; vm.runInNewContext(stuk('function _sbComponenten(', 'function _sbMatChips') + 'this.c = _sbComponenten;', w); const c = (x) => [...w.c({ components: x })];
+    assert.deepStrictEqual(c('V,S,M'), ['V, S, M', '']); assert.deepStrictEqual(c(['V', 'S']), ['V, S', '']);
+    assert.deepStrictEqual(c('V, S,M (a pinch of salt, and (raw) iron)'), ['V, S, M', 'a pinch of salt, and (raw) iron']); assert.deepStrictEqual(c(undefined), ['', '']);
+  });
   it('sluiten geeft de pagina eronder weer vrij', () => {
     assert.match(stuk('window._closeSpellbook = function', 'window._sbGoTo = '), /classList\.remove\('sb-boek-open'\)/);
   });

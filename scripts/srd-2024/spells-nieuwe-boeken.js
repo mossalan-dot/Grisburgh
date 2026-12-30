@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// ── De spells uit Arcana Unleashed ──────────────────────────────────────────
-// Zet in `bronnen/extra-spells.json` wat dit boek toevoegt aan de lijst.
+// ── De spells uit de nieuwere boeken ────────────────────────────────────────
+// Zet in `bronnen/extra-spells.json` wat deze boeken toevoegen aan de lijst.
 //
 // **De regeltekst gaat niet mee.** Die staat niet in de SRD. Wat wel meegaat is
 // structuur (level, school, casting time, range, components, duration, classes,
@@ -11,11 +11,11 @@
 // Wat al in `spells-2024.json` staat (Catnap, Enervation, …) blijft ongemoeid.
 //
 //   B=https://raw.githubusercontent.com/5etools-mirror-3/5etools-src/main/data
-//   curl -o <map>/au.json   $B/spells/spells-au.json
+//   for f in au frhof efa; do curl -o <map>/$f.json $B/spells/spells-$f.json; done
 //   curl -o <map>/look.json $B/generated/gendata-spell-source-lookup.json
-//   node scripts/srd-2024/spells-arcana.js <map> [--schrijf]
+//   node scripts/srd-2024/spells-nieuwe-boeken.js <map> [--schrijf]
 const fs = require('fs'), path = require('path');
-const BOEK = 'Arcana Unleashed';
+const BOEKEN = { au: 'Arcana Unleashed', frhof: 'Forgotten Realms: Heroes of Faerûn', efa: 'Eberron: Forge of the Artificer' };
 const SCHOOL = { A: 'Abjuration', C: 'Conjuration', D: 'Divination', E: 'Enchantment', V: 'Evocation', I: 'Illusion', N: 'Necromancy', T: 'Transmutation' };
 
 // naam → [samenvatting, op een hoger slot, damage]
@@ -45,6 +45,27 @@ const KORT = {
   'Vision of Elapsing Eons': ['Eén wezen ziet zichzelf en alles om zich heen vergaan: Intelligence save, of 10d12 Psychic damage en Paralyzed. Elke mislukte save daarna geeft een level Exhaustion. Iemand naast hem kan hem wakker schudden.', '', '10d12 psychic'],
   'Wail of the Banshee': ['Een gil voor maximaal tien wezens die je kunnen horen. Met 50 HP of minder sterven ze. De rest doet een Constitution save: 12d10 Psychic damage en een uur Deafened, of alleen de halve damage.', '', '12d10 psychic'],
   'Waves of Exhaustion': ['Zolang de spell duurt stuur je met een Magic action een golf grijs licht vooruit, een kegel van 60 feet. Constitution save, of een level Exhaustion erbij, tot hooguit 4. Als de spell stopt zijn die levels weg.'],
+  // ── Heroes of Faerûn ──
+  "Alustriel's Mooncloak": ['Maanlicht, 20 feet om je heen: jij en je bondgenoten hebben Half Cover en Resistance tegen Cold, Lightning en Radiant damage. Je kunt de spell opmaken om een mislukte save tegen Frightened, Grappled of Restrained toch te halen (Reaction), of om iemand 4d10 plus je spellcasting modifier te genezen (Magic action).'],
+  'Backlash': ['Je krijgt damage en vangt 4d6 plus je spellcasting modifier op. Kwam die van een wezen binnen 60 feet, dan mag je het laten terugslaan: Constitution save, 4d6 Force damage of de helft.', 'Allebei 4d6 meer per level boven 4.', '4d6 force'],
+  'Cacophonic Shield': ['Een muur van lawaai, 10 feet om je heen: Constitution save, 3d6 Thunder damage en Deafened, of alleen de halve damage. Jij kiest wie er geen last van heeft. Zelf heb je Resistance tegen Thunder, en wie van afstand op je schiet doet dat met Disadvantage.', '3d6 meer per level boven 3.', '3d6 thunder'],
+  'Conjure Constructs': ['Een groepje geesten in de vorm van modrons. Met een Magic action raken ze iemand vlak naast zich (Dexterity save, 3d6 Force damage of de helft) of geven ze 1d6 plus je spellcasting modifier Temporary Hit Points. Loop jij, dan mogen zij 30 feet mee.', '3d6 meer damage en Temporary Hit Points per level boven 3.', '3d6 force'],
+  'Death Armor': ['Een inktzwarte gloed om wie je aanraakt: Advantage op Death Saving Throws, en één keer per beurt krijgt iemand die hem van dichtbij raakt 2d4 Necrotic damage.', '', '2d4 necrotic'],
+  "Deryan's Helpful Homunculi": ['Handige geesten helpen je acht uur lang met knutselen. Samen tellen ze als één assistent, en halveren ze de tijd die je nodig hebt om iets te maken.'],
+  'Dirge': ['Doodse kracht, 60 feet om je heen: wie jij niet uitzondert kan geen HP terugkrijgen. Constitution save, 3d10 Necrotic damage en Prone, of de halve damage en halve Speed. Met minstens twee anderen erbij kan het als Circle spell: dan duurt hij langer en geeft hij ook Exhaustion.', '', '3d10 necrotic'],
+  'Doomtide': ['Een bol inktzwarte mist met een straal van 20 feet, vol magical Darkness. Wisdom save, 5d6 Psychic damage en 1d6 van je saves af, of alleen de halve damage. Elke beurt rolt hij 10 feet van je weg. Kan ook als Circle spell, met minstens vijf anderen.', '', '5d6 psychic'],
+  "Elminster's Effulgent Spheres": ['Zes gekleurde bollen draaien om je heen. Geef er een uit als Reaction voor Resistance tegen Acid, Cold, Fire, Lightning of Thunder, of schiet er een weg als Bonus Action: spell attack, 120 feet ver, 3d6 van een van die soorten.', 'Eén bol meer per level boven 6.', '3d6 fire'],
+  "Elminster's Elusion": ['Je hebt Advantage op saves tegen spells en magie. Haal je zo\'n save en zou je halve damage krijgen, dan krijg je niets.'],
+  'Holy Star of Mystra': ['Een ster boven je hoofd geeft je Three-Quarters Cover. Bij het casten, en daarna elke beurt als Bonus Action, schiet hij: spell attack, 120 feet ver, 4d10 plus je spellcasting modifier Force of Radiant damage. Haal je een save tegen een spell van level 7 of lager die alleen jou raakt, dan kaats je die met je Reaction terug.', '', '4d10 radiant'],
+  "Laeral's Silver Lance": ['Een zilveren straal, 120 feet lang en 5 feet breed. Wie jij kiest doet een Strength save: 3d10 Force damage en Prone, of alleen de halve damage.', '3d10 meer per level boven 3.', '3d10 force'],
+  "Simbul's Synostodweomer": ['Een uur lang geneest wie je aanraakt van zijn eigen spells: cast hij met een slot, dan mag hij evenveel ongebruikte Hit Dice gooien als het level van dat slot, plus jouw spellcasting modifier. Die Hit Dice zijn dan op.'],
+  "Songal's Elemental Suffusion": ['De kracht van een genie: Resistance tegen een soort naar keuze (Acid, Cold, Fire, Lightning of Thunder) en een Fly Speed van 30 feet. Bij het casten en aan het begin van elke beurt barst er energie uit je, 15 feet ver: Dexterity save, 2d6 damage en Prone, of de helft. Kan ook als Circle spell.', '', '2d6 fire'],
+  'Spellfire Flare': ['Een straal verblindend vuur: spell attack, 60 feet ver, 2d10 Radiant damage. Half Cover en Three-Quarters Cover helpen niet.', 'Eén straal meer per level boven 1, los te richten.', '2d10 radiant'],
+  'Spellfire Storm': ['Een zuil van spellfire, straal en hoogte 20 feet: Constitution save, 4d10 Radiant damage of de helft. Wie erin een spell cast doet nog een Constitution save. Mislukt die, dan verdampt de spell, maar het slot blijft. Jij kiest wie er geen last van heeft. Kan ook als Circle spell.', '4d10 meer per level boven 4.', '4d10 radiant'],
+  "Syluné's Viper": ['Een spookslang kronkelt om je heen: 15 Temporary Hit Points, en je klimt even snel als je loopt. Met een Magic action bijt hij, tot 50 feet ver: spell attack, 1d6 Force damage, Poisoned en Incapacitated tot je volgende beurt. Zijn je Temporary Hit Points op, dan is hij weg.', '5 Temporary Hit Points en 1d6 meer per level boven 3.', '1d6 force'],
+  'Wardaway': ['Een duw magie waar je van gaat tollen: Constitution save, 2d4 Force damage, halve Speed, en de volgende beurt een action óf een Bonus Action, niet allebei. Bij een geslaagde save alleen de halve damage. Constructs en Undead slagen altijd.', '2d4 meer per level boven 1.', '2d4 force'],
+  // ── Forge of the Artificer ──
+  'Homunculus Servant': ['Je maakt een klein bouwsel dat met je meevecht, direct na jouw beurt. Hoe het eruitziet bepaal je zelf. Je hebt er één tegelijk: een nieuwe vervangt de oude.', 'Zijn HP en damage groeien mee met het slot.'],
   'Zone of Amicability': ['Binnen 60 feet om je heen is iedereen net wat makkelijker te overtuigen: gooi je daar een ability check om iemand te beïnvloeden, dan telt een 9 of lager als een 10.'],
 };
 
@@ -63,37 +84,37 @@ function duur([d]) {
   if (d.type === 'instant') return 'Instantaneous';
   return (d.concentration ? 'Concentration, up to ' : '') + meer(d.duration.amount, d.duration.type);
 }
-function regel(s, look) {
+function regel(s, look, boek) {
   const [kort, hoger = '', damage = null] = KORT[s.name];
   const bij = look[s.source.toLowerCase()]?.[s.name.toLowerCase()]?.class || {};
   // Alleen de officiële classes; de lookup kent ook die van andere spellen.
   const classes = [...new Set(['XPHB', 'EFA', 'TCE'].flatMap(b => Object.keys(bij[b] || {})))].sort();
   const m = s.components.m;
   return {
-    index: s.name.toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-'),
+    index: s.name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f'’]/g, '').replace(/[^a-z0-9]+/g, '-'),
     name: s.name, level: s.level, school: { name: SCHOOL[s.school] }, classes: classes.map(name => ({ name })),
     casting_time: tijd(s), range: bereik(s.range),
     components: ['v', 's', 'm'].filter(k => s.components[k]).map(k => k.toUpperCase()),
     ...(m ? { material: m.text || m } : {}),
     ritual: !!s.meta?.ritual, duration: duur(s.duration), concentration: !!s.duration[0].concentration,
-    desc: [], higher_level: [], damage, kort, ...(hoger ? { kort_hoger: hoger } : {}), boek: BOEK, source: 'extra',
+    desc: [], higher_level: [], damage, kort, ...(hoger ? { kort_hoger: hoger } : {}), boek, source: 'extra',
   };
 }
-module.exports = { KORT, BOEK };
+module.exports = { KORT, BOEKEN };
 
 if (require.main === module) {
   const map = process.argv[2];
-  if (!map) { console.error('gebruik: spells-arcana.js <map met au.json en look.json> [--schrijf]'); process.exit(1); }
+  if (!map) { console.error('gebruik: spells-nieuwe-boeken.js <map met de json-bestanden> [--schrijf]'); process.exit(1); }
   const lees = (f) => JSON.parse(fs.readFileSync(f, 'utf8'));
   const DOEL = path.join(__dirname, '..', '..', 'bronnen', 'extra-spells.json');
   const heeft = new Set(lees(path.join(__dirname, '..', '..', 'bronnen', 'spells-2024.json')).results.map(s => s.name.toLowerCase()));
   const look = lees(path.join(map, 'look.json')), extra = lees(DOEL);
-  const nieuw = lees(path.join(map, 'au.json')).spell.filter(s => !heeft.has(s.name.toLowerCase()));
+  const nieuw = Object.keys(BOEKEN).flatMap(b => lees(path.join(map, `${b}.json`)).spell.map(s => ({ ...s, _boek: BOEKEN[b] }))).filter(s => !heeft.has(s.name.toLowerCase()));
   const zonder = nieuw.filter(s => !KORT[s.name]).map(s => s.name);
   if (zonder.length) { console.error('Nog geen samenvatting:', zonder.join(', ')); process.exit(1); }
-  const rijen = nieuw.map(s => regel(s, look));
+  const rijen = nieuw.map(s => regel(s, look, s._boek));
   for (const r of rijen) console.log(`${r.name} | ${r.level} ${r.school.name} | ${r.casting_time.slice(0, 40)} | ${r.range} | ${r.duration} | ${r.components.join('')} ${r.material || ''} | ${r.classes.map(c => c.name).join(', ')}`);
-  extra.results = [...extra.results.filter(s => s.boek !== BOEK), ...rijen];
+  extra.results = [...extra.results.filter(s => !Object.values(BOEKEN).includes(s.boek)), ...rijen];
   if ('count' in extra) extra.count = extra.results.length;
   if (process.argv.includes('--schrijf')) { fs.writeFileSync(DOEL, JSON.stringify(extra, null, 2) + '\n'); console.log(`${rijen.length} spells geschreven`); }
 }
