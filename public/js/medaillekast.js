@@ -18,7 +18,7 @@ import { decorVan } from './waterverf.js?v=4';
 import { HOED } from './schetspapier.js?v=11';
 import { gereedschap } from './schetsvolk.js?v=4';
 import { tegenVan, vijandVan } from './schetsvijand.js?v=2';
-import { knopHtml as featSchets, speel as speelFeat } from './schetsen.js?v=14';
+import { knopHtml as featSchets, speel as speelFeat } from './schetsen.js?v=15';
 import { kastKlank } from './kast-klank.js?v=7';
 import { isStil, wek, zetStil } from './werkbank-klank.js?v=8';
 

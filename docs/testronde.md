@@ -5159,6 +5159,13 @@ benefits, waaronder een voorwaardelijke en een zonder vakje op het blad.
 - [ ] **Geen telling van wat verborgen is** (DM en speler): als DM staat er op een archieftabblad een tellertje in de bovenbalk (20/22); als speler staat het er niet, ook niet als er net iets onthuld wordt. Hetzelfde geldt voor *Ontdekt* in het logboek
 - [ ] **Een vaag kaartje** (speler): tikken geeft een korte melding in plaats van niets
 - [ ] **Bestiarium** (DM): ligt op naam, en op creature type, challenge of wat de party weet. Een *Large Beast* ligt bij de Beasts
+- [ ] **Zegeningen & Gunsten** (ALL): in de tabbalk van het archief staat na Voorwerpen een tabblad *Zegeningen & Gunsten* met zijn eigen aantal (98 in Grisburgh). Klikken opent de voorwerpen met het filter al op Blessing en Boon, en het tabblad licht op zolang je daar staat — niet Voorwerpen. Zet je het filter zelf om, dan springt de balk terug naar Voorwerpen
+- [ ] **Een enter is een witregel** (ALL): zet in de beschrijving van een feature of een kaartje twee regels onder elkaar met één enter ertussen. In het voorbeeld, op de tegel en in het venster staat er ruimte tussen — niet twee regels tegen elkaar aan. In een kop, een tabelcel of een naam blijft een afbreking gewoon een afbreking
+- [ ] **Het beschrijvingsblad schuift** (ALL): open in het Heldenboek een class-feature met een lange tekst (Spellcasting van de Artificer) en blader naar *Beschrijving*. De tekst loopt niet dood in een vervaging maar heeft een schuifbalk in perkament; op de schets staat er geen
+- [ ] **Een naam met een apostrof** (ALL): open *Tinker's Magic* in het Heldenboek. De knoppen onder het kaartje — schets, beschrijving, de pijltjes, vergroten — doen allemaal wat ze beloven. Gold voor elke naam met een apostrof
+- [ ] **Een [[naam]] krijgt geen lexicon** (ALL): in de tekst van Spellcasting staat `[[Acid Splash]]` als knop naar het spreukenboek. Onder "Acid" staat géén stippellijn meer; "Long Rest" ernaast krijgt hem nog wel
+- [ ] **Een kopje midden in een alinea** (ALL): open *Magic Item Tinker*. De vetgedrukte kopjes (*Charge Magic Item.*, *Drain Magic Item.*) hebben geen stippellijn meer onder "Charge" of "Drain"; de gewone tekst eronder krijgt zijn uitleg nog wel
+- [ ] **Spellcasting laat magie zien** (ALL): speel de schets van Spellcasting af. Er worden geen spell slots meer afgeteld; je heft je hand en het teken van je eigen class staat in de lucht — een noot bij de Bard, een zon bij de Cleric, een hoed bij de Wizard
 
 ## Een wezen kiezen bij een feature (30 dec 2026)
 - [ ] **Meer wezens op een feature** (DM): bewerk een feature, tik *Summon* aan en zet bij *Roept op* drie wezens uit het bestiarium. Ze staan er als labels met een kruisje, en na opslaan en heropenen nog steeds

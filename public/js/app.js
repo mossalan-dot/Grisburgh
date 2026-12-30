@@ -1,17 +1,17 @@
 import { api, campagneUitUrl, zetCampagne } from './api.js?v=334';
 import { keuzeWoord, SPREUK_VOORWAARDEN } from './geeft.js?v=62';
-import { initCampagne, renderArchiefDeuren, renderAvontuurDeuren, renderDienstenDeuren, renderPersonages, renderLocaties, renderOrganisaties, renderVoorwerpen, renderDocumenten, openEditor, WEAPON_PROPERTIES, PARAMETERIZABLE_PROPS } from "./render-campagne.js?v=681";
+import { initCampagne, renderArchiefDeuren, renderAvontuurDeuren, renderDienstenDeuren, renderPersonages, renderLocaties, renderOrganisaties, renderVoorwerpen, renderDocumenten, openEditor, WEAPON_PROPERTIES, PARAMETERIZABLE_PROPS } from "./render-campagne.js?v=683";
 import { initArchief, renderLogboek, openLogboekEditor } from "./render-archief.js?v=181";
 import { renderKaart, queueFlyTo, verversPins, nieuweKaart } from './render-kaart.js?v=53';
 import { renderDungeon, verversDungeon, plattegrondje, groepVanSpeler } from './render-dungeon.js?v=101';
 import { renderRelatiemap } from './render-relatiemap.js?v=62';
 import { renderProgressie, levelupFeatures } from './render-progressie.js?v=176';
 import { acVan, AC_SOORT } from './ac-rekenen.js?v=1';
-import { renderBestiarium } from './render-bestiarium.js?v=61';
+import { renderBestiarium } from './render-bestiarium.js?v=62';
 import { renderSpreuken } from './render-spreuken.js?v=86';
 import './render-handleiding.js?v=2';
 import './render-melding.js?v=4';
-import { renderVaardigheden, zoekVaardigheden, heldenboekTekst } from './render-vaardigheden.js?v=416';
+import { renderVaardigheden, zoekVaardigheden, heldenboekTekst } from './render-vaardigheden.js?v=418';
 import { renderStatblock } from './render-statblock.js?v=10';
 import { initSocket } from "./socket-client.js?v=146";
 import { initDmPanel } from "./dm-panel.js?v=481";
@@ -40,7 +40,7 @@ import './tafels.js?v=2';
 import './terugblik.js?v=18';
 import './rage.js?v=23';
 import './summons.js?v=18';
-import './klassekracht.js?v=67';
+import './klassekracht.js?v=68';
 import './bastion.js?v=19';
 import './stemronde.js?v=16';
 import './gevecht-regie.js?v=20';
@@ -1945,7 +1945,7 @@ async function _landingNieuwTegel() {
   if (!host || !_groepsWachtwoord || document.getElementById('landing-nieuw')) return;
   let stand = null;
   try {
-    await import('./personage-maken.js?v=279');
+    await import('./personage-maken.js?v=281');
     stand = await window.personageMaken.stand();
   } catch { return; }
   if (stand?.instellingen && stand.instellingen.aan === false) return;
@@ -1967,7 +1967,7 @@ async function _landingNieuwTegel() {
 
 async function _landingNieuw() {
   try {
-    await import('./personage-maken.js?v=279');
+    await import('./personage-maken.js?v=281');
     const stand = await window.personageMaken.stand();
     // Ook als hij al bij de DM ligt: dan zie je dat, en kun je hem nog
     // terughalen om iets te veranderen.
@@ -4770,6 +4770,16 @@ const _GLOSS_SKIP = ['sb-gloss', 'sb-hl-dice', 'sb-hl-dmg', 'sb-hl-save', 'sb-hl
   // tegel in de app, `tegel-ondertitel` en `tegel-vel-naam` de regels die hem
   // herhalen, en `vd-tegel-naam` de naam op een deurkaart in het Heldenboek.
   'card-name', 'tegel-ondertitel', 'tegel-vel-naam', 'vd-tegel-naam',
+  // **Een `[[naam]]` is ook een naam.** Gemeld op 30 dec 2026: in de tekst van
+  // Spellcasting stond `[[Acid Splash]]` als knop naar het spreukenboek, met
+  // een stippellijn onder "Acid" — dat is óók een schadesoort. Precies de
+  // "Fire Bolt"-fout hierboven, alleen wijst deze naam ergens heen: twee
+  // onderstrepingen in één woord, waarvan de ene je naar de spreuk brengt en
+  // de andere alleen vertelt wat zuur is. Wat je aanwijst leg je niet uit.
+  // Alle vier de standen, want een naam die we nog niet kennen is net zo goed
+  // een naam: opgelost (`wikilink`), nog aan het laden (`-wacht`), zonder
+  // kaartje (`-unknown`) en onder een schuilnaam (`-hidden`).
+  'wikilink', 'wikilink-wacht', 'wikilink-unknown', 'wikilink-hidden',
   // De naam in de kop van een detailvenster valt hier ook onder; die staat in
   // een H-tag en wordt al door `_GLOSS_SKIP_TAGS` overgeslagen.
 ];
@@ -4778,7 +4788,17 @@ const _GLOSS_SKIP = ['sb-gloss', 'sb-hl-dice', 'sb-hl-dmg', 'sb-hl-save', 'sb-hl
 // toevallig ook een term is — maar daar lees je welk veld het is, niet wat het
 // betekent. Dat is dezelfde reden als bij `sb-meta-key` hierboven, alleen
 // hangt het daar aan een klasse en hier aan de tag.
-const _GLOSS_SKIP_TAGS = new Set(['H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'BUTTON', 'SUMMARY', 'LABEL', 'DT']);
+// **Vet en cursief tellen ook als kop.** De SRD zet een kopje midden in een
+// alinea als `***Charge Magic Item.***`, en dat is geen `H`-tag maar
+// `<strong><em>`. Daar stond dus een stippellijn onder "Charge" — hetzelfde
+// als "Fire" in *Fire Bolt*, alleen een niveau lager. Zo gevraagd op
+// 30 dec 2026.
+// De prijs is bekend en bewust betaald: een term die midden in een zin vet of
+// cursief staat krijgt nu ook geen uitleg meer. In deze teksten is dat bijna
+// altijd zo'n kopje, en een woord dat je uitlegt staat er verderop toch nog
+// een keer gewoon.
+const _GLOSS_SKIP_TAGS = new Set(['H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'BUTTON', 'SUMMARY', 'LABEL', 'DT',
+  'STRONG', 'EM', 'B', 'I']);
 
 function _sbGlossWalk(node, seen) {
   if (node.nodeType === Node.TEXT_NODE) {
@@ -13051,7 +13071,7 @@ async function _uitnodigingAfhandelen() {
 // `import` bovenaan maar hier: zodra de app er staat, op een moment dat de browser niets doet.
 // Ligt het spreukenboek dan al open op een schets, dan tekent die zich alsnog.
 function _schetsenLaden() {
-  const haal = () => import('./schetsen.js?v=14').then(() => {
+  const haal = () => import('./schetsen.js?v=15').then(() => {
     if (document.getElementById('sb-overlay')?.classList.contains('sb-open') && _sbBeeld() === 'schets') _sbRender();
   }).catch(() => {});
   if (window.requestIdleCallback) requestIdleCallback(haal, { timeout: 2500 }); else setTimeout(haal, 800);

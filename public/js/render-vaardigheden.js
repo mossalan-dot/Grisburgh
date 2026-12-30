@@ -16,7 +16,7 @@
 
 import { api } from './api.js?v=334';
 // De kop is die van het archief; de rij, het kompas en de indeling zijn van de naslag.
-import * as kb from './kaartenbak.js?v=2';
+import * as kb from './kaartenbak.js?v=3';
 import * as nb from './naslag.js?v=1';
 import { optieKaarten } from './klassekeuzes.js?v=1';
 import * as SC from './spellcasting.js?v=1';
@@ -44,6 +44,13 @@ const escArg = s => esc(typeof s === 'string' ? s.replace(/\\/g, '\\\\').replace
 // klik niets: precies de kaartjes die een DM zelf bedenkt, want de meegeleverde
 // namen hebben er zelden een. Op de paar plekken waar het al goed ging stond
 // deze replace met de hand; nu staat hij op één plek.
+// **Alleen in een handler, nooit in een gewoon attribuut.** Daar zet hij een
+// backslash in de wáárde: `data-sleutel="Tinker\'s Magic"`. De tegel heette
+// dan anders dan de sleutel die `naar()` opzoekt, `querySelector` gaf niets
+// terug en de knoppen onder het kaartje deden niets — zonder foutmelding, want
+// die functie stapt netjes uit op `if (!el) return`. Zo werd het gemeld
+// (30 dec 2026), op precies de twee namen met een apostrof. In een attribuut
+// hoort `esc()`.
 const escA = s => esc(s).replace(/'/g, "\\'");
 const icon = (...a) => window.icon(...a);
 const isDM = () => !!window.app?.isDM?.();
@@ -1877,7 +1884,7 @@ function _card(it) {
     const j = Math.min(_kaartBlad[it.key] || 0, bladen.length - 1);
     return `
       <div class="entity-card vaardig-card tegel tegel--open${_beeldKeten(it).length ? '' : ' no-img'}" data-soort="${esc(it.soort)}"
-        data-sleutel="${escA(it.key)}" data-blad="${esc(bladen[j].soort)}" role="button" tabindex="0"
+        data-sleutel="${esc(it.key)}" data-blad="${esc(bladen[j].soort)}" role="button" tabindex="0"
         aria-label="${esc(it.naam)}, blad ${j + 1} van ${bladen.length}"
         onclick="${klik}"
         style="--soort-c1:${esc(kleuren.c1)};--soort-c2:${esc(kleuren.c2)}">
@@ -1945,7 +1952,7 @@ function _card(it) {
   // bijna alles een plaat had; bij de conditions heeft niets er een.
   const geenBeeld = _beeldKeten(it).length ? '' : ' no-img';
   return `
-    <div class="entity-card vaardig-card tegel${geenBeeld}" data-sleutel="${escA(it.key)}" data-soort="${esc(it.soort)}"
+    <div class="entity-card vaardig-card tegel${geenBeeld}" data-sleutel="${esc(it.key)}" data-soort="${esc(it.soort)}"
       role="button" tabindex="0" onclick="${klik}" title="${esc(it.naam)}"
       onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();${klik}}"
       style="--soort-c1:${esc(kleuren.c1)};--soort-c2:${esc(kleuren.c2)}">

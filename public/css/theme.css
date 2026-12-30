@@ -36175,3 +36175,54 @@ button.nb-sub { cursor: pointer; } button.nb-sub:not(.is-aan):hover { background
   .nb-subs { display: grid; grid-auto-flow: column; grid-template-rows: repeat(3, auto); justify-content: start; gap: 6px; margin: 4px -12px 10px; padding: 2px 12px 4px; overflow-x: auto; scrollbar-width: none; } .nb-subs::-webkit-scrollbar { display: none; } .nb-sub { justify-self: start; white-space: nowrap; }
   .nb-sub { min-height: 40px; padding-right: 10px; gap: 6px; font-size: 13px; }
 }
+
+/* ── Een harde return is een witregel ───────────────────────────────────────
+   `mdToHtml()` maakt van elke `\n` een `<br>`, en dan staat de volgende regel
+   er strak onder: je typt een enter en ziet geen alinea. Zo werd het gemeld,
+   op een feature-tekst waarin elke regel met een vetgedrukte kop begint
+   (*Spell Slots.*, *Prepared Spells of Level 1+.*) — precies de tekst waarin
+   je die lucht nodig hebt om te kunnen lezen.
+
+   Via de `<br>` en niet via het datamodel: `mdToHtml` wordt door zeven
+   renderers gebruikt, waarvan twee op de server (het printbare blad, de
+   campagneboek-export), en de opslag veranderen zou die allemaal raken. Een
+   `<br>` met `display: block` kán een marge dragen; een gewone niet.
+
+   Alleen in lopende tekst, dus níét in een kop, een tabelcel, een pil of een
+   kaartnaam — daar is een regelafbreking juist een afbreking en geen alinea. */
+.tegel-tekst br,
+.prog-detail-desc br,
+.vk-uitleg br,
+.vd-rij-tekst br,
+.fmt-voorbeeld br,
+.mk-tekst br {
+  content: '';
+  display: block;
+  margin-bottom: .5em;
+}
+
+/* ── Het beschrijvingsblad schuift ─────────────────────────────────────────
+   Zo gemeld, op de Spellcasting van de Artificer: de tekst loopt onderaan dood
+   in een vervaging en je kunt er niet bij. Dat kwam door `overflow: hidden`
+   plus een `mask-image` die de laatste regels liet oplossen — een signaal dat
+   er meer is, zonder weg erheen.
+
+   De vervaging gaat eraf, want met een schuifbalk zou hij de láátste regel
+   blijven dimmen ook als je beneden bent: dan lijkt de tekst nog door te lopen
+   terwijl dat niet zo is. De schuifbalk is zelf het betere signaal, en hij
+   staat al in perkament (regel 106 e.v., voor het hele document).
+
+   Alleen dit blad. Een vel met een plaat of een gegevenslijst hoort niet te
+   schuiven — dat past, en schuiven zou daar een los vel in een los vel worden. */
+.tegel-vel-tekst {
+  overflow-y: auto;
+  -webkit-mask-image: none;
+          mask-image: none;
+  /* Ruimte voor de balk, zodat hij niet over de laatste letters valt. */
+  padding-right: 4px;
+  /* Een vinger mag hier schuiven zonder dat de hele tegel meegaat. */
+  overscroll-behavior: contain;
+}
+/* Behalve de schets: dat is een tekening die precies past, en een schuifbalk
+   naast een canvas dat niets te schuiven heeft leest als een fout. */
+.tegel-blad[data-soort="schets"] .tegel-vel-tekst { overflow: hidden; }

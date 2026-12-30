@@ -235,6 +235,27 @@ describe('De schetsen', () => {
     const { tegenVan } = c.X;
     for (const [k, s] of Object.entries(SCHETS)) { const d = decorBij(s, s.van); for (const f of [.45, .65, 1]) { const t = s.eind * f, p = papier(t, { held: d.pak, hoed: d.klas, tak: d.tak, tegen: tegenVan(k.split('#')[0], d.plek) }); s.teken(p, s.van[0]); if (!p.teksten.some(q => q.y === 163)) continue; for (const q of p.streken) if (q.soort !== 'dun') for (const [a, b] of q.p) assert.ok(b < 151 || a < 0 || a > 320, `${k} ${a} ${b}`); } }
   });
+  it('laten bij Spellcasting zien dát je magie kunt, niet dat een slot op gaat', () => {
+    // Gemeld op 30 dec 2026. De schets telde drie spell slots af met een kruis
+    // erdoor; dat is wat casten kóst, en dat verhaal vertelt elke andere
+    // schets al. Waar deze feature over gaat is dat déze class magie kan.
+    const s = SCHETS['Spellcasting'];
+    const zie = (k) => { const d = decorBij(s, [k]), p = papier(s.eind * .9, { held: d.pak, hoed: d.klas, tak: d.tak }); s.teken(p, k); return p; };
+    for (const k of ['Bard', 'Cleric', 'Wizard', 'Artificer', 'Sorcerer']) {
+      const p = zie(k);
+      // Geen afgetelde slots meer: dat waren drie kringetjes op een rij op y 36.
+      const slots = p.streken.filter(q => q.p.length > 8 && q.p.every(([, b]) => Math.abs(b - 36) < 10));
+      assert.ok(slots.length < 3, `${k} telt nog slots af`);
+      assert.ok(!p.streken.some(q => q.soort === 'rood' && q.p.length === 2
+        && Math.abs(q.p[0][0] - 169) < 3), `${k} heeft nog het kruis door een slot`);
+      // En het teken van de class staat er wél, in de lucht.
+      assert.ok(p.streken.some(q => q.p.some(([a, b]) => a > 180 && a < 250 && b < 90)),
+        `${k} krijgt geen teken in de lucht`);
+    }
+    // Eén tekst voor alle acht de classes, en hij past.
+    const p = zie('Wizard');
+    assert.ok(p.teksten.some(q => q.y === 163 && /spells/.test(q.tekst)), 'geen uitleg onder de plaat');
+  });
   it('nemen een eigen tekst uit de Excel over, ook in een rijtje, en rekenen dan met de nieuwe lengte', () => {
     const p = papier(9, { tekst: { 'Herbalism Kit': 'Kruidentas', Oud: 'Dit is een heel stuk langer dan het was, echt' } }); SCHETS['Tools of the Trade#Alchemist'].teken(p); assert.ok(p.teksten.some(q => q.tekst === 'Kruidentas')); assert.ok(!p.teksten.some(q => q.tekst === 'Herbalism Kit'));
     p.zeg('Oud', 160, 163, 0); const q = p.teksten.at(-1); assert.strictEqual(q.bron, 'Oud'); assert.ok(q.maat < .75);

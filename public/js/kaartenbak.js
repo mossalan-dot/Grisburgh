@@ -20,6 +20,12 @@ export const TABS = [
   { id: 'locaties',     label: 'Locaties',     icoon: 'castle' },
   { id: 'organisaties', label: 'Organisaties', icoon: 'landmark' },
   { id: 'voorwerpen',   label: 'Voorwerpen',   icoon: 'package' },
+  // **Zegeningen & Gunsten is geen eigen bak maar een ingang.** Dezelfde
+  // kaartjes als Voorwerpen, met het filter al gezet — 98 van de 288 zijn
+  // Blessing of Boon, en die verdrinken de voorwerpenlijst. Hij stond in het
+  // oude uitklapmenu; bij de overstap naar deze balk is hij blijven liggen en
+  // was hij nergens meer te bereiken. Zo werd het ook gemeld.
+  { id: 'zegeningen',   label: 'Zegeningen & Gunsten', icoon: 'sparkles' },
   { id: 'documenten',   label: 'Documenten',   icoon: 'scroll-text' },
   { id: 'bestiarium',   label: 'Bestiarium',   icoon: 'skull', dm: true },
 ];

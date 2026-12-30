@@ -1,6 +1,6 @@
 import { api } from './api.js?v=334';
 import { renderStatblock } from './render-statblock.js?v=10';
-import * as kb from './kaartenbak.js?v=2';
+import * as kb from './kaartenbak.js?v=3';
 
 const icon = (...a) => window.icon(...a);
 
@@ -4477,9 +4477,12 @@ const _docGroep = (docType) => {
 // Heldenboek; dat klopte niet, want dat gaat over wat je **kiest** (je class,
 // je species, je feats) en een zegening krijg je. Dus: dezelfde kaartjes,
 // dezelfde editor, maar een eigen ingang die het filter voor je zet.
+// Wat onder Zegeningen & Gunsten valt — op één plek, want de ingang zet dit
+// filter en de tabbalk leest het terug om te weten of hij moet oplichten.
+const _GODDELIJK = new Set(['Blessing', 'Boon']);
 window._naarZegeningen = () => {
   const set = _wf('voorwerpen');
-  set.clear(); set.add('Blessing'); set.add('Boon');
+  set.clear(); for (const x of _GODDELIJK) set.add(x);
   subtypeFilters.voorwerpen = null;
   searchQueries.voorwerpen = '';
   _filterBewaren('voorwerpen');
@@ -4527,7 +4530,7 @@ function filterEntities(type, list) {
   const _expliciet = waardeFilters[type];
   const _gevraagd = _expliciet?.has('Blessing') || _expliciet?.has('Boon');
   if (type === 'voorwerpen' && !q && !_gevraagd) {
-    filtered = filtered.filter(e => !['Blessing', 'Boon'].includes(e?.data?.itemType));
+    filtered = filtered.filter(e => !_GODDELIJK.has(e?.data?.itemType));
   }
   // Score per kaartje bewaren: die bepaalt straks de volgorde. Zonder dit werd
   // er alleen gefilterd en bleef de alfabetische volgorde staan — dan stond een
@@ -4589,7 +4592,7 @@ const _groepen = (type, lijst) => kb.indeel(type, _wijze(type), lijst, _KB_H);
 // Wat er op een tabblad ligt als je niets zoekt of filtert. Een zegen telt niet
 // mee: die staat in het Heldenboek (zie `filterEntities`).
 const _basis = (type) => type === 'voorwerpen'
-  ? (entities[type] || []).filter(e => !['Blessing', 'Boon'].includes(e?.data?.itemType)) : (entities[type] || []);
+  ? (entities[type] || []).filter(e => !_GODDELIJK.has(e?.data?.itemType)) : (entities[type] || []);
 
 // De lijsten van de andere tabbladen, voor de aantallen en de treffers. Kijkt er
 // intussen een ander, of een andere party, dan is wat er lag niet meer van hem.
@@ -4619,7 +4622,18 @@ function _tabStand(nu, q) {
     telling.bestiarium = _monsterAantal ?? '';
     if (treffers) treffers.bestiarium = window.bestiarium?.treffers?.(tokens) ?? '';
   }
-  return { nu, dm: isDM(), weg: window._moduleAan?.('bestiarium') === false ? ['bestiarium'] : [], telling, treffers, nieuw };
+  // **Zegeningen & Gunsten telt zijn eigen kaartjes**, en licht op zodra je
+  // in Voorwerpen staat mét precies dat filter — hij ís Voorwerpen, maar met
+  // de chips al gezet. Zonder dit zou je in de zegeningen staan terwijl de
+  // balk "Voorwerpen" aanwijst.
+  const zegen = (entities.voorwerpen || []).filter(e => _GODDELIJK.has(e.data?.itemType));
+  telling.zegeningen = zegen.length;
+  nieuw.zegeningen = zegen.filter(e => _nieuws('voorwerpen', e)).length;
+  if (treffers) treffers.zegeningen = zegen.filter(e => _searchScore(e, tokens) >= 0).length;
+  const f = _wf('voorwerpen');
+  const inZegen = nu === 'voorwerpen' && f.size === _GODDELIJK.size && [..._GODDELIJK].every(x => f.has(x));
+  return { nu: inZegen ? 'zegeningen' : nu, dm: isDM(),
+    weg: window._moduleAan?.('bestiarium') === false ? ['bestiarium'] : [], telling, treffers, nieuw };
 }
 const _kopHtml = (type, knoppen) => kb.kop({ ..._tabStand(type, searchQueries[type]), knoppen,
   zoek: searchQueries[type] || '', woord: `in ${TYPE_META[type].label.toLowerCase()}`, invoer: `window._entitySearch('${type}',this.value)` });
@@ -4667,6 +4681,8 @@ window._kb = {
   // Je zoekterm gaat mee: daarom zegt een tabblad ook hoeveel hij vond.
   naar(id) {
     const nu = window.app.state.activeSection;
+    // Zegeningen is geen sectie maar Voorwerpen met het filter al gezet.
+    if (id === 'zegeningen') return window._naarZegeningen();
     if (id === nu) return;
     const q = nu === 'bestiarium' ? window.bestiarium.zoekterm() : searchQueries[nu] || '';
     if (id === 'bestiarium') window.bestiarium.zetZoek(q);
@@ -6317,7 +6333,7 @@ window._makerVoorDm = async () => {
     gid = keuze;
   }
   try {
-    await import('./personage-maken.js?v=279');
+    await import('./personage-maken.js?v=281');
     // Zodra de maker dichtgaat staat het kaartje er; het raster erachter weet
     // dat nog niet. Hetzelfde als na het opslaan van een nieuw kaartje: open
     // en in beeld.

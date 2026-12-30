@@ -112,9 +112,28 @@ export const MAGIE = {
   // Casters, allemaal
   // De spells die bij een subclass horen, hoe die subclass ook heet: zie `vind()`.
   'Subclass Spells': S('*', 4.9, boekKlank, boek({ ding: 'ster', tekst: 'Altijd prepared' })),
-  'Spellcasting': S('Bard,Cleric,Druid,Paladin,Ranger,Sorcerer,Wizard,Artificer', 5.1, [[A, 'glans'], [A + .5, 'vuur'], [A + .8, 'stro']], (p, k) => {
-    const b = A + .8, ding = { Bard: 'noot', Cleric: 'zon', Druid: 'blad', Paladin: 'zon', Ranger: 'blad', Sorcerer: 'vlam', Wizard: 'hoed', Artificer: 'ring' }[k] || 'ster'; p.grond(); const w = p.pop({ x: 84, q: [[0, H.klaar], [A, H.klaar], [A + .15, H.hef], [b - .35, H.hef], [b - .25, H.wijs]], kop: [[0, 'gewoon'], [b + .4, 'blij']] }); DING[ding](p, 40, 66, .8);
-    [0, 1, 2].forEach(i => { p.slot(134 + i * 22, 36, .95, .85 + i * .06); }); p.kruis(178, 36, 9, A + .2); if (p.t > A + .15 && p.t < b - .25) p.stralen(w.hand[0], w.hand[1], 4, 14, A + .15, { n: 9, soort: 'blauw' }); p.bol(w.hand, [222, 74], b - .25, .25, 9); p.pop({ x: 230, q: klappen(b), kijk: -1, kop: [[0, 'gewoon'], [b, 'x']], van: .5 }); p.raak(222, 74, b, 1.7, 'blauw'); uitleg(p, 'Een slot per spell', b + .6);
+  // **Spellcasting is niet "een slot gaat eraf".** Zo stond hij wel: drie
+  // bolletjes, een kruis erdoor, en een bol die wegvloog — dat is wat casten
+  // kóst, en dat verhaal vertelt elke andere schets al (Wild Resurgence,
+  // Divine Smite, Font of Magic). Waar deze feature over gaat is dat jij,
+  // als déze class, magie kunt laten gebeuren. Dus heft hij zijn hand en
+  // staat het teken van zijn eigen class in de lucht. Zo gemeld, 30 dec 2026.
+  'Spellcasting': S('Bard,Cleric,Druid,Paladin,Ranger,Sorcerer,Wizard,Artificer', 5.1, [[A, 'glans'], [A + .55, 'glans'], [A + 1.15, 'fanfare']], (p, k) => {
+    const b = A + .55;
+    // Elke caster herkent zijn eigen teken; een class die we niet kennen
+    // krijgt de ster. Dezelfde lijst als hiervoor, want die klopte al.
+    const ding = { Bard: 'noot', Cleric: 'zon', Druid: 'blad', Paladin: 'zon', Ranger: 'blad', Sorcerer: 'vlam', Wizard: 'hoed', Artificer: 'ring' }[k] || 'ster';
+    p.grond();
+    const w = p.pop({ x: 92, q: [[0, H.klaar], [A, H.klaar], [A + .2, H.hef]], kop: [[0, 'gewoon'], [b + .4, 'blij']] });
+    // Het licht gaat van zijn hand naar de plek in de lucht; daar trekt zich
+    // een cirkel, en dáárin komt het teken. De volgorde is het verhaal:
+    // eerst hij, dan de magie, dan pas waar hij voor staat.
+    p.bol(w.hand, [214, 54], A + .2, .35, 8);
+    p.zet('dun', rond(214, 54, 30), A + .5, .28);
+    DING[ding](p, 214, 54, b + .15);
+    p.ring(214, 54, 23, 23, b + .45, 'geel', .3);
+    p.stralen(214, 54, 34, 50, b + .6, { n: 12 });
+    uitleg(p, 'Jij kunt spells casten', b + 1.1);
   }),
 
   // Cleric, het vervolg
