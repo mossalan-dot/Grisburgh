@@ -1,10 +1,10 @@
 import { api, campagneUitUrl, zetCampagne } from './api.js?v=334';
 import { keuzeWoord, SPREUK_VOORWAARDEN } from './geeft.js?v=61';
 import { initCampagne, renderArchiefDeuren, renderAvontuurDeuren, renderDienstenDeuren, renderPersonages, renderLocaties, renderOrganisaties, renderVoorwerpen, renderDocumenten, openEditor, WEAPON_PROPERTIES, PARAMETERIZABLE_PROPS } from "./render-campagne.js?v=674";
-import { initArchief, renderLogboek, openLogboekEditor } from "./render-archief.js?v=173";
+import { initArchief, renderLogboek, openLogboekEditor } from "./render-archief.js?v=175";
 import { renderKaart, queueFlyTo, verversPins, nieuweKaart } from './render-kaart.js?v=52';
-import { renderDungeon } from './render-dungeon.js?v=96';
-import { renderRelatiemap } from './render-relatiemap.js?v=58';
+import { renderDungeon } from './render-dungeon.js?v=97';
+import { renderRelatiemap } from './render-relatiemap.js?v=59';
 import { renderProgressie, levelupFeatures } from './render-progressie.js?v=174';
 import { acVan, AC_SOORT } from './ac-rekenen.js?v=1';
 import { renderBestiarium } from './render-bestiarium.js?v=59';
@@ -13,8 +13,8 @@ import './render-handleiding.js?v=2';
 import './render-melding.js?v=4';
 import { renderVaardigheden, zoekVaardigheden, heldenboekTekst } from './render-vaardigheden.js?v=413';
 import { renderStatblock } from './render-statblock.js?v=10';
-import { initSocket } from "./socket-client.js?v=137";
-import { initDmPanel } from "./dm-panel.js?v=473";
+import { initSocket } from "./socket-client.js?v=139";
+import { initDmPanel } from "./dm-panel.js?v=475";
 import { COND_INFO, COND_LABEL, COND_MET_PLAATJE, COND_ICON } from './conditions.js?v=8';
 import './media-picker.js?v=29';
 // Sfeer bij het vergroten van een kaart; hangt zichzelf op aan window.
@@ -44,7 +44,8 @@ import './klassekracht.js?v=65';
 import './bastion.js?v=19';
 import './stemronde.js?v=16';
 import './gevecht-regie.js?v=19';
-import './beurt.js?v=3';
+import './beurt.js?v=4';
+import { zet as zetTekst } from './tekstvak.js?v=1';
 import * as blad from './blad.js?v=5';
 import * as tabs from './bladtabs.js?v=5';
 import * as diensten from './diensten.js?v=2';
@@ -62,7 +63,7 @@ const _SB_VW_LABEL = Object.fromEntries(SPREUK_VOORWAARDEN.map(o => [o.v, o.labe
 window.icon = function icon(name, { cls = '', title = '' } = {}) {
   const t   = title ? `<title>${title.replace(/[<>&"]/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]))}</title>` : '';
   const aria = title ? ' role="img"' : ' aria-hidden="true"';
-  return `<svg class="icon${cls ? ' '+cls : ''}"${aria} focusable="false"><use href="/img/icons.svg?v=36#icon-${name}"/>${t}</svg>`;
+  return `<svg class="icon${cls ? ' '+cls : ''}"${aria} focusable="false"><use href="/img/icons.svg?v=37#icon-${name}"/>${t}</svg>`;
 };
 const icon = (...a) => window.icon(...a);
 
@@ -3255,10 +3256,20 @@ function _wlAcShow(textarea, query) {
     document.body.appendChild(ac);
   }
 
-  const rect = textarea.getBoundingClientRect();
-  ac.style.left  = rect.left  + 'px';
-  ac.style.top   = (rect.bottom + 4) + 'px';
-  ac.style.width = Math.max(rect.width, 280) + 'px';
+  // Weet het vak waar zijn cursor staat (het schrijfscherm van een akte), dan daar; anders eronder.
+  const cur = textarea._cursorVak?.(), rect = textarea.getBoundingClientRect();
+  if (cur) {
+    const b = Math.min(320, window.innerWidth - 16), laag = (window.visualViewport?.height || window.innerHeight);
+    ac.style.width = b + 'px';
+    ac.style.left  = Math.max(8, Math.min(cur.left - 12, window.innerWidth - b - 8)) + 'px';
+    const onder = laag - cur.bottom - 70 > 200 || cur.top < 220;
+    ac.style.top    = onder ? (cur.bottom + 6) + 'px' : 'auto';
+    ac.style.bottom = onder ? 'auto' : (window.innerHeight - cur.top + 6) + 'px';
+  } else {
+    ac.style.left  = rect.left  + 'px';
+    ac.style.top   = (rect.bottom + 4) + 'px';
+    ac.style.width = Math.max(rect.width, 280) + 'px';
+  }
   ac.style.display = '';
 
   const ICONS = { personages: icon('user'), locaties: icon('castle', {cls:'icon-gi'}), organisaties: icon('landmark'), voorwerpen: icon('package'), spreuk: icon('sparkles'),
@@ -3297,9 +3308,7 @@ window._wlAcSelect = name => {
   const m = before.match(/\[\[([^\]]*)$/);
   if (m) {
     const start = pos - m[0].length;
-    el.value = val.substring(0, start) + `[[${name}]]` + val.substring(pos);
-    el.selectionStart = el.selectionEnd = start + name.length + 4;
-    el.dispatchEvent(new Event('input', { bubbles: true }));
+    zetTekst(el, start, pos, `[[${name}]]`);
   }
   _wlAcClose();
   el.focus();
@@ -3311,13 +3320,9 @@ window._wlAcSelect = name => {
 window._fmt = (id, marker) => {
   const ta = document.getElementById(id);
   if (!ta) return;
-  const start = ta.selectionStart;
-  const end   = ta.selectionEnd;
-  const sel   = ta.value.slice(start, end);
-  const inner = sel || 'tekst';
-  ta.value = ta.value.slice(0, start) + marker + inner + marker + ta.value.slice(end);
-  ta.setSelectionRange(start + marker.length, start + marker.length + inner.length);
-  ta.focus();
+  const start = ta.selectionStart, end = ta.selectionEnd;
+  const inner = ta.value.slice(start, end) || 'tekst';
+  zetTekst(ta, start, end, marker + inner + marker, start + marker.length, start + marker.length + inner.length);
 };
 
 // Wraps selected text in {kleur:...} — via selectievenstertje
@@ -3332,10 +3337,7 @@ window._fmtKleur = (id, kleur) => {
   const end   = ta.selectionEnd;
   const sel   = ta.value.slice(start, end) || 'tekst';
   const wrapped = `{${kleur}:${sel}}`;
-  ta.value = ta.value.slice(0, start) + wrapped + ta.value.slice(end);
-  const cursor = start + wrapped.length;
-  ta.setSelectionRange(cursor, cursor);
-  ta.focus();
+  zetTekst(ta, start, end, wrapped);
 };
 window._fmtKleurSelect = (id, sel) => {
   const kleur = sel.value;
@@ -3359,16 +3361,12 @@ window._fmtStructuur = (id, marker, voorbeeld = '') => {
   const eind = ta.selectionEnd;
   const gekozen = ta.value.slice(pos, eind).trim();
   const before = ta.value.slice(0, pos);
-  const after  = ta.value.slice(eind);
   const nl = before.length && !before.endsWith('\n') ? '\n' : '';
   const regel = gekozen || voorbeeld;
   const insert = `${nl}${marker}\n${regel}\n`;
-  ta.value = before + insert + after;
   // Selecteer de regel eronder: typen vervangt hem dan meteen.
   const start = before.length + nl.length + marker.length + 1;
-  ta.setSelectionRange(start, start + regel.length);
-  ta.focus();
-  ta.dispatchEvent(new Event('input', { bubbles: true }));
+  zetTekst(ta, pos, eind, insert, start, start + regel.length);
 };
 
 // Een tabel invoegen. Je kunt hem ook gewoon typen — opeenvolgende regels met
@@ -3381,16 +3379,12 @@ window._fmtTabel = (id) => {
   if (!ta) return;
   const pos = ta.selectionStart;
   const before = ta.value.slice(0, pos);
-  const after  = ta.value.slice(pos);
   const nl = before.length && !before.endsWith('\n') ? '\n' : '';
   const titel = 'Naam van de tabel';
   const insert = `${nl}${titel}\n| Kolom | Kolom |\n| --- | --- |\n| | |\n| | |\n`;
-  ta.value = before + insert + after;
   // De titel staat geselecteerd: typen vervangt hem meteen.
   const start = before.length + nl.length;
-  ta.setSelectionRange(start, start + titel.length);
-  ta.focus();
-  ta.dispatchEvent(new Event('input', { bubbles: true }));
+  zetTekst(ta, pos, pos, insert, start, start + titel.length);
 };
 
 window._fmtHr = (id) => {
@@ -3399,13 +3393,9 @@ window._fmtHr = (id) => {
   const pos = ta.selectionStart;
   // Voeg --- in op eigen regel
   const before = ta.value.slice(0, pos);
-  const after  = ta.value.slice(pos);
   const nl = before.length && !before.endsWith('\n') ? '\n' : '';
   const insert = `${nl}---\n`;
-  ta.value = before + insert + after;
-  const cursor = pos + insert.length;
-  ta.setSelectionRange(cursor, cursor);
-  ta.focus();
+  zetTekst(ta, pos, pos, insert);
 };
 
 // De sneltoetsen die iedereen in zijn vingers heeft. Ctrl+U stond er nog niet
@@ -3427,11 +3417,9 @@ window._fmtStatblokNaam = (id) => {
   const sel = ta.value.slice(start, eind).trim();
   const naam = (sel || 'Naam').replace(/\.*$/, '');
   const invoeg = `***${naam}.*** `;
-  ta.value = ta.value.slice(0, start) + invoeg + ta.value.slice(eind);
   // Zonder selectie: zet de naam klaar om overgetypt te worden.
-  if (sel) { const c = start + invoeg.length; ta.setSelectionRange(c, c); }
-  else ta.setSelectionRange(start + 3, start + 3 + naam.length);
-  ta.focus();
+  if (sel) zetTekst(ta, start, eind, invoeg);
+  else zetTekst(ta, start, eind, invoeg, start + 3, start + 3 + naam.length);
 };
 
 // Een tekstvak omklappen naar hoe het eruitkomt. De markdown blíjft wat er
@@ -4079,7 +4067,7 @@ function _kaartCard(type, m, dm, verdiepingen = null) {
 // eerste bestaande kaart: je drukte op + en keek naar Dreghaven.
 window._kaartNieuw = async function (type) {
   if (type === 'wereld') return nieuweKaart();
-  const { nieuweDungeon } = await import('./render-dungeon.js?v=96');
+  const { nieuweDungeon } = await import('./render-dungeon.js?v=97');
   nieuweDungeon();
 };
 
@@ -15635,13 +15623,23 @@ const HELP_CONFIG = {
     titel: 'Een akte schrijven',
     stappen: [
       {
-        titel: 'Schrijven en spelen in één scherm',
-        tekst: 'Links staan de **secties** van je hoofdstuk — elke `##`-kop is er een. Je kunt ze **verslepen** om een scène te verplaatsen; alles wat eronder hangt gaat mee. Onderaan die kolom staat wat niet bij één plek in de tekst hoort: **Rust** en de **character sheets**.',
+        titel: 'Schrijven',
+        tekst: 'Je schrijft gewone tekst, en de app geeft kleur aan wat ze herkent: koppen, `[[namen]]`, blokken en een DC. In de kantlijn staat bij elk blok een tekentje. **Naast elkaar** zet het perkament ernaast en laat het meelopen; op een telefoon heet die knop **Lezen**. Klik in het perkament en je cursor springt naar die regel. De knoppen die echt iets onthullen zitten in de lade tijdens het spelen (Aktes, *Spelen*, dan *Verhaal*).',
         afbeelding: null,
       },
       {
-        titel: 'Invoegen zonder tekens te typen',
-        tekst: 'Onder **Invoegen** staat alles wat je in een akte kwijt kunt: een sectie, een lijst, een tabel, een voorleesblok, een gevecht, een tabel om te rollen, een vondst, een kamer, een geluid, muziek, een brief, een missie. Elk item heeft een sneltoets (**Alt** + de letter erachter). *Kaartje* en *Beeld* staan los, want die gebruik je in bijna elke alinea; een kaartje kan ook met `[[` — dan zoekt de app mee.',
+        titel: 'Invoegen met een schuine streep',
+        tekst: 'Typ `/` en ga door: `/gev hof` vindt het gevecht *Het hof*, `/check DC 14 Stealth` zet er een check neer, `/kaartje Vrouwe Kwartel` maakt het kaartje als het nog niet bestaat. Pijltjes kiezen, **Enter** zet neer, **Escape** sluit. De knop **Invoegen** en de sneltoetsen (Alt of ⌥ met een letter) doen hetzelfde. Bij `[[` zoekt de app mee in je kaartjes. Wat je het vaakst gebruikt komt bovenaan te staan.',
+        afbeelding: null,
+      },
+      {
+        titel: 'De rode draad',
+        tekst: 'Links staan je secties; elke kop met `##` is er een. Daaronder zie je wat erin zit: een gevecht, buit, een brief. Klik op zo\'n tekentje en je staat erbij. Een **rood puntje** betekent dat er iets nog nergens naar wijst, bijvoorbeeld een naam zonder kaartje of een gevecht dat niet bestaat. Onder **Namen en open eindjes** los je dat op. Secties kun je verslepen; wat eronder hangt gaat mee.',
+        afbeelding: null,
+      },
+      {
+        titel: 'Zoeken',
+        tekst: 'Bovenaan de secties zoek je in deze akte (**Ctrl+F** werkt ook). **Enter** gaat naar de volgende plek, met Shift naar de vorige.',
         afbeelding: null,
       },
       {
@@ -15660,13 +15658,13 @@ const HELP_CONFIG = {
         afbeelding: null,
       },
       {
-        titel: 'Tekst en beeld, en Spelen',
-        tekst: '**Tekst en beeld** zet je tekst links en het perkament rechts, zodat je ziet wat je maakt. Het perkament **loopt mee**: scroll je in de tekst, dan schuift het mee, en de alinea waar je cursor staat krijgt een streepje in de kantlijn. Klik je in het perkament, dan springt de cursor naar diezelfde regel in de tekst. **Spelen** toont alleen het perkament, met de knoppen erbij: onthullen bij een naam, *Toon aan spelers* bij een beeld, *Start gevecht* bij een gevechtsblok. Die knoppen doen het écht — het is dezelfde weergave als de lade onderin tijdens het spelen.',
+        titel: 'Bewaren gaat vanzelf',
+        tekst: 'Alles wat een knop doet kun je **ongedaan maken** met Ctrl+Z of het pijltje in de balk. Valt de wifi weg, dan staat er *geen verbinding* en blijft je tekst als kladje in deze browser; de app probeert het zelf opnieuw. Schrijf je op twee schermen, dan voegt hij samen wat op verschillende regels staat. Is dezelfde regel twee keer veranderd, dan vraagt hij welke je wilt houden.',
         afbeelding: null,
       },
       {
-        titel: 'Namen, importeren en exporteren',
-        tekst: '**Namen** laat zien welke `[[namen]]` uit je tekst nog geen kaartje hebben — het getal op de knop is dat aantal, en je maakt ze er meteen bij. Achter **⋯** kun je een `.md` **importeren** (dat vervángt de tekst) of je hoofdstuk **exporteren** als bestand, bijvoorbeeld om het in je Obsidian-vault te zetten. Opslaan hoeft niet: dat gebeurt terwijl je typt.',
+        titel: 'Meenemen en afdrukken',
+        tekst: 'Achter **⋯** kun je een `.md` importeren (die vervangt de tekst), je hoofdstuk exporteren en de character sheets van de party afdrukken.',
         afbeelding: null,
       },
     ],

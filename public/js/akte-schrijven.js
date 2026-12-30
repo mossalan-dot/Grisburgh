@@ -18,7 +18,11 @@
  * docs/voorstel-akteregie.md.
  */
 
-import { api } from './api.js?v=334';
+import { api, campagneUitUrl } from './api.js?v=334';
+import { maakConcept } from './bewaren.js?v=1';
+import { maakAkteBewaarder } from './akte-bewaren.js?v=1';
+import { zet, zetAlles, verschil } from './tekstvak.js?v=1';
+import { SOORTEN, draad, kleurRegels, landing, plat, slashBij, slashRijen, zoekIn } from './akte-tafel.js?v=1';
 
 const esc  = s => window.app?.esc?.(s) ?? String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 // In een inline handler (`onclick="f('…')"`) decodeert de browser eerst het
@@ -101,18 +105,23 @@ function _questUitKop(kop) {
 let _ch       = null;     // aktesleutel
 let _titel    = '';
 let _tekst    = '';
-let _bewaard  = true;
-let _timer    = null;
-let _voorbeeld = false;   // kijken/spelen in plaats van schrijven
-let _split     = false;   // schrijven én zien, naast elkaar
+let _akteVersie = null;   // welke versie van de tekst de lade voor zich heeft
+let _bewaarder = null;    // zie akte-bewaren.js; alleen zolang het schrijfscherm openstaat
+let _split     = false;   // schrijven én zien, naast elkaar (op een telefoon: alleen het perkament)
 let _splitTimer = null;
-let _namenZonder = null;  // hoeveel [[namen]] nog geen kaartje hebben (null = nog niet geteld)
+let _draadTimer = null;
+let _uit       = null;    // AbortController: haalt bij het sluiten alle luisteraars weg
+let _bron      = {};      // wat er in de campagne is, per soort blok (zie `_bronnenLaden`)
+let _regels    = [];      // de gekleurde regels zoals ze nu getekend staan
+let _slash     = null;    // de invoeglijst: { van, bron, rijen, plek }
 let _acties    = false;   // echte knoppen (alleen in de lade tijdens het spelen)
 let _potloden  = false;   // blokken bijstellen (schrijfscherm én lade)
 let _encounters = null;   // lazy: naam → encounter
 let _tabellen  = null;
 let _vondsten  = null;
 
+// Met de versie waarop je verder schreef erbij; klopt die niet meer, dan geeft de server een 409.
+const _stuurTekst = (ch, tekst, basis) => api.put(`/meta/akte/${encodeURIComponent(ch)}/tekst`, { tekst, basis });
 const _ta = () => document.getElementById('akte-schrijf-ta');
 
 // ── Secties ──────────────────────────────────────────────────────────────────
@@ -129,80 +138,61 @@ function _secties(tekst) {
 }
 
 // ── Opslaan ──────────────────────────────────────────────────────────────────
-// Tijdens het schrijven, niet op een knop: je bent aan het schrijven, niet aan
-// het administreren. Wel gebundeld — anders is elke aanslag een verzoek.
-function _merkVuil() {
-  _bewaard = false;
-  _zetStatus();
-  clearTimeout(_timer);
-  _timer = setTimeout(_bewaar, 1200);
-}
-
-async function _bewaar() {
-  clearTimeout(_timer);
-  const ta = _ta();
-  if (!ta || !_ch) return;
-  const waarde = ta.value;
-  try {
-    await api.saveAkteTekst(_ch, waarde);
-    _tekst = waarde;
-    _bewaard = true;
+// Tijdens het schrijven, niet op een knop. Het bewaren zelf (kladje, opnieuw proberen, twee
+// schermen) staat in akte-bewaren.js; hier staat alleen wat je ervan ziet.
+const STATUS = { bewaard: 'bewaard', bezig: 'opslaan…', kladje: 'geen verbinding', vraag: 'wacht op jou', samen: 'samengevoegd' };
+function _meld(stand, wat) {
+  const el = document.getElementById('akte-schrijf-status');
+  if (el) {
+    el.textContent = STATUS[stand] || '';
+    el.className = `akte-schrijf-status is-${stand}`;
+    el.title = stand === 'kladje' ? `${wat?.message || 'Opslaan mislukt'} Je tekst staat als kladje in deze browser en gaat vanzelf alsnog weg.` : '';
+  }
+  if (stand === 'bewaard' && typeof wat === 'string') {
+    _tekst = wat;
     // De client houdt zijn eigen meta bij; anders toont de Aktes-tab de oude tekst.
     const hk = window.app?.state?.meta?.hoofdstukken;
-    if (hk) { hk[_ch] = hk[_ch] || {}; hk[_ch].tekst = waarde; }
-    _zetStatus();
-    _telNamen();
-  } catch (e) {
-    _bewaard = false;
-    _zetStatus('Opslaan mislukt: ' + e.message);
+    if (hk && _ch) { hk[_ch] = hk[_ch] || {}; hk[_ch].tekst = wat; }
   }
+  if (stand === 'samen') window._showToast?.('Samengevoegd met wat er op je andere scherm veranderde.');
 }
 
-// Hoeveel genoemde namen hebben nog geen kaartje? Dat getal staat op de knop,
-// zodat je zonder klikken ziet of er werk ligt. Alleen na een opslagbeurt: de
-// server leest de bewaarde tekst.
-async function _telNamen() {
-  if (!_ch) return;
-  try {
-    const namen = (await api.akteNamen(_ch)).namen || [];
-    _namenZonder = namen.filter(n => !n.kaartje).length;
-  } catch { _namenZonder = null; }
-  const knop = document.querySelector('.akte-schrijf-kop-acties .dm-btn');
-  if (!knop) return;
-  const badge = knop.querySelector('.akte-badge');
-  if (_namenZonder) {
-    if (badge) badge.textContent = _namenZonder;
-    else knop.insertAdjacentHTML('beforeend', ` <span class="akte-badge">${_namenZonder}</span>`);
-  } else badge?.remove();
-}
-
-function _zetStatus(fout) {
-  const el = document.getElementById('akte-schrijf-status');
-  if (!el) return;
-  el.textContent = fout || (_bewaard ? 'bewaard' : 'opslaan…');
-  el.classList.toggle('is-fout', !!fout);
+// Op twee schermen dezelfde regel veranderd. Dat beslist de app niet: je ziet allebei de stukken.
+function _vraagBotsing({ mijn, hun }) {
+  const vak = document.getElementById('akte-botsing');
+  if (!vak) return;
+  const d = verschil(hun, mijn), rond = (t, van, tot) => {
+    const v = t.lastIndexOf('\n', Math.max(0, van - 1)) + 1, e = t.indexOf('\n', tot);
+    return t.slice(v, e < 0 ? t.length : e).slice(0, 1500) || '(weggehaald)';
+  };
+  const eind = d.van + d.tekst.length;
+  vak.innerHTML = `
+    <p><strong>Een ander scherm heeft hier ook geschreven.</strong> Welke tekst wil je houden?</p>
+    <div class="at-botsing-paar">
+      <div><h4>Hier</h4><pre>${esc(rond(mijn, d.van, eind))}</pre>
+        <button class="dm-btn dm-btn-primary" onclick="window.akteSchrijven.botsingKies('mijn')">Houd deze</button></div>
+      <div><h4>Op het andere scherm</h4><pre>${esc(rond(hun, d.van, d.tot))}</pre>
+        <button class="dm-btn dm-btn-ghost" onclick="window.akteSchrijven.botsingKies('hun')">Neem deze</button></div>
+    </div>`;
+  vak.hidden = false;
 }
 
 // ── Invoegen ─────────────────────────────────────────────────────────────────
-// Alles gaat door één deur: tekst op de cursorpositie, of om de selectie heen.
-// `blok` zet er lege regels omheen (een kader staat los); `marker` is voor de
-// tekens waar je zélf achter doorschrijft — `## ` en `- `. Die krijgen wel lucht
-// ervóór maar geen lege regel erná, anders staat je cursor twee regels verderop
-// en typ je naast je eigen kop.
-function _voegIn(tekst, { blok = false, marker = false } = {}) {
+// Alles gaat door één deur: tekst op de cursorpositie, of in plaats van wat er geselecteerd staat.
+// `zet` laat de browser het intikken, dus Ctrl+Z haalt het ook weer weg.
+function _voegIn(tekst, opties = {}) {
   const ta = _ta();
   if (!ta) return;
-  const s = ta.selectionStart, e = ta.selectionEnd;
-  let invoeg = tekst;
-  if (blok || marker) {
-    const voor = ta.value.slice(0, s);
-    const nodig = voor && !voor.endsWith('\n\n') ? (voor.endsWith('\n') ? '\n' : '\n\n') : '';
-    invoeg = nodig + tekst + (marker ? '' : '\n\n');
-  }
-  ta.setRangeText(invoeg, s, e, 'end');
-  ta.focus();
-  _merkVuil();
-  _tekenSecties();
+  _voegOp(ta.selectionStart, ta.selectionEnd, tekst, opties);
+}
+function _voegOp(van, tot, tekst, opties = {}) {
+  const ta = _ta();
+  if (!ta) return;
+  const l = landing(ta.value, van, tot, tekst, opties);
+  zet(ta, l.van, l.tot, l.tekst);
+  const c = Math.min(l.cursor, ta.value.length);
+  ta.setSelectionRange(c, c);
+  _naarCursor();
 }
 
 function _blokTekst(soort, kop = '', inhoud = '') {
@@ -219,7 +209,7 @@ function _blokTekst(soort, kop = '', inhoud = '') {
 // Een lijstje in het gedeelde venster, met een zoekveld. Bewust niet de
 // datalist-aanpak van de Meesterkamer: je zoekt hier iets op om het ín een
 // zin te zetten, dus je wilt zien wat er is.
-function _kiezer(titel, rijen, opPick, leegTekst = 'Niets gevonden.', metNieuw = false) {
+function _kiezer(titel, rijen, opPick, leegTekst = 'Niets gevonden.') {
   window.app.openModal(titel, '', `
     <div class="dm-feature-section" style="margin:0">
       <div class="pb-zoek-rij">
@@ -227,10 +217,6 @@ function _kiezer(titel, rijen, opPick, leegTekst = 'Niets gevonden.', metNieuw =
         <input class="dm-input" id="akte-kies-zoek" autofocus placeholder="Zoeken…"
                oninput="window.akteSchrijven._filter(this.value)">
       </div>
-      ${metNieuw ? `<div class="dm-feature-row" style="margin:-2px 0 6px">
-        <button class="dm-btn dm-btn-ghost dm-btn-sm" onclick="window.akteSchrijven.nieuwUitZoek()">
-          ${icon('plus')} Nieuw kaartje met de getypte naam</button>
-      </div>` : ''}
       <div class="pb-entity-list" id="akte-kies-lijst">
         ${rijen.length ? rijen.map((r, i) => `
           <button class="pb-entity-item" data-name="${esc((r.naam || '').toLowerCase())}"
@@ -541,7 +527,7 @@ export function regieNaarHtml(md, { acties } = {}) {
   // kijk je (met de potloden om een blok bij te stellen): een oogje is klein en
   // je bent aan het voorbereiden, niet aan het onthullen.
   _acties = !!acties;
-  _potloden = acties === undefined ? _voorbeeld || _split : !!acties;
+  _potloden = acties === undefined ? _split : !!acties;
   const regels = String(md || '').split('\n');
   const uit = [];
   let i = 0;
@@ -581,19 +567,121 @@ export function regieNaarHtml(md, { acties } = {}) {
   return uit.join('\n');
 }
 
-// ── Tekenen ──────────────────────────────────────────────────────────────────
+// ── De rode draad ────────────────────────────────────────────────────────────
+// Links per sectie wat erin zit, en een rood puntje bij wat nog niet af is.
+const _TEKEN_ICOON = { beeld: 'image' };
+let _draad = [];
+const _openAlles = () => _draad.flatMap(s => s.open);
+
 function _tekenSecties() {
   const host = document.getElementById('akte-schrijf-secties');
   if (!host) return;
-  const secties = _secties(_ta()?.value ?? _tekst);
-  host.innerHTML = secties.length
-    ? secties.map((s, i) => `
-        <button class="akte-sectie-knop akte-sectie-knop--n${s.niveau}" draggable="true" data-sectie="${i}"
-          title="Slepen om te verplaatsen"
-          onclick="window.akteSchrijven.naarSectie(${s.regel})">${esc(s.titel || '(zonder titel)')}</button>`).join('')
-      + `<div class="akte-sectie-eind" data-sectie="${secties.length}"></div>`
-    : `<p class="dm-hint">Nog geen secties. Begin een regel met <code>##</code>.</p>`;
+  const tekst = _ta()?.value ?? _tekst;
+  _draad = draad(tekst, _ctx());
+  const secties = _secties(tekst);
+  const vanRegel = new Map(_draad.map(s => [s.niveau ? s.regel : -1, s]));
+  const extra = (s) => {
+    if (!s) return '';
+    const per = new Map();
+    for (const t of s.tekens) { const p = per.get(t.soort); p ? p.n++ : per.set(t.soort, { ...t, n: 1 }); }
+    const tekens = [...per.values()].map(t => {
+      const b = REGIE_BLOKKEN[t.soort], naam = b?.label || (t.soort === 'beeld' ? 'Beeld' : t.soort);
+      return `<button class="at-tk at-blok--${esc(t.soort)}" title="${esc(naam)}${t.n > 1 ? ` (${t.n})` : t.wat ? `: ${esc(t.wat)}` : ''}"
+        onclick="window.akteSchrijven.naarSectie(${t.regel})">${icon(b?.icon || _TEKEN_ICOON[t.soort] || 'hexagon')}${t.n > 1 ? `<i>${t.n}</i>` : ''}</button>`;
+    }).join('');
+    return tekens ? `<span class="at-tekens">${tekens}</span>` : '';
+  };
+  const punt = (s) => s?.open.length
+    ? `<button class="at-punt" title="${esc(s.open.map(_openTekst).join('\n'))}" onclick="window.akteSchrijven.naarSectie(${s.open[0].regel})"><i></i></button>` : '';
+  const voor = vanRegel.get(-1);
+  host.innerHTML = (voor ? `<div class="at-sectie"><button class="akte-sectie-knop" onclick="window.akteSchrijven.naarSectie(0)">Begin</button>${punt(voor)}${extra(voor)}</div>` : '')
+    + (secties.length
+      ? secties.map((s, i) => {
+          const d = vanRegel.get(s.regel);
+          return `<div class="at-sectie at-sectie--n${s.niveau}" draggable="true" data-sectie="${i}" data-regel="${s.regel}">
+            <button class="akte-sectie-knop" onclick="window.akteSchrijven.naarSectie(${s.regel})">${esc(s.titel || '(zonder titel)')}</button>${punt(d)}${extra(d)}</div>`;
+        }).join('') + `<div class="akte-sectie-eind" data-sectie="${secties.length}"></div>`
+      : `<p class="dm-hint">Nog geen secties.</p>`);
   _sectiesSlepen(host, secties);
+  _merkSectie();
+  const n = _openAlles().length;
+  document.querySelectorAll('[data-at-open]').forEach(el => { el.textContent = n || ''; el.hidden = !n; });
+}
+
+const _openTekst = (o) => o.soort === 'naam' ? `${o.wat}: nog geen kaartje`
+  : o.soort === 'bestand' ? `${o.wat.split('|')[0]}: nog geen bestand`
+  : o.wat ? `${REGIE_BLOKKEN[o.blok]?.label || o.blok} "${o.wat}": niet gevonden` : `${REGIE_BLOKKEN[o.blok]?.label || o.blok}: nog niets gekozen`;
+
+// In welke sectie sta je? Die krijgt een streepje, en schuift mee in beeld.
+function _merkSectie() {
+  const host = document.getElementById('akte-schrijf-secties'), ta = _ta();
+  if (!host || !ta) return;
+  const regel = ta.value.slice(0, ta.selectionStart).split('\n').length - 1;
+  let hier = null;
+  host.querySelectorAll('[data-regel]').forEach(el => { el.classList.remove('is-hier'); if (+el.dataset.regel <= regel) hier = el; });
+  hier?.classList.add('is-hier');
+}
+
+// ── Wat er in de campagne is ─────────────────────────────────────────────────
+// Voor de invoeglijst en voor het rode puntje. Eén keer ophalen bij het openen; zolang iets er
+// nog niet is weten we het niet, en dan zeggen we ook niet dat het ontbreekt.
+const _SOORT_ICOON = { personages: 'user', locaties: 'map-pin', organisaties: 'building', voorwerpen: 'package', documenten: 'scroll-text' };
+const _SOORT_NAAM  = { personages: 'personage', locaties: 'locatie', organisaties: 'organisatie', voorwerpen: 'voorwerp', documenten: 'document' };
+let _namen = null, _naslag = null;
+async function _bronnenLaden() {
+  const ch = _ch, haal = (p, f) => p.then(f).catch(() => {});
+  const lijst = (x, k) => Array.isArray(x) ? x : (x?.[k] || []);
+  _bron = { rust: ['Lange rust · herberg', 'Lange rust · veld', 'Korte rust'].map((naam, i) => ({ naam, kop: ['lang · herberg', 'lang · veld', 'kort'][i] })) };
+  _namen = _naslag = null;
+  const wachten = [
+    haal(Promise.all(Object.keys(_SOORT_ICOON).map(t => api.listEntities(t))), (alle) => {
+      _bron.kaartje = alle.flatMap((l, i) => { const t = Object.keys(_SOORT_ICOON)[i]; return (l || []).map(e => ({ naam: e.name || '', bij: _SOORT_NAAM[t], icoon: _SOORT_ICOON[t] })); })
+        .filter(e => e.naam).sort((a, b) => a.naam.localeCompare(b.naam));
+      _namen = new Set(_bron.kaartje.map(e => plat(e.naam)));
+    }),
+    haal(api.listEncounters(), (l) => { _bron.gevecht = lijst(l, 'encounters').map(e => ({ naam: e.name || 'Gevecht' })); }),
+    haal(api.listTables(), (l) => { _bron.tabel = lijst(l, 'tables').map(t => ({ naam: t.name || 'Tabel' })); }),
+    haal(api.lootEvents(), (l) => { _bron.buit = lijst(l, 'events').filter(v => !v.sjabloon).map(v => ({ naam: v.naam || 'Vondst' })); }),
+    haal(api.listDungeons(), (l) => {
+      _bron.kaart = (l || []).map(k => ({ naam: k.name || 'Kaart' }));
+      _bron.kamer = (l || []).flatMap(k => (k.rooms || []).filter(r => r.name).map(r => ({ naam: `${k.name} · ${r.name}` })));
+    }),
+    haal(api.omgevingPresets(), (c) => { _bron.omgeving = (c?.presets || []).filter(p => p.id !== 'eigen').map(p => ({ naam: p.label, kop: p.id, icoon: p.icoon })); }),
+    haal(api.listQuests(window._activeGroupId || null), (l) => { _bron.quest = (l || []).map(q => ({ naam: q.title || 'Missie' })); }),
+    _mediaLaden().then((l) => { _bron.geluid = l.filter(m => m.type === 'audio').map(m => ({ naam: m.naam || m.id })); }),
+    // Een feat of een spell is geen kaartje, maar `[[Fireball]]` werkt wel.
+    haal(Promise.all([window.spreuken?.alle?.() ?? [], window.vaardigheden?.namen?.() ?? []]), ([sp, hb]) => {
+      _naslag = new Set([...(sp || []).map(x => plat(x.name)), ...(hb || []).map(x => plat(x.naam))]);
+    }),
+  ];
+  await Promise.all(wachten);
+  if (ch === _ch) _herteken();
+}
+
+function _ctx() {
+  const heeft = (id, naam) => _bron[id] ? !!_vindOpNaam(_bron[id].map(b => ({ name: b.naam })), naam) : null;
+  return {
+    kent: (naam) => _namen?.has(plat(naam)) || _naslag?.has(plat(naam)) || (_namen && _naslag ? false : null),
+    bestand: (ruw) => {
+      const naam = ruw.split('|')[0].trim();
+      return !_media || _media.some(m => m.id === naam) ? null : /\.[a-z0-9]{2,4}$/i.test(naam) ? false : null;
+    },
+    geluid: (id) => _AUDIO.test(id) || _mediaType(id) === 'audio',
+    // Dezelfde vergelijking als de knoppen tijdens het spelen, anders zegt het puntje iets anders.
+    klopt: (soort, kop) => {
+      if (soort === 'muziek') return !/…/.test(kop) && !!kop;
+      if (!['gevecht', 'tabel', 'buit', 'kaart', 'kamer', 'quest', 'geluid'].includes(soort)) return null;
+      if (!kop) return false;
+      if (soort === 'quest') return heeft('quest', _questUitKop(kop).naam);
+      if (soort === 'geluid') return heeft('geluid', kop.replace(/\s*[·:|]?\s*\b(loop|herhaal)\b\s*/i, '').trim());
+      if (soort === 'kamer') {
+        const [kaart, kamer] = kop.split(/\s*[·:>|–-]\s*/);
+        if (!_bron.kamer) return null;
+        return heeft('kaart', kaart) && (!kamer || _bron.kamer.some(b => plat(b.naam.split(' · ').slice(1).join(' · ')).includes(plat(kamer))));
+      }
+      return heeft(soort, kop);
+    },
+  };
 }
 
 // ── Secties verslepen ────────────────────────────────────────────────────────
@@ -616,7 +704,7 @@ function _sectiesSlepen(host, secties) {
   let bron = null;
   host.querySelectorAll('[data-sectie]').forEach(el => {
     el.addEventListener('dragstart', (e) => {
-      if (!el.classList.contains('akte-sectie-knop')) return;
+      if (!el.classList.contains('at-sectie')) return;
       bron = Number(el.dataset.sectie);
       el.classList.add('akte-sectie-knop--sleept');
       try { e.dataTransfer.setData('text/plain', String(bron)); e.dataTransfer.effectAllowed = 'move'; } catch {}
@@ -653,63 +741,98 @@ function _sectieVerplaats(van, naar, secties) {
   const offset = doelRegel > start ? doelRegel - (eind - start) : doelRegel;
   rest.splice(offset, 0, ...stuk);
   const nieuw = rest.join('\n');
-  if (ta) { ta.value = nieuw; ta.focus(); }
-  _tekst = nieuw;
-  _merkVuil();
-  _tekenSecties();
-  if (_voorbeeld || _split) _tekenVoorbeeld();
+  zetAlles(ta, nieuw);
+  _herteken();
 }
 
-// ── Meelopen ─────────────────────────────────────────────────────────────────
-// Naast elkaar stond het voorbeeld stil: je schreef onderaan en keek naar de
-// eerste alinea. Een tekstvak wil niet zeggen op welke pixel een bronregel
-// staat — zachte afbrekingen tellen mee, dus "regel x regelhoogte" klopt niet
-// zodra er een alinea omloopt.
-//
-// Dus meten we het in een onzichtbare kopie met dezelfde breedte, hetzelfde
-// lettertype en dezelfde marges: een span per bronregel, en `offsetTop` zegt
-// waar hij staat. Die kopie wordt alleen opnieuw opgebouwd als de tekst of de
-// breedte verandert.
-let _spiegelCache = { tekst: null, breedte: 0, tops: [] };
-function _regelTops() {
-  const ta = _ta();
-  if (!ta) return [];
-  const tekst = ta.value, breedte = ta.clientWidth;
-  if (_spiegelCache.tekst === tekst && _spiegelCache.breedte === breedte) return _spiegelCache.tops;
-  let sp = document.getElementById('akte-schrijf-spiegel');
-  if (!sp) {
-    sp = document.createElement('div');
-    sp.id = 'akte-schrijf-spiegel';
-    sp.className = 'akte-schrijf-spiegel';
-    document.body.appendChild(sp);
+// ── Het vel ──────────────────────────────────────────────────────────────────
+// Het tekstvak is doorzichtig en precies zo hoog als de tekst; erachter ligt dezelfde tekst in
+// kleur, een div per regel. Allebei in hetzelfde vakje van een grid, dus ze groeien samen en er
+// hoeft niets gelijk te schuiven. Die laag weet ook waar elke regel staat, ook als hij omloopt.
+const _laag = () => document.getElementById('akte-schrijf-laag');
+const _rol  = () => document.getElementById('akte-schrijf-rol');
+
+function _tekenLaag() {
+  const laag = _laag(), ta = _ta();
+  if (!laag || !ta) return;
+  const nieuw = kleurRegels(ta.value, _ctx()).map(r => {
+    const b = r.soort && REGIE_BLOKKEN[r.soort];
+    return `<div${r.cls ? ` class="${r.cls}"` : ''}>${r.soort ? `<b class="at-kant" title="${esc(b?.label || r.soort)}">${icon(b?.icon || 'hexagon')}</b>` : ''}${r.html || '\u200b'}</div>`;
+  });
+  // Alleen de regels vervangen die anders zijn: bij een aanslag is dat er één van de vierhonderd.
+  let v = 0; const kort = Math.min(_regels.length, nieuw.length);
+  while (v < kort && _regels[v] === nieuw[v]) v++;
+  let a = 0;
+  while (a < kort - v && _regels[_regels.length - 1 - a] === nieuw[nieuw.length - 1 - a]) a++;
+  if (laag.children.length !== _regels.length) laag.innerHTML = nieuw.join('');
+  else {
+    for (let i = _regels.length - a - 1; i >= v; i--) laag.children[i].remove();
+    const stuk = nieuw.slice(v, nieuw.length - a).join('');
+    if (stuk) { const na = laag.children[v]; na ? na.insertAdjacentHTML('beforebegin', stuk) : laag.insertAdjacentHTML('beforeend', stuk); }
   }
-  const st = getComputedStyle(ta);
-  for (const k of ['fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'lineHeight', 'letterSpacing',
-                   'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'textIndent',
-                   'wordSpacing', 'wordBreak', 'overflowWrap', 'tabSize']) {
-    sp.style[k] = st[k];
+  _regels = nieuw;
+  _pastLaag();
+}
+
+// Breekt een browser zijn regels anders af dan de laag erachter, dan staan je cursor en je tekst
+// niet meer gelijk. Dan liever gewone inkt: `is-kaal` maakt het tekstvak zelf leesbaar.
+let _pastRaf = 0;
+function _pastLaag() {
+  // Meten kost een opmaakronde, dus hooguit één keer per beeld.
+  cancelAnimationFrame(_pastRaf); _pastRaf = requestAnimationFrame(_meetLaag);
+}
+function _meetLaag() {
+  const ta = _ta(), laag = _laag();
+  if (!ta || !laag || !laag.offsetHeight) return;
+  ta.closest('.at-vel')?.classList.toggle('is-kaal', ta.scrollHeight > laag.offsetHeight + 8);
+}
+
+const _regelTops = () => [...(_laag()?.children || [])].map(el => el.offsetTop);
+
+// Waar staat dit teken op het scherm? Voor de lijst die onder je cursor opengaat.
+function _tekenVak(pos) {
+  const ta = _ta(), laag = _laag();
+  if (!ta || !laag) return null;
+  const voor = ta.value.slice(0, pos), regel = voor.split('\n').length - 1;
+  const el = laag.children[regel];
+  if (!el) return null;
+  let rest = voor.length - (voor.lastIndexOf('\n') + 1);
+  const loop = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  for (let n = loop.nextNode(); n; n = loop.nextNode()) {
+    if (rest <= n.length) {
+      const r = document.createRange(); r.setStart(n, rest); r.collapse(true);
+      const b = r.getClientRects()[0];
+      if (b) return { left: b.left, top: b.top, bottom: b.bottom };
+      break;
+    }
+    rest -= n.length;
   }
-  sp.style.width = breedte + 'px';
-  sp.textContent = '';
-  for (const regel of tekst.split('\n')) {
-    const el = document.createElement('span');
-    // Een lege regel heeft geen hoogte zonder iets erin; een zero-width spatie
-    // geeft hem er een zonder dat hij breder wordt.
-    el.textContent = regel || '\u200b';
-    sp.appendChild(el);
-    sp.appendChild(document.createTextNode('\n'));
-  }
-  const tops = [...sp.querySelectorAll('span')].map(el => el.offsetTop);
-  _spiegelCache = { tekst, breedte, tops };
-  return tops;
+  const b = el.getBoundingClientRect(), rh = parseFloat(getComputedStyle(el).lineHeight) || 24;
+  return { left: b.left, top: b.top, bottom: b.top + rh };
+}
+
+// De cursor in beeld houden. Een vak dat zelf niet schuift doet dat niet altijd uit zichzelf.
+function _naarCursor() {
+  const rol = _rol(), v = _tekenVak(_ta()?.selectionStart ?? 0);
+  if (!rol || !v) return;
+  const b = rol.getBoundingClientRect(), lucht = 48;
+  if (v.bottom > b.bottom - lucht) rol.scrollTop += v.bottom - b.bottom + lucht;
+  else if (v.top < b.top + 12) rol.scrollTop -= b.top + 12 - v.top;
+}
+
+function _herteken() {
+  if (!_ta()) return;
+  _tekenLaag();
+  _tekenSecties();
+  if (_split) _tekenVoorbeeld();
 }
 
 // De bronregel die bovenaan in beeld staat, en hoe ver je er doorheen bent.
 function _regelBovenaan() {
-  const ta = _ta();
+  const rol = _rol();
   const tops = _regelTops();
-  if (!ta || !tops.length) return null;
-  const y = ta.scrollTop;
+  if (!rol || !tops.length) return null;
+  const y = rol.scrollTop - (_laag().parentElement?.offsetTop || 0);
   let i = 0;
   while (i + 1 < tops.length && tops[i + 1] <= y) i++;
   const volgende = tops[i + 1] ?? (tops[i] + 20);
@@ -738,8 +861,7 @@ function _syncVoorbeeld() {
   const marge = parseFloat(getComputedStyle(host).paddingTop) || 0;
   // Bovenaan is bovenaan: een kop draagt zijn eigen witruimte mee en zou het
   // perkament anders twintig pixels te laag zetten.
-  const ta = _ta();
-  if (ta && ta.scrollTop <= 0) { host.scrollTop = 0; return; }
+  if ((_rol()?.scrollTop || 0) <= 0) { host.scrollTop = 0; return; }
   let y = hier.el.offsetTop - marge - (parseFloat(getComputedStyle(hier.el).marginTop) || 0);
   if (na) {
     // Hoe ver de bovenste regel tussen dit stuk en het volgende ligt, in
@@ -771,107 +893,152 @@ function _merkCursor() {
 function _tekenVoorbeeld() {
   const host = document.getElementById('akte-schrijf-voorbeeld');
   if (!host) return;
-  // In de **Spelen**-stand horen de knoppen erbij: dat is wat de knop belooft
-  // ("de akte zoals je hem speelt") en wat het boekje zegt. Naast elkaar
-  // schrijf je, en dan zijn het alleen de potloden.
-  host.innerHTML = regieNaarHtml(_ta()?.value ?? _tekst, _voorbeeld ? { acties: true } : undefined)
-    || '<p class="dm-hint">Nog niets geschreven.</p>';
+  // Zonder de knoppen die echt iets onthullen: die zitten in de lade tijdens het spelen.
+  host.innerHTML = regieNaarHtml(_ta()?.value ?? _tekst) || '<p class="dm-hint">Nog niets geschreven.</p>';
   _merkCursor();
   _syncVoorbeeld();
 }
 
-// ── Invoegen ─────────────────────────────────────────────────────────────────
-// Twaalf pillen naast elkaar leest als een gereedschapskist waar je doorheen
-// moet zoeken. Wat je in élke alinea gebruikt staat los (sectie, kaartje,
-// beeld); de rest zit onder één knop, gegroepeerd, met de sneltoets erbij —
-// want wie een hoofdstuk schrijft houdt zijn handen op het toetsenbord.
-const INVOEG_MENU = [
-  { groep: 'Tekst', items: [
-    { id: 'kop',       label: 'Sectie',        icon: 'scroll-text', toets: 'S', hint: 'Een nieuwe sectie (##)' },
-    { id: 'lijst',     label: 'Lijst',         icon: 'clipboard-list', toets: 'L', hint: 'Opsomming; Enter maakt de volgende regel' },
-    { id: 'lijst-nr',  label: 'Genummerd',     icon: 'clipboard-list', toets: 'N', hint: 'Een reeks die op volgorde gebeurt' },
-    { id: 'citaat',    label: 'Citaat',        icon: 'quote',       toets: 'Q', hint: 'Aangehaalde tekst — een lied, een inscriptie' },
-    { id: 'breuk',     label: 'Scènebreuk',    icon: 'minus',       toets: 'H', hint: 'Een sprong in tijd of plaats' },
-    { id: 'tabel-md',  label: 'Tabel',         icon: 'square',      toets: 'T', hint: 'Een tabel met koppen' },
-    { id: 'voorlezen', label: 'Voorlezen',     icon: 'quote',       toets: 'V', hint: 'Wat je letterlijk voorleest — met knop naar het tafelscherm' },
-    { id: 'dm',        label: 'Notitie',       icon: 'eye-off',     toets: 'D', hint: 'Alleen voor jou' },
-    { id: 'check',     label: 'Check',         icon: 'target',      toets: 'C', hint: 'Een DC als aantekening' },
-  ]},
-  { groep: 'Verwijzen', items: [
-    { id: 'kaartje',   label: 'Kaartje',       icon: 'user',        toets: 'K', hint: 'Verwijs naar een kaartje — [[Naam]]' },
-    { id: 'beeld',     label: 'Beeld',         icon: 'image',       toets: 'B', hint: 'Een afbeelding uit de bibliotheek' },
-    { id: 'kaart',     label: 'Plattegrond',   icon: 'castle',      toets: 'P', hint: 'Een dungeonkaart om te openen' },
-    { id: 'kamer',     label: 'Kamer',         icon: 'door-open',   toets: 'A', hint: 'Eén kamer onthullen' },
-  ]},
-  { groep: 'Gebeurt er iets', items: [
-    { id: 'gevecht',   label: 'Gevecht',       icon: 'swords',      toets: 'G', hint: 'Een encounter die je hier start' },
-    { id: 'tabel',     label: 'Worptabel',     icon: 'dice',        toets: 'W', hint: 'Een tabel uit de campagne om te rollen' },
-    { id: 'buit',      label: 'Buit',          icon: 'vault',       toets: 'U', hint: 'Een vondst om te onthullen' },
-    { id: 'brief',     label: 'Brief',         icon: 'mail',        toets: 'R', hint: 'Een brief die je hier verstuurt' },
-    { id: 'muziek',    label: 'Muziek',        icon: 'music',       toets: 'M', hint: 'Een nummer of afspeellijst' },
-    { id: 'rust',      label: 'Rust',          icon: 'moon',        toets: 'E', hint: 'Lange of korte rust' },
-    { id: 'levelup',   label: 'Level omhoog',  icon: 'sparkles',    toets: 'O', hint: 'Zet voor de hele party een level-up klaar' },
-    { id: 'quest',     label: 'Missie',        icon: 'pin',         toets: 'I', hint: 'Een missie op het bord zetten of verderzetten' },
-    { id: 'geluid',    label: 'Geluid',        icon: 'volume-2',    toets: 'Z', hint: 'Een geluid uit de bibliotheek, hier laten horen' },
-    { id: 'omgeving',  label: 'Omgeving',      icon: 'mountain',    toets: 'F', hint: 'De grond beeft, het water stijgt — met Saving Throw' },
-  ]},
-];
-const _INVOEG_OP_TOETS = {};
-for (const g of INVOEG_MENU) for (const it of g.items) _INVOEG_OP_TOETS[it.toets.toLowerCase()] = it.id;
+// ── Invoegen met een `/` ─────────────────────────────────────────────────────
+// Typ een schuine streep en ga door: `/gev hof`. De knop en de sneltoetsen doen niets anders dan
+// die streep voor je neerzetten, dus er is één lijst en één manier waarop iets in de tekst komt.
+const _INVOEG_OP_TOETS = Object.fromEntries(SOORTEN.map(s => [s.toets.toLowerCase(), s.id]));
+const _MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || '');
+// Op een Mac typ je met deze Alt-toetsen een é, ë, î, ñ en ç. Daar blijven we vanaf.
+const _MAC_LETTER = new Set(['e', 'u', 'i', 'n', 'c']);
+const _toetsTekst = (t) => !t || (_MAC && _MAC_LETTER.has(t.toLowerCase())) ? '' : _MAC ? `⌥${t}` : `Alt+${t}`;
+
+// Welke letter hoort bij deze aanslag? Op een Mac geeft Alt+S een ß; dan telt de toets zelf.
+export function altLetter(e, mac = _MAC) {
+  if (!e.altKey || e.ctrlKey || e.metaKey || e.key === 'Dead') return '';
+  const k = /^[a-z]$/i.test(e.key) ? e.key.toLowerCase() : (/^Key([A-Z])$/.exec(e.code || '')?.[1] || '').toLowerCase();
+  return mac && _MAC_LETTER.has(k) ? '' : k;
+}
+
+const _tellen = {
+  sleutel: 'akteInvoeg',
+  lees() { try { return JSON.parse(localStorage.getItem(this.sleutel)) || {}; } catch { return {}; } },
+  erbij(id) { try { const t = this.lees(); t[id] = (t[id] || 0) + 1; localStorage.setItem(this.sleutel, JSON.stringify(t)); } catch { /* privémodus */ } },
+};
+
+function _slashKijk() {
+  const ta = _ta();
+  if (!ta || ta.selectionStart !== ta.selectionEnd) return _slashDicht();
+  const b = slashBij(ta.value, ta.selectionStart);
+  if (!b) return _slashDicht();
+  // Escape sluit hem voor déze streep; typ je door, dan blijft hij weg.
+  if (_slash?.weg === b.van) return;
+  const rijen = slashRijen(b.q, { bronnen: _bron, telling: _tellen.lees() });
+  if (!rijen.length) return _slashDicht();
+  const zelfde = _slash?.van === b.van && _slash.q === b.q;
+  _slash = { van: b.van, q: b.q, rijen, plek: zelfde ? Math.min(_slash.plek, rijen.length - 1) : 0, knop: _slash?.van === b.van && _slash.knop };
+  _slashTeken();
+}
+
+function _slashDicht(weg = null) {
+  document.getElementById('at-slash')?.remove();
+  _slash = weg === null ? null : { weg };
+}
+
+function _slashTeken() {
+  let el = document.getElementById('at-slash');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'at-slash'; el.className = 'at-slash';
+    // `mousedown` pakt anders de cursor uit het tekstvak, en op een telefoon klapt het toetsenbord dicht.
+    el.addEventListener('mousedown', e => e.preventDefault());
+    el.addEventListener('click', e => { const r = e.target.closest('[data-rij]'); if (r) _slashKies(+r.dataset.rij); });
+    document.getElementById('akte-schrijf-overlay').appendChild(el);
+  }
+  let groep = '';
+  el.innerHTML = _slash.rijen.map((r, i) => {
+    const kop = r.groep && r.groep !== groep ? `<div class="at-slash-groep">${esc(groep = r.groep)}</div>` : '';
+    const t = _toetsTekst(r.toets);
+    return `${kop}<button type="button" class="at-slash-rij${i === _slash.plek ? ' is-aan' : ''}" data-rij="${i}"${r.hint ? ` title="${esc(r.hint)}"` : ''}>
+      ${icon(r.icoon)}<span>${esc(r.naam)}</span>${r.bij ? `<em>${esc(r.bij)}</em>` : t ? `<kbd>${t}</kbd>` : ''}</button>`;
+  }).join('');
+  _slashPlek();
+  el.querySelector('.is-aan')?.scrollIntoView({ block: 'nearest' });
+}
+
+// Onder de cursor, of erboven als daar geen ruimte is.
+function _slashPlek() {
+  const el = document.getElementById('at-slash'), v = _slash?.rijen && _tekenVak(_slash.van);
+  if (!el || !v) return;
+  const ov = document.getElementById('akte-schrijf-overlay').getBoundingClientRect();
+  const balk = document.querySelector('.at-balk')?.getBoundingClientRect();
+  const onder = (balk && balk.top > ov.top + ov.height / 2 ? balk.top : ov.bottom) - 8;
+  const b = Math.min(320, ov.width - 16);
+  const naarOnder = onder - v.bottom >= Math.min(el.scrollHeight, 220) || onder - v.bottom > v.top - ov.top;
+  const hoog = Math.max(120, Math.min(340, naarOnder ? onder - v.bottom - 6 : v.top - ov.top - 14));
+  el.style.width = `${b}px`;
+  el.style.maxHeight = `${hoog}px`;
+  el.style.left = `${Math.max(8, Math.min(v.left - ov.left - 12, ov.width - b - 8))}px`;
+  el.style.top = `${naarOnder ? v.bottom - ov.top + 6 : v.top - ov.top - 6 - Math.min(hoog, el.scrollHeight)}px`;
+}
+
+function _slashKies(i) {
+  const r = _slash?.rijen?.[i], ta = _ta();
+  if (!r || !ta) return;
+  const van = _slash.van, tot = ta.selectionStart;
+  if (r.id) {
+    const s = SOORTEN.find(x => x.id === r.id);
+    // Kies je een soort waar iets bij hoort, dan typ je verder in dezelfde regel.
+    if (s.bron) { zet(ta, van, tot, `/${s.label.toLowerCase().split(' ')[0]} `); return; }
+    _slashDicht(); _tellen.erbij(r.id);
+    return window.akteSchrijven._plaats(r.id, van, tot);
+  }
+  _slashDicht(); _tellen.erbij(r.soort);
+  window.akteSchrijven._plaats(r.soort, van, tot, r);
+}
+
+// Een `/` neerzetten voor wie op de knop drukt of een sneltoets gebruikt.
+function _slashOpen(woord = '') {
+  const ta = _ta();
+  if (!ta) return;
+  _slashDicht();
+  const p = ta.selectionEnd, spatie = p && !/\s/.test(ta.value[p - 1]) ? ' ' : '';
+  zet(ta, p, p, `${spatie}/${woord}`);
+  if (_slash) { _slash.knop = true; }
+  _naarCursor(); _slashPlek();
+}
 
 function _invoegBalk() {
-  const menu = INVOEG_MENU.map(g => `
-    <div class="akte-invoeg-groep">${esc(g.groep)}</div>
-    ${g.items.map(it => `
-      <button class="akte-invoeg-item" title="${esc(it.hint)}"
-        onclick="window.akteSchrijven.invoegen('${it.id}')">
-        ${icon(it.icon)} <span>${esc(it.label)}</span>
-        <kbd>Alt+${esc(it.toets)}</kbd>
-      </button>`).join('')}`).join('');
+  const los = (id, kort) => { const s = SOORTEN.find(x => x.id === id), t = _toetsTekst(s.toets);
+    return `<button class="akte-invoeg-btn" title="${esc(s.hint)}${t ? ` (${t})` : ''}" onclick="window.akteSchrijven.invoegen('${id}')">${icon(s.icon)} ${esc(kort || s.label)}</button>`; };
+  // `mousedown` tegenhouden: op een telefoon blijft het toetsenbord dan openstaan.
   return `
-    <div class="akte-invoeg-balk">
-      <div class="akte-invoeg-wrap">
-        <button class="akte-invoeg-btn akte-invoeg-hoofd" onclick="window.akteSchrijven.menu(event)"
-          title="Iets invoegen (Alt + letter)">${icon('plus')} Invoegen <span class="akte-invoeg-pijl">▾</span></button>
-        <div class="akte-invoeg-menu hidden" id="akte-invoeg-menu">${menu}</div>
-      </div>
+    <div class="akte-invoeg-balk at-balk" onmousedown="event.target.closest('button')&&event.preventDefault()">
+      <button class="akte-invoeg-btn akte-invoeg-hoofd" onclick="window.akteSchrijven.slash()" title="Of typ een schuine streep in de tekst">${icon('plus')} Invoegen <kbd>/</kbd></button>
+      ${los('kop')}${los('kaartje')}${los('beeld')}
       <span class="akte-invoeg-sep"></span>
-      <button class="akte-invoeg-btn" title="Een nieuwe sectie (Alt+S)" onclick="window.akteSchrijven.invoegen('kop')">${icon('scroll-text')} Sectie</button>
-      <button class="akte-invoeg-btn" title="Verwijs naar een kaartje (Alt+K)" onclick="window.akteSchrijven.invoegen('kaartje')">${icon('user')} Kaartje</button>
-      <button class="akte-invoeg-btn" title="Een afbeelding of geluid (Alt+B)" onclick="window.akteSchrijven.invoegen('beeld')">${icon('image')} Beeld</button>
+      <button class="akte-invoeg-btn at-stap" title="Ongedaan maken (${_MAC ? '⌘Z' : 'Ctrl+Z'})" onclick="window.akteSchrijven.stap('undo')">${icon('undo-2')}</button>
+      <button class="akte-invoeg-btn at-stap" title="Opnieuw doen" onclick="window.akteSchrijven.stap('redo')">${icon('redo-2')}</button>
       <span class="akte-invoeg-sep"></span>
-      <!-- Hier stonden alleen B en I, terwijl de kaartjes-editor al een volledige
-           balk heeft: onderstrepen, doorhalen, markeren, kleuren en het oogje
-           met het voorbeeld. Eén balk voor de hele app; een tweede kopie loopt
-           vroeg of laat uit de pas. -->
-      ${window._fmtToolbarHtml ? window._fmtToolbarHtml('akte-schrijf-ta') : `
-        <button class="akte-invoeg-btn" title="Vet (Ctrl+B)" onclick="window._fmt('akte-schrijf-ta','**')"><b>B</b></button>
-        <button class="akte-invoeg-btn" title="Cursief (Ctrl+I)" onclick="window._fmt('akte-schrijf-ta','*')"><i>I</i></button>`}
+      ${window._fmtToolbarHtml?.('akte-schrijf-ta') ?? ''}
     </div>`;
 }
 
+// ── Het scherm ───────────────────────────────────────────────────────────────
+// Wordt één keer getekend, bij het openen. Van stand wisselen zet alleen een klasse om: een nieuw
+// tekstvak zou zijn ongedaan-maken kwijt zijn.
 function _teken() {
   const el = document.getElementById('akte-schrijf-overlay');
   if (!el) return;
   el.innerHTML = `
-    <div class="akte-schrijf-kop">
-      <span class="akte-schrijf-titel">${icon('feather')} ${esc(_titel || 'Akte schrijven')}</span>
-      <span class="akte-schrijf-status" id="akte-schrijf-status">${_bewaard ? 'bewaard' : 'opslaan…'}</span>
+    <div class="akte-schrijf-kop at-hoofd">
+      <button class="dm-btn dm-btn-ghost dm-btn-sm at-knop" title="Secties tonen of verbergen" aria-label="Secties"
+        onclick="window.akteSchrijven.secties()">${icon('list-tree')}<span class="akte-badge" data-at-open hidden></span></button>
+      <span class="akte-schrijf-titel">${esc(_titel || 'Akte schrijven')}</span>
+      <span class="akte-schrijf-status" id="akte-schrijf-status" aria-live="polite">bewaard</span>
       <div class="akte-schrijf-kop-acties">
-        <!-- De knoppen zeggen nu wát ze doen. "Namen" draagt bovendien zijn
-             eigen reden: het getal is het aantal genoemde namen zonder kaartje,
-             dus je ziet zonder klikken of er werk ligt. -->
-        <button class="dm-btn dm-btn-ghost dm-btn-sm" title="Welke genoemde namen hebben nog geen kaartje?"
-          onclick="window.akteSchrijven.namen()">${icon('users')} Namen${
-            _namenZonder ? ` <span class="akte-badge">${_namenZonder}</span>` : ''}</button>
-        <button class="dm-btn dm-btn-ghost dm-btn-sm${_split ? ' is-actief' : ''}"
-          title="Tekst links, het perkament rechts — schrijven en zien tegelijk"
-          onclick="window.akteSchrijven.split()">${icon('columns-2')} Tekst en beeld</button>
-        <button class="dm-btn dm-btn-ghost dm-btn-sm${_voorbeeld ? ' is-actief' : ''}"
-          title="${_voorbeeld ? 'Terug naar schrijven' : 'De akte zoals je hem speelt — met knoppen die echt onthullen'}"
-          onclick="window.akteSchrijven.voorbeeld()">${icon(_voorbeeld ? 'pencil' : 'play')} ${_voorbeeld ? 'Schrijven' : 'Spelen'}</button>
+        <div class="at-standen" role="group" aria-label="Weergave">
+          <button type="button" data-stand="schrijven" onclick="window.akteSchrijven.stand('schrijven')">Schrijven</button>
+          <button type="button" data-stand="naast" onclick="window.akteSchrijven.stand('naast')"><span class="at-breed">Naast elkaar</span><span class="at-smal">Lezen</span></button>
+        </div>
+        ${window._helpBtn?.('akte_schrijven') ?? ''}
         <div class="akte-bestand-wrap">
-          <button class="dm-btn dm-btn-ghost dm-btn-sm" title="Bestand: inlezen of meenemen"
+          <button class="dm-btn dm-btn-ghost dm-btn-sm at-knop" title="Bestand en afdrukken" aria-label="Meer"
             onclick="window.akteSchrijven.bestandMenu(event)">⋯</button>
           <div class="akte-bestand-menu hidden" id="akte-bestand-menu">
             <label class="akte-invoeg-item">
@@ -881,95 +1048,161 @@ function _teken() {
             </label>
             <button class="akte-invoeg-item" onclick="window.akteSchrijven.exporteer()">
               ${icon('download')} <span>Exporteren</span></button>
+            <button class="akte-invoeg-item" onclick="window.akteSchrijven.bestandMenu();window.dmPanel.sheetsPrint()">
+              ${icon('scroll-text')} <span>Character sheets</span></button>
           </div>
         </div>
-        ${window._helpBtn?.('akte_schrijven') ?? ''}
-        <button class="dm-btn dm-btn-ghost dm-btn-sm" title="Sluiten" onclick="window.akteSchrijven.sluit()">${icon('x')}</button>
+        <button class="dm-btn dm-btn-ghost dm-btn-sm at-knop" title="Sluiten" aria-label="Sluiten" onclick="window.akteSchrijven.sluit()">${icon('x')}</button>
       </div>
     </div>
+    <div class="at-botsing" id="akte-botsing" hidden></div>
     <div class="akte-schrijf-body">
-      <aside class="akte-schrijf-secties">
-        <div class="akte-schrijf-sectie-kop">Secties</div>
+      <div class="at-sluier" onclick="window.akteSchrijven.secties(false)"></div>
+      <aside class="akte-schrijf-secties at-draad">
+        <div class="at-zoek">${icon('search')}<input type="search" id="at-zoek" aria-label="Zoeken in deze akte" placeholder="Zoeken in deze akte"
+          oninput="window.akteSchrijven.zoek(this.value)" onkeydown="window.akteSchrijven.zoekToets(event)"></div>
+        <div id="at-treffers" class="at-treffers" hidden></div>
         <div id="akte-schrijf-secties"></div>
-        <!-- Hier stond ook een **Rust**-knop, en die startte de échte party-rust:
-             HP terug, slots terug, in een herberg geld afschrijven. Midden in
-             een schrijfscherm, weken voor de sessie, naast een invoegknop die
-             óók Rust heet — je denkt iets in je akte te zetten en je laat de
-             party slapen. Voorbereiden en spelen zijn twee dingen: rust starten
-             hoort in de regie-balk en het rustpaneel, waar je speelt.
-             Sheets blijft: een blad afdrukken is voorbereiden, niet spelen. -->
-        <div class="akte-schrijf-altijd">
-          <div class="akte-schrijf-sectie-kop">Altijd bij de hand</div>
-          <button class="akte-zijknop" onclick="window.dmPanel.sheetsPrint()"
-            title="Character sheets van de party — printbaar blad per speler">${icon('scroll-text')} Sheets</button>
-        </div>
+        <button class="at-open-knop" onclick="window.akteSchrijven.namen()">${icon('users')} Namen en open eindjes <span class="akte-badge" data-at-open hidden></span></button>
       </aside>
-      <div class="akte-schrijf-hoofd${_split && !_voorbeeld ? ' akte-schrijf-hoofd--split' : ''}">
-        ${_voorbeeld ? '' : _invoegBalk()}
+      <div class="akte-schrijf-hoofd">
+        ${_invoegBalk()}
         <div class="akte-schrijf-panelen">
-        <textarea class="akte-schrijf-ta${_voorbeeld ? ' hidden' : ''}" id="akte-schrijf-ta"
-          spellcheck="true" placeholder="Schrijf hier het hoofdstuk.&#10;&#10;## Een sectie begint met twee hekjes&#10;&#10;Verwijs naar een kaartje met [[Naam]] — gebruik de knop, dan weet je zeker dat het bestaat.">${esc(_tekst)}</textarea>
-        <div class="akte-schrijf-voorbeeld${_voorbeeld || _split ? '' : ' hidden'}" id="akte-schrijf-voorbeeld"></div>
+          <div class="at-rol" id="akte-schrijf-rol">
+            <div class="at-vel">
+              <div class="at-laag" id="akte-schrijf-laag" aria-hidden="true"></div>
+              <textarea class="akte-schrijf-ta" id="akte-schrijf-ta" spellcheck="true" aria-label="De tekst van deze akte"
+                placeholder="Begin te schrijven, of typ / om iets in te voegen.">${esc(_tekst)}</textarea>
+            </div>
+          </div>
+          <div class="akte-schrijf-voorbeeld" id="akte-schrijf-voorbeeld"></div>
         </div>
       </div>
     </div>`;
-  const ta = _ta();
-  if (ta) {
-    ta.addEventListener('input', () => {
-      _merkVuil();
-      _tekenSecties();
-      // Naast elkaar: het voorbeeld loopt mee, maar niet bij elke aanslag —
-      // die kant rendert een heel hoofdstuk.
-      if (_split) { clearTimeout(_splitTimer); _splitTimer = setTimeout(_tekenVoorbeeld, 400); }
-    });
-    // Meelopen: scrollen schuift het voorbeeld mee, en de cursor (klik, pijl,
-    // typen) markeert waar je bent. `selectionchange` vangt die alle drie.
-    ta.addEventListener('scroll', _syncVoorbeeld);
-    document.addEventListener('selectionchange', () => {
-      if (document.activeElement === ta) _merkCursor();
-    });
-    ta.addEventListener('keydown', (e) => {
-      window._fmtKey?.(e, 'akte-schrijf-ta');
-      // Alt + letter: invoegen zonder je handen van het toetsenbord te halen.
-      if (e.altKey && !e.ctrlKey && !e.metaKey && /^[a-z]$/i.test(e.key)) {
-        const id = _INVOEG_OP_TOETS[e.key.toLowerCase()];
-        if (id) { e.preventDefault(); window.akteSchrijven.invoegen(id); return; }
-      }
-      // Enter in een opsomming zet vanzelf het volgende streepje; op een lege
-      // regel sluit hij de lijst af. Zo hoef je het teken maar één keer te typen.
-      if (e.key === 'Enter' && !e.shiftKey) {
-        const voor = ta.value.slice(0, ta.selectionStart);
-        const regel = voor.slice(voor.lastIndexOf('\n') + 1);
-        const m = regel.match(/^(\s*)([-*]|\d+[.)])\s+(.*)$/);
-        if (m) {
-          e.preventDefault();
-          // Een genummerde lijst telt door; een opsomming herhaalt zijn teken.
-          const nr = /^\d/.test(m[2]) ? `${parseInt(m[2], 10) + 1}.` : m[2];
-          if (!m[3].trim()) {
-            // Lege bullet: haal hem weg en eindig de lijst.
-            const begin = voor.lastIndexOf('\n') + 1;
-            ta.setRangeText('', begin, ta.selectionStart, 'end');
-            ta.setRangeText('\n', ta.selectionStart, ta.selectionEnd, 'end');
-          } else {
-            ta.setRangeText(`\n${m[1]}${nr} `, ta.selectionStart, ta.selectionEnd, 'end');
-          }
-          _merkVuil();
-        }
-      }
-    });
-  }
-  // En terug: een klik in het voorbeeld zet de cursor op diezelfde regel in de
-  // tekst. Niet op een knop of een link — daar klik je ergens anders voor.
+  _regels = [];
+  const ta = _ta(), rol = _rol(), hoor = { signal: _uit.signal };
+  // De suggesties bij `[[` hangen anders onder het tekstvak, en dat is nu zo hoog als het hoofdstuk.
+  ta._cursorVak = () => _tekenVak(ta.selectionStart);
+  ta.addEventListener('input', () => {
+    _bewaarder?.tik();
+    _tekenLaag();
+    // De rode draad mag een tel achterlopen: die hoeft niet bij elke letter opnieuw.
+    clearTimeout(_draadTimer); _draadTimer = setTimeout(_tekenSecties, 180);
+    _slashKijk();
+    if (_split) { clearTimeout(_splitTimer); _splitTimer = setTimeout(_tekenVoorbeeld, 400); }
+  });
+  ta.addEventListener('keydown', _toets);
+  rol.addEventListener('scroll', () => { _syncVoorbeeld(); _slashPlek(); });
+  // Naast de tekst klikken op het vel hoort de cursor ook te zetten.
+  rol.addEventListener('mousedown', e => { if (e.target === rol) { e.preventDefault(); ta.focus(); } });
+  document.addEventListener('selectionchange', () => {
+    if (document.activeElement !== ta) return;
+    _merkCursor(); _merkSectie();
+    if (_slash && !slashBij(ta.value, ta.selectionStart)) _slashDicht();
+  }, hoor);
+  document.addEventListener('mousedown', e => { if (_slash?.rijen && !e.target.closest('#at-slash, .at-balk')) _slashDicht(_slash.van); }, hoor);
+  // Ctrl+F zoekt in de akte: de browser zou elke zin twee keer vinden.
+  document.addEventListener('keydown', e => {
+    if (!(e.ctrlKey || e.metaKey) || e.altKey || String(e.key).toLowerCase() !== 'f' || document.querySelector('.modal-overlay.active')) return;
+    e.preventDefault(); window.akteSchrijven.secties(true);
+    const z = document.getElementById('at-zoek'); z?.focus(); z?.select();
+  }, hoor);
+  window.addEventListener('resize', () => { _pastLaag(); _syncVoorbeeld(); _slashPlek(); }, hoor);
+  window.addEventListener('online', () => _bewaarder?.nu(), hoor);
+  window.addEventListener('pagehide', () => _bewaarder?.nu(), hoor);
+  document.addEventListener('visibilitychange', () => document.hidden ? _bewaarder?.nu() : _kijkOfErIetsNieuwsIs(), hoor);
+  window.addEventListener('focus', _kijkOfErIetsNieuwsIs, hoor);
+  _toetsenbord(el, hoor);
+  document.fonts?.ready?.then(_pastLaag);
   const vb = document.getElementById('akte-schrijf-voorbeeld');
-  if (vb && !_voorbeeld) {
-    vb.addEventListener('click', (e) => {
-      if (e.target.closest('button, a, input, select, textarea, audio')) return;
-      const el = e.target.closest('[data-akteregel]');
-      if (el) window.akteSchrijven.naarSectie(+el.dataset.akteregel);
-    });
+  vb.addEventListener('click', (e) => {
+    if (e.target.closest('button, a, input, select, textarea, audio')) return;
+    const x = e.target.closest('[data-akteregel]');
+    if (x) window.akteSchrijven.naarSectie(+x.dataset.akteregel);
+  });
+  _zetStand();
+  _herteken();
+}
+
+function _zetStand() {
+  const el = document.getElementById('akte-schrijf-overlay');
+  el?.querySelector('.akte-schrijf-hoofd')?.classList.toggle('akte-schrijf-hoofd--split', _split);
+  el?.querySelectorAll('[data-stand]').forEach(b => {
+    const aan = (b.dataset.stand === 'naast') === _split;
+    b.classList.toggle('is-aan', aan); b.setAttribute('aria-pressed', aan);
+  });
+}
+
+// Op een iPad en telefoon schuift het toetsenbord over de pagina heen zonder dat die kleiner wordt.
+// `visualViewport` zegt wat je nog ziet; het scherm wordt precies zo hoog, dus de balk blijft erboven.
+function _toetsenbord(el, hoor) {
+  const vv = window.visualViewport;
+  if (!vv) return;
+  const pas = () => {
+    const open = window.innerHeight - vv.height > 80 && vv.scale < 1.05;
+    el.style.height = open ? `${vv.height}px` : '';
+    el.style.top = open ? `${vv.offsetTop}px` : '';
+    el.style.bottom = open ? 'auto' : '';
+    el.classList.toggle('is-typen', open);
+    if (open) _naarCursor();
+  };
+  vv.addEventListener('resize', pas, hoor);
+  vv.addEventListener('scroll', pas, hoor);
+}
+
+// Kom je terug op dit scherm, dan kan er op een ander zijn doorgeschreven.
+async function _kijkOfErIetsNieuwsIs() {
+  const ch = _ch;
+  if (!ch || !_bewaarder?.schoon) return;
+  try {
+    const r = await api.akteRegie(ch);
+    if (ch === _ch && _bewaarder?.ververs(r.tekst || '', r.versie)) window._showToast?.('Bijgewerkt met wat er op je andere scherm veranderde.');
+  } catch { /* geen verbinding: dan blijft staan wat er staat */ }
+}
+
+function _toets(e) {
+  const ta = _ta();
+  // De suggesties bij `[[` hebben hun eigen toetsen.
+  if (document.getElementById('wikilink-ac') && ['Enter', 'Tab', 'ArrowUp', 'ArrowDown', 'Escape'].includes(e.key)) return;
+  if (_slash?.rijen) {
+    const n = _slash.rijen.length;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); _slash.plek = (_slash.plek + (e.key === 'ArrowDown' ? 1 : n - 1)) % n; return _slashTeken(); }
+    if ((e.key === 'Enter' || e.key === 'Tab') && !e.isComposing) { e.preventDefault(); return _slashKies(_slash.plek); }
+    if (e.key === 'Escape') {
+      e.preventDefault(); e.stopPropagation();
+      const { van, knop } = _slash;
+      _slashDicht(van);
+      // Van de knop: dan was die streep niet van jou, dus hij gaat weer weg.
+      if (knop) zet(ta, van, ta.selectionStart, '');
+      return;
+    }
   }
-  _tekenSecties();
-  if (_voorbeeld || _split) _tekenVoorbeeld();
+  window._fmtKey?.(e, 'akte-schrijf-ta');
+  const letter = altLetter(e);
+  if (_INVOEG_OP_TOETS[letter]) { e.preventDefault(); window.akteSchrijven.invoegen(_INVOEG_OP_TOETS[letter]); return; }
+  // Het vak is zo hoog als de tekst, dus bladeren doet het vel.
+  if ((e.key === 'PageDown' || e.key === 'PageUp') && !e.shiftKey && !e.ctrlKey) {
+    e.preventDefault();
+    const rol = _rol(), stap = rol.clientHeight * .9 * (e.key === 'PageDown' ? 1 : -1), tops = _regelTops();
+    const regel = ta.value.slice(0, ta.selectionStart).split('\n').length - 1, doel = (tops[regel] || 0) + stap;
+    let i = 0; while (i + 1 < tops.length && tops[i + 1] <= doel) i++;
+    const pos = ta.value.split('\n').slice(0, i).join('\n').length + (i ? 1 : 0);
+    ta.setSelectionRange(pos, pos); rol.scrollTop += stap;
+    return;
+  }
+  // Enter in een opsomming zet vanzelf het volgende streepje; op een lege
+  // regel sluit hij de lijst af. Zo hoef je het teken maar één keer te typen.
+  if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
+  const voor = ta.value.slice(0, ta.selectionStart);
+  const begin = voor.lastIndexOf('\n') + 1;
+  const m = voor.slice(begin).match(/^(\s*)([-*]|\d+[.)])\s+(.*)$/);
+  if (!m) return;
+  e.preventDefault();
+  // Een genummerde lijst telt door; een opsomming herhaalt zijn teken.
+  const nr = /^\d/.test(m[2]) ? `${parseInt(m[2], 10) + 1}.` : m[2];
+  if (!m[3].trim()) zet(ta, begin, ta.selectionEnd, '\n');
+  else zet(ta, ta.selectionStart, ta.selectionEnd, `\n${m[1]}${nr} `);
+  _naarCursor();
 }
 
 // De status die de server bij deze missie meestuurt, voor deze party.
@@ -1034,13 +1267,15 @@ function _blokRegelVervang(soort, kop, nieuweRegel, regel = null) {
     regels[i] = nieuweRegel;
   }
   const nieuw = regels.join('\n');
-  if (ta) { ta.value = nieuw; }
   _tekst = nieuw;
-  if (ta) { _merkVuil(); _tekenSecties(); if (_voorbeeld || _split) _tekenVoorbeeld(); }
+  if (ta) { zetAlles(ta, nieuw); _herteken(); }
   else {
     // In de lade is er geen tekstvak: meteen bewaren en de lade opnieuw laten
     // laden, zodat je ziet wat je veranderd hebt.
-    api.saveAkteTekst(_ch, nieuw).then(() => window._ladeHerlaad?.()).catch(e => alert('Opslaan mislukt: ' + e.message));
+    // Met de versie erbij: schreef er intussen een ander scherm, dan halen we die eerst op.
+    _stuurTekst(_ch, nieuw, _akteVersie).catch(e => alert(e.status === 409
+      ? 'Deze akte is intussen op een ander scherm veranderd. De lade haalt die tekst nu op; pas het blok daarna opnieuw aan.'
+      : 'Opslaan mislukt: ' + e.message)).then(() => window._ladeHerlaad?.());
   }
 }
 
@@ -1052,51 +1287,126 @@ window.akteSchrijven = {
     document.querySelectorAll('#akte-kies-lijst .pb-entity-item').forEach(b =>
       b.classList.toggle('hidden', !b.dataset.name.includes(zoek)));
   },
-  // De naam uit het zoekveld als nieuw kaartje. Hij komt daarna ook in de
-  // tekst te staan, zodat je meteen verder kunt schrijven.
-  nieuwUitZoek() {
-    const naam = document.getElementById('akte-kies-zoek')?.value.trim();
-    if (!naam) { document.getElementById('akte-kies-zoek')?.focus(); return; }
-    window.app.closeModal();
-    _voegIn(`[[${naam}]]`);
-    this.maakPlaceholder(naam);
-  },
-
   _pick(i) {
     const rij = this._rijen[i];
     window.app.closeModal();
     if (rij) this._opPick?.(rij);
   },
 
-  naarSectie(regel) {
-    const ta = _ta();
+  naarSectie(regel, lengte = 0, kolom = 0) {
+    const ta = _ta(), rol = _rol();
     if (!ta) return;
-    const pos = ta.value.split('\n').slice(0, regel).join('\n').length + (regel ? 1 : 0);
-    ta.focus();
-    ta.setSelectionRange(pos, pos);
-    // Waar die regel echt staat vraagt hij aan de spiegel: regel x regelhoogte
-    // klopt niet zodra er een alinea omloopt, en in een hoofdstuk lopen ze
-    // allemaal om.
-    const tops = _regelTops();
-    const rh = parseFloat(getComputedStyle(ta).lineHeight) || 20;
-    ta.scrollTop = Math.max(0, (tops[regel] ?? regel * rh) - rh * 2);
-    _merkCursor();
+    const pos = ta.value.split('\n').slice(0, regel).join('\n').length + (regel ? 1 : 0) + kolom;
+    this.secties(false);
+    // Op een smal scherm staat het perkament vóór de tekst; dan spring je daar naartoe.
+    if (_split && !rol.offsetHeight) {
+      let doel = null;
+      document.querySelectorAll('#akte-schrijf-voorbeeld [data-akteregel]').forEach(x => { if (+x.dataset.akteregel <= regel) doel = x; });
+      const vb = document.getElementById('akte-schrijf-voorbeeld');
+      vb.scrollTop = doel ? doel.offsetTop - 12 : 0;
+      return;
+    }
+    ta.focus({ preventScroll: true });
+    ta.setSelectionRange(pos, pos + lengte);
+    const vel = _laag().parentElement, el = _laag().children[regel];
+    rol.scrollTop = Math.max(0, vel.offsetTop + (el?.offsetTop || 0) - 40);
+    _merkCursor(); _merkSectie();
     _syncVoorbeeld();
   },
 
-  // Eén ingang: de menu-items, de losse knoppen en de sneltoetsen komen hier
-  // allemaal uit, zodat er maar één plek is die weet wat een soort invoegt.
+  // Eén ingang voor de losse knoppen en de sneltoetsen. Wat iets uit de campagne nodig heeft
+  // gaat via de `/`-lijst; de rest staat er meteen.
   invoegen(id) {
-    document.getElementById('akte-invoeg-menu')?.classList.add('hidden');
-    if (id === 'kop')      return _voegIn('## ', { marker: true });
-    if (id === 'kaartje')  return this.kaartje();
-    if (id === 'beeld')    return this.afbeelding();
-    if (id === 'lijst')    return _voegIn('- ', { marker: true });
-    if (id === 'lijst-nr') return _voegIn('1. ', { marker: true });
-    if (id === 'citaat')   return _voegIn('> ', { marker: true });
-    if (id === 'breuk')    return _voegIn('---', { blok: true });
-    if (id === 'tabel-md') return this.tabelMd();
-    return this.blok(id);
+    const s = SOORTEN.find(x => x.id === id), ta = _ta();
+    if (!s || !ta) return;
+    // Staat de naam al in je zin, dan hoeven er alleen haken omheen.
+    const kies = ta.value.slice(ta.selectionStart, ta.selectionEnd).trim();
+    if (id === 'kaartje' && kies && !/[\n[\]]/.test(kies)) return _voegIn(`[[${kies}]]`);
+    if (s.bron) return _slashOpen(`${s.label.toLowerCase().split(' ')[0]} `);
+    _slashDicht(); _tellen.erbij(id);
+    this._plaats(id, ta.selectionStart, ta.selectionEnd);
+  },
+  slash() { _slash?.rijen ? _slashDicht(_slash.van) : _slashOpen(); },
+  stap(welke) { _ta()?.focus(); document.execCommand(welke); _naarCursor(); },
+
+  // Zet neer wat je koos, op de plek van de `/`.
+  async _plaats(id, van, tot, keuze = null) {
+    const in_ = (tekst, o) => _voegOp(van, tot, tekst, o), kop = keuze?.kop || '';
+    if (id === 'kop')      return kop ? in_(`## ${kop}`, { blok: true }) : in_('## ', { marker: true });
+    if (id === 'lijst')    return in_('- ', { marker: true });
+    if (id === 'lijst-nr') return in_('1. ', { marker: true });
+    if (id === 'citaat')   return in_('> ', { marker: true });
+    if (id === 'breuk')    return in_('---', { blok: true });
+    if (id === 'tabel-md') return in_('| Kop | Kop |\n| --- | --- |\n|  |  |', { blok: true });
+    if (id === 'beeld')    { in_(''); return this.afbeelding(); }
+    if (id === 'kaartje') {
+      in_(`[[${kop}]]`);
+      if (keuze?.nieuw) this.maakPlaceholder(kop);
+      return;
+    }
+    // Wat je nog moet invullen staat geselecteerd: typen vervangt het.
+    const vul = { voorlezen: ['', 'Wat je voorleest…'], dm: ['', 'Alleen voor jou…'], check: [kop || 'DC 14 Perception', ''],
+      muziek: [kop || 'spotify:playlist:… of de naam van een nummer', ''], brief: [kop || 'Onderwerp van de brief', 'Beste avonturiers,\n\n…'] }[id];
+    const stuk = vul ? _blokTekst(id, vul[0], vul[1]) : _blokTekst(id, kop);
+    in_(stuk, { blok: true });
+    if (!vul || kop) return;
+    const ta = _ta(), wat = vul[0] || vul[1].split('\n').pop(), p = ta.value.lastIndexOf(wat, ta.selectionStart);
+    if (p >= 0) ta.setSelectionRange(p, p + wat.length);
+  },
+
+  // Zoeken: de treffers komen in de plaats van de secties, met de zin eromheen.
+  zoek(q) {
+    const host = document.getElementById('at-treffers'), sec = document.getElementById('akte-schrijf-secties');
+    const lijst = zoekIn(_ta()?.value ?? _tekst, q);
+    const aan = q.trim().length >= 2;
+    this._treffers = lijst; this._trefferNu = -1;
+    host.hidden = !aan; sec.hidden = aan;
+    if (!aan) return;
+    host.innerHTML = lijst.length ? `<p class="at-aantal">${lijst.length}${lijst.length === 60 ? ' of meer' : ''} keer</p>` + lijst.map((t, i) => `
+      <button type="button" class="at-treffer" onclick="window.akteSchrijven.naarTreffer(${i})">
+        ${t.sectie ? `<small>${esc(t.sectie)}</small>` : ''}<span>${esc(t.voor)}<mark>${esc(t.raak)}</mark>${esc(t.na)}</span></button>`).join('')
+      : '<p class="at-aantal">Staat niet in deze akte.</p>';
+  },
+  zoekToets(e) {
+    if (e.key === 'Enter' && this._treffers?.length) {
+      e.preventDefault();
+      const n = this._treffers.length, ver = document.activeElement;
+      this.naarTreffer((this._trefferNu + (e.shiftKey ? n - 1 : 1) + n) % n);
+      ver?.focus({ preventScroll: true });
+    }
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); e.target.value = ''; this.zoek(''); _ta()?.focus({ preventScroll: true }); }
+  },
+  naarTreffer(i) {
+    const t = this._treffers?.[i];
+    if (!t) return;
+    this._trefferNu = i;
+    const ta = _ta(), begin = ta.value.lastIndexOf('\n', t.pos - 1) + 1;
+    this.naarSectie(t.regel, t.lengte, t.pos - begin);
+    document.querySelectorAll('.at-treffer').forEach((b, n) => { b.classList.toggle('is-aan', n === i); if (n === i) b.scrollIntoView({ block: 'nearest' }); });
+  },
+
+  stand(welke) {
+    const naast = welke === 'naast';
+    if (naast === _split) return;
+    _split = naast; _slashDicht();
+    _zetStand();
+    if (_split) _tekenVoorbeeld(); else _ta()?.focus({ preventScroll: true });
+    _pastLaag();
+  },
+
+  // Breed: de kolom inklappen. Smal: de lade met secties.
+  secties(aan) {
+    const el = document.getElementById('akte-schrijf-overlay');
+    if (!el) return;
+    if (window.matchMedia('(max-width: 900px)').matches) el.classList.toggle('is-draad-open', aan ?? !el.classList.contains('is-draad-open'));
+    else if (aan !== false) el.classList.toggle('is-draad-dicht', aan === true ? false : undefined);
+  },
+
+  botsingKies(wie) {
+    const vak = document.getElementById('akte-botsing');
+    if (vak) { vak.hidden = true; vak.innerHTML = ''; }
+    if (wie === 'hun') window._showToast?.('Overgenomen. Met ongedaan maken krijg je jouw tekst terug.');
+    return _bewaarder?.kies(wie);
   },
 
   bestandMenu(ev) {
@@ -1113,46 +1423,6 @@ window.akteSchrijven = {
     }, 0);
   },
 
-  menu(ev) {
-    const m = document.getElementById('akte-invoeg-menu');
-    if (!m) return;
-    m.classList.toggle('hidden');
-    if (m.classList.contains('hidden')) return;
-    ev?.stopPropagation();
-    setTimeout(() => {
-      const sluit = (e) => {
-        if (!m.contains(e.target)) { m.classList.add('hidden'); document.removeEventListener('click', sluit); }
-      };
-      document.addEventListener('click', sluit);
-    }, 0);
-  },
-
-  // Een markdown-tabel: kopregel, streepjesregel, één lege rij. De streepjes
-  // zijn het enige wat je nooit uit je hoofd doet — vandaar een knop.
-  tabelMd() {
-    _voegIn('| Kop | Kop |\n| --- | --- |\n|  |  |', { blok: true });
-  },
-
-  kop() { this.invoegen('kop'); },
-
-  async kaartje() {
-    let rijen = [];
-    try {
-      const soorten = [
-        ['personages', 'user'], ['locaties', 'map-pin'], ['organisaties', 'building'],
-        ['voorwerpen', 'package'], ['documenten', 'scroll-text'],
-      ];
-      const lijsten = await Promise.all(soorten.map(([t]) => api.listEntities(t).catch(() => [])));
-      lijsten.forEach((lijst, i) => {
-        for (const e of (lijst || [])) rijen.push({ naam: e.name, icoon: soorten[i][1], bij: soorten[i][0] });
-      });
-      rijen.sort((a, b) => a.naam.localeCompare(b.naam));
-    } catch { /* leeg */ }
-    // Bestaat de naam nog niet? Typ hem in het zoekveld en maak hem hier aan;
-    // dat scheelt een omweg langs de kaartjes-tab.
-    _kiezer('Kaartje invoegen', rijen, (r) => _voegIn(`[[${r.naam}]]`), 'Nog geen kaartjes.', true);
-  },
-
   afbeelding() {
     if (!window.mediaPicker?.open) { alert('Mediabibliotheek niet beschikbaar'); return; }
     window.mediaPicker.open({
@@ -1165,73 +1435,6 @@ window.akteSchrijven = {
         _voegIn(`![[${fileId}${bij ? '|' + bij.replace(/[\]|]/g, '') : ''}]]`, { blok: true });
       },
     });
-  },
-
-  async blok(soort) {
-    if (soort === 'voorlezen') return _voegIn(_blokTekst('voorlezen', '', 'Wat je voorleest…'), { blok: true });
-    if (soort === 'dm')        return _voegIn(_blokTekst('dm', '', 'Alleen voor jou…'), { blok: true });
-    if (soort === 'check')     return _voegIn(_blokTekst('check', 'DC 14 Perception'), { blok: true });
-    if (soort === 'rust')      return _voegIn(_blokTekst('rust', 'lang · herberg'), { blok: true });
-    if (soort === 'levelup')   return _voegIn(_blokTekst('levelup'), { blok: true });
-    if (soort === 'muziek')    return _voegIn(_blokTekst('muziek', 'spotify:playlist:… of de naam van een nummer'), { blok: true });
-    if (soort === 'brief')     return _voegIn(_blokTekst('brief', 'Onderwerp van de brief', 'Beste avonturiers,\n\n…'), { blok: true });
-    if (soort === 'kamer') {
-      const kaarten = await api.listDungeons().catch(() => []);
-      const rijen = [];
-      for (const k of (kaarten || [])) {
-        rijen.push({ naam: k.name || 'Kaart', icoon: 'castle', kaart: k.name, kamer: '' });
-        for (const r of (k.rooms || [])) if (r.name) rijen.push({ naam: `${k.name} · ${r.name}`, icoon: 'door-open', kaart: k.name, kamer: r.name });
-      }
-      return _kiezer('Kamer invoegen', rijen,
-        (r) => _voegIn(_blokTekst('kamer', r.kamer ? `${r.kaart} · ${r.kamer}` : r.kaart), { blok: true }),
-        'Nog geen dungeonkaarten.');
-    }
-
-    if (soort === 'gevecht') {
-      const lijst = await api.listEncounters().catch(() => []);
-      const rijen = (lijst?.encounters || lijst || []).map(e => ({ naam: e.name || e.naam || 'Gevecht', icoon: 'swords' }));
-      return _kiezer('Gevecht invoegen', rijen, (r) => _voegIn(_blokTekst('gevecht', r.naam), { blok: true }),
-        'Nog geen encounters. Maak er een in de Meesterkamer.');
-    }
-    if (soort === 'tabel') {
-      const lijst = await api.listTables().catch(() => []);
-      const rijen = (lijst?.tables || lijst || []).map(t => ({ naam: t.name || t.naam || 'Tabel', icoon: 'dice' }));
-      return _kiezer('Tabel invoegen', rijen, (r) => _voegIn(_blokTekst('tabel', r.naam), { blok: true }),
-        'Nog geen tabellen.');
-    }
-    if (soort === 'buit') {
-      const lijst = await api.lootEvents().catch(() => []);
-      const rijen = (lijst?.events || lijst || []).map(v => ({ naam: v.naam || v.name || 'Vondst', icoon: 'vault' }));
-      return _kiezer('Vondst invoegen', rijen, (r) => _voegIn(_blokTekst('buit', r.naam), { blok: true }),
-        'Nog geen vondsten in het Loot-tabblad.');
-    }
-    if (soort === 'kaart') {
-      const lijst = await api.listDungeons().catch(() => []);
-      const rijen = (lijst || []).map(d => ({ naam: d.name || 'Kaart', icoon: 'castle' }));
-      return _kiezer('Dungeonkaart invoegen', rijen, (r) => _voegIn(_blokTekst('kaart', r.naam), { blok: true }),
-        'Nog geen dungeonkaarten.');
-    }
-    if (soort === 'omgeving') {
-      const cat = await api.omgevingPresets().catch(() => null);
-      const rijen = (cat?.presets || []).filter(p => p.id !== 'eigen').map(p => ({ naam: p.label, icoon: p.icoon, id: p.id }));
-      return _kiezer('Omgevingseffect invoegen', rijen, (r) => _voegIn(_blokTekst('omgeving', r.id), { blok: true }),
-        'De catalogus kon niet geladen worden.');
-    }
-    if (soort === 'geluid') {
-      const rijen = (await _mediaLaden()).filter(m => m.type === 'audio')
-        .map(m => ({ naam: m.naam || m.id, icoon: 'volume-2' }));
-      return _kiezer('Geluid invoegen', rijen, (r) => _voegIn(_blokTekst('geluid', r.naam), { blok: true }),
-        'Nog geen geluiden in de bibliotheek.');
-    }
-    if (soort === 'quest') {
-      const lijst = await api.listQuests(window._activeGroupId || null).catch(() => []);
-      const rijen = (lijst || []).map(q => ({ naam: q.title || 'Missie', icoon: 'pin' }));
-      // Zonder status erachter betekent het blok "Beschikbaar". Wil je er een
-      // afronding van maken, dan zet je er ` · voltooid` achter — dat staat in
-      // de hint en in het bijstelvenster.
-      return _kiezer('Missie invoegen', rijen, (r) => _voegIn(_blokTekst('quest', r.naam), { blok: true }),
-        'Nog geen missies op het bord.');
-    }
   },
 
   // Een beeld-slot vullen: kies een bestand en elke verwijzing met die naam
@@ -1248,71 +1451,53 @@ window.akteSchrijven = {
         const huidig = _ta()?.value ?? _tekst;
         const zoek = `![[${naam}]]`;
         const nieuw = huidig.split(zoek).join(`![[${fileId}]]`);
-        const ta = _ta();
-        if (ta) ta.value = nieuw;
-        _tekst = nieuw;
-        _merkVuil();
-        if (_voorbeeld) _tekenVoorbeeld();
+        zetAlles(_ta(), nieuw);
+        _herteken();
       },
     });
   },
 
-  // Welke [[namen]] hebben nog geen kaartje? Dezelfde vraag als in de
-  // Aktes-tab, maar hier terwijl je schrijft — dan maak je het kaartje
-  // meteen aan in plaats van het later terug te zoeken.
+  // Wat is er nog niet af, en wie komt erin voor? Een gemaakt kaartje verdwijnt meteen uit de lijst.
   async namen() {
-    if (!_bewaard) await _bewaar();
+    const open = _openAlles();
+    this.secties(false);
+    await _bewaarder?.nu();
     let namen = [];
-    try { namen = (await api.akteNamen(_ch)).namen || []; } catch {}
-    const zonder = namen.filter(n => !n.kaartje);
-    window.app.openModal('Namen in deze akte', '', `
+    try { namen = (await api.akteNamen(_ch)).namen || []; } catch { /* dan alleen de open eindjes */ }
+    const rij = (ico, tekst, bij, knop) => `<div class="pb-entity-item" style="cursor:default">
+      <span class="pb-entity-icon">${icon(ico)}</span>
+      <span class="pb-entity-name">${esc(tekst)}${bij ? ` <span class="dm-hint">· ${esc(bij)}</span>` : ''}</span>${knop}</div>`;
+    const maak = (naam) => `<select class="dm-input dm-input-sm" aria-label="Kaartje maken voor ${esc(naam)}" onchange="window.akteSchrijven.maakKaartje('${escArg(naam)}', this.value)">
+      <option value="">Kaartje maken…</option>${Object.entries(_SOORT_NAAM).map(([k, l]) => `<option value="${k}">${l[0].toUpperCase()}${l.slice(1)}</option>`).join('')}</select>`;
+    const knop = (label, doe) => `<button class="dm-btn dm-btn-ghost dm-btn-sm" onclick="${doe}">${label}</button>`;
+    const kent = namen.filter(n => n.kaartje);
+    window.app.openModal('Namen en open eindjes', '', `
       <div class="dm-feature-section" style="margin:0">
-        <p class="dm-hint">${namen.length} ${namen.length === 1 ? 'naam' : 'namen'} in de tekst, waarvan ${zonder.length} zonder kaartje.</p>
+        <div class="dm-section-label">Nog niet af (${open.length})</div>
         <div class="pb-entity-list">
-          ${namen.length ? namen.map(n => `
-            <div class="pb-entity-item" style="cursor:default">
-              <span class="pb-entity-icon">${icon(n.kaartje ? 'check-circle' : 'plus')}</span>
-              <span class="pb-entity-name">${esc(n.naam)}
-                <span class="dm-hint">· ${n.nieuw ? 'nieuw in deze akte' : 'komt terug'}</span></span>
-              ${n.kaartje
-                ? `<button class="dm-btn dm-btn-ghost dm-btn-sm" onclick="window._openDetail('${escArg(n.entityType)}','${escArg(n.entityId)}')">Openen</button>`
-                : `<select class="dm-input dm-input-sm" onchange="window.akteSchrijven.maakKaartje('${escArg(n.naam)}', this.value)">
-                     <option value="">Kaartje maken…</option>
-                     <option value="personages">Personage</option>
-                     <option value="locaties">Locatie</option>
-                     <option value="organisaties">Organisatie</option>
-                     <option value="voorwerpen">Voorwerp</option>
-                     <option value="documenten">Document</option>
-                   </select>`}
-            </div>`).join('') : '<p class="dm-hint">Nog geen [[namen]] in de tekst.</p>'}
+          ${open.map(o => o.soort === 'naam' ? rij('user', o.wat, 'nog geen kaartje', maak(o.wat))
+            : o.soort === 'bestand' ? rij('image', o.wat.split('|')[0], 'nog geen bestand', knop('Bestand kiezen', `window.app.closeModal();window.akteSchrijven.koppelBeeld('${escArg(o.wat)}')`))
+            : rij(REGIE_BLOKKEN[o.blok]?.icon || 'hexagon', o.wat || REGIE_BLOKKEN[o.blok]?.label || o.blok, o.wat ? 'niet gevonden' : 'nog niets gekozen',
+                knop('Bijstellen', `window.akteSchrijven.blokBewerk('${escArg(o.blok)}','${escArg(o.wat)}',${o.regel})`))).join('')
+            || '<p class="dm-hint">Alles in deze akte wijst ergens naar.</p>'}
+        </div>
+      </div>
+      <div class="dm-feature-section">
+        <div class="dm-section-label">Komt erin voor (${kent.length})</div>
+        <div class="pb-entity-list">
+          ${kent.map(n => rij(_SOORT_ICOON[n.entityType] || 'user', n.naam, n.concept ? 'kaartje is nog leeg' : n.nieuw ? 'nieuw in deze akte' : 'komt terug',
+            knop('Openen', `window._openDetail('${escArg(n.entityType)}','${escArg(n.entityId)}')`))).join('') || '<p class="dm-hint">Nog niemand.</p>'}
         </div>
       </div>`);
   },
 
   async maakKaartje(naam, type) {
     if (!type) return;
-    // Ook de teller op de knop: die telde alleen na een opslagbeurt van de
-    // tekst, dus hij bleef op "1" staan terwijl het venster "0 zonder kaartje"
-    // zei.
-    try { await api.createEntity(type, { name: naam, data: { concept: 'true' } }); this.namen(); _telNamen(); }
-    catch (e) { alert('Aanmaken mislukt: ' + e.message); }
-  },
-
-  // Naast elkaar schrijven: links de tekst, rechts hetzelfde perkament dat je
-  // straks speelt. Zo kijk je tijdens het schrijven naar de opmaak in plaats
-  // van naar de tekens — zonder dat het tekstvak zijn ongedaan-maken verliest.
-  split() {
-    _split = !_split;
-    if (_split) _voorbeeld = false;
-    _tekst = _ta()?.value ?? _tekst;
-    _teken();
-  },
-
-  voorbeeld() {
-    _split = false;
-    _voorbeeld = !_voorbeeld;
-    if (_voorbeeld) _tekst = _ta()?.value ?? _tekst;
-    _teken();
+    try {
+      await api.createEntity(type, { name: naam, data: { concept: 'true' } });
+      _kaartjeErbij(naam, type);
+      this.namen();
+    } catch (e) { alert('Aanmaken mislukt: ' + e.message); }
   },
 
   // ── Spelen: wat de knoppen doen ──────────────────────────────────────────
@@ -1430,9 +1615,8 @@ window.akteSchrijven = {
       window._entityNameIndex = window._entityNameIndex || {};
       window._entityNameIndex[naam] = { id: ent.id, type, vis: 'hidden', geheimTotaal: 0, geheimOnthuld: 0 };
       this.placeholderSluit();
-      if (_voorbeeld || _split) _tekenVoorbeeld();
+      _kaartjeErbij(naam, type);
       window._ladeHerlaad?.();
-      _telNamen();
       // De plus in de tekst wijst nu naar een kaartje dat bestaat. Waar die
       // tekst gerenderd staat (een kaartje, de lade) wordt hij bij de volgende
       // hertekening een gewone wikilink; in een tekstvak verandert er niets,
@@ -1899,11 +2083,10 @@ window.akteSchrijven = {
     }
     const tekst = await file.text();
     const ta = _ta();
-    if (ta) { ta.value = tekst; }
-    _tekst = tekst;
+    // Alleen het verschil gaat erin, dus Ctrl+Z zet je oude tekst terug.
     if (invoer) invoer.value = '';
-    _merkVuil();
-    _tekenSecties();
+    zetAlles(ta, tekst);
+    _herteken();
   },
 
   // Exporteren in plaats van kopiëren: je krijgt het hoofdstuk als `.md`-bestand,
@@ -1921,50 +2104,67 @@ window.akteSchrijven = {
   },
 
   async sluit() {
-    if (!_bewaard) await _bewaar();
+    _slashDicht();
+    const klaar = await _bewaarder?.nu();
+    // Staat er nog een vraag open, dan beslis je die eerst.
+    if (_bewaarder?.botst) { document.getElementById('akte-botsing')?.scrollIntoView({ block: 'nearest' }); return; }
+    if (klaar === false) window._showToast?.('Nog niet bewaard. Je tekst ligt als kladje in deze browser en staat er weer als je de akte opent.');
+    _bewaarder?.weg(); _bewaarder = null;
+    _uit?.abort(); clearTimeout(_splitTimer); clearTimeout(_draadTimer);
     document.body.classList.remove('akte-schrijf-open');
     document.getElementById('akte-schrijf-overlay')?.remove();
-    document.getElementById('akte-schrijf-spiegel')?.remove();
-    _spiegelCache = { tekst: null, breedte: 0, tops: [] };
     _ch = null;
     window._logboekVerversen?.();
   },
 };
 
+// Een vers kaartje: de naam is nu bekend, dus het rode puntje gaat weg.
+function _kaartjeErbij(naam, type) {
+  _bron.kaartje = [...(_bron.kaartje || []), { naam, bij: _SOORT_NAAM[type], icoon: _SOORT_ICOON[type] }].sort((a, b) => a.naam.localeCompare(b.naam));
+  _namen?.add(plat(naam));
+  _herteken();
+}
+
 // De lade tijdens het spelen werkt met dezelfde module: die moet weten welke
 // akte er loopt, anders belandt een getoond beeld in de sessielog van niemand.
-export function zetAkte(chapterKey, tekst) {
+export function zetAkte(chapterKey, tekst, versie = null) {
   _ch = chapterKey;
   _tekst = String(tekst || '');
+  _akteVersie = versie;
   _mediaLaden();
 }
 
 // ── Openen ───────────────────────────────────────────────────────────────────
 export async function openAkteSchrijven(chapterKey, titel) {
   if (!window.app?.isDM?.()) return;
+  // Zonder de tekst van de server openen we niet: dan zou een leeg vel over je hoofdstuk heen bewaren.
+  let regie;
+  try { regie = await api.akteRegie(chapterKey); }
+  catch (e) { window._showToast?.('Kon de akte niet openen: ' + e.message); return; }
+  _uit?.abort(); _uit = new AbortController();
   _ch = chapterKey;
-  _titel = titel || chapterKey;
-  _voorbeeld = false;
-  _bewaard = true;
-  // De tekst komt van de eigen route: `GET /meta` stuurt hem niet meer mee
-  // (die ging naar élke ingelogde speler — zie docs/voorstel-akteregie.md).
-  try {
-    const regie = await api.akteRegie(chapterKey);
-    _tekst = regie?.tekst || '';
-  } catch {
-    _tekst = window.app?.state?.meta?.hoofdstukken?.[chapterKey]?.tekst || '';
-  }
+  _titel = [...new Set([regie.short, regie.title].filter(Boolean))].join(' · ') || titel || chapterKey;
+  _split = false;
+  _tekst = regie.tekst || '';
   let el = document.getElementById('akte-schrijf-overlay');
   if (!el) {
     el = document.createElement('div');
     el.id = 'akte-schrijf-overlay';
-    el.className = 'akte-schrijf-overlay';
     document.body.appendChild(el);
   }
+  el.className = 'akte-schrijf-overlay';
   document.body.classList.add('akte-schrijf-open');
-  await _mediaLaden();
-  _namenZonder = null;
+  _bron = {}; _namen = _naslag = null;
   _teken();
-  _ta()?.focus();
-  _telNamen();
+  _bewaarder = maakAkteBewaarder({
+    lees: () => _ta()?.value ?? _tekst,
+    stuur: (tekst, versie) => _stuurTekst(chapterKey, tekst, versie),
+    vervang: (tekst) => { zetAlles(_ta(), tekst); },
+    kladje: maakConcept(`akteKladje:${campagneUitUrl()}:${chapterKey}`),
+    meld: _meld, vraag: _vraagBotsing,
+  });
+  if (_bewaarder.begin(_tekst, regie.versie) === 'terug') window._showToast?.('Je kladje van de vorige keer is teruggezet.');
+  const ta = _ta();
+  ta.focus({ preventScroll: true }); ta.setSelectionRange(0, 0); _rol().scrollTop = 0;
+  _bronnenLaden();
 }

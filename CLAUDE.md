@@ -348,24 +348,24 @@ De app gebruikt querystring cache-busting (`?v=N`). **Vergeten = browser haalt o
 **Huidige versies (bij te houden):**
 
 ```
-index.html  : app.js?v=1666  sound-manager.js?v=19  theme.css?v=1174
-app.js      : ac-rekenen.js?v=1  adoptie.js?v=1  api.js?v=334  bastion.js?v=19  beurt.js?v=3
-              bijhouden.js?v=2  blad.js?v=5  bladtabs.js?v=5  bord.js?v=2  conditions.js?v=8  dagkeuze.js?v=16  diensten.js?v=2  dm-panel.js?v=473
+index.html  : app.js?v=1668  sound-manager.js?v=19  theme.css?v=1175
+app.js      : ac-rekenen.js?v=1  adoptie.js?v=1  api.js?v=334  bastion.js?v=19  beurt.js?v=4
+              bijhouden.js?v=2  blad.js?v=5  bladtabs.js?v=5  bord.js?v=2  conditions.js?v=8  dagkeuze.js?v=16  diensten.js?v=2  dm-panel.js?v=475
               dobbel-effect.js?v=2  dobbel-subklassen.js?v=2  dobbel3d.js?v=4
               geeft.js?v=61  geluidpaneel.js?v=3
               gevecht-regie.js?v=19  kaartsfeer.js?v=6
               klanken.js?v=3  klassekracht.js?v=65  leven.js?v=6  lint.js?v=2
               media-picker.js?v=29  omslaan.js?v=7  overgang.js?v=4  rage.js?v=23
-              render-archief.js?v=173  render-bestiarium.js?v=59
-              render-campagne.js?v=674  render-dungeon.js?v=96
+              render-archief.js?v=175  render-bestiarium.js?v=59
+              render-campagne.js?v=674  render-dungeon.js?v=97
               render-handleiding.js?v=2  render-kaart.js?v=52
               render-melding.js?v=4  render-progressie.js?v=174
-              render-relatiemap.js?v=58  render-spreuken.js?v=83
+              render-relatiemap.js?v=59  render-spreuken.js?v=83
               render-statblock.js?v=10  render-vaardigheden.js?v=413
-              schetsen.js?v=12  schuif.js?v=2  sigil.js?v=4  socket-client.js?v=136
+              schetsen.js?v=12  schuif.js?v=2  sigil.js?v=4  socket-client.js?v=139
               stemronde.js?v=16  summons.js?v=17  tafels.js?v=2
-              terugblik.js?v=18  wizard.js?v=25
-dm-panel.js : akte-schrijven.js?v=55  api.js?v=334  bewaren.js?v=1  combat-canvas.js?v=55
+              tekstvak.js?v=1  terugblik.js?v=18  wizard.js?v=25
+dm-panel.js : akte-schrijven.js?v=56  api.js?v=334  bewaren.js?v=1  combat-canvas.js?v=56
               conditions.js?v=8  render-statblock.js?v=10  vanavond.js?v=1  vinden.js?v=1
 ```
 
@@ -1619,11 +1619,8 @@ dm-panel.js : akte-schrijven.js?v=55  api.js?v=334  bewaren.js?v=1  combat-canva
 > badge), *Tekst en beeld*, *Spelen*, **⋯** met importeren/exporteren, en de
 > hulpknop — uitleg staat in `hulp_akte_schrijven`, niet onder de knoppen.
 >
-> **De invoegbalk is een menu.** Twaalf pillen naast elkaar lazen als een
-> gereedschapskist; nu staan sectie, kaartje en beeld los (die gebruik je in
-> elke alinea) en zit de rest onder *Invoegen*, gegroepeerd, met **Alt + letter**
-> ernaast (`INVOEG_MENU` in `akte-schrijven.js` is de enige lijst — menu, knop
-> en sneltoets komen daar alle drie uit). Enter in een lijst maakt het volgende
+> **Invoegen is één lijst** (`INVOEG_MENU` in `akte-tafel.js`): de knop, de sneltoets en een `/` in de tekst komen er alle drie
+> uit. Enter in een lijst maakt het volgende
 > streepje of nummer; een lege regel sluit hem.
 >
 > **`regieNaarHtml()` doet meer dan `mdToHtml()`**, want een hoofdstuk bevat
@@ -2036,7 +2033,7 @@ dm-panel.js : akte-schrijven.js?v=55  api.js?v=334  bewaren.js?v=1  combat-canva
 > uit de oude import — tonen"): de stappen blijven bestaan (daar hangt
 > onthulgeschiedenis aan), maar het is geen tweede lijst meer die hetzelfde zegt.
 >
-> **De tweede stand heet Spelen, niet Voorbeeld.** Daar zitten de knoppen: een
+> **De knoppen zitten in de lade** (tot 30 dec 2026 ook in een stand *Spelen* van het schrijfscherm): een
 > `[[naam]]` die de party nog niet kent krijgt een oogje (en een half oogje voor
 > vaag) áchter de naam in de zin; kent de party hem al, dan staat er niets —
 > anders staan er in een hoofdstuk veertig vinkjes en zie je de twee die ertoe
@@ -2063,6 +2060,23 @@ dm-panel.js : akte-schrijven.js?v=55  api.js?v=334  bewaren.js?v=1  combat-canva
 > één akte op met `GET /meta/akte/:key/regie`. Bewaakt door
 > `tests/akte-regie.test.js`.
 
+> **De schrijftafel van een akte** (30 dec 2026). Vier bestanden, en alleen het laatste kent een scherm:
+> - **`tekstvak.js`** zet tekst in een tekstvak zoals een toetsaanslag dat doet (`zet`, `zetAlles`), dus Ctrl+Z werkt.
+>   Schrijf nergens meer `ta.value = …`: dat wist de geschiedenis van het vak, en bij `_fmt` werd vet daardoor niet eens
+>   bewaard. `samenvoegen(basis, mijn, hun)` geeft `null` als het dezelfde regel is: dan is het een vraag.
+> - **`akte-bewaren.js`** houdt bij elke aanslag een kladje in de browser en probeert zelf opnieuw. De tekst heeft een `versie`
+>   (`GET …/regie`), die als `basis` meegaat in `PUT /meta/akte/:key/tekst`; klopt hij niet, dan een 409 met de andere tekst.
+>   Zonder `basis` schrijft de route gewoon (de importer).
+> - **`akte-tafel.js`** is het lezen: `kleurRegels`, `draad` (wat zit er in een sectie, wat is niet af), `zoekIn`, en
+>   `INVOEG_MENU` met `slashBij`/`slashRijen`. Een nieuw soort blok is een regel in `INVOEG_MENU` en in `REGIE_BLOKKEN`;
+>   met `bron: true` ook een lijst in `_bronnenLaden`.
+> - **`akte-schrijven.js`**: het tekstvak is doorzichtig en ligt op een laag met dezelfde tekst in kleur. **Een kleurregel mag
+>   nooit iets aan de maat van een letter doen** (font, padding, rand), anders staat de cursor naast de tekst. Breekt een browser
+>   toch anders af, dan zet `_pastLaag` gewone inkt aan. `_teken()` draait één keer per keer openen; van stand wisselen is een klasse.
+> - Op een Mac maken Alt+E, U, I, N en C letters met een accent, dus daar zijn het geen sneltoetsen (`altLetter`).
+> - Een vak dat zo hoog is als zijn tekst krijgt `_cursorVak`, dan opent de lijst bij `[[` onder de cursor.
+> Bewaakt door `tests/akte-schrijftafel.test.js` en `tests/akte-regie.test.js`.
+
 > **De lade: de tekst ís de regie tijdens het spelen.** De knop *Verhaal* in de
 > regie-balk opent geen zijpaneel meer maar een **lade** die omhoog schuift uit
 > de balk (`_ladeToggle` in `dm-panel.js`, `.regie-lade`): sectiestrook, zoeken
@@ -2076,9 +2090,7 @@ dm-panel.js : akte-schrijven.js?v=55  api.js?v=334  bewaren.js?v=1  combat-canva
 > volgende week open je de akte en sta je op dezelfde sectie.
 > De lade meet de balk (`--rb-hoogte`) in plaats van een hoogte te gokken — die
 > balk is nu eens één regel en dan weer twee.
-> **Rust en Sheets staan in de zijbalk van het schrijfscherm**, onder de
-> secties: ze horen niet bij één plek in de tekst. Een party gaat slapen
-> wanneer het uitkomt, soms tussen twee aktes in.
+> **Sheets staat achter ⋯ in het schrijfscherm**; rust start je in de regie-balk, want dat is spelen.
 
 > **Verhaal naast de regie + secties.** Het regie-script kent een staptype
 > **`kop`** (`{type:'kop', titel}`): een sectiekop die niets onthult maar de

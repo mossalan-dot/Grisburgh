@@ -1,5 +1,5 @@
 import { api, huidigeCampagne } from './api.js?v=334';
-import { init as canvasInit, update as canvasUpdate, stop as canvasStop, acGetal } from './combat-canvas.js?v=55';
+import { init as canvasInit, update as canvasUpdate, stop as canvasStop, acGetal } from './combat-canvas.js?v=56';
 import { renderStatblock } from './render-statblock.js?v=10';
 import { vanavondHtml } from './vanavond.js?v=1';
 import { balk, monstersHtml, gevechtenHtml, aktesHtml, akteVolgorde, zoekMeesterkamer } from './vinden.js?v=1';
@@ -3088,8 +3088,10 @@ async function _ladeToggle() {
   if (_ladeOpen()) return _ladeSluit();
   if (!_rbChapter) return;
   // De tekst komt van de DM-route: `GET /meta` stuurt hem niet meer mee.
+  let versie = null;
   try {
     const regie = await api.akteRegie(_rbChapter);
+    versie = regie?.versie || null;
     _ladeTekst = regie?.tekst || '';
     _ladeBladwijzer = regie?.bladwijzer || null;
   } catch {
@@ -3102,8 +3104,8 @@ async function _ladeToggle() {
   _ladeIdx = _bwIdx >= 0 ? _bwIdx : Math.min(_ladePlekLees(), Math.max(0, _ladeSecties.length - 1));
   // De akte-module levert de renderer én de knoppen; die moet weten welke akte
   // er speelt, anders belandt een getoond beeld in de sessielog van niemand.
-  const mod = await import('./akte-schrijven.js?v=55');
-  mod.zetAkte(_rbChapter, _ladeTekst);
+  const mod = await import('./akte-schrijven.js?v=56');
+  mod.zetAkte(_rbChapter, _ladeTekst, versie);
   window._akteRegieRender = mod.regieNaarHtml;
   let lade = document.getElementById('regie-lade');
   if (!lade) {
@@ -3128,8 +3130,8 @@ window._ladeHerlaad = async () => {
     _ladeTekst = regie?.tekst || '';
     _ladeSecties = _splitsSecties(_ladeTekst);
     _ladeIdx = Math.min(_ladeIdx, Math.max(0, _ladeSecties.length - 1));
-    const mod = await import('./akte-schrijven.js?v=55');
-    mod.zetAkte(_rbChapter, _ladeTekst);
+    const mod = await import('./akte-schrijven.js?v=56');
+    mod.zetAkte(_rbChapter, _ladeTekst, regie?.versie);
     _ladeRender();
   } catch { /* de lade blijft staan zoals hij stond */ }
 };

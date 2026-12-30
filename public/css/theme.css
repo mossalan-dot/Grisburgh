@@ -23122,49 +23122,12 @@ body.kaart-fs-active .dng-topbar { padding-right: 14px; }
 .akte-schrijf-kop-acties { margin-left: auto; display: flex; align-items: center; gap: 6px; }
 .akte-schrijf-kop-acties .dm-btn.is-actief { background: rgba(196,168,122,0.4); }
 
-.akte-schrijf-body { flex: 1; min-height: 0; display: flex; }
-.akte-schrijf-secties {
-  width: 210px; flex-shrink: 0; overflow-y: auto;
-  border-right: 1px solid rgba(160,130,80,0.35);
-  background: rgba(255,255,255,0.28);
-  padding: 10px 8px;
-}
-.akte-schrijf-sectie-kop {
-  font-family: 'Cinzel', serif; font-size: 11px; letter-spacing: .06em;
-  text-transform: uppercase; color: #8a6a30; padding: 0 6px 8px;
-}
-.akte-sectie-knop {
-  display: block; width: 100%; text-align: left;
-  padding: 5px 8px; border: 0; background: none; border-radius: 4px;
-  font-family: 'Crimson Text', Georgia, serif; font-size: 14px; color: #3a2410; cursor: pointer;
-}
-.akte-sectie-knop:hover { background: rgba(196,168,122,0.28); }
-.akte-sectie-knop--n3 { padding-left: 20px; font-size: 13px; color: #6a5030; }
-.akte-sectie-knop--n4 { padding-left: 30px; font-size: 13px; color: #6a5030; }
-.akte-sectie-knop--n5 { padding-left: 38px; font-size: 12.5px; color: #7a6040; }
-.akte-sectie-knop--n6 { padding-left: 38px; font-size: 12.5px; color: #7a6040; }
-
 .akte-schrijf-hoofd { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .akte-invoeg-balk {
   display: flex; align-items: center; gap: 4px;
   padding: 8px 12px; border-bottom: 1px solid rgba(160,130,80,0.3);
   background: rgba(255,255,255,0.25);
 }
-.akte-invoeg-wrap { position: relative; }
-.akte-invoeg-hoofd { background: rgba(196,168,122,0.35); border-color: rgba(122,90,16,0.45); }
-.akte-invoeg-pijl { opacity: .6; font-size: 9px; }
-.akte-invoeg-menu {
-  position: absolute; top: calc(100% + 5px); left: 0; z-index: 20;
-  min-width: 232px; max-height: 70vh; overflow-y: auto; padding: 6px;
-  background: linear-gradient(180deg, #f6eeda 0%, #efe3c8 100%);
-  border: 1px solid #c4a87a; border-radius: 6px;
-  box-shadow: 0 8px 26px rgba(40,25,5,0.3);
-}
-.akte-invoeg-groep {
-  font-family: 'Cinzel', serif; font-size: 10px; letter-spacing: .07em;
-  text-transform: uppercase; color: #8a6a30; padding: 8px 8px 4px;
-}
-.akte-invoeg-groep:first-child { padding-top: 2px; }
 .akte-invoeg-item {
   display: flex; align-items: center; gap: 8px; width: 100%;
   padding: 6px 8px; border: 0; background: none; border-radius: 4px; cursor: pointer;
@@ -23188,21 +23151,6 @@ body.kaart-fs-active .dng-topbar { padding-right: 14px; }
 .akte-invoeg-btn .icon { width: 13px; height: 13px; }
 .akte-invoeg-sep { width: 1px; height: 18px; background: rgba(122,96,64,0.28); margin: 0 4px; }
 
-.akte-schrijf-ta {
-  flex: 1; min-height: 0; width: 100%; resize: none;
-  padding: 18px 24px; border: 0; outline: none;
-  background: transparent; color: #2a1a08;
-  font-family: 'Crimson Text', Georgia, serif; font-size: 16px; line-height: 1.65;
-}
-.akte-schrijf-voorbeeld {
-  flex: 1; min-height: 0; overflow-y: auto; padding: 18px 24px;
-  font-family: 'Crimson Text', Georgia, serif; font-size: 16px; line-height: 1.7; color: #2a1a08;
-  max-width: 80ch;
-  /* Het voorbeeld loopt mee met het tekstvak, en daarvoor moet de afstand van
-     een alinea tot de bovenkant van déze kolom te meten zijn (offsetTop). */
-  position: relative;
-}
-
 /* Waar de cursor staat. Een streepje in de kantlijn, geen vlak: je leest hier
    je eigen tekst en een gekleurde balk eroverheen staat in de weg. */
 .akte-schrijf-voorbeeld [data-akteregel] { scroll-margin-top: 12px; }
@@ -23210,15 +23158,6 @@ body.kaart-fs-active .dng-topbar { padding-right: 14px; }
   box-shadow: -10px 0 0 -8px rgba(122,90,16,0.55);
 }
 .akte-schrijf-hoofd--split .akte-schrijf-voorbeeld [data-akteregel] { cursor: text; }
-
-/* De onzichtbare kopie van het tekstvak waarin we meten op welke hoogte een
-   bronregel staat. Buiten beeld, maar wél gelayout — anders meet hij niets. */
-.akte-schrijf-spiegel {
-  position: absolute; top: 0; left: -99999px;
-  visibility: hidden; pointer-events: none;
-  white-space: pre-wrap; word-wrap: break-word;
-  box-sizing: border-box;
-}
 
 /* De regieblokken: Obsidian-callouts, hier als kader. Voorlezen is het blok dat
    op tafel komt, dus dat krijgt het perkament; een DM-notitie hoort juist weg
@@ -23249,9 +23188,6 @@ body.kaart-fs-active .dng-topbar { padding-right: 14px; }
 .regie-blok--check { border-left-color: #2a5a8a; }
 .regie-blok--check .regie-blok-kop { color: #2a5a8a; }
 
-@media (max-width: 900px) {
-  .akte-schrijf-secties { display: none; }
-}
 /* Koppen in het voorbeeld: mdToHtml levert h2/h3, maar de overlay staat buiten
    de tekstkolommen die daar elders opmaak aan geven. */
 .akte-schrijf-voorbeeld h1,
@@ -23373,20 +23309,6 @@ body.kaart-fs-active .dng-topbar { padding-right: 14px; }
 .regie-blok--muziek { border-left-color: #6a3a9a; }
 .regie-blok--muziek .regie-blok-kop { color: #6a3a9a; }
 .regie-blok--brief { border-left-color: #8a6a10; }
-/* Wat niet bij één plek in de tekst hoort, staat onder de secties: rust en de
-   character sheets gelden voor de hele party, ongeacht waar je in de akte bent. */
-.akte-schrijf-secties { display: flex; flex-direction: column; }
-.akte-schrijf-altijd {
-  margin-top: auto; padding-top: 12px;
-  border-top: 1px solid rgba(160,130,80,0.35);
-}
-.akte-zijknop {
-  display: flex; align-items: center; gap: 7px; width: 100%;
-  padding: 6px 8px; border: 0; background: none; border-radius: 4px; cursor: pointer;
-  font-family: 'Crimson Text', Georgia, serif; font-size: 14px; color: #3a2410;
-}
-.akte-zijknop:hover { background: rgba(196,168,122,0.28); }
-.akte-zijknop .icon { width: 15px; height: 15px; color: #7a6040; }
 .akte-lijst--nr { list-style: decimal; }
 .akte-citaat {
   margin: 12px 0; padding: 4px 0 4px 14px;
@@ -23399,22 +23321,8 @@ body.kaart-fs-active .dng-topbar { padding-right: 14px; }
   background: linear-gradient(to right, transparent, rgba(122,90,16,0.5), transparent);
 }
 
-/* Naast elkaar schrijven: links de tekst, rechts het perkament. Onder de
-   900 px is daar geen ruimte voor; dan blijft het omklappen. */
-.akte-schrijf-panelen { flex: 1; min-height: 0; display: flex; }
-.akte-schrijf-panelen > * { flex: 1; min-width: 0; }
-.akte-schrijf-hoofd--split .akte-schrijf-voorbeeld {
-  border-left: 1px solid rgba(160,130,80,0.35);
-  background: rgba(255,255,255,0.22);
-}
-.akte-schrijf-hoofd--split .akte-schrijf-ta { border-right: 0; }
-@media (max-width: 900px) {
-  .akte-schrijf-hoofd--split .akte-schrijf-voorbeeld { display: none; }
-}
 /* Secties verslepen in de zijbalk: het stuk dat je pakt wordt bleek, de plek
    waar het terechtkomt krijgt een streep erboven. */
-.akte-sectie-knop[draggable="true"] { cursor: grab; }
-.akte-sectie-knop--sleept { opacity: .4; cursor: grabbing; }
 .akte-sectie-doel { box-shadow: inset 0 2px 0 rgba(122,90,16,0.8); }
 .akte-sectie-eind { height: 26px; border-radius: 4px; }
 .akte-sectie-eind.akte-sectie-doel { box-shadow: inset 0 2px 0 rgba(122,90,16,0.8); }
@@ -36673,3 +36581,169 @@ body.regie-aan .dm-section-layout { padding-bottom: var(--rb-hoogte, 0px); }
   .vn-hier .va-knoppen .dm-btn { flex: 1 1 auto; justify-content: center; min-height: 42px; }
 }
 @media (prefers-reduced-motion: reduce) { .vn-monster, .vn-gevecht, .vn-akterij-naam > .icon { transition: none; } .vn-monster:hover, .vn-gevecht:hover { transform: none; } }
+
+/* ══ De schrijftafel van een akte ═══════════════════════════════════════════
+   Het tekstvak is doorzichtig en ligt precies op een laag met dezelfde tekst in kleur. Alles wat
+   de breedte of de hoogte van een letter bepaalt hoort dus in de regel die voor allebei geldt
+   (`.at-laag, .akte-schrijf-ta`), en nooit in een kleurregel eronder. */
+.akte-schrijf-overlay.akte-schrijf-overlay { background: #cdb88f linear-gradient(180deg, #d9c69e, #c5ae82); }
+.at-hoofd { padding: 7px 12px; gap: 10px; }
+.at-hoofd .akte-schrijf-titel { flex: 0 1 auto; min-width: 0; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.at-hoofd .akte-schrijf-status { flex-shrink: 0; color: #6a5434; }
+.akte-schrijf-status.is-kladje, .akte-schrijf-status.is-vraag { color: #8a2a10; font-style: normal; font-weight: 600; }
+.at-hoofd .akte-schrijf-kop-acties { flex-shrink: 0; }
+.at-knop.at-knop { min-width: 36px; min-height: 34px; justify-content: center; position: relative; }
+.at-standen { display: inline-flex; border: 1px solid rgba(90,64,24,.5); border-radius: 6px; overflow: hidden; }
+.at-standen button { min-height: 34px; padding: 0 14px; border: 0; background: rgba(255,255,255,.35); color: #4a3218; font-family: 'Cinzel', serif; font-size: 12.5px; cursor: pointer; transition: background var(--duur-tik) var(--vaart); }
+.at-standen button + button { border-left: 1px solid rgba(90,64,24,.35); }
+.at-standen button.is-aan { background: #5a3a14; color: #f7ecd2; }
+.at-smal { display: none; }
+
+.akte-schrijf-body { flex: 1; min-height: 0; display: flex; position: relative; }
+.at-draad { width: 252px; flex-shrink: 0; display: flex; flex-direction: column; min-height: 0; padding: 10px 8px; background: #efe3c8; border-right: 1px solid rgba(90,64,24,.35); }
+.is-draad-dicht .at-draad { display: none; }
+.at-sluier { display: none; }
+#akte-schrijf-secties, .at-treffers { flex: 1; min-height: 0; overflow-y: auto; }
+#akte-schrijf-secties[hidden], .at-treffers[hidden] { display: none; }
+.at-zoek { position: relative; margin-bottom: 8px; }
+.at-zoek > .icon { position: absolute; left: 9px; top: 50%; width: 15px; height: 15px; margin-top: -7.5px; color: #7a6040; pointer-events: none; }
+.at-zoek input { width: 100%; min-height: 36px; padding: 5px 8px 5px 30px; border: 1px solid rgba(122,96,64,.45); border-radius: 6px; background: #fbf5e6; color: #3a2410; font-family: 'Crimson Text', Georgia, serif; font-size: 16px; }
+.at-zoek input::placeholder { color: #7a6444; }
+.at-zoek input:focus-visible { outline: 2px solid #8a6414; outline-offset: 0; }
+.at-sectie { display: flex; flex-wrap: wrap; align-items: center; border-radius: 5px; border-left: 3px solid transparent; }
+.at-sectie[draggable="true"] { cursor: grab; }
+.at-sectie:hover { background: rgba(196,168,122,.3); }
+.at-sectie.is-hier { border-left-color: #8a6414; background: rgba(255,255,255,.5); }
+.at-sectie .akte-sectie-knop { flex: 1; width: auto; min-width: 0; padding: 6px 6px; border: 0; background: none; color: #3a2410; font: 15px/1.25 'Crimson Text', Georgia, serif; text-align: left; cursor: pointer; }
+.at-sectie .akte-sectie-knop:hover { background: none; }
+.at-sectie--n1 .akte-sectie-knop { font-weight: 600; }
+.at-sectie--n3 { padding-left: 12px; } .at-sectie--n4 { padding-left: 22px; } .at-sectie--n5, .at-sectie--n6 { padding-left: 30px; }
+.akte-sectie-knop--sleept { opacity: .4; cursor: grabbing; }
+.at-punt { width: 28px; height: 28px; display: grid; place-items: center; border: 0; background: none; cursor: pointer; }
+.at-punt i { width: 9px; height: 9px; border-radius: 50%; background: #b0361a; box-shadow: 0 0 0 2px rgba(176,54,26,.2); }
+.at-tekens { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 3px; padding: 0 4px 6px; }
+.at-tk { display: inline-flex; align-items: center; gap: 2px; height: 24px; min-width: 24px; justify-content: center; padding: 0 5px; border: 0; border-radius: 5px; background: color-mix(in srgb, var(--b, #7a5a10) 14%, transparent); color: var(--b, #7a5a10); cursor: pointer; }
+.at-tk:hover { background: color-mix(in srgb, var(--b, #7a5a10) 30%, transparent); }
+.at-tk .icon { width: 14px; height: 14px; }
+.at-tk i { font: 600 11px 'Cinzel', serif; }
+.at-open-knop { display: flex; align-items: center; gap: 7px; min-height: 38px; margin-top: 8px; padding: 6px 8px; border: 1px solid rgba(122,96,64,.4); border-radius: 6px; background: rgba(255,255,255,.4); color: #3a2410; font-family: 'Crimson Text', Georgia, serif; font-size: 15px; text-align: left; cursor: pointer; }
+.at-open-knop:hover { background: rgba(255,255,255,.75); }
+.at-open-knop .icon { width: 15px; height: 15px; }
+.at-open-knop .akte-badge { margin-left: auto; }
+.akte-badge[hidden] { display: none; }
+.at-knop .akte-badge { display: none; }
+.at-aantal { margin: 4px 6px 6px; color: #6a5434; font: italic 14px 'Crimson Text', Georgia, serif; }
+.at-treffer { display: block; width: 100%; padding: 6px 8px; border: 0; border-radius: 5px; background: none; color: #3a2410; font: 15px/1.3 'Crimson Text', Georgia, serif; text-align: left; cursor: pointer; }
+.at-treffer:hover, .at-treffer.is-aan { background: rgba(255,255,255,.6); }
+.at-treffer small { display: block; color: #7a5a10; font: 600 11px 'Cinzel', serif; }
+.at-treffer mark { background: #f0cf6a; color: inherit; border-radius: 2px; }
+
+.at-balk { background: #e9dcbb; padding: 6px 12px; flex-wrap: wrap; border-bottom-color: rgba(90,64,24,.3); }
+.at-balk .akte-invoeg-btn { min-height: 32px; padding: 4px 11px; font-size: 12px; white-space: nowrap; }
+.at-balk .akte-invoeg-hoofd { background: #5a3a14; border-color: #5a3a14; color: #f7ecd2; }
+.at-balk .akte-invoeg-hoofd:hover { background: #6e4a1c; }
+.at-balk .akte-invoeg-hoofd kbd { padding: 0 6px; border: 1px solid rgba(247,236,210,.5); border-radius: 4px; font: 12px 'Crimson Text', serif; }
+.at-balk .fmt-toolbar { margin: 0; border: 0; background: none; padding: 0; }
+/* Het oogje van de opmaakbalk zou het tekstvak verstoppen; hier doet *Naast elkaar* dat werk. */
+.at-balk .fmt-btn-oog { display: none; }
+
+.akte-schrijf-panelen { flex: 1; min-height: 0; display: flex; }
+.at-rol { flex: 1.15; min-width: 0; overflow-y: auto; overscroll-behavior: contain; padding: 22px 20px 40vh; cursor: text; }
+.at-vel { position: relative; display: grid; max-width: 760px; min-height: 60vh; margin: 0 auto; padding: 34px 44px 60px 56px; background: #fbf4e2 linear-gradient(180deg, #fdf8ea, #f7eed8); border-radius: 3px; box-shadow: 0 1px 0 #fff8e6 inset, 0 10px 34px rgba(60,40,10,.28), 0 2px 5px rgba(60,40,10,.2); }
+.at-laag, .akte-schrijf-ta {
+  grid-area: 1 / 1; width: 100%; min-width: 0; margin: 0; padding: 0; border: 0; box-sizing: border-box;
+  font: 400 18px/1.62 'Crimson Text', Georgia, serif; letter-spacing: 0; word-spacing: 0; text-align: left; tab-size: 4;
+  white-space: pre-wrap; overflow-wrap: break-word; word-break: normal; font-variant-ligatures: none;
+}
+.akte-schrijf-ta { display: block; height: 100%; resize: none; overflow: hidden; outline: none; background: transparent; color: transparent; caret-color: #5a1a08; -webkit-text-fill-color: transparent; }
+.akte-schrijf-overlay .akte-schrijf-ta:is(:focus, :focus-visible) { outline: 0; box-shadow: none; }
+.akte-schrijf-ta::placeholder { color: #7a6444; -webkit-text-fill-color: #7a6444; font-style: italic; }
+.akte-schrijf-ta::selection { background: rgba(196,140,40,.38); color: transparent; }
+.at-laag { color: #2a1a08; pointer-events: none; user-select: none; -webkit-user-select: none; }
+.at-laag > div { position: relative; }
+.is-kaal .akte-schrijf-ta { color: #2a1a08; -webkit-text-fill-color: #2a1a08; }
+.is-kaal .at-laag { visibility: hidden; }
+.at-teken { color: #a08a62; }
+.at-kop { color: #6e2f0c; }
+.at-kop--1::after, .at-kop--2::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; border-bottom: 1px solid rgba(122,60,16,.4); }
+.at-naam { color: #7a4a00; background: rgba(214,170,70,.26); border-radius: 3px; }
+.at-beeld { color: #2c5c7a; background: rgba(60,120,160,.12); border-radius: 3px; }
+.at-mis { color: #a02c12; background: rgba(176,54,26,.1); text-decoration: underline wavy #c0492c 1px; text-underline-offset: 3px; }
+.at-dc { color: #24527e; background: rgba(42,90,138,.13); border-radius: 3px; }
+.at-citaat { color: #5a4630; }
+.at-breuk { color: #a08a62; }
+.at-breuk::after { content: ''; position: absolute; left: 34px; right: 0; top: 50%; border-top: 1px solid rgba(122,90,16,.4); }
+.at-laag { isolation: isolate; }
+.at-blok::before { content: ''; position: absolute; z-index: -1; inset: 0 -10px 0 -13px; background: color-mix(in srgb, var(--b, #7a5a10) 10%, transparent); border-left: 3px solid var(--b, #7a5a10); }
+.at-blok-kop, .at-blok .at-kopnaam { color: var(--b, #7a5a10); }
+.at-blok .at-kopnaam.at-mis { color: #a02c12; }
+.at-kant { position: absolute; left: -46px; top: .22em; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; background: color-mix(in srgb, var(--b, #7a5a10) 16%, #fbf4e2); color: var(--b, #7a5a10); }
+.at-kant .icon { width: 14px; height: 14px; }
+.at-blok--gevecht { --b: #8a2a10; } .at-blok--dm { --b: #5c5040; } .at-blok--check, .at-blok--kamer, .at-blok--kaart { --b: #2a5a8a; }
+.at-blok--muziek, .at-blok--geluid { --b: #6a3a9a; } .at-blok--quest, .at-blok--levelup { --b: #2f6a34; } .at-blok--omgeving, .at-blok--rust { --b: #1f6468; } .at-blok--beeld { --b: #2c5c7a; }
+
+.akte-schrijf-voorbeeld { display: none; flex: 1; min-width: 0; overflow-y: auto; position: relative; padding: 24px 28px 30vh; background: #f4ead2; border-left: 1px solid rgba(90,64,24,.35); font-family: 'Crimson Text', Georgia, serif; font-size: 17px; line-height: 1.65; color: #2a1a08; }
+.akte-schrijf-hoofd--split .akte-schrijf-voorbeeld { display: block; }
+.akte-schrijf-hoofd--split .at-vel { padding-right: 28px; }
+
+.at-slash { position: absolute; z-index: 30; overflow-y: auto; padding: 5px; background: #f8f0dc; border: 1px solid #b8985c; border-radius: 8px; box-shadow: 0 10px 30px rgba(40,25,5,.38); }
+.at-slash-groep { padding: 8px 9px 3px; color: #7a5a10; font: 600 11px 'Cinzel', serif; }
+.at-slash-rij { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 36px; padding: 5px 9px; border: 0; border-radius: 5px; background: none; color: #3a2410; font: 16px 'Crimson Text', Georgia, serif; text-align: left; cursor: pointer; }
+.at-slash-rij .icon { width: 16px; height: 16px; flex-shrink: 0; color: #7a5a10; }
+.at-slash-rij span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.at-slash-rij em { color: #6a5434; font-size: 14px; }
+.at-slash-rij kbd { color: #6a5434; font: 11px 'Cinzel', serif; }
+.at-slash-rij:hover { background: rgba(196,168,122,.3); }
+.at-slash-rij.is-aan { background: #5a3a14; color: #f7ecd2; }
+.at-slash-rij.is-aan :is(.icon, em, kbd) { color: #ecd9ac; }
+
+.at-botsing { padding: 12px 16px; background: #f6e2cf; border-bottom: 2px solid #a8492a; color: #3a1a08; font: 16px/1.4 'Crimson Text', Georgia, serif; overflow-y: auto; max-height: 55%; flex-shrink: 0; }
+.at-botsing[hidden] { display: none; }
+.at-botsing p { margin: 0 0 8px; }
+.at-botsing-paar { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.at-botsing h4 { margin: 0 0 4px; font: 600 12px 'Cinzel', serif; }
+.at-botsing pre { max-height: 22vh; margin: 0 0 8px; padding: 8px 10px; overflow: auto; white-space: pre-wrap; background: #fdf7e8; border-radius: 5px; font: 16px/1.4 'Crimson Text', Georgia, serif; }
+
+@media (max-width: 1180px) { .akte-schrijf-hoofd--split .at-rol { padding-inline: 12px; } .akte-schrijf-hoofd--split .akte-schrijf-voorbeeld { padding-inline: 20px; } }
+@media (max-width: 900px) {
+  .at-breed { display: none; } .at-smal { display: inline; }
+  .at-draad, .is-draad-dicht .at-draad { display: flex; position: absolute; inset: 0 auto 0 0; z-index: 25; width: min(320px, 86vw); visibility: hidden; transform: translateX(-102%); transition: transform var(--duur-paneel) var(--vaart), visibility 0s var(--duur-paneel); box-shadow: 8px 0 30px rgba(40,25,5,.4); }
+  .is-draad-open .at-draad { visibility: visible; transform: none; transition: transform var(--duur-paneel) var(--vaart); }
+  .is-draad-open .at-sluier { display: block; position: absolute; inset: 0; z-index: 24; background: rgba(30,18,4,.45); }
+  .at-knop .akte-badge:not([hidden]) { display: block; position: absolute; top: -5px; right: -5px; }
+  .akte-schrijf-hoofd--split .at-rol, .akte-schrijf-hoofd--split .at-balk { display: none; }
+  .akte-schrijf-hoofd--split .akte-schrijf-voorbeeld { border: 0; }
+  /* Invoegen onder je duim, boven het toetsenbord. */
+  .akte-schrijf-hoofd { flex-direction: column-reverse; }
+  .at-balk { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; border-bottom: 0; border-top: 1px solid rgba(90,64,24,.35); padding: 6px 10px calc(6px + env(safe-area-inset-bottom)); }
+  .is-typen .at-balk { padding-bottom: 6px; }
+  .at-balk .akte-invoeg-btn { min-height: 40px; }
+  .at-balk .akte-invoeg-hoofd { position: sticky; left: 0; z-index: 1; box-shadow: 0 0 0 4px #e9dcbb; }
+  .at-balk .fmt-toolbar, .at-balk .fmt-kleuren { flex-wrap: nowrap; flex-shrink: 0; }
+  .at-balk .fmt-btn { min-width: 38px; min-height: 40px; }
+  .at-balk .fmt-kleur-knop { width: 26px; height: 26px; }
+  .at-knop.at-knop, .at-standen button { min-height: 40px; }
+  .at-knop.at-knop { min-width: 40px; }
+  .at-sectie .akte-sectie-knop { padding-block: 10px; font-size: 17px; }
+  .at-tk { height: 34px; min-width: 36px; } .at-punt { width: 40px; height: 40px; }
+}
+@media (max-width: 640px) {
+  /* De titel op een eigen regel: naast de knoppen bleef er één letter van over. */
+  .at-hoofd { padding: 6px 8px 4px; gap: 4px 8px; flex-wrap: wrap; }
+  .at-hoofd .akte-schrijf-kop-acties { order: 1; flex: 1; justify-content: flex-end; }
+  .at-hoofd .at-standen { margin-right: auto; }
+  .at-hoofd .akte-schrijf-titel { order: 2; flex: 1 0 calc(100% - 120px); font-size: 15px; white-space: normal; line-height: 1.25; }
+  .at-hoofd .akte-schrijf-status { order: 3; font-size: 14px; }
+  /* Met het toetsenbord open telt elke regel. */
+  .is-typen .at-hoofd :is(.akte-schrijf-titel, .akte-schrijf-status:not(.is-kladje, .is-vraag)) { display: none; }
+  .at-hoofd .akte-schrijf-kop-acties { gap: 6px; margin-left: 0; }
+  .at-standen button { padding: 0 12px; }
+  .at-rol { padding: 0 0 30vh; }
+  .at-vel { max-width: none; min-height: 100%; padding: 18px 16px 40px 22px; border-radius: 0; box-shadow: none; }
+  .at-laag > div .at-kant { display: none; }
+  .akte-schrijf-voorbeeld { padding: 18px 18px 20vh; }
+  .at-botsing-paar { grid-template-columns: 1fr; }
+}
+/* Wat er onder een toetsenbord uitsteekt is van het schrijfscherm, niet van de app erachter. */
+.akte-schrijf-overlay.is-typen { box-shadow: 0 0 0 100vmax #e9dcbb; }
+@media (hover: none) { .at-slash-rij kbd { display: none; } }

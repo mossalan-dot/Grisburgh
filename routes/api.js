@@ -17414,12 +17414,16 @@ function _groetTafelsOplossen(uit) {
 // omdat `GET /meta` ze niet meer meestuurt, en omdat vijftien hoofdstukken
 // samen honderden kB zijn — die haal je op als je ze nodig hebt, niet bij elke
 // meta-verversing.
+// Een korte vingerafdruk van de tekst. Wie bewaart stuurt mee op welke hij verder schreef; klopt die
+// niet meer, dan was er intussen een ander scherm bezig.
+const _tekstVersie = (tekst) => crypto.createHash('sha1').update(String(tekst || '')).digest('hex').slice(0, 12);
+
 router.get('/meta/akte/:key/regie', requireDM, (req, res) => {
   const meta = storage.readJSON('meta.json');
   const akte = meta.hoofdstukken?.[req.params.key];
   if (!akte) return res.status(404).json({ error: 'Akte niet gevonden' });
-  res.json({ tekst: akte.tekst || '', script: akte.script || [], monsters: akte.monsters || [],
-             bladwijzer: akte.bladwijzer || null });
+  res.json({ tekst: akte.tekst || '', versie: _tekstVersie(akte.tekst), title: akte.title || '', short: akte.short || '',
+             script: akte.script || [], monsters: akte.monsters || [], bladwijzer: akte.bladwijzer || null });
 });
 
 // ── Bladwijzer: waar was je gebleven ───────────────────────────────────────
@@ -17976,10 +17980,14 @@ router.put('/meta/akte/:key/tekst', requireDM, (req, res) => {
   const meta = storage.readJSON('meta.json');
   if (!meta.hoofdstukken) meta.hoofdstukken = {};
   if (!meta.hoofdstukken[req.params.key]) meta.hoofdstukken[req.params.key] = {};
-  meta.hoofdstukken[req.params.key].tekst = String(req.body.tekst || '').slice(0, 400000);
+  const akte = meta.hoofdstukken[req.params.key], tekst = String(req.body.tekst || '').slice(0, 400000);
+  if (req.body.basis && req.body.basis !== _tekstVersie(akte.tekst) && tekst !== (akte.tekst || '')) {
+    return res.status(409).json({ error: 'Een ander scherm heeft deze akte intussen veranderd.', tekst: akte.tekst || '', versie: _tekstVersie(akte.tekst) });
+  }
+  akte.tekst = tekst;
   storage.writeJSON('meta.json', meta);
   req.app.get('io').to(_campagneRoom(req)).emit('meta:updated');
-  res.json({ ok: true, lengte: meta.hoofdstukken[req.params.key].tekst.length });
+  res.json({ ok: true, lengte: tekst.length, versie: _tekstVersie(tekst) });
 });
 
 // Alle [[namen]] uit een tekst, in de volgorde waarin ze voorkomen en zonder

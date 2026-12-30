@@ -102,6 +102,23 @@ describe('Akteregie: tekst en script blijven bij de DM', () => {
     assert.ok(Array.isArray(r.body.script));
   });
 
+  // Twee schermen op dezelfde akte: wie het laatst typte won, zonder dat iemand het merkte.
+  it('weigert een tekst die op een oude versie verder schreef', async () => {
+    const regie = async () => (await req(server, 'GET', '/api/meta/akte/h1/regie', null, dm)).body;
+    const zet = (body) => req(server, 'PUT', '/api/meta/akte/h1/tekst', body, dm);
+    const begin = await regie();
+    assert.equal(begin.title, 'Dauwdag');
+    const laptop = await zet({ tekst: begin.tekst + '\nlaptop', basis: begin.versie });
+    assert.equal(laptop.status, 200);
+    assert.equal(laptop.body.versie, (await regie()).versie);
+    const ipad = await zet({ tekst: begin.tekst + '\nipad', basis: begin.versie });
+    assert.equal(ipad.status, 409);
+    assert.ok(ipad.body.tekst.endsWith('laptop'), 'de ander zijn tekst komt mee, anders valt er niets te kiezen');
+    assert.equal(ipad.body.versie, laptop.body.versie);
+    assert.ok((await regie()).tekst.endsWith('laptop'), 'er is niets overschreven');
+    assert.equal((await zet({ tekst: begin.tekst })).status, 200, 'zonder versie blijft de importer gewoon werken');
+  });
+
   it('weigert die route voor een speler', async () => {
     const r = await req(server, 'GET', '/api/meta/akte/h1/regie', null, speler);
     assert.equal(r.status, 403);

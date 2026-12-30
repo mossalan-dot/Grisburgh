@@ -744,7 +744,7 @@ een speler ziet, **TAB** = het tafelscherm (`?display=1`), **ALL** = alle drie.
 - [ ] Een `![[…mp3]]` of `.wav` opent de geluidenbibliotheek in plaats van de afbeeldingen
 - [ ] `DC12 Religion check` in de lopende tekst wordt een blauwe chip (aantekening, er wordt niets gerold)
 - [ ] *Namen* telt alleen echte `[[verwijzingen]]` — een `![[plaatje.png]]` staat er niet meer bij
-- [ ] Knop **Spelen**: een naam die de party nog niet kent krijgt een oogje en een half oogje áchter de naam; klikken onthult echt (kijk op het spelerstabblad) en de knoppen verdwijnen
+- [ ] In de **lade** tijdens het spelen: een naam die de party nog niet kent krijgt een oogje en een half oogje áchter de naam; klikken onthult echt (kijk op het spelerstabblad). In het schrijfscherm zelf staan die knoppen niet meer
 - [ ] Een naam die de party al kent heeft geen knoppen — anders staan er tientallen vinkjes door de tekst
 - [ ] Een beeld in de speelstand heeft *Toon aan spelers*; na klikken staat het in het logboek en ziet de speler het
 - [ ] `> [!tabel] <naam>` → *Rollen* zet de uitslag onder het blok; `> [!gevecht] <naam>` → *Start gevecht* start hem echt
@@ -764,7 +764,7 @@ een speler ziet, **TAB** = het tafelscherm (`?display=1`), **ALL** = alle drie.
 - [ ] Sluit de lade, open hem opnieuw → je staat op dezelfde sectie (ook na herladen)
 - [ ] Ganzenveer in de lade → het schrijfscherm van díé akte
 - [ ] Een akte met tekst maar zonder script-items: de balk zegt dat de knoppen in de tekst staan
-- [ ] Zijbalk van het schrijfscherm: *Rust* opent het rustmenu, *Sheets* opent de printbare bladen
+- [ ] Achter **⋯** in het schrijfscherm: *Character sheets* opent de printbare bladen
 - [ ] De invoegbalk is één menu *Invoegen* met drie groepen; sectie, kaartje en beeld staan er los naast
 - [ ] Alt+S, Alt+L, Alt+T, Alt+K, Alt+G … voegen hetzelfde in als het menu-item ernaast
 - [ ] Enter in een opsomming maakt het volgende streepje; bij een genummerde lijst telt hij door; een lege regel sluit de lijst
@@ -774,7 +774,7 @@ een speler ziet, **TAB** = het tafelscherm (`?display=1`), **ALL** = alle drie.
 - [ ] Potlood op een regieblok (speelstand én lade) → kop aanpassen of *Kies uit de campagne*; opslaan verandert één regel in de tekst
 - [ ] Potlood → *Blok verwijderen* haalt de kopregel én zijn `>`-inhoud weg
 - [ ] Hetzelfde potlood in de lade bewaart meteen en tekent de lade opnieuw
-- [ ] De kop van het schrijfscherm: *Namen* met het aantal namen zonder kaartje, *Tekst en beeld*, *Spelen*, *⋯* (importeren/exporteren), hulpknop, sluiten — en nergens uitleg ónder een knop
+- [ ] De kop van het schrijfscherm: secties tonen of verbergen, de titel, *Schrijven / Naast elkaar*, hulpknop, *⋯* en sluiten. *Namen en open eindjes* staat onder de secties, met een getal erachter
 - [ ] *Exporteren* levert een `.md`-bestand met de naam van de akte
 - [ ] Importeer een akte via de Meesterkamer → de verhaaltekst van die akte is meteen gevuld (en bij *aanvullen* blijft bestaande tekst staan)
 - [ ] Aktes-tab: elke akte-rij heeft ▷ spelen, ✒ schrijven, ✎ bewerken, 👁 zichtbaarheid
@@ -5066,3 +5066,20 @@ benefits, waaronder een voorwaardelijke en een zonder vakje op het blad.
 - [ ] **Encounters op stapels** (DM) — bovenaan de encounters van de akte die deze party speelt, dan *Wat nog komt*, *Al gespeeld* en *Bij geen akte*. Zoeken op een monster geeft het gevecht waar het in zit
 - [ ] **Aktes op volgorde** (DM) — de akte van nu staat groot bovenaan; wissel van party en er staat een andere. *Spelen* bij een andere akte zet díe bovenaan. Een verborgen akte draagt een rood slotje, ook als hij dicht is
 - [ ] **De zoekbalk bovenin vindt de meesterkamer** (DM) — zoek een akte, een encounter, een vondst en een tafel; elk opent op zijn eigen plek. Log in als speler: de knop *Meesterkamer* en die treffers zijn er niet (SP)
+
+## De schrijftafel van een akte (30 dec 2026)
+
+- [ ] **Ongedaan maken** (DM): typ iets, voeg een scènebreuk in, maak een woord vet, versleep een sectie. Ctrl+Z draait het stap voor stap terug
+- [ ] **Vet wordt bewaard** (DM): selecteer een woord, druk op **B**, typ niets meer en sluit. Bij opnieuw openen is het nog vet. Eerder was het weg
+- [ ] **Sneltoetsen op een Mac** (DM): Alt+S zet een sectie neer in plaats van een ß. Alt+E gevolgd door een e blijft gewoon een é
+- [ ] **Wifi weg** (DM): zet de wifi uit en typ door: er staat *geen verbinding*. Zet hem weer aan en typ niets: binnen een halve minuut staat er *bewaard*
+- [ ] **Meteen herladen** (DM): typ een zin en herlaad direct. Open de akte: je zin staat er, met de melding dat je kladje is teruggezet
+- [ ] **Twee schermen, andere regel** (DM): open dezelfde akte op laptop en iPad, schrijf op allebei ergens anders. Allebei de zinnen blijven staan
+- [ ] **Twee schermen, dezelfde regel** (DM): je krijgt beide stukken te zien en kiest. Neem je die van het andere scherm, dan geeft Ctrl+Z jouw tekst terug
+- [ ] **Telefoon** (DM): de tekst vult het scherm, de invoegbalk staat boven het toetsenbord, secties schuiven van links in, en sluiten kan altijd. *Lezen* toont het perkament
+- [ ] **Cursor en tekst gelijk op een iPad** (DM): tik in het midden van een lange alinea en typ: de letters komen waar de cursor staat. Alleen in Chromium nagekeken
+- [ ] **Kleur in de tekst** (DM): koppen, `[[namen]]`, blokken en een DC hebben elk hun kleur. Een naam zonder kaartje of een gevecht dat niet bestaat is rood onderstreept
+- [ ] **Schuine streep** (DM): typ `/gev` en een half woord uit de naam van een gevecht, dan Enter. `/check DC 14 Stealth` en `/kaartje` met een nieuwe naam werken ook. Bij *en/of* gebeurt er niets
+- [ ] **Rode draad** (DM): elke sectie toont wat erin zit; klik op een tekentje en je staat erbij. Hernoem een gevecht in de tekst naar iets wat niet bestaat: er komt een rood puntje en het getal onder de secties loopt op
+- [ ] **Zoeken in een akte** (DM): Ctrl+F, een woord, en Enter gaat naar de volgende plek
+- [ ] **De lade bij twee schermen** (DM): pas in de lade een blok aan terwijl je op een ander scherm net iets bewaarde: je krijgt een melding en de lade haalt de nieuwe tekst op
