@@ -138,7 +138,15 @@ describe('De server', () => {
     await vraag('GET', '/api/sounds');     // de sessie staat dan op schijf
   });
   after(async () => { open.forEach(s => s.close()); await io.close(); await new Promise(ok => server.close(ok)); fs.rmSync(DATA, { recursive: true, force: true }); });
-  const wacht = (f) => new Promise((ok, mis) => { const t0 = Date.now(), k = setInterval(() => { if (f()) { clearInterval(k); ok(); } else if (Date.now() - t0 > 3000) { clearInterval(k); mis(new Error('duurt te lang')); } }, 15); });
+  // **Twaalf seconden, niet drie.** Deze toets legt vier socket-verbindingen
+  // over `polling` en wacht op een broadcast; los draait dat in tientallen
+  // milliseconden, maar in de volle suite viel hij twee van de vier keer om op
+  // "duurt te lang" (gemeten 30 dec 2026). Dat is wachttijd, geen gedrag — en
+  // een toets die soms rood is, is net zo onbruikbaar als een toets die altijd
+  // groen is. Een geslaagde ronde wacht hierdoor geen milliseconde langer: de
+  // lus stopt zodra de voorwaarde waar is; alleen een échte breuk duurt nu
+  // twaalf seconden in plaats van drie.
+  const wacht = (f) => new Promise((ok, mis) => { const t0 = Date.now(), k = setInterval(() => { if (f()) { clearInterval(k); ok(); } else if (Date.now() - t0 > 12000) { clearInterval(k); mis(new Error('duurt te lang')); } }, 15); });
   const socket = () => { const s = require('socket.io-client').io(url, { extraHeaders: { cookie }, transports: ['polling'], forceNew: true }); s.stand = []; s.on('tafel:stand', d => s.stand.push(d.aan)); open.push(s); return s; };
   it('vertelt iedereen of er een tafelscherm ligt, ook als het wegvalt', async () => {
     const a = socket(); await wacht(() => a.stand.length === 1); assert.equal(a.stand[0], false);
