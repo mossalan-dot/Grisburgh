@@ -1369,6 +1369,20 @@ gevecht : gevecht-scherm.js?v=2  buit.js?v=2  kist.js?v=2  beurt-regels.js?v=4
 > `hpPct`-tak uit `_hpFrac`, dan wordt zo'n deelnemer 0 en zegt het scherm *De
 > party wankelt* — precies wat de toets verwachtte. Hij sloeg dus aan op het
 > kapotte gedrag en bleef groen.
+> **Wacht op een feit, niet op een klok.** Een socket-toets van het
+> tafelscherm viel in de volle suite om op "duurt te lang" (30 dec 2026). Twee
+> keer verkeerd gegokt: eerst de wachttijd van 3 naar 12 seconden (faalde nog
+> steeds), daarna het commando elke 15 ms opnieuw sturen (hielp niet). De
+> oorzaak was geen traagheid: **een socket leest zijn sessie één keer, bij de
+> handshake**, en `session-file-store` schrijft asynchroon. Verbindt hij vóór
+> dat de sessie op schijf staat, dan houdt hij voorgoed een lege sessie en
+> weigert `display:register` hem — opnieuw sturen verandert daar niets aan.
+> De toets wacht nu tot `data/sessions/<sid>.json` bestáát; acht rondes op
+> acht groen. Les: als een toets wacht, wacht dan op iets dat je kunt
+> wáárnemen. Een getal in een timeout is een gok, en een gok die soms klopt
+> levert een toets op die soms rood is — net zo onbruikbaar als een toets die
+> altijd groen is.
+>
 > **Een assertie die een stuk code zoekt, moet zeggen wáár.** Drie keer in één
 > sessie (21 dec 2026) zweeg een kanarie om dezelfde reden: de bewering zocht
 > met `assert.match(bestand, /…/)` naar een regel die **op twee plekken** staat

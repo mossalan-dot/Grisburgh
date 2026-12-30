@@ -135,24 +135,31 @@ describe('De server', () => {
     for (const m of ['../server', '../lib/storage', '../routes/api', '../routes/auth']) delete require.cache[require.resolve(m)];
     ({ server, io } = require('../server')); await new Promise(ok => server.listen(0, ok)); url = `http://localhost:${server.address().port}`;
     cookie = (await vraag('POST', '/api/auth/login', { campagne: 'grisburgh', password: 'grisburgh-dm' })).headers.get('set-cookie').split(';')[0];
-    await vraag('GET', '/api/sounds');     // de sessie staat dan op schijf
+    await vraag('GET', '/api/sounds');
+    // **Wachten tot de sessie écht op schijf staat.** `session-file-store`
+    // schrijft asynchroon, en een socket leest zijn sessie **één keer, bij de
+    // handshake**: verbindt hij te vroeg, dan houdt hij voorgoed een lege
+    // sessie en weigert `display:register` hem — ook als je het honderd keer
+    // opnieuw stuurt (geprobeerd). Daarom hier wachten op het bestand zelf en
+    // niet op de klok: een vaste pauze is altijd te kort of te lang, en met
+    // twaalf seconden viel deze toets nog steeds om.
+    const sid = decodeURIComponent(cookie.split('=')[1]).replace(/^s:/, '').split('.')[0];
+    const tot = Date.now() + 5000;
+    while (!fs.existsSync(path.join(DATA, 'sessions', `${sid}.json`))) {
+      if (Date.now() > tot) throw new Error('de sessie komt niet op schijf');
+      await new Promise(r => setTimeout(r, 15));
+    }
   });
   after(async () => { open.forEach(s => s.close()); await io.close(); await new Promise(ok => server.close(ok)); fs.rmSync(DATA, { recursive: true, force: true }); });
-  // **Twaalf seconden, niet drie.** Deze toets legt vier socket-verbindingen
-  // over `polling` en wacht op een broadcast; los draait dat in tientallen
-  // milliseconden, maar in de volle suite viel hij twee van de vier keer om op
-  // "duurt te lang" (gemeten 30 dec 2026). Dat is wachttijd, geen gedrag — en
-  // een toets die soms rood is, is net zo onbruikbaar als een toets die altijd
-  // groen is. Een geslaagde ronde wacht hierdoor geen milliseconde langer: de
-  // lus stopt zodra de voorwaarde waar is; alleen een échte breuk duurt nu
-  // twaalf seconden in plaats van drie.
-  const wacht = (f) => new Promise((ok, mis) => { const t0 = Date.now(), k = setInterval(() => { if (f()) { clearInterval(k); ok(); } else if (Date.now() - t0 > 12000) { clearInterval(k); mis(new Error('duurt te lang')); } }, 15); });
+  const wacht = (f, naam = '') => new Promise((ok, mis) => { const t0 = Date.now(), k = setInterval(() => { if (f()) { clearInterval(k); ok(); } else if (Date.now() - t0 > 5000) { clearInterval(k); mis(new Error('duurt te lang' + (naam ? ': ' + naam : ''))); } }, 15); });
   const socket = () => { const s = require('socket.io-client').io(url, { extraHeaders: { cookie }, transports: ['polling'], forceNew: true }); s.stand = []; s.on('tafel:stand', d => s.stand.push(d.aan)); open.push(s); return s; };
   it('vertelt iedereen of er een tafelscherm ligt, ook als het wegvalt', async () => {
-    const a = socket(); await wacht(() => a.stand.length === 1); assert.equal(a.stand[0], false);
-    const t = socket(); await wacht(() => t.stand.length); t.emit('display:register'); await wacht(() => a.stand.at(-1) === true);
-    const laat = socket(); await wacht(() => laat.stand.length); assert.equal(laat.stand[0], true, 'wie later komt weet het ook');
-    t.close(); await wacht(() => a.stand.at(-1) === false);
+    const a = socket(); await wacht(() => a.stand.length === 1, 'eerste stand'); assert.equal(a.stand[0], false);
+    const t = socket(); await wacht(() => t.stand.length, 'tweede socket verbindt');
+    t.emit('display:register');
+    await wacht(() => a.stand.at(-1) === true, 'het tafelscherm meldt zich');
+    const laat = socket(); await wacht(() => laat.stand.length, 'late socket krijgt de stand'); assert.equal(laat.stand[0], true, 'wie later komt weet het ook');
+    t.close(); await wacht(() => a.stand.at(-1) === false, 'het weggevallen scherm wordt gemerkt');
   });
   it('bewaart "stil" zonder te melden dat er een bestand mist', async () => {
     await vraag('PUT', '/api/sounds', { serviceAmbiance: { herberg: 'stil', markt: 'snd_weg' }, conditions: { blessed: 'stil' } });
