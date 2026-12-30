@@ -5131,6 +5131,13 @@ benefits, waaronder een voorwaardelijke en een zonder vakje op het blad.
 - [ ] **Bewijs ophangen** (speler): via *Kaartje* prik je ook een voorwerp of document. Wat de party niet kent staat niet in de lijst
 - [ ] **Een kaartje weer verborgen** (DM en speler): zet een kaartje dat op het bord hangt op verborgen. De speler leest *Nog onbekend*, de DM de naam
 
+## Spells uit Arcana Unleashed (30 dec 2026)
+- [ ] **Ze staan erin** (ALL): zoek in de spreukenbibliotheek op *arcana*: 26 spells, van *Aura of Evasion* tot *Zone of Amicability*
+- [ ] **In het kort** (ALL): open *Detonate*. Er staat een samenvatting, met de naam van het boek en een knop om de hele tekst elders te lezen
+- [ ] **In het spreukenboek** (speler): vraag *Grave Ground* aan en laat de DM hem goedkeuren. In je boek staan Casting Time, Range en Duration, met de samenvatting eronder
+- [ ] **Je eigen tekst** (DM): schrijf bij zo'n spell een beschrijving. Die komt in de plaats van de samenvatting; maak je hem leeg, dan is de samenvatting terug
+- [ ] **Wat je oproept** (ALL): *Battle Familiar*, *Summon Dinosaur* en *Summon Plant* verwijzen naar hun wezen achter de deur Familiars, met drie vormen
+
 ## Archief (30 dec 2026)
 - [ ] **De tabbladen** (ALL): boven elk tabblad staan alle tabbladen met hun aantal. Typ een naam: de aantallen worden treffers, en tik je een ander tabblad aan dan gaat je zoekwoord mee
 - [ ] **Op gebied, soort of rarity** (ALL): kies naast *Op* een andere volgorde. Er komen koppen boven de groepen, een knop ernaast brengt je er meteen heen, en je keuze staat er de volgende keer nog. De strook blijft staan als je scrolt

@@ -97,6 +97,10 @@ function hoofd() {
     uit.push(rij);
   }
 
+  // Wat er al stond en dit bestiarium niet heeft, blijft staan: de wezens uit
+  // Arcana Unleashed zijn met de hand toegevoegd.
+  let was = []; try { was = JSON.parse(fs.readFileSync(UIT, 'utf8')).wezens || []; } catch { /* nog geen bestand */ }
+  for (const w of was) if (bekend.has(kaal(w.name)) && !uit.some(u => kaal(u.name) === kaal(w.name))) uit.push(w);
   uit.sort((a, b) => a.name.localeCompare(b.name));
   console.log(`Bestiarium: ${lijst.length} wezens, ${lijst.filter(m => m.oproep?.length).length} oproepbaar`);
   console.log(`  staan al in de SRD, dus niet nodig: ${srdAl}`);

@@ -36853,3 +36853,14 @@ button.av-mens:hover { background: rgba(196,168,122,.28); }
   .ds .detail-hero-img { max-height: 48vh; } .ds-wie { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { .kb-tab { transition: none; } }
+
+/* ── Een spell in het kort ───────────────────────────────────────────────────
+   Van een boek waarvan de tekst hier niet mag staan: een samenvatting in eigen
+   woorden. Op de tegel, in het venster en in het spreukenboek. */
+.spreuk-kort { margin: 0 0 10px; padding: 8px 12px 10px; border-left: 3px solid var(--school-c1, var(--diep, #a07c3a)); background: rgba(196,168,122,0.16); border-radius: 0 6px 6px 0; }
+.spreuk-kort-kop { display: block; font-family: 'Cinzel', serif; font-size: 12px; letter-spacing: 0.04em; color: #6a4a20; margin-bottom: 2px; }
+.spreuk-kort p { margin: 0; font-family: 'Crimson Text', serif; font-size: 16px; line-height: 1.4; color: #3a2410; }
+.spreuk-kort p + p { margin-top: 6px; }
+.tegel-tekst .spreuk-kort { padding: 0; border: 0; background: none; }
+.tegel-tekst .spreuk-kort-kop { display: none; }
+.tegel-tekst .spreuk-kort p { font-size: inherit; }

@@ -9,7 +9,7 @@
 // eigen plek. Hoe hij eruitziet staat in `schetsvolk.js`, waar hij woont in `DECOR`.
 import { GROND, knip, meng, rond } from './schets.js?v=10';
 import { boek, boekKlank, eerst, eerstKlank, erbij, erbijKlank, golf, H, helder, helderKlank, hervul, hervulKlank, keuze, keuzeKlank, lijst, lijstKlank, loop, ren, ritme, sluip, uitleg, weerstand, weerstandKlank, worp, worpKlank } from './schetspapier.js?v=11';
-import { A, ander, aura, dubbel, EXTRA, indruk, inslag, kegel, leg, maak, opstaan, praat, schenk, schiet, slaan, spring, vang, vlieg, vorm, zie } from './schetstoneel.js?v=8';
+import { A, ander, aura, dubbel, EXTRA, indruk, inslag, kegel, leg, maak, opstaan, praat, schenk, schiet, slaan, spring, vang, vlieg, vorm, zie } from './schetstoneel.js?v=9';
 import { opMaat, VOLK } from './schetsvolk.js?v=4';
 
 const T = (eind, klank, teken) => ({ eind, klank, teken });

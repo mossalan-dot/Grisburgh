@@ -180,6 +180,33 @@
       "level": 18,
       "soort": "feature",
       "boek": "Arcana Unleashed"
+    },
+    {
+      "id": "battle-familiar",
+      "naam": "Battle Familiar",
+      "geeft": "Battle Familiar",
+      "soort": "spreuk",
+      "boek": "Arcana Unleashed",
+      "vormSoort": "variant",
+      "vormen": ["Brute", "Flyer", "Stalker"]
+    },
+    {
+      "id": "summon-dinosaur",
+      "naam": "Dinosaur Spirit",
+      "geeft": "Summon Dinosaur",
+      "soort": "spreuk",
+      "boek": "Arcana Unleashed",
+      "vormSoort": "variant",
+      "vormen": ["Ankylosaur", "Triceratops", "Tyrannosaur"]
+    },
+    {
+      "id": "summon-plant",
+      "naam": "Plant Spirit",
+      "geeft": "Summon Plant",
+      "soort": "spreuk",
+      "boek": "Arcana Unleashed",
+      "vormSoort": "variant",
+      "vormen": ["Fungus", "Tree", "Vine"]
     }
   ]
 }

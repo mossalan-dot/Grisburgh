@@ -348,21 +348,21 @@ De app gebruikt querystring cache-busting (`?v=N`). **Vergeten = browser haalt o
 **Huidige versies (bij te houden):**
 
 ```
-index.html  : app.js?v=1678  sound-manager.js?v=19  theme.css?v=1182
+index.html  : app.js?v=1679  sound-manager.js?v=19  theme.css?v=1183
 app.js      : ac-rekenen.js?v=1  adoptie.js?v=1  api.js?v=334  bastion.js?v=19  beurt.js?v=4
               bijhouden.js?v=2  blad.js?v=5  bladtabs.js?v=5  bord.js?v=3  conditions.js?v=8  dagkeuze.js?v=16  diensten.js?v=2  dm-panel.js?v=477
               dobbel-effect.js?v=2  dobbel-subklassen.js?v=2  dobbel3d.js?v=4
               geeft.js?v=61  geluidpaneel.js?v=3
               gevecht-regie.js?v=19  kaartsfeer.js?v=6
-              klanken.js?v=3  klassekracht.js?v=65  leven.js?v=6  lint.js?v=2
+              klanken.js?v=3  klassekracht.js?v=66  leven.js?v=6  lint.js?v=2
               media-picker.js?v=29  omslaan.js?v=7  overgang.js?v=4  rage.js?v=23
               render-archief.js?v=180  render-bestiarium.js?v=60
               render-campagne.js?v=679  render-dungeon.js?v=100
               render-handleiding.js?v=2  render-kaart.js?v=53
               render-melding.js?v=4  render-progressie.js?v=175
-              render-relatiemap.js?v=62  render-spreuken.js?v=84
+              render-relatiemap.js?v=62  render-spreuken.js?v=85
               render-statblock.js?v=10  render-vaardigheden.js?v=414
-              schetsen.js?v=12  schuif.js?v=2  sigil.js?v=4  socket-client.js?v=144  spellcasting.js?v=1
+              schetsen.js?v=13  schuif.js?v=2  sigil.js?v=4  socket-client.js?v=144  spellcasting.js?v=1
               stemronde.js?v=16  summons.js?v=17  tafels.js?v=2
               tekstvak.js?v=1  terugblik.js?v=18  wizard.js?v=25
 render-archief.js : avontuur.js?v=1
@@ -2973,8 +2973,16 @@ in `_load()` (`render-spreuken.js`), ontdubbeld op `index`:
 1. `bronnen/spells-2024.json` (539 regels, waarvan 22 zonder school — dat zijn
    magische voorwerpen en die vallen weg), of `hp-spells.json` in een
    Wands & Wizards-campagne;
-2. `bronnen/extra-spells.json` — meegeleverde aanvullingen (Silvery Barbs, …);
+2. `bronnen/extra-spells.json` — meegeleverde aanvullingen (Psychic Lance, en 26 uit Arcana Unleashed);
 3. `GET /spreuken/eigen` — wat **deze campagne** zelf verzon.
+
+> **Een spell uit een nieuw boek krijgt `kort` in plaats van tekst** (30 dec 2026). `scripts/srd-2024/spells-arcana.js`
+> haalt de speelgegevens op; de samenvattingen staan daar met de hand in, in eigen woorden en in het Nederlands.
+> `kortHtml()` in `render-spreuken.js` toont ze op de tegel, in het venster en in het spreukenboek, zolang er geen tekst is.
+> Een nieuwe spell vraagt ook een schets in `schetsen-spells.js`, en roept hij iets op, een regel in `metgezellen.json` en `oproep-wezens.json`.
+> Zeven spells uit dit boek stonden er al en houden de tekst van de oudere druk (Catnap, Enervation, Illusory Dragon,
+> Invulnerability, Negative Energy Flood, Power Word Pain, Wither and Bloom).
+> Bewaakt door `tests/spells-arcana.test.js`.
 
 > **Een eigen spreuk hoort in de campagne, niet in de broncode.** Homebrew ging
 > via het met de hand bijwerken van `bronnen/extra-spells.json` op de server, en

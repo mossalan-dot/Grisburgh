@@ -7,8 +7,8 @@
 //
 // Een spell die hier niet staat (uit de campagne zelf, bijvoorbeeld) krijgt een schets uit
 // zijn eigen gegevens: `uitSpell` kijkt naar damage, range en een paar woorden in de tekst.
-import { aura, bui, dubbel, echo, grijp, indruk, kamp, kegel, kiesUit, knal, maak, merk, opstaan, poort, praat, roep, schenk, schiet, slaan, spring, tik, tover, vang, vlieg, vorm, wand, wolk, zie, zuil, zweef } from './schetstoneel.js?v=8';
-import { immuun, nogeens, opnieuw, plus, rap, skills, taai, voorop } from './schetsen-sub.js?v=8';
+import { aura, bui, dubbel, echo, grijp, indruk, kamp, kegel, kiesUit, knal, maak, merk, opstaan, poort, praat, roep, schenk, schiet, slaan, spring, tik, tover, vang, vlieg, vorm, wand, wolk, zie, zuil, zweef } from './schetstoneel.js?v=9';
+import { immuun, nogeens, opnieuw, plus, rap, skills, taai, voorop } from './schetsen-sub.js?v=9';
 
 /** De kleren van wie hem cast, per school. */
 export const KLEED = { Abjuration: 'hemel', Conjuration: 'oker', Divination: 'ultra', Enchantment: 'roze', Evocation: 'oranje', Illusion: 'lila', Necromancy: 'lood', Transmutation: 'turq' };
@@ -16,6 +16,7 @@ export const KLEED = { Abjuration: 'hemel', Conjuration: 'oker', Divination: 'ul
 const ALLES = {
   // ── Vuur ───────────────────────────────────────────────────────────────────
   'hel oranje umber rood': {
+    'Detonate': knal('Hij is nu zelf de bom', { soort: 'vuur', plus: '10d10', roep: 'tik… tik…' }),
     'Fire Bolt': schiet('Een vuurbal voor één doelwit', { soort: 'vuur', plus: '1d10' }),
     'Fireball': knal('BOEM. Iedereen in de buurt', { soort: 'vuur', plus: '8d6' }),
     'Delayed Blast Fireball': knal('Hoe langer je wacht, hoe harder', { soort: 'vuur', plus: '12d6 of meer', roep: 'nog niet…' }),
@@ -68,6 +69,7 @@ const ALLES = {
   },
   // ── Bliksem, donder en wind ────────────────────────────────────────────────
   'storm indigo umber goud': {
+    'Lightning Ring': aura('Een ring van bliksem om je heen', { soort: 'bliksem', vrienden: 0, vijanden: 2, doet: 'au', roep: '3d6 + 3d6' }),
     'Shocking Grasp': slaan('Een schok, en hij kan niet reageren', { wapen: 'vuist', soort: 'bliksem', plus: '1d8' }),
     'Lightning Lure': spring('Je trekt hem naar je toe', { soort: 'bliksem', schade: 'trek' }),
     'Booming Blade': slaan('Loopt hij weg? Dan dondert het', { soort: 'donder', gloei: true, doet: 'stil' }),
@@ -151,6 +153,9 @@ const ALLES = {
   },
   // ── Planten en dieren ──────────────────────────────────────────────────────
   'bos turq den goud': {
+    'Battle Familiar': roep('Klein, maar hij bijt van zich af', { wat: 'wolf', soort: 'fee', blauw: true }),
+    'Summon Dinosaur': roep('Tweehonderd miljoen jaar te laat', { wat: 'dino', soort: 'natuur', zeg: 'GRRR' }),
+    'Summon Plant': roep('Deze boom slaat terug', { wat: 'boom', soort: 'natuur' }),
     'Druidcraft': tik('Een bloem, een vlam, het weer', { ding: 'steen', dan: 'blad', soort: 'natuur' }),
     'Shillelagh': slaan('Een gewone stok slaat ineens hard', { soort: 'natuur', gloei: true, plus: '1d8' }),
     'Thorn Whip': spring('Een zweep vol doorns trekt hem', { soort: 'natuur', schade: 'trek' }),
@@ -196,6 +201,7 @@ const ALLES = {
   },
   // ── Gif, zuur en ongedierte ────────────────────────────────────────────────
   'moeras gif den goud': {
+    'Festering Blast': kegel('Een vieze wolk die blijft plakken', { soort: 'gif', plus: '4d10' }),
     'Acid Splash': knal('Een bubbel zuur die openspat', { soort: 'zuur', plus: '1d6' }),
     'Poison Spray': schiet('Een pufje gif', { wat: 'straal', soort: 'gif', plus: '1d12' }),
     'Infestation': wolk('Vlooien! Overal!', { soort: 'gif', doet: 'krimp', n: 1, plus: '1d6' }),
@@ -212,6 +218,10 @@ const ALLES = {
   },
   // ── Dood ───────────────────────────────────────────────────────────────────
   'graf lood umber gif': {
+    'Grave Ground': grijp('De doden houden je even vast', { wat: 'hand', soort: 'dood', n: 2, plus: '6d6', schade: 'dood' }),
+    'Spirit Lantern': tik('Hij spaart stukjes ziel', { ding: 'vlam', dan: 'spook', soort: 'dood' }),
+    'Wail of the Banshee': indruk('Wie dit hoort valt om', { hoe: 'dood', soort: 'dood', n: 2, roep: 'AAAAH', ding: 'schedel' }),
+    'Waves of Exhaustion': kegel('Iedereen is ineens doodmoe', { soort: 'dood', plus: 'Exhaustion' }),
     'Chill Touch': slaan('Even geen genezing voor hem', { wapen: 'vuist', soort: 'dood', plus: '1d10' }),
     'Toll the Dead': merk('Eén klokslag. Gewond? Extra pijn', { ding: 'klok', soort: 'dood', plus: '1d12' }),
     'Sapping Sting': merk('Zijn benen begeven het', { ding: 'druppel', soort: 'dood', dan: 'om', plus: '1d4' }),
@@ -251,6 +261,9 @@ const ALLES = {
   },
   // ── Licht en genezing ──────────────────────────────────────────────────────
   'kerk goud zand oranje': {
+    'Aura of Evasion': aura('Samen duiken jullie overal onderuit', { soort: 'licht', ding: 'laars', vrienden: 2, vijanden: 0 }),
+    'Dueling Ground': slaan('Een eerlijk duel, niemand sterft', { n: 2, soort: 'licht', doet: 'om', plus: 'Stable' }),
+    'Iron Body': vang('Alles ketst op je af', { met: 'lijf', soort: 'steen', zelf: true, plus: 'KLANG' }),
     'Sacred Flame': zuil('Licht valt recht op hem', { soort: 'licht', plus: '1d8' }),
     'Word of Radiance': knal('Eén woord, en het brandt', { soort: 'licht', zelf: true, plus: '1d6' }),
     'Guidance': plus('Een zetje in de goede richting', '1d4', 11, 14, true),
@@ -364,6 +377,9 @@ const ALLES = {
   },
   // ── Magie op zijn puurst ───────────────────────────────────────────────────
   'sterren paars indigo goud': {
+    'Reweave Fate': dubbel('Nee, het liep anders', { a: 5, b: 18 }),
+    'Moment of Prescience': dubbel('Je wist het allang: een 20', { a: 3, b: 20 }),
+    'Mordenkainen\'s Lucubration': schenk('Twee spell slots terug', { zelf: true, n: 2, ding: 'ster', soort: 'kracht', eerst: 'moe' }),
     'Eldritch Blast': schiet('Krakende energie, en later meer', { wat: 'straal', soort: 'kracht', n: 2, plus: '1d10' }),
     'Sorcerous Burst': schiet('Een 8? Dan nog een d8!', { soort: 'kracht', plus: '1d8' }),
     'Magic Missile': schiet('Drie pijltjes die altijd raken', { soort: 'kracht', n: 3, plus: '1d4 + 1' }),
@@ -463,6 +479,10 @@ const ALLES = {
   },
   // ── Gedachten en charme ────────────────────────────────────────────────────
   'zaal zand roze goud': {
+    'Disruptive Tune': indruk('Weg is je Concentration', { hoe: 'suf', soort: 'geest', ding: 'noot', houding: 'juich' }),
+    'Inflict Doubt': merk('Kan ik dit eigenlijk wel?', { ding: 'brein', soort: 'geest', dan: 'zwak', plus: 'Disadvantage' }),
+    'Transfix': indruk('Hij kan niet meer wegkijken', { hoe: 'trek', soort: 'fee', n: 1, houding: 'wijs' }),
+    'Zone of Amicability': aura('Iedereen is het zo met je eens', { soort: 'fee', ding: 'hart', vrienden: 1, vijanden: 1, doet: 'hart' }),
     'Friends': indruk('Even is hij je beste vriend', { hoe: 'hart', soort: 'fee', n: 1, houding: 'wijs' }),
     'Message': praat('Fluisteren, 120 feet ver', { a: 'Psst, links', b: 'Oké!' }),
     'Mind Sliver': merk('Zijn volgende save gaat slechter', { ding: 'brein', soort: 'geest', plus: '1d6' }),
@@ -521,6 +541,9 @@ const ALLES = {
   },
   // ── Schijn en toneel ───────────────────────────────────────────────────────
   'toneel paars umber goud': {
+    'Distorted Distance': zweef('Dichtbij is ineens ver weg', { soort: 'fee', plus: '2d10' }),
+    'Entrancing Mirrors': echo('Welke spiegel is de echte?', { n: 2, doet: 'lokt', soort: 'maan', plus: '7d6' }),
+    'Uncertain Footing': tik('Rotsen die er niet zijn', { ding: 'steen', dan: 'spook', soort: 'fee', roep: 'Pas op!' }),
     'Minor Illusion': tik('Een geluidje of een plaatje', { ding: '=…', dan: 'spook', soort: 'fee' }),
     'Color Spray': kegel('Ze zien alleen nog kleur', { soort: 'fee', plus: 'Blinded' }),
     'Disguise Self': vorm('Even iemand anders', { extra: ['masker'], soort: 'fee' }),
@@ -545,6 +568,8 @@ const ALLES = {
   },
   // ── Weten en zien ──────────────────────────────────────────────────────────
   'boeken ultra sienna goud': {
+    'Fractured Awareness': merk('Tien toekomsten door elkaar', { ding: 'oog', soort: 'geest', dan: 'suf', plus: '12d10' }),
+    'Hindsight': zie('Zo ging het tien jaar geleden', { wat: 'ding', ding: 'klok', soort: 'tijd' }),
     'Comprehend Languages': tik('Je leest wat er echt staat', { ding: 'rol', soort: 'licht', roep: 'Aha!' }),
     'Detect Poison and Disease': zie('Drink dat maar niet', { wat: 'ding', ding: 'fles', soort: 'gif' }),
     'Identify': tik('Aha, zo werkt dat ding', { ding: 'ring', soort: 'kracht', plus: '3 charges' }),
@@ -577,6 +602,7 @@ const ALLES = {
   },
   // ── Leegte en tijd ─────────────────────────────────────────────────────────
   'leegte paars indigo lila': {
+    'Vision of Elapsing Eons': merk('Voor hem duurt het een eeuwigheid', { ding: 'klok', soort: 'tijd', dan: 'suf', plus: '10d12' }),
     'Arms of Hadar': grijp('Tentakels om je heen', { wat: 'tentakel', soort: 'dood', schade: 'dood', plus: '2d6' }),
     'Hunger of Hadar': wolk('Koud, zwart en vol geluid', { soort: 'schaduw', doet: 'au', plus: '2d6 + 2d6' }),
     'Evard\'s Black Tentacles': grijp('De vloer grijpt terug', { wat: 'tentakel', soort: 'schaduw', n: 2, plus: 'Restrained' }),

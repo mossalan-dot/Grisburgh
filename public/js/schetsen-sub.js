@@ -6,7 +6,7 @@
 // regeltekst. Een nieuwe subclass is dus een blokje hieronder; zijn plek en zijn
 // kleuren staan in `DECOR` in `waterverf.js`.
 import { boek, boekKlank, eerst, eerstKlank, erbij, erbijKlank, helder, helderKlank, hervul, hervulKlank, keuze, keuzeKlank, lijst, lijstKlank, loop, weerstand, weerstandKlank, worp, worpKlank } from './schetspapier.js?v=11';
-import { A, aura, beide, dubbel, drink, echo, grijp, indruk, kamp, kegel, knal, maak, merk, opstaan, praat, roep, schenk, schiet, slaan, spring, steen, vang, vlieg, vorm, zie, zweef } from './schetstoneel.js?v=8';
+import { A, aura, beide, dubbel, drink, echo, grijp, indruk, kamp, kegel, knal, maak, merk, opstaan, praat, roep, schenk, schiet, slaan, spring, steen, vang, vlieg, vorm, zie, zweef } from './schetstoneel.js?v=9';
 
 const T = (eind, klank, teken) => ({ eind, klank, teken });
 // Deze korte namen gebruiken de lijsten met feats en spells ook.

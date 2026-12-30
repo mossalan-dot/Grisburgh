@@ -109,6 +109,14 @@ const _levelLabel = lv => (Number(lv) === 0) ? 'Cantrip' : `Level ${lv}`;
 const _levelShort = lv => (Number(lv) === 0) ? 'C' : String(lv);
 function _school(s)     { return (s?.school?.name || (typeof s?.school === 'string' ? s.school : '') || '').trim(); }
 function _classNames(s) { return (s.classes || []).map(c => c.name || c).filter(Boolean); }
+// Van een spreuk uit een nieuwer boek hebben we geen tekst, wel een samenvatting in
+// eigen woorden (`kort`). Schreef de DM zelf iets, dan wint dat en vervalt deze.
+export function kortHtml(s) {
+  if (!s?.kort || _desc(s)) return '';
+  const p = (t) => annot(esc(t));
+  return `<div class="spreuk-kort"><span class="spreuk-kort-kop">In het kort</span><p>${p(s.kort)}</p>${
+    s.kort_hoger ? `<p><b>Op een hoger slot:</b> ${p(s.kort_hoger)}</p>` : ''}</div>`;
+}
 function _desc(s)       { return _str(s.desc); }
 function _higher(s)     { return _str(s.higher_level); }
 function _components(s) {
@@ -146,8 +154,8 @@ function _hooibergen(s) {
     name: _norm(s.name),
     meta: _norm([_school(s), _levelLabel(s.level), ..._classNames(s),
                  _str(s.casting_time), _str(s.range), _str(s.duration), _components(s),
-                 s.ritual ? 'ritual' : '', s.concentration ? 'concentration' : ''].join(' ')),
-    rest: _norm(_desc(s) + ' ' + _higher(s)),
+                 s.boek || '', s.ritual ? 'ritual' : '', s.concentration ? 'concentration' : ''].join(' ')),
+    rest: _norm([_desc(s), _higher(s), s.kort, s.kort_hoger].join(' ')),
   };
 }
 
@@ -375,7 +383,7 @@ function _bladen(s) {
   if (desc) bladen.push({ soort: 'beschrijving', label: 'Beschrijving', tekst: desc,
     html: `<div class="tegel-tekst spreuk-tegel-tekst">${_tekstHtml(s, desc)}</div>` });
   else if (s._geenTekst && _spreukLink(s.name)) bladen.push({ soort: 'beschrijving', label: 'Beschrijving',
-    html: `<div class="tegel-tekst"><p>De beschrijving staat niet in de vrij te gebruiken SRD, dus hij staat hier niet.</p>
+    html: `<div class="tegel-tekst">${kortHtml(s) || '<p>De beschrijving staat niet in de vrij te gebruiken SRD, dus hij staat hier niet.</p>'}
       <p><a class="spreuk-tag spreuk-tag--naslag" href="${esc(_spreukLink(s.name))}" target="_blank" rel="noopener"
         onclick="event.stopPropagation()">${icon('book-open')} Lees hem elders</a></p></div>` });
   const hoger = _higher(s);
@@ -757,6 +765,7 @@ function _detailHtml(s) {
       ${_voorwerpBlokHtml(s)}
       ${desc   ? `<div class="spreuk-detail-desc">${fmt(desc)}</div>` : ''}
       ${higher ? `<div class="spreuk-detail-higher"><span class="spreuk-detail-higher-lbl">At Higher Levels.</span> ${fmt(higher)}</div>` : ''}
+      ${kortHtml(s)}
       ${_bronRegel(s)}
       <!-- De overschrijf-tekst is er voor bróntekst; bij een eigen spreuk bewerk
            je gewoon de spreuk zelf, anders zijn er twee plekken met dezelfde tekst. -->
@@ -980,7 +989,7 @@ function _bronRegel(s) {
   }
   if (s._geenTekst) {
     return `<div class="spreuk-geen-tekst">
-      <p>De beschrijving van deze spreuk staat niet in de vrij te gebruiken SRD, dus hij staat hier niet.</p>
+      <p>${s.kort ? `De volledige tekst staat in ${esc(s.boek || 'het boek')}.` : 'De beschrijving van deze spreuk staat niet in de vrij te gebruiken SRD, dus hij staat hier niet.'}</p>
       ${_spreukLink(s.name) ? `<a class="spreuk-detail-imgbtn" href="${esc(_spreukLink(s.name))}" target="_blank" rel="noopener">
         ${icon('book-open')} Lees hem elders</a>` : ''}
       ${isDM() ? `<p class="spreuk-geen-tekst-dm">Of schrijf hem hieronder in je eigen woorden — dat is dan jouw tekst.</p>` : ''}
@@ -1102,7 +1111,7 @@ window.spreuken = {
 
   // [[Naam]] in een spreuktekst oplossen. Het spreukenboek in app.js gebruikt
   // hem; zie `linkTekst` hierboven.
-  linkTekst,
+  linkTekst, kortHtml,
 
   // Maak van de spreuknamen in een statblok klikbare namen. Bewust **alleen**
   // binnen de lijstjes die renderStatblock heeft gemarkeerd (`Cantrips: …`,

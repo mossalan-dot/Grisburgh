@@ -8,7 +8,7 @@ import { renderRelatiemap } from './render-relatiemap.js?v=62';
 import { renderProgressie, levelupFeatures } from './render-progressie.js?v=175';
 import { acVan, AC_SOORT } from './ac-rekenen.js?v=1';
 import { renderBestiarium } from './render-bestiarium.js?v=60';
-import { renderSpreuken } from './render-spreuken.js?v=84';
+import { renderSpreuken } from './render-spreuken.js?v=85';
 import './render-handleiding.js?v=2';
 import './render-melding.js?v=4';
 import { renderVaardigheden, zoekVaardigheden, heldenboekTekst } from './render-vaardigheden.js?v=414';
@@ -40,7 +40,7 @@ import './tafels.js?v=2';
 import './terugblik.js?v=18';
 import './rage.js?v=23';
 import './summons.js?v=17';
-import './klassekracht.js?v=65';
+import './klassekracht.js?v=66';
 import './bastion.js?v=19';
 import './stemronde.js?v=16';
 import './gevecht-regie.js?v=19';
@@ -6091,12 +6091,12 @@ async function _sbFetchDesc(spell) {
     await _spreukenVoorSpeler();      // bron + aanvullingen + eigen spreuken
     // Try local 2024 list first (fast, no network needed)
     const local = (_playerSpellList || []).find(s => s.index === idx);
-    if (local?.desc?.length) {
-      const desc = local.desc.join('\n\n');
+    if (local) {
+      const desc = (local.desc || []).join('\n\n');
       _sbDescCache.set(idx, desc);
       const sp = _sbState.spells.find(x => x.index === idx);
       if (sp) {
-        if (!sp.desc)         sp.desc         = desc;
+        if (!sp.desc && desc) sp.desc         = desc;
         if (!sp.casting_time) sp.casting_time = local.casting_time || '';
         if (!sp.range)        sp.range        = local.range        || '';
         if (!sp.duration)     sp.duration     = local.duration     || '';
@@ -6525,9 +6525,13 @@ window._sbEditPreparedMax = async () => {
 // eigen index is weggeschreven — dan hoort hij hetzelfde te doen als elk ander
 // scherm met een tekst die we niet mogen meeleveren: zeggen dat hij er niet
 // staat, en de weg naar buiten wijzen.
-function _sbGeenTekstHtml(naam) {
-  const link = window.app?.bronLink?.(naam, 'spell') || '';
-  return `<p class="sb-leeg">Deze spreuk staat niet in de bibliotheek van deze campagne.</p>`
+function _sbGeenTekstHtml(spell) {
+  const link = window.app?.bronLink?.(spell.name, 'spell') || '', bron = (_playerSpellList || []).find(s => s.index === spell.index);
+  // Staat hij er wel, maar zonder tekst (een boek dat we niet mogen overnemen), dan
+  // is er een samenvatting in eigen woorden.
+  const kort = bron && window.spreuken?.kortHtml?.({ ...bron, desc: '' });
+  return (kort ? `${kort}<p class="sb-leeg">De volledige tekst staat in ${esc(bron.boek || 'het boek')}.</p>`
+    : `<p class="sb-leeg">${bron ? 'Van deze spreuk staat de tekst hier niet.' : 'Deze spreuk staat niet in de bibliotheek van deze campagne.'}</p>`)
     + (link ? `<p style="margin-top:12px"><a class="prog-geen-tekst-knop" href="${esc(link)}" target="_blank" rel="noopener">${icon('book-open')} Lees hem elders</a></p>` : '');
 }
 
@@ -6638,18 +6642,9 @@ function _sbRender() {
       contentEl.innerHTML = '<p class="sb-leeg">Beschrijving laden…</p>';
       contentEl.scrollTop = 0;
       _sbFetchDesc(spell).then(() => {
-        // Alleen re-renderen als er daadwerkelijk iets gevonden is
-        const found = _sbDescCache.get(spell.index) || spell.desc;
-        if (_sbState.idx === curIdx && found) _sbRender();
-        else if (_sbState.idx === curIdx && !found) {
-          // Niets gevonden — de naam, en de weg naar buiten. Overal elders in de
-          // app krijgt een tekst die niet meegeleverd mag worden een verwijzing
-          // (`window.app.bronLink`); alleen hier liep je dood op een lege
-          // bladzijde. Dat raakt elke spreuk die niet in de bibliotheek staat:
-          // een cantrip uit een ouder boek, of een regel die ooit op een eigen
-          // index is weggeschreven.
-          contentEl.innerHTML = _sbGeenTekstHtml(spell.name);
-        }
+        // Ook zonder tekst opnieuw tekenen: dan staan de gegevens er gewoon, met de
+        // samenvatting of de weg naar buiten eronder.
+        if (_sbState.idx === curIdx) _sbRender();
       });
     } else {
       const diceColor = _sbDiceColor(spell.damage);
@@ -6712,7 +6707,7 @@ function _sbRender() {
             onclick="window._sbOproepen('${escArg(spell.index)}', this)">${icon('sparkles')} Roep op</button>`
             : '<span class="sb-oproep-hint">komt in je boedel zodra je een slot afvinkt</span>'}
         </div>` : ''}
-        <div class="sb-desc">${desc || _sbGeenTekstHtml(spell.name)}</div>
+        <div class="sb-desc">${desc || _sbGeenTekstHtml(spell)}</div>
         ${higherText ? `<div class="sb-hoger"><h3 class="sb-feit-kop" id="sb-hoger-kop"></h3><div class="sb-desc">${higherText}</div></div>` : ''}`;
       _sbRenderHoger();
       contentEl.scrollTop = 0;
@@ -13131,7 +13126,7 @@ async function _uitnodigingAfhandelen() {
 // `import` bovenaan maar hier: zodra de app er staat, op een moment dat de browser niets doet.
 // Ligt het spreukenboek dan al open op een schets, dan tekent die zich alsnog.
 function _schetsenLaden() {
-  const haal = () => import('./schetsen.js?v=12').then(() => {
+  const haal = () => import('./schetsen.js?v=13').then(() => {
     if (document.getElementById('sb-overlay')?.classList.contains('sb-open') && _sbBeeld() === 'schets') _sbRender();
   }).catch(() => {});
   if (window.requestIdleCallback) requestIdleCallback(haal, { timeout: 2500 }); else setTimeout(haal, 800);

@@ -497,6 +497,83 @@
         "initiative": "+2"
       },
       "maxHp": 10
+    },
+    {
+      "name": "Battle Familiar",
+      "statblock": {
+        "size": "Medium",
+        "type": "Celestial, Fey, or Fiend",
+        "creatureType": "Celestial, Fey, or Fiend",
+        "alignment": "Neutral",
+        "ac": "11 + the spell's level, + 2 (Brute only)",
+        "hp": "30 (Brute only) or 20 (Flyer or Stalker only) + 5 for each spell level above 2",
+        "speed": "40 ft., Fly 30 ft. (hover, Flyer only), Swim 30 ft.",
+        "str": 16,
+        "dex": 16,
+        "con": 12,
+        "int": 8,
+        "wis": 13,
+        "cha": 10,
+        "conditionImmunities": "Charmed, Frightened",
+        "senses": "Darkvision 60 ft., Passive Perception 11",
+        "languages": "Understands the languages you know",
+        "cr": "None",
+        "xp": 0,
+        "profBonus": "equals your PB",
+        "initiative": "+3"
+      },
+      "maxHp": 10
+    },
+    {
+      "name": "Dinosaur Spirit",
+      "statblock": {
+        "size": "Huge",
+        "type": "Beast (Dinosaur)",
+        "creatureType": "Beast (Dinosaur)",
+        "alignment": "Neutral",
+        "ac": "11 + the spell's level, + 2 (Ankylosaur only)",
+        "hp": "60 + 10 for each spell level above 6",
+        "speed": "40 ft.",
+        "str": 21,
+        "dex": 11,
+        "con": 15,
+        "int": 4,
+        "wis": 12,
+        "cha": 9,
+        "senses": "Passive Perception 11",
+        "languages": "Understands the languages you know",
+        "cr": "None",
+        "xp": 0,
+        "profBonus": "equals your PB",
+        "initiative": "+0"
+      },
+      "maxHp": 10
+    },
+    {
+      "name": "Plant Spirit",
+      "statblock": {
+        "size": "Large",
+        "type": "Plant",
+        "creatureType": "Plant",
+        "alignment": "Neutral",
+        "ac": "11 + the spell's level, + 2 (Tree only)",
+        "hp": "50 + 10 for each spell level above 5",
+        "speed": "40 ft., Climb 40 ft. (Vine only)",
+        "str": 17,
+        "dex": 13,
+        "con": 14,
+        "int": 10,
+        "wis": 13,
+        "cha": 10,
+        "damageVulnerabilities": "Fire (Tree only), Slashing (Fungus or Vine only)",
+        "senses": "Passive Perception 11",
+        "languages": "Understands the languages you know",
+        "cr": "None",
+        "xp": 0,
+        "profBonus": "equals your PB",
+        "initiative": "+1"
+      },
+      "maxHp": 10
     }
   ]
 }

@@ -15,6 +15,940 @@
         "Je richt een lans van psychische energie op een wezen dat je kunt zien. Het doelwit moet een Intelligentie-reddingsworp maken (7d6 psychische schade bij mislukking, helft bij succes). Bij mislukking is het wezen ook incapacitated tot het einde van zijn volgende beurt."
       ],
       "source": "extra"
+    },
+    {
+      "index": "aura-of-evasion",
+      "name": "Aura of Evasion",
+      "level": 7,
+      "school": {
+        "name": "Abjuration"
+      },
+      "classes": [
+        {
+          "name": "Sorcerer"
+        },
+        {
+          "name": "Warlock"
+        },
+        {
+          "name": "Wizard"
+        }
+      ],
+      "casting_time": "Action",
+      "range": "Self (30-foot emanation)",
+      "components": [
+        "V",
+        "S"
+      ],
+      "ritual": false,
+      "duration": "Concentration, up to 1 minute",
+      "concentration": true,
+      "desc": [],
+      "higher_level": [],
+      "damage": null,
+      "kort": "Jij en je bondgenoten binnen 30 feet hebben Advantage op Dexterity saving throws. Geeft een geslaagde save normaal halve damage, dan nemen jullie niets, en bij een mislukte save de helft. Wie Incapacitated is heeft er niets aan.",
+      "boek": "Arcana Unleashed",
+      "source": "extra"
+    },
+    {
+      "index": "battle-familiar",
+      "name": "Battle Familiar",
+      "level": 2,
+      "school": {
+        "name": "Conjuration"
+      },
+      "classes": [
+        {
+          "name": "Druid"
+        },
+        {
+          "name": "Warlock"
+        },
+        {
+          "name": "Wizard"
+        }
+      ],
+      "casting_time": "Action",
+      "range": "10 feet",
+      "components": [
+        "V",
+        "S",
+        "M"
+      ],
+      "material": "a diamond worth 25+ GP",
+      "ritual": false,
+      "duration": "1 hour",
+      "concentration": false,
+      "desc": [],
+      "higher_level": [],
+      "damage": null,
+      "kort": "Een strijdlustige familiar (Celestial, Fey of Fiend) vecht een uur met je mee. Je kiest de vorm Brute, Flyer of Stalker; hij heeft zijn eigen Initiative. Heb je al een familiar van Find Familiar, dan wordt die tijdelijk sterker.",
+      "kort_hoger": "Zijn AC, HP en damage groeien mee met het slot.",
+      "boek": "Arcana Unleashed",
+      "source": "extra"
+    },
+    {
+      "index": "detonate",
+      "name": "Detonate",
+      "level": 9,
+      "school": {
+        "name": "Evocation"
+      },
+      "classes": [
+        {
+          "name": "Sorcerer"
+        },
+        {
+          "name": "Warlock"
+        },
+        {
+          "name": "Wizard"
+        }
+      ],
+      "casting_time": "Action",
+      "range": "500 feet",
+      "components": [
+        "V",
+        "S",
+        "M"
+      ],
+      "material": "a piece of tinder",
+      "ritual": false,
+      "duration": "Instantaneous",
+      "concentration": false,
+      "desc": [],
+      "higher_level": [],
+      "damage": "10d10 fire",
+      "kort": "Je stopt een zaadje van vuur in één wezen: Constitution save, 10d10 Fire damage of de helft. Daarna ontploft het, en doet alles binnen 60 feet daaromheen een Dexterity save tegen nog eens 10d10. Viel het doelwit op 0 HP, dan heeft de rest Disadvantage.",
+      "boek": "Arcana Unleashed",
+      "source": "extra"
+    },
+    {
+      "index": "disruptive-tune",
+      "name": "Disruptive Tune",
+      "level": 2,
+      "school": {
+        "name": "Abjuration"
+      },
+      "classes": [
+        {
+          "name": "Bard"
+        },
+        {
+          "name": "Sorcerer"
+        },
+        {
+          "name": "Wizard"
+        }
+      ],
+      "casting_time": "Action",
+      "range": "120 feet",
+      "components": [
+        "V",
+        "S"
+      ],
+      "ritual": false,
+      "duration": "Concentration, up to 1 minute",
+      "concentration": true,
+      "desc": [],
+      "higher_level": [],
+      "damage": null,
+      "kort": "Een storend deuntje in een bol met een straal van 20 feet. Wie zijn Constitution save niet haalt is zijn Concentration kwijt, en houdt zolang de spell duurt Disadvantage op saves om Concentration vast te houden.",
+      "boek": "Arcana Unleashed",
+      "source": "extra"
+    },
+    {
+      "index": "distorted-distance",
+      "name": "Distorted Distance",
+      "level": 4,
+      "school": {
+        "name": "Illusion"
+      },
+      "classes": [
+        {
+          "name": "Artificer"
+        },
+        {
+          "name": "Bard"
+        },
+        {
+          "name": "Warlock"
+        },
+        {
+          "name": "Wizard"
+        }
+      ],
+      "casting_time": "Action",
+      "range": "120 feet",
+      "components": [
+        "V",
+        "S"
+      ],
+      "ritual": false,
+      "duration": "Concentration, up to 10 minutes",
+      "concentration": true,
+      "desc": [],
+      "higher_level": [],
+      "damage": "2d10 psychic",
+      "kort": "In een bol met een straal van 60 feet kloppen afstanden niet meer. Per wezen kies jij: Intelligence save tegen 2d10 Psychic damage en Difficult Terrain, of juist 20 feet extra Speed. Het werkt ook op wie er later in komt of er zijn beurt eindigt, één keer per beurt.",
+      "boek": "Arcana Unleashed",
+      "source": "extra"
+    },
+    {
+      "index": "dueling-ground",
+      "name": "Dueling Ground",
+      "level": 2,
+      "school": {
+        "name": "Abjuration"
+      },
+      "classes": [
+        {
+          "name": "Artificer"
+        },
+        {
+          "name": "Bard"
+        },
+        {
+          "name": "Cleric"
+        },
+        {
+          "name": "Druid"
+        },
+        {
+          "name": "Paladin"
+        },
+        {
+          "name": "Ranger"
+        },
+        {
+          "name": "Sorcerer"
+        },
+        {
+          "name": "Warlock"
+        },
+        {
+          "name": "Wizard"
+        }
+      ],
+      "casting_time": "10 minutes or Ritual",
+      "range": "Touch",
+      "components": [
+        "V",
+        "S",
+        "M"
+      ],
+      "material": "a silk flag worth 100+ GP",
+      "ritual": true,
+      "duration": "1 hour",
+      "concentration": false,
+      "desc": [],
+      "higher_level": [],
+      "damage": null,
+      "kort": "Een kring van runen voor een eerlijk duel tussen twee vrijwilligers. Wie op 0 HP komt sterft niet, maar staat Stable buiten de kring. Stapt er een ander in, dan is het voorbij. De winnaar krijgt even een kroon van licht.",
+      "kort_hoger": "Eén deelnemer meer per level boven 2.",
+      "boek": "Arcana Unleashed",
+      "source": "extra"
+    },
+    {
+      "index": "entrancing-mirrors",
+      "name": "Entrancing Mirrors",
+      "level": 8,
+      "school": {
+        "name": "Illusion"
+      },
+      "classes": [
+        {
+          "name": "Bard"
+        },
+        {
+          "name": "Sorcerer"
+        },
+        {
+          "name": "Warlock"
+        },
+        {
+          "name": "Wizard"
+        }
+      ],
+      "casting_time": "Action",
+      "range": "90 feet",
+      "components": [
+        "V",
+        "S",
+        "M"
+      ],
+      "material": "a mirror shard",
+      "ritual": false,
+      "duration": "Concentration, up to 1 minute",
+      "concentration": true,
+      "desc": [],
+      "higher_level": [],
+      "damage": "7d6 psychic",
+      "kort": "Spiegels rond maximaal drie wezens: Intelligence save, 7d6 Psychic damage en Stunned (met halve Speed), of alleen de halve damage. Aan het einde van elke beurt mogen ze opnieuw proberen los te komen.",
+      "boek": "Arcana Unleashed",
+      "source": "extra"
+    },
+    {
+      "index": "festering-blast",
+      "name": "Festering Blast",
+      "level": 4,
+      "school": {
+        "name": "Necromancy"
+      },
+      "classes": [
+        {
+          "name": "Druid"
+        },
+        {
+          "name": "Sorcerer"
+        },
+        {
+          "name": "Warlock"
+        },
+        {
+          "name": "Wizard"
+        }
+      ],
+      "casting_time": "Action",
+      "range": "Self (60-foot line)",
+      "components": [
+        "V",
+        "S"
+      ],
+      "ritual": false,
+      "duration": "1 minute",
+      "concentration": false,
+      "desc": [],
+      "higher_level": [],
+      "damage": "4d10 necrotic",
+      "kort": "Een baan van rottende damp, 60 feet lang en 10 feet breed: Constitution save, of 4d10 Necrotic damage en Poisoned. Zolang dat duurt komt er elke beurt 2d10 Poison damage bij, met aan het einde van de beurt een nieuwe save.",
+      "kort_hoger": "Eén d10 meer bij de eerste klap, per level boven 4.",
+      "boek": "Arcana Unleashed",
+      "source": "extra"
+    },
+    {
+      "index": "fractured-awareness",
+      "name": "Fractured Awareness",
+      "level": 7,
+      "school": {
+        "name": "Divination"
+      },
+      "classes": [
+        {
+          "name": "Bard"
+        },
+        {
+          "name": "Sorcerer"
+        },
+        {
+          "name": "Warlock"
+        },
+        {
+          "name": "Wizard"
+        }
+      ],
+      "casting_time": "Action",
+      "range": "120 feet",
+      "components": [
+        "V",
+        "S"
+      ],
+      "ritual": false,
+      "duration": "Concentration, up to 1 minute",
+      "concentration": true,
+      "desc": [],
+      "higher_level": [],
+      "damage": "12d10 psychic",
+      "kort": "Eén wezen ziet tien toekomsten tegelijk: Intelligence save, 12d10 Psychic damage en Disadvantage op elke D20 Test, of alleen de halve damage. Elke beurt mag het een nieuwe save doen.",
+      "boek": "Arcana Unleashed",
+      "source": "extra"
+    },
+    {
+      "index": "grave-ground",
+      "name": "Grave Ground",
+      "level": 5,
+      "school": {
+        "name": "Necromancy"
+      },
+      "classes": [
+        {
+          "name": "Cleric"
+        },
+        {
+          "name": "Warlock"
+        },
+        {
+          "name": "Wizard"
+        }
+      ],
+      "casting_time": "Action",
+      "range": "120 feet",
+      "components": [
+        "V",
+        "S",
+        "M"
+      ],
+      "material": "a handful of grave dirt",
+      "ritual": false,
+      "duration": "Concentration, up to 1 minute",
+      "concentration": true,
+      "desc": [],
+      "higher_level": [],
+      "damage": "6d6 necrotic",
+      "kort": "Knokige handen grijpen uit maximaal vier aaneengesloten vakken van 10 feet. Voor je vijanden is dat Difficult Terrain. Wie zijn Strength save mist krijgt 6d6 Necrotic damage en trekt tot het einde van zijn volgende beurt 1d6 van zijn damage af.",
+      "kort_hoger": "Eén d6 meer per level boven 5.",
+      "boek": "Arcana Unleashed",
+      "source": "extra"
+    },
+    {
+      "index": "hindsight",
+      "name": "Hindsight",
+      "level": 9,
+      "school": {
+        "name": "Divination"
+      },
+      "classes": [
+        {
+          "name": "Wizard"
+        }
+      ],
+      "casting_time": "10 minutes",
+      "range": "500 feet",
+      "components": [
+        "V",
+        "S",
+        "M"
+      ],
+      "material": "a tiny hourglass worth 500+ GP, which the spell consumes",
+      "ritual": false,
+      "duration": "Concentration, up to 1 hour",
+      "concentration": true,
+      "desc": [],
+      "higher_level": [],
+      "damage": null,
+      "kort": "Je ziet wat er hier de afgelopen tien jaar gebeurde, ongeveer een dag per seconde. Je kunt vertragen, stilzetten en terugspoelen.",
+      "boek": "Arcana Unleashed",
+      "source": "extra"
+    },
+    {
+      "index": "inflict-doubt",
+      "name": "Inflict Doubt",
+      "level": 3,
+      "school": {
+        "name": "Enchantment"
+      },
+      "classes": [
+        {
+          "name": "Bard"
+        },
+        {
+          "name": "Sorcerer"
+        },
+        {
+          "name": "Warlock"
+        },
+        {
+          "name": "Wizard"
+        }
+      ],
+      "casting_time": "Action",
+      "range": "120 feet",
+      "components": [
+        "V",
+        "S"
+      ],
+      "ritual": false,
+      "duration": "Concentration, up to 1 minute",
+      "concentration": true,
+      "desc": [],
+      "higher_level": [],
+      "damage": null,
+      "kort": "Eén wezen gaat aan zichzelf twijfelen: Wisdom save, of Disadvantage op elke D20 Test. Aan het einde van elke beurt mag het opnieuw.",
+      "boek": "Arcana Unleashed",
+      "source": "extra"
+    },
+    {
+      "index": "iron-body",
+      "name": "Iron Body",
+      "level": 8,
+      "school": {
+        "name": "Transmutation"
+      },
+      "classes": [
+        {
+          "name": "Sorcerer"
+        },
+        {
+          "name": "Warlock"
+        },
+        {
+          "name": "Wizard"
+        }
+      ],
+      "casting_time": "Action",
+      "range": "Touch",
+      "components": [
+        "V",
+        "S",
+        "M"
+      ],
+      "material": "diamond dust worth 250+ GP, which the spell consumes",
+      "ritual": false,
+      "duration": "Concentration, up to 1 hour",
+      "concentration": true,
+      "desc": [],
+      "higher_level": [],
+      "damage": null,
+      "kort": "Een bondgenoot wordt levend metaal: Resistance tegen Bludgeoning, Fire, Piercing en Slashing, en Immunity tegen Poison damage, Paralyzed, Petrified en Poisoned. Had hij een van die conditions, dan is hij ervan af. Exhaustion loopt niet verder op.",
+      "boek": "Arcana Unleashed",
+      "source": "extra"
+    },
+    {
+      "index": "lightning-ring",
+      "name": "Lightning Ring",
+      "level": 8,
+      "school": {
+        "name": "Evocation"
+      },
+      "classes": [
+        {
+          "name": "Druid"
+        },
+        {
+          "name": "Sorcerer"
+        },
+        {
+          "name": "Warlock"
+        },
+        {
+          "name": "Wizard"
+        }
+      ],
+      "casting_time": "Bonus Action",
+      "range": "Self (10-foot emanation)",
+      "components": [
+        "V",
+        "S",
+        "M"
+      ],
+      "material": "a bit of fur and a glass ring",
+      "ritual": false,
+      "duration": "Concentration, up to 10 minutes",
+      "concentration": true,
+      "desc": [],
+      "higher_level": [],
+      "damage": "6d6 lightning",
+      "kort": "Een ring van bliksem, 10 feet om je heen: Constitution save tegen 3d6 Lightning en 3d6 Thunder damage, en Deafened. Met een Magic action schiet je er een straal van 60 feet uit: Dexterity save tegen 6d6 Lightning damage.",
+      "boek": "Arcana Unleashed",
+      "source": "extra"
+    },
+    {
+      "index": "moment-of-prescience",
+      "name": "Moment of Prescience",
+      "level": 8,
+      "school": {
+        "name": "Divination"
+      },
+      "classes": [
+        {
+          "name": "Wizard"
+        }
+      ],
+      "casting_time": "Reaction, which you take when you fail a D20 Test or when a creature hits you with an attack roll",
+      "range": "Self",
+      "components": [
+        "V",
+        "S"
+      ],
+      "ritual": false,
+      "duration": "Instantaneous",
+      "concentration": false,
+      "desc": [],
+      "higher_level": [],
+      "damage": null,
+      "kort": "Je zag het aankomen. Je eigen mislukte D20 Test wordt een 20, of de attack roll die jou raakt wordt een 1.",
+      "boek": "Arcana Unleashed",
+      "source": "extra"
+    },
+    {
+      "index": "mordenkainens-lucubration",
+      "name": "Mordenkainen's Lucubration",
+      "level": 5,
+      "school": {
+        "name": "Divination"
+      },
+      "classes": [
+        {
+          "name": "Wizard"
+        }
+      ],
+      "casting_time": "Action",
+      "range": "Self",
+      "components": [
+        "V",
+        "S"
+      ],
+      "ritual": false,
+      "duration": "Instantaneous",
+      "concentration": false,
+      "desc": [],
+      "higher_level": [],
+      "damage": null,
+      "kort": "Je krijgt maximaal twee gebruikte spell slots terug, van level 2 of lager.",
+      "kort_hoger": "Met een slot van level 6 of 7 mogen ze level 3 zijn, met level 8 of hoger level 4.",
+      "boek": "Arcana Unleashed",
+      "source": "extra"
+    },
+    {
+      "index": "reweave-fate",
+      "name": "Reweave Fate",
+      "level": 7,
+      "school": {
+        "name": "Divination"
+      },
+      "classes": [
+        {
+          "name": "Bard"
+        },
+        {
+          "name": "Cleric"
+        },
+        {
+          "name": "Warlock"
+        },
+        {
+          "name": "Wizard"
+        }
+      ],
+      "casting_time": "Reaction, which you take when a creature you can see within 60 feet of you fails a D20 Test",
+      "range": "60 feet",
+      "components": [
+        "S"
+      ],
+      "ritual": false,
+      "duration": "Instantaneous",
+      "concentration": false,
+      "desc": [],
+      "higher_level": [],
+      "damage": null,
+      "kort": "Iemand binnen 60 feet mist een D20 Test? Hij gooit opnieuw, met Advantage, en moet die worp nemen. Lukt het nu, dan krijgt hij 6d10 Temporary Hit Points.",
+      "boek": "Arcana Unleashed",
+      "source": "extra"
+    },
+    {
+      "index": "spirit-lantern",
+      "name": "Spirit Lantern",
+      "level": 5,
+      "school": {
+        "name": "Necromancy"
+      },
+      "classes": [
+        {
+          "name": "Artificer"
+        },
+        {
+          "name": "Cleric"
+        },
+        {
+          "name": "Warlock"
+        },
+        {
+          "name": "Wizard"
+        }
+      ],
+      "casting_time": "Action",
+      "range": "Self",
+      "components": [
+        "V",
+        "S",
+        "M"
+      ],
+      "material": "a black lantern",
+      "ritual": false,
+      "duration": "10 minutes",
+      "concentration": false,
+      "desc": [],
+      "higher_level": [],
+      "damage": "4d8 necrotic",
+      "kort": "Een zwarte lantaarn zweeft boven je en vangt een stukje ziel van elke vijand die in zijn licht (60 feet) sterft, hooguit je spellcasting modifier. Met een Bonus Action geef je er een uit: 4d8 plus je modifier Necrotic damage, evenveel genezing voor een Undead, of Disadvantage op aanvallen tegen een bondgenoot.",
+      "boek": "Arcana Unleashed",
+      "source": "extra"
+    },
+    {
+      "index": "summon-dinosaur",
+      "name": "Summon Dinosaur",
+      "level": 6,
+      "school": {
+        "name": "Conjuration"
+      },
+      "classes": [
+        {
+          "name": "Druid"
+        }
+      ],
+      "casting_time": "Action",
+      "range": "90 feet",
+      "components": [
+        "V",
+        "S",
+        "M"
+      ],
+      "material": "polished scale worth 600+ GP",
+      "ritual": false,
+      "duration": "Concentration, up to 1 hour",
+      "concentration": true,
+      "desc": [],
+      "higher_level": [],
+      "damage": null,
+      "kort": "De geest van een dinosaurus vecht een uur met je mee, direct na jouw beurt. Je kiest Ankylosaur, Triceratops of Tyrannosaur. Op 0 HP is hij weg.",
+      "kort_hoger": "Zijn AC, HP en damage groeien mee met het slot.",
+      "boek": "Arcana Unleashed",
+      "source": "extra"
+    },
+    {
+      "index": "summon-plant",
+      "name": "Summon Plant",
+      "level": 5,
+      "school": {
+        "name": "Conjuration"
+      },
+      "classes": [
+        {
+          "name": "Druid"
+        },
+        {
+          "name": "Ranger"
+        }
+      ],
+      "casting_time": "Action",
+      "range": "90 feet",
+      "components": [
+        "V",
+        "S",
+        "M"
+      ],
+      "material": "herbs worth 500+ GP",
+      "ritual": false,
+      "duration": "Concentration, up to 1 hour",
+      "concentration": true,
+      "desc": [],
+      "higher_level": [],
+      "damage": null,
+      "kort": "De geest van een plant vecht een uur met je mee, direct na jouw beurt. Je kiest Fungus, Tree of Vine. Op 0 HP is hij weg.",
+      "kort_hoger": "Zijn AC, HP en damage groeien mee met het slot.",
+      "boek": "Arcana Unleashed",
+      "source": "extra"
+    },
+    {
+      "index": "transfix",
+      "name": "Transfix",
+      "level": 7,
+      "school": {
+        "name": "Enchantment"
+      },
+      "classes": [
+        {
+          "name": "Bard"
+        },
+        {
+          "name": "Warlock"
+        },
+        {
+          "name": "Wizard"
+        }
+      ],
+      "casting_time": "Action",
+      "range": "Self",
+      "components": [
+        "V",
+        "S"
+      ],
+      "ritual": false,
+      "duration": "Concentration, up to 1 minute",
+      "concentration": true,
+      "desc": [],
+      "higher_level": [],
+      "damage": "4d8 psychic",
+      "kort": "Eén wezen kan zijn ogen niet van je afhouden: Charisma save, of Charmed en Incapacitated. Het loopt naar je toe, en neemt 4d8 Psychic damage als het zijn beurt vlak naast je eindigt. Met een Magic action kies je een volgend doelwit.",
+      "kort_hoger": "Eén d8 meer per level boven 7.",
+      "boek": "Arcana Unleashed",
+      "source": "extra"
+    },
+    {
+      "index": "uncertain-footing",
+      "name": "Uncertain Footing",
+      "level": 2,
+      "school": {
+        "name": "Illusion"
+      },
+      "classes": [
+        {
+          "name": "Artificer"
+        },
+        {
+          "name": "Bard"
+        },
+        {
+          "name": "Warlock"
+        },
+        {
+          "name": "Wizard"
+        }
+      ],
+      "casting_time": "Action",
+      "range": "120 feet",
+      "components": [
+        "V",
+        "S",
+        "M"
+      ],
+      "material": "a distorted lens",
+      "ritual": false,
+      "duration": "Concentration, up to 1 minute",
+      "concentration": true,
+      "desc": [],
+      "higher_level": [],
+      "damage": null,
+      "kort": "Maximaal drie wezens zien rotsen en punten die er niet zijn: Intelligence save, of halve Speed en geen Dash. Aan het einde van elke beurt mogen ze opnieuw.",
+      "boek": "Arcana Unleashed",
+      "source": "extra"
+    },
+    {
+      "index": "vision-of-elapsing-eons",
+      "name": "Vision of Elapsing Eons",
+      "level": 9,
+      "school": {
+        "name": "Illusion"
+      },
+      "classes": [
+        {
+          "name": "Bard"
+        },
+        {
+          "name": "Sorcerer"
+        },
+        {
+          "name": "Warlock"
+        },
+        {
+          "name": "Wizard"
+        }
+      ],
+      "casting_time": "Action",
+      "range": "120 feet",
+      "components": [
+        "V",
+        "S"
+      ],
+      "ritual": false,
+      "duration": "1 minute",
+      "concentration": false,
+      "desc": [],
+      "higher_level": [],
+      "damage": "10d12 psychic",
+      "kort": "Eén wezen ziet zichzelf en alles om zich heen vergaan: Intelligence save, of 10d12 Psychic damage en Paralyzed. Elke mislukte save daarna geeft een level Exhaustion. Iemand naast hem kan hem wakker schudden.",
+      "boek": "Arcana Unleashed",
+      "source": "extra"
+    },
+    {
+      "index": "wail-of-the-banshee",
+      "name": "Wail of the Banshee",
+      "level": 9,
+      "school": {
+        "name": "Necromancy"
+      },
+      "classes": [
+        {
+          "name": "Sorcerer"
+        },
+        {
+          "name": "Warlock"
+        },
+        {
+          "name": "Wizard"
+        }
+      ],
+      "casting_time": "Action",
+      "range": "60 feet",
+      "components": [
+        "V"
+      ],
+      "ritual": false,
+      "duration": "Instantaneous",
+      "concentration": false,
+      "desc": [],
+      "higher_level": [],
+      "damage": "12d10 psychic",
+      "kort": "Een gil voor maximaal tien wezens die je kunnen horen. Met 50 HP of minder sterven ze. De rest doet een Constitution save: 12d10 Psychic damage en een uur Deafened, of alleen de halve damage.",
+      "boek": "Arcana Unleashed",
+      "source": "extra"
+    },
+    {
+      "index": "waves-of-exhaustion",
+      "name": "Waves of Exhaustion",
+      "level": 5,
+      "school": {
+        "name": "Necromancy"
+      },
+      "classes": [
+        {
+          "name": "Sorcerer"
+        },
+        {
+          "name": "Warlock"
+        },
+        {
+          "name": "Wizard"
+        }
+      ],
+      "casting_time": "Bonus Action",
+      "range": "Self (60-foot cone)",
+      "components": [
+        "V",
+        "S",
+        "M"
+      ],
+      "material": "a piece of dried meat",
+      "ritual": false,
+      "duration": "Concentration, up to 1 minute",
+      "concentration": true,
+      "desc": [],
+      "higher_level": [],
+      "damage": null,
+      "kort": "Zolang de spell duurt stuur je met een Magic action een golf grijs licht vooruit, een kegel van 60 feet. Constitution save, of een level Exhaustion erbij, tot hooguit 4. Als de spell stopt zijn die levels weg.",
+      "boek": "Arcana Unleashed",
+      "source": "extra"
+    },
+    {
+      "index": "zone-of-amicability",
+      "name": "Zone of Amicability",
+      "level": 4,
+      "school": {
+        "name": "Enchantment"
+      },
+      "classes": [
+        {
+          "name": "Bard"
+        },
+        {
+          "name": "Warlock"
+        }
+      ],
+      "casting_time": "Action",
+      "range": "Self (60-foot emanation)",
+      "components": [
+        "V",
+        "S"
+      ],
+      "ritual": false,
+      "duration": "10 minutes",
+      "concentration": false,
+      "desc": [],
+      "higher_level": [],
+      "damage": null,
+      "kort": "Binnen 60 feet om je heen is iedereen net wat makkelijker te overtuigen: gooi je daar een ability check om iemand te beïnvloeden, dan telt een 9 of lager als een 10.",
+      "boek": "Arcana Unleashed",
+      "source": "extra"
     }
   ]
 }
