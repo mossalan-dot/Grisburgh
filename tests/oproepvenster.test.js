@@ -30,13 +30,13 @@ describe('Het oproepvenster laat zien wat je neerzet', () => {
     assert.ok(!/traits|actions/.test(blok), 'de hele tekst gaat mee, en dat hoort niet');
     // En allebei de soorten aanbod dragen hem: een metgezel uit de bron én een
     // kaartje met een Roept op-benefit.
-    assert.strictEqual((api.match(/statblok: _summonStatblok\(/g) || []).length, 2,
-      'maar één van de twee soorten aanbod draagt zijn statblok');
+    assert.ok((api.match(/statblok: _summonStatblok\(/g) || []).length >= 3,
+      'niet elk soort aanbod draagt zijn statblok');
   });
 
   it('toont hem boven de invulvakjes', () => {
-    assert.match(sm, /function _statblokHtml\(def\)/, 'het venster toont geen statblok');
-    assert.match(sm, /\$\{_statblokHtml\(def\)\}/, 'het wordt niet getekend');
+    assert.match(sm, /function _statblokHtml\(sb\)/, 'het venster toont geen statblok');
+    assert.match(sm, /\$\{_statblokHtml\(sb\)\}/, 'het wordt niet getekend');
     assert.ok(css.includes('.summon-statblok'), 'het blok heeft geen opmaak');
   });
 
@@ -48,10 +48,10 @@ describe('Het oproepvenster laat zien wat je neerzet', () => {
     const i = sm.indexOf('<div class="summon-cijfervelden"');
     const blok = sm.slice(i, i + 1200);
     assert.ok(!/hidden/.test(blok.slice(0, 120)), 'de velden staan er weer alleen bij een onbekend wezen');
-    assert.match(blok, /_getalUit\(def\.statblok\?\.hp\)/, 'HP wordt niet voorgevuld');
-    assert.match(blok, /def\.statblok\?\.ac/, 'AC wordt niet voorgevuld');
+    assert.match(blok, /_getalUit\(sb\?\.hp\)/, 'HP wordt niet voorgevuld');
+    assert.match(blok, /sb\?\.ac/, 'AC wordt niet voorgevuld');
     // Wat je vorige keer intikte wint: dan is het de tweede keer één klik.
-    assert.ok(blok.indexOf('o.hp') < blok.indexOf('_getalUit(def.statblok'), 'de onthouden waarde komt niet eerst');
+    assert.ok(blok.indexOf('o.hp') < blok.indexOf('_getalUit(sb'), 'de onthouden waarde komt niet eerst');
     // En een formule levert géén getal: "5 plus five times your Artificer
     // level" hoort de speler zelf uit te rekenen.
     const g = sm.indexOf('const _getalUit =');

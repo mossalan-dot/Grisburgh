@@ -187,7 +187,7 @@ describe('De tags van een feature', () => {
       'het oproepveld staat er altijd, of juist nooit');
     // En andersom: wie een wezen invult krijgt het teken erbij, anders staat
     // er een oproepknop op een kaartje dat dat nergens zegt.
-    const h = rv.slice(rv.indexOf('oproepZet(naam) {'), rv.indexOf('oproepZet(naam) {') + 800);
+    const h = rv.slice(rv.indexOf('oproepZet(naam, weg) {'), rv.indexOf('oproepZet(naam, weg) {') + 800);
     assert.match(h, /tagsVan\(_edit\)\.includes\('summon'\)/,
       'een ingevuld wezen zet de tag Summon niet');
   });

@@ -98,8 +98,9 @@ const _getalUit = (x) => {
 // **Het statblok erbij, als we het kennen.** Niet het hele blok — dat staat in
 // het boek — maar de regels waarmee je kunt beslissen: wat voor wezen het is,
 // hoe snel hij is, en wat er over zijn AC en HP bekend is.
-function _statblokHtml(def) {
-  const sb = def.statblok;
+// Kies je een ander wezen, dan zijn dit de cijfers van dát wezen.
+const _sbVan = (def, vorm) => (def.vormen || []).find(v => v.naam === vorm)?.statblok || def.statblok || null;
+function _statblokHtml(sb) {
   if (!sb) return '';
   const regels = [
     [sb.size, sb.type].filter(Boolean).join(' '),
@@ -114,18 +115,21 @@ function _statblokHtml(def) {
   </div>`;
 }
 
+// "Owl, via Pact of the Chain", en niet twee keer dezelfde naam.
+const _wieLabel = (x) => (x.geeft && x.geeft !== x.naam ? `${x.naam}, via ${x.geeft}` : x.naam);
+
 function _keuzeHtml(def) {
   const o = def.onthouden || {};
   const vormen = def.vormen || [];
   const bekend = def.bekend;
+  // Dezelfde gedaante als de vorige keer, anders de eerste van de lijst.
+  const vorm = (vormen.find(v => v.naam === o.vorm) || vormen[0])?.naam || '';
+  const sb = _sbVan(def, vorm);
   return `
-    <div class="summon-kies-kop">
-      <strong>${esc(def.naam)}</strong>
-      <span class="dm-hint">${esc(def.geeft)}${def.boek ? ` · ${esc(def.boek)}` : ''}</span>
-    </div>
+    ${_stand.aanbod.length > 1 ? '' : `<div class="summon-kies-kop"><strong>${esc(_wieLabel(def))}</strong></div>`}
     ${vormen.length ? `
       <div class="dm-form-row">
-        <label class="dm-form-label" for="summon-vorm">Gedaante</label>
+        <label class="dm-form-label" for="summon-vorm">${vormen[0].variant ? 'Gedaante' : 'Welk wezen'}</label>
         <select class="dm-input" id="summon-vorm" onchange="window.summons._vormGewisseld()">
           <!-- **Een variant is geen onbekend wezen.** Bij een Familiar ís de
                gedaante een wezen: kies Bat en zijn statblok is het hele
@@ -133,7 +137,7 @@ function _keuzeHtml(def) {
                blijft het hetzelfde wezen — Air, Land en Water veranderen één
                regel in zíjn statblok. "Statblok onbekend" zou daar een
                onwaarheid zijn: zijn statblok staat er juist wél. -->
-          ${vormen.map(v => `<option value="${esc(v.naam)}"${o.vorm === v.naam ? ' selected' : ''}
+          ${vormen.map(v => `<option value="${esc(v.naam)}"${vorm === v.naam ? ' selected' : ''}
             data-bekend="${v.bekend ? '1' : ''}">${esc(v.naam)}${
               v.bekend || v.variant ? '' : ' — statblok onbekend'}</option>`).join('')}
         </select>
@@ -143,7 +147,7 @@ function _keuzeHtml(def) {
       <input class="dm-input" id="summon-naam" maxlength="60" value="${esc(o.naam || '')}"
         placeholder="${esc(def.naam)}">
     </div>
-    ${_statblokHtml(def)}
+    <div id="summon-sb">${_statblokHtml(sb)}</div>
     <!-- **HP en AC staan er altijd.** Ze verschenen alleen als de app zijn
          cijfers níét kende, en dat was precies verkeerd om: juist bij een
          wezen waarvan de getallen van je level of je slotniveau afhangen —
@@ -160,12 +164,12 @@ function _keuzeHtml(def) {
       <div class="dm-form-row">
         <label class="dm-form-label" for="summon-hp">HP</label>
         <input class="dm-input" id="summon-hp" type="number" min="1"
-          value="${esc(o.hp ?? _getalUit(def.statblok?.hp) ?? '')}" placeholder="bv. 30">
+          value="${esc(o.hp ?? _getalUit(sb?.hp) ?? '')}" placeholder="bv. 30">
       </div>
       <div class="dm-form-row">
         <label class="dm-form-label" for="summon-ac">AC</label>
         <input class="dm-input" id="summon-ac" maxlength="20"
-          value="${esc(o.ac ?? def.statblok?.ac ?? '')}" placeholder="bv. 13">
+          value="${esc(o.ac ?? sb?.ac ?? '')}" placeholder="bv. 13">
       </div>
     </div>`;
 }
@@ -176,18 +180,20 @@ function _keuzeHtml(def) {
 // mee — hij onthoudt het en zet het erbij, zodat wie de HP invult niet hoeft te
 // zoeken in welk slot het ook alweer was.
 let _slotNiveau = null;
+let _open = '';              // wie er in het venster staat, ook als er maar één te kiezen is
 
 function kies(metgezelId, slot = null) {
   const lijst = _stand.aanbod;
   if (!lijst.length) { window._showToast?.('Je kunt nog niets oproepen'); return; }
   _slotNiveau = (slot >= 1 && slot <= 9) ? slot : null;
   const def = lijst.find(x => x.id === metgezelId) || lijst[0];
+  _open = def.id;
   window.app.openModal('Roep iemand op', '', `
     ${lijst.length > 1 ? `
       <div class="dm-form-row">
         <label class="dm-form-label" for="summon-wie">Wie</label>
         <select class="dm-input" id="summon-wie" onchange="window.summons._wissel(this.value)">
-          ${lijst.map(x => `<option value="${esc(x.id)}"${x.id === def.id ? ' selected' : ''}>${esc(x.naam)} — ${esc(x.geeft)}</option>`).join('')}
+          ${lijst.map(x => `<option value="${esc(x.id)}"${x.id === def.id ? ' selected' : ''}>${esc(_wieLabel(x))}</option>`).join('')}
         </select>
       </div>` : ''}
     <div id="summon-keuze">${_keuzeHtml(def)}</div>
@@ -220,6 +226,13 @@ function _vormGewisseld() {
   vak.hidden = false;
   const hint = vak.querySelector('.dm-hint');
   if (hint) hint.hidden = sel.selectedOptions[0]?.dataset.bekend === '1';
+  // Een variant is hetzelfde wezen; dan blijft staan wat er stond.
+  const def = _stand.aanbod.find(x => x.id === (document.getElementById('summon-wie')?.value || _open));
+  const v = (def?.vormen || []).find(x => x.naam === sel.value);
+  if (!v || v.variant) return;
+  const plek = document.getElementById('summon-sb'); if (plek) plek.innerHTML = _statblokHtml(v.statblok);
+  document.getElementById('summon-hp').value = _getalUit(v.statblok?.hp) ?? '';
+  document.getElementById('summon-ac').value = v.statblok?.ac ?? '';
 }
 
 async function _roep(metgezelId) {
@@ -289,11 +302,17 @@ async function roepOpVanKaart(wezen, viaNaam) {
   await _laad(id);
   const gezocht = String(wezen || '').toLowerCase();
   const via = String(viaNaam || '').toLowerCase();
-  const kandidaten = _stand.aanbod.filter(x => String(x.naam || '').toLowerCase() === gezocht);
+  // Bij een keuze heet het aanbod naar de feature en staat het wezen bij de gedaantes.
+  const kandidaten = _stand.aanbod.filter(x => (gezocht ? [x.naam, ...(x.vormen || []).map(v => v.naam)].some(n => String(n || '').toLowerCase() === gezocht)
+    : String(x.geeft || '').toLowerCase() === via));
   const def = kandidaten.find(x => String(x.geeft || '').toLowerCase() === via) || kandidaten[0];
-  if (!def) { window._showToast?.(`${wezen} staat niet in je aanbod`); return; }
+  if (!def) { window._showToast?.(`${esc(wezen || viaNaam)} staat niet in je aanbod`); return; }
   kies(def.id);
 }
+
+// Een feature uit de meegeleverde lijst (Primal Companion, Wild Companion) roept ook iemand
+// op, alleen staat dat niet op het kaartje zelf. Hiermee krijgt hij toch zijn knop.
+const vanFeature = (naam) => _stand.aanbod.find(x => x.soort === 'feature' && String(x.geeft || '').toLowerCase() === String(naam || '').toLowerCase()) || null;
 
 async function roepOpMetSlot(metgezelId, slot) {
   const id = window._lastCharId;
@@ -303,5 +322,5 @@ async function roepOpMetSlot(metgezelId, slot) {
   kies(metgezelId, slot);
 }
 
-window.summons = { blok: summonBlok, kies, weg, roepOp, roepOpMetSlot, roepOpVanKaart, kan, _roep, _wissel, _vormGewisseld };
+window.summons = { blok: summonBlok, kies, weg, roepOp, roepOpMetSlot, roepOpVanKaart, kan, laad: _laad, vanFeature, _roep, _wissel, _vormGewisseld };
 window._summonBlok = summonBlok;

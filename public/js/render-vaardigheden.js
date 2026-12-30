@@ -17,7 +17,7 @@
 import { api } from './api.js?v=334';
 import { optieKaarten } from './klassekeuzes.js?v=1';
 import * as SC from './spellcasting.js?v=1';
-import { naslagBron } from './render-progressie.js?v=175';
+import { naslagBron } from './render-progressie.js?v=176';
 // De condities staan op één plek, en dat is dit bestand — zie de kop daar.
 import { CONDITIONS, COND_ICON, condGroep, isEigenConditie, isAangepasteConditie } from './conditions.js?v=8';
 // Eén renderer voor elk statblok in de app — zie render-statblock.js.
@@ -27,7 +27,7 @@ import { GEEFT_SOORTEN, TAGS, tagsVan, tagIcoon, tagLabel, TERUG_OPTIES, ADVANTA
          WAPEN_PROFS, WORP_WAT, worpWatVan, worpWatIcoon, worpGroepen, LICHAAM_WAT, keuzeWoord,
          worpTrappen, worpTekst, worpenUitTekst, worpFormule, WORP_PLUS,
          SPREUK_VOORWAARDEN, voorwaardenTekst, watIcoon, actieWatLijst, actiesVan, actieTitel,
-         landtOpBlad, isVoorwaardelijk } from './geeft.js?v=61';
+         landtOpBlad, isVoorwaardelijk } from './geeft.js?v=62';
 import { eisenUit, eisenStand, groepStand, groepTekst, eisenTekst, kennisVan,
          EIS_SOORTEN, AB_NAAM, stilAlsGehaald, isHerhaalbaar, TRAINING } from './eisen.js?v=10';
 
@@ -1485,6 +1485,11 @@ const _oproepNaam = (e) => {
   const d = (Array.isArray(e?.geeft) ? e.geeft : []).find(x => x?.soort === 'oproep');
   return String(d?.naam || '');
 };
+// Eén wezen ligt vast; staan er meer, dan kiest de speler er bij het oproepen een uit.
+const _oproepNamen = (e) => {
+  const d = (Array.isArray(e?.geeft) ? e.geeft : []).find(x => x?.soort === 'oproep');
+  return [...new Set([d?.naam, ...(Array.isArray(d?.vormen) ? d.vormen : [])].map(x => String(x || '').trim()).filter(Boolean))];
+};
 
 function _actieVelden(e) {
   const nu = actiesVan(e);
@@ -1558,9 +1563,11 @@ function _actieVelden(e) {
       ${(aanTags.has('summon') || _oproepNaam(e)) ? `
       <div class="vd-oproep-rij">
         <label class="bijhouden-label">Roept op</label>
+        ${_oproepNamen(e).map(n => `<span class="vd-oproep-chip">${esc(n)}<button type="button" title="Weghalen" aria-label="${esc(n)} weghalen"
+          onclick="window.vaardigheden.oproepZet(null, '${escArg(n)}')">${icon('x')}</button></span>`).join('')}
         <input class="dm-input dm-input-sm" list="vd-oproep-dl" autocomplete="off"
-          placeholder="een wezen uit het bestiarium" value="${esc(_oproepNaam(e))}"
-          title="Vul een wezen in en er komt een oproepknop op het kaartje."
+          placeholder="${_oproepNaam(e) ? 'Nog een wezen' : 'Zoek een wezen'}" aria-label="Wezen toevoegen"
+          title="Eén wezen: de speler roept dat op. Meer: de speler kiest."
           onchange="window.vaardigheden.oproepZet(this.value)">
         <datalist id="vd-oproep-dl">${_wezenNamen().map(n =>
           `<option value="${esc(n)}"></option>`).join('')}</datalist>
@@ -7486,12 +7493,13 @@ window.vaardigheden = {
   },
   // **Anders = hij kost niets.** Een lege `acties` zegt dat met zoveel
   // woorden; uitvinken laat het kaartje de tekst weer volgen.
-  // Eén wezen per kaartje; leeg haalt de koppeling eraf.
-  oproepZet(naam) {
+  // Zet er een wezen bij, of haalt er een weg. Zonder wezens gaat de koppeling eraf.
+  oproepZet(naam, weg) {
     _editorLees();
-    const schoon = String(naam || '').trim();
+    const schoon = String(naam || '').trim(), oud = _geeftLijst().find(d => d?.soort === 'oproep');
     const rest = _geeftLijst().filter(d => d?.soort !== 'oproep');
-    _edit.geeft = schoon ? [...rest, { soort: 'oproep', naam: schoon }] : rest;
+    const namen = [...new Set([..._oproepNamen(_edit), schoon])].filter(n => n && n !== weg);
+    _edit.geeft = namen.length ? [...rest, { ...oud, soort: 'oproep', naam: namen[0], vormen: namen.length > 1 ? namen : undefined }] : rest;
     // Vul je een wezen in, dan hoort het teken erbij — anders staat er een
     // oproepknop op een kaartje dat nergens zegt dat hij iets oproept.
     if (schoon && !tagsVan(_edit).includes('summon')) {

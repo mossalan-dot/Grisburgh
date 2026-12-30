@@ -8,7 +8,7 @@ import * as bij from './bijhouden.js?v=2';
 import { beheert } from './blad.js?v=5';
 import { groeiVan } from './feature-groei.js?v=1';
 import { eisenUit, eisenStand, groepTekst, kennisVan, stilAlsGehaald, momentVan } from './eisen.js?v=10';
-import { ACTIE_SOORTEN, actiesVan, geeftTekst, voorstelVoorBlad, deelTekst as geeftDeelTekst, landtOpBlad, isVoorwaardelijk, keuzeWoord, kiesTerugZin, worpVoorLevel, worpTekst, worpFormule, worpWatVan, worpWatIcoon, worpGroepen } from './geeft.js?v=61';
+import { ACTIE_SOORTEN, actiesVan, geeftTekst, voorstelVoorBlad, deelTekst as geeftDeelTekst, landtOpBlad, isVoorwaardelijk, keuzeWoord, kiesTerugZin, worpVoorLevel, worpTekst, worpFormule, worpWatVan, worpWatIcoon, worpGroepen } from './geeft.js?v=62';
 
 // ── Hulpfuncties ───────────────────────────────────────────────────
 const esc  = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -373,7 +373,7 @@ export async function renderProgressie(container, ctx) {
     // ze moeten er zijn vóór `_buildPanel` tekent. Ze mogen nooit het hele
     // paneel tegenhouden — `laadKeuzes` vangt zijn eigen fout af.
     [prog] = await Promise.all([api.progression(), _loadSrd(), _loadBackgrounds(), _loadFeatLib(), _laadEisBronnen(),
-      laadKeuzes(ctx.charId || null)]);
+      laadKeuzes(ctx.charId || null), ctx.charId ? window.summons?.laad?.(ctx.charId) : null]);
   } catch(e) {
     getEl().innerHTML = `<p style="color:#8a3020;padding:16px;
       font-family:'IM Fell English',serif;font-style:italic">
@@ -629,13 +629,15 @@ function _progTegel(fi) {
   // onderaan het tabblad; hier staat hij waar je hem leest — op de feature die
   // hem geeft. Hij doet hetzelfde als *+ Roep op* daar: het venster opent met
   // dit wezen al gekozen.
-  const oproepHtml = (Array.isArray(f?.geeft) ? f.geeft : [])
-    .filter(d => d?.soort === 'oproep' && String(d.naam || '').trim())
+  // Hangt er meer dan één wezen aan, dan kiest de speler; de knop zegt dan uit hoeveel.
+  const zelf = (Array.isArray(f?.geeft) ? f.geeft : []).filter(d => d?.soort === 'oproep' && String(d.naam || '').trim());
+  const bron = zelf.length || vergrendeld ? null : window.summons?.vanFeature?.(f.name);
+  const oproepHtml = (vergrendeld ? [] : bron ? [{ naam: '', wie: bron.naam, vormen: bron.vormen || [] }] : zelf)
     .map(d => `<span class="prog-tegel-worp" onclick="event.stopPropagation()">
       <button type="button" class="card-damage-pill card-damage-pill--oproep"
-        title="Roep ${esc(d.naam)} op"
+        title="${d.vormen?.length > 1 ? 'Kies wie je oproept' : `Roep ${esc(d.naam || d.wie)} op`}"
         onclick="window.summons?.roepOpVanKaart('${escArg(d.naam)}','${escArg(f.name || '')}')">${
-        icon('paw-print', { cls: 'icon-gi' })} ${esc(d.naam)}</button>
+        icon('paw-print', { cls: 'icon-gi' })} ${d.vormen?.length > 1 ? `Kies uit ${d.vormen.length}` : esc(d.naam || d.wie)}</button>
     </span>`).join('');
   const telHtml = (tel?.opties || []).length
     ? `<span class="prog-tegel-dots" onclick="event.stopPropagation()">${window._traitKeuzeHtml?.(tel) || ''}</span>`

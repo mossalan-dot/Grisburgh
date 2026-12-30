@@ -1276,7 +1276,9 @@ export function deelTekst(d) {
     case 'attunement':  return `attunement tot ${getal(d.bedrag) ?? '?'} magische voorwerpen${mits}`;
     // "1d6 Fire damage", of zonder soort gewoon "1d6" — want 26 van de 229
     // zijn genezing en niet elke worp is schade.
-    case 'oproep':      return `roept ${d.naam || '?'} op${d.aantal > 1 ? ` (${d.aantal}×)` : ''}${mits}`;
+    case 'oproep':      return Array.isArray(d.vormen) && d.vormen.length > 1
+      ? `roept een wezen op, naar keuze: ${d.vormen.slice(0, -1).join(', ')} of ${d.vormen[d.vormen.length - 1]}${mits}`
+      : `roept ${d.naam || '?'} op${d.aantal > 1 ? ` (${d.aantal}×)` : ''}${mits}`;
     case 'lichaam': {
       const o = _LICHAAM(String(d.wat || ''));
       if (!o) return `lichaam${mits}`;

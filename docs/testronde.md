@@ -5152,6 +5152,12 @@ benefits, waaronder een voorwaardelijke en een zonder vakje op het blad.
 - [ ] **Een vaag kaartje** (speler): tikken geeft een korte melding in plaats van niets
 - [ ] **Bestiarium** (DM): ligt op naam, en op creature type, challenge of wat de party weet. Een *Large Beast* ligt bij de Beasts
 
+## Een wezen kiezen bij een feature (30 dec 2026)
+- [ ] **Meer wezens op een feature** (DM): bewerk een feature, tik *Summon* aan en zet bij *Roept op* drie wezens uit het bestiarium. Ze staan er als labels met een kruisje, en na opslaan en heropenen nog steeds
+- [ ] **Kiezen** (SP): op die feature staat bij *Vaardigheden* een knop *Kies uit 3*. In het venster kies je het wezen; AC, HP en Speed wisselen mee, en het gekozen wezen verschijnt onder *Opgeroepen* en in een lopend gevecht
+- [ ] **Eén wezen** (SP): staat er maar één, dan draagt de knop zijn naam en valt er niets te kiezen
+- [ ] **Meegeleverde features** (SP): een Beast Master ziet op *Primal Companion* ook zo'n knop (*Kies uit 3*), en een Druid op *Wild Companion*. Op een feature die je nog niet hebt staat hij niet
+
 ## Gevecht en de kist, opnieuw (30 dec 2026)
 - [ ] **De rij** (DM): bovenaan staat iedereen op volgorde van Initiative, goud is nu aan de beurt. Tik iemand aan, in de rij of op het veld: het paneel ernaast wisselt en er verspringt niets
 - [ ] **Schade** (DM): typ een getal en druk op Enter of *Schade*. Doet een speler intussen iets, dan blijft staan wat je aan het typen was

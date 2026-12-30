@@ -6755,6 +6755,7 @@ function _summonAanbod(dmState, charId, { alles = false } = {}) {
     const zelfBekend = !!kaart || !!eigen || !!_wezenOpNaam(c.naam);
     const vormen = vormNamen.map(n => ({
       naam: n, variant, bekend: variant ? zelfBekend : !!_wezenOpNaam(n),
+      ...(variant ? {} : { statblok: _summonStatblok(_wezenOpNaam(n)?.statblock || null) }),
     }));
     uit.push({
       id: c.id, naam: naslag.eigenNaam || c.naam, bronNaam: c.naam,
@@ -6845,18 +6846,21 @@ function _summonAanbod(dmState, charId, { alles = false } = {}) {
           const opLevel = parseInt(d.level, 10);
           if (opLevel >= 1 && opLevel > (g.bronLevel ?? g.level)) continue;
           const wezen = String(d.naam).trim();
+          // Staan er meer, dan heet het aanbod naar de feature en kiest de speler de gedaante.
+          const namen = [...new Set([wezen, ...(Array.isArray(d.vormen) ? d.vormen : [])])];
+          const vormen = namen.map(n => ({ naam: n, bekend: !!_wezenOpNaam(n), statblok: _summonStatblok(_wezenOpNaam(n)?.statblock || null) }));
           const id = `kaart:${g.bron}|${g.naam}|${wezen}`;
           if (uit.some(x => x.id === id)) continue;
           uit.push({
-            id, naam: wezen, geeft: g.naam, soort: 'kaart',
+            id, naam: namen.length > 1 ? g.naam : wezen, geeft: g.naam, soort: 'kaart',
             boek: '', klasse: g.bron || '', subclass: g.sub || '', level: g.level || 0,
             spreukIndex: null,
-            vormen: [{ naam: wezen, bekend: !!_wezenOpNaam(wezen) }],
+            vormen,
             entityId: null, entityNaam: '', tiers: [],
             ...(Number(d.aantal) > 1 ? { aantal: Number(d.aantal) } : {}),
-            bekend: !!_wezenOpNaam(wezen),
-            formuleZin: _formuleZin(_wezenOpNaam(wezen)?.statblock || null),
-            statblok: _summonStatblok(_wezenOpNaam(wezen)?.statblock || null),
+            bekend: vormen.some(v => v.bekend),
+            formuleZin: namen.length > 1 ? '' : _formuleZin(_wezenOpNaam(wezen)?.statblock || null),
+            statblok: namen.length > 1 ? null : vormen[0].statblok,
             onthouden: ((dmState.summonGeheugen || {})[charId] || {})[id] || null,
             waarom: '',
           });
@@ -16286,6 +16290,9 @@ function _geeftDeelUitBody(d) {
     case 'oproep': {
       const naam = tekst(d.naam, 60); if (!naam) return null;
       uit.naam = naam;
+      // Meer dan één wezen: dan kiest de speler er bij het oproepen een uit.
+      const vormen = [...new Set([naam, ...(Array.isArray(d.vormen) ? d.vormen : []).map(x => tekst(x, 60)).filter(Boolean)])].slice(0, 24);
+      if (vormen.length > 1) uit.vormen = vormen;
       const n = parseInt(d.aantal, 10);
       if (Number.isFinite(n) && n > 1 && n <= 99) uit.aantal = n;
       return uit;

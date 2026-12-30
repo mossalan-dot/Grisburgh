@@ -9,7 +9,7 @@
 // met de hand omzetten kan altijd, want de app ziet niet wat er aan tafel gebeurt.
 import { VAKKEN, ALTIJD, beurtStand, spellsPerVak, vakVanVoorwerp, klap, dezeBeurt, samen, wapenWorpen, tijdVanSpell } from './beurt-regels.js?v=4';
 import { portret } from './combat-canvas.js?v=57';
-import { actiesUitTekst, ACTIE_SOORTEN } from './geeft.js?v=61';
+import { actiesUitTekst, ACTIE_SOORTEN } from './geeft.js?v=62';
 import { COND_INFO, COND_LABEL, COND_ICON } from './conditions.js?v=8';
 import { api } from './api.js?v=334';
 

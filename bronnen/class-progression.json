@@ -3885,10 +3885,6 @@
             "desc": "You know Druidic, the secret language of Druids. While learning this ancient tongue, you also unlocked the magic of communicating with animals; you always have the Speak with Animals spell prepared.\n\nYou can use Druidic to leave hidden messages. You and others who know Druidic automatically spot such a message. Others spot the message's presence with a successful DC 15 Intelligence (Investigation) check but can't decipher it without magic."
           },
           {
-            "name": "Wild Companion",
-            "desc": "You can summon a nature spirit that assumes an animal form to aid you. As a Magic action, you can expend a spell slot or a use of Wild Shape to cast the Find Familiar spell without Material components.\n\nWhen you cast the spell in this way, the familiar is Fey and disappears when you finish a Long Rest."
-          },
-          {
             "name": "Primal Order",
             "desc": "You have dedicated yourself to one of the following sacred roles of your choice.\n\n***Magician***. You know one extra cantrip from the Druid spell list. In addition, your mystical connection to nature gives you a bonus to your Intelligence (Arcana or Nature) checks. The bonus equals your Wisdom modifier (minimum bonus of +1).\n\n***Warden***. Trained for battle, you gain proficiency with Martial weapons and training with Medium armor.",
             "herkomst": "overgenomen",

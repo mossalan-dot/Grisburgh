@@ -348,22 +348,22 @@ De app gebruikt querystring cache-busting (`?v=N`). **Vergeten = browser haalt o
 **Huidige versies (bij te houden):**
 
 ```
-index.html  : app.js?v=1681  sound-manager.js?v=20  theme.css?v=1185
-app.js      : ac-rekenen.js?v=1  adoptie.js?v=1  api.js?v=334  bastion.js?v=19  beurt.js?v=5
+index.html  : app.js?v=1682  sound-manager.js?v=20  theme.css?v=1186
+app.js      : ac-rekenen.js?v=1  adoptie.js?v=1  api.js?v=334  bastion.js?v=19  beurt.js?v=6
               bijhouden.js?v=2  blad.js?v=5  bladtabs.js?v=5  bord.js?v=3  conditions.js?v=8  dagkeuze.js?v=16  diensten.js?v=2  dm-panel.js?v=478
               dobbel-effect.js?v=2  dobbel-subklassen.js?v=2  dobbel3d.js?v=4
-              geeft.js?v=61  geluidpaneel.js?v=4
+              geeft.js?v=62  geluidpaneel.js?v=4
               gevecht-regie.js?v=19  kaartsfeer.js?v=6
               klanken.js?v=4  klassekracht.js?v=67  leven.js?v=6  lint.js?v=2
               media-picker.js?v=29  omslaan.js?v=7  overgang.js?v=4  rage.js?v=23
               render-archief.js?v=181  render-bestiarium.js?v=60
-              render-campagne.js?v=679  render-dungeon.js?v=100
+              render-campagne.js?v=680  render-dungeon.js?v=100
               render-handleiding.js?v=2  render-kaart.js?v=53
-              render-melding.js?v=4  render-progressie.js?v=175
+              render-melding.js?v=4  render-progressie.js?v=176
               render-relatiemap.js?v=62  render-spreuken.js?v=85
-              render-statblock.js?v=10  render-vaardigheden.js?v=414
+              render-statblock.js?v=10  render-vaardigheden.js?v=415
               schetsen.js?v=14  schuif.js?v=2  sigil.js?v=4  socket-client.js?v=146  spellcasting.js?v=1
-              stemronde.js?v=16  summons.js?v=17  tafels.js?v=2
+              stemronde.js?v=16  summons.js?v=18  tafels.js?v=2
               tekstvak.js?v=1  terugblik.js?v=18  wizard.js?v=25
 render-archief.js : avontuur.js?v=1
 render-relatiemap.js : doek.js?v=1  prikbord.js?v=2   (doek.js ook in render-kaart.js en render-dungeon.js)
@@ -665,6 +665,12 @@ gevecht : gevecht-scherm.js?v=2  buit.js?v=1  kist.js?v=1  beurt-regels.js?v=4
 >   De oude foto en film (`public/assets/loot-kist*`) worden niet meer gebruikt.
 > - Zonder afbeelding tekent `blauwdruk.js` het voorwerp; `WOORD` vertaalt Nederlandse namen. Een nieuw woord is daar een regel.
 > Bewaakt door `tests/gevecht-en-buit.test.js`, `tests/loot-events.test.js` en `tests/combat.test.js`.
+
+> **Een feature kan meer dan één wezen oproepen** (30 dec 2026). De benefit `{soort:'oproep', naam, vormen?}`: met `vormen` heet het
+> aanbod naar de feature en kiest de speler in het oproepvenster. `naam` is altijd de eerste van de lijst, voor lezers die `vormen` niet
+> kennen. Een meegeleverde feature (`soort: 'feature'` in `metgezellen.json`) krijgt zijn knop via `summons.vanFeature(naam)`.
+> Elke gedaante draagt zijn eigen `statblok`; alleen een *variant* (Air, Land, Water) houdt dat van zijn wezen.
+> Bewaakt door `tests/wezen-kiezen.test.js`.
 
 > **Jouw beurt: `public/js/beurt.js`** (28 dec 2026). In een gevecht staat alles wat een speler kan op één
 > scherm: per Action, Bonus Action en Reaction zijn wapens, spells, krachten, features en drankjes.

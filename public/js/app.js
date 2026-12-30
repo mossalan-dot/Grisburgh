@@ -1,17 +1,17 @@
 import { api, campagneUitUrl, zetCampagne } from './api.js?v=334';
-import { keuzeWoord, SPREUK_VOORWAARDEN } from './geeft.js?v=61';
-import { initCampagne, renderArchiefDeuren, renderAvontuurDeuren, renderDienstenDeuren, renderPersonages, renderLocaties, renderOrganisaties, renderVoorwerpen, renderDocumenten, openEditor, WEAPON_PROPERTIES, PARAMETERIZABLE_PROPS } from "./render-campagne.js?v=679";
+import { keuzeWoord, SPREUK_VOORWAARDEN } from './geeft.js?v=62';
+import { initCampagne, renderArchiefDeuren, renderAvontuurDeuren, renderDienstenDeuren, renderPersonages, renderLocaties, renderOrganisaties, renderVoorwerpen, renderDocumenten, openEditor, WEAPON_PROPERTIES, PARAMETERIZABLE_PROPS } from "./render-campagne.js?v=680";
 import { initArchief, renderLogboek, openLogboekEditor } from "./render-archief.js?v=181";
 import { renderKaart, queueFlyTo, verversPins, nieuweKaart } from './render-kaart.js?v=53';
 import { renderDungeon, verversDungeon, plattegrondje, groepVanSpeler } from './render-dungeon.js?v=100';
 import { renderRelatiemap } from './render-relatiemap.js?v=62';
-import { renderProgressie, levelupFeatures } from './render-progressie.js?v=175';
+import { renderProgressie, levelupFeatures } from './render-progressie.js?v=176';
 import { acVan, AC_SOORT } from './ac-rekenen.js?v=1';
 import { renderBestiarium } from './render-bestiarium.js?v=60';
 import { renderSpreuken } from './render-spreuken.js?v=85';
 import './render-handleiding.js?v=2';
 import './render-melding.js?v=4';
-import { renderVaardigheden, zoekVaardigheden, heldenboekTekst } from './render-vaardigheden.js?v=414';
+import { renderVaardigheden, zoekVaardigheden, heldenboekTekst } from './render-vaardigheden.js?v=415';
 import { renderStatblock } from './render-statblock.js?v=10';
 import { initSocket } from "./socket-client.js?v=146";
 import { initDmPanel } from "./dm-panel.js?v=478";
@@ -39,12 +39,12 @@ import './wizard.js?v=25';
 import './tafels.js?v=2';
 import './terugblik.js?v=18';
 import './rage.js?v=23';
-import './summons.js?v=17';
+import './summons.js?v=18';
 import './klassekracht.js?v=67';
 import './bastion.js?v=19';
 import './stemronde.js?v=16';
 import './gevecht-regie.js?v=19';
-import './beurt.js?v=5';
+import './beurt.js?v=6';
 import { paneelHtml as buitPaneel } from './buit.js?v=1';
 import { zet as zetTekst } from './tekstvak.js?v=1';
 import * as blad from './blad.js?v=5';
@@ -1945,7 +1945,7 @@ async function _landingNieuwTegel() {
   if (!host || !_groepsWachtwoord || document.getElementById('landing-nieuw')) return;
   let stand = null;
   try {
-    await import('./personage-maken.js?v=277');
+    await import('./personage-maken.js?v=278');
     stand = await window.personageMaken.stand();
   } catch { return; }
   if (stand?.instellingen && stand.instellingen.aan === false) return;
@@ -1967,7 +1967,7 @@ async function _landingNieuwTegel() {
 
 async function _landingNieuw() {
   try {
-    await import('./personage-maken.js?v=277');
+    await import('./personage-maken.js?v=278');
     const stand = await window.personageMaken.stand();
     // Ook als hij al bij de DM ligt: dan zie je dat, en kun je hem nog
     // terughalen om iets te veranderen.
@@ -15123,6 +15123,7 @@ const HELP_CONFIG = {
 
   hulp_heldenboek_editor: () => ({ titel: 'Iets toevoegen aan de naslag', stappen: [
     { titel: 'Eerst: wát maak je?', tekst: 'De lijst bovenaan is de vraag waar de rest uit volgt. **Een regel binnen iets** is een feature: iets wat je op een bepaald level krijgt van je class, subclass, species of background. **Iets nieuws beginnen** is de houder zelf — een eigen class, subclass, species of background, nog zonder features.\n\nDaarom vraagt een houder niet om een level: hij ís geen regel op een ladder. De features hang je er daarna aan, met *Feature van een…*.', afbeelding: null },
+    { titel: 'Een feature die een wezen oproept', tekst: 'Tik het teken **Summon** aan en zoek bij *Roept op* een wezen uit het bestiarium. Er komt dan een knop op de feature.\n\nZet er meer wezens bij en de speler kiest bij het oproepen zelf welk het wordt. Met het kruisje haal je er een weg.', afbeelding: null },
     { titel: 'Een lijst waaruit je kiest', tekst: 'Blood Curses, Metamagic, Arcane Shots: opties die je niet op een vast level krijgt, maar kiest. Met **Verwijzing naar elders** zet je er een bij.\n\nLaat **Subclass** leeg als de lijst van de class zelf is. Vul je hem in, dan liggen de kaartjes er pas als je die subclass aanvinkt. De **naam van de lijst** wordt de kop erboven; gebruik een naam die er al is en je optie komt daarbij te liggen.\n\nLaat je de beschrijving leeg terwijl de optie al in de tekst van een feature staat, dan haalt het kaartje zijn tekst daar vandaan. Weghalen doe je met het potlood op het kaartje.', afbeelding: null },
     { titel: 'Herkomst en waaruit', tekst: '**Herkomst** zegt alleen óf het overgenomen is. Zet je iets anders dan *zelf verzonnen*, dan komt er een veld **Waaruit?** bij: de naam van het boek, of van de tafelgenoot die het bedacht.\n\nDat is geen boekhouding om de boekhouding. Het bepaalt wat je later mag meenemen naar een andere campagne: zelf verzonnen mag mee, overgenomen tekst niet. Over een jaar weet je het niet meer.', afbeelding: null },
     { titel: 'Beschrijving', tekst: 'Bij een feature: wat het doet. Bij een houder: wat het **is** — dat staat bovenaan het kaartje, vóór de features. Een lege regel begint een nieuwe alinea, en met de knoppen erboven maak je vet, cursief of gekleurd.\n\nNeem geen tekst over uit een boek dat niet van jou is. Vat het samen in je eigen woorden; dan mag het mee en leest het bovendien korter.', afbeelding: null },
@@ -15985,6 +15986,7 @@ const HELP_CONFIG = {
     stappen: [
       { titel: 'Wie er naast je loopt', tekst: 'Alles wat je zelf hebt opgeroepen: een familiar, een rijdier, een geest uit een spell. Je roept ze op met **Roep op** en stuurt ze weg met het kruisje.', afbeelding: null },
       { titel: 'Ook buiten een gevecht', tekst: 'Een familiar loopt met je mee door de stad. Begint er een gevecht, dan staat hij er vanzelf bij, met jouw plek in de beurtvolgorde — en als het gevecht uit is, blijft hij gewoon staan.', afbeelding: null },
+      { titel: 'Een wezen kiezen', tekst: 'Sommige features laten je kiezen wie er komt. Op de feature staat dan *Kies uit 4*. In het venster kies je het wezen, en je ziet meteen zijn AC, HP en Speed.', afbeelding: null },
       { titel: 'Soms vraagt hij om cijfers', tekst: 'Van zeven van de vijfentwintig kennen we het statblock; de rest staat in een boek waaruit we niets mogen overnemen. Dan vraagt hij één keer om HP en AC, onthoudt ze, en is de volgende keer weer één klik.', afbeelding: null },
       { titel: 'Een rust haalt niets weg', tekst: 'Hoe lang iets blijft verschilt per spell, en dat weet de app niet. Dus wist hij niets, maar zet er *van voor je rust* bij. Wegsturen blijft aan jou.', afbeelding: null },
     ] }),
