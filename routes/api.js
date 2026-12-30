@@ -4848,59 +4848,62 @@ function _hitDieForClass(naam) {
 // zoals hij is; dat is de knop waarmee de DM of de speler het maximum bijstelt
 // (een Wizard met een Ring of Spell Storing, een huisregel, wat dan ook). Alleen
 // wat níét met de hand gezet is volgt de tabel.
-const SLOT_VOL = {                      // caster-level → slots per spreukniveau
-  1:[2], 2:[3], 3:[4,2], 4:[4,3], 5:[4,3,2], 6:[4,3,3], 7:[4,3,3,1], 8:[4,3,3,2],
-  9:[4,3,3,3,1], 10:[4,3,3,3,2], 11:[4,3,3,3,2,1], 12:[4,3,3,3,2,1],
-  13:[4,3,3,3,2,1,1], 14:[4,3,3,3,2,1,1], 15:[4,3,3,3,2,1,1,1], 16:[4,3,3,3,2,1,1,1],
-  17:[4,3,3,3,2,1,1,1,1], 18:[4,3,3,3,3,1,1,1,1], 19:[4,3,3,3,3,2,1,1,1], 20:[4,3,3,3,3,2,2,1,1],
-};
-// Warlock rekent apart: een paar slots die na een kórte rust terugkomen.
-const SLOT_PACT = { 1:[1,1], 2:[2,1], 3:[2,2], 4:[2,2], 5:[2,3], 6:[2,3], 7:[2,4],
-  8:[2,4], 9:[2,5], 10:[2,5], 11:[3,5], 12:[3,5], 13:[3,5], 14:[3,5], 15:[3,5],
-  16:[3,5], 17:[4,5], 18:[4,5], 19:[4,5], 20:[4,5] };
-
-const _CASTER_VOL   = new Set(['bard', 'cleric', 'druid', 'sorcerer', 'wizard']);
-const _CASTER_HALF  = new Set(['paladin', 'ranger']);   // multiclass: naar beneden
-const _CASTER_ART   = 'artificer';                      // altijd naar boven
-
+// Wie er cast en met welke tabel staat in lib/spellcasting.js, plus wat de DM bij
+// een class of subclass invulde.
 // Welke klassen en levels heeft dit personage? Eén plek, want zowel de Hit Dice
 // als de slots als het spreukverzoek willen dit weten.
 function _klasseLevels(p) {
-  const uit = [[String(p.klasse || '').trim(), parseInt(p.klasseLevel ?? p.level) || 0]];
+  const uit = [[String(p.klasse || '').trim(), parseInt(p.klasseLevel) || parseInt(p.level) || 0, String(p.subclass || '').trim()]];
   if ((p.multiclass === true || p.multiclass === 'true') && p.multiKlasse) {
-    uit.push([String(p.multiKlasse).trim(), parseInt(p.multiKlasseLevel) || 0]);
+    uit.push([String(p.multiKlasse).trim(), parseInt(p.multiKlasseLevel) || 0, String(p.multiSubclass || '').trim()]);
   }
   return uit.filter(([k, n]) => k && n > 0);
 }
 
-function _slotsAfgeleid(profile) {
-  const paren = _klasseLevels(profile);
-  if (!paren.length) return {};
-
-  let casterLvl = 0, warlockLvl = 0, alleenEen = paren.length === 1;
-  for (const [klasse, lvl] of paren) {
-    const k = klasse.toLowerCase();
-    if (k === 'warlock')            warlockLvl += lvl;
-    else if (_CASTER_VOL.has(k))    casterLvl  += lvl;
-    else if (k === _CASTER_ART)     casterLvl  += Math.ceil(lvl / 2);
-    else if (_CASTER_HALF.has(k))   casterLvl  += alleenEen ? Math.ceil(lvl / 2) : Math.floor(lvl / 2);
-    // Barbarian, Fighter, Monk, Rogue: geen slots. Een Eldritch Knight of Arcane
-    // Trickster telt in de regels voor een derde mee, maar dat hangt aan de
-    // subklasse en niet aan de klasse — die zet de DM met de hand.
-  }
-
+// Wat deze campagne bij haar classes heeft staan. Zonder eigen progressie is dat
+// leeg, en dan geldt wat de app zelf kent.
+function _castProg() {
+  try { return storage.readJSON('progression.json') || {}; } catch { return {}; }
+}
+// Waar komt de magie van dit personage vandaan? Eén regel per class, met de
+// casting van de class of van zijn subclass, en het level in die class. Een
+// Fighter van level 2 die Eldritch Knight wordt cast nog niet en staat er niet bij.
+function _castBronnen(profile, prog = _castProg()) {
+  return _klasseLevels(profile || {}).map(([klasse, level, sub]) => {
+    const cast = SC.voor(prog, klasse, sub), nu = SC.op(cast, level);
+    if (!nu.cantrips && !nu.voorbereid && !nu.slots.some(Boolean)) return null;
+    return { klasse, sub: cast.van === 'subclass' ? SC.subNaam(prog, klasse, sub) : '', level, cast, nu };
+  }).filter(Boolean);
+}
+function _slotsAfgeleid(profile, prog) {
   const uit = {};
-  if (casterLvl > 0) {
-    (SLOT_VOL[Math.min(casterLvl, 20)] || []).forEach((max, i) => { uit[i + 1] = { max, used: 0 }; });
-  }
-  if (warlockLvl > 0) {
-    // Pact magic staat in de regels naast je gewone slots. Deze app kent één
-    // tabel, dus bij een Warlock-multiclass tellen we ze bij het hoogste niveau
-    // op — en dat is precies een geval waar de DM met de hand wil kunnen bijsturen.
-    const [aantal, niveau] = SLOT_PACT[Math.min(warlockLvl, 20)] || [0, 0];
-    if (aantal > 0) uit[niveau] = { max: (uit[niveau]?.max || 0) + aantal, used: 0 };
-  }
+  for (const [n, s] of Object.entries(SC.slots(_castBronnen(profile, prog)))) uit[n] = { max: s.max, used: 0, ...(s.kort ? { kort: s.kort } : {}) };
   return uit;
+}
+// Dezelfde bronnen met de getallen van dit personage erbij: modifier, Spell Save
+// DC en attack bonus. Voor het blad, het spreukenboek en de afdruk.
+function _castVoor(profile, prog) {
+  const p = profile || {}, totaal = parseInt(p.level) || 1;
+  const pb = parseInt(p.profBonus) || 2 + Math.floor((Math.max(1, totaal) - 1) / 4);
+  return _castBronnen(p, prog).map(({ klasse, sub, level, cast, nu }) => {
+    const mod = Math.floor(((parseInt(p[cast.ability]) || 10) - 10) / 2);
+    return { klasse, sub, level, ability: cast.ability, mod, dc: 8 + pb + mod, atk: pb + mod, lijst: cast.lijst,
+      cantrips: nu.cantrips, voorbereid: nu.voorbereid, slots: nu.slots.some(Boolean), rust: cast.rust,
+      wisselCantrip: cast.wisselCantrip, wisselSpell: cast.wisselSpell, focus: cast.focus };
+  });
+}
+// Na een Short Rest: alleen de slots die dan ook echt terugkomen. Cast je uit
+// twee bronnen, dan gaan we ervan uit dat je die van de korte rust het eerst opmaakte.
+function _slotsKorteRust(dmState, characterId) {
+  const bewaard = (dmState.playerSpellSlots || {})[characterId]; if (!bewaard) return 0;
+  const bronnen = _castBronnen((dmState.playerProfiles || {})[characterId]).filter(b => b.nu.slots.some(Boolean));
+  const alles = bronnen.length > 0 && bronnen.every(b => b.cast.rust === 'kort'), kort = SC.slots(bronnen);
+  let terug = 0;
+  for (const [n, s] of Object.entries(bewaard)) {
+    const erbij = Math.min(s?.used || 0, alles ? Infinity : kort[n]?.kort || 0);
+    if (erbij > 0) { s.used -= erbij; terug += erbij; }
+  }
+  return terug;
 }
 
 // Wat de speler te zien krijgt: de afgeleide tabel, met daar overheen wat er
@@ -4912,7 +4915,7 @@ function _slotsVoorSpeler(dmState, characterId) {
   const uit = _slotsAfgeleid(profiel);
   for (const [lvl, val] of Object.entries(bewaard)) {
     if (!val || typeof val !== 'object') continue;
-    if (val.handmatig) uit[lvl] = { max: val.max || 0, used: val.used || 0, handmatig: true };
+    if (val.handmatig) uit[lvl] = { max: val.max || 0, used: val.used || 0, handmatig: true, ...(uit[lvl]?.kort ? { kort: uit[lvl].kort } : {}) };
     else if (uit[lvl]) uit[lvl] = { ...uit[lvl], used: Math.min(val.used || 0, uit[lvl].max) };
   }
   // Een handmatig op 0 gezet niveau hoort weg te blijven.
@@ -5559,6 +5562,7 @@ function _rageRust(dmState, spelers, soort) {
 //     actief:   { '<klasse>.<actie>': { sinds, tekst, doelId, doelNaam, doelToken } },
 //   }
 //   dmState.inspiratieDie[charId] = { die, vanId, vanNaam }  // wat een Bard je gaf
+const SC = require('../lib/spellcasting');
 const KK = require('../lib/klassekrachten');
 const WB = require('../lib/werkbank');
 const MK = require('../lib/medaillekast');
@@ -8028,6 +8032,16 @@ router.post('/party/long-rest', requireDM, (req, res) => {
       slots[lvl].used = 0;
     }
   });
+  // En wie na een Long Rest mag wisselen, hoort dat bij het wakker worden.
+  spelers.forEach(char => {
+    const ruil = new Set();
+    for (const c of _castVoor((dmState.playerProfiles || {})[char.id])) {
+      if (c.voorbereid && c.wisselSpell === 'lang') ruil.add('je voorbereide spells');
+      if (c.voorbereid && c.wisselSpell === 'lang-een') ruil.add('één voorbereide spell');
+      if (c.cantrips && c.wisselCantrip === 'lang') ruil.add('één cantrip');
+    }
+    if (ruil.size) _sum(char.id).wisselen = [...ruil];
+  });
 
   // ── 2c. Hit Dice → alles terug ──
   if (!dmState.playerHitDice) dmState.playerHitDice = {};
@@ -8319,13 +8333,8 @@ router.post('/party/short-rest', requireDM, (req, res) => {
       }
     });
 
-    // Warlock pact-slots herstellen op korte rust
-    const klassen = [profile.klasse, profile.multiKlasse].map(k => String(k || '').toLowerCase());
-    let pactReset = false;
-    if (klassen.includes('warlock')) {
-      const slots = dmState.playerSpellSlots[cid];
-      if (slots) { for (const lvl of Object.keys(slots)) { if (slots[lvl].used) { slots[lvl].used = 0; pactReset = true; } } }
-    }
+    // Slots die na een Short Rest terugkomen: Pact Magic, en wat de DM zo instelde.
+    const pactReset = _slotsKorteRust(dmState, cid);
 
     // Hit Dice-info voor het interactieve paneel
     const pool = _hitDicePool(profile);
@@ -8439,20 +8448,10 @@ function _levelBijXp(xp) {
 
 const LEVELUP_METHODES = ['gemiddelde', 'app', 'tafel'];
 
-// Cantrips en voorbereide spreuken per klasse per level. Stond nergens: de
-// progressiedata heeft alleen features, en hun tekst verwijst naar een kolom
-// van een tabel die wij niet hadden — dus kon het venster niet zeggen of je er
-// spreuken bij kreeg. Bron: SRD 5.2 (CC BY 4.0), zie
-// scripts/srd-2024/srd-spreukentellers.js.
-let _spreukTellers = null;
-function _spreukTellersVoor(klasse) {
-  if (_spreukTellers === null) {
-    try { _spreukTellers = require('../bronnen/srd-spreukentellers.json'); }
-    catch { _spreukTellers = {}; }
-  }
-  const n = String(klasse || '').trim().toLowerCase();
-  const sleutel = Object.keys(_spreukTellers).find(k => k.toLowerCase() === n);
-  return sleutel ? _spreukTellers[sleutel] : null;
+// Cantrips en voorbereide spreuken op dit class level, voor deze class met deze
+// subclass. Komt uit dezelfde casting als de slots.
+function _spreukTellersVoor(klasse, sub, level) {
+  return SC.op(SC.voor(_castProg(), klasse, sub), level);
 }
 
 function _levelupCfg(meta) {
@@ -9248,8 +9247,7 @@ function _maakBronnen() {
     : null;
   return {
     klassen, species, backgrounds,
-    tellers: bronnen.lees('srd-spreukentellers') || {},
-    spreuken: alleSpreuken,
+        spreuken: alleSpreuken,
     wapens: personageConcept.wapensVoor().map(kaal),
     gereedschap: _gereedschapLijst().map(g => ({ ...g, beeld: _kaartjeBeeld(g.naam) })),
     // Het uitsnijdpunt per spreukplaat: de maker toont dezelfde kaarten als
@@ -9295,6 +9293,7 @@ function _conceptAntwoord(c, dmState) {
     // En per class apart, voor een multiclass: een Wizard 3 / Cleric 2 kiest
     // zijn Wizard-spreuken als Wizard van level 3, niet als caster van 5.
     slotsPer: _conceptSlotsPer(c),
+    castPer: Object.fromEntries(_castBronnen(profiel, prog).map(b => [b.klasse, { ...b.nu, lijst: b.cast.lijst, sub: b.sub }])),
     groeiSlots: personageConcept.groeiSlots(c, prog),
     spreukFeats: _conceptSpreukFeats(c, prog),
     // -1 = onbeperkt. De DM maakt een personage met zijn eigen maker; een
@@ -9325,7 +9324,7 @@ function _conceptDelen(c) {
 }
 function _conceptSlotsPer(c) {
   const uit = {};
-  for (const [k, l] of _conceptDelen(c)) uit[k] = _slotsAfgeleid({ klasse: k, level: String(l) });
+  for (const [k, l] of _conceptDelen(c)) uit[k] = _slotsAfgeleid({ klasse: k, level: String(l), subclass: k === c.klasse ? c.subclass : c.multiSubclass });
   return uit;
 }
 
@@ -9401,7 +9400,7 @@ function _conceptOpruimen(c, oud, b = {}) {
       const lv = delen.find(([k]) => k === sleutel)?.[1];
       const feat = feats.find(f => f.sleutel === sleutel);
       if (!lv && !feat) { delete c.spreukenPer[sleutel]; continue; }
-      const maxNiv = feat ? 1 : Math.max(0, ...Object.keys(_slotsAfgeleid({ klasse: sleutel, level: String(lv) })).map(Number));
+      const maxNiv = feat ? 1 : Math.max(0, ...Object.keys(_slotsAfgeleid({ klasse: sleutel, level: String(lv), subclass: sleutel === c.klasse ? c.subclass : c.multiSubclass })).map(Number));
       c.spreukenPer[sleutel] = lijst.filter(i => {
         const sp = spreuken.get(i);
         return sp && sp.niveau <= maxNiv;
@@ -10106,13 +10105,16 @@ router.get('/characters/:characterId/level-up', attachRole, (req, res) => {
     // Cantrips en voorbereide spreuken tellen op het level ván die klasse, niet
     // op het totaal: een Wizard 3 in een multiclass gaat naar de rij van
     // Wizard 4, niet naar die van level 9.
-    const tel = _spreukTellersVoor(k.klasse);
-    if (tel) {
-      const nu = tel[String(k.level)] || {}, na = tel[String(k.level + 1)] || {};
+    const sub_ = k.veld === 'multiKlasseLevel' ? profile.multiSubclass : profile.subclass;
+    {
+      const nu = _spreukTellersVoor(k.klasse, sub_, k.level), na = _spreukTellersVoor(k.klasse, sub_, k.level + 1);
       const cErbij = (na.cantrips || 0) - (nu.cantrips || 0);
       if (cErbij > 0) groeit.push(`${cErbij} cantrip${cErbij === 1 ? '' : 's'} erbij (${na.cantrips} in totaal)`);
       const vErbij = (na.voorbereid || 0) - (nu.voorbereid || 0);
       if (vErbij > 0) groeit.push(`${vErbij} spreuk${vErbij === 1 ? '' : 'en'} meer voorbereid (${na.voorbereid} in totaal)`);
+      const c = SC.voor(_castProg(), k.klasse, sub_);
+      const ruil = [c?.wisselCantrip === 'level' && nu.cantrips ? 'één cantrip' : '', c?.wisselSpell === 'level' && nu.voorbereid ? 'één voorbereide spell' : ''].filter(Boolean);
+      if (ruil.length) groeit.push(`Je mag ${ruil.join(' en ')} omwisselen`);
     }
     if (profBonus(nuLevel + 1) > profBonus(nuLevel)) {
       groeit.push(`Proficiency bonus naar +${profBonus(nuLevel + 1)}`);
@@ -10329,9 +10331,9 @@ router.post('/characters/:characterId/level-up', attachRole, (req, res) => {
     kiezen.push({ soort: 'feat', klasse: gekozen.klasse, klasseLevel: gekozen.level + 1,
                   basis: _featsGekozen(profile) });
   }
-  const tel = _spreukTellersVoor(gekozen.klasse);
-  if (tel) {
-    const c = (tel[String(gekozen.level + 1)]?.cantrips || 0) - (tel[String(gekozen.level)]?.cantrips || 0);
+  {
+    const sub_ = gekozen.veld === 'multiKlasseLevel' ? profile.multiSubclass : profile.subclass;
+    const c = _spreukTellersVoor(gekozen.klasse, sub_, gekozen.level + 1).cantrips - _spreukTellersVoor(gekozen.klasse, sub_, gekozen.level).cantrips;
     if (c > 0) kiezen.push({ soort: 'cantrip', aantal: c, klasse: gekozen.klasse,
                              basis: _spreukenOpNiveau(dmState, characterId, 0) });
   }
@@ -11196,6 +11198,14 @@ router.get('/player-spellslots/:characterId', attachRole, (req, res) => {
   res.json(_slotsVoorSpeler(dmState, characterId));
 });
 
+// Waar je magie vandaan komt, met jouw getallen erbij.
+router.get('/player-casting/:characterId', attachRole, (req, res) => {
+  const { characterId } = req.params;
+  if (req.role !== 'dm' && req.session.characterId !== characterId)
+    return res.status(403).json({ error: 'Geen toegang' });
+  res.json({ bronnen: _castVoor((readDmState().playerProfiles || {})[characterId]) });
+});
+
 router.put('/player-spellslots/:characterId', attachRole, (req, res) => {
   const { characterId } = req.params;
   if (req.role !== 'dm' && req.session.characterId !== characterId)
@@ -11203,12 +11213,14 @@ router.put('/player-spellslots/:characterId', attachRole, (req, res) => {
   const dmState = readDmState();
   if (!dmState.playerSpellSlots) dmState.playerSpellSlots = {};
   // Vervang volledig zodat verwijderde levels ook echt verdwijnen
-  const MAX_SLOTS = 4; // sane D&D upper bound per level
+  // Een tabel met meer dan vier slots per level mag; met de hand houden we vier aan,
+  // tenzij de tabel van deze class er zelf meer geeft.
+  const tabel = _slotsAfgeleid((dmState.playerProfiles || {})[characterId]);
   const updated = {};
   for (const [lvl, val] of Object.entries(req.body)) {
     if (typeof val === 'object' && val !== null) {
       updated[lvl] = {
-        max:  Math.min(MAX_SLOTS, Math.max(0, parseInt(val.max)  || 0)),
+        max:  Math.min(Math.max(4, tabel[lvl]?.max || 0), Math.max(0, parseInt(val.max) || 0)),
         used: Math.max(0, parseInt(val.used) || 0),
         // `handmatig` zegt: iemand heeft dit maximum zélf gezet, dus laat de
         // afgeleide tabel er vanaf blijven. Zie _slotsVoorSpeler().
@@ -12725,10 +12737,13 @@ function _spreukVoorrekenen(dmState, characterId, index) {
   const lvl = Number(spreuk.level) || 0;
   const niveau = lvl === 0 ? 'Cantrip' : `Level ${lvl}`;
   const lijsten = (spreuk.classes || []).map(c => String(c?.name || c).toLowerCase());
-  const past = klassen.some(([k]) => lijsten.includes(String(k).toLowerCase()));
+  // Een Eldritch Knight leert van de Wizard-lijst, een Profane Soul van die van de
+  // Warlock: de casting zegt welke lijst telt, niet de naam van de class.
+  const mijn = [...new Set([..._castBronnen(p).flatMap(b => b.cast.lijst), ...klassen.map(([k]) => k)])];
+  const past = mijn.find(k => lijsten.includes(String(k).toLowerCase()));
   if (!lijsten.length) return `${wie} · ${niveau} · geen klassenlijst bij deze spreuk`;
   const op = past
-    ? `staat op de ${klassen.find(([k]) => lijsten.includes(String(k).toLowerCase()))[0]}-lijst`
+    ? `staat op de ${past}-lijst`
     : `staat niet op die lijst — wel te verklaren via Magic Initiate, een feat of een scroll`;
   return `${wie} · ${niveau} · ${op}`;
 }
@@ -15542,6 +15557,29 @@ router.get('/progression', attachRole, (req, res) => {
   res.json(base);
 });
 
+// Hoe elke class en subclass van deze campagne cast, voor het Heldenboek. `nu` is
+// wat er geldt, `standaard` wat de app zelf kent, `patronen` waar je mee kunt beginnen.
+router.get('/spellcasting', attachRole, (req, res) => {
+  if (!req.session?.role && !req.session?.characterId) return res.status(401).json({ error: 'Niet ingelogd' });
+  const prog = _progHuidig(), weg = req.role === 'dm' ? { classes: [], subclasses: [] } : _verborgenUit(storage.readJSON('meta.json'));
+  const uit = (lijst, n) => lijst.some(x => x.toLowerCase() === n.toLowerCase());
+  const nu = {}, eigen = [], standaard = {};
+  for (const [klasse, data] of Object.entries(prog.classes || {})) {
+    if (uit(weg.classes, klasse)) continue;
+    const zet = (sleutel, houder, geldt, bron) => {
+      if (geldt !== undefined) nu[sleutel] = geldt;
+      if (houder.spellcasting) eigen.push(sleutel);
+      if (bron) standaard[sleutel] = bron;
+    };
+    zet(klasse, data, SC.vanKlasse(prog, klasse), SC.standaard(klasse));
+    for (const [sub, sd] of Object.entries(data.subclasses || {})) {
+      if (!uit(weg.subclasses, sub)) zet(`${klasse}|${sub}`, sd, SC.vanSub(prog, klasse, sub), SC.standaard(klasse, sub));
+    }
+  }
+  res.json({ nu, eigen, standaard, patronen: SC.PATRONEN, begin: SC.BEGIN,
+    lijsten: [...new Set([..._SPREUK_KLASSEN, ...Object.values(nu).flatMap(c => c?.lijst || [])])].sort() });
+});
+
 router.put('/progression', requireDM, (req, res) => {
   const body = req.body || {};
   if (!body.classes || typeof body.classes !== 'object') {
@@ -15805,7 +15843,24 @@ router.put('/progression/houder', requireDM, (req, res) => {
       const t = String(inv[sleutel] || '').trim().slice(0, 120);
       if (t) basis[sleutel] = t;
     }
+    // Spellcasting staat sinds 30 dec 2026 op zijn eigen tabblad. Een eigen class
+    // van ervoor zei het hier, en dat mag bij het bewaren niet stil verdwijnen.
+    if (inv.castAbility === undefined && houder.basis?.castAbility) basis.castAbility = houder.basis.castAbility;
     if (Object.keys(basis).length) houder.basis = basis; else delete houder.basis;
+  }
+
+  // **Hoe deze class of subclass cast.** Alleen de afwijking wordt bewaard: zegt
+  // het formulier precies wat er zonder deze regel ook zou gelden, dan staat er niets.
+  if ((soort === 'class' || soort === 'subclass') && b.spellcasting !== undefined) {
+    const klasse = String(b.bron || '').trim();
+    delete houder.spellcasting;
+    if (b.spellcasting) {
+      const nieuw = SC.schoon(b.spellcasting);
+      const was = soort === 'class' ? SC.vanKlasse(prog, naam) : SC.vanSub(prog, klasse, naam);
+      // Zegt een subclass niets, dan volgt hij zijn class; cast die niet, dan is dat "geen".
+      const zonder = was !== undefined ? was || { geen: true } : SC.vanKlasse(prog, klasse) ? undefined : { geen: true };
+      if (nieuw && !(zonder !== undefined && SC.gelijk(nieuw, zonder))) houder.spellcasting = nieuw;
+    }
   }
 
   // **Wat je nodig hebt om in deze class bij te stappen.** Stond alleen in
@@ -16822,6 +16877,13 @@ router.post('/progression/houder/hernoemen', requireDM, (req, res) => {
   for (const k of Object.keys(bak)) delete bak[k];
   Object.assign(bak, opnieuw);
 
+  // Een spell list heet naar zijn class, dus die verwijzing gaat mee.
+  if (soort === 'class') for (const k of Object.values(prog.classes)) {
+    for (const h of [k, ...Object.values(k.subclasses || {})]) {
+      if (h.spellcasting?.lijst) h.spellcasting.lijst = h.spellcasting.lijst.map(x => (x.toLowerCase() === naam.toLowerCase() ? nieuw : x));
+    }
+  }
+
   const velden = _HOUDER_VELDEN[soort];
   const gelijk = (v) => String(v || '').trim().toLowerCase() === naam.toLowerCase();
   const meegegaan = [];
@@ -17118,7 +17180,10 @@ function _sheetPersonage(entity, dmState, prog, meta, personages) {
       return { nu, volgende: XP_DREMPELS[lvl + 1] ?? null };
     })() : null,
     hitDice:   { pool: _hitDicePool(profiel), spent: (dmState.playerHitDice || {})[id]?.spent || {} },
-    slots:     (dmState.playerSpellSlots || {})[id] || {},
+    // Niet de bewaarde stand maar wat de speler ziet: wie nog nooit een slot afvinkte
+    // had er op papier geen.
+    slots:     _slotsVoorSpeler(dmState, id),
+    casting:   _castVoor(profiel),
     // Zelfde regel als _effectiveCurrency(): staat de gedeelde beurs aan, dán is
     // dát de beurs van de party en telt playerCurrency niet meer mee. Anders
     // andersom niet allebei tonen — dan zou een speler denken dat hij 99 fl

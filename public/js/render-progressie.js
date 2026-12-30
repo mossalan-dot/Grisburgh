@@ -7,7 +7,7 @@ import * as tabs from './bladtabs.js?v=5';
 import * as bij from './bijhouden.js?v=2';
 import { beheert } from './blad.js?v=5';
 import { groeiVan } from './feature-groei.js?v=1';
-import { eisenUit, eisenStand, groepTekst, kennisVan, stilAlsGehaald, momentVan } from './eisen.js?v=9';
+import { eisenUit, eisenStand, groepTekst, kennisVan, stilAlsGehaald, momentVan } from './eisen.js?v=10';
 import { ACTIE_SOORTEN, actiesVan, geeftTekst, voorstelVoorBlad, deelTekst as geeftDeelTekst, landtOpBlad, isVoorwaardelijk, keuzeWoord, kiesTerugZin, worpVoorLevel, worpTekst, worpFormule, worpWatVan, worpWatIcoon, worpGroepen } from './geeft.js?v=61';
 
 // ── Hulpfuncties ───────────────────────────────────────────────────
@@ -875,10 +875,11 @@ const _EPIC_FEATS = [
 // `klasse-basis.json` (welke class geeft welke training, wie cast) en
 // `feat-koppelingen.json` (de meegeleverde eisen, voor een campagne die ze
 // niet zelf heeft ingevuld).
-let _klasseBasis = null, _klasseBasisPromise = null;
+let _klasseBasis = null, _klasseBasisPromise = null, _castNu = null;
 let _featKoppel = null, _featKoppelPromise = null;
 function _laadEisBronnen() {
   if (!_klasseBasisPromise) {
+    fetch('/api/spellcasting').then(r => (r.ok ? r.json() : null)).then(d => { _castNu = d?.nu || null; }).catch(() => {});
     _klasseBasisPromise = fetch('/api/bron/klasse-basis')
       .then(r => r.json()).then(d => { _klasseBasis = d?.klassen || {}; return _klasseBasis; })
       .catch(() => { _klasseBasis = {}; _klasseBasisPromise = null; return {}; });
@@ -919,7 +920,7 @@ function _featStand(naam, isEpic) {
   // nemen, hoe hoog je scores ook staan. Dat is geen "nog niet" maar een
   // "hier niet", en zonder dit weet `standVan` het niet.
   return eisenStand(eisen, prof,
-    { ...kennisVan(_klasseBasis, prof.featChoices), moment: isEpic ? 'epic' : 'asi' });
+    { ...kennisVan(_klasseBasis, prof.featChoices, _castNu), moment: isEpic ? 'epic' : 'asi' });
 }
 
 // Feat-bibliotheek uit de campagnedata (door DM bewerkbaar). Valt terug op de

@@ -36943,3 +36943,34 @@ button.av-mens:hover { background: rgba(196,168,122,.28); }
 .av-blad .gv-naam { font-size: 19px; } .av-blad :is(.gv-datum, .gv-tegen, .gv-feit, .gv-log summary, .gv-log-regel) { font-size: 16px; }
 .av-blad .gv-quote { font-size: 19px; } .av-blad .gv-quote cite { font: 16px 'Crimson Text', serif; text-transform: none; letter-spacing: 0; }
 .av-zoek .icon + input:is(:focus, :focus-visible), .av-notitie > textarea:is(:focus, :focus-visible) { outline: 0 !important; box-shadow: none; }
+
+/* ── SPELLCASTING OP DE KLASSEKAART ─────────────────────────────────────────
+   Het tabblad waar je leest en instelt hoe een class of subclass cast, en het
+   blokje op het spreukenboektabblad van een speler. Zie public/js/spellcasting.js. */
+.sc-schuif { overflow-x: auto; max-width: 100%; margin-top: 10px; }
+.sc-lees { width: 100%; font: 16px 'Crimson Text', serif; font-variant-numeric: tabular-nums; }
+.sc-lees th, .sc-lees td { padding: 3px 4px; text-align: center; } .sc-lees td i { color: #a08a62; font-style: normal; }
+.sc-lees tbody tr:nth-child(even) td { background: rgba(196,168,122,.12); }
+.sc-kop { margin: 14px 0 6px; }
+.sc-lijsten { display: flex; flex-wrap: wrap; gap: 6px; }
+.sc-lijst { min-height: 36px; padding: 4px 12px; border: 1px solid #b99a62; border-radius: 18px; background: #fbf4e2; color: #4a3010; font: 16px 'Crimson Text', serif; cursor: pointer; transition: background var(--duur-tik), color var(--duur-tik); }
+.sc-lijst.is-aan { background: #6a4518; border-color: #6a4518; color: #fdf3dc; }
+.sc-tabel { border-collapse: collapse; margin: 0 auto; font-variant-numeric: tabular-nums; }
+.sc-tabel th { padding: 3px 4px; font: 600 12px 'Cinzel', serif; color: #5a3a10; }
+.sc-tabel tbody th { position: sticky; left: 0; z-index: 1; min-width: 26px; background: #f6eeda; font-size: 14px; }
+.sc-tabel td { padding: 1px; }
+.sc-tabel td:nth-child(3) { padding-right: 10px; }
+.sc-tabel input { display: block; width: 38px; height: 32px; box-sizing: border-box; border: 1px solid #cdb27d; border-radius: 4px; background: #fffaf0; color: #2a1a08; text-align: center; font: 17px 'Crimson Text', serif; }
+.sc-tabel td:nth-child(2) input, .sc-tabel td:nth-child(3) input { width: 52px; }
+.sc-tabel input:focus { outline: 2px solid #a8752a; outline-offset: 0; }
+.sc-mee { animation: sc-mee var(--duur-groot) var(--vaart); }
+@keyframes sc-mee { from { background: #f0c860; } }
+@media (prefers-reduced-motion: reduce) { .sc-mee { animation: none; } }
+.sc-bronnen { display: grid; gap: 10px; margin-bottom: 16px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.sc-bron { padding: 10px 14px; border: 1px solid rgba(160,130,80,.45); border-radius: 8px; background: rgba(255,250,236,.6); color: #3a2410; font: 17px/1.35 'Crimson Text', serif; }
+.sc-bron-naam { font: 700 15px 'Cinzel', serif; } .sc-bron-feiten { color: #5a4020; } .sc-bron p { margin: 6px 0 0; font-size: 16px; }
+.sc-tellers { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 4px; } .sc-tel b { font-size: 20px; } .sc-tel.is-over b { color: #9a2a1a; }
+.sc-soort { margin-bottom: 14px; }
+.sc-tabel thead th[colspan="9"], .sc-lees thead th[colspan]:last-child { text-align: left; padding-left: 8px; }
+/* Dit is geen voorbeeld maar een uitgerekend getal, dus het moet te lezen zijn. */
+.player-spell-stat-input::placeholder { color: #6e5228; opacity: 1; font-size: inherit; }

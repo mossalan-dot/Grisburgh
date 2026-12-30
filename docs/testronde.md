@@ -5101,3 +5101,14 @@ benefits, waaronder een voorwaardelijke en een zonder vakje op het blad.
 - [ ] **Een missie weggooien** (DM): open het briefje, *Verwijderen*: hij vraagt het eerst
 - [ ] **Prikbord op een telefoon** (ALL): je ziet meteen alle kaartjes, en de knoppen staan op één regel
 - [ ] **Dungeon op een telefoon** (DM): de kaart staat boven en de kamers eronder, en de sluitknop is te zien
+
+## Spellcasting instellen (30 dec 2026)
+- [ ] **Eigen class die cast** (DM en speler): maak in de Naslag een nieuwe class, klap *Spellcasting* open en kies Half-Caster. Zet een speler op die class: hij krijgt het spreukentabblad, slots, een DC en zijn eigen spell list
+- [ ] **Subclass met magie** (DM en speler): open een Fighter-subclass, *Bewerken*, tabblad *Spellcasting*, en kies Third-Caster. Alleen wie die subclass heeft krijgt slots, een andere Fighter niet
+- [ ] **Eldritch Knight, Arcane Trickster, Arcane Archer** (speler): die werken zonder dat je iets instelt. De Arcane Archer heeft één cantrip en geen slots
+- [ ] **De tabel** (DM): zet op level 3 een ander aantal cantrips: de levels eronder met hetzelfde getal lopen mee en lichten kort op, en je cursor blijft waar hij is
+- [ ] **Terug naar het boek** (DM): verander iets bij de Wizard, bewaar, open opnieuw en druk op *Terug naar het boek*: alles staat weer zoals het was
+- [ ] **Short Rest** (DM en speler): een Warlock krijgt zijn slots terug, een Wizard niet. Bij een Wizard/Warlock komen alleen de slots van Pact Magic terug
+- [ ] **Zelf een DC invullen** (speler): het uitgerekende getal staat in het lege veld. Vul een ander getal in: dat geldt, ook in het spreukenboek en bij *Jouw beurt*. Maak het leeg en de app rekent weer
+- [ ] **Level omhoog en Long Rest** (speler): een Eldritch Knight van 6 naar 7 hoort dat hij een slot van level 2 krijgt; na een Long Rest leest een Wizard wat hij mag wisselen
+- [ ] **Personage maken** (speler): een nieuw personage kiest uit de goede spell list, met het goede aantal

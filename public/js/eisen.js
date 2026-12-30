@@ -452,7 +452,7 @@ export function standVan(e, profiel, kennis = {}) {
       const klassen = klassenVan(profiel);
       if (!klassen.length) return null;
       const weet = klassen.map(k => kennis.castVan?.(k));
-      if (weet.some(Boolean)) return true;
+      if (weet.some(Boolean) || [profiel.subclass, profiel.multiSubclass].some(s => kennis.castSub?.(s))) return true;
       return weet.every(x => x !== undefined) ? false : null;
     }
     case 'class':
@@ -522,7 +522,7 @@ export function eisenStand(eisen, profiel, kennis) {
 //
 // `klassen` is `bronnen/klasse-basis.json → klassen`; `featChoices` is het
 // veld van het spelersblad (een JSON-string of een object).
-export function kennisVan(klassen, featChoices) {
+export function kennisVan(klassen, featChoices, cast = null) {
   const tabel = klassen || {};
   const naam = (kleine) => Object.keys(tabel)
     .find(n => n.toLowerCase() === String(kleine || '').toLowerCase()) || '';
@@ -533,7 +533,13 @@ export function kennisVan(klassen, featChoices) {
     // De tegenhanger, die er niet was: `klasse-basis.json` draagt `weapons`
     // naast `armor`, maar niemand vroeg ernaar.
     weaponVan: (k) => tabel[naam(k)]?.weapons,
-    castVan:  (k) => { const n = naam(k); return n ? !!tabel[n].castAbility : undefined; },
+    // Wat de campagne zegt gaat voor (GET /spellcasting), ook over een subclass.
+    castVan:  (k) => {
+      const n = cast && Object.keys(cast).find(x => x.toLowerCase() === String(k || '').toLowerCase());
+      if (n) return !!cast[n];
+      const b = naam(k); return b ? !!tabel[b].castAbility : undefined;
+    },
+    castSub:  (s) => !!s && Object.keys(cast || {}).some(k => cast[k] && k.toLowerCase().endsWith(`|${String(s).toLowerCase()}`)),
     feats: feats || {},
   };
 }

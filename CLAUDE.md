@@ -348,7 +348,7 @@ De app gebruikt querystring cache-busting (`?v=N`). **Vergeten = browser haalt o
 **Huidige versies (bij te houden):**
 
 ```
-index.html  : app.js?v=1671  sound-manager.js?v=19  theme.css?v=1178
+index.html  : app.js?v=1672  sound-manager.js?v=19  theme.css?v=1179
 app.js      : ac-rekenen.js?v=1  adoptie.js?v=1  api.js?v=334  bastion.js?v=19  beurt.js?v=4
               bijhouden.js?v=2  blad.js?v=5  bladtabs.js?v=5  bord.js?v=2  conditions.js?v=8  dagkeuze.js?v=16  diensten.js?v=2  dm-panel.js?v=477
               dobbel-effect.js?v=2  dobbel-subklassen.js?v=2  dobbel3d.js?v=4
@@ -357,12 +357,12 @@ app.js      : ac-rekenen.js?v=1  adoptie.js?v=1  api.js?v=334  bastion.js?v=19  
               klanken.js?v=3  klassekracht.js?v=65  leven.js?v=6  lint.js?v=2
               media-picker.js?v=29  omslaan.js?v=7  overgang.js?v=4  rage.js?v=23
               render-archief.js?v=178  render-bestiarium.js?v=59
-              render-campagne.js?v=675  render-dungeon.js?v=99
+              render-campagne.js?v=676  render-dungeon.js?v=99
               render-handleiding.js?v=2  render-kaart.js?v=52
-              render-melding.js?v=4  render-progressie.js?v=174
-              render-relatiemap.js?v=60  render-spreuken.js?v=83
-              render-statblock.js?v=10  render-vaardigheden.js?v=413
-              schetsen.js?v=12  schuif.js?v=2  sigil.js?v=4  socket-client.js?v=142
+              render-melding.js?v=4  render-progressie.js?v=175
+              render-relatiemap.js?v=60  render-spreuken.js?v=84
+              render-statblock.js?v=10  render-vaardigheden.js?v=414
+              schetsen.js?v=12  schuif.js?v=2  sigil.js?v=4  socket-client.js?v=142  spellcasting.js?v=1
               stemronde.js?v=16  summons.js?v=17  tafels.js?v=2
               tekstvak.js?v=1  terugblik.js?v=18  wizard.js?v=25
 render-archief.js : avontuur.js?v=1
@@ -1228,6 +1228,19 @@ dm-panel.js : akte-schrijven.js?v=58  api.js?v=334  bewaren.js?v=1  combat-canva
 > - **Meet eerst voordat je animaties stilzet.** De honderd eindeloze animaties bleken in rust niets te kosten. Alleen de glans
 >   wel, want die verschoof `left`; met `translate` ging hij van 54 naar 2 ms per seconde.
 > Bewaakt door `tests/bord.test.js`.
+
+> **Hoe een class cast: `lib/spellcasting.js`** (30 dec 2026). Negen namen in de code bepaalden wie slots had. Nu is er
+> één plek, en die kent elke class én subclass.
+> - **Wat het boek zegt staat in `KLASSEN` en `SUBKLASSEN`**, wat de campagne ervan maakt op de class of subclass zelf
+>   (`progression.json`, veld `spellcasting`), en alleen als het afwijkt. Een subclass wint van zijn class;
+>   `{geen:true}` is "cast niet", geen veld is "volgt zijn class".
+> - **Vraag nooit aan een naam of iemand cast.** Server: `_castVoor(profile)` en `_slotsVoorSpeler`. Client:
+>   `GET /player-casting/:id` (wat een personage nu heeft) en `GET /spellcasting` (alles, voor het Heldenboek).
+> - `SC.slots(bronnen)` telt multiclass op en zegt per slotniveau hoeveel er na een Short Rest terugkomt (`kort`).
+> - **`public/js/spellcasting.js`** tekent het tabblad *Spellcasting* (lezen en instellen) en het blokje op het spelersblad.
+>   Een cel trekt door tot het volgende getal (`zetCel`), rechtstreeks in de pagina, zodat de cursor blijft staan.
+> - De DC en attack bonus op het blad zijn uitgerekend; wat een speler zelf invult wint.
+> Bewaakt door `tests/spellcasting.test.js`.
 
 > **Een teller loopt nooit terug** (26 nov 2026). `bronnen/srd-spreukentellers.json`
 > zei dat een Druid op level 7 vier cantrips kent en op level 8 nog maar drie —

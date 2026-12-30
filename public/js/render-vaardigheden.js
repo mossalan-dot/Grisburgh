@@ -16,7 +16,8 @@
 
 import { api } from './api.js?v=334';
 import { optieKaarten } from './klassekeuzes.js?v=1';
-import { naslagBron } from './render-progressie.js?v=174';
+import * as SC from './spellcasting.js?v=1';
+import { naslagBron } from './render-progressie.js?v=175';
 // De condities staan op één plek, en dat is dit bestand — zie de kop daar.
 import { CONDITIONS, COND_ICON, condGroep, isEigenConditie, isAangepasteConditie } from './conditions.js?v=8';
 // Eén renderer voor elk statblok in de app — zie render-statblock.js.
@@ -28,7 +29,7 @@ import { GEEFT_SOORTEN, TAGS, tagsVan, tagIcoon, tagLabel, TERUG_OPTIES, ADVANTA
          SPREUK_VOORWAARDEN, voorwaardenTekst, watIcoon, actieWatLijst, actiesVan, actieTitel,
          landtOpBlad, isVoorwaardelijk } from './geeft.js?v=61';
 import { eisenUit, eisenStand, groepStand, groepTekst, eisenTekst, kennisVan,
-         EIS_SOORTEN, AB_NAAM, stilAlsGehaald, isHerhaalbaar, TRAINING } from './eisen.js?v=9';
+         EIS_SOORTEN, AB_NAAM, stilAlsGehaald, isHerhaalbaar, TRAINING } from './eisen.js?v=10';
 
 const esc  = s => window.app?.esc?.(s) ?? String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 // In een inline handler (`onclick="f('…')"`) decodeert de browser eerst het
@@ -405,6 +406,8 @@ function _voegLevelsSamen(lijst) {
 async function _load() {
   if (_all) return _all;
   _bron = await naslagBron();
+  // Hoe elke class en subclass cast. Hoort bij de progressie, dus hij wordt met haar ververst.
+  try { _castData = await api.get('/spellcasting'); } catch { _castData = null; }
   // **Hier ophalen en niet in `_klasseExtra()`.** De lus die er kaartjes van
   // maakt staat verderop in déze functie, en `_klasseExtra()` is een andere —
   // die draait los. De eerste versie zette `_klassekeuzes` daar, en dan draaide
@@ -969,7 +972,7 @@ let _openKaart = null;        // key van het kaartje dat openstaat
 const _kaartBlad = {};        // key → welke bladzijde
 
 const _KAART_BLAD_ICOON = { portret: 'image', schets: 'play', beschrijving: 'book-open',
-                            eigenschappen: 'scroll-text', naslag: 'external-link' };
+                            eigenschappen: 'scroll-text', naslag: 'external-link', kern: 'dice', spellcasting: 'sparkles' };
 
 
 // **Welk potlood hoort bij dit kaartje?** Drie editors naast elkaar — de
@@ -1436,7 +1439,7 @@ function _geeftZin(namen) {
 // De achtergrondkennis komt uit dezelfde helper als op de tijdlijn van de
 // speler: twee schermen die hetzelfde narekenen horen niet elk hun eigen
 // lijstje te bouwen.
-const _eisKennis = () => kennisVan(_klasseBasis, window._lastPlayerProfile?.featChoices);
+const _eisKennis = () => kennisVan(_klasseBasis, window._lastPlayerProfile?.featChoices, _castData?.nu);
 
 function _eisUit(it) {
   if (it.soort !== 'feat' && it.soort !== 'boon') return { level: 0, rest: '', eisen: [] };
@@ -2083,7 +2086,11 @@ function _kort(tekst) {
 // SRD 5.2 (CC BY 4.0) — dezelfde licentie waar de spreuken en de statblokken
 // uit komen. De Artificer staat niet in de SRD; daarvan tonen we alleen wat we
 // weten, in plaats van de rest te raden.
-let _klasseBasis = null, _spreukKlassen = null, _spreukAantal = null, _tellers = null, _featKoppel = null, _mcEisen = null;
+let _klasseBasis = null, _spreukKlassen = null, _spreukAantal = null, _featKoppel = null, _mcEisen = null;
+// Wat GET /spellcasting zegt (`nu['Wizard']`, `nu['Fighter|Eldritch Knight']`), en
+// het tabblad Spellcasting dat nu openstaat.
+let _castData = null, _castStand = null;
+const _castVan = (klasse, sub = '') => _castData?.nu?.[sub ? `${klasse}|${sub}` : klasse] || null;
 let _spreukNiveau = null;   // spreuknaam → niveau (0 = cantrip)
 // Creature Type, Size en Speed per species — de drie regels waar het boek mee
 // begint. Meegeleverd in `bronnen/species-basis.json`; wat de campagne zelf
@@ -2202,9 +2209,6 @@ async function _klasseExtra() {
     _spreukNiveau.set(String(sp.name || '').toLowerCase(), Number(sp.level) || 0);
     for (const k of klassen) _spreukAantal.set(k, (_spreukAantal.get(k) || 0) + 1);
   }
-  // De tellers (hoeveel cantrips en voorbereide spreuken per level) staan in
-  // hun eigen bron; de server leest ze al voor de level-up.
-  _tellers = await haal('srd-spreukentellers') || {};
 }
 
 const _AB_NAAM = { str: 'Strength', dex: 'Dexterity', con: 'Constitution',
@@ -2284,26 +2288,6 @@ function _klasseVoldoet(klasse, eisen) {
   return hard.every(g => groepStand(g, blad, _eisKennis()) === true);
 }
 
-
-// Wat een caster aan spreuken heeft: hoe groot zijn lijst is, en hoe de
-// tellers meegroeien van level 1 naar 20. Dat stond in de Spreuken-tab en in
-// `srd-spreukentellers.json`, maar nergens bij elkaar — terwijl het juist de
-// vraag is als je kiest wát je gaat spelen.
-function _spreukRegel(klasse, basis) {
-  if (!basis?.castAbility) return null;
-  const n = _spreukAantal?.get(klasse) || 0;
-  const t = _tellers?.[klasse] || null;
-  const delen = [];
-  if (n) delen.push(`${n} op de lijst`);
-  if (t?.['1'] && t?.['20']) {
-    const c1 = t['1'].cantrips, c20 = t['20'].cantrips;
-    const v1 = t['1'].voorbereid, v20 = t['20'].voorbereid;
-    if (c20) delen.push(`cantrips ${c1}${c20 !== c1 ? ` → ${c20}` : ''}`);
-    if (v20) delen.push(`voorbereid ${v1}${v20 !== v1 ? ` → ${v20}` : ''}`);
-  }
-  if (!delen.length) return null;
-  return ['Spells', delen.join(' · ')];
-}
 
 // ── Het kaartje van een class ───────────────────────────────────────────────
 // **De kerntrekken, en verder niets.** Hier stond een wand met de signature
@@ -2446,7 +2430,7 @@ function _beeldMis(img) {
 // `rijen` staat bij de beschrijving (een regel of twee), `kern` krijgt een
 // eigen bladzijde.
 function _bladerKaartHtml({ soort, naam, kleur, icoon, bijschrift = '', onder = '',
-                            uitleg = '', rijen = [], kern = null, extra = '', bron = '' }) {
+                            uitleg = '', rijen = [], kern = null, cast = null, extra = '', bron = '' }) {
   const beeld = _hbBeeld(soort, naam);
   const focus = _hbBeeldRuw(soort, naam)?.focus || '';
   const veilig = esc(naam).replace(/'/g, "\\'");
@@ -2484,6 +2468,11 @@ function _bladerKaartHtml({ soort, naam, kleur, icoon, bijschrift = '', onder = 
     <div class="vk-blad vk-blad--kern">
       <div class="vk-kerntrekken">${esc(kern.kop || 'Core Traits')}</div>
       ${dlHtml(kern.rijen)}
+    </div>`); }
+  if (cast) { soorten.push({ soort: 'spellcasting', label: 'Spellcasting' }); bladen.push(`
+    <div class="vk-blad vk-blad--kern">
+      <div class="vk-kerntrekken">Spellcasting</div>
+      ${dlHtml(SC.rijen(cast, _castData?.patronen))}
     </div>`); }
 
   // Klikken opent het venster met het hele verhaal, net als bij de features
@@ -2528,7 +2517,9 @@ function _bladerKaartHtml({ soort, naam, kleur, icoon, bijschrift = '', onder = 
 function _basisVan(klasse) {
   const uitBron = _klasseBasis?.[klasse] || {};
   const eigen   = _bron?.prog?.classes?.[klasse]?.basis || null;
-  return eigen ? { ...uitBron, ...eigen } : uitBron;
+  const b = eigen ? { ...uitBron, ...eigen } : uitBron;
+  // Waar een class mee cast staat op het tabblad Spellcasting en nergens anders.
+  return _castData ? { ...b, castAbility: _castVan(klasse)?.ability || null } : b;
 }
 
 // Bijbeginnen in deze class. Dat stond alleen bij de level-up, waar de server
@@ -2703,11 +2694,14 @@ function _klasseRijen(klasse) {
   ].filter(Boolean);
 }
 
+// De spell lists waar deze class of subclass uit leert, voor zover er iets op staat.
+const _lijstenVan = (klasse, sub = '') => (_castVan(klasse, sub)?.lijst || []).filter(l => _spreukAantal?.get(l));
+
 function _klasseKaartHtml(klasse) {
   const basis = _basisVan(klasse);
   const data  = _bron?.prog?.classes?.[klasse];
   const uitleg = String(data?.desc || '').trim();
-  const heeftSpreuken = basis.castAbility && (_spreukAantal?.get(klasse) || 0);
+  const heeftSpreuken = _lijstenVan(klasse).length;
   // **Wat een class ís, niet wat hij heeft.** Hier stonden negen regels Core
   // Traits — hit die, saves, skills, trainingen — terwijl die allemaal ook in
   // het venster erachter staan. Een kaartje dat je omdraait hoort het verhaal
@@ -2727,6 +2721,7 @@ function _klasseKaartHtml(klasse) {
     // De Core Traits hoeven niet meer te wijken voor de beschrijving: ze
     // hebben hun eigen bladzijde, met de vindplaats eronder.
     kern: { kop: 'Core Traits', rijen: [..._klasseRijen(klasse), ...uitRij] },
+    cast: _castVan(klasse),
     extra: `
       ${_tabelVan(klasse) ? `
         <button class="vk-naar-spreuken" title="Wat er per level verandert"
@@ -2734,7 +2729,7 @@ function _klasseKaartHtml(klasse) {
           ${icon('dice')} Class table</button>` : ''}
       ${heeftSpreuken ? `
         <button class="vk-naar-spreuken" title="De spreuken die deze class kan leren"
-          onclick="event.stopPropagation();window.vaardigheden.naarSpreuken('${escArg(klasse)}')">
+          onclick="event.stopPropagation();window.vaardigheden.naarSpreuken('${escArg(_lijstenVan(klasse)[0])}')">
           ${icon('book-open')} Spell list</button>` : ''}
 ${_klassekeuzeKnoppen(klasse)}`,
   });
@@ -2766,7 +2761,7 @@ function _subklasseKaartHtml(klasse, sub) {
     icoon: veld?.icon || SOORTEN[laag.soort].icon, bijschrift: `${label} · ${klasse}`,
     // De eigen ondertitel van de DM, direct onder "Primal Path · Barbarian".
     onder: String(data.ondertitel || '').trim(),
-    uitleg, rijen,
+    uitleg, rijen, cast: laag.soort === 'subclass' ? _castVan(klasse, sub) : null,
     extra: `
       ${n || uitleg ? '' : `<p class="vk-noot">Van deze ${laag.soort === 'variant' ? 'variant' : 'subklasse'} staat er geen tekst in de app — die komt uit het boek en mag daar niet uit overgenomen worden.</p>`}
       ${laag.soort === 'subclass' ? _klassekeuzeKnoppen(klasse, sub) : ''}`,
@@ -5012,7 +5007,8 @@ function _kaartVenster(soort, naam, bron = '') {
   const rijen = _houderRijen(soort, naam, bron, { metBoek: false });
   // De knop naar de spreukenlijst stond op het kaartje zelf en viel daar weg
   // zodra de kerngegevens de hoogte opmaakten. Hier is er plaats voor.
-  const naarSpreuken = soort === 'class' && (_spreukAantal?.get(naam) || 0);
+  const cast = soort === 'class' ? _castVan(naam) : soort === 'subclass' ? _castVan(bron, naam) : null;
+  const naarSpreuken = soort === 'class' ? _lijstenVan(naam) : soort === 'subclass' ? _lijstenVan(bron, naam) : [];
   // `elders` is hier een **aantal**: hoeveel van die features alleen bij naam
   // bekend zijn. Dat kan nu naast eigen features staan — bewerk je er één van
   // een subclass uit een boek, dan is die eigen en blijven de andere wegwijzer.
@@ -5059,9 +5055,16 @@ function _kaartVenster(soort, naam, bron = '') {
         </div>
         <div id="dtab-verhaal">${verhaalHtml}</div>
         <div id="dtab-eigenschappen" class="hidden">${eigenHtml}</div>`
+      : cast ? `
+        <div class="detail-tab-nav">
+          <button class="detail-tab detail-tab--active" data-dtab="verhaal">${esc(soortLabel)}</button>
+          <button class="detail-tab" data-dtab="spellcasting">Spellcasting</button>
+        </div>
+        <div id="dtab-verhaal">${verhaalHtml}${rijenHtml(rijen)}</div>
+        <div id="dtab-spellcasting" class="hidden">${SC.leesHtml(cast, _castData?.patronen)}</div>`
       : `${verhaalHtml}${rijenHtml(rijen)}`}
-      ${naarSpreuken || isDM() ? `<div class="spreuk-dm-knoppen">
-        ${naarSpreuken ? `<button class="spreuk-detail-imgbtn" onclick="window.vaardigheden.naarSpreuken('${veilig}')">${icon('book-open')} Spreukenlijst</button>` : ''}
+      ${naarSpreuken.length || isDM() ? `<div class="spreuk-dm-knoppen">
+        ${naarSpreuken.map(l => `<button class="spreuk-detail-imgbtn" onclick="window.vaardigheden.naarSpreuken('${escArg(l)}')">${icon('book-open')} Spreukenlijst${naarSpreuken.length > 1 || l !== naam ? ` ${esc(l)}` : ''}</button>`).join('')}
         ${isDM() ? `<button class="spreuk-detail-imgbtn" onclick="window.vaardigheden.kaartBewerken('${escArg(soort)}','${veilig}','${veiligB}')">${icon('pencil')} Kaartje bewerken</button>` : ''}
       </div>` : ''}
       ${soort === 'background' ? '' : `
@@ -5078,7 +5081,7 @@ function _kaartVenster(soort, naam, bron = '') {
     vak.querySelectorAll('.prog-detail-desc').forEach(el => window.spreuken?.linkInProza?.(el));
     // Wisselen van tabblad — zelfde patroon als het kaartvenster in het
     // archief, zodat er één manier is waarop een tabblad in een venster werkt.
-    _tabsBinden(vak, ['verhaal', 'eigenschappen']);
+    _tabsBinden(vak, ['verhaal', 'eigenschappen', 'spellcasting']);
   }
 }
 
@@ -5248,8 +5251,6 @@ function _bgVeldenHtml(naam) {
 function _basisVeldenHtml(klasse, nu = null) {
   const b = nu || _basisVan(klasse);
   const lijst = (v) => Array.isArray(v) ? v.join(', ') : String(v || '');
-  const abKeuze = (nu) => ['', 'str', 'dex', 'con', 'int', 'wis', 'cha']
-    .map(k => `<option value="${k}"${String(nu || '') === k ? ' selected' : ''}>${k ? esc(_AB_NAAM[k]) : '—'}</option>`).join('');
   const veld = (id, label, waarde, hint = '', extra = '') => `
     <div class="vd-basis-veld">
       <label class="dm-form-label" for="${id}">${esc(label)}</label>
@@ -5271,10 +5272,6 @@ function _basisVeldenHtml(klasse, nu = null) {
           ${veld('vd-basis-primary', 'Primary Ability', b.primary || '', 'Strength')}
           ${veld('vd-basis-hitdie', 'Hit Point Die', b.hitDie ? 'd' + b.hitDie : '', 'd8')}
           ${veld('vd-basis-saves', 'Saving Throws', lijst(b.saves), 'str, con')}
-          <div class="vd-basis-veld">
-            <label class="dm-form-label" for="vd-basis-cast">Spellcasting</label>
-            <select class="dm-input" id="vd-basis-cast">${abKeuze(b.castAbility)}</select>
-          </div>
           ${veld('vd-basis-skillaantal', 'Skills — hoeveel', b.skillAantal || '', '2')}
           ${veld('vd-basis-skills', 'Skills — waaruit', lijst(b.skills), 'Arcana, History, …')}
           ${veld('vd-basis-weapons', 'Weapons', b.weapons || '', 'Simple, Martial')}
@@ -5375,7 +5372,6 @@ function _basisUitFormulier() {
     // `d8` en `8` allebei goed — een hit die schrijf je nu eenmaal met een d.
     hitDie:      v('vd-basis-hitdie').replace(/^d/i, ''),
     saves:       v('vd-basis-saves'),
-    castAbility: v('vd-basis-cast'),
     skillAantal: v('vd-basis-skillaantal'),
     skills:      v('vd-basis-skills'),
     weapons:     v('vd-basis-weapons'),
@@ -5407,17 +5403,32 @@ function _boekVol(code) {
   return _boeken.find(b => b.code === c)?.naam || c;
 }
 
+// Focus blijft op het veld dat je net gebruikte, anders springt hij naar boven.
+function _castHerteken(id) {
+  const vak = document.getElementById('sc-paneel'); if (!vak) return;
+  vak.innerHTML = SC.editorHtml(_castStand, _castData);
+  document.getElementById(id)?.focus({ preventScroll: true });
+}
+
 function _uitlegVenster(soort, naam, bron) {
   const h = _houderVan(soort, naam, bron);
   if (!h) { alert(`${naam} staat niet in deze campagne.`); return; }
   const veilig = esc(naam).replace(/'/g, "\\'");
   const veiligB = esc(bron || '').replace(/'/g, "\\'");
   const beeld = _hbBeeldRuw(soort, naam);
+  const metCast = (soort === 'class' || soort === 'subclass') && !!_castData;
+  _castStand = !metCast ? null : soort === 'class' ? SC.begin(_castData, naam)
+    : SC.begin(_castData, bron, naam, _tweedeLaag(bron)?.level || 3);
 
   window.app.openModal(`${naam} bewerken`, '', `
+    ${metCast ? `<div class="detail-tab-nav">
+      <button class="detail-tab detail-tab--active" data-dtab="kaartje">Kaartje</button>
+      <button class="detail-tab" data-dtab="spellcasting">Spellcasting</button>
+    </div>` : ''}
     <div class="dm-feature-section" style="margin:0" id="vd-kaart-bewerk"
       data-soort="${esc(soort)}" data-naam="${esc(naam)}" data-bron="${esc(bron || '')}"
       data-beeld="${esc(beeld?.id || '')}">
+      <div id="dtab-kaartje">
       <!-- De naam stond hier niet, dus een class die je anders wilde noemen kon
            alleen weg en opnieuw — met zijn features, zijn kleur en zijn plaat.
            Hernoemen neemt de verwijzingen mee: wat spelers op hun blad dragen
@@ -5488,6 +5499,8 @@ function _uitlegVenster(soort, naam, bron) {
         <label class="dm-form-label">Afbeelding</label>
         <div id="vd-beeldblok">${_beeldBlokHtml(soort, veilig, beeld)}</div>
       </div>
+      </div>
+      ${metCast ? `<div id="dtab-spellcasting" class="hidden"><div id="sc-paneel">${SC.editorHtml(_castStand, _castData)}</div></div>` : ''}
       <div class="dm-feature-row" style="margin-top:8px">
         <button class="dm-btn dm-btn-primary" onclick="window.vaardigheden.bewaarUitleg('${escArg(soort)}','${veilig}','${veiligB}')">${icon('save')} Bewaren</button>
         <!-- Weghalen staat waar bewerken staat, net als bij een feature. Het
@@ -5496,6 +5509,7 @@ function _uitlegVenster(soort, naam, bron) {
         <button class="dm-btn dm-btn-danger" onclick="window.vaardigheden.verwijderHouder('${escArg(soort)}','${veilig}','${veiligB}')">${icon('trash')} Verwijderen</button>
       </div>
     </div>`, 'hulp_heldenboek_kaart');
+  if (metCast) _tabsBinden(document.getElementById('m-body'), ['kaartje', 'spellcasting']);
 }
 
 // ── Een tabel in een vaardigheidstekst ──────────────────────────────────────
@@ -6045,7 +6059,7 @@ function _spellLijstUit(k) {
 }
 
 function _spellLijsten() {
-  const uit = Object.entries(_klasseBasis || {}).filter(([, v]) => v.castAbility).map(([k]) => k);
+  const uit = [...new Set(Object.values(_castData?.nu || {}).flatMap(c => c?.lijst || []))].sort();
   return uit.length ? uit : ['Bard', 'Cleric', 'Druid', 'Paladin', 'Ranger', 'Sorcerer', 'Warlock', 'Wizard'];
 }
 
@@ -6608,6 +6622,18 @@ const _NAAM_HINT = {
   feat: 'Bijv. Sentinel', boon: 'Bijv. Epic Boon of Fortitude',
 };
 
+// Bij het maken van een class of subclass zeg je meteen hoe hij cast. De stand
+// hangt aan `_edit`, want dit formulier tekent zichzelf steeds opnieuw.
+function _castNieuwHtml(e, soort) {
+  if (!_castData) return '';
+  const klasse = soort === 'class' ? (e.naam || '').trim() : e.bron || '', sleutel = soort === 'class' ? 'class' : `sub:${klasse}`;
+  if (e.castVoor !== sleutel) { e.castVoor = sleutel; e.cast = SC.begin(_castData, soort === 'class' ? '' : klasse, soort === 'class' ? '' : '?', _tweedeLaag(klasse)?.level || 3); }
+  if (soort === 'class') e.cast.klasse = klasse;
+  _castStand = e.cast;
+  return `<details class="dm-uitklap vd-basis"${e.cast.geraakt ? ' open' : ''}><summary>${icon('sparkles')} Spellcasting</summary>
+    <div class="dm-uitklap-body" id="sc-paneel">${SC.editorHtml(e.cast, _castData)}</div></details>`;
+}
+
 function _editorHtml() {
   const e = _edit;
   const maaksel = _MAAKSEL(e.maaksel);
@@ -6747,6 +6773,7 @@ function _editorHtml() {
            (Geen backticks in commentaar hierbinnen: template literal.) -->
       ${houder && maaksel.soort === 'class'   ? _basisVeldenHtml(e.naam || '', e.basis || null) : ''}
       ${houder && maaksel.soort === 'class'   ? _mcVeldenHtml(e.naam || '', e.multiclass || null) : ''}
+      ${houder && (maaksel.soort === 'class' || maaksel.soort === 'subclass') ? _castNieuwHtml(e, maaksel.soort) : ''}
       ${houder && maaksel.soort === 'species' ? _volkBasisVeldenHtml(e.naam || '', e.basis || null) : ''}
       ${houder && maaksel.soort === 'background' ? _bgVeldenHtml(e.naam || '') : ''}
 
@@ -8096,6 +8123,12 @@ window.vaardigheden = {
         // van dezelfde regels nog eens bij het aanmaken.
         const extra = {};
         if (_edit.basis && Object.values(_edit.basis).some(Boolean)) extra.basis = _edit.basis;
+        if (maaksel.soort === 'class' || maaksel.soort === 'subclass') {
+          // De naam kan ná de soort getikt zijn: een eigen class leert van zijn eigen lijst.
+          if (maaksel.soort === 'class' && _edit.cast?.c && !_edit.cast.c.lijst.length) _edit.cast.c.lijst = [houderNaam];
+          const spellcasting = SC.uitvoer(_edit.cast);
+          if (spellcasting) extra.spellcasting = spellcasting;
+        }
         if (_edit.onderdelen?.some(o => o.desc?.trim())) extra.onderdelen = _edit.onderdelen;
         if (Object.keys(extra).length) {
           try {
@@ -8645,6 +8678,24 @@ window.vaardigheden = {
     const vanWaar = soort ? { houder: true, soort, naam, bron: bron || '' } : null;
     setTimeout(() => _open(key, vanWaar), 40);
   },
+  // Het tabblad Spellcasting. Alleen een andere soort of een ander beginlevel
+  // tekent opnieuw; een getal in de tabel past alleen de cellen eronder aan.
+  castSoort(v) { SC.kies(_castStand, v, _castData); _castHerteken('sc-soort'); },
+  castBoek() { SC.terugNaarBoek(_castStand); _castHerteken('sc-soort'); },
+  castVeld(veld, v) { SC.zetVeld(_castStand, veld, v); if (veld === 'vanaf') _castHerteken('sc-vanaf'); },
+  castLijst(b) {
+    SC.zetVeld(_castStand, 'lijst', b.dataset.lijst);
+    const aan = _castStand.c.lijst.includes(b.dataset.lijst);
+    b.classList.toggle('is-aan', aan); b.setAttribute('aria-pressed', aan);
+  },
+  castCel(el) {
+    const [kolom, l] = el.dataset.cel.split(':'), uit = SC.zetCel(_castStand, kolom, l, el.value);
+    for (const n of uit.levels) {
+      const vak = document.querySelector(`#sc-paneel [data-cel="${kolom}:${n}"]`); if (!vak) continue;
+      vak.value = uit.waarde || '';
+      if (vak !== el) { vak.classList.remove('sc-mee'); void vak.offsetWidth; vak.classList.add('sc-mee'); }
+    }
+  },
   async bewaarUitleg(soort, naam, bron) {
     // Eerst de naam, als die veranderd is: de rest wordt daarna onder de
     // nieuwe naam weggeschreven. Andersom zou de beschrijving bij de oude
@@ -8694,7 +8745,7 @@ window.vaardigheden = {
     }
     try {
       await api.put('/progression/houder', { soort, naam, bron, desc, boek, ondertitel, kleur,
-        herkomst, basis, onderdelen,
+        herkomst, basis, onderdelen, spellcasting: SC.uitvoer(_castStand),
         ...(variantVerplicht === undefined ? {} : { variantVerplicht }) });
       window.app.closeModal();
       _all = null; await _load(); await _klasseExtra();

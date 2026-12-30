@@ -619,6 +619,9 @@ export async function renderSpreuken(container) {
         .filter(Boolean)
         .map(c => window.app?.spellClassEN?.(c) || String(c).trim())
         .filter(Boolean);
+      // Een Eldritch Knight leert van de Wizard-lijst: de casting weet welke, de naam van zijn class niet.
+      const cast = (await api.get(`/player-casting/${charId}`).catch(() => null))?.bronnen || [];
+      if (cast.length) _myClasses = [...new Set(cast.flatMap(b => b.lijst))];
       _isCaster = _myClasses.length > 0 && (_all || []).some(s => _myClasses.some(cEN => _matchClass(s, cEN)));
     } catch { /* geen klasse-info → toon alles */ }
     if (window.app?.state?.activeSection !== 'spreuken') return;

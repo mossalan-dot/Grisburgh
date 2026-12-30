@@ -194,7 +194,6 @@ describe('Een personage maken', () => {
     const id = start.body.concept.id;
     assert.ok(start.body.bronnen.spreuken.length > 300, 'de spreuken gaan kaal mee');
     assert.ok(start.body.bronnen.wapens.length > 20, 'en de wapens');
-    assert.ok(start.body.bronnen.tellers.Cleric, 'en de tellers');
     const bgAcolyte = start.body.bronnen.backgrounds.find(b => b.naam === 'Acolyte');
     assert.equal(bgAcolyte.opties.length, 2, 'de A-of-B van zijn background staat uit elkaar');
     assert.equal(bgAcolyte.opties[1].goud, 50);
@@ -211,6 +210,7 @@ describe('Een personage maken', () => {
     // Scale mail 14 + Dex 1 (cap 2) + schild 2
     assert.equal(r.body.profiel.ac, '17', 'het harnas telt mee in de AC');
     assert.ok(r.body.slots['1'], 'een Cleric van level 1 heeft slots');
+    assert.deepEqual([r.body.castPer.Cleric.cantrips, r.body.castPer.Cleric.voorbereid, r.body.castPer.Cleric.lijst], [3, 4, ['Cleric']], 'en de tellers van zijn class');
 
     await req(server, 'POST', `/api/personage-concept/${id}/indienen`, null, speler);
     const gegund = await req(server, 'POST', `/api/personage-concept/${id}/gunnen`, null, dm);

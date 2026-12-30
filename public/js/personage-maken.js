@@ -58,7 +58,7 @@ const VIDEO_MAX_BYTES = 8 * 1024 * 1024;
 
 const P = {
   c: null, bronnen: null, inst: null, profiel: null, nakijk: null,
-  slotsPer: {}, groeiSlots: [], spreukFeats: [], rerollsOver: 0, gegeven: [], keuzeSlots: [],
+  slotsPer: {}, castPer: {}, groeiSlots: [], spreukFeats: [], rerollsOver: 0, gegeven: [], keuzeSlots: [],
   scherm: 'drempel', stapId: 'naam', bezig: false,
   zoek: {}, blad: {}, greep: {}, opname: null, rolt: false, zegel: false,
 };
@@ -728,10 +728,10 @@ function _spreukSecties() {
   const uit = [];
   const meer = _delen().length > 1;
   for (const [k, lv] of _delen()) {
-    const t = P.bronnen.tellers?.[k]?.[String(lv)];
+    const t = P.castPer?.[k];
     if (!t || (!t.cantrips && !t.voorbereid)) continue;
     const niveaus = Object.entries(P.slotsPer?.[k] || {}).filter(([, s]) => (s?.max || 0) > 0).map(([n]) => Number(n));
-    uit.push({ sleutel: k, titel: meer ? `${k} ${lv}` : k, klasse: k, cantrips: t.cantrips || 0, spreuken: t.voorbereid || 0, niveaus });
+    uit.push({ sleutel: k, titel: t.sub || (meer ? `${k} ${lv}` : k), klasse: k, lijsten: t.lijst, cantrips: t.cantrips || 0, spreuken: t.voorbereid || 0, niveaus });
   }
   for (const f of (P.spreukFeats || [])) {
     uit.push({ sleutel: f.sleutel, titel: f.naam, klasse: f.klasse, cantrips: f.cantrips, spreuken: f.spreuken, niveaus: [1] });
@@ -741,7 +741,7 @@ function _spreukSecties() {
 
 function _spreukenVan(sectie) {
   return (P.bronnen.spreuken || []).filter(sp =>
-    sp.klassen.some(k => String(k).toLowerCase() === sectie.klasse.toLowerCase())
+    (sectie.lijsten && !sectie.lijsten.length || sp.klassen.some(k => (sectie.lijsten || [sectie.klasse]).some(l => l.toLowerCase() === String(k).toLowerCase())))
     && (sp.niveau === 0 ? sectie.cantrips > 0 : sectie.niveaus.includes(sp.niveau)));
 }
 
@@ -1251,7 +1251,7 @@ function _bladBij() {
 // opgeruimd moest worden.
 function _neem(r) {
   P.c = r.concept; P.profiel = r.profiel; P.nakijk = r.nakijk;
-  P.slotsPer = r.slotsPer || {}; P.groeiSlots = r.groeiSlots || []; P.spreukFeats = r.spreukFeats || [];
+  P.slotsPer = r.slotsPer || {}; P.castPer = r.castPer || {}; P.groeiSlots = r.groeiSlots || []; P.spreukFeats = r.spreukFeats || [];
   P.rerollsOver = r.rerollsOver ?? 0;
   P.gegeven = r.gegeven || [];
   P.keuzeSlots = r.keuzeSlots || [];
@@ -1532,7 +1532,7 @@ const ACTIES = {
   // Het Heldenboek laadt lui; de eerste keer duurt dat even.
   async uitleg({ naam }) {
     try {
-      const mod = window.vaardigheden || (await import('./render-vaardigheden.js?v=413'), window.vaardigheden);
+      const mod = window.vaardigheden || (await import('./render-vaardigheden.js?v=414'), window.vaardigheden);
       if (!mod?.openOpNaam) return toast('Het Heldenboek is hier niet beschikbaar.');
       const gelukt = await mod.openOpNaam(naam);
       if (!gelukt) toast(`${naam} staat niet in het Heldenboek.`);

@@ -162,7 +162,7 @@ describe('Het venster achter een feat', () => {
   it('bindt de tabbladen met dezelfde helper als het houder-venster', () => {
     const bron = src();
     assert.match(bron, /if \(metTabs\) _tabsBinden\(/, 'het feat-venster bindt zijn tabbladen niet');
-    assert.match(bron, /_tabsBinden\(vak, \['verhaal', 'eigenschappen'\]\)/,
+    assert.match(bron, /_tabsBinden\(vak, \['verhaal', 'eigenschappen', 'spellcasting'\]\)/,
       'het houder-venster houdt zijn eigen kopie van de lus');
     assert.equal((bron.match(/function _tabsBinden/g) || []).length, 1, 'er zijn twee bindingen');
   });

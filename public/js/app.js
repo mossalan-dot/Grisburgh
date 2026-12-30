@@ -1,17 +1,17 @@
 import { api, campagneUitUrl, zetCampagne } from './api.js?v=334';
 import { keuzeWoord, SPREUK_VOORWAARDEN } from './geeft.js?v=61';
-import { initCampagne, renderArchiefDeuren, renderAvontuurDeuren, renderDienstenDeuren, renderPersonages, renderLocaties, renderOrganisaties, renderVoorwerpen, renderDocumenten, openEditor, WEAPON_PROPERTIES, PARAMETERIZABLE_PROPS } from "./render-campagne.js?v=675";
+import { initCampagne, renderArchiefDeuren, renderAvontuurDeuren, renderDienstenDeuren, renderPersonages, renderLocaties, renderOrganisaties, renderVoorwerpen, renderDocumenten, openEditor, WEAPON_PROPERTIES, PARAMETERIZABLE_PROPS } from "./render-campagne.js?v=676";
 import { initArchief, renderLogboek, openLogboekEditor } from "./render-archief.js?v=178";
 import { renderKaart, queueFlyTo, verversPins, nieuweKaart } from './render-kaart.js?v=52';
 import { renderDungeon } from './render-dungeon.js?v=99';
 import { renderRelatiemap } from './render-relatiemap.js?v=60';
-import { renderProgressie, levelupFeatures } from './render-progressie.js?v=174';
+import { renderProgressie, levelupFeatures } from './render-progressie.js?v=175';
 import { acVan, AC_SOORT } from './ac-rekenen.js?v=1';
 import { renderBestiarium } from './render-bestiarium.js?v=59';
-import { renderSpreuken } from './render-spreuken.js?v=83';
+import { renderSpreuken } from './render-spreuken.js?v=84';
 import './render-handleiding.js?v=2';
 import './render-melding.js?v=4';
-import { renderVaardigheden, zoekVaardigheden, heldenboekTekst } from './render-vaardigheden.js?v=413';
+import { renderVaardigheden, zoekVaardigheden, heldenboekTekst } from './render-vaardigheden.js?v=414';
 import { renderStatblock } from './render-statblock.js?v=10';
 import { initSocket } from "./socket-client.js?v=142";
 import { initDmPanel } from "./dm-panel.js?v=477";
@@ -50,6 +50,7 @@ import * as blad from './blad.js?v=5';
 import * as tabs from './bladtabs.js?v=5';
 import * as diensten from './diensten.js?v=2';
 import * as bij from './bijhouden.js?v=2';
+import { bronnenHtml, wisselZin } from './spellcasting.js?v=1';
 diensten.koppel({ klein: api.thumbUrl, breed: api.thumbUrlBreed });
 
 // De labels bij de voorwaarden op een gekregen spreuk ("Eén keer per Long Rest
@@ -1942,7 +1943,7 @@ async function _landingNieuwTegel() {
   if (!host || !_groepsWachtwoord || document.getElementById('landing-nieuw')) return;
   let stand = null;
   try {
-    await import('./personage-maken.js?v=276');
+    await import('./personage-maken.js?v=277');
     stand = await window.personageMaken.stand();
   } catch { return; }
   if (stand?.instellingen && stand.instellingen.aan === false) return;
@@ -1964,7 +1965,7 @@ async function _landingNieuwTegel() {
 
 async function _landingNieuw() {
   try {
-    await import('./personage-maken.js?v=276');
+    await import('./personage-maken.js?v=277');
     const stand = await window.personageMaken.stand();
     // Ook als hij al bij de DM ligt: dan zie je dat, en kun je hem nog
     // terughalen om iets te veranderen.
@@ -4540,23 +4541,6 @@ const _sbState = {
 };
 const _sbDescCache = new Map(); // spell.index → fetched desc string
 
-// ── Spell preparation (2024) ──────────────────────────────────────
-// Spellcasting-ability per klasse → modifier voor het voorbereid-limiet.
-function _spellAbility(klasse) {
-  const k = String(klasse || '').toLowerCase();
-  if (/wizard|artificer|magi[eë]r|tovenaar/.test(k)) return 'int';
-  if (/cleric|druid|ranger|priester|klerk|verkenner/.test(k)) return 'wis';
-  return 'cha'; // bard, paladin, sorcerer, warlock + onbekend
-}
-// Auto-suggestie voor het aantal voorbereide spreuken (cantrips tellen niet mee).
-function _preparedLimit(klasse, level, mod) {
-  const k = String(klasse || '').toLowerCase();
-  const lvl = parseInt(level) || 0;
-  if (!lvl) return 0;
-  if (/warlock/.test(k))                      return Math.max(1, Math.min(lvl + 1, 15));
-  if (/paladin|ranger|artificer/.test(k))     return Math.max(1, Math.floor(lvl / 2) + mod); // half-caster
-  return Math.max(1, lvl + mod);              // vol-caster (bard/cleric/druid/sorcerer/wizard)
-}
 let _sbOpenRafId = null;        // rAF token for the open animation — cancelled on close
 
 let   _sbBlad      = null;     // laat het draaiende blad meteen landen (zie omslaan.js)
@@ -5502,24 +5486,6 @@ function _spellTypes(s) {
 }
 const _SP_TYPE_LABELS = { schade:'Damage', gebied:'Area', genezing:'Healing', controle:'Control', hulp:'Utility' };
 
-// Cantrips known per klasse (2024) — drempel-levels, waarde geldt vanaf dat level.
-const _CANTRIPS_KNOWN = {
-  wizard:    { 1: 3, 4: 4, 10: 5 },
-  sorcerer:  { 1: 4, 4: 5, 10: 6 },
-  bard:      { 1: 2, 4: 3, 10: 4 },
-  cleric:    { 1: 3, 4: 4, 10: 5 },
-  druid:     { 1: 2, 4: 3, 10: 4 },
-  warlock:   { 1: 2, 4: 3, 10: 4 },
-  artificer: { 1: 2, 10: 3, 14: 4 },
-  // paladin & ranger: geen cantrips
-};
-function _cantripsKnown(klasseEN, level) {
-  const tbl = _CANTRIPS_KNOWN[String(klasseEN || '').toLowerCase()];
-  if (!tbl) return 0;
-  let v = 0;
-  for (const lv of Object.keys(tbl).map(Number).sort((a, b) => a - b)) if (level >= lv) v = tbl[lv];
-  return v;
-}
 // De spreukenlijst voor de speler: de bron plus wat deze campagne zelf verzon.
 // Zonder die laatste kon de DM wel een eigen spreuk schrijven (hij staat in de
 // bibliotheek) maar kon de speler hem niet aan zijn boek toevoegen — dezelfde
@@ -6485,7 +6451,7 @@ function _sbRenderPrepared() {
   const spell = _sbState.spells[_sbState.idx];
   const count = _sbPreparedCount();
   const max   = _sbState.preparedMax ?? 0;
-  const over  = count > max;
+  const over  = max > 0 && count > max;
   if (!spell) { zone.innerHTML = ''; return; }
   // Een lakzegel: geen was is niet voorbereid, rode was is paraat, goud is altijd.
   const [stand, teken, tekst, uitleg] = (spell.level || 0) === 0
@@ -6500,7 +6466,7 @@ function _sbRenderPrepared() {
   zone.innerHTML = `<button class="sb-zegel sb-zegel--${stand}${vers ? ' sb-zegel--vers' : ''}" onclick="window._sbCyclePrepared()"
       title="${uitleg}"${(spell.level || 0) === 0 ? ' disabled' : ''}><span>${tekst}</span><i>${teken}</i></button>${(spell.level || 0) === 0 ? '' : `
     <button class="sb-prep-counter${over ? ' sb-prep-counter--over' : ''}"
-      onclick="window._sbEditPreparedMax()" title="Voorbereide spreuken (klik om het maximum aan te passen)">${count} / ${max}</button>`}`;
+      onclick="window._sbEditPreparedMax()" title="Voorbereide spreuken (klik om het maximum aan te passen)">${max ? `${count} / ${max}` : count}</button>`}`;
 }
 
 // Cycle: niet voorbereid → paraat (telt mee) → altijd paraat (gratis) → niet voorbereid.
@@ -8050,6 +8016,7 @@ window._rustCinematic = (payload) => {
     const parts = [];
     if (mine.hpNaar != null) parts.push(`${icon('heart')} HP volledig hersteld`);
     if (mine.slotsHersteld) parts.push(`${icon('sparkles')} ${mine.slotsHersteld} Spell Slot${mine.slotsHersteld === 1 ? '' : 's'} terug`);
+    if (mine.wisselen?.length) parts.push(`${icon('open-book')} Je mag ${mine.wisselen.join(' en ')} wisselen`);
     if (mine.hitDiceTerug) parts.push(`${icon('dice')} ${mine.hitDiceTerug} Hit Dice terug`);
     if (mine.chargesHersteld) parts.push(`${icon('zap')} ${mine.chargesHersteld} ${mine.chargesHersteld === 1 ? 'voorwerp' : 'voorwerpen'} herladen`);
     // Wat de overnachting kostte: het verdween van je beurs zonder dat er
@@ -8059,7 +8026,7 @@ window._rustCinematic = (payload) => {
   } else if (mine && !isLong) {
     const parts = [];
     if (mine.chargesHersteld) parts.push(`${icon('zap')} ${mine.chargesHersteld} voorwerp(en) herladen`);
-    if (mine.pactReset) parts.push(`${icon('sparkles')} Pact-slots terug`);
+    if (mine.pactReset) parts.push(`${icon('sparkles')} ${mine.pactReset} Spell Slot${mine.pactReset === 1 ? '' : 's'} terug`);
     if (parts.length) samenvatting = `<ul class="rust-samenvatting">${parts.map(p => `<li>${p}</li>`).join('')}</ul>`;
   } else if (isDisplay) {
     const langRegel = locatie === 'herberg'
@@ -9266,10 +9233,10 @@ async function renderMijnKarakter(opts = {}) {
   let factiesData = [];
   let progData = null;
   let lootData = null;
-  let beursWacht = [];
+  let beursWacht = [], casting = [];
   let stempel = _hpStempel;
   try {
-    [hpData, entity, combat, ownershipData, allVoorwerpen, soundsData, simpleItems, currency, partyCurrency, spellSlots, playerProfile, partyMembers, companions, trackers, pinnedSpells, pinnedTraits, { inspired }, berichtenLijst, factiesData, progData, lootData, beursWacht] = await Promise.all([
+    [hpData, entity, combat, ownershipData, allVoorwerpen, soundsData, simpleItems, currency, partyCurrency, spellSlots, playerProfile, partyMembers, companions, trackers, pinnedSpells, pinnedTraits, { inspired }, berichtenLijst, factiesData, progData, lootData, beursWacht, casting] = await Promise.all([
       api.getPlayerHp(charId).catch(() => ({ current: null, max: null })),
       api.getEntity('personages', charId).catch(() => null),
       api.getCombat().catch(() => null),
@@ -9292,6 +9259,7 @@ async function renderMijnKarakter(opts = {}) {
       api.progression().catch(() => null),
       api.getLoot().catch(() => null),
       api.get('/beurs-verzoeken').then(r => (r.verzoeken || []).filter(v => v.characterId === charId)).catch(() => []),
+      api.get(`/player-casting/${charId}`).then(r => r.bronnen || []).catch(() => []),
     ]);
   } catch { /* ok */ }
 
@@ -9307,27 +9275,30 @@ async function renderMijnKarakter(opts = {}) {
   // afwijzen van een spreukverzoek).
   // Dus: de klasse kán spreuken krijgen, óf er ís al iets magisch. Dat tweede
   // vangt alle randgevallen zonder dat we ze hoeven op te sommen.
-  const _CASTER_KLASSEN = new Set(['Artificer', 'Bard', 'Cleric', 'Druid', 'Paladin',
-                                   'Ranger', 'Sorcerer', 'Warlock', 'Wizard']);
   const _heeftMagie =
-       (pinnedSpells || []).length > 0
+       casting.length > 0
+    || (pinnedSpells || []).length > 0
     || Object.values(spellSlots || {}).some(sl => (sl?.max || 0) > 0)
-    || String(playerProfile.spellSaveDC || '').trim() !== ''
-    || _CASTER_KLASSEN.has(String(playerProfile.klasse || '').trim())
-    || _CASTER_KLASSEN.has(String(playerProfile.multiKlasse || '').trim());
+    || String(playerProfile.spellSaveDC || '').trim() !== '';
 
   // Stond de speler op het spreukenboek en heeft hij dat nu niet meer (ander
   // personage, of de DM haalde zijn laatste spreuk weg), dan valt hij terug —
   // anders kijkt hij naar een lege sectie zonder tab om op te klikken.
   if (_playerSubTab === 'spreukenboek' && !_heeftMagie) _playerSubTab = 'personage';
 
+  // Spell Save DC en attack bonus volgen uit je casting. Vulde je ze zelf in, dan
+  // geldt dat getal; `_dcAuto` en `_atkAuto` staan dan alleen nog in het lege veld.
+  const _dcAuto = casting[0]?.dc ?? null, _atkAuto = casting[0]?.atk ?? null;
+  const _vol = (v, auto) => (String(v ?? '').trim() !== '' ? v : auto);
+
   // Preload spellbook state (used by _openSpellbook and auto-open)
   _sbState.spells           = [...pinnedSpells].sort((a, b) => a.level - b.level || a.name.localeCompare(b.name));
   _sbState.favs             = new Set((() => { try { return JSON.parse(playerProfile.spellFavorites || '[]'); } catch { return []; } })());
   _sbState.charId           = charId;
   _sbState.slots            = { ...spellSlots }; // copy so mutations don't affect the closure
-  _sbState.spellSaveDC      = playerProfile.spellSaveDC      ?? null;
-  _sbState.spellAttackBonus = playerProfile.spellAttackBonus ?? null;
+  _sbState.spellSaveDC      = _vol(playerProfile.spellSaveDC, _dcAuto);
+  _sbState.spellAttackBonus = _vol(playerProfile.spellAttackBonus, _atkAuto);
+  _sbState.casting          = casting;
   _sbState.klasse           = playerProfile.klasse || playerProfile.multiKlasse || '';
   _sbState.klasseLevel      = playerProfile.klasseLevel || playerProfile.level || '';
   // **Een multiclass cast uit twee lijsten.** Dit kende alleen de eerste, dus
@@ -9336,10 +9307,11 @@ async function renderMijnKarakter(opts = {}) {
   // überhaupt mag leren. Beide klassen staan er nu, en de filterknop noemt ze
   // allebei.
   const _multiAan = playerProfile.multiclass === true || playerProfile.multiclass === 'true';
-  _sbState.klassen = [...new Set([
+  // En welke lijst dat is zegt je casting: een Eldritch Knight leert van de Wizard.
+  _sbState.klassen = [...new Set((casting.length ? casting.flatMap(b => b.lijst) : [
     playerProfile.klasse,
     _multiAan ? playerProfile.multiKlasse : null,
-  ].map(k => String(k || '').trim()).filter(Boolean))];
+  ]).map(k => String(k || '').trim()).filter(Boolean))];
 
   // Sla unread bericht-teller op (niet resetten als berichten-tab open is)
   const unreadCount = berichtenLijst.filter(m => !m.gelezen).length;
@@ -9473,11 +9445,10 @@ async function renderMijnKarakter(opts = {}) {
   const _saveProfs  = new Set(Array.isArray(playerProfile.saveProfs) ? playerProfile.saveProfs : (playerProfile.saveProfs || '').split(',').filter(Boolean));
   const _profBonusNum = parseInt(playerProfile.profBonus) || 0;
 
-  // Spell preparation: voorbereid-limiet (auto uit klasse+level+ability, overschrijfbaar)
+  // Spell preparation: voorbereid-limiet (uit je casting, overschrijfbaar)
   {
-    const _spLvl   = parseInt(playerProfile.klasseLevel) || parseInt(playerProfile.level) || 0;
-    const _spMod   = _mod(_spellAbility(playerProfile.klasse));
-    const _autoMax = _preparedLimit(playerProfile.klasse, _spLvl, _spMod);
+    // Per class apart geteld, zoals de regels het zeggen: een Cleric 3 / Wizard 2 telt ze op.
+    const _autoMax = casting.reduce((n, b) => n + b.voorbereid, 0);
     const _ovRaw   = playerProfile.preparedMax;
     const _override = (_ovRaw != null && String(_ovRaw).trim() !== '') ? parseInt(_ovRaw) : null;
     _sbState.preparedAuto = _autoMax;
@@ -10223,7 +10194,7 @@ async function renderMijnKarakter(opts = {}) {
           <div class="player-spell-stat">
             <label class="player-spell-stat-label">Spell Save DC</label>
             <input class="player-spell-stat-input" type="number" min="1" max="30"
-              value="${esc(playerProfile.spellSaveDC ?? '')}" placeholder="—"
+              value="${esc(playerProfile.spellSaveDC ?? '')}" placeholder="${_dcAuto ?? '—'}"
               onblur="window._saveProfileField('spellSaveDC', this.value)">
           </div>
           <div class="player-spell-stat">
@@ -10231,11 +10202,13 @@ async function renderMijnKarakter(opts = {}) {
             <div class="player-spell-stat-atk-wrap">
               <span class="atk-bonus-prefix">+</span>
               <input class="player-spell-stat-input" type="number" min="-5" max="20"
-                value="${esc(playerProfile.spellAttackBonus ?? '')}" placeholder="0"
+                value="${esc(playerProfile.spellAttackBonus ?? '')}" placeholder="${_atkAuto ?? 0}"
                 onblur="window._saveProfileField('spellAttackBonus', this.value)">
             </div>
           </div>
         </div>
+
+        ${bronnenHtml(casting, { cantrips: pinnedSpells.filter(x => !(x.level || 0)).length, voorbereid: pinnedSpells.filter(x => (x.level || 0) > 0 && x.prepared && !x.alwaysPrepared).length })}
 
         <!-- Spreukenslots -->
         <div class="player-dash-section player-dash-spellslots">
@@ -10287,7 +10260,7 @@ async function renderMijnKarakter(opts = {}) {
     gedeeld: !!partyCurrency.enabled, munten: partyCurrency.enabled ? partyCurrency : currency });
   _levelUpBalk();
   // Het beurtscherm (beurt.js) vraagt niets zelf op: het krijgt wat dit blad net binnenkreeg.
-  if (charId === state.characterId) window._beurtBron = { charId, naam: playerName, profiel: playerProfile, wapens: weapons, spells: _sbState.spells, slots: spellSlots,
+  if (charId === state.characterId) window._beurtBron = { charId, naam: playerName, profiel: { ...playerProfile, spellSaveDC: _vol(playerProfile.spellSaveDC, _dcAuto), spellAttackBonus: _vol(playerProfile.spellAttackBonus, _atkAuto) }, wapens: weapons, spells: _sbState.spells, slots: spellSlots,
     items: myItems, hp: hpNum, max: maxNum, temp: tempNum, hpCls, hpPct, gevecht: combat };
   window._beurt?.ververs();
   window._rageBlok?.();
@@ -11232,7 +11205,7 @@ async function renderMijnKarakter(opts = {}) {
     // Een cantrip gebruikt je spell attack bonus; die staat als eigen veld op
     // je blad, dus hier valt niets te raden. En zijn schade groeit met je
     // level, niet met een ability — geen modifier erbij dus.
-    const atk = String(playerProfile.spellAttackBonus || '').trim();
+    const atk = String(_vol(playerProfile.spellAttackBonus, _atkAuto) ?? '').trim();
     const m = String(schade || '').match(/^\s*(\d*d\d+)\s*(.*)$/i);
     const soort = m ? (m[2] || '').trim() : '';
     return {
@@ -12182,17 +12155,6 @@ async function renderMijnKarakter(opts = {}) {
     ta.selectionStart = start + wrap.length;
     ta.selectionEnd   = end   + wrap.length;
     ta.focus();
-  };
-
-  // ── Korte rust ──
-  window._dashShortRest = async function() {
-    if (playerProfile.klasse === 'Warlock') {
-      for (const lvl of Object.keys(spellSlots)) {
-        spellSlots[lvl] = { ...spellSlots[lvl], used: 0 };
-      }
-      await api.setPlayerSpellSlots(charId, spellSlots).catch(() => {});
-    }
-    renderMijnKarakter(opts);
   };
 
   window._playerSpellOpen = async function(index) {
@@ -15267,7 +15229,11 @@ const HELP_CONFIG = {
 
   hulp_heldenboek_kaart: () => ({ titel: 'Een kaart bewerken', stappen: [
     { titel: 'Wat je hier bewerkt', tekst: 'De **class, subclass of species zelf** — niet zijn features. Die hebben elk hun eigen kaartje in de lijst eronder, met een eigen potlood.\n\nDe beschrijving staat bovenaan het kaartje, vóór de features. Komt hij uit de SRD, dan staat die tekst er al in en mag je hem gewoon aanpassen: wat jij schrijft wint, en de meegeleverde tekst blijft eronder liggen voor campagnes die niets wijzigden.', afbeelding: null },
-    { titel: 'Core Traits', tekst: 'Alleen bij een class. Dit is wat op zijn kaartje staat én wat de app gebruikt om Hit Dice te rollen en Spell Slots af te leiden.\n\nDe velden staan vóór-ingevuld met wat de app zelf weet. **Laat je ze zo staan, dan verandert er niets** — en lift je mee op latere verbeteringen. Typ je iets anders, dan geldt dat in jouw campagne. Vooral nodig voor een class die de app níét meebrengt, zoals een eigen orde.\n\n**Class Type** (martial, half-caster, full caster) bepaalt het icoontje van een class die de app niet kent.', afbeelding: null },
+    { titel: 'Core Traits', tekst: 'Alleen bij een class. Dit is wat op zijn kaartje staat én wat de app gebruikt om Hit Dice te rollen.\n\nDe velden staan vóór-ingevuld met wat de app zelf weet. **Laat je ze zo staan, dan verandert er niets** — en lift je mee op latere verbeteringen. Typ je iets anders, dan geldt dat in jouw campagne. Vooral nodig voor een class die de app níét meebrengt, zoals een eigen orde.\n\n**Class Type** (martial, half-caster, full caster) bepaalt het icoontje van een class die de app niet kent.', afbeelding: null },
+    { titel: 'Spellcasting', tekst: 'Een eigen tabblad, bij elke class en elke subclass. Kies eerst een **soort**: Full Caster, Half-Caster, Third-Caster, Pact Magic, alleen cantrips, of een eigen tabel. De app vult dan de slots, de cantrips en de prepared spells in, en daarna verander je wat bij jou anders is.\n\n**Een subclass wint van zijn class.** Zo geef je een Fighter-subclass magie zonder de Fighter te veranderen. Bij een class die zelf al cast staat er *Zoals de class*, tot je iets anders kiest.', afbeelding: null },
+    { titel: 'De tabel per level', tekst: 'Eén rij per level in deze class. Verander je een getal, dan **lopen de levels eronder mee** zolang ze hetzelfde getal hadden: zet je op level 3 twee cantrips, dan staan ze er ook op 4, 5 en 6. Een leeg vakje is nul.\n\nPact Magic is hier een gewone tabel waarin per level maar één kolom gevuld is.', afbeelding: null },
+    { titel: 'Wat de app ermee doet', tekst: 'Op het blad van een speler volgen hieruit zijn **spell slots**, zijn **Spell Save DC** en attack bonus, hoeveel cantrips en prepared spells hij heeft, en uit welke **spell list** hij kiest. Bij een Short of Long Rest komen de juiste slots terug, en bij een level-up hoort hij wat erbij komt en wat hij mag wisselen.\n\nVulde een speler zelf een DC, een maximum of een aantal slots in, dan blijft dat staan.', afbeelding: null },
+    { titel: 'Bij multiclassing', tekst: 'Casten er twee classes mee, dan tellen hun levels samen op en komt daar één tabel met slots uit. Hier kies je hoe zwaar deze class meetelt: een helft rondt af naar boven, een derde naar beneden. **Telt niet mee** is voor Pact Magic: die slots staan er los naast en komen op hun eigen moment terug.', afbeelding: null },
     { titel: 'Multiclassen', tekst: 'Onderaan staan twee regels: wat je nodig hebt om in deze class **bij te beginnen**, en wat je er dan aan **training** bij krijgt. Voor de twaalf classes uit de SRD vult de app ze zelf; voor een eigen class of een Blood Hunter is dit de enige plek waar ze vandaan komen.', afbeelding: null },
     { titel: 'Afbeelding en focuspunt', tekst: 'De kaart heeft twee kanten: een plaat met de naam erop, en de gegevens. Kies hier het beeld voor de voorkant.\n\nHet **focuspunt** bepaalt welk deel in beeld blijft. Een portret is hoog en de kaart is breed, dus zonder bijstellen valt er van alles af — meestal net het gezicht. Sleep het kruis naar wat er móét blijven staan; het voorbeeld ernaast toont de echte uitsnede.', afbeelding: null },
     { titel: 'Kleur van een subclass', tekst: 'Alleen bij een subclass. De kleur die je kiest kleurt zijn kaartje én al zijn features in de lijst eronder.\n\nDat is geen versiering: vink je er twee aan om ze te vergelijken, dan lopen hun features door elkaar in de volgorde waarin je ze krijgt. De kleur zegt dan in één oogopslag welke regel van wie is.', afbeelding: null },
@@ -15767,7 +15733,12 @@ const HELP_CONFIG = {
       },
       {
         titel: 'Spell slots',
-        tekst: 'Je spell slots worden weergegeven als bolletjes per level. Een gevuld bolletje is beschikbaar, een leeg bolletje is verbruikt. Klik op een bolletje om het te markeren als verbruikt, of klik opnieuw om het terug te zetten. Slots herstellen na een lange rust.',
+        tekst: 'Je spell slots worden weergegeven als bolletjes per level. Een gevuld bolletje is beschikbaar, een leeg bolletje is verbruikt. Klik op een bolletje om het te markeren als verbruikt, of klik opnieuw om het terug te zetten. Wanneer ze terugkomen staat erboven, bij je class.',
+        afbeelding: null,
+      },
+      {
+        titel: 'Waar je magie vandaan komt',
+        tekst: 'Per class of subclass die cast zie je je Spellcasting Ability, uit welke spell list je kiest, hoeveel cantrips en prepared spells je hebt, en wanneer je er een mag wisselen. Cast je uit twee classes, dan staan ze onder elkaar met elk hun eigen DC.\n\nJe **Spell Save DC** en **attack bonus** rekent de app uit; die staan grijs in het veld. Heb je een voorwerp dat er iets bij doet, vul dan zelf een getal in. Maak je het veld leeg, dan rekent de app weer.',
         afbeelding: null,
       },
       {
@@ -16233,20 +16204,14 @@ const HELP_CONFIG = {
   ] }),
 
   spreuken_toevoegen: () => {
-    const klasseEN = _spellClassEN(_sbState.klasse) || '';
-    const lvl = parseInt(_sbState.klasseLevel)
-      || parseInt(window._lastPlayerProfile?.klasseLevel)
-      || parseInt(window._lastPlayerProfile?.level) || 0;
     const sp = _sbState.spells || [];
     const curC = sp.filter(s => (s.level || 0) === 0).length;
     const curS = sp.filter(s => (s.level || 0) >= 1).length;
-    const knownC = _cantripsKnown(klasseEN, lvl) || 0;
-    const isBook = /wizard|artificer/i.test(klasseEN);
-    const regel = klasseEN && lvl
-      ? `Als **${klasseEN}** op level ${lvl}: ${knownC ? `doorgaans **${knownC} cantrip${knownC === 1 ? '' : 's'}**` : 'geen cantrips'}, en ${isBook
-          ? 'je **spreukenboek** groeit met **2 spreuken** per level'
-          : (_sbState.preparedMax ? `je kunt tot **${_sbState.preparedMax} spreuken** voorbereiden` : 'je bereidt spreuken voor uit je lijst')}.\n\nJe boek telt nu **${curC} cantrip${curC === 1 ? '' : 's'}** en **${curS} spreuk${curS === 1 ? '' : 'en'}**.`
-      : 'Hier zet je spreuken in je boek. Hoeveel je er mag kennen hangt af van je klasse en je level.';
+    const bronnen = _sbState.casting || [];
+    const regel = (bronnen.length
+      ? bronnen.map(b => `Als **${b.sub || b.klasse}** op ${b.klasse}-level ${b.level}: ${[b.cantrips ? `**${b.cantrips} cantrip${b.cantrips === 1 ? '' : 's'}**` : '', b.voorbereid ? `**${b.voorbereid} voorbereide spells**` : ''].filter(Boolean).join(' en ')}, van de lijst van ${b.lijst.join(' en ') || 'elke class'}. ${wisselZin(b)}${b.klasse === 'Wizard' ? ' Je **spreukenboek** groeit met **2 spells** per level.' : ''}`).join('\n\n')
+      : 'Hier zet je spells in je boek. Je class en subclass geven er zelf geen; je krijgt ze van een feat, een voorwerp of je DM.')
+      + `\n\nJe boek telt nu **${curC} cantrip${curC === 1 ? '' : 's'}** en **${curS} spell${curS === 1 ? '' : 's'}**.`;
     return { titel: 'Spreuken toevoegen', stappen: [
       { titel: 'Hoeveel je er mag', tekst: regel, afbeelding: null },
       { titel: 'Zoeken en filteren', tekst: 'De balk met twee bolletjes kiest een **bereik** aan niveaus: helemaal links de cantrips, helemaal rechts level 9. Sleep ze naar elkaar toe om bijvoorbeeld alleen level 1 tot en met 3 te zien.\n\nAchter **Filter** zitten de soorten (damage, area, healing, control, utility) en de twee kenmerken die er aan tafel het meest toe doen: *Ritual* kun je zonder slot casten, *Concentration* kun je maar bij één spreuk tegelijk volhouden.\n\nStandaard zie je alleen wat jouw klasse kan leren. Rechtsboven schakel je dat uit — handig bij een multiclass of als de DM je iets buiten je lijst gunt.', afbeelding: null },

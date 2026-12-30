@@ -83,17 +83,10 @@ describe('De bron zelf', () => {
 });
 
 describe('Hij is het eens met wat de app al rekende', () => {
-  it('heeft dezelfde spell slots als SLOT_VOL', () => {
-    // Die tabel staat in routes/api.js en is de enige die de sheets vullen.
-    // Twee tabellen die hetzelfde moeten zeggen lopen uiteen; deze toets is
-    // de enige plek waar ze naast elkaar liggen.
-    const api = fs.readFileSync(path.join(W, 'routes/api.js'), 'utf8');
-    const m = api.match(/const SLOT_VOL = \{([\s\S]*?)\n\};/);
-    assert.ok(m, 'SLOT_VOL staat niet meer waar het stond');
-    const slots = {};
-    for (const r of m[1].matchAll(/(\d+):\s*\[([^\]]*)\]/g)) {
-      slots[Number(r[1])] = r[2].split(',').map(x => x.trim()).filter(Boolean);
-    }
+  it('heeft dezelfde spell slots als lib/spellcasting.js', () => {
+    // Twee tabellen die hetzelfde moeten zeggen lopen uiteen; hier liggen ze naast elkaar.
+    const { VOL } = require('../lib/spellcasting');
+    const slots = Object.fromEntries(Object.entries(VOL).map(([l, r]) => [l, r.map(String)]));
     const g = tabel.klassen.Wizard.groepen.find(x => x.titel);
     assert.ok(g, 'de slotgroep ontbreekt bij de Wizard');
     for (let l = 1; l <= 20; l++) {
