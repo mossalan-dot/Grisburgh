@@ -6,6 +6,36 @@ gebouwd.** Afgesproken: dit wordt gebouwd en uitgerold als **één eigen ronde,
 pas als al het andere werk live staat** — de opruimronde raakt bijna elk
 bestand en mag niet tegelijk lopen met ander werk.
 
+## Proef 30 dec 2026: een vertaler in plaats van een opruimronde
+
+De opruimronde hieronder (duizenden harde kleuren met de hand naar tokens) hoeft
+waarschijnlijk niet. Gemeten vandaag: 6.356 hex en 4.685 `rgb()`, dus de kloof groeide
+verder. Er is nu een proef met een **vertaler**: die leest `theme.css` en zet elke kleur om
+naar een stijl, op wat hij **doet**.
+
+- **De rol volgt uit de eigenschap**: `color` is tekst, `background` een vlak, `border` een
+  rand, `box-shadow` een schaduw. In een donkere stijl worden vlakken donker en tekst licht,
+  ook als het perkament op die plek al donker was.
+- **De kleur volgt uit zijn familie** (gerekend in OKLCH, dus op hoe licht iets oogt):
+  bruin wordt de grondkleur van de stijl, goud wordt het accent, en rood, groen, blauw en
+  paars houden hun betekenis.
+- **Wat op een accentvlak staat** houdt donkere letters, ook als dat in een andere regel staat.
+- Letters, hoeken en het canvas gaan door dezelfde vertaler.
+- Een stijl is daarmee één regel: grondkleur, accent, hoeken, drie letters, een filter op platen.
+
+**Wat het scheelt:** perkament blijft letterlijk zoals het is (dus geen risico voor
+Grisburgh), en alles wat later gebouwd wordt doet vanzelf mee. Punt 1 tot en met 3 en 6 van
+de volgorde onderaan vervallen dan.
+
+**Wat overblijft als we het bouwen:** de vertaler op de server (één keer per stijl en
+versie, daarna uit de cache), de Tailwind-config, inline stijlen en kleuren in JS, een lijst
+iconen per stijl, de effecten op tafel, het printbare blad (op papier altijd de lichte
+kant), `hp` schrappen, de keuze in Instellingen en de wizard, en een toets die het contrast
+meet op een vaste set schermen.
+
+De proefcode staat in `docs/prototypes/stijl-vertaler.js`, nog nergens aan gekoppeld. De voorbeeldpagina toont vijf schermen in Perkament, Noir, Sci-fi,
+Gothic horror, Steampunk en Mythisch Grieks. De keuze welke er komen is aan de DM.
+
 ## Besloten (6 nov 2026)
 
 1. **Waarvoor:** voor andere DM's die een andere sfeer willen — een sci-fi- of
