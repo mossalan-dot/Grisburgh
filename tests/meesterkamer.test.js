@@ -158,3 +158,75 @@ describe('GET /vanavond', () => {
   });
   it('is alleen voor de DM', async () => { assert.ok([401, 403].includes((await req('GET', '/api/vanavond')).status)); });
 });
+
+describe('Vinden', () => {
+  let v;
+  const dm = lees('js/dm-panel.js'), app = lees('js/app.js');
+  const kaal = (s) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  before(async () => {
+    globalThis.window = { ...(globalThis.window || {}), icon: (n) => `<i data-i="${n}"></i>`, _normSearch: kaal, _searchTokens: (q) => kaal(q).split(/\s+/).filter(Boolean) };
+    v = await import(pub('js/vinden.js'));
+  });
+  const M = [
+    { id: 'a', name: 'Wolf Spider', maxHp: 11, statblock: { type: 'Beast', cr: '1/4', ac: '13' } },
+    { id: 'b', name: 'Ghoul', maxHp: 22, statblock: { type: 'Undead', cr: '1' } },
+    { id: 'c', name: 'Dire Wolf', maxHp: 22, statblock: { type: 'Beast', cr: '1' } },
+    { id: 'd', name: 'Ursûn', maxHp: 40 },
+  ];
+  const namen = (h) => [...h.matchAll(/class="vn-naam">([^<]*)</g)].map(m => m[1]);
+  const lijst = (q, extra = {}) => v.monstersHtml({ monsters: M, totaal: M.length, q, heeftBlok: m => !!m.statblock, ...extra });
+
+  it('zoekt op naam, soort en CR, zonder accenten, en zet de beste naam voorop', () => {
+    assert.deepStrictEqual(namen(lijst('wolf')), ['Wolf Spider', 'Dire Wolf']);
+    assert.deepStrictEqual(namen(lijst('ursun')), ['Ursûn']);
+    assert.deepStrictEqual(namen(lijst('beast cr 1/4')), ['Wolf Spider']);
+    assert.deepStrictEqual(namen(lijst('')), ['Dire Wolf', 'Ghoul', 'Ursûn', 'Wolf Spider']);
+  });
+  it('houdt zich aan de gekozen akte', () => assert.deepStrictEqual(namen(lijst('', { inAkte: new Set(['b']) })), ['Ghoul']));
+  it('wijst naar de SRD als je iets zoekt wat je nog niet hebt, en nooit naar wat je al hebt', () => {
+    const srd = [{ key: 'g', name: 'Ghoul', cr: '1' }, { key: 'h', name: 'Ghoul Lord', cr: '9' }];
+    const h = lijst('ghoul', { srd });
+    assert.match(h, /_vn\.srd\(&#39;h&#39;\)|_vn\.srd\('h'\)/); assert.doesNotMatch(h, /_vn\.srd\('g'\)/);
+    assert.doesNotMatch(lijst('', { srd }), /vn-srd/);
+  });
+  it('escapet een naam in de knop én op de tegel', () => {
+    const h = v.monsterTegel({ id: "x');alert(1);('", name: '<b>O\'Dim</b>', maxHp: 1 }, false);
+    assert.doesNotMatch(h, /<b>O/); assert.doesNotMatch(h, /\('x'\);alert/);
+  });
+
+  const A = [1, 2, 3, 4, 5].map(n => ({ key: `h${n}`, num: n, titel: `T${n}`, label: `Akte ${n}` }));
+  it('zet de akte van nu voorop, dan wat komt, dan terug in de tijd', () => {
+    assert.deepStrictEqual(v.akteVolgorde(A, 'h3').map(a => a.num), [3, 4, 5, 2, 1]);
+    assert.deepStrictEqual(v.akteVolgorde(A, null).map(a => a.num), [5, 4, 3, 2, 1]);
+    const h = v.aktesHtml({ aktes: A, nu: 'h3', loopt: false, party: 'P', open: () => false, binnen: () => '' });
+    assert.deepStrictEqual([...h.matchAll(/data-akte="(\w+)"/g)].map(m => m[1]), ['h3', 'h4', 'h5', 'h2', 'h1']);
+    assert.strictEqual((h.match(/va-akte-titel/g) || []).length, 1);
+  });
+  it('laat aan een verborgen akte zien dat hij verborgen is, ook dicht', () => {
+    const h = v.aktesHtml({ aktes: [{ ...A[0], verborgen: true }], nu: null, party: 'P', open: () => false, binnen: () => '' });
+    assert.match(h, /vn-slot/);
+  });
+
+  const E = [{ id: '1', name: 'Later', akteId: 'h4', monsters: [{ monsterId: 'b', name: 'Ghoul', count: 2 }] }, { id: '2', name: 'Nu', akteId: 'h3', monsters: [] },
+    { id: '3', name: 'Oud', akteId: 'h1' }, { id: '4', name: 'Los', akteId: null }, { id: '5', name: 'Wees', akteId: 'weg' }];
+  const gev = (q, akte = '') => v.gevechtenHtml({ gevechten: E, q, akte, aktes: A, nu: 'h3', akteNaam: k => A.find(a => a.key === k)?.label || k, monsterVan: id => M.find(m => m.id === id), themaVan: () => ({ player: [1, 2, 3], monster: [3, 2, 1], label: 'Bos', iconName: 'tree-pine' }) });
+  it('verliest geen gevecht, ook niet als zijn akte weg is', () => assert.deepStrictEqual(namen(gev('')), ['Nu', 'Later', 'Oud', 'Los', 'Wees']));
+  it('vindt een gevecht op het monster dat erin zit', () => { assert.deepStrictEqual(namen(gev('ghoul')), ['Later']); assert.match(gev('ghoul'), /2 × Ghoul/); });
+
+  it('vindt voor de DM ook aktes, encounters, vondsten en tafels', () => {
+    const bron = { aktes: A, gevechten: E, vondsten: [{ id: 'v', naam: 'Kist', items: [{ naam: 'Ghoulklauw' }] }, { id: 's', naam: 'Ghoul-mal', sjabloon: true }], tafels: [{ id: 't', name: 'Ghoulnamen' }] };
+    assert.deepStrictEqual(v.zoekMeesterkamer('ghoul', bron, k => k).map(g => g.treffers.map(t => `${t.type}:${t.id}`)), [['gevechten:1'], ['vondsten:v'], ['tafels:t']]);
+    assert.deepStrictEqual(v.zoekMeesterkamer('g', bron, k => k), []);
+    const zoek = blok(app, 'window.app._globalSearchRun = async', 'function _gsSetActive');
+    assert.match(zoek, /if \(_gsDm && state\.role === 'dm'/);
+    const open = blok(app, 'window.app.openGlobalSearch = async', '\n};\n');
+    assert.match(open, /state\.role === 'dm'\) window\._vn\?\.haal/); assert.match(open, /'documenten'\]/);
+    const ga = blok(app, 'window.app._globalSearchGo = function', '\n};\n');
+    for (const t of ['aktes', 'gevechten', 'vondsten', 'tafels']) assert.ok(ga.includes(`'${t}'`), t);
+  });
+  it('hertekent bij het typen alleen wat eronder ligt', () => {
+    const s = blok(dm, 'window._vn = {', '\n};\n');
+    assert.match(blok(s, 'zoek(soort, q)', '\n'), /_vnVul\(soort\)/);
+    assert.match(blok(dm, 'function _vnRomp(', '\n}\n'), /activeElement\?\.id === `vn-q-\$\{soort\}`\) return _vnVul/);
+  });
+});

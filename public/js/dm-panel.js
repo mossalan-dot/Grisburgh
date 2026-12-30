@@ -2,6 +2,7 @@ import { api, huidigeCampagne } from './api.js?v=334';
 import { init as canvasInit, update as canvasUpdate, stop as canvasStop, acGetal } from './combat-canvas.js?v=55';
 import { renderStatblock } from './render-statblock.js?v=10';
 import { vanavondHtml } from './vanavond.js?v=1';
+import { balk, monstersHtml, gevechtenHtml, aktesHtml, akteVolgorde, zoekMeesterkamer } from './vinden.js?v=1';
 import { maakBewaarder, maakConcept, naamOfOud } from './bewaren.js?v=1';
 
 // ── DM Panel ──
@@ -153,10 +154,6 @@ const _CO_SKILLS = [
   { key: 'stealth',       label: 'Stealth',           ab: 'dex' },
   { key: 'survival',      label: 'Survival',          ab: 'wis' },
 ];
-let _monsterChapterFilter    = '';
-let _monsterPage             = 0;
-let _encChapterFilter        = '';   // akte-filter voor encounters (net als monsters)
-let _encPage                 = 0;
 let _editingMonsterId        = null;
 let _editingMonsterIsNew     = false;
 let _editingMonsterImageId   = null;
@@ -321,8 +318,6 @@ export function initDmPanel() {
     srdSearch:           _srdSearch,
     srdImport:           _srdImport,
     geluidenSubtab:      (id) => _geluidenSubtabKies(id),
-    monsterFilterChapter: _monsterFilterChapter,
-    monsterPage:          _monsterPage_set,
     monsterPickImage:   _monsterPickImage,
     monsterRemoveImage: _monsterRemoveImage,
     monsterAddToCombat: _monsterAddToCombat,
@@ -331,8 +326,6 @@ export function initDmPanel() {
 
     // Encounters
     encNew:             _encNew,
-    encFilterChapter:   _encFilterChapter,
-    encPage:            _encPage_set,
     encEdit:            _encEdit,
     // Vanuit de kamerzijbalk van een dungeon: de kaart dicht, de Meesterkamer
     // open op de encounter-editor met dít gevecht erin. Zonder deze weg kon je
@@ -1794,14 +1787,13 @@ async function _renderAktes(preserveScroll = false) {
   // vastleggen — die krimpt de inhoud en reset scrollTop anders al.
   const scroller = document.getElementById('dm-section-body');
   const savedScroll = preserveScroll && scroller ? scroller.scrollTop : null;
-  el.innerHTML = _dmLoading();
+  if (!el.querySelector('.vn-aktes')) el.innerHTML = _dmLoading();
 
   // Archief-data + meta laden zodat de regie-script-secties werken (ook zonder
   // dat het Logboek bezocht is). Helpers staan in render-archief.js.
   let archief = {};
   try { const r = await window._loadAkteData?.(); archief = r?.archiefData || {}; } catch {}
-  const meta = window.app?.state?.meta || {};
-  const hk   = meta.hoofdstukken || {};
+  await _vnHaalNu();
   const cv   = archief.chapterVisibility || {};
   const grp  = window._activeGroupId || null;
   const grpName = window._groups?.find(g => g.id === grp)?.name || null;
@@ -1809,9 +1801,7 @@ async function _renderAktes(preserveScroll = false) {
   // Re-render-hook zodat de bestaande akte-functies deze tab verversen.
   window._onAkteBeheerChange = () => { if (_activeTab === 'aktes') _renderAktes(true); };
 
-  const aktes = Object.entries(hk)
-    .filter(([, v]) => (v.num ?? 99) < 90)
-    .sort((a, b) => (a[1].num || 99) - (b[1].num || 99));
+  const aktes = _vnAktes().map(a => ({ ...a, verborgen: !!grp && cv[grp]?.[a.key] === false }));
 
   el.innerHTML = `
     ${_dmTabHead({
@@ -1825,44 +1815,15 @@ async function _renderAktes(preserveScroll = false) {
         <button class="dm-btn dm-btn-primary dm-btn-sm" onclick="window.dmPanel.akteNieuw()" title="Nieuwe akte">${icon('plus')} Nieuwe akte</button>
         ${helpBtn('dm_aktes')}`,
     })}
-    <div class="dm-feature-section">
-      ${aktes.length === 0
-        ? '<p class="dm-hint" style="opacity:.7">Nog geen aktes. Maak er een aan met „Nieuwe akte".</p>'
-        : aktes.map(([ch, info]) => {
-            const hidden = grp && cv[grp]?.[ch] === false;
-            const open   = _akteOpen.has(ch);
-            return `
-            <div class="dm-akte-card${hidden ? ' dm-akte-card--hidden' : ''}">
-              <div class="dm-akte-card-head" onclick="window.dmPanel.akteToggle('${escArg(ch)}')">
-                <span class="dm-akte-num">Akte ${esc(String(info.num ?? '?'))}</span>
-                <span class="dm-akte-title">${esc(info.title || ch)}</span>
-                ${info.dag ? `<span class="dm-akte-dag">${esc(info.dag)}</span>` : ''}
-                <span class="dm-akte-toggle">${open ? '▾' : '▸'}</span>
-              </div>
-              <div class="dm-akte-actions">
-                <button class="dm-btn dm-btn-sm dm-btn-icon" onclick="window.dmPanel.akteSpeel('${escArg(ch)}')" title="Speel akte — laad de regie-balk">${icon('play')}</button>
-                <!-- Schrijven is sinds de akte-tekst de meest gebruikte actie op
-                     deze rij; hij zat twee niveaus diep (uitklappen, scrollen). -->
-                <button class="dm-btn dm-btn-sm dm-btn-icon" onclick="window._akteSchrijf('${escArg(ch)}')" title="Schrijven — de tekst van deze akte">${icon('feather')}</button>
-                <!-- Een veer én een potlood naast elkaar lazen allebei als
-                     "bewerken". De veer is de tékst, dit zijn de eigenschappen
-                     van de akte — dus een tandwiel, zoals overal in de app. -->
-                <button class="dm-btn dm-btn-sm dm-btn-icon" onclick="window.dmPanel.akteBewerk('${escArg(ch)}')"
-                  title="Akte-instellingen — nummer, dag, titel, banner, spelerssamenvatting, documenten, monsters en bereikbaarheid">${icon('settings')}</button>
-                ${grp ? `<button class="dm-btn dm-btn-sm dm-btn-icon${hidden ? ' dm-btn-danger-sm' : ''}"
-                  onclick="window.dmPanel.akteVisToggle('${escArg(ch)}',${hidden})"
-                  title="${hidden ? 'Akte verborgen voor ' + esc(grpName) + ' — klik om te tonen' : 'Akte zichtbaar voor ' + esc(grpName) + ' — klik om te verbergen'}">
-                  ${hidden ? icon('lock') : icon('eye')}</button>` : ''}
-              </div>
-              ${open ? `
-                <div class="dm-akte-script logboek-chapter-script" id="logboek-script-section-${esc(ch)}">${(window._akteScriptHtml ? window._akteScriptHtml(ch) : '')}</div>
-                ${_akteVerslagenHtml(ch, archief)}` : ''}
-            </div>`;
-          }).join('')}
-    </div>`;
+    <div class="vn vn-aktes">${aktesHtml({ aktes, nu: _vnNu, loopt: !!_rbChapter && _rbChapter === _vnNu, party: grp ? (grpName || 'de party') : '',
+      open: (k) => _akteOpen.has(k),
+      binnen: (k) => `<div class="dm-akte-script logboek-chapter-script" id="logboek-script-section-${esc(k)}">${window._akteScriptHtml?.(k) || ''}</div>${_akteVerslagenHtml(k, archief)}`,
+    })}</div>`;
 
   // Herstel de scrollpositie na een in-place herrender (zie preserveScroll hierboven).
   if (savedScroll != null && scroller) scroller.scrollTop = savedScroll;
+  // Vanuit de zoekbalk: laat de akte zien die je koos.
+  if (_vnNaarAkte) { el.querySelector(`[data-akte="${CSS.escape(_vnNaarAkte)}"]`)?.scrollIntoView({ block: 'start' }); _vnNaarAkte = null; }
 };
 
 // Sessieverslagen van deze akte. Stonden alleen in het Logboek, waardoor je
@@ -4278,24 +4239,9 @@ async function _loadAndRenderMonsters() {
   } catch (e) {
     _monsters = [];
   }
+  if (!_encLoaded) await _loadEncounters();
+  await _vnHaalNu();
   _renderMonsters();
-};
-
-function _monsterRow(m) {
-  return `
-    <div class="dm-monster-row">
-      <div class="dm-monster-thumb dm-monster-thumb-empty">${icon('skull')}${m.imageId ? `<img src="${api.thumbUrl(m.imageId)}" alt=""${m.imgFocus ? ` style="object-position:${esc(m.imgFocus)}"` : ''} onerror="this.remove()">` : ''}</div>
-      <div class="dm-monster-info">
-        <span class="dm-monster-name">${esc(m.name)}${m.entityId ? ` <span class="dm-monster-bron" title="Komt van een personage-kaartje; bewerk het daar">van kaartje</span>` : ''}</span>
-        <span class="dm-monster-meta">HP ${m.maxHp}${(() => { const ac = parseInt(m.statblock?.ac); return Number.isFinite(ac) ? ` · AC ${ac}` : ''; })()}</span>
-      </div>
-      <div class="dm-monster-actions">
-        <button class="dm-btn dm-btn-sm dm-btn-primary" onclick="window.dmPanel.monsterAddToCombat('${escArg(m.id)}')" title="Toevoegen aan gevecht">${icon('swords')}</button>
-        ${_hasStatblock(m) ? `<button class="dm-btn dm-btn-sm" onclick="window.dmPanel.monsterStatblock('${escArg(m.id)}')" title="Statblock bekijken">${icon('clipboard-list')}</button>` : ''}
-        <button class="dm-btn dm-btn-sm" onclick="window.dmPanel.monsterEdit('${escArg(m.id)}')" title="Bewerken">${icon('pencil')}</button>
-        <button class="dm-btn dm-btn-sm dm-btn-danger-sm" onclick="window.dmPanel.monsterDelete('${escArg(m.id)}')" title="Verwijderen">${icon('x')}</button>
-      </div>
-    </div>`;
 };
 
 function _metaHk() {
@@ -4321,8 +4267,6 @@ function _hkOptions(selectedKey) {
     .map(([k, v]) => `<option value="${esc(k)}"${selectedKey === k ? ' selected' : ''}>${esc(v.short)}</option>`)
     .join('');
 };
-
-const MONSTER_PAGE_SIZE = 20;
 
 // Waar de monster-editor nu staat. Normaal de Meesterkamer-tab, maar het
 // bestiarium leent hem als venster — zie `monsterModal`. Eén editor dus, twee
@@ -4355,60 +4299,7 @@ function _renderMonsters() {
   if (!el) return;
   if (_editingMonsterId !== null) { _renderMonsterEditor(el); return; }
 
-  const hk = _metaHk();
-  // Welke monsters bij een akte horen staat niet meer op het monster (`chapter`
-  // is vervallen) maar aan de aktekant: `meta.hoofdstukken[key].monsters`, plus
-  // alles wat de encounters van die akte gebruiken. Eén plek om te beheren,
-  // twee bronnen om uit te lezen — zoals bij de betrokkenen.
-  const perAkte = _monstersPerAkte();
-  const usedKeys = Object.keys(perAkte)
-    .filter(k => perAkte[k].size)
-    .sort((a, b) => (hk[a]?.num ?? 99) - (hk[b]?.num ?? 99));
-
-  // Filter + sort alphabetically
-  const inFilter = _monsterChapterFilter ? perAkte[_monsterChapterFilter] : null;
-  const filtered = (inFilter
-    ? _monsters.filter(m => inFilter.has(m.id))
-    : _monsters.slice()
-  ).sort((a, b) => a.name.localeCompare(b.name, 'nl'));
-
-  const totalPages = Math.max(1, Math.ceil(filtered.length / MONSTER_PAGE_SIZE));
-  if (_monsterPage >= totalPages) _monsterPage = totalPages - 1;
-  if (_monsterPage < 0) _monsterPage = 0;
-
-  const pageItems = filtered.slice(_monsterPage * MONSTER_PAGE_SIZE, (_monsterPage + 1) * MONSTER_PAGE_SIZE);
-
-  let listHtml;
-  if (_monsters.length === 0) {
-    listHtml = `<p class="dm-hint">Nog geen monsters. Voeg er een toe met +.</p>`;
-  } else if (filtered.length === 0) {
-    listHtml = `<p class="dm-hint">Geen monsters in dit hoofdstuk.</p>`;
-  } else {
-    listHtml = `<div class="dm-monster-list">${pageItems.map(_monsterRow).join('')}</div>`;
-  }
-
-  const paginationHtml = totalPages > 1 ? `
-    <div class="dm-monster-pagination">
-      <button class="dm-btn dm-btn-sm dm-btn-ghost" ${_monsterPage === 0 ? 'disabled' : ''}
-        onclick="window.dmPanel.monsterPage(${_monsterPage - 1})">←</button>
-      <span class="dm-monster-page-info">${_monsterPage + 1} / ${totalPages}</span>
-      <button class="dm-btn dm-btn-sm dm-btn-ghost" ${_monsterPage >= totalPages - 1 ? 'disabled' : ''}
-        onclick="window.dmPanel.monsterPage(${_monsterPage + 1})">→</button>
-    </div>` : '';
-
-  el.innerHTML = `
-    <div class="dm-feature-section">
-      <div class="dm-feature-row">
-        <select class="dm-select dm-select-sm" style="flex:1" onchange="window.dmPanel.monsterFilterChapter(this.value)">
-          <option value="">Alle akten</option>
-          ${usedKeys.map(k => `<option value="${esc(k)}"${_monsterChapterFilter === k ? ' selected' : ''}>${esc(_hkLabel(k))}</option>`).join('')}
-        </select>
-        <button class="dm-btn dm-btn-sm dm-btn-ghost" onclick="window.dmPanel.monsterNew()" title="Nieuw monster">+</button>
-      </div>
-      ${listHtml}
-      ${paginationHtml}
-    </div>
-  `;
+  _vnMonsters(el);
 };
 
 // Zet de velden van een afgeleide regel op alleen-lezen. Bewust ná het
@@ -4629,17 +4520,7 @@ function _monsterEdit(id) {
   _editingMonsterIsNew     = false;
   _editingMonsterImageId   = m.imageId   || null;
   _editingMonsterFocus     = m.imgFocus  || '';
-  _renderMonsters();
-};
-
-function _monsterFilterChapter(chapter) {
-  _monsterChapterFilter = chapter;
-  _monsterPage = 0;
-  _renderMonsters();
-};
-
-function _monsterPage_set(page) {
-  _monsterPage = page;
+  _vnStand.monsters.plek   = document.getElementById('dm-section-body')?.scrollTop || 0;
   _renderMonsters();
 };
 
@@ -5028,100 +4909,70 @@ async function _renderEncounters() {
   if (_encVoorwerpen.length === 0) {
     try { _encVoorwerpen = (await api.listEntities('voorwerpen')).sort((a, b) => (a.name || '').localeCompare(b.name || '', 'nl')); } catch (_) {}
   }
+  await _vnHaalNu();
   // De lijst staat altijd in het tabblad; de editor leeft in een eigen venster.
   _renderEncounterList(el);
   if (_editingEncId !== null && _encVensterBak()) _renderEncounterEditor();
 };
 
-const ENC_PAGE_SIZE = 5;
-
-function _encCard(enc) {
-  const akte = enc.akteId ? `<span class="dm-enc-akte">${esc(_hkLabel(enc.akteId))}</span>` : '';
-  const monCount = (enc.monsters || []).reduce((s, r) => s + (r.count || 1), 0);
-  // Geen backdrop-miniatuur meer (die is vervallen); het kaartje draagt in
-  // plaats daarvan de kleuren van zijn canvas-thema — dezelfde twee kleuren die
-  // straks onder het gevecht liggen, zodat je in de lijst al ziet welke sfeer
-  // eraan hangt. Laag genoeg om de tekst erop leesbaar te houden.
-  const _preset = CANVAS_PRESETS.find(p => p.id === (enc.canvasPreset || 'default')) || CANVAS_PRESETS[0];
-  const [pr, pg, pb] = _preset.player;
-  const [mr, mg, mb] = _preset.monster;
-  const _wash = `linear-gradient(135deg, rgba(${pr},${pg},${pb},0.16) 0%, rgba(${mr},${mg},${mb},0.16) 100%)`;
-  const themaVlag = `<span class="dm-enc-thema" title="Thema: ${esc(_preset.label)}"
-    style="background:linear-gradient(135deg, rgba(${pr},${pg},${pb},0.75) 0%, rgba(${mr},${mg},${mb},0.75) 100%)">${icon(_preset.iconName)}</span>`;
-  return `
-    <div class="dm-enc-card" style="background-image:${_wash}">
-      ${themaVlag}
-      <div class="dm-enc-card-info">
-        <span class="dm-enc-card-name">${esc(enc.name)}</span>
-        ${akte}
-        <span class="dm-enc-meta">${monCount} monster${monCount !== 1 ? 's' : ''}</span>
-      </div>
-      <!-- In de lijst staat wat je aan tafel doet: openen om iets te wijzigen,
-           of beginnen. Verwijderen zat hier ook, tussen die twee in, en dat is
-           één misklik van een gevecht dat je kwijt bent. Dat staat nu in het
-           venster, bij de andere instellingen. -->
-      <div class="dm-enc-card-actions">
-        <button class="dm-btn dm-btn-sm dm-btn-ghost" onclick="window.dmPanel.encEdit('${escArg(enc.id)}')" title="Bewerken">${icon('pencil')} Bewerken</button>
-        <button class="dm-btn dm-btn-sm dm-btn-primary" onclick="window.dmPanel.encStart('${escArg(enc.id)}')" title="Gevecht starten">${icon('play')} Vechten</button>
-      </div>
-    </div>`;
+// ── Vinden: zoeken en tegels ──
+// Hoe een tegel eruitziet staat in vinden.js. Hier: wat je zocht (dat blijft staan als je van
+// tabblad wisselt), het ophalen en de knoppen.
+const _vnStand = { monsters: { q: '', akte: '', plek: 0 }, gevechten: { q: '', akte: '' } };
+let _vnNu = null;            // de akte die deze party nu speelt
+let _vnSrd = [];
+const _vnAktes = () => Object.entries(_metaHk()).filter(([, a]) => (a.num ?? 99) < 90)
+  .map(([key, a]) => ({ key, num: a.num ?? null, titel: a.title || key, dag: a.dag || '', banner: a.bannerImg || '', focus: a.bannerFocus || '', label: _hkLabel(key) }));
+const _vnHaalNu = async () => { try { _vnNu = (await api.get('/vanavond')).akte?.key || null; } catch { /* dan de vorige */ } };
+// Alleen aktes waar iets onder hangt, met die van nu voorop.
+function _vnAkteKeuze(soort) {
+  const ken = soort === 'monsters' ? new Set(Object.entries(_monstersPerAkte()).filter(([, v]) => v.size).map(([k]) => k)) : new Set(_encounters.map(e => e.akteId));
+  return akteVolgorde(_vnAktes(), _vnNu).filter(a => ken.has(a.key)).map(a => a.key === _vnNu ? { ...a, label: `${a.label} (deze akte)` } : a);
 }
-
-function _renderEncounterList(el) {
-  const hk = _metaHk();
-  // Aktes die daadwerkelijk in de encounters voorkomen, op akte-nummer gesorteerd.
-  const usedKeys = [...new Set(_encounters.map(e => e.akteId || '').filter(Boolean))]
-    .sort((a, b) => (hk[a]?.num ?? 99) - (hk[b]?.num ?? 99));
-
-  // Filter op gekozen akte, dan sorteren op akte-nummer en daarbinnen op naam.
-  const filtered = (_encChapterFilter
-    ? _encounters.filter(e => (e.akteId || '') === _encChapterFilter)
-    : _encounters.slice()
-  ).sort((a, b) => {
-    const na = hk[a.akteId]?.num ?? 99, nb = hk[b.akteId]?.num ?? 99;
-    return na !== nb ? na - nb : (a.name || '').localeCompare(b.name || '', 'nl');
-  });
-
-  const totalPages = Math.max(1, Math.ceil(filtered.length / ENC_PAGE_SIZE));
-  if (_encPage >= totalPages) _encPage = totalPages - 1;
-  if (_encPage < 0) _encPage = 0;
-  const pageItems = filtered.slice(_encPage * ENC_PAGE_SIZE, (_encPage + 1) * ENC_PAGE_SIZE);
-
-  let listHtml;
-  if (_encounters.length === 0) {
-    listHtml = `<p class="dm-hint">Nog geen encounters. Maak er een aan met +.</p>`;
-  } else if (filtered.length === 0) {
-    listHtml = `<p class="dm-hint">Geen encounters in dit hoofdstuk.</p>`;
-  } else {
-    listHtml = `<div class="dm-enc-list">${pageItems.map(_encCard).join('')}</div>`;
-  }
-
-  // Paginatie (← →) — net als het monster-tabblad; verschijnt pas bij >1 pagina.
-  const paginationHtml = totalPages > 1 ? `
-    <div class="dm-monster-pagination">
-      <button class="dm-btn dm-btn-sm dm-btn-ghost" ${_encPage === 0 ? 'disabled' : ''}
-        onclick="window.dmPanel.encPage(${_encPage - 1})">←</button>
-      <span class="dm-monster-page-info">${_encPage + 1} / ${totalPages}</span>
-      <button class="dm-btn dm-btn-sm dm-btn-ghost" ${_encPage >= totalPages - 1 ? 'disabled' : ''}
-        onclick="window.dmPanel.encPage(${_encPage + 1})">→</button>
-    </div>` : '';
-
-  el.innerHTML = `
-    <div class="dm-feature-section">
-      <div class="dm-feature-row">
-        <select class="dm-select dm-select-sm" style="flex:1" onchange="window.dmPanel.encFilterChapter(this.value)">
-          <option value="">Alle akten</option>
-          ${usedKeys.map(k => `<option value="${esc(k)}"${_encChapterFilter === k ? ' selected' : ''}>${esc(_hkLabel(k))}</option>`).join('')}
-        </select>
-        <button class="dm-btn dm-btn-sm dm-btn-ghost" onclick="window.dmPanel.encNew()" title="Nieuw encounter">+</button>
-      </div>
-      ${listHtml}
-      ${paginationHtml}
-    </div>`;
+const _vnUit = {
+  monsters: () => monstersHtml({ monsters: _monsters, totaal: _monsters.length, q: _vnStand.monsters.q, srd: _vnSrd, heeftBlok: _hasStatblock,
+    inAkte: _vnStand.monsters.akte ? (_monstersPerAkte()[_vnStand.monsters.akte] || new Set()) : null }),
+  gevechten: () => gevechtenHtml({ gevechten: _encounters, ..._vnStand.gevechten, aktes: _vnAktes(), nu: _vnNu, akteNaam: _hkLabel,
+    monsterVan: (id) => _monsters.find(m => m.id === id), themaVan: (e) => CANVAS_PRESETS.find(p => p.id === (e.canvasPreset || 'default')) || CANVAS_PRESETS[0] }),
 };
-
-function _encFilterChapter(chapter) { _encChapterFilter = chapter; _encPage = 0; _renderEncounters(); }
-function _encPage_set(page)         { _encPage = page; _renderEncounters(); }
+const _vnVul = (soort) => { const el = document.getElementById(`vn-uit-${soort}`); if (el) el.innerHTML = _vnUit[soort](); };
+function _vnRomp(el, soort, hint, nieuw) {
+  const st = _vnStand[soort], aktes = _vnAkteKeuze(soort);
+  if (st.akte && !aktes.some(a => a.key === st.akte)) st.akte = '';
+  // Hertekent iemand terwijl jij typt, dan blijft het veld waar je in zit gewoon staan.
+  if (document.activeElement?.id === `vn-q-${soort}`) return _vnVul(soort);
+  el.innerHTML = `<div class="vn">${balk({ soort, q: st.q, akte: st.akte, aktes, hint, nieuw })}<div id="vn-uit-${soort}">${_vnUit[soort]()}</div></div>`;
+}
+function _vnMonsters(el) {
+  _vnRomp(el, 'monsters', 'Zoek op naam, soort of CR', { klik: 'window.dmPanel.monsterNew()', naam: 'Nieuw monster' });
+  const st = _vnStand.monsters, bak = document.getElementById('dm-section-body');
+  if (st.plek && bak) bak.scrollTop = st.plek;
+  st.plek = 0;
+  if (!_vnSrd.length) window._statblokPresets?.().then(l => { _vnSrd = (l || []).map(m => ({ key: m.key, name: m.name, cr: m.cr ?? m.statblock?.cr })); if (st.q) _vnVul('monsters'); }).catch(() => {});
+}
+function _renderEncounterList(el) {
+  if (el) _vnRomp(el, 'gevechten', 'Zoek op naam, monster of akte', { klik: 'window.dmPanel.encNew()', naam: 'Nieuwe encounter' });
+}
+window._vn = {
+  zoek(soort, q) { _vnStand[soort].q = q; _vnVul(soort); },
+  akte(soort, key) { _vnStand[soort].akte = key; _vnVul(soort); },
+  monster(id) { const m = _monsters.find(x => x.id === id); if (m) (_hasStatblock(m) ? _showStatblock : _monsterEdit)(id); },
+  bewerk(id) { _monsterEdit(id); },
+  async srd(key) { _monsterNew(); await _srdImport(key); },
+  // De zoekbalk bovenin: ophalen gebeurt één keer per keer dat hij opengaat.
+  async haal() {
+    const [enc, loot, tafels] = await Promise.all([api.listEncounters().catch(() => []), api.lootEvents().catch(() => ({})), api.listTables().catch(() => [])]);
+    return { aktes: _vnAktes(), gevechten: enc || [], vondsten: loot.events || [], tafels: tafels || [] };
+  },
+  vind: (q, bron) => zoekMeesterkamer(q, bron, _hkLabel),
+  async open(type, id) {
+    if (type === 'aktes') { _akteOpen.add(id); _vnNaarAkte = id; _switchTab('aktes'); return; }
+    if (type === 'gevechten') { _vnStand.gevechten = { q: '', akte: '' }; await _loadEncounters(); _switchTab('encounters'); _encEdit(id); return; }
+    if (type === 'vondsten') { _switchTab('loot'); await _renderLoot(); _lootEvBewerk(id); return; }
+    _editingTableId = null; _switchTab('tafels'); await _loadAndRenderTafels(); window.dmPanel.tabelSelect(id);
+  },
+};
+let _vnNaarAkte = null;
 
 // Een NPC met meerdere statblokken: welke gedaante staat er voor deze party?
 // De keuze zit niet in de encounter maar op de party (`tierStand`) — anders zou

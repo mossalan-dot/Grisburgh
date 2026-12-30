@@ -1,7 +1,7 @@
 import { api, campagneUitUrl, zetCampagne } from './api.js?v=334';
 import { keuzeWoord, SPREUK_VOORWAARDEN } from './geeft.js?v=61';
 import { initCampagne, renderArchiefDeuren, renderAvontuurDeuren, renderDienstenDeuren, renderPersonages, renderLocaties, renderOrganisaties, renderVoorwerpen, renderDocumenten, openEditor, WEAPON_PROPERTIES, PARAMETERIZABLE_PROPS } from "./render-campagne.js?v=674";
-import { initArchief, renderLogboek, openLogboekEditor } from "./render-archief.js?v=172";
+import { initArchief, renderLogboek, openLogboekEditor } from "./render-archief.js?v=173";
 import { renderKaart, queueFlyTo, verversPins, nieuweKaart } from './render-kaart.js?v=52';
 import { renderDungeon } from './render-dungeon.js?v=96';
 import { renderRelatiemap } from './render-relatiemap.js?v=58';
@@ -13,8 +13,8 @@ import './render-handleiding.js?v=2';
 import './render-melding.js?v=4';
 import { renderVaardigheden, zoekVaardigheden, heldenboekTekst } from './render-vaardigheden.js?v=413';
 import { renderStatblock } from './render-statblock.js?v=10';
-import { initSocket } from "./socket-client.js?v=136";
-import { initDmPanel } from "./dm-panel.js?v=472";
+import { initSocket } from "./socket-client.js?v=137";
+import { initDmPanel } from "./dm-panel.js?v=473";
 import { COND_INFO, COND_LABEL, COND_MET_PLAATJE, COND_ICON } from './conditions.js?v=8';
 import './media-picker.js?v=29';
 // Sfeer bij het vergroten van een kaart; hangt zichzelf op aan window.
@@ -12684,6 +12684,7 @@ async function refreshAll() {
 // ── Globaal zoeken ──
 
 let _gsTypeFilter  = null;
+let _gsDm = null;       // aktes, encounters, vondsten en tafels: alleen voor de DM
 
 window.app._gsSetTypeFilter = function(type) {
   _gsTypeFilter = type || null;
@@ -12709,7 +12710,9 @@ window.app.openGlobalSearch = async function() {
   setTimeout(() => input.focus(), 50);
 
   // Prefetch entity types die nog niet in de cache zitten
-  const TYPES = ['personages', 'locaties', 'organisaties', 'voorwerpen'];
+  _gsDm = null;
+  if (state.role === 'dm') window._vn?.haal?.().then(d => { _gsDm = d; if (input.value.trim()) window.app._globalSearchRun(input.value); }).catch(() => {});
+  const TYPES = ['personages', 'locaties', 'organisaties', 'voorwerpen', 'documenten'];
   const cache = window._entityCache || {};
   await Promise.all(TYPES.filter(t => !cache[t]).map(async t => {
     try {
@@ -12829,6 +12832,17 @@ window.app._globalSearchRun = async function(q) {
     html += `</div>`;
   }
 
+  // Wat de DM klaarzette. Bovenaan zodra hij erop filtert, anders gewoon tussen de rest.
+  if (_gsDm && state.role === 'dm' && (!_gsTypeFilter || _gsTypeFilter === 'meesterkamer')) {
+    for (const g of window._vn.vind(q, _gsDm)) {
+      html += `<div class="gs-group"><div class="gs-group-label">${icon(g.icoon)} ${esc(g.kop)}</div>${g.treffers.map(t => {
+        const idx = _gsResults.push({ type: t.type, id: t.id }) - 1;
+        return `<button class="gs-result" data-gs-idx="${idx}" onclick="window.app._globalSearchGo('${t.type}','${escArg(t.id)}')">
+          <span class="gs-result-kop"><span class="gs-result-name">${_gsHighlight(t.naam, tokens)}</span>${t.bij ? `<span class="gs-result-sub">${esc(t.bij)}</span>` : ''}</span></button>`;
+      }).join('')}</div>`;
+    }
+  }
+
   // Spreuken: naam, school en niveau. Een spreuk is geen kaartje, dus hij heeft
   // zijn eigen venster (window.spreuken.open).
   if (!_gsTypeFilter || _gsTypeFilter === 'spreuken') {
@@ -12935,6 +12949,11 @@ window.app._globalSearchGo = function(type, id) {
   document.getElementById('global-search-overlay')?.classList.add('hidden');
   // Een spreuk en een monster hebben geen entiteit-detailvenster maar hun eigen
   // weergave; de rest gaat via het kaartje.
+  if (['aktes', 'gevechten', 'vondsten', 'tafels'].includes(type)) {
+    switchSection('meesterkamer');
+    setTimeout(() => window._vn?.open?.(type, id), 120);
+    return;
+  }
   if (type === 'spreuken') {
     switchSection('spreuken');
     setTimeout(() => window.spreuken?.open?.(id), 120);
@@ -16281,7 +16300,8 @@ Object.assign(HELP_CONFIG, {
     stappen: [
       { titel: 'Initiative tracker', tekst: 'Voeg spelers en monsters toe aan het gevecht. Klik op "Start gevecht" om de initiative-ronde te beginnen. Het combat-scherm is zichtbaar voor alle spelers.', afbeelding: null },
       { titel: 'HP beheren', tekst: 'Klik op het HP-getal van een combatant om schade of genezing toe te passen. Gebruik het schildicoon voor tijdelijke HP.', afbeelding: null },
-      { titel: 'Monsters toevoegen', tekst: 'Ga naar het subtabblad "Monsters" om monsters uit het bestiarium toe te voegen. Kies een encounter of voeg individuele monsters toe.', afbeelding: null },
+      { titel: 'Een monster vinden', tekst: 'Zoek op naam, soort of CR (*undead cr 4* werkt ook) of kies een akte. Tik op een monster voor het statblock; met **Toevoegen** staat hij bij de deelnemers. Heb je hem nog niet, typ dan zijn Engelse naam: wat in de SRD 5.2 staat verschijnt onder je eigen monsters, en je kunt het bijschaven voor je het opslaat. Verwijderen doe je in het bewerkscherm.', afbeelding: null },
+      { titel: 'Een encounter vinden', tekst: 'Bovenaan staan de encounters van de akte die je nu speelt, daaronder wat nog komt en wat al gespeeld is. Zoeken gaat ook op de naam van een monster dat erin zit. Het kluisje zegt dat er een vondst aan hangt, het teken ernaast is het thema.', afbeelding: null },
       { titel: 'Wat het tafelscherm ervan maakt', tekst: 'Bij **Start** speelt het tafelscherm een opening: *Roll Initiative*, de party links en de vijand rechts. Elke nieuwe ronde dimt het beeld even en zegt een verteller hoe het ervoor staat (afgeleid uit de HP-balken, geen getallen), en bij elke beurtwissel zoomt het beeld kort in op wie aan zet is. Bij **Gevecht beëindigen** volgt een aftiteling: rondes, minuten, wie er tegenover stond, wie er opstond of viel, en wat er beschreven werd. Dezelfde dingen komen in het verslag in het Logboek. Schadetotalen staan er niet in: er wordt aan tafel gedobbeld, en wat de app niet weet zet hij er niet bij.', afbeelding: null },
       { titel: 'How do you want to do this?', tekst: 'Valt een vijand terwijl een speler aan zet is, dan verschijnt bovenin de vraag met die speler al gekozen — je kunt een ander kiezen, of wegklikken. Druk je op **Vraag het**, dan vertraagt het tafelscherm en loopt grijs weg, en krijgt alleen die speler een venster om te beschrijven hoe. Hij mag ook *Laat maar* zeggen. Zegt hij het liever hardop, typ het dan zelf in en druk op **Op tafel**. De beschrijving komt woord voor woord in beeld, daarna valt de klap. Het geluid daarvan stel je in bij Geluiden → Momenten.', afbeelding: null },
       { titel: 'Death saves', tekst: 'Ligt een speler op 0, dan kleurt de rand van het tafelscherm rood en klopt er een hart — trager bij elke mislukte worp. Elke worp die je bij het personage aanvinkt wordt een moment op tafel. **20** zet hem met 1 HP overeind (een Natural 20), **1** telt als twee failures. Drie successen maakt hem stabiel, drie failures is het einde.', afbeelding: null },
@@ -16321,9 +16341,10 @@ Object.assign(HELP_CONFIG, {
   dm_aktes: () => ({
     titel: 'Aktes & Regie',
     stappen: [
-      { titel: 'Aktes', tekst: 'Aktes zijn de verhaalscènes van je sessie. Maak een nieuwe akte aan via "+ Nieuwe akte" of importeer een Obsidian-hoofdstuk.', afbeelding: null },
+      { titel: 'Aktes', tekst: 'Aktes zijn de verhaalscènes van je sessie. De akte die je nu speelt staat groot bovenaan, daaronder **Wat nog komt**, en dan **Al gespeeld** met de laatste voorop. Tik op een titel voor het script, de verslagen en de instellingen. Maak een nieuwe akte aan via **Nieuwe akte** of importeer een Obsidian-hoofdstuk.', afbeelding: null },
+      { titel: 'Alles vinden met de zoekbalk', tekst: 'De zoekbalk bovenin de app vindt voor jou ook aktes, encounters, vondsten en tafels. Met de knop **Meesterkamer** zie je alleen die. Je spelers krijgen ze niet te zien.', afbeelding: null },
       { titel: 'Regie-balk', tekst: 'Speel een akte om de regie-balk te activeren. De regie-balk geeft je per stap inzicht in welke entiteiten, locaties en tekst relevant zijn.', afbeelding: null },
-      { titel: 'Zichtbaarheid is per party', tekst: 'Het oogje bij een akte zet hem aan of uit voor de **actieve party** — niet voor de hele campagne. Twee groepen die dezelfde wereld spelen zijn zelden even ver, en zien dus niet dezelfde aktes in hun logboek. Welke party actief is, staat in de kop van de app.', afbeelding: null },
+      { titel: 'Zichtbaarheid is per party', tekst: '**Verbergen** of **Tonen** bij een akte zet hem aan of uit voor de **actieve party** — niet voor de hele campagne. Twee groepen die dezelfde wereld spelen zijn zelden even ver, en zien dus niet dezelfde aktes in hun logboek. Welke party actief is, staat in de kop van de app.', afbeelding: null },
       { titel: 'Onthullen', tekst: 'Klik op een entiteit of locatie in de regie-balk om deze te onthullen voor de spelers. Onthulde items worden zichtbaar in het archief.', afbeelding: null },
     ],
   }),

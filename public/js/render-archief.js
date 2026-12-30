@@ -1597,7 +1597,7 @@ window._speelAkte = async (ch, num, title) => {
   window.dmPanel.closeRevealStrip?.();   // sluit de oude reveal strip als die open staat
   window.app?.setActiveAkte?.(ch, num, title);
   // Onthoud serverzijde, per groep (o.a. voor Ursula en om te kunnen hervatten).
-  api.setActiveAkte(ch, num, title, window._activeGroupId || null).catch(() => {});
+  await api.setActiveAkte(ch, num, title, window._activeGroupId || null).catch(() => {});
   const akteTitle = `Akte ${num} · ${title}`;
   window.dmPanel.regieBalkLoad(ch, akteTitle);
   _akteBeheerChanged();

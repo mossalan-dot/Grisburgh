@@ -348,15 +348,15 @@ De app gebruikt querystring cache-busting (`?v=N`). **Vergeten = browser haalt o
 **Huidige versies (bij te houden):**
 
 ```
-index.html  : app.js?v=1665  sound-manager.js?v=19  theme.css?v=1173
+index.html  : app.js?v=1666  sound-manager.js?v=19  theme.css?v=1174
 app.js      : ac-rekenen.js?v=1  adoptie.js?v=1  api.js?v=334  bastion.js?v=19  beurt.js?v=3
-              bijhouden.js?v=2  blad.js?v=5  bladtabs.js?v=5  bord.js?v=2  conditions.js?v=8  dagkeuze.js?v=16  diensten.js?v=2  dm-panel.js?v=472
+              bijhouden.js?v=2  blad.js?v=5  bladtabs.js?v=5  bord.js?v=2  conditions.js?v=8  dagkeuze.js?v=16  diensten.js?v=2  dm-panel.js?v=473
               dobbel-effect.js?v=2  dobbel-subklassen.js?v=2  dobbel3d.js?v=4
               geeft.js?v=61  geluidpaneel.js?v=3
               gevecht-regie.js?v=19  kaartsfeer.js?v=6
               klanken.js?v=3  klassekracht.js?v=65  leven.js?v=6  lint.js?v=2
               media-picker.js?v=29  omslaan.js?v=7  overgang.js?v=4  rage.js?v=23
-              render-archief.js?v=172  render-bestiarium.js?v=59
+              render-archief.js?v=173  render-bestiarium.js?v=59
               render-campagne.js?v=674  render-dungeon.js?v=96
               render-handleiding.js?v=2  render-kaart.js?v=52
               render-melding.js?v=4  render-progressie.js?v=174
@@ -366,7 +366,7 @@ app.js      : ac-rekenen.js?v=1  adoptie.js?v=1  api.js?v=334  bastion.js?v=19  
               stemronde.js?v=16  summons.js?v=17  tafels.js?v=2
               terugblik.js?v=18  wizard.js?v=25
 dm-panel.js : akte-schrijven.js?v=55  api.js?v=334  bewaren.js?v=1  combat-canvas.js?v=55
-              conditions.js?v=8  render-statblock.js?v=10  vanavond.js?v=1
+              conditions.js?v=8  render-statblock.js?v=10  vanavond.js?v=1  vinden.js?v=1
 ```
 
 > **Een importeur moet zelf ook opschuiven.** `index.html` vraagt om `app.js?v=N`.
@@ -5298,6 +5298,14 @@ er staat met wat er stond en stuurt alleen een verschil.
 
 **9. Vanavond is het beginscherm** (`public/js/vanavond.js` tekent, `GET /vanavond` levert). Knoppen hangen aan
 `window._va`. Wat er wacht komt uit `_verzoekenTelling()`, dezelfde lijst als de penning: een nieuw soort verzoek is daar een regel.
+
+**11. Vinden: `public/js/vinden.js`** (30 dec 2026) zoekt en tekent monsters, encounters en aktes; `_vnStand` in
+`dm-panel.js` onthoudt wat je zocht en de knoppen hangen aan `window._vn`.
+- Bij het typen wordt alleen `#vn-uit-<soort>` hertekend (`_vnVul`), nooit de balk: anders verlies je de cursor.
+- `deelAktes(lijst, nu)` is de enige volgorde: nu, wat nog komt, al gespeeld (laatste voorop). `nu` komt uit `GET /vanavond`.
+- Een monster zonder plaat krijgt kleur en teken van zijn creature type (`WEZEN`).
+- Een nieuwe soort in de zoekbalk bovenin: een regel in `GS` en `soort` (`zoekMeesterkamer`), ophalen in `_vn.haal`, openen in
+  `_vn.open`, en zijn type in `_globalSearchGo`. Dit deel is alleen van de DM.
 
 **10. Op een telefoon** is de zijbalk een balk onderin. `vast: true` in `_DM_TABS` staat er altijd (vier, plus *Meer*). Een
 brede tabel wordt een kaartje met `data-party` of iets dergelijks per cel. `--rb-hoogte` is de hoogte van de regie-balk.

@@ -2,8 +2,8 @@
 
 29 dec 2026. Bekeken in een proefkopie met 12 aktes, 38 monsters, 12 encounters,
 10 tafels, 6 vondsten en openstaande verzoeken, op 1280 en 390 breed. Punt 1,
-2 en 5 (Vanavond, niets kwijt, telefoon) zijn dezelfde dag gebouwd; 3 en 4 staan
-nog open.
+2 en 5 (Vanavond, niets kwijt, telefoon) zijn dezelfde dag gebouwd, 3 (vinden) een dag
+later; 4 staat nog open.
 
 Rechtzetting: de naam van de facties bewaarde zichzelf al bij het verlaten van het veld.
 Dat ik die in de lijst hieronder zet, kwam door hoe ik het gemeten had.
