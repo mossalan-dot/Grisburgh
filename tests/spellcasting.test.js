@@ -94,10 +94,11 @@ describe('Spellcasting instellen en gebruiken', () => {
     assert.deepEqual([b.ability, b.mod, b.dc, b.atk, b.cantrips, b.voorbereid, b.lijst], ['wis', 3, 13, 5, 2, 5, ['Runenmeester', 'Druid']]);
   });
   it('geeft zijn slots terug na een Short Rest als dat zo is ingesteld', async () => {
-    await req(server, 'PUT', `/api/player-spellslots/${wie}`, { 1: { max: 8, used: 8 } }, dm);   // twee meer dan de tabel, met de hand gezet
-    assert.equal((await slots())[1].used, 8);
+    // De tabel geeft er één van level 2; drie extra zijn met de hand gezet en komen ook terug.
+    await req(server, 'PUT', `/api/player-spellslots/${wie}`, { 1: { max: 6, used: 5 }, 2: { max: 4, used: 4, handmatig: true } }, dm);
+    let s = await slots(); assert.deepEqual([s[1].used, s[2].used], [5, 4]);
     await req(server, 'POST', '/api/party/short-rest', { locatie: 'veld' }, dm);
-    assert.equal((await slots())[1].used, 0);
+    s = await slots(); assert.deepEqual([s[1].used, s[2].used], [0, 0]);
   });
   it('laat de slots van een Wizard met rust bij een Short Rest, ook als hij ook Warlock is', async () => {
     await blad({ klasse: 'Wizard', klasseLevel: '3', level: '6', multiclass: 'true', multiKlasse: 'Warlock', multiKlasseLevel: '3' });
