@@ -1,8 +1,8 @@
 import { api, huidigeCampagne } from './api.js?v=334';
-import { init as canvasInit, update as canvasUpdate, stop as canvasStop, acGetal, _beurtTitel } from './combat-canvas.js?v=57';
+import { init as canvasInit, update as canvasUpdate, stop as canvasStop, acGetal, _beurtTitel } from './combat-canvas.js?v=58';
 import { rij as beurtRij, voet as beurtVoet, balkje, paneel as gvPaneel, tafel as gvTafel, isUit } from './gevecht-scherm.js?v=2';
 import { beurtgroep, naarBeurt } from './beurt-regels.js?v=4';
-import { dmHtml as lootHtml } from './buit.js?v=1';
+import { dmHtml as lootHtml } from './buit.js?v=2';
 import { renderStatblock } from './render-statblock.js?v=10';
 import { vanavondHtml } from './vanavond.js?v=1';
 import { balk, monstersHtml, gevechtenHtml, aktesHtml, akteVolgorde, zoekMeesterkamer } from './vinden.js?v=1';

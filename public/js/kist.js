@@ -5,7 +5,7 @@
 // `teken(c, b, h, s)` is een functie van een stand en houdt niets bij. `maakKist(canvas, o)`
 // laat de stand lopen: `open()` klapt hem open, `staat()` zet hem meteen open.
 
-const LX = 1, LZ = .62, HO = .84, BOOG = .46;             // halve breedte, halve diepte, hoogte van de bak, bolling van het deksel
+const LX = 1, LZ = .62, HO = .84, BOOG = .46, TONG = -.4;             // halve breedte, halve diepte, hoogte van de bak, bolling van het deksel
 const YAW = -.42, PITCH = .3, AFSTAND = 6.4;
 const cy = Math.cos(YAW), sy = Math.sin(YAW), cp = Math.cos(PITCH), sp = Math.sin(PITCH);
 export const KLEUR = { '': [255, 214, 120], common: [255, 214, 120], uncommon: [120, 230, 130], rare: [110, 180, 255], 'very-rare': [200, 130, 255], legendary: [255, 190, 60] };
@@ -51,9 +51,10 @@ const band = (c, q, u0, u1, licht, n = 3, stappen = 1) => {
   for (const u of [u0, u1]) { c.beginPath(); for (let i = 0; i <= stappen; i++) { const p = P(q(u, i / stappen)); i ? c.lineTo(...p) : c.moveTo(...p); } c.stroke(); }
   for (let i = 0; i < n; i++) knop(c, q((u0 + u1) / 2, (i + .5) / n), .02, licht);
 };
-/** Een rij tanden langs een rand. `wortel(u)` ligt op de rand, `punt(u, l)` steekt eruit. */
-const tanden = (c, n, wortel, punt, zaad) => {
+/** Een rij tanden langs een rand. `wortel(u)` ligt op de rand, `punt(u, l)` steekt eruit; in `gat` ligt de tong. */
+const tanden = (c, n, wortel, punt, zaad, gat = []) => {
   for (let i = 0; i < n; i++) {
+    if (gat.includes(i)) continue;
     const a = i / n + .004, b = (i + 1) / n - .004, m = (a + b) / 2 + (toeval(zaad + i) - .5) * .02, l = .13 + toeval(zaad + i * 3) * .11 + (i % 4 === 1 ? .07 : 0);
     const [p, q, t] = [P(wortel(a)), P(wortel(b)), P(punt(m, l))], g = c.createLinearGradient(p[0], p[1], t[0], t[1]); g.addColorStop(0, '#a98a4e'); g.addColorStop(.4, '#f0e2bb'); g.addColorStop(1, '#fffbea');
     c.beginPath(); c.moveTo(...p); c.quadraticCurveTo((p[0] * .45 + t[0] * .55), (p[1] * .5 + t[1] * .5), ...t); c.quadraticCurveTo((q[0] * .6 + t[0] * .4), (q[1] * .5 + t[1] * .5), ...q); c.closePath(); c.fillStyle = g; c.fill(); c.lineWidth = .008; c.strokeStyle = INKT; c.stroke();
@@ -71,12 +72,38 @@ function munt(c, x, y, r, scheef, plat, zilver, glans) {
   c.beginPath(); c.ellipse(-r * .3, -r * plat * .35, r * .32, r * plat * .2, 0, 0, 7); c.fillStyle = hoog; c.globalAlpha = .55 + .45 * glans; c.fill(); c.restore();
 }
 
+// De tong als een lijn van de keel tot de punt: `k` loopt van 0 tot 1, `t` laat hem bewegen.
+const GIF = [140, 214, 58];
+function tongpunt(k, t) {
+  const zw = Math.sin(t * 1.9) * .05, lik = Math.sin(t * 1.9 - .9) * .09;
+  const ptn = [[-.1, HO - .02, -.5], [-.2, HO + .05, -.15], [-.33, HO + .1, .25], [TONG, HO + .05, LZ + .05], [TONG + .02 + zw * .4, HO * .72, LZ + .15], [TONG + .05 + zw, HO * .45, LZ + .15], [TONG + .1 + zw + lik, HO * .27, LZ + .27]];
+  const x = k * (ptn.length - 1), i = Math.min(ptn.length - 2, Math.floor(x)), f = x - i, [a, b, d, e] = [ptn[Math.max(0, i - 1)], ptn[i], ptn[i + 1], ptn[Math.min(ptn.length - 1, i + 2)]];
+  return b.map((v, j) => .5 * (2 * v + (d[j] - a[j]) * f + (2 * a[j] - 5 * v + 4 * d[j] - e[j]) * f * f + (3 * v - a[j] - 3 * d[j] + e[j]) * f * f * f));
+}
+const druppel = (c, x, y, r, rek) => { c.beginPath(); c.moveTo(x, y - r * (1 + rek * 2.2)); c.bezierCurveTo(x + r * .3, y - r * .9, x + r, y - r * .4, x + r, y); c.arc(x, y, r, 0, Math.PI); c.bezierCurveTo(x - r, y - r * .4, x - r * .3, y - r * .9, x, y - r * (1 + rek * 2.2)); c.fillStyle = rgb(GIF); c.fill(); c.lineWidth = .009; c.strokeStyle = '#2c5a10'; c.stroke(); c.beginPath(); c.arc(x - r * .35, y - r * .1, r * .26, 0, 7); c.fillStyle = 'rgba(245,255,215,.9)'; c.fill(); };
+/**
+ * Gif dat van de tong drupt. `gif` is hoelang de mimic al wakker is; elke druppel volgt
+ * daaruit, dus er wordt niets onthouden. Klapt de bek dicht, dan komt er even geen nieuwe.
+ */
+function gifdruppels(c, gif, t) {
+  if (gif < 2) return; const OM = .85, VAL = .42, wakker = (g) => stand(g, true).hoek > .6;
+  const grond = P([TONG + .1, 0, LZ + .27]), groot = zacht(3.2, 13, gif);
+  if (groot) { c.save(); c.beginPath(); for (let i = 0; i <= 28; i++) { const w = i / 28 * Math.PI * 2, r = (.07 + .2 * groot) * (1 + .13 * Math.sin(w * 3 + 1) + .07 * Math.sin(w * 5)); const x = grond[0] + Math.cos(w) * r, y = grond[1] + Math.sin(w) * r * .32; i ? c.lineTo(x, y) : c.moveTo(x, y); } c.closePath(); c.fillStyle = rgb(GIF.map(k => k * .72), .92); c.fill(); c.lineWidth = .009; c.strokeStyle = '#2c5a10'; c.stroke(); c.beginPath(); c.ellipse(grond[0] - .06 * groot, grond[1] - .02 * groot, .1 * groot, .02 * groot, 0, 0, 7); c.fillStyle = 'rgba(235,255,190,.5)'; c.fill();
+    for (let i = 0; i < 3; i++) { const k = (gif * .7 + i * .37) % 1, r = .022 * groot * Math.sin(k * Math.PI); if (r > .002) { c.beginPath(); c.arc(grond[0] + (i - 1) * .1 * groot, grond[1] - r * .4, r, 0, 7); c.fillStyle = rgb(mix(GIF, [255, 255, 220], .35)); c.fill(); c.stroke(); } } c.restore(); }
+  for (let n = Math.floor((gif - 2) / OM); n >= Math.max(0, Math.floor((gif - 2) / OM) - 1); n--) {
+    const los = 2 + (n + .75) * OM, k = gif - los; if (!wakker(los)) continue;
+    if (k < 0) { if (!wakker(gif)) continue; const v = 1 + k / (.75 * OM), [x, y] = P(tongpunt(1, t)); druppel(c, x, y + .03 + v * .03, .014 + .038 * v, v * .6); continue; }   // hij zwelt aan de punt
+    const [x, y] = P(tongpunt(1, t - k)); if (k < VAL) { druppel(c, x, y + .06 + (grond[1] - y - .06) * (k / VAL) ** 2, .048, .8); continue; }
+    const sp = (k - VAL) / .3; if (sp < 1) for (let i = 0; i < 5; i++) { const a = (i - 2) * .55; c.beginPath(); c.arc(x + Math.sin(a) * sp * .2, grond[1] - Math.cos(a) * .15 * Math.sin(sp * Math.PI), .016 * (1 - sp * .6), 0, 7); c.fillStyle = rgb(GIF, 1 - sp * .5); c.fill(); }
+  }
+}
+
 /**
  * De kist op één moment. s: { hoek (0 dicht, 1.9 open), t (seconden), licht 0-1, kleur [r,g,b],
- * munten, mimic, slot 0-1 (gevallen), schud }
+ * munten, mimic, gif (hoelang de mimic wakker is), slot 0-1 (de sleutel: erin, en dan om), schud }
  */
 export function teken(c, b, h, s) {
-  const { hoek = 0, t = 0, licht = 0, kleur = KLEUR[''], munten = true, mimic = false, slot = 0, schud = 0 } = s;
+  const { hoek = 0, t = 0, licht = 0, kleur = KLEUR[''], munten = true, mimic = false, slot = 0, schud = 0, gif = -1 } = s;
   const m = Math.min(b / 3.1, h / 3.2), D = draai(hoek), dicht = hoek < 1.02;
   c.save(); c.clearRect(0, 0, b, h); c.translate(b / 2 + schud * m * .03 * Math.sin(t * 61), h * .64 + schud * m * .015 * Math.sin(t * 83)); c.scale(m, m); c.rotate(schud * .012 * Math.sin(t * 47)); c.lineJoin = 'round'; c.lineCap = 'round';
 
@@ -135,10 +162,17 @@ export function teken(c, b, h, s) {
     for (const [x, y] of [[-.12, .92], [.12, .92], [-.1, .55], [.1, .55]]) knop(c, F(x, HO * y), .014, .7);
     const [x, y] = P(F(0, HO * .72)); c.fillStyle = licht > .02 && !mimic ? rgb(mix([30, 12, 4], kleur, licht)) : '#1e0c04'; c.beginPath(); c.arc(x, y - .02, .034, 0, 7); c.fill(); c.beginPath(); c.moveTo(x - .016, y); c.lineTo(x + .016, y); c.lineTo(x + .026, y + .085); c.lineTo(x - .026, y + .085); c.closePath(); c.fill();
   };
-  const hangslot = () => {
-    if (slot >= 1) return; const [x, y0] = P([0, HO * .5, LZ + .06]), y = y0 + slot * slot * 1.1; c.save(); c.translate(x + slot * .16, y); c.rotate(slot * 1.5); c.globalAlpha = 1 - zacht(.7, 1, slot);
-    c.lineWidth = .05; c.strokeStyle = INKT; c.beginPath(); c.arc(0, -.06, .078, Math.PI, slot ? 5.6 : 0); c.stroke(); c.lineWidth = .032; c.strokeStyle = '#b9b2a8'; c.stroke();
-    c.beginPath(); c.roundRect(-.125, -.06, .25, .2, .04); const g = c.createLinearGradient(-.12, 0, .12, .1); g.addColorStop(0, '#f6d480'); g.addColorStop(1, '#a06a1c'); c.fillStyle = g; c.fill(); c.lineWidth = .011; c.strokeStyle = INKT; c.stroke(); c.fillStyle = '#2a1204'; c.beginPath(); c.arc(0, .025, .024, 0, 7); c.fill(); c.fillRect(-.009, .03, .018, .06); c.restore();
+  /** De sleutel: hij komt van voren, schuift in het sleutelgat en draait een kwartslag. */
+  const sleutel = () => {
+    if (slot <= 0) return;
+    const in1 = zacht(0, .5, slot), a = Math.PI / 2 * zacht(.58, .95, slot), y = HO * .7, z0 = LZ + .02, d = (1 - in1) * .75;
+    const K = (x, l) => P([x * Math.cos(a), y - x * Math.sin(a) - (1 - in1) * .12, Math.max(z0, z0 + d + l)]);
+    c.save(); c.globalAlpha = zacht(0, .14, slot);
+    const lijn = (ptn, br, kl) => { c.lineWidth = br; c.strokeStyle = kl; c.beginPath(); ptn.forEach((q, i) => (i ? c.lineTo(...q) : c.moveTo(...q))); c.stroke(); };
+    const oog = Array.from({ length: 25 }, (_, i) => { const w = i / 24 * Math.PI * 2, r = .125 * (1 + .1 * Math.cos(w * 3)); return K(Math.sin(w) * r * 1.25, .4 - Math.cos(w) * r); });
+    const steel = [K(0, -.2), K(0, .28)], baard = [[K(0, -.18), K(.1, -.18)], [K(0, -.1), K(.075, -.1)]];
+    for (const [plus, kl] of [[.026, INKT], [0, '#b9822a']]) { if (d > .06) for (const b of baard) lijn(b, .05 + plus, kl); lijn(steel, .055 + plus, kl); lijn(oog, .052 + plus, kl); lijn([K(-.05, .24), K(.05, .24)], .05 + plus, kl); }
+    c.translate(-.006, -.01); lijn(steel, .016, '#ffe6a0'); lijn(oog.slice(13, 22), .016, '#ffe6a0'); c.restore();
   };
   const stralen = () => {
     if (licht < .01 || mimic) return; c.save(); c.globalCompositeOperation = 'lighter'; const [x, y] = P([0, HO, 0]);
@@ -159,15 +193,26 @@ export function teken(c, b, h, s) {
       c.beginPath(); c.ellipse(ex + .012 * Math.sin(t * 1.3), ey, .026, r * .62 * dicht2, 0, 0, 7); c.fillStyle = '#1a0503'; c.fill(); }
     c.restore();
   };
-  const tong = () => {
-    const o = zacht(.3, .6, hoek); if (!o) return; const zw = Math.sin(t * 2.6) * .07, k = [P([.02, HO + .02, -.38]), P([.12, HO + .2, LZ + .05]), P([.24 + zw, HO * .35, LZ + .28]), P([.36 + zw * 2, HO * (.02 - .1 * o), LZ + .34])];
-    const lijf = (br, kl) => { c.lineWidth = br; c.strokeStyle = kl; c.beginPath(); c.moveTo(...k[0]); c.bezierCurveTo(...k[1], ...k[2], ...k[3].map((v, i) => k[1][i] + (v - k[1][i]) * o)); c.stroke(); };
-    lijf(.3, INKT); lijf(.27, '#b8303c'); lijf(.17, '#cf4a52'); lijf(.02, '#7a141c');
+  /**
+   * De tong ligt achter in de keel, komt door een gat in het gebit en hangt over de rand.
+   * `buiten` tekent het deel voor de kist; de rest ligt in de bek, achter de voorkant.
+   */
+  const tong = (buiten) => {
+    const o = zacht(.3, .62, hoek); if (!o) return;
+    const bij = (k) => tongpunt(k, t);
+    const N2 = 34, lang = .45 + .55 * o, slijm = (q) => rgb(mix(tint(q), GIF, buiten ? .6 * zacht(HO * .62, HO * .28, q.p[1]) : 0)), rij = Array.from({ length: N2 + 1 }, (_, i) => { const u = i / N2, p = bij(u * lang), h = .15 * Math.pow(1 - Math.pow(u, 3.4), .62) * (1 - .12 * Math.sin(u * Math.PI)); return { p, L: P([p[0] - h, p[1], p[2]]), R: P([p[0] + h, p[1], p[2]]), M: P(p), u }; });
+    const knip = rij.findIndex(q => q.p[2] > LZ), deel = knip < 0 ? (buiten ? [] : rij) : buiten ? rij.slice(knip - 1) : rij.slice(0, knip + 1); if (deel.length < 2) return;
+    const tint = (q) => { const diep = zacht(-.5, .5, q.p[2]); return mix([28, 4, 6], buiten ? mix([176, 44, 56], [128, 24, 36], zacht(HO, HO * .3, q.p[1])) : [170, 42, 54], diep); };
+    c.save();
+    for (let i = 0; i < deel.length - 1; i++) { const a = deel[i], b = deel[i + 1]; c.beginPath(); c.moveTo(...a.L); c.lineTo(...a.R); c.lineTo(...b.R); c.lineTo(...b.L); c.closePath(); c.fillStyle = c.strokeStyle = slijm(b); c.lineWidth = .006; c.fill(); c.stroke(); }
+    const streep = (f, br, kl) => { c.lineWidth = br; c.strokeStyle = kl; c.beginPath(); deel.forEach((q, i) => (i ? c.lineTo(...f(q)) : c.moveTo(...f(q)))); c.stroke(); }, naar = (k) => (q) => [q.M[0] + (q.L[0] - q.M[0]) * k, q.M[1] + (q.L[1] - q.M[1]) * k];
+    if (buiten) { streep(naar(-.72), .035, 'rgba(70,6,16,.35)'); streep(naar(.55), .022, 'rgba(255,190,180,.34)'); }
+    streep(q => q.M, .014, 'rgba(60,4,12,.65)'); streep(q => q.L, .014, INKT); streep(q => q.R, .014, INKT); c.restore();
   };
 
-  if (dicht) { binnen(); if (!mimic) stralen(); if (mimic) { bak(); tanden(c, 13, (u) => [-LX + 2 * LX * u, HO - .02, LZ], (u, l) => [-LX + 2 * LX * u, HO - .02 + l * zacht(.06, .35, hoek), LZ + .03], 31); deksel(); ogen(); tong(); } else { bak(); kierlicht(c, s, hoek, licht, kleur); deksel(); } }
+  if (dicht) { binnen(); if (!mimic) stralen(); if (mimic) { tong(false); bak(); tanden(c, 13, (u) => [-LX + 2 * LX * u, HO - .02, LZ], (u, l) => [-LX + 2 * LX * u, HO - .02 + l * zacht(.06, .35, hoek), LZ + .03], 31, hoek > .28 ? [3, 4] : []); deksel(); ogen(); tong(true); } else { bak(); kierlicht(c, s, hoek, licht, kleur); deksel(); } }
   else { deksel(); binnen(); stralen(); bak(); }
-  kier(); hangslot();
+  kier(); sleutel(); if (mimic) gifdruppels(c, gif, t);
   if (s.spat && munten) spetters(c, s);
   c.restore();
 }
@@ -181,13 +226,13 @@ function spetters(c, s) { for (let i = 0; i < 16; i++) { const k = s.spat - toev
 export const FILM = { kist: { klaar: 2.7 }, mimic: { klaar: 1.5 } };
 export function stand(t, mimic) {
   if (t < 0) return { hoek: 0, licht: .0, slot: 0, schud: 0 };
-  const slot = rem((t - .5) / .55), schud = t < .5 ? zacht(0, .15, t) * (1 - zacht(.38, .5, t)) : 0;
+  const slot = rem(t / 1.05), klik = Math.max(0, 1 - Math.abs(t - .98) / .09), schud = klik * .7;   // de sleutel gaat om, en je ziet de klik
   if (!mimic) return { slot, schud, hoek: 1.9 * (t < 1.05 ? 0 : .09 * zacht(1.05, 1.35, t) + .91 * veer((t - 1.4) / 1.5)), licht: .35 * zacht(1.05, 1.35, t) + .65 * zacht(1.4, 2, t), spat: t - 1.55 };
   // de mimic: een kier, twee ogen, en dan hapt hij
   const hap = (m, br = .16) => Math.max(0, 1 - Math.abs(t - m) / br), rust = .78 + .05 * Math.sin(t * 2.1);
   const open = t < 1.05 ? 0 : t < 1.5 ? .2 * zacht(1.05, 1.3, t) : .2 + (rust - .2) * veer((t - 1.5) / .7);
   const dicht = Math.max(hap(2.5), hap(2.85), hap(5.2 + Math.floor(Math.max(0, t - 4) / 3.4) * 3.4));
-  return { slot, hoek: open * (1 - dicht * .94), licht: 0, schud: schud + hap(1.55, .3) + dicht * .9 };
+  return { slot, hoek: open * (1 - dicht * .94), licht: 0, schud: schud + hap(1.55, .3) + dicht * .9, gif: t };
 }
 
 /** Een levende kist op een canvas. `open(klaar)` speelt hem af, `staat()` slaat dat over. */

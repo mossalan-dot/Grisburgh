@@ -97,13 +97,17 @@ function _drawCondLabel(ctx, condId, dx, dy, dSize) {
   ctx.restore();
 }
 
+/** Een conditie als penning: een donker schijfje met een rand in de kleur van de conditie. */
+const _licht = (hex) => { const n = parseInt(hex.slice(1), 16); return '#' + [n >> 16, n >> 8 & 255, n & 255].map(v => Math.round(v + (255 - v) * .42).toString(16).padStart(2, '0')).join(''); };
 function _drawCondIcon(ctx, condId, dx, dy, dSize) {
   if (USE_SPRITE_COND_ICONS) {
     const m = COND_ICON[condId];
     if (m) {
-      const img = _spriteIcon(m[0], m[1]);
-      // Nog aan het laden → dit frame overslaan; volgend frame staat hij er.
-      if (img) ctx.drawImage(img, dx, dy, dSize, dSize);
+      const kleur = _licht(m[1]), r = dSize / 2, img = _spriteIcon(m[0], kleur);
+      ctx.save(); ctx.beginPath(); ctx.arc(dx + r, dy + r, r - 1, 0, Math.PI * 2);
+      ctx.fillStyle = '#1e1006'; ctx.fill(); ctx.lineWidth = Math.max(1.5, dSize * .07); ctx.strokeStyle = kleur; ctx.stroke(); ctx.restore();
+      // Nog aan het laden → alleen de penning; een beeld later staat het icoon erin.
+      if (img) ctx.drawImage(img, dx + dSize * .19, dy + dSize * .19, dSize * .62, dSize * .62);
       return;
     }
     _drawCondLabel(ctx, condId, dx, dy, dSize);
@@ -1384,45 +1388,16 @@ function _drawCombatant(ctx, c, x, y, w, h, t, isActive, isWide, turnIndex, scha
 
   const isDMView = window.app?.isDM?.();
   const isDying  = isDead && c.type === 'player';
-  // Conditie-iconen mogen de leesplaat niet uitlopen. Eerst comprimeren: ze
-  // krimpen mee tot ze passen. Pas als ze onder de leesbaarheidsgrens zouden
-  // zakken, tonen we er minder en telt "+n" de rest. Volgorde op
-  // CONDITION_PRIORITY, zodat de zwaarste toestanden overblijven.
+  // Volgorde op CONDITION_PRIORITY: past niet alles, dan blijven de zwaarste over.
   const _condsRuw = isDead ? [] : (c.conditions || []).filter(id => id !== 'flying');
-  const _condsGesorteerd = [..._condsRuw].sort((a, b) => {
+  const allConds = [..._condsRuw].sort((a, b) => {
     const ia = CONDITION_PRIORITY.indexOf(a), ib = CONDITION_PRIORITY.indexOf(b);
     return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
   });
-  const COND_GAP = 3;
-  const COND_MIN = 13;                       // kleiner wordt het onleesbaar
-  const condBasis = isWide
-    ? Math.max(18, Math.min(26, AVTR_R * 0.72))
-    : Math.max(16, Math.min(22, h * 0.11));
-  let condSz    = condBasis;
-  let allConds  = _condsGesorteerd;
-  let condsMeer = 0;
-  if (isWide && _condsGesorteerd.length > 1) {
-    const ruimte = Math.max(40, w - 14);     // slotbreedte minus wat marge
-    const nAll   = _condsGesorteerd.length;
-    const past   = (n, sz) => n * (sz + COND_GAP) - COND_GAP <= ruimte;
-    if (!past(nAll, condSz)) {
-      // Krimpen tot het past …
-      condSz = Math.max(COND_MIN, (ruimte - COND_GAP * (nAll - 1)) / nAll);
-      if (!past(nAll, condSz)) {
-        // … en als zelfs de minimummaat niet past: afkappen met een teller.
-        let n = nAll;
-        while (n > 1 && !past(n + 1, COND_MIN)) n--;   // +1 = ruimte voor "+n"
-        condSz    = COND_MIN;
-        allConds  = _condsGesorteerd.slice(0, n);
-        condsMeer = nAll - n;
-      }
-    }
-  }
-
+  const condSz = Math.max(24, Math.min(36, AVTR_R * 0.46));
   const cijfers  = c.hp !== undefined && c.hp > 0 && c._hpModus !== 'binair';
   const fontSize = Math.max(10, Math.min(13, w * 0.1));
   let nameY = barY + barH + (cijfers || isDying ? 15 : 7);
-  if (isWide && allConds.length > 0) nameY = barY + barH + 14 + condSz + 4;
 
   ctx.save();
   ctx.font = `bold ${fontSize}px 'Cinzel', serif`;
@@ -1476,10 +1451,7 @@ function _drawCombatant(ctx, c, x, y, w, h, t, isActive, isWide, turnIndex, scha
   // halftransparante plaat eronder houdt ze leesbaar zonder de sfeer te slopen;
   // hij groeit mee met wat er daadwerkelijk onder de figuur staat.
   {
-    const iconsW = (isWide && allConds.length)
-      ? allConds.length * (condSz + 3) - 3 + (condsMeer ? condSz * 0.9 : 0)
-      : 0;
-    const plateW = Math.min(w - 4, Math.max(barW, nameW, iconsW) + 16);
+    const plateW = Math.min(w - 4, Math.max(barW, nameW) + 16);
     const plateY = barY - 7;
     const plateH = (nameY + fontSize + 6 + (regels.length - 1) * regelH) - plateY;
     ctx.save();
@@ -1502,48 +1474,24 @@ function _drawCombatant(ctx, c, x, y, w, h, t, isActive, isWide, turnIndex, scha
   }
 
   // ── Condition icons ──
+  // Als penningen op de onderrand van het portret, in één boog. Zo wordt de plaat eronder
+  // nooit hoger. Wat er niet bij past, telt de laatste penning.
   if (allConds.length > 0) {
     ctx.save();
-    if (isWide) {
-      // Horizontaal onder de HP-balk, gecentreerd onder de figuur
-      const gap    = COND_GAP;
-      const rowW   = allConds.length * (condSz + gap) - gap + (condsMeer ? condSz * 0.9 : 0);
-      let   iconX  = cx - rowW / 2;
-      const iconY  = barY + barH + 14;
-      allConds.forEach(id => {
-        _drawCondIcon(ctx, id, iconX, iconY, condSz);
-        _hitAreas.push({ x: iconX, y: iconY, w: condSz, h: condSz, condId: id });
-        iconX += condSz + gap;
-      });
-      if (condsMeer) {
-        ctx.save();
-        ctx.font         = `bold ${Math.max(9, condSz * 0.5)}px 'Cinzel', serif`;
-        ctx.textAlign    = 'left';
-        ctx.textBaseline = 'middle';
-        ctx.fillStyle    = 'rgba(242,232,210,0.75)';
-        ctx.fillText(`+${condsMeer}`, iconX, iconY + condSz / 2);
-        ctx.restore();
-      }
-    } else {
-      // Verticaal aan de linkerzijde, gecentreerd in het slot
-      const lineH  = condSz + 3;
-      const stackH = allConds.length * lineH - 3;
-      const iconX  = x + 3;
-      let   iconY  = y + h / 2 - stackH / 2;
-      allConds.forEach(id => {
-        _drawCondIcon(ctx, id, iconX, iconY, condSz);
-        _hitAreas.push({ x: iconX, y: iconY, w: condSz, h: condSz, condId: id });
-        iconY += lineH;
-      });
-      if (condsMeer) {
-        ctx.save();
-        ctx.font         = `bold ${Math.max(9, condSz * 0.5)}px 'Cinzel', serif`;
-        ctx.textAlign    = 'left';
-        ctx.textBaseline = 'top';
-        ctx.fillStyle    = 'rgba(242,232,210,0.75)';
-        ctx.fillText(`+${condsMeer}`, iconX, iconY);
-        ctx.restore();
-      }
+    const straal = AVTR_R * .94, dicht = Math.min(1.2, condSz * 1.06 / straal), ruim = 1 + Math.floor(2.5 / dicht);
+    const zicht = allConds.length > ruim ? allConds.slice(0, ruim - 1) : allConds, rest = allConds.length - zicht.length;
+    const n = zicht.length + (rest ? 1 : 0), stap = n === 2 ? Math.max(dicht, 1.4) : dicht;
+    const plek = (i) => { const a = n === 1 ? 2.4 : Math.PI / 2 + stap * ((n - 1) / 2 - i); return [cx + Math.cos(a) * straal - condSz / 2, cy + Math.sin(a) * straal - condSz / 2]; };
+    zicht.forEach((id, i) => {
+      const [px, py] = plek(i);
+      _drawCondIcon(ctx, id, px, py, condSz);
+      _hitAreas.push({ x: px, y: py, w: condSz, h: condSz, condId: id });
+    });
+    if (rest) {
+      const [px, py] = plek(n - 1);
+      ctx.font = `bold ${Math.round(condSz * .5)}px 'Cinzel', serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.beginPath(); ctx.arc(px + condSz / 2, py + condSz / 2, condSz / 2 - 1, 0, Math.PI * 2); ctx.fillStyle = '#1e1006'; ctx.fill(); ctx.strokeStyle = ctx.fillStyle = '#f2e8d2'; ctx.stroke();
+      ctx.fillText(`+${rest}`, px + condSz / 2, py + condSz / 2);
     }
     ctx.restore();
   }

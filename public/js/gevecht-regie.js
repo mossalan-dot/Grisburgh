@@ -67,7 +67,8 @@ function _flits(soort) {
 
 function _letters(tekst) {
   return [...String(tekst)].map((ch, i) =>
-    `<span class="gr-letter" style="--i:${i}">${ch === ' ' ? '&nbsp;' : esc(ch)}</span>`).join('');
+    // Een spatie doet niet mee: Safari laat van een leeg vakje met een waas een roze streepje achter.
+    ch === ' ' ? '<span>&nbsp;</span>' : `<span class="gr-letter" style="--i:${i}">${esc(ch)}</span>`).join('');
 }
 
 // Een eigen bestand uit de Geluiden-tab (Momenten) wint van de gemaakte klank.

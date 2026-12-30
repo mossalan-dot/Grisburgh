@@ -4,7 +4,7 @@
 // Hier hangt het mengpaneel uit klankbord.js aan een venstertje. Elke schuif laat
 // bij het loslaten horen waar hij over gaat, dus er is geen uitleg nodig.
 import { isStil, opWijzig, stand, zet, zetStil } from './klankbord.js?v=1';
-import { hoor } from './klanken.js?v=4';
+import { hoor } from './klanken.js?v=5';
 
 const SCHUIF = [
   { k: 'spel',  naam: 'Momenten en spellen', teken: 'sparkles', proef: () => hoor('voltooid') },

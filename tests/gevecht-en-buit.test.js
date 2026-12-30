@@ -85,13 +85,18 @@ describe('De kaarten uit de kist', () => {
 
 describe('De getekende kist', () => {
   const K = {}; vm.runInNewContext(`${kaal('kist.js')}; Object.assign(uit, { stand, besteVan, KLEUR, FILM, teken, draai, naarOns });`, { uit: K, performance: { now: () => 0 }, window: {} });
-  it('blijft dicht tot het slot eraf is, en staat open als de kaarten komen', () => {
+  it('blijft dicht tot de sleutel om is, en staat open als de kaarten komen', () => {
     assert.strictEqual(K.stand(-1, false).hoek, 0); assert.strictEqual(K.stand(.9, false).hoek, 0); assert.ok(K.stand(K.FILM.kist.klaar, false).hoek > 1.8);
     assert.strictEqual(K.stand(K.FILM.kist.klaar, false).slot, 1);
   });
   it('laat een mimic happen, en houdt hem daarna wakker', () => {
     const open = (t) => K.stand(t, true).hoek; assert.ok(open(2.2) > .6); assert.ok(open(2.5) < .1, 'hij hapt niet'); assert.ok(open(5.2) < .1); assert.ok(open(20) > .6);
     assert.deepStrictEqual(plat(K.stand(-1, true)), plat(K.stand(-1, false)), 'aan een dichte kist zie je al dat het een mimic is');
+  });
+  it('geeft een volle kist op een telefoon zijn twee brede kolommen', () => {
+    // Deze maten zijn een deel van een groot scherm; op een telefoon bleef er een reepje van over.
+    const css = lees('public', 'css', 'theme.css'), regels = css.split('\n').filter(r => /is-(heel)?veel \.bu-kaart \{ width/.test(r));
+    assert.ok(regels.length); for (const r of regels) assert.match(r, /^@media \(min-width: 761px\)/);
   });
   it('kleurt het licht naar het zeldzaamste voorwerp', () => {
     assert.strictEqual(K.besteVan(['rare', '', 'legendary', 'common']), 'legendary'); assert.strictEqual(K.besteVan([]), '');
@@ -102,6 +107,29 @@ describe('De getekende kist', () => {
     const c = new Proxy({}, { get: (o, k) => (k in o ? o[k] : /Gradient/.test(k) ? () => grens : (...a) => { n++; if (a.some(x => typeof x === 'number' && !Number.isFinite(x))) fout.push(k); }), set: (o, k, v) => { if (/NaN/.test(String(v))) fout.push(k); o[k] = v; return true; } });
     for (const mimic of [false, true]) for (let t = -1; t < 7; t += .13) K.teken(c, 300, 300, { ...K.stand(t, mimic), t: Math.max(0, t), mimic, munten: t > 2 });
     assert.ok(n > 5000); assert.deepStrictEqual([...new Set(fout)], []);
+  });
+});
+
+describe('Klein maar leesbaar', () => {
+  it('laat het gif van de tong op de grond vallen, en alleen als de bek openstaat', () => {
+    const X = {}; vm.runInNewContext(`${kaal('kist.js')}; Object.assign(uit, { gifdruppels, stand });`, { uit: X, performance: { now: () => 0 }, window: {} });
+    const teller = () => { let n = 0; return { c: new Proxy({}, { get: (o, k) => (k in o ? o[k] : k === 'bezierCurveTo' ? () => { n++; } : () => {}), set: (o, k, v) => { o[k] = v; return true; } }), n: () => n }; };
+    const tel = (g) => { const x = teller(); X.gifdruppels(x.c, g, g); return x.n(); };
+    assert.strictEqual(tel(1.4), 0, 'er drupt al iets voordat de tong er is'); let vol = 0; for (let g = 3; g < 5; g += .05) vol += tel(g) ? 1 : 0; assert.ok(vol > 15, 'er drupt bijna niets');
+    assert.strictEqual(X.stand(1.6, false).gif, undefined, 'uit een gewone kist komt geen gif');
+  });
+  it('geeft het woord "tegen" een vrije plek in de streep', () => {
+    const css = lees('public', 'css', 'theme.css'), streep = css.slice(css.indexOf('.gr-op-vs-slash {'), css.indexOf('@keyframes gr-slash'));
+    assert.doesNotMatch(streep.slice(0, streep.indexOf('}')), /background/); assert.match(streep, /::before[^}]*height: 33%/);
+  });
+  it('tekent een conditie op een donkere penning, in een lichtere kleur dan het icoon', () => {
+    const s = lees('public', 'js', 'combat-canvas.js'), f = s.slice(s.indexOf('function _drawCondIcon('), s.indexOf('_drawCondLabel(ctx, condId, dx, dy, dSize);', s.indexOf('function _drawCondIcon(')));
+    assert.match(f, /arc\(/); assert.match(f, /_spriteIcon\(m\[0\], kleur\)/);
+    const licht = vm.runInNewContext(s.match(/const _licht = .*/)[0] + ';_licht'); assert.strictEqual(licht('#000000'), '#6b6b6b');
+  });
+  it('laat een spatie in een titel zonder waas', () => {
+    const s = lees('public', 'js', 'gevecht-regie.js'), f = s.slice(s.indexOf('function _letters('), s.indexOf('\n}', s.indexOf('function _letters(')));
+    const uit = vm.runInNewContext(`const esc = x => x; ${f}\n}; _letters('A b')`); assert.strictEqual((uit.match(/gr-letter/g) || []).length, 2);
   });
 });
 

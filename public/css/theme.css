@@ -27964,11 +27964,13 @@ body:has(#sb-overlay.sb-open) .dm-dice-fab { display: none !important; }
 .gr-op-meer { justify-content: center; width: 96px; height: 96px; border-radius: 50%; border: 2px dashed #a8472e;
   font: 700 24px 'Cinzel', serif; color: #e8b4a0; }
 .gr-op-vs { position: relative; width: 120px; height: 160px; display: grid; place-items: center; flex-shrink: 0; }
-.gr-op-vs-slash { position: absolute; width: 4px; height: 0; background: linear-gradient(#fff6d8, #c8940a);
-  transform: rotate(18deg); box-shadow: 0 0 22px #f0b800;
+/* De streep laat het midden vrij: daar staat het woord. */
+.gr-op-vs-slash { position: absolute; width: 4px; height: 0; transform: rotate(18deg);
   animation: gr-slash .32s ease-out 2.25s both; }
+.gr-op-vs-slash::before, .gr-op-vs-slash::after { content: ''; position: absolute; inset: 0 0 auto; height: 33%; background: linear-gradient(#fff6d8, #f0c850); box-shadow: 0 0 22px #f0b800; }
+.gr-op-vs-slash::after { inset: auto 0 0; background: linear-gradient(#e0ac28, #c8940a); }
 @keyframes gr-slash { to { height: 180px; } }
-.gr-op-vs-tekst { font: italic 26px 'IM Fell English', serif; color: #c4a87a; opacity: 0;
+.gr-op-vs-tekst { font: italic 30px 'IM Fell English', serif; color: #f0dcae; opacity: 0;
   animation: gr-in-op .8s ease 2.4s forwards; }
 @keyframes gr-in-op { to { opacity: 1; } }
 .gr-op-lair { position: relative; z-index: 3; margin-top: 5vh; font: italic 22px 'IM Fell English', serif;
@@ -36522,7 +36524,7 @@ body:has(.bu-ov--speler) .modal-overlay { z-index: 10050; }
 body.display-mode .kb-strook { display: none !important; }
 /* Op tafel scrolt niemand: bij meer dan vier voorwerpen worden de kaarten kleiner. */
 .bu-ov--tafel .bu-voet:empty { min-height: 0; padding: 0 0 10px; } .bu-ov--tafel .bu-kaarten { align-items: stretch; } .bu-ov--tafel .bu-draai { height: 100%; }
-.bu-ov--tafel .bu-kaarten.is-veel { gap: 12px; padding-block: 6px; } .bu-ov--tafel .is-veel .bu-kaart { width: min(21vw, 230px); } .is-veel .bu-plaat { aspect-ratio: 2.1; } .bu-ov--tafel .is-veel .bu-voor > p { display: none; } .bu-ov--tafel .is-veel .bu-wie { min-height: 62px; } .bu-ov--tafel .is-heelveel .bu-kaart { width: min(15vw, 190px); } .bu-ov--tafel .is-heelveel .bu-naam { font-size: 15px; }
+@media (min-width: 761px) { .bu-ov--tafel .bu-kaarten.is-veel { gap: 12px; padding-block: 6px; } .bu-ov--tafel .is-veel .bu-kaart { width: min(21vw, 230px); } .is-veel .bu-plaat { aspect-ratio: 2.1; } .bu-ov--tafel .is-veel .bu-voor > p { display: none; } .bu-ov--tafel .is-veel .bu-wie { min-height: 62px; } .bu-ov--tafel .is-heelveel .bu-kaart { width: min(15vw, 190px); } .bu-ov--tafel .is-heelveel .bu-naam { font-size: 15px; } }
 .vt-daarna { white-space: nowrap; } .vt-leeg { margin: auto; font: italic 17px 'Crimson Text', serif; color: #7a5a30; }
 p.bv-geld > span { display: block; }
 /* Meer dan één wezen bij een feature: elk een label met een kruisje, en de speler kiest. */

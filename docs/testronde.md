@@ -5166,7 +5166,7 @@ benefits, waaronder een voorwaardelijke en een zonder vakje op het blad.
 - [ ] **Beslist** (DM): *Gewonnen* geeft *Buit verdelen* en *Gevecht sluiten*; *Toch verder vechten* brengt je terug
 - [ ] **Op een telefoon** (DM): het veld staat boven het paneel, *Volgende beurt* blijft onderin staan en geen knop valt van het scherm
 - [ ] **Op tafel** (TAB): bovenaan groot wie aan zet is, onderaan de hele volgorde. Er staan geen getallen bij vijanden
-- [ ] **De kist** (TAB): kies *Laat de kist zien*. Op tafel staat een dichte kist; tik erop: hij rammelt, het hangslot valt eraf, het deksel zwaait open en de kaarten komen er één voor één uit. Het licht heeft de kleur van het zeldzaamste voorwerp, en zonder geld liggen er geen munten in. Zonder eigen afbeelding tekent de app een zwaard, een fles of een mantel bij de naam
+- [ ] **De kist** (TAB): kies *Laat de kist zien*. Op tafel staat een dichte kist; tik erop: een sleutel schuift in het sleutelgat en draait om, het deksel zwaait open en de kaarten komen er één voor één uit. Het licht heeft de kleur van het zeldzaamste voorwerp, en zonder geld liggen er geen munten in. Zonder eigen afbeelding tekent de app een zwaard, een fles of een mantel bij de naam
 - [ ] **Op je telefoon** (SP): de kist komt vanzelf in beeld, of als melding als je net iets typt. Gaat hij op tafel open, dan ook bij jou. Tik *Dit wil ik*: je portret verschijnt op tafel en bij de DM
 - [ ] **Twee willen hetzelfde** (SP/TAB/DM): bij *Verdelen* rollen de getallen door en wint het hoogste. Gooien ze gelijk, dan staat er *Gelijk! Het lot kiest* met de naam
 - [ ] **Niemand wil het** (DM): het blijft liggen; tik bij *Toch geven aan* op een portret en het ligt in die Boedel
@@ -5174,4 +5174,8 @@ benefits, waaronder een voorwaardelijke en een zonder vakje op het blad.
 - [ ] **Veel voorwerpen** (TAB): met zeven voorwerpen past alles op tafel zonder scrollen
 - [ ] **Een mimic** (TAB): aan de dichte kist zie je niets. Tik erop: eerst een kier met tanden, dan ogen en een tong, en hij hapt. Ook daarna blijft hij af en toe happen. Laat je daarna een gewone kist zien, dan komt die ervoor in de plaats
 - [ ] **Afbreken en herladen** (DM/TAB): *Afbreken* haalt de kist overal weg. Herlaad het tafelscherm terwijl de kist open is: hij staat er weer, meteen open
+- [ ] **Een volle kist op een telefoon** (TAB/SP): vijf of meer voorwerpen staan in twee brede kolommen, met elke naam binnen zijn kaart.
+- [ ] **De tong van de mimic** (TAB): hij komt achter uit de keel, door een gat in het gebit, en hangt over de rand. Hapt de kist dicht, dan is hij weg. Er drupt groen gif van de punt, en op de grond groeit een plasje.
+- [ ] **Conditions op het veld** (DM/TAB): geef iemand één, twee en zes conditions. Ze staan als donkere penningen op de onderrand van het portret, de naam blijft in beeld, en wat er niet bij past telt de laatste penning (+2). Met de muis erop lees je wat het is.
+- [ ] **Roll Initiative** (TAB): de streep laat het woord *tegen* vrij, en op een iPhone of iPad staat er geen gekleurd streepje achter *Roll*.
 - [ ] **Een lange rij** (TAB): zet acht of meer deelnemers in een gevecht. Onder het veld staan alle namen voluit; past het niet, dan loopt de rij door op een tweede regel. In een geopende kist ligt de tekst onderin vóór de kist.

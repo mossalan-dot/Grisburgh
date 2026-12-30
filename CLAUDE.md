@@ -348,13 +348,13 @@ De app gebruikt querystring cache-busting (`?v=N`). **Vergeten = browser haalt o
 **Huidige versies (bij te houden):**
 
 ```
-index.html  : app.js?v=1682  sound-manager.js?v=20  theme.css?v=1187
-app.js      : ac-rekenen.js?v=1  adoptie.js?v=1  api.js?v=334  bastion.js?v=19  beurt.js?v=6
-              bijhouden.js?v=2  blad.js?v=5  bladtabs.js?v=5  bord.js?v=3  conditions.js?v=8  dagkeuze.js?v=16  diensten.js?v=2  dm-panel.js?v=478
+index.html  : app.js?v=1683  sound-manager.js?v=21  theme.css?v=1188
+app.js      : ac-rekenen.js?v=1  adoptie.js?v=1  api.js?v=334  bastion.js?v=19  beurt.js?v=7
+              bijhouden.js?v=2  blad.js?v=5  bladtabs.js?v=5  bord.js?v=3  conditions.js?v=8  dagkeuze.js?v=16  diensten.js?v=2  dm-panel.js?v=479
               dobbel-effect.js?v=2  dobbel-subklassen.js?v=2  dobbel3d.js?v=4
-              geeft.js?v=62  geluidpaneel.js?v=4
-              gevecht-regie.js?v=19  kaartsfeer.js?v=6
-              klanken.js?v=4  klassekracht.js?v=67  leven.js?v=6  lint.js?v=2
+              geeft.js?v=62  geluidpaneel.js?v=5
+              gevecht-regie.js?v=20  kaartsfeer.js?v=6
+              klanken.js?v=5  klassekracht.js?v=67  leven.js?v=6  lint.js?v=2
               media-picker.js?v=29  omslaan.js?v=7  overgang.js?v=4  rage.js?v=23
               render-archief.js?v=181  render-bestiarium.js?v=60
               render-campagne.js?v=680  render-dungeon.js?v=100
@@ -369,9 +369,9 @@ render-archief.js : avontuur.js?v=1
 render-relatiemap.js : doek.js?v=1  prikbord.js?v=2   (doek.js ook in render-kaart.js en render-dungeon.js)
 render-kaart.js : plekken.js?v=1
 render-campagne.js : kaartenbak.js?v=1   (ook in render-bestiarium.js)
-dm-panel.js : akte-schrijven.js?v=58  api.js?v=334  bewaren.js?v=1  combat-canvas.js?v=57
+dm-panel.js : akte-schrijven.js?v=58  api.js?v=334  bewaren.js?v=1  combat-canvas.js?v=58
               conditions.js?v=8  render-statblock.js?v=10  vanavond.js?v=1  vinden.js?v=1
-gevecht : gevecht-scherm.js?v=2  buit.js?v=1  kist.js?v=1  beurt-regels.js?v=4
+gevecht : gevecht-scherm.js?v=2  buit.js?v=2  kist.js?v=2  beurt-regels.js?v=4
 ```
 
 > **Een importeur moet zelf ook opschuiven.** `index.html` vraagt om `app.js?v=N`.
@@ -651,6 +651,7 @@ gevecht : gevecht-scherm.js?v=2  buit.js?v=1  kist.js?v=1  beurt-regels.js?v=4
 > - **Wie samen aan zet is en wie daarna komt staat op één plek**: `beurtgroep()` en `naarBeurt()` in `beurt-regels.js`. Een groep
 >   monsters op 0 wordt overgeslagen, een speler op 0 niet. Bij gelijke Initiative gaat de party voor (`_opVolgorde` op de server);
 >   zonder die regel stonden twee kanten door elkaar en sloeg *Volgende beurt* iemand over.
+> - **Conditions op het veld zijn penningen op de onderrand van het portret** (`_drawCondIcon`), dus de plaat met de naam wordt nooit hoger.
 > - **Een vage deelnemer heeft geen `hp`.** Vraag altijd `isUit()`: geen getal is iets anders dan nul.
 > - Het paneel staat er altijd, dus niets verspringt als je iemand aantikt. Wat de DM typt overleeft een hertekening (`oudPaneel`).
 > **De kist: `public/js/buit.js`** (30 dec 2026). Eén soort kaart op drie plekken: tafel, telefoon en het venster van de DM
@@ -662,6 +663,7 @@ gevecht : gevecht-scherm.js?v=2  buit.js?v=1  kist.js?v=1  beurt-regels.js?v=4
 > - **`kist.js` tekent de kist zelf**, op een canvas en in echt 3D: `P()` brengt een punt naar het vlak en `draai()` klapt het deksel om zijn
 >   scharnier. `stand(t, mimic)` is de hele beweging, `teken()` houdt niets bij. Een mimic is dezelfde kist met tanden, ogen en een tong, en
 >   dicht mag je er niets aan zien. Verschuif je een moment in `stand()`, doe dat dan ook in `kistslot` en `kist` in `klanken.js`.
+>   De sleutel, de tong en het gif volgen ook uit de tijd (`slot`, `gif`); de tong ligt in een gat in het gebit.
 >   De oude foto en film (`public/assets/loot-kist*`) worden niet meer gebruikt.
 > - Zonder afbeelding tekent `blauwdruk.js` het voorwerp; `WOORD` vertaalt Nederlandse namen. Een nieuw woord is daar een regel.
 > Bewaakt door `tests/gevecht-en-buit.test.js`, `tests/loot-events.test.js` en `tests/combat.test.js`.
