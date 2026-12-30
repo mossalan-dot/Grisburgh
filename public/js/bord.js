@@ -1,11 +1,11 @@
 // ════════════════════════════════════════════════════════════════════════════
-//  BORD — het missiebord, de wereldkaart en de relatiemap
+//  BORD — het missiebord en het opkomen van het prikbord
 // ════════════════════════════════════════════════════════════════════════════
-// Drie schermen waar dingen een plek hebben. Verspringt er iets, dan moet je
+// Schermen waar dingen een plek hebben. Verspringt er iets, dan moet je
 // het terugzoeken; zie je het gaan, dan niet. Zelfde afspraken als in schuif.js:
 // kort, niets wacht erop, en met *minder beweging* gebeurt er hier niets.
 
-const VLUCHT = 460, SCHUIF = 240, ZOOM = 240;
+const VLUCHT = 460, SCHUIF = 240;
 const EIND = 'cubic-bezier(.2,.75,.25,1)';
 const _stil = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const _nu = () => performance.now();
@@ -59,46 +59,13 @@ export function hang(bord) {
   }
 }
 
-// ── De wereldkaart ─────────────────────────────────────────────────────────
-let _zoom = null;
-/**
- * Verander de zoom, en laat het beeld erheen lopen. `doe` zet de nieuwe maat en
- * plek; wij meten ervoor en erna. Klik je nog eens terwijl hij loopt, dan begint
- * de volgende bij wat je op dat moment zag.
- */
-export function zoomNaar(doek, doe) {
-  const van = doek?.getBoundingClientRect?.();
-  stopZoom();
-  doe();
-  if (!van?.width || _stil() || !doek.animate) return;
-  const na = doek.getBoundingClientRect(), s = van.width / na.width; if (!na.width || Math.abs(s - 1) < .005 && Math.abs(van.left - na.left) < 1 && Math.abs(van.top - na.top) < 1) return;
-  const eigen = doek.style.transform || '', dx = van.left + van.width / 2 - na.left - na.width / 2, dy = van.top + van.height / 2 - na.top - na.height / 2, o = { duration: ZOOM, easing: EIND };
-  _zoom = [doek.animate([{ transform: `translate(${dx}px, ${dy}px) ${eigen} scale(${s})` }, { transform: `${eigen} scale(1)` }], o)];
-  // De spelden zitten op de kaart en zouden meegroeien; die houden we even groot.
-  const stappen = Array.from({ length: 9 }, (_, i) => ({ scale: 1 / (s + (1 - s) * i / 8), transformOrigin: '0 0', offset: i / 8 }));
-  for (const p of doek.querySelectorAll('.map-pin')) _zoom.push(p.animate(stappen, o));
-}
-
-/** Het wiel en je vinger verzetten de kaart zelf: dan geen lopende zoom eroverheen. */
-export const stopZoom = () => { _zoom?.forEach(a => a.cancel()); _zoom = null; };
-
-// ── De relatiemap ──────────────────────────────────────────────────────────
-/** Het raam waardoor je naar het bord kijkt, tussen twee standen in. */
-export const raam = (a, b, f) => Object.fromEntries(['x', 'y', 'w', 'h'].map(k => [k, a[k] + (b[k] - a[k]) * f]));
-let _reis = 0;
-/** Reis van het ene raam naar het andere. `zet` krijgt elk beeld een raam; wie intussen zelf sleept, wint (`stopReis`). */
-export function reis(van, naar, zet) {
-  const nr = ++_reis; if (_stil() || !globalThis.requestAnimationFrame) { zet(naar); return; }
-  const t0 = _nu(), stap = () => { if (nr !== _reis) return; const t = Math.min(1, (_nu() - t0) / 320); zet(t < 1 ? raam(van, naar, 1 - (1 - t) ** 3) : naar); if (t < 1) requestAnimationFrame(stap); };
-  requestAnimationFrame(stap);
-}
-export const stopReis = () => { _reis++; };
+// ── Het prikbord ───────────────────────────────────────────────────────────
 /** Het bord komt op: eerst hangen de kaartjes, dan lopen de draden ertussen. */
-export function spanDraden(svg) {
-  if (_stil() || !svg) return;
-  const n = svg.querySelectorAll('.rel-node'), d = svg.querySelectorAll('.rel-edge-line');
+export function spanDraden(bord) {
+  if (_stil() || !bord) return;
+  const n = bord.querySelectorAll('.pk-kaart'), d = bord.querySelectorAll('.pk-touw');
   n.forEach((k, i) => k.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 180, delay: Math.min(i, 14) * 22, fill: 'backwards', easing: 'ease-out' }));
   d.forEach((k, i) => { const l = k.getTotalLength?.() || 0; if (l) k.animate([{ strokeDasharray: `0 ${l}` }, { strokeDasharray: `${l} 0` }], { duration: 380, delay: 200 + Math.min(i, 20) * 22, fill: 'backwards', easing: 'ease-in-out' }); });
 }
 
-if (typeof window !== 'undefined') window._bord = { hang, zoomNaar, stopZoom, reis, stopReis, spanDraden };
+if (typeof window !== 'undefined') window._bord = { hang, spanDraden };

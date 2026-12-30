@@ -11,6 +11,7 @@
  */
 
 import { api } from './api.js?v=334';
+import { maakDoek, midden } from './doek.js?v=1';
 
 const icon = (...a) => window.icon(...a);
 
@@ -171,10 +172,8 @@ let _mapIdx      = 0;       // huidig gekozen map
 let _tool        = 'select';// 'select' | 'rect' | 'poly' | 'conn'
 let _drawing     = null;    // lopende tekenoperatie
 let _selectedRoom= null;    // geselecteerde kamer-id (DM)
-let _zoom        = 1.0;
-let _panX        = 0;
-let _panY        = 0;
-let _panAbort    = null;
+let _doek        = null;    // schuiven en zoomen (doek.js)
+let _bezig       = null;    // een vorm of kamer die je nu sleept
 let _lootEvents  = [];      // vondsten van deze campagne (alleen DM)
 
 // Vondsten horen bij een kamer, maar ze leven in loot.json — niet in de
@@ -280,11 +279,36 @@ export async function renderDungeon(container, openId) {
     if (i >= 0) _mapIdx = i;
   }
   if (_mapIdx >= _maps.length) _mapIdx = 0;
+  _selectedRoom = null; if (_tool !== 'select') _tool = 'select';
 
   container.innerHTML = _buildShell();
   _attachShellEvents();
   if (_maps.length) _renderMapView();
   else              _renderEmpty();
+}
+
+/** Er ging een kamer open terwijl een speler kijkt: alles bijwerken, en je houdt je plek op de kaart. */
+export async function verversDungeon() {
+  if (isDM() || !document.getElementById('dng-map-area') || !_maps[_mapIdx]) return false;
+  const id = _maps[_mapIdx].id, was = _doek?.stand, nieuw = await api.listDungeons(), i = nieuw.findIndex(m => m.id === id);
+  if (i < 0) return false;
+  const plaat = _plaatUrl(_maps[_mapIdx]), stil = _isGetekend(nieuw[i]); _maps = nieuw; _mapIdx = i; _verversVerdiepingen();
+  if (stil || plaat === _plaatUrl(_maps[i])) { _renderSvg(); return true; }
+  // De nieuwe plaat eerst binnen, dan pas wisselen: anders zie je even niets.
+  const img = document.getElementById('dng-img'), vers = new Image(); vers.src = _plaatUrl(_maps[i]);
+  await vers.decode?.().catch(() => {}); if (img?.isConnected) img.src = vers.src;
+  _renderSvg(); if (was) _doek?.zet(was);
+  return true;
+}
+
+/** Een klein plaatje van een getekende dungeon, voor op het kaartje: alleen wat open is. */
+export function plattegrondje(map, dm, gid) {
+  const uit = (map.partyCompleted || []).includes(gid), open = new Set(map.reveals?.[gid] || []);
+  const kamers = (map.rooms || []).filter(r => r.points?.length && (dm || uit || open.has(r.id))); if (!_isGetekend(map) || !kamers.length) return '';
+  const W = map.grid.kolommen * 20, H = map.grid.rijen * 20, xs = kamers.flatMap(r => r.points.map(p => p[0] / 100 * W)), ys = kamers.flatMap(r => r.points.map(p => p[1] / 100 * H));
+  const x = Math.min(...xs) - 24, y = Math.min(...ys) - 24, w = Math.max(...xs) - x + 24, h = Math.max(...ys) - y + 24, merk = `kg-${map.id}-`;
+  const svg = _ondergrondSvg({ ...map }, W, H, kamers).replace(/(id="|url\(#)dng-/g, `$1${esc(merk)}dng-`);
+  return `<svg class="kg-card-thumb kg-plattegrond" viewBox="${x} ${y} ${w} ${h}" preserveAspectRatio="xMidYMid meet" style="background:${_stijlVan(map).buiten}" aria-hidden="true">${svg}</svg>`;
 }
 
 // ──────────────────────────────────────────────────────────────────
@@ -390,6 +414,14 @@ function _doekMaatZetten(map) {
   }
 }
 
+// Een speler krijgt de plattegrond met zijn eigen mist erin gebakken (zie
+// `_mistBestand` op de server). Gaat er een kamer open, dan is het een andere plaat.
+function _plaatUrl(map) {
+  const url = api.fileUrl(map.fileId); if (isDM()) return url;
+  const n = (map.partyCompleted || []).includes(_activeGroupId()) ? 'alles' : (map.reveals?.[_activeGroupId()] || []).length;
+  return `${url}${url.includes('?') ? '&' : '?'}mist=${n}`;
+}
+
 function _renderMapView() {
   _verversVerdiepingen();
   const area = document.getElementById('dng-map-area');
@@ -408,14 +440,14 @@ function _renderMapView() {
         <svg id="dng-svg" class="dng-svg" xmlns="http://www.w3.org/2000/svg"></svg>
       </div>`;
     _doekMaatZetten(map);
-    _fitZoom(); _renderSvg(); _attachMapEvents(); _renderRoomList();
+    _attachMapEvents(); _renderSvg(); _renderRoomList();
     const kopG = document.querySelector('.dng-kaart-naam');
     if (kopG) kopG.textContent = `${map.name}${Number.isFinite(map.verdieping) ? ` · ${_verdiepingLabel(map.verdieping)}` : ''}`;
     return;
   }
   area.innerHTML = `
     <div class="dng-img-wrap" id="dng-img-wrap">
-      <img id="dng-img" src="${esc(api.fileUrl(map.fileId))}"
+      <img id="dng-img" src="${esc(_plaatUrl(map))}"
         draggable="false" class="dng-img" onerror="this.style.opacity='0.2'">
       <svg id="dng-svg" class="dng-svg" xmlns="http://www.w3.org/2000/svg"></svg>
     </div>`;
@@ -428,7 +460,7 @@ function _renderMapView() {
   }
 
   const img = document.getElementById('dng-img');
-  const onLoad = () => { _doekMaatZetten(map); _fitZoom(); _renderSvg(); _attachMapEvents(); _renderRoomList(); };
+  const onLoad = () => { _doekMaatZetten(map); _attachMapEvents(); _renderSvg(); _renderRoomList(); };
   if (img.complete && img.naturalWidth) onLoad();
   else {
     img.addEventListener('load', onLoad, { once: true });
@@ -439,28 +471,12 @@ function _renderMapView() {
   }
 }
 
-function _fitZoom() {
-  const area = document.getElementById('dng-map-area');
-  if (!_dW || !area) return;
-  _zoom = Math.min(1, (area.clientWidth - 24) / _dW,
-                      (area.clientHeight - 24) / _dH);
-  _applyTransform();
-}
-
-// Passend, ×2, ×4, ×8 — dezelfde trap als op de wereldkaart, zodat dubbelklikken
-// overal hetzelfde doet. Na de laatste stap weer passend.
-function _zoomTrapDng() {
-  const area = document.getElementById('dng-map-area');
-  if (!_dW || !area) return [1];
-  const passend = Math.min(1, (area.clientWidth - 24) / _dW,
-                              (area.clientHeight - 24) / _dH);
-  return [...new Set([passend, passend * 2, passend * 4, Math.min(5, passend * 8)])].filter(z => z <= 5);
-}
-
-function _applyTransform() {
-  const wrap = document.getElementById('dng-img-wrap');
-  if (wrap) wrap.style.transform =
-    `translate(calc(-50% + ${_panX}px), calc(-50% + ${_panY}px)) scale(${_zoom})`;
+// Namen en tekens houden op het scherm hun maat, hoe ver je ook in- of uitzoomt:
+// `--dz` is het omgekeerde van de zoom.
+function _applyTransform(s) {
+  const wrap = document.getElementById('dng-img-wrap'); if (!wrap) return;
+  wrap.style.transform = `translate(${s.x}px, ${s.y}px) scale(${s.z})`;
+  wrap.style.setProperty('--dz', 1 / s.z);
 }
 
 // ──────────────────────────────────────────────────────────────────
@@ -589,8 +605,8 @@ function _renderSvg() {
 
   // ── Speler: kameromtrek zichtbaar zodra onthuld (klikbaar voor naam-tooltip) ──
   const playerRoomsSvg = !isDM() ? rooms
-    .filter(r => revealed.has(r.id))
-    .map(r => _roomToSvgShape(r, W, H, 'dng-room dng-room-revealed', `onclick="window._dngPlayerClickRoom('${r.id}')"`, true))
+    .filter(r => revealed.has(r.id) || isCompleted)
+    .map(r => _roomToSvgShape(r, W, H, 'dng-room dng-room-revealed', '', true))
     .join('') : '';
 
   // ── Verbindingslijnen: DM ziet alles; speler ziet als ≥1 kamer onthuld ──
@@ -621,32 +637,31 @@ function _renderSvg() {
     ).join('');
   })() : '';
 
-  // ── Kamernamen (alleen DM; spelers zien naam via klik-tooltip) ──
-  const namesSvg = isDM() ? rooms.filter(r => revealed.has(r.id)).map(r => {
-    const [cx, cy] = _roomCentroid(r, W, H);
-    const hasConds  = (r.conditions || []).some(c => isDM() || c.visible);
-    const labelY    = hasConds ? cy - Math.max(W, H) * 0.014 : cy;
-    return `<text class="dng-room-label" x="${cx}" y="${labelY}"
+  // ── Kamernamen: van elke kamer die open is ──
+  // `min()` laat een naam krimpen tot hij in zijn kamer past; zoom je in, dan
+  // groeit hij terug naar zijn gewone maat.
+  const open = (r) => revealed.has(r.id) || isCompleted;
+  const namesSvg = rooms.filter(r => open(r) && r.name).map(r => {
+    const [cx, cy] = _roomCentroid(r, W, H), xs = r.points.map(p => p[0]), breed = (Math.max(...xs) - Math.min(...xs)) / 100 * W;
+    const op = _isTrap(r) || (r.conditions || []).some(c => isDM() || c.visible) ? -0.9 : 0;
+    return `<text class="dng-room-label" x="${cx}" y="${cy}" dy="${op}em" style="font-size:min(calc(15px * var(--dz, 1)), ${(breed * 1.45 / Math.max(4, r.name.length)).toFixed(1)}px)"
       text-anchor="middle" dominant-baseline="middle">${esc(r.name)}</text>`;
-  }).join('') : '';
+  }).join('');
 
   // ── Doorgangen: pijl omhoog of omlaag, met een klik naar die verdieping ──
-  const trapSvg = rooms.filter(r => _isTrap(r) && (isDM() || revealed.has(r.id))).map(r => {
+  const trapSvg = rooms.filter(r => _isTrap(r) && (isDM() || open(r))).map(r => {
     const [cx, cy] = _roomCentroid(r, W, H);
     const doel     = _maps.find(m => m.id === r.trapNaar.mapId);
     const omhoog   = Number.isFinite(doel?.verdieping) && Number.isFinite(_maps[_mapIdx]?.verdieping)
       ? doel.verdieping > _maps[_mapIdx].verdieping : false;
-    const size     = Math.max(W, H) * 0.034;
-    return `<text class="dng-trap-icon" x="${cx}" y="${cy}" font-size="${size}"
-      text-anchor="middle" dominant-baseline="middle"
-      transform="rotate(${omhoog ? 180 : 0} ${cx} ${cy})"
-      onclick="window._dngNaarVerdieping('${escArg(r.trapNaar.mapId)}','${escArg(r.trapNaar.roomId || '')}')"
-      style="cursor:pointer">&#8595;</text>`;
+    const size     = Math.max(W, H) * 0.022, ty = cy + size * .9;
+    return `<g class="dng-trap-icon" onclick="window._dngNaarVerdieping('${escArg(r.trapNaar.mapId)}','${escArg(r.trapNaar.roomId || '')}')"><title>Naar ${esc(doel?.name || 'de andere kaart')}</title>
+      <circle cx="${cx}" cy="${ty}" r="${size * .72}"/><path d="M${cx} ${ty + (omhoog ? 1 : -1) * size * .36}V${ty - (omhoog ? 1 : -1) * size * .36}M${cx - size * .28} ${ty - (omhoog ? 1 : -1) * size * .08}L${cx} ${ty - (omhoog ? 1 : -1) * size * .36}L${cx + size * .28} ${ty - (omhoog ? 1 : -1) * size * .08}" stroke-width="${size * .13}"/></g>`;
   }).join('');
 
   // ── Conditie-iconen: DM ziet alles (verborgen = half-transparant);
   //    spelers zien alleen zichtbare iconen van onthulde kamers ──
-  const condSvg = rooms.filter(r => isDM() || revealed.has(r.id)).map(r => {
+  const condSvg = rooms.filter(r => isDM() || open(r)).map(r => {
     const eigen = (r.conditions || []).filter(c => isDM() || c.visible);
     // Een kamer met een gekoppelde vondst krijgt vanzelf het muntje — alleen op
     // het scherm van de DM. Anders moest hij "hier ligt iets" twee keer
@@ -796,93 +811,44 @@ function _activeGroupId() {
       || Object.keys(window.app?.state?.dmState?.groups || {})[0]
       || 'groep1';
   }
-  const char     = window.app?.state?.characterId;
-  const entities = window.app?.state?.entities;
-  const p        = (entities?.personages || []).find(e => e.id === char);
-  return p?.data?.groep || 'groep1';
+  // Een speler krijgt alleen de stand van zijn eigen party mee, dus dat is de sleutel.
+  // Dit zocht hem in een lijst die voor spelers niet altijd gevuld is, en viel dan
+  // terug op een naam die geen campagne meer heeft.
+  return groepVanSpeler(_maps[_mapIdx]);
 }
+export const groepVanSpeler = (map) => Object.keys(map?.reveals || {})[0] || '';
 
 // ──────────────────────────────────────────────────────────────────
 // Map events: pan, zoom, tekenen
 // ──────────────────────────────────────────────────────────────────
 function _attachMapEvents() {
-  if (_panAbort) _panAbort.abort();
-  _panAbort = new AbortController();
-  const sig  = _panAbort.signal;
-  const wrap = document.getElementById('dng-img-wrap');
-  if (!wrap) return;
-
-  wrap.addEventListener('wheel', ev => {
-    ev.preventDefault();
-    const delta = ev.deltaY < 0 ? 0.1 : -0.1;
-    _zoom = Math.max(0.15, Math.min(5, _zoom + delta));
-    _applyTransform();
-  }, { passive: false, signal: sig });
-
-  // Dubbelklikken zoomt in op dat punt — zelfde gebaar als op de wereldkaart en
-  // in de kaartkiezer. Alleen met het selecteergereedschap: bij de polygoon
-  // beëindigt een dubbelklik de vorm die je aan het tekenen bent.
-  wrap.addEventListener('dblclick', ev => {
-    if (_tool !== 'select') return;
-    ev.preventDefault();
-    const trap = _zoomTrapDng();
-    const volgende = trap.find(z => z > _zoom + 0.001) ?? trap[0];
-    const wr = wrap.getBoundingClientRect();
-    // De aangewezen plek onder de muis houden: het doek staat gecentreerd, dus
-    // reken vanaf het midden en schaal de afstand mee met de nieuwe zoom.
-    const dx = ev.clientX - (wr.left + wr.width  / 2);
-    const dy = ev.clientY - (wr.top  + wr.height / 2);
-    const factor = volgende / _zoom;
-    if (volgende === trap[0]) { _panX = 0; _panY = 0; }
-    else { _panX = _panX * factor - dx * (factor - 1); _panY = _panY * factor - dy * (factor - 1); }
-    _zoom = volgende;
-    _applyTransform();
-  }, { signal: sig });
-
-  let panning=false, panMoved=false, startX=0, startY=0, startPanX=0, startPanY=0;
-
-  wrap.addEventListener('mousedown', ev => {
-    if (ev.button !== 0) return;
-    if (_tool !== 'select') { _handleDrawStart(ev, wrap); return; }
-    // Met het selecteergereedschap: op een handvat slepen verzet dat punt, op
-    // een kamer slepen verschuift de kamer. Wat je aanwijst is wat je pakt — bij
-    // kamers die elkaar overlappen (elke kamer tekent zijn eigen buitenmuur) is
-    // dat de bovenste, precies zoals je hem ziet liggen.
-    if (isDM()) {
-      const handvat = ev.target?.closest?.('.dng-handle');
-      if (handvat) { _startPuntSleep(ev, +handvat.dataset.hi); return; }
-      const vorm = ev.target?.closest?.('.dng-room');
-      if (vorm?.dataset.roomId) { _startKamerSleep(ev, vorm.dataset.roomId); return; }
-    }
-    panning=true; panMoved=false;
-    startX=ev.clientX; startY=ev.clientY;
-    startPanX=_panX; startPanY=_panY;
-    wrap.style.cursor='grabbing';
-    ev.preventDefault();
-  }, { signal: sig });
-
-  document.addEventListener('mousemove', ev => {
-    if (!panning) return;
-    const dx=ev.clientX-startX, dy=ev.clientY-startY;
-    if (Math.abs(dx)>3||Math.abs(dy)>3) panMoved=true;
-    _panX=startPanX+dx; _panY=startPanY+dy;
-    _applyTransform();
-  }, { signal: sig });
-
-  document.addEventListener('mouseup', () => {
-    if (!panning) return;
-    panning=false;
-    wrap.style.cursor = _toolCursor();
-    // Naast een kamer klikken sluit de bewerkstand: selectie los, handvatten
-    // weg, zijbalk leeg. Slepen telt niet — dan was je aan het schuiven.
-    if (!panMoved && _tool === 'select' && _selectedRoom) {
-      _selectedRoom = null;
-      _renderSvg();
-      _renderRoomList();
-      _leegZijbalk();
-    }
-  }, { signal: sig });
-
+  const area = document.getElementById('dng-map-area'); if (!area || !document.getElementById('dng-img-wrap')) return;
+  _doek?.weg(); _bezig = null; area.tabIndex = 0;
+  _doek = maakDoek(area, {
+    min: .15, max: 5, zet: _applyTransform, maat: () => (_dW ? [_dW, _dH] : null), ruimte: () => ({ rand: 14 }),
+    // Dubbelklikken zoomt alleen met het selecteergereedschap: bij de polygoon
+    // sluit het de vorm die je tekent.
+    dubbel: () => _tool === 'select',
+    stop: () => { _bezig?.(); _cancelDrawing(); },
+    pak(e) {
+      if (!isDM()) return null;
+      if (_tool !== 'select') { _handleDrawStart(e); return true; }
+      const handvat = e.target.closest?.('.dng-handle');
+      if (handvat) { _startPuntSleep(e, +handvat.dataset.hi); return true; }
+      // Wat je aanwijst is wat je pakt: bij kamers die elkaar overlappen is dat de
+      // bovenste. Met een vinger alleen de kamer die je al koos, anders versleep je
+      // er een terwijl je de kaart wilde schuiven.
+      const id = e.target.closest?.('.dng-room')?.dataset.roomId;
+      if (id && (e.pointerType === 'mouse' || id === _selectedRoom)) { _startKamerSleep(e, id); return true; }
+      return null;
+    },
+  });
+  // Naast een kamer klikken sluit de bewerkstand: selectie los, handvatten weg.
+  area.onclick = (e) => {
+    if (!isDM() || _tool !== 'select' || !_selectedRoom || e.target.closest('.dng-room, .dng-handle, .dng-trap-icon, .dng-cond-icon, button')) return;
+    _selectedRoom = null; _renderSvg(); _renderRoomList(); _leegZijbalk();
+  };
+  if (_dW) _doek.passen(true);
   _updateCursor();
 }
 
@@ -912,15 +878,16 @@ function _startKamerSleep(ev, roomId) {
     _renderSvg();
   };
   const onUp = async () => {
-    document.removeEventListener('mousemove', onMove);
-    document.removeEventListener('mouseup', onUp);
+    document.removeEventListener('pointermove', onMove);
+    document.removeEventListener('pointerup', onUp); _bezig = null;
     if (!verplaatst) return;            // dit was een klik, niet een sleep
     _selectedRoom = roomId;
     await _saveRooms();
     _renderSidebar(room);
   };
-  document.addEventListener('mousemove', onMove);
-  document.addEventListener('mouseup', onUp);
+  _bezig = () => { document.removeEventListener('pointermove', onMove); document.removeEventListener('pointerup', onUp); _bezig = null; room.points = origineel; _renderSvg(); };
+  document.addEventListener('pointermove', onMove);
+  document.addEventListener('pointerup', onUp);
 }
 
 function _startPuntSleep(ev, index) {
@@ -939,20 +906,19 @@ function _startPuntSleep(ev, index) {
     _renderSvg();
   };
   const onUp = async () => {
-    document.removeEventListener('mousemove', onMove);
-    document.removeEventListener('mouseup', onUp);
+    document.removeEventListener('pointermove', onMove);
+    document.removeEventListener('pointerup', onUp); _bezig = null;
     if (verplaatst) await _saveRooms();
   };
-  document.addEventListener('mousemove', onMove);
-  document.addEventListener('mouseup', onUp);
+  const oud = [...room.points[index]];
+  _bezig = () => { document.removeEventListener('pointermove', onMove); document.removeEventListener('pointerup', onUp); _bezig = null; room.points[index] = oud; _renderSvg(); };
+  document.addEventListener('pointermove', onMove);
+  document.addEventListener('pointerup', onUp);
 }
 
-function _toolCursor() {
-  return { select:'default', rect:'crosshair', ovaal:'crosshair', poly:'crosshair' }[_tool] || 'default';
-}
 function _updateCursor() {
-  const wrap = document.getElementById('dng-img-wrap');
-  if (wrap) wrap.style.cursor = _toolCursor();
+  const area = document.getElementById('dng-map-area');
+  if (area) area.dataset.tool = _tool;
 }
 
 // ──────────────────────────────────────────────────────────────────
@@ -980,7 +946,7 @@ function _svgToPercent(x, y, img, ev) {
   return [Math.max(0, Math.min(100, px)), Math.max(0, Math.min(100, py))];
 }
 
-function _handleDrawStart(ev, wrap) {
+function _handleDrawStart(ev) {
   ev.preventDefault();
   const img = document.getElementById('dng-img');
   if (!img) return;
@@ -1001,6 +967,9 @@ function _handleDrawStart(ev, wrap) {
       _drawing = { type:'poly', points:[[pctX,pctY]] };
       _renderDrawPreview();
     } else {
+      // Weer op het eerste punt? Dan is de vorm rond. (Dubbeltikken kan niet op elk toestel.)
+      const [ex, ey] = _drawing.points[0], dichtbij = 14 / _doek.stand.z;
+      if (_drawing.points.length > 2 && Math.hypot((pctX - ex) / 100 * _dW, (pctY - ey) / 100 * _dH) < dichtbij) { _finishPoly(); return; }
       _drawing.points.push([pctX,pctY]);
       _renderDrawPreview();
     }
@@ -1009,7 +978,6 @@ function _handleDrawStart(ev, wrap) {
 }
 
 function _startRectDrag(img) {
-  const sig = _panAbort?.signal;
   const onMove = ev => {
     if (!_drawing) return;
     const [svgX,svgY] = _svgPoint(ev, img);
@@ -1017,12 +985,12 @@ function _startRectDrag(img) {
     _renderDrawPreview();
   };
   const onUp = () => {
-    document.removeEventListener('mousemove', onMove);
-    document.removeEventListener('mouseup', onUp);
+    document.removeEventListener('pointermove', onMove);
+    document.removeEventListener('pointerup', onUp);
     if (_drawing?.type === 'rect' || _drawing?.type === 'ovaal') _finishRect();
   };
-  document.addEventListener('mousemove', onMove, { signal: sig });
-  document.addEventListener('mouseup', onUp);
+  document.addEventListener('pointermove', onMove);
+  document.addEventListener('pointerup', onUp);
 }
 
 function _renderDrawPreview() {
@@ -1046,7 +1014,7 @@ function _renderDrawPreview() {
       ${_drawing.points.map(([px,py])=>`<circle cx="${px/100*W}" cy="${py/100*H}"
         r="${Math.max(W,H)*0.003}" class="dng-draw-vertex"/>`).join('')}
       <text x="${_drawing.points[0][0]/100*W}" y="${_drawing.points[0][1]/100*H - Math.max(W,H)*0.01}"
-        class="dng-draw-hint">Dubbelklik om te sluiten</text>`;
+        class="dng-draw-hint">Sluit bij het eerste punt</text>`;
 
     if (!svg._polyDblBound) {
       svg._polyDblBound = true;
@@ -1227,27 +1195,6 @@ window._dngVondstOnthul = async (roomId) => {
     await _laadVondsten();
     _renderSvg();
   } catch (e) { alert('Kon de verdeling niet maken: ' + e.message); }
-};
-
-window._dngPlayerClickRoom = (roomId) => {
-  if (isDM()) return;
-  const map  = _maps[_mapIdx];
-  const room = (map?.rooms || []).find(r => r.id === roomId);
-  if (!room?.name) return;
-
-  // Verwijder eventuele bestaande tooltip
-  document.querySelector('.dng-room-tooltip')?.remove();
-
-  const tooltip = document.createElement('div');
-  tooltip.className = 'dng-room-tooltip';
-  tooltip.textContent = room.name;
-  document.body.appendChild(tooltip);
-
-  // Fade-out na 3 seconden
-  setTimeout(() => {
-    tooltip.classList.add('dng-room-tooltip--out');
-    tooltip.addEventListener('transitionend', () => tooltip.remove(), { once: true });
-  }, 3000);
 };
 
 // Niets geselecteerd: het detailpaneel leeg, met een regel die zegt wat je kunt
@@ -1635,11 +1582,11 @@ function _renderRoomList() {
     a.name.localeCompare(b.name, 'nl', { sensitivity: 'base' }));
   const groupId = _activeGroupId();
   const revealed= new Set(map.reveals?.[groupId] || []);
-  const revCnt  = rooms.filter(r => revealed.has(r.id)).length;
+  const telt    = rooms.filter(r => !_isTrap(r)), revCnt = telt.filter(r => revealed.has(r.id)).length;
 
   // Teller: "3/8" (onthuld/totaal)
   if (countEl) {
-    countEl.textContent = rooms.length ? `${revCnt}/${rooms.length}` : '';
+    countEl.textContent = telt.length ? `${revCnt}/${telt.length}` : '';
   }
 
   if (!rooms.length) {
@@ -1728,14 +1675,9 @@ function _renderRoomList() {
 // Feature 1: Inzoomen op geselecteerde kamer
 // ──────────────────────────────────────────────────────────────────
 function _zoomToRoom(room) {
-  if (!_dW) return;
-  const W = _dW, H = _dH;
-  const [cx, cy] = _roomCentroid(room, W, H);
-  // Centreer het beeld zodat (cx, cy) in het midden van de viewport ligt
-  // panX = -(cx - W/2) * zoom, panY = -(cy - H/2) * zoom
-  _panX = -(cx - W / 2) * _zoom;
-  _panY = -(cy - H / 2) * _zoom;
-  _applyTransform();
+  if (!_dW || !_doek) return;
+  const [cx, cy] = _roomCentroid(room, _dW, _dH), [w, h] = _doek.doos();
+  _doek.naar(midden(w, h, cx, cy, Math.max(_doek.stand.z, _doek.stand.z * 1.25)));
 }
 
 // ──────────────────────────────────────────────────────────────────

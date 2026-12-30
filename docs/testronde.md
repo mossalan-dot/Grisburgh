@@ -5112,3 +5112,21 @@ benefits, waaronder een voorwaardelijke en een zonder vakje op het blad.
 - [ ] **Zelf een DC invullen** (speler): het uitgerekende getal staat in het lege veld. Vul een ander getal in: dat geldt, ook in het spreukenboek en bij *Jouw beurt*. Maak het leeg en de app rekent weer
 - [ ] **Level omhoog en Long Rest** (speler): een Eldritch Knight van 6 naar 7 hoort dat hij een slot van level 2 krijgt; na een Long Rest leest een Wizard wat hij mag wisselen
 - [ ] **Personage maken** (speler): een nieuw personage kiest uit de goede spell list, met het goede aantal
+
+## Prikbord, kaarten en dungeons (30 dec 2026)
+- [ ] **Met je vingers** (ALL, telefoon of tablet): open de kaart, een dungeon en het prikbord. Overal schuif je met één vinger, zoom je met twee en zoomt dubbeltikken in. De knop met de schuine pijltjes brengt alles weer in beeld
+- [ ] **Namen bij de spelden** (ALL): je ziet de namen die passen; zoom in en er komen er bij. Geen naam ligt over een andere heen
+- [ ] **Plekken** (ALL): open *Plekken*, typ een stuk van een naam en tik hem aan: de kaart gaat erheen en de speld licht op. Bij de speler heet een vage plek *Nog onbekend*
+- [ ] **Een plek voorstellen** (speler en DM): kies onderaan de lijst een plek en tik op de kaart. Bij de DM staat hij bovenaan de lijst; met het vinkje staat hij er voor iedereen
+- [ ] **Van kaart wisselen** (ALL): klik op de naam van de kaart en kies een andere, zonder terug te gaan naar het overzicht
+- [ ] **Escape** (ALL, laptop): open vanaf de kaart een kaartje en druk op Escape: het kaartje sluit, de kaart blijft
+- [ ] **Een kamer onthullen** (DM en speler): laat een speler de dungeon openhebben en onthul een kamer. Hij gaat bij de speler meteen open, met zijn naam, en die houdt zijn plek op de kaart
+- [ ] **Verdiepingen en doorgangen** (speler): bij een gebouw met een kelder staan de knopjes bovenin zodra de party die kaart mag zien; de pijl in een onthulde kamer brengt je erheen
+- [ ] **De mist zit in de plaat** (speler): open bij een geüploade plattegrond de afbeelding zelf (rechtsklik, in nieuw tabblad): dichte kamers zijn zwart. Na *uitgespeeld* zie je alles
+- [ ] **Kamers tekenen** (DM): een polygoon sluit als je weer op het eerste punt klikt. Op een tablet tik je een kamer aan en sleep je hem daarna
+- [ ] **De galerij** (ALL): onder een kaart staat het aantal plekken, onder een dungeon hoeveel kamers gezien zijn. Een getekende dungeon toont een klein plattegrondje, bij de speler alleen wat open is
+- [ ] **Aantekening op het prikbord** (ALL): typ iets bij een kaartje en tik meteen op een ander. De tekst staat bij het goede kaartje
+- [ ] **Samen slepen** (twee schermen): versleep allebei een ander kaartje. Beide blijven hangen waar je ze losliet, en je ziet dat van de ander verschuiven
+- [ ] **Een draad** (ALL): *Draad*, tik twee kaartjes aan en typ wat ze verbindt. Tik op de draad om de kleur te veranderen
+- [ ] **Bewijs ophangen** (speler): via *Kaartje* prik je ook een voorwerp of document. Wat de party niet kent staat niet in de lijst
+- [ ] **Een kaartje weer verborgen** (DM en speler): zet een kaartje dat op het bord hangt op verborgen. De speler leest *Nog onbekend*, de DM de naam

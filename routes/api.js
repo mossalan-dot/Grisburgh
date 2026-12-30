@@ -296,6 +296,41 @@ function _bestandVerborgenVoor(req, id) {
 }
 
 // De DM ziet alles scherp; een tafelscherm is de DM, dus die ook.
+// ── De mist zit in de plaat ─────────────────────────────────────────────────
+// Bij een geüploade plattegrond tekende de browser de mist eroverheen, en het
+// bestand zelf ging compleet de deur uit: één klik in de netwerktab en je zag
+// elke geheime kamer. Een speler krijgt nu een plaat waarin de kamers die zijn
+// party nog niet kent zwart zijn. Zelfde regel als bij een vaag kaartje.
+function _mistKaart(req, id) {
+  if (req.role === 'dm' || !req.session?.characterId || !_sharp) return null;
+  const map = _readDungeons().find(m => m.fileId === id); if (!map) return null;
+  const gid = _playerGroupId(readDmState(), req.session.characterId);
+  if ((map.partyCompleted || []).includes(gid)) return null;
+  const open = new Set(map.reveals?.[gid] || []), dicht = (map.rooms || []).filter(r => !open.has(r.id) && r.points?.length > 1);
+  return dicht.length ? dicht : null;
+}
+async function _mistBestand(id, bronPad, dicht, breed) {
+  const map = path.join(storage.DATA_DIR, 'thumbs'), merk = crypto.createHash('sha1').update(JSON.stringify(dicht.map(r => [r.shape, r.points]))).digest('hex').slice(0, 12);
+  const doel = path.join(map, `${id}.mist-${merk}${breed ? '.klein' : ''}.webp`);
+  if (fs.existsSync(doel)) return doel;
+  fs.mkdirSync(map, { recursive: true });
+  // Zelf inlezen: sharp onthoudt een bestand op zijn pad, ook als er intussen een andere plaat staat.
+  const bron = fs.readFileSync(bronPad), { width: W, height: H } = await _sharp(bron).metadata(), px = (v, m) => (Number(v) / 100 * m).toFixed(1);
+  const vorm = (r) => {
+    const [a, b] = r.points;
+    if (r.shape !== 'rect' && r.shape !== 'ovaal') return `<polygon points="${r.points.map(p => `${px(p[0], W)},${px(p[1], H)}`).join(' ')}"/>`;
+    const x = Math.min(a[0], b[0]), y = Math.min(a[1], b[1]), w = Math.abs(a[0] - b[0]), h = Math.abs(a[1] - b[1]);
+    return r.shape === 'rect' ? `<rect x="${px(x, W)}" y="${px(y, H)}" width="${px(w, W)}" height="${px(h, H)}"/>` : `<ellipse cx="${px(x + w / 2, W)}" cy="${px(y + h / 2, H)}" rx="${px(w / 2, W)}" ry="${px(h / 2, H)}"/>`;
+  };
+  let plaat = await _sharp(bron).composite([{ input: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">${dicht.map(vorm).join('')}</svg>`) }]).toBuffer();
+  if (breed) plaat = await _sharp(plaat).resize(breed, null, { withoutEnlargement: true }).toBuffer();
+  await _sharp(plaat).webp({ quality: 84 }).toFile(doel);
+  // Elke onthulde kamer maakt een nieuwe; de oude hoeven niet te blijven.
+  const oud = fs.readdirSync(map).filter(f => f.startsWith(`${id}.mist-`)).map(f => path.join(map, f)).filter(f => f !== doel).sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs);
+  for (const f of oud.slice(8)) fs.rmSync(f, { force: true });
+  return doel;
+}
+
 function _waasVoor(req, id) {
   if (req.role === 'dm' || !req.session?.characterId) return false;
   const gid = _playerGroupId(_waasStand().dmState, req.session.characterId);
@@ -337,6 +372,12 @@ router.get('/thumb/:id', attachRole, async (req, res) => {
       res.setHeader('Cache-Control', 'private, max-age=60');
       return res.type('image/webp').sendFile(pad);
     } catch { return res.status(404).end(); }
+  }
+
+  const dicht = (file.mimetype || '').startsWith('image/') && _mistKaart(req, req.params.id);
+  if (dicht) {
+    try { res.setHeader('Cache-Control', 'private, no-cache'); return res.type('image/webp').sendFile(await _mistBestand(req.params.id, file.path, dicht, 600)); }
+    catch { return res.status(404).end(); }
   }
 
   const mime = file.mimetype || '';
@@ -14479,6 +14520,11 @@ router.get('/files/:id', attachRole, async (req, res) => {
       return res.type('image/webp').sendFile(pad);
     } catch { return res.status(404).json({ error: 'Niet gevonden' }); }
   }
+  const dicht = (file.mimetype || '').startsWith('image/') && _mistKaart(req, req.params.id);
+  if (dicht) {
+    try { res.setHeader('Cache-Control', 'private, no-cache'); return res.type('image/webp').sendFile(await _mistBestand(req.params.id, file.path, dicht)); }
+    catch { return res.status(404).json({ error: 'Niet gevonden' }); }
+  }
   res.type(file.mimetype).sendFile(file.path);
 });
 
@@ -18441,7 +18487,11 @@ function getMaps() {
 }
 
 router.get('/map/maps', attachRole, (req, res) => {
-  res.json(getMaps());
+  // Hoeveel plekken er op elke kaart staan, geteld zoals deze kijker ze ziet.
+  const mapData = storage.readJSON('map.json'), entities = storage.readJSON('entities.json');
+  const g = getGroup(readDmState(), req.role === 'dm' ? null : _playerGroup(entities, req.characterId)), er = new Set((entities.locaties || []).map(l => l.id));
+  const telt = (p) => er.has(p.locId) && !p.pending && (req.role === 'dm' || (g.visibility?.[p.locId] || 'hidden') !== 'hidden');
+  res.json(getMaps().map(m => ({ ...m, plekken: (mapData.pins || []).filter(p => _kaartVanPin(p, mapData) === m.id && telt(p)).length })));
 });
 
 router.post('/map/maps', requireDM, (req, res) => {
@@ -25412,20 +25462,23 @@ router.get('/party-board', attachRole, (req, res) => {
 
   const enriched = (board.nodes || []).map(node => {
     if (!node.entityId || !node.entityType) return node;
-    const ent      = (entities[node.entityType] || []).find(e => e.id === node.entityId);
-    const vis      = g.visibility?.[node.entityId]  || 'hidden';
-    const deceased = node.entityType === 'personages' && !!(g.deceased?.[node.entityId]);
+    const ent = (entities[node.entityType] || []).find(e => e.id === node.entityId), vis = g.visibility?.[node.entityId] || 'hidden';
+    // Haalde de DM een kaartje weer weg, dan bleef de naam op het bord staan.
+    if (req.role !== 'dm' && vis === 'hidden') return { ...node, entityName: '', onbekend: true, entityVisibility: 'hidden' };
     return {
-      ...node,
-      entityName:       ent?.name || node.entityName || node.entityId,
-      hasImage:         !!(ent?.data?.imgFocus),
-      entityVisibility: vis,      // 'visible' | 'vague' | 'hidden'
-      entityDeceased:   deceased,
+      ...node, entityName: ent?.name || node.entityName || node.entityId, entityVisibility: vis,
+      entityDeceased: node.entityType === 'personages' && !!g.deceased?.[node.entityId], ..._bordBeeld(ent, vis, req),
     };
   });
 
   res.json({ groepId, nodes: enriched, edges: board.edges || [] });
 });
+
+// Het portret op het bord: alleen van een kaartje dat deze kijker helemaal kent.
+function _bordBeeld(ent, vis, req) {
+  const id = ent?.data?.imageId || ent?.id;
+  return ent && (vis === 'visible' || req.role === 'dm') && storage.bestandIsBeeld(id) ? { beeld: id, focus: ent.data?.imgFocus || '' } : {};
+}
 
 // GET /api/party-board/entities — zoekbare entiteiten (zichtbaar voor deze groep)
 router.get('/party-board/entities', attachRole, (req, res) => {
@@ -25437,11 +25490,12 @@ router.get('/party-board/entities', attachRole, (req, res) => {
   const g        = getGroup(dmState, groepId);
   const result   = [];
 
-  for (const type of ['personages', 'locaties', 'organisaties']) {
+  // Ook voorwerpen en documenten: op een detectivebord hangt juist het bewijs.
+  for (const type of ['personages', 'locaties', 'organisaties', 'voorwerpen', 'documenten']) {
     for (const e of (entities[type] || [])) {
       const vis = g.visibility[e.id] || 'hidden';
       if (vis === 'hidden') continue;
-      result.push({ id: e.id, name: e.name, type, hasImage: !!(e.data?.imgFocus) });
+      result.push({ id: e.id, name: e.name, type, ..._bordBeeld(e, vis, req) });
     }
   }
   result.sort((a, b) => a.name.localeCompare(b.name, 'nl'));
@@ -25455,6 +25509,10 @@ router.post('/party-board/node', attachRole, (req, res) => {
 
   const { entityId, entityType, text } = req.body;
   if (!entityId && !text) return res.status(400).json({ error: 'entityId of text vereist' });
+
+  // Een speler prikt alleen wat zijn party kent; het antwoord noemt immers de naam.
+  if (entityId && req.role !== 'dm' && (getGroup(readDmState(), groepId).visibility?.[entityId] || 'hidden') === 'hidden')
+    return res.status(403).json({ error: 'Dit kennen jullie nog niet' });
 
   const board = _readPartyBoard(groepId);
   if (entityId && (board.nodes || []).some(n => n.entityId === entityId))
@@ -25477,7 +25535,8 @@ router.post('/party-board/node', attachRole, (req, res) => {
     const entities = storage.readJSON('entities.json');
     const ent = (entities[entityType] || []).find(e => e.id === entityId);
     node.entityName = ent?.name || entityId;
-    node.hasImage   = !!(ent?.data?.imgFocus);
+    const vis = getGroup(readDmState(), groepId).visibility?.[entityId] || 'hidden';
+    Object.assign(node, { entityVisibility: vis, ..._bordBeeld(ent, vis, req) });
   }
 
   req.app.get('io').to(_campagneRoom(req)).emit('party-board:updated', { groepId });
@@ -25613,6 +25672,7 @@ router.put('/party-board/node/:id', attachRole, (req, res) => {
   const changed = [];
   if (req.body.notes !== undefined) { node.notes = req.body.notes; changed.push('notes'); }
   if (req.body.text  !== undefined) { node.text  = req.body.text;  changed.push('text'); }
+  if (req.body.kleur !== undefined) { node.kleur = /^#[0-9a-f]{6}$/i.test(req.body.kleur) ? req.body.kleur : ''; changed.push('kleur'); }
   if (req.body.x     !== undefined)   node.x     = req.body.x;
   if (req.body.y     !== undefined)   node.y     = req.body.y;
 
@@ -25683,10 +25743,14 @@ router.put('/party-board/positions', attachRole, (req, res) => {
   if (!positions) return res.status(400).json({ error: 'positions vereist' });
 
   const board = _readPartyBoard(groepId);
-  (board.nodes || []).forEach(n => {
-    if (positions[n.id]) { n.x = positions[n.id].x; n.y = positions[n.id].y; }
-  });
+  // Alleen wat er echt verschoof: twee mensen die tegelijk slepen zitten elkaar zo niet in de weg.
+  const plek = {};
+  for (const n of board.nodes || []) {
+    const x = Number(positions[n.id]?.x), y = Number(positions[n.id]?.y);
+    if (positions[n.id] && Number.isFinite(x) && Number.isFinite(y)) { n.x = x; n.y = y; plek[n.id] = { x, y }; }
+  }
   _writePartyBoard(groepId, board);
+  req.app.get('io').to(_campagneRoom(req)).emit('party-board:plek', { groepId, positions: plek });
   res.json({ ok: true });
 });
 
@@ -25715,13 +25779,20 @@ router.get('/dungeons', attachRole, (req, res) => {
   const groupId  = char?.data?.groep || null;
   if (!groupId) return res.json([]);
 
+  const magZien = new Set(maps.filter(m => (m.partyAccess || []).includes(groupId)).map(m => m.id));
   // Speler ziet alleen maps waartoe zijn groep toegang heeft
   const visible = maps
     .filter(m => (m.partyAccess || []).includes(groupId))
     .map(m => {
-      const groupReveals = new Set(m.reveals?.[groupId] || []);
+      // Uitgespeeld: dan ligt alles open, dus ook de namen.
+      const groupReveals = new Set((m.partyCompleted || []).includes(groupId) ? (m.rooms || []).map(r => r.id) : m.reveals?.[groupId] || []);
       return {
         id: m.id, name: m.name, hoofdstukId: m.hoofdstukId, fileId: m.fileId,
+        // Wat op het kaartje in de galerij staat, en welke verdiepingen bij elkaar
+        // horen. Dat ontbrak, dus een speler zag een kaal kaartje en kon niet naar
+        // de kelder waar zijn party al was.
+        description: m.description || '', thumbId: m.thumbId || null, thumbFocus: m.thumbFocus || '',
+        gebouwId: m.gebouwId || null, verdieping: Number.isFinite(m.verdieping) ? m.verdieping : null,
         partyCompleted: m.partyCompleted || [],
         // `grid` en `stijl` moeten mee, en dat deden ze niet. Bij een
         // **getekende** dungeon tekent de client zijn ondergrond daaruit: de
@@ -25745,6 +25816,8 @@ router.get('/dungeons', attachRole, (req, res) => {
           // Alleen zichtbare conditie-iconen voor spelers, en alleen bij een
           // kamer die hij al kent.
           conditions: groupReveals.has(r.id) ? (r.conditions || []).filter(c => c.visible) : [],
+          // Een doorgang alleen uit een kamer die hij kent, naar een kaart die hij mag zien.
+          ...(groupReveals.has(r.id) && r.trapNaar && magZien.has(r.trapNaar.mapId) ? { trapNaar: r.trapNaar } : {}),
         })),
         // Verbindingen: toon als minstens één verbonden kamer onthuld is
         connections: (m.connections || []).filter(c =>

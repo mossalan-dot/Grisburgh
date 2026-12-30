@@ -348,24 +348,26 @@ De app gebruikt querystring cache-busting (`?v=N`). **Vergeten = browser haalt o
 **Huidige versies (bij te houden):**
 
 ```
-index.html  : app.js?v=1672  sound-manager.js?v=19  theme.css?v=1179
+index.html  : app.js?v=1673  sound-manager.js?v=19  theme.css?v=1180
 app.js      : ac-rekenen.js?v=1  adoptie.js?v=1  api.js?v=334  bastion.js?v=19  beurt.js?v=4
-              bijhouden.js?v=2  blad.js?v=5  bladtabs.js?v=5  bord.js?v=2  conditions.js?v=8  dagkeuze.js?v=16  diensten.js?v=2  dm-panel.js?v=477
+              bijhouden.js?v=2  blad.js?v=5  bladtabs.js?v=5  bord.js?v=3  conditions.js?v=8  dagkeuze.js?v=16  diensten.js?v=2  dm-panel.js?v=477
               dobbel-effect.js?v=2  dobbel-subklassen.js?v=2  dobbel3d.js?v=4
               geeft.js?v=61  geluidpaneel.js?v=3
               gevecht-regie.js?v=19  kaartsfeer.js?v=6
               klanken.js?v=3  klassekracht.js?v=65  leven.js?v=6  lint.js?v=2
               media-picker.js?v=29  omslaan.js?v=7  overgang.js?v=4  rage.js?v=23
-              render-archief.js?v=178  render-bestiarium.js?v=59
-              render-campagne.js?v=676  render-dungeon.js?v=99
-              render-handleiding.js?v=2  render-kaart.js?v=52
+              render-archief.js?v=179  render-bestiarium.js?v=59
+              render-campagne.js?v=676  render-dungeon.js?v=100
+              render-handleiding.js?v=2  render-kaart.js?v=53
               render-melding.js?v=4  render-progressie.js?v=175
-              render-relatiemap.js?v=60  render-spreuken.js?v=84
+              render-relatiemap.js?v=61  render-spreuken.js?v=84
               render-statblock.js?v=10  render-vaardigheden.js?v=414
-              schetsen.js?v=12  schuif.js?v=2  sigil.js?v=4  socket-client.js?v=142  spellcasting.js?v=1
+              schetsen.js?v=12  schuif.js?v=2  sigil.js?v=4  socket-client.js?v=143  spellcasting.js?v=1
               stemronde.js?v=16  summons.js?v=17  tafels.js?v=2
               tekstvak.js?v=1  terugblik.js?v=18  wizard.js?v=25
 render-archief.js : avontuur.js?v=1
+render-relatiemap.js : doek.js?v=1  prikbord.js?v=1   (doek.js ook in render-kaart.js en render-dungeon.js)
+render-kaart.js : plekken.js?v=1
 dm-panel.js : akte-schrijven.js?v=58  api.js?v=334  bewaren.js?v=1  combat-canvas.js?v=56
               conditions.js?v=8  render-statblock.js?v=10  vanavond.js?v=1  vinden.js?v=1
 ```
@@ -1217,13 +1219,26 @@ dm-panel.js : akte-schrijven.js?v=58  api.js?v=334  bewaren.js?v=1  combat-canva
 > - **De voorpagina** (`_avontuurStand` in `render-campagne.js`) zegt wat er te doen is. Kijkt er een ander of een andere party, dan begint hij schoon.
 > Bewaakt door `tests/avontuur.test.js`.
 
-> **Missiebord, wereldkaart, relatiemap en trillen: `public/js/bord.js`** (28 dec 2026). Wat er een plek heeft,
-> zie je ernaartoe gaan.
+> **Schuiven en zoomen staat op één plek: `public/js/doek.js`** (30 dec 2026). Het prikbord, de wereldkaart en de
+> dungeonkaart hadden elk hun eigen gebaren, en op een telefoon werkten er twee niet. `maakDoek(venster, {…})` doet het
+> voor alle drie met pointer events: muis, vinger, pen, twee vingers, wiel, dubbeltik en pijltjes.
+> - Een stand is `{x, y, z}`; het scherm tekent hem zelf in `zet`. `pak(e)` geeft `true` als het scherm de aanraking zelf
+>   doet (tekenen), of `{houd, op, beweeg, los}` om iets te slepen. Met een vinger pak je pas iets op als je het vasthoudt.
+> - **Zet nergens meer een eigen wiel- of muisluisteraar op zo'n scherm**, en controleer na slepen niet zelf of een klik telt.
+> - **Het prikbord**: `prikbord.js` tekent, `render-relatiemap.js` haalt op en bewaart. Elk veld wordt bewaard onder het id
+>   waar je het typte; vroeger kwam je aantekening bij het kaartje waar je daarna op tikte. Wie sleept stuurt alleen dat kaartje, en de rest krijgt `party-board:plek`.
+> - **De kaart**: `plekken.js` heeft de lijst en `namenPassen()`: een naam staat er alleen als hij nergens overheen valt.
+> - **De mist zit in de plaat** (`_mistBestand`): een speler krijgt een geüploade plattegrond waarin dichte kamers zwart
+>   zijn. Tekenen in de browser alleen is geen verstoppen, dat geldt voor elk nieuw beeld.
+> - `--dz` op de dungeon is het omgekeerde van de zoom: wat even groot moet blijven rekent daarmee.
+> - Een melding voor de kaart gaat altijd via `window._kaartVerversen()`, ook voor een dungeon. Twee meldingen zochten een
+>   element dat niet meer bestond, dus een speler zag een kamer nooit opengaan.
+> Bewaakt door `tests/prikbord-kaarten.test.js`.
+
+> **Missiebord en trillen: `public/js/bord.js`** (28 dec 2026).
 > - **`hang(bord)` na elke tekening van het missiebord** onthoudt buiten de pagina waar elk briefje hing, dus een tweede
 >   hertekening (de melding van de server) pakt de vlucht op waar hij was. Een ander formaat of een andere kolom op een
 >   telefoon telt niet als verhuizing.
-> - **`zoomNaar(doek, doe)`** loopt naar de nieuwe zoom en houdt de spelden even groot. Het wiel gaat direct (`stopZoom`).
-> - **`reis()`** is hetzelfde voor de relatiemap; wie het bord zelf vastpakt wint (`stopReis`).
 > - **`window._overgang.tril(soort)`** staat in `TRIL`: alleen grote momenten, alleen Android.
 > - **Meet eerst voordat je animaties stilzet.** De honderd eindeloze animaties bleken in rust niets te kosten. Alleen de glans
 >   wel, want die verschoof `left`; met `translate` ging hij van 54 naar 2 ms per seconde.
@@ -2205,7 +2220,7 @@ dm-panel.js : akte-schrijven.js?v=58  api.js?v=334  bewaren.js?v=1  combat-canva
 > sluitknop door. Beide opgelost met `body.kaart-fs-active`-regels — check dat
 > bij elk nieuw venster dat vanaf een kaart opent.
 >
-> **Dubbelklikken zoomt, overal.** Ook hier (`_zoomTrapDng`), maar alleen met het
+> **Dubbelklikken zoomt, overal.** Ook hier, maar alleen met het
 > selecteergereedschap: bij de polygoon sluit een dubbelklik de vorm die je
 > tekent.
 >
@@ -4980,10 +4995,9 @@ app-iconen zijn nog van Grisburgh; eigen beeld per campagne is werk voor later.
 
 > **De kaart: knoppenbalk erover, perkamenten pins.** De zoombalk stond boven de
 > kaart in de flow en at hoogte op, waardoor een grote kaart onderaan afbrak; hij
-> zweeft nu erover (`.map-toolbar-float`, buiten `#map-scroll` — een absolute
-> balk ín een scrollende bak scrollt mee weg). *Passend maken* kijkt sindsdien
-> naar breedte **én** hoogte (`_fitZoom`), anders is "passend" een belofte die
-> het knopje niet waarmaakt. Pins en de locatiekiezer stonden in bijna-zwart;
+> zweeft nu erover (`.wk-balk`, naast het venster en niet erin). *Passend maken*
+> kijkt naar breedte **én** hoogte (`past()` in `doek.js`), anders is "passend"
+> een belofte die het knopje niet waarmaakt. Pins en de locatiekiezer stonden in bijna-zwart;
 > dat las als een moderne app-marker op een licht vel en is nu perkament met
 > inkt.
 >
@@ -4991,8 +5005,8 @@ app-iconen zijn nog van Grisburgh; eigen beeld per campagne is werk voor later.
 > één klik de speld en zoomt een dubbelklik in; op de wereldkaart maakte een
 > dubbelklik juist een nieuwe speld. Twee schermen die dezelfde kaart tonen
 > horen niet het tegenovergestelde te doen. De wereldkaart zoomt nu ook op
-> dubbelklik (`_zoomTrap` = passend ×1/×2/×4/×8, daarna weer passend;
-> `_zoomNaarPunt` houdt de aangewezen plek onder de muis), en neerzetten gaat
+> dubbelklik (telkens twee keer zo groot, na de grootste stap weer passend;
+> `omPunt` in `doek.js` houdt de aangewezen plek onder de muis), en neerzetten gaat
 > via de **speldknop in de balk**: hij zet de kaart in speldmodus (kruisdraad,
 > Esc stopt) en de eerstvolgende klik opent de kiezer daar. Op de grote kaart is
 > klikken ook slepen, en een losse klik mag geen locatie aanmaken.

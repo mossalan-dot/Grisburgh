@@ -1,10 +1,10 @@
 import { api, campagneUitUrl, zetCampagne } from './api.js?v=334';
 import { keuzeWoord, SPREUK_VOORWAARDEN } from './geeft.js?v=61';
 import { initCampagne, renderArchiefDeuren, renderAvontuurDeuren, renderDienstenDeuren, renderPersonages, renderLocaties, renderOrganisaties, renderVoorwerpen, renderDocumenten, openEditor, WEAPON_PROPERTIES, PARAMETERIZABLE_PROPS } from "./render-campagne.js?v=676";
-import { initArchief, renderLogboek, openLogboekEditor } from "./render-archief.js?v=178";
-import { renderKaart, queueFlyTo, verversPins, nieuweKaart } from './render-kaart.js?v=52';
-import { renderDungeon } from './render-dungeon.js?v=99';
-import { renderRelatiemap } from './render-relatiemap.js?v=60';
+import { initArchief, renderLogboek, openLogboekEditor } from "./render-archief.js?v=179";
+import { renderKaart, queueFlyTo, verversPins, nieuweKaart } from './render-kaart.js?v=53';
+import { renderDungeon, verversDungeon, plattegrondje, groepVanSpeler } from './render-dungeon.js?v=100';
+import { renderRelatiemap } from './render-relatiemap.js?v=61';
 import { renderProgressie, levelupFeatures } from './render-progressie.js?v=175';
 import { acVan, AC_SOORT } from './ac-rekenen.js?v=1';
 import { renderBestiarium } from './render-bestiarium.js?v=59';
@@ -13,7 +13,7 @@ import './render-handleiding.js?v=2';
 import './render-melding.js?v=4';
 import { renderVaardigheden, zoekVaardigheden, heldenboekTekst } from './render-vaardigheden.js?v=414';
 import { renderStatblock } from './render-statblock.js?v=10';
-import { initSocket } from "./socket-client.js?v=142";
+import { initSocket } from "./socket-client.js?v=143";
 import { initDmPanel } from "./dm-panel.js?v=477";
 import { COND_INFO, COND_LABEL, COND_MET_PLAATJE, COND_ICON } from './conditions.js?v=8';
 import './media-picker.js?v=29';
@@ -23,7 +23,7 @@ import './kaartsfeer.js?v=6';
 import './leven.js?v=6';
 import './schuif.js?v=2';
 import './overgang.js?v=4';
-import './bord.js?v=2';
+import './bord.js?v=3';
 import './klanken.js?v=3';
 import './geluidpaneel.js?v=3';
 import { slaOm, slaOpen, vellen } from './omslaan.js?v=7';
@@ -4021,13 +4021,15 @@ function _kaartCard(type, m, dm, verdiepingen = null) {
   // uploads. Zonder die terugval bleef het kaartje van een nieuwe kaart leeg,
   // terwijl de kaart zelf (die `_mapImgSrc` gebruikt) wél gewoon opende.
   const thumbSrc = type === 'wereld'
-    ? (m.src || api.fileUrl(m.imageId || m.id))
-    : (m.thumbId ? api.fileUrl(m.thumbId) : '');
+    ? (m.src || api.thumbUrl(m.imageId || m.id))
+    : (m.thumbId ? api.thumbUrl(m.thumbId) : m.fileId ? api.thumbUrl(m.fileId) : '');
+  const teken = type === 'dungeon' && !thumbSrc ? plattegrondje(m, dm, _kaartGid(m)) : '';
   const thumb = thumbSrc
     ? `<img class="kg-card-thumb" loading="lazy" src="${thumbSrc}"${m.thumbFocus ? ` style="object-position:${esc(m.thumbFocus)}"` : ''} onerror="this.style.display='none';this.closest('.kg-card').classList.add('kg-card--noimg')">`
-    : '';
+    : teken;
+  const feit = _kaartFeit(type, m, dm, verdiepingen);
   return `
-    <div class="kg-card kg-card--${type}${!thumbSrc ? ' kg-card--noimg' : ''}" onclick="window._openKaartFullscreen('${type}','${escArg(id)}')">
+    <div class="kg-card kg-card--${type}${!thumb ? ' kg-card--noimg' : ''}" onclick="window._openKaartFullscreen('${type}','${escArg(id)}')">
       <div class="kg-card-thumbwrap">
         ${thumb}
         <div class="kg-card-fallback">${icon(type === 'wereld' ? 'map' : 'swords')}</div>
@@ -4058,8 +4060,18 @@ function _kaartCard(type, m, dm, verdiepingen = null) {
         ${desc
           ? `<p class="kg-card-desc">${esc(desc)}</p>`
           : ''}
+        ${feit ? `<div class="kg-card-feit">${feit}</div>` : ''}
       </div>
     </div>`;
+}
+const _kaartGid = (m) => (window.app.isDM() ? _activeGroupId : groepVanSpeler(m)) || '';
+// Eén regel onder de naam: hoeveel er te vinden is.
+function _kaartFeit(type, m, dm, lagen) {
+  if (type === 'wereld') return m.plekken ? `${icon('map-pin')} ${m.plekken} ${m.plekken === 1 ? 'plek' : 'plekken'}` : '';
+  const gid = _kaartGid(m), alle = (lagen || [m]).flatMap(l => (l.rooms || []).filter(r => !r.trapNaar).map(r => (l.reveals?.[gid] || []).includes(r.id)));
+  if ((m.partyCompleted || []).includes(gid)) return `${icon('check')} Uitgespeeld`;
+  const n = alle.filter(Boolean).length;
+  return !alle.length ? (dm ? 'Nog geen kamers' : '') : dm ? `${icon('eye')} ${n} van de ${alle.length} kamers onthuld` : n ? `${icon('eye')} ${n} ${n === 1 ? 'kamer' : 'kamers'} gezien` : 'Nog niets gezien';
 }
 
 // De +-knop boven een groep in de galerij maakt iets níéuws. Hij riep
@@ -4067,7 +4079,7 @@ function _kaartCard(type, m, dm, verdiepingen = null) {
 // eerste bestaande kaart: je drukte op + en keek naar Dreghaven.
 window._kaartNieuw = async function (type) {
   if (type === 'wereld') return nieuweKaart();
-  const { nieuweDungeon } = await import('./render-dungeon.js?v=99');
+  const { nieuweDungeon } = await import('./render-dungeon.js?v=100');
   nieuweDungeon();
 };
 
@@ -4089,8 +4101,11 @@ window._kaartVerversen = async function () {
     const host = document.getElementById('kaart-fs-content');
     if (host) return renderKaart(host, _kaartFsId || undefined);
   }
+  if (ov?.classList.contains('open') && _kaartFsType === 'dungeon') { await verversDungeon(); return; }
   if (window.app.state.activeSection === 'kaart') return _renderKaartGalerij();
 };
+
+window._kaartWissel = (id) => window._openKaartFullscreen('wereld', id);
 
 // ── Fullscreen-overlay: hergebruikt de bestaande kaart-/dungeon-weergave ──
 let _fsTerug = null;
@@ -4136,8 +4151,10 @@ window._closeKaartFullscreen = function() {
 
 // Esc sluit de fullscreen-kaart
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && document.getElementById('kaart-fs-overlay')?.classList.contains('open')) {
-    window._closeKaartFullscreen();
+  // Ligt er een kaartje overheen, dan sluit Escape dat, en niet de kaart eronder.
+  if (e.key === 'Escape' && !e.defaultPrevented && document.getElementById('kaart-fs-overlay')?.classList.contains('open')
+      && !document.querySelector('#modal-overlay.active, .dng-overlay')) {
+    if (!window._kaartEsc?.()) window._closeKaartFullscreen();
   }
 });
 
@@ -14687,8 +14704,11 @@ const HELP_CONFIG = {
     { titel: 'Tik om te openen', tekst: 'Elk kaartje toont alleen een beeld en een naam. **Tik erop** en het wordt groot; **tik nog eens** en het draait om naar het volgende blad: gegevens, beschrijving, de tekst zelf, roddels en geheimen. Met de icoontjes onderaan spring je meteen naar een blad, het pijltjesknopje rechtsonder opent het hele kaartje, en Escape maakt het weer klein.' },
   ] }),
   kaart:      () => ({ titel: 'De kaart', stappen: [
-    { titel: 'De kaarten', tekst: 'Alle kaarten die je party kent, van de wereld tot een enkele kelder. Klik een kaart om hem groot te openen.' },
-    { titel: 'Rondkijken', tekst: 'Sleep om te schuiven; **dubbelklik** om in te zoomen op die plek, en nog eens voor verder. De knop met de twee schuine pijltjes maakt hem weer passend. Een speld is een plek die je kent — klik erop voor zijn kaartje; sluit je dat, dan sta je weer op dezelfde plek op de kaart.' },
+    { titel: 'De kaarten', tekst: 'Alle kaarten die je party kent, van de wereld tot een enkele kelder. Klik een kaart om hem groot te openen. Onder de naam staat hoeveel plekken erop staan, of hoeveel kamers jullie al zagen.' },
+    { titel: 'Rondkijken', tekst: 'Sleep om te schuiven. Zoomen gaat met **twee vingers**, met het muiswiel of met dubbelklikken; de knop met de twee schuine pijltjes brengt alles weer in beeld. Zoom je in, dan verschijnen er meer namen bij de spelden. Een speld is een plek die je kent — klik erop voor zijn kaartje; sluit je dat, dan sta je weer op dezelfde plek op de kaart.' },
+    { titel: 'Plekken', tekst: 'De knop **Plekken** opent een lijst met alles wat op deze kaart staat. Typ een stukje van een naam en tik hem aan: de kaart gaat erheen. Klik op de naam van de kaart om naar een andere te gaan.' },
+    { titel: 'Een plek op de kaart zetten', rol: 'speler', tekst: 'Onderaan de lijst staan plekken die je kent maar die hier nog niet staan. Kies er een en tik op de kaart waar hij hoort. Je DM krijgt je voorstel; tot die ja zegt is hij alleen voor jou te zien.' },
+    { titel: 'Een plek op de kaart zetten', rol: 'dm', tekst: 'Kies in de lijst een locatie die er nog niet op staat en tik op de kaart, of druk op de speldknop en maak een nieuwe. Een speld versleep je om hem te verplaatsen. Voorstellen van je spelers staan bovenaan de lijst. Een speld met een gestippelde rand ziet alleen jij: zijn locatiekaartje staat nog op verborgen.' },
   ] }),
 
   // ── Uitleg per tabblad van een kaartje ──
@@ -15337,7 +15357,8 @@ const HELP_CONFIG = {
   ] }),
   prikbord: () => ({ titel: 'Het prikbord', stappen: [
     { titel: 'Wat het is', tekst: 'Een bord van de **party**: wie horen bij wie, wie hebben jullie waar gezien, welk vermoeden hangt aan welke naam. Elke party heeft haar eigen bord en iedereen in die party ziet hetzelfde.', afbeelding: null },
-    { titel: 'Prikken en verbinden', tekst: '**Kaartje** zet een personage, locatie of organisatie op het bord — of een blanco notitie met je eigen tekst. **Draad** spant een lijn tussen twee kaartjes; klik op een draad om er een woord bij te zetten of hem weg te halen. Kaartjes sleep je waar je ze hebben wilt.', afbeelding: null },
+    { titel: 'Prikken en verbinden', tekst: '**Kaartje** prikt iets op het bord wat jullie kennen: een personage, een locatie, een organisatie, een voorwerp of een document. Of een leeg briefje met je eigen tekst; dubbelklikken op het kurk doet dat ook. Druk op **Draad** en tik twee kaartjes aan om ze te verbinden. Tik op een draad om erbij te schrijven wat ze verbindt, of om hem een andere kleur te geven.', afbeelding: null },
+    { titel: 'Rondkijken en ophangen', tekst: 'Schuiven doe je door te slepen, zoomen met twee vingers of het muiswiel. Een kaartje verhangen: met een muis sleep je het, met een vinger houd je het eerst even vast. Wat je aanpast wordt meteen bewaard en de rest van de party ziet het meebewegen. Met **zoeken** lichten de kaartjes op waar het woord in voorkomt, ook in jullie aantekeningen en op de draden.', afbeelding: null },
     { titel: 'Organogram', tekst: 'Zet een hele organisatie in één keer neer: de leden komen eronder te hangen, met een draad naar hun baas. Wat de party nog niet kent, komt niet mee — ook geen verbinding die achter een geheim zit.', afbeelding: null },
   ] }),
   hulp_kaart_wereld: () => ({ titel: 'Een kaart bewerken', stappen: [
@@ -16225,13 +16246,15 @@ const HELP_CONFIG = {
       { titel: 'Kamer voor kamer', rol: 'speler', afbeelding: null,
         tekst: 'Een kerker of gebouw gaat open naarmate je erdoorheen loopt: je DM onthult een ruimte als je er binnenstapt. Wat nog bedekt is, blijft in de mist — dat je daar niets ziet betekent niet dat er niets is.' },
       { titel: 'Doorgangen', rol: 'speler', afbeelding: null,
-        tekst: 'Een pijl op de kaart brengt je naar een andere plattegrond: een trap, een luik, een lift. Klik hem aan en je springt mee; terug gaat net zo.' },
+        tekst: 'Een pijl op de kaart brengt je naar een andere plattegrond: een trap, een luik, een lift. Klik hem aan en je springt mee; terug gaat net zo. Heeft een gebouw verdiepingen, dan staan die bovenin als knopjes.' },
+      { titel: 'Rondkijken', afbeelding: null,
+        tekst: 'Sleep om te schuiven. Zoomen gaat met twee vingers, met het muiswiel of met dubbelklikken.' },
       { titel: 'Wat de symbolen zeggen', rol: 'speler', afbeelding: null,
         tekst: 'Een schedel, een munt, een slot: markeringen die je DM heeft achtergelaten. Ze verklappen niet wát er ligt, alleen dát er iets is.' },
       { titel: 'Fog of war', rol: 'dm', afbeelding: null,
-        tekst: 'De kamers van een dungeon worden **per party** onthuld. Klik een kamer aan en gebruik *Onthul* — of het oogje in de kamerlijst. Verbergen kan net zo goed weer; wat verborgen is, is voor die party nooit geweest.' },
+        tekst: 'De kamers van een dungeon worden **per party** onthuld. Klik een kamer aan en gebruik *Onthul* — of het oogje in de kamerlijst. Je spelers zien de kamer meteen opengaan, met zijn naam. Verbergen kan net zo goed weer; wat verborgen is, is voor die party nooit geweest. Ook in een geüploade plattegrond zijn dichte kamers echt weg: een speler krijgt een plaat waar ze zwart in staan.' },
       { titel: 'Kamers tekenen', rol: 'dm', afbeelding: null,
-        tekst: 'Kies een vorm — **rechthoek**, **rond** of **polygoon** — en sleep hem over de plattegrond; bij een polygoon klik je de hoeken en sluit je af met een dubbelklik. Met het **pijltje** selecteer je: slepen verplaatst de kamer, de bolletjes op de punten stellen hem bij. Naast een kamer klikken sluit dat weer.' },
+        tekst: 'Kies een vorm — **rechthoek**, **rond** of **polygoon** — en sleep hem over de plattegrond; bij een polygoon klik je de hoeken en sluit je af door weer op het eerste punt te klikken. Met het **pijltje** selecteer je: slepen verplaatst de kamer (met een vinger tik je hem eerst aan), de bolletjes op de punten stellen hem bij. Naast een kamer klikken sluit dat weer.' },
       { titel: 'Doorgangen leggen', rol: 'dm', afbeelding: null,
         tekst: 'Een **doorgang** verbindt deze kamer met een kamer op een andere plattegrond; op de kaart verschijnt een pijl waarmee je erheen springt. Hij wordt altijd tweezijdig gelegd. Het kan een trap zijn, maar net zo goed een lift, een luik of een teleportcirkel.' },
       { titel: 'Symbolen, vondsten en tegenstand', rol: 'dm', afbeelding: null,

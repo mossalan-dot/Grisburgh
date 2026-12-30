@@ -195,11 +195,11 @@ describe('Tweede ronde: kaart, kaartjes, brieven, gewond', () => {
     }
   });
   it('spelden verversen haalt ook de locaties op', () => {
-    assert.match(blok(kaart, 'export async function verversPins('), /listEntities\('locaties'\)/);
+    assert.match(blok(kaart, 'export async function verversPins('), /_haalPlekken\(\).*_renderPins\(\)/); assert.match(blok(kaart, 'async function _haalPlekken('), /listEntities\('locaties'\)/);
   });
   it('de haakjes van de tweede ronde zitten er', () => {
-    assert.match(blok(kaart, 'function _renderPins('), /_leven\?\.spelden\(layer,/);
-    assert.match(blok(kaart, 'function _renderMapContent('), /kaart-wolken/);
+    assert.match(blok(kaart, 'function _renderPins('), /_leven\?\.spelden\(laag,/);
+    assert.match(blok(kaart, 'function _opbouw('), /kaart-wolken/);
     assert.match(blok(app, 'window._briefToggle = ', '\n  };'), /_leven\?\.brief\(card\)/);
     assert.match(app, /class="player-dashboard\$\{hpNum !== null && maxNum \? ` gewond--/, 'zonder HP ben je niet gewond');
     for (const k of ['gewond--hp-critical', 'gewond--hp-down', 'map-pin--valt', 'tegel--kantelt', 'brief-was', 'dienst-lucht--in']) assert.ok(css.includes('.' + k), k);
