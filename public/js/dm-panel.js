@@ -1,5 +1,8 @@
 import { api, huidigeCampagne } from './api.js?v=334';
-import { init as canvasInit, update as canvasUpdate, stop as canvasStop, acGetal } from './combat-canvas.js?v=56';
+import { init as canvasInit, update as canvasUpdate, stop as canvasStop, acGetal, _beurtTitel } from './combat-canvas.js?v=57';
+import { rij as beurtRij, voet as beurtVoet, balkje, paneel as gvPaneel, tafel as gvTafel, isUit } from './gevecht-scherm.js?v=2';
+import { beurtgroep, naarBeurt } from './beurt-regels.js?v=4';
+import { dmHtml as lootHtml } from './buit.js?v=1';
 import { renderStatblock } from './render-statblock.js?v=10';
 import { vanavondHtml } from './vanavond.js?v=1';
 import { balk, monstersHtml, gevechtenHtml, aktesHtml, akteVolgorde, zoekMeesterkamer } from './vinden.js?v=1';
@@ -472,8 +475,8 @@ export function initDmPanel() {
     lootItemRemove:  _lootItemRemove,
     lootItemField:   _lootItemField,
     lootToewijzen:   _lootToewijzen,
-    refreshLoot:     () => { if (document.getElementById('loot-modal-body')) _renderLootModalBody(); },
-    onLootVerdeeld:  (uitslag) => { _lootLaatsteUitslag = uitslag; if (document.getElementById('loot-modal-body')) _renderLootModalBody(); },
+    refreshLoot:     () => _lootVers(),
+    onLootVerdeeld:  () => _lootVers(),
 
     // Reveal strip
     setRevealChapter(key) { _revealChapter = key || null; _loadRevealQueue(_revealChapter); },
@@ -847,6 +850,8 @@ export function initDmPanel() {
 
     // Socket callbacks
     onCombatUpdated(combat) {
+      // Een nieuwe beurt: het paneel gaat mee naar wie aan zet is.
+      if (combat?.currentTurn !== _combat?.currentTurn || !combat?.active) _selectedCombatantId = null;
       _combat = combat;
       _combatLoaded = true;
       if (_activeTab === 'gevecht') _renderGevecht();
@@ -5853,8 +5858,8 @@ async function _combatApplyThp(id) {
     return;
   }
   try {
-    await api.updateCombatant(id, { tempHp: val });
     if (inp) inp.value = '';
+    await api.updateCombatant(id, { tempHp: val });
   } catch (e) { _showToast('Kon Temporary HP niet opslaan'); }
 }
 
@@ -5888,57 +5893,17 @@ async function _combatEnd() {
   } catch (e) { alert('Fout: ' + e.message); }
 };
 
-// Geeft de indices terug van alle deelnemers die dezelfde beurt delen.
-// Monsters met dezelfde initiative delen een beurt; spelers + summons op gelijk initiative ook.
-function _getTurnGroup(combatants, currentTurn) {
-  const current = combatants[currentTurn];
-  if (!current) return [currentTurn];
-  const init = current.initiative;
-  if (current.type === 'monster') {
-    return combatants
-      .map((c, i) => ({ c, i }))
-      .filter(({ c }) => c.type === 'monster' && c.initiative === init)
-      .map(({ i }) => i);
-  }
-  if (current.type === 'player' || current.type === 'summon') {
-    // Speler + alle summons met hetzelfde initiative handelen samen
-    return combatants
-      .map((c, i) => ({ c, i }))
-      .filter(({ c }) => (c.type === 'player' || c.type === 'summon') && c.initiative === init)
-      .map(({ i }) => i);
-  }
-  return [currentTurn];
-};
-
-async function _combatNextTurn() {
+// Wie hierna komt staat in beurt-regels.js. Een verslagen groep wordt overgeslagen, en vóór
+// ronde 1 valt er niets terug te draaien.
+async function _combatBeurt(stap) {
   if (!_combat?.active) return;
-  const cs = _combat.combatants;
-  const n = cs.length;
-  if (n === 0) return;
-  const group = _getTurnGroup(cs, _combat.currentTurn);
-  const last  = Math.max(...group);
-  const next  = (last + 1) % n;
-  let round   = _combat.round;
-  if (next === 0) round++;
-  try { await api.updateCombat({ currentTurn: next, round }); }
+  const naar = naarBeurt(_combat.combatants, _combat.currentTurn || 0, stap); if (!naar) return;
+  const round = (_combat.round || 1) + (naar.om ? stap : 0); if (round < 1) return;
+  try { await api.updateCombat({ currentTurn: naar.i, round }); }
   catch (e) { alert('Fout: ' + e.message); }
-};
-
-async function _combatPrevTurn() {
-  if (!_combat?.active) return;
-  const cs = _combat.combatants;
-  const n = cs.length;
-  if (n === 0) return;
-  const group      = _getTurnGroup(cs, _combat.currentTurn);
-  const first      = Math.min(...group);
-  const prevIndex  = (first - 1 + n) % n;
-  const prevGroup  = _getTurnGroup(cs, prevIndex);
-  const prevStart  = Math.min(...prevGroup);
-  let round        = _combat.round;
-  if (first === 0 && round > 1) round--;
-  try { await api.updateCombat({ currentTurn: prevStart, round }); }
-  catch (e) { alert('Fout: ' + e.message); }
-};
+}
+const _combatNextTurn = () => _combatBeurt(1);
+const _combatPrevTurn = () => _combatBeurt(-1);
 
 function _combatAddTypeChange(type) {
   // **De bibliotheek hoort ook bij een summon en een medestander.** Hier stond
@@ -5991,16 +5956,16 @@ async function _combatApplyDamage(id) {
   const inp = document.getElementById('co-dmg-input-' + id);
   const amount = parseInt(inp?.value);
   if (!amount || amount <= 0) return;
+  if (inp) inp.value = '';   // eerst leeg: de hertekening bewaart wat er staat
   await _combatHpChange(id, -amount);
-  if (inp) inp.value = '';
 };
 
 async function _combatApplyHeal(id) {
   const inp = document.getElementById('co-dmg-input-' + id);
   const amount = parseInt(inp?.value);
   if (!amount || amount <= 0) return;
-  await _combatHpChange(id, amount);
   if (inp) inp.value = '';
+  await _combatHpChange(id, amount);
 };
 
 // Een mislukte schrijfactie in een gevecht hoort niet in de console te
@@ -9726,13 +9691,9 @@ async function _renderGeluiden() {
 // DM panel Gevecht tab — setup fase
 // ── Lootverdeler (DM) ────────────────────────────────────────────────────────
 let _lootData = null;
-let _lootLaatsteUitslag = null;
 
 function _lootNaam(charId) {
-  const c = (_combat?.combatants || []).find(x => x.entityId === charId);
-  if (c) return c.name;
-  const p = (_setupPersonages || []).find(e => e.id === charId);
-  return p ? p.name : charId;
+  return (_lootData?.wie || []).find(p => p.id === charId)?.naam || (_setupPersonages || []).find(e => e.id === charId)?.name || charId;
 }
 
 async function _lootOpen() {
@@ -9740,14 +9701,8 @@ async function _lootOpen() {
     _lootData = await api.getLoot();
     if (!_lootData) _lootData = await api.lootStart(_combat?.encounterId || null);
   } catch (e) { alert('Fout: ' + e.message); return; }
-  _lootLaatsteUitslag = null;
-  window.app.openModal(_lootData?.encounterId ? 'Loot verdelen' : 'Loot verdelen', '', `<div id="loot-modal-body"></div>`);
+  window.app.openModal('Loot verdelen', '', `<div id="loot-modal-body"></div>`);
   _renderLootModalBody();
-}
-
-function _rarPill(r) {
-  if (!r) return '';
-  return `<span class="loot-rar-pill" data-rarity="${esc(String(r).toLowerCase())}">${esc(r)}</span>`;
 }
 
 // Wat er met het goud gebeurt zodra de DM de verdeling afsluit. Wie meedeelt
@@ -9775,97 +9730,18 @@ function _lootDeelRegel(lp) {
     + (rest ? `, het restje van ${_muntKort(rest)} naar ${_lootNaam(eerste)}` : '');
 }
 
+let _lootDruk = false;
 function _renderLootModalBody() {
-  const body = document.getElementById('loot-modal-body');
-  if (!body) return;
-  const lp = _lootData;
-  if (!lp) { body.innerHTML = `<p class="dm-hint">Geen lootfase.</p>`; return; }
-  const goud = lp.goud || { fl: 0, kn: 0, cl: 0 };
-  const deelnemers = (lp.deelnemers || []).map(_lootNaam).join(', ') || '—';
-  const deelRegel = _lootDeelRegel(lp);
-
-  if (!lp.actief && !lp.items.some(i => i.status === 'toegewezen' || i.status === 'overgeslagen')) {
-    // ── Pre-reveal: bewerkbaar ──
-    body.innerHTML = `
-      <div class="loot-modal">
-        <div class="loot-goud-row">
-          <span class="loot-lbl">${icon('coins')} Goud</span>
-          <input class="dm-input dm-input-sm" style="width:90px" placeholder="1,34"
-            value="${_muntGoudCl({ goud }) ? _clNaarTekst(_muntGoudCl({ goud })) : ''}"
-            onchange="window.dmPanel.lootGoudChange(this.value)">
-          <span class="dm-hint">${_muntUitleg(_muntGoudCl({ goud }), lp.relicten)}</span>
-        </div>
-        <div class="dm-section-label" style="margin-top:10px">Items <button class="dm-btn dm-btn-ghost dm-btn-sm" style="margin-left:8px" onclick="window.dmPanel.lootItemAdd()">${icon('plus')} Toevoegen</button></div>
-        <div class="loot-items">
-          ${lp.items.map(it => `
-            <div class="loot-edit-row">
-              ${it.bron ? `<span class="loot-bron" title="Komt uit deze vondst">${esc(it.bron)}</span>` : ''}
-              <input class="dm-input dm-input-sm loot-edit-naam" value="${esc(it.naam)}" placeholder="Naam" onblur="window.dmPanel.lootItemField('${escArg(it.id)}','naam',this.value)">
-              <input class="dm-input dm-input-sm" value="${esc(it.beschrijving || '')}" placeholder="Beschrijving" onblur="window.dmPanel.lootItemField('${escArg(it.id)}','beschrijving',this.value)">
-              <select class="dm-select dm-select-sm" onchange="window.dmPanel.lootItemField('${escArg(it.id)}','rariteit',this.value)">
-                ${['', 'common', 'uncommon', 'rare', 'very-rare', 'legendary'].map(r => `<option value="${r}" ${(String(it.rariteit || '').toLowerCase() === r) ? 'selected' : ''}>${r || '—'}</option>`).join('')}
-              </select>
-              <button class="dm-btn dm-btn-ghost dm-btn-sm" onclick="window.dmPanel.lootItemRemove('${escArg(it.id)}')">${icon('x')}</button>
-            </div>`).join('') || `<p class="dm-hint">Nog geen items — voeg er toe of laat leeg voor alleen goud.</p>`}
-        </div>
-        <p class="dm-hint" style="margin-top:8px">Deelnemers: ${esc(deelnemers)}${deelRegel ? ` · ${esc(deelRegel)}` : ''}</p>
-        <div class="dm-feature-row" style="margin-top:10px">
-          <button class="dm-btn dm-btn-ghost dm-btn-sm" onclick="window.dmPanel.lootCancel()">Annuleer</button>
-          <button class="dm-btn dm-btn-primary" style="margin-left:auto" onclick="window.dmPanel.lootReveal()">Stuur naar spelers →</button>
-        </div>
-      </div>`;
-    return;
-  }
-
-  if (lp.actief) {
-    // ── Reveal-fase: live claims ──
-    body.innerHTML = `
-      <div class="loot-modal">
-        <p class="dm-hint">Spelers claimen nu items. Goud (${goud.fl || 0} fl ${goud.kn || 0} kn ${goud.cl || 0} cl) wordt automatisch verdeeld.</p>
-        <div class="loot-items">
-          ${lp.items.filter(i => i.status === 'open').map(it => `
-            <div class="loot-claim-row">
-              <span class="loot-claim-naam">${_rarPill(it.rariteit)} ${esc(it.naam)}</span>
-              <span class="loot-claim-count">${(it.claims || []).length} claim(s)</span>
-              <span class="loot-claim-namen">${(it.claims || []).map(_lootNaam).map(esc).join(', ')}</span>
-            </div>`).join('') || `<p class="dm-hint">Geen items om te claimen — alleen goud.</p>`}
-        </div>
-        <div class="dm-feature-row" style="margin-top:10px">
-          <button class="dm-btn dm-btn-ghost dm-btn-sm" onclick="window.dmPanel.lootCancel()">Annuleer</button>
-          <button class="dm-btn dm-btn-danger" style="margin-left:auto" onclick="window.dmPanel.lootVerdeeld()">Verdeling afsluiten</button>
-        </div>
-      </div>`;
-    return;
-  }
-
-  // ── Na verdeling: uitslag + overgeslagen items ──
-  const u = _lootLaatsteUitslag;
-  const overgeslagen = lp.items.filter(i => i.status === 'overgeslagen');
-  body.innerHTML = `
-    <div class="loot-modal">
-      <div class="dm-section-label">Uitslag<span class="dm-sectie-hulp">${helpBtn('dm_loot_uitslag')}</span></div>
-      ${(u?.items || lp.items.filter(i => i.status === 'toegewezen').map(i => ({ naam: i.naam, winnaar: i.winnaar, dobbelrol: i.dobbelrol }))).map(r => {
-        const roll = r.dobbelrol && Object.keys(r.dobbelrol).length
-          ? ' — ' + Object.entries(r.dobbelrol).map(([c, v]) => `${_lootNaam(c)}: ${v}`).join(', ')
-          : '';
-        return `<div class="loot-uitslag-row">${icon('sparkles')} <strong>${esc(_lootNaam(r.winnaar))}</strong> wint <strong>${esc(r.naam)}</strong>${esc(roll)}</div>`;
-      }).join('') || `<p class="dm-hint">Geen items toegewezen.</p>`}
-      ${u?.goud ? `<div class="loot-uitslag-row">${icon('coins')} Goud ${u.goud.gedeeld ? 'naar de groepskas' : 'verdeeld over de deelnemers'}.</div>` : ''}
-      ${overgeslagen.length ? `
-        <div class="dm-section-label" style="margin-top:10px">Niemand claimde</div>
-        ${overgeslagen.map(it => `
-          <div class="loot-edit-row">
-            <span class="loot-claim-naam" style="flex:1">${_rarPill(it.rariteit)} ${esc(it.naam)}</span>
-            <select class="dm-select dm-select-sm" id="loot-toewijs-${esc(it.id)}">
-              <option value="">Toewijzen aan…</option>
-              ${(lp.deelnemers || []).map(c => `<option value="${esc(c)}">${esc(_lootNaam(c))}</option>`).join('')}
-            </select>
-            <button class="dm-btn dm-btn-ghost dm-btn-sm" onclick="window.dmPanel.lootToewijzen('${escArg(it.id)}')">Geef</button>
-          </div>`).join('')}` : ''}
-      <div class="dm-feature-row" style="margin-top:10px">
-        <button class="dm-btn dm-btn-primary" style="margin-left:auto" onclick="window.app.closeModal()">Klaar</button>
-      </div>
-    </div>`;
+  const body = document.getElementById('loot-modal-body'); if (!body) return;
+  if (!_lootData) { body.innerHTML = `<p class="dm-hint">Er is niets te verdelen.</p>`; return; }
+  const cl = _muntGoudCl({ goud: _lootData.goud || {} });
+  if (!_lootDruk) { _lootDruk = true; window._buit?.tekenen().then(_renderLootModalBody); }   // de tekeningen komen erbij zodra ze er zijn
+  body.innerHTML = lootHtml(_lootData, { deel: _lootDeelRegel(_lootData), bedrag: cl ? _clNaarTekst(cl) : '', uitleg: _muntUitleg(cl, _lootData.relicten), hulp: helpBtn('dm_loot_uitslag') });
+}
+// Een claim van een speler komt vanzelf binnen. Niet terwijl je nog klaarzet: dan zou je tekst verdwijnen.
+async function _lootVers() {
+  if (!document.getElementById('loot-modal-body') || !(_lootData?.actief || _lootData?.verdeeld)) return;
+  try { _lootData = await api.getLoot(); _renderLootModalBody(); } catch { /* de volgende melding komt wel */ }
 }
 
 async function _lootSave() {
@@ -9889,7 +9765,7 @@ function _lootItemField(id, veld, val) { if (_lootData) { const it = _lootData.i
 async function _lootReveal() { try { _lootData = await api.lootReveal(); _renderLootModalBody(); } catch (e) { alert('Fout: ' + e.message); } }
 async function _lootVerdeeld() {
   if (!confirm('Verdeling afsluiten? Items worden toegewezen (dobbelrol bij meerdere claims) en goud wordt bijgeschreven.')) return;
-  try { const res = await api.lootVerdeeld(); _lootData = res.loot; _lootLaatsteUitslag = res.uitslag; _renderLootModalBody(); }
+  try { const res = await api.lootVerdeeld(); _lootData = res.loot; _renderLootModalBody(); }
   catch (e) { alert('Fout: ' + e.message); }
 }
 async function _lootCancel() {
@@ -9897,9 +9773,7 @@ async function _lootCancel() {
   try { await api.lootCancel(); } catch (e) { /* ok */ }
   _lootData = null; window.app.closeModal();
 }
-async function _lootToewijzen(itemId) {
-  const sel = document.getElementById('loot-toewijs-' + itemId);
-  const characterId = sel?.value;
+async function _lootToewijzen(itemId, characterId) {
   if (!characterId) return;
   try { _lootData = await api.lootUpdate({ toewijzen: { itemId, characterId } }); _renderLootModalBody(); }
   catch (e) { alert('Fout: ' + e.message); }
@@ -10580,7 +10454,6 @@ async function _lootVerdelingOpenen(ids) {
     return;
   }
   _lootData = res;
-  _lootLaatsteUitslag = null;
   window.app.openModal('Loot verdelen', '', `<div id="loot-modal-body"></div>`);
   _renderLootModalBody();
 }
@@ -10799,86 +10672,24 @@ window._dmLevelUpGun = async function(aantal) {
 
 // ── Detail-panel: klik op portret ────────────────────────────────────────────
 
+// Het paneel staat er bij de DM altijd: van wie je aantikte, en anders van wie aan zet is.
+// Zo verspringt het veld niet, en vallen er op een telefoon geen tokens buiten beeld.
 function _combatSelectCombatant(id) {
-  _selectedCombatantId = id || null;
-  const panel = document.getElementById('co-detail-panel');
-  if (!panel) return;
-  if (!id) { panel.classList.add('hidden'); return; }
-
-  const c = _combat?.combatants?.find(x => x.id === id);
-  if (!c) { panel.classList.add('hidden'); return; }
-
-  const isDM = window.app?.isDM?.();
-  const hp    = hpStatus(c.hp, c.maxHp);
-  const hpPct = c.maxHp > 0 ? Math.max(0, Math.min(100, (c.hp / c.maxHp) * 100)) : 0;
-
-  const isDying = (c.hp || 0) <= 0 && c.type === 'player';
-  const ds = c.deathSaves || { successes: 0, failures: 0 };
-  const deathSaves = isDying ? `
-    <div class="co-death-saves" style="margin-top:4px">
-      <span class="co-ds-label">Death saves</span>
-      <div class="co-ds-track">
-        ${[0,1,2].map(i => `<span class="co-ds-dot${i < ds.successes ? ' co-ds-s' : ''}">●</span>`).join('')}
-        <span class="co-ds-sep">·</span>
-        ${[0,1,2].map(i => `<span class="co-ds-dot${i < ds.failures  ? ' co-ds-f' : ''}">●</span>`).join('')}
-      </div>
-      <button class="co-ds-btn co-ds-yes" onclick="window.dmPanel.combatDeathSave('${escArg(c.id)}','success')">${icon('check')}</button>
-      <button class="co-ds-btn co-ds-no"  onclick="window.dmPanel.combatDeathSave('${escArg(c.id)}','failure')">${icon('x')}</button>
-      <button class="co-ds-btn co-ds-nat" title="Natuurlijke 20: staat op met 1 HP" onclick="window.dmPanel.combatDeathSave('${escArg(c.id)}','nat20')">20</button>
-      <button class="co-ds-btn co-ds-nat co-ds-nat1" title="Natuurlijke 1: telt als twee failures" onclick="window.dmPanel.combatDeathSave('${escArg(c.id)}','nat1')">1</button>
-      <button class="co-ds-btn co-ds-rst" onclick="window.dmPanel.combatDeathSave('${escArg(c.id)}','reset')">↺</button>
-    </div>` : '';
-
-  const presetMonster = c.presetId ? _monsters.find(x => x.id === c.presetId) : null;
-  const hasStatblock = _hasStatblock(presetMonster) || _hasStatblock({ statblock: c.statblock });
-
-  panel.innerHTML = `
-    <div class="co-detail-name">
-      <span class="co-type-dot ${c.type === 'player' ? 'co-type-player' : c.type === 'ally' ? 'co-type-ally' : c.type === 'summon' ? 'co-type-summon' : 'co-type-monster'}" style="width:10px;height:10px;flex-shrink:0"></span>
-      ${esc(c.name)}
-      ${isDM ? `
-        <label class="co-init-wrap" style="margin-left:8px;font-size:11px">AC
-          <input class="co-init-input" type="number" value="${esc(acGetal(c.ac))}" placeholder="—"
-            title="Armor Class — aanpasbaar, want Haste, Shield en Mage Armor veranderen 'm"
-            onchange="window.dmPanel.combatAcChange('${escArg(c.id)}',this.value)" style="width:44px">
-        </label>
-        <label class="co-init-wrap" style="font-size:11px">Initiative
-          <input class="co-init-input" type="number" value="${c.initiative}"
-            onchange="window.dmPanel.combatInitChange('${escArg(c.id)}',this.value)" style="width:44px">
-        </label>
-        ${hasStatblock ? `<button class="co-statblock-btn" onclick="window.dmPanel.combatStatblock('${escArg(c.id)}')" title="Statblock">${icon('clipboard-list')}</button>` : ''}
-        <button class="co-remove-btn" onclick="window.dmPanel.combatRemove('${escArg(c.id)}');window.dmPanel.combatSelectCombatant(null)" title="Verwijder">${icon('x')}</button>
-      ` : ''}
-      <button class="co-detail-close" onclick="window.dmPanel.combatSelectCombatant(null)">${icon('x')}</button>
-    </div>
-    <div class="co-hp-row">
-      <div class="co-hp-slider-wrap">
-        <div class="co-hp-bar-wrap"><div class="co-hp-bar ${hp.cls}" id="co-hp-fill-${esc(c.id)}" style="width:${hpPct}%"></div></div>
-        <input class="co-hp-slider" type="range" min="0" max="${c.maxHp}" value="${Math.max(0, Math.min(c.maxHp, c.hp))}"
-          title="Sleep om HP te zetten"
-          oninput="window.dmPanel.combatHpSlide('${escArg(c.id)}',this.value,false)"
-          onchange="window.dmPanel.combatHpSlide('${escArg(c.id)}',this.value,true)"
-          onclick="event.stopPropagation()">
-      </div>
-      <input class="co-hp-input" id="co-hp-num-${esc(c.id)}" type="number" value="${c.hp}"
-        onchange="window.dmPanel.${isDM ? 'combatHpInput' : 'playerHpInput'}('${escArg(c.id)}',this.value)">
-      <span class="co-hp-max">/${c.maxHp}</span>
-    </div>
-    ${isDM ? `
-    <div class="co-dmg-row">
-      <input id="co-dmg-input-${esc(c.id)}" class="co-dmg-input" type="number" min="0"
-        onkeydown="if(event.key==='Enter')window.dmPanel.combatApplyDamage('${escArg(c.id)}')">
-      <button class="co-ctrl-btn co-ctrl-danger" onclick="window.dmPanel.combatApplyDamage('${escArg(c.id)}')" title="Schade toepassen">${icon('sword')} Schade</button>
-      <button class="co-ctrl-btn co-ctrl-heal" onclick="window.dmPanel.combatApplyHeal('${escArg(c.id)}')" title="Genezen">+ Genezen</button>
-      <button class="co-ctrl-btn co-ctrl-thp" onclick="window.dmPanel.combatApplyThp('${escArg(c.id)}')"
-        title="Temporary HP — stapelen niet; het hoogste bedrag geldt">${icon('shield')} THP${c.tempHp ? ` (${c.tempHp})` : ''}</button>
-    </div>
-    ${_condControl(c, true)}
-    ` : _condControl(c, false)}
-    ${deathSaves}
-  `;
-  panel.classList.remove('hidden');
-};
+  _selectedCombatantId = id && id !== _selectedCombatantId ? id : null;
+  _tekenPaneel(); _tekenRij();
+}
+const _coTekst = { src: (id) => api.thumbUrl(id), staat: (c) => _coVaagHp(c.hp, c.maxHp, c), titel: (n) => _beurtTitel(n) };
+const _coGekozen = () => (_combat?.combatants || []).find(x => x.id === _selectedCombatantId) || _combat?.combatants?.[_combat.currentTurn || 0];
+function _tekenRij() {
+  const el = document.getElementById('vt-rijvak'); if (el && _combat) el.innerHTML = beurtRij(_combat, { ..._coTekst, kies: true, gekozen: _coGekozen()?.id });
+}
+function _tekenPaneel() {
+  const el = document.getElementById('co-detail-panel'); if (!el || !window.app?.isDM?.()) return;
+  const c = _coGekozen(), oud = el.querySelector('.vt-schade'), tekst = oud?.id === `co-dmg-input-${c?.id}` ? oud.value : '', focus = !!oud && document.activeElement === oud && oud.id === `co-dmg-input-${c?.id}`;
+  const preset = c?.presetId ? _monsters.find(x => x.id === c.presetId) : null;
+  el.innerHTML = gvPaneel(c && { ...c, hpKlas: hpStatus(c.hp, c.maxHp).cls }, { ..._coTekst, staat: c ? _coTekst.staat(c) : '', ac: acGetal(c?.ac), statblok: !!c && (_hasStatblock(preset) || _hasStatblock({ statblock: c.statblock })), condities: c ? _condControl(c, true) : '' });
+  const nieuw = el.querySelector('.vt-schade'); if (nieuw && tekst) nieuw.value = tekst; if (focus) nieuw?.focus();
+}
 
 // Combat overlay — zichtbaar voor iedereen tijdens gevecht
 // ── Tafelscherm (tablet): eigen gevechtsweergave ────────────────────────────
@@ -10895,72 +10706,7 @@ function _coVaagHp(hp, maxHp, c) {
   return hpStatus(hp, maxHp).label;   // zelfde ladder als het spelersscherm
 }
 
-function _coDisplayHtml(combat, currentLabel) {
-  const cs   = combat.combatants || [];
-  const turn = combat.currentTurn;
-
-  // Wie is hierna? Monsters met dezelfde initiative gaan samen aan de beurt, dus
-  // de volgende is niet per se het kaartje ernaast — we slaan de rest van de
-  // huidige beurtgroep over. Zo weet de speler die zo aan zet is dat op tijd.
-  const huidig = cs[turn];
-  // Alle deelnemers die deze beurt delen (monsters met gelijke initiative gaan
-  // samen). Bepaalt hoe ver de streep boven de kaartjes doorloopt.
-  const inBeurt = (c2) => c2 && huidig && (
-    c2 === huidig ||
-    (huidig.type === 'monster' && c2.type === 'monster' && c2.initiative === huidig.initiative)
-  );
-  let volgende = null;
-  for (let k = 1; k <= cs.length; k++) {
-    const j  = (turn + k) % cs.length;
-    const c2 = cs[j];
-    if (!c2) continue;
-    if (!inBeurt(c2)) { volgende = j; break; }
-  }
-
-  const strip = cs.map((c, i) => {
-    const isMonster = c.type === 'monster';
-    const uit       = (c.hp ?? 0) <= 0;
-    // Op het tafelscherm kijkt iedereen mee, dus ook spelers-HP blijft vaag —
-    // exacte cijfers van een ander horen daar niet. De balk mag blijven: die
-    // toont een verhouding, geen getal. Zijn eigen precieze HP ziet een speler
-    // op zijn eigen scherm.
-    const staat = _coVaagHp(c.hp, c.maxHp, c);
-    const pct = c.hpPct !== undefined ? c.hpPct
-              : (c.maxHp ? Math.max(0, Math.min(100, ((c.hp ?? 0) / c.maxHp) * 100)) : 0);
-    // Streep boven de actieve vakjes. Loopt door over de tussenruimte wanneer de
-    // buurman óók aan de beurt is, zodat je in één blik ziet hoeveel deelnemers
-    // deze beurt delen. Een pijl was daar dubbelzinnig: die leek naar één
-    // kaartje te wijzen terwijl er drie tegelijk aan zet waren.
-    const actief = inBeurt(c);
-    const klas = [
-      'co-disp-pion',
-      `co-disp-pion--${esc(c.type || 'monster')}`,
-      actief ? 'is-beurt' : '',
-      actief && inBeurt(cs[i + 1]) ? 'beurt-door-rechts' : '',
-      i === volgende ? 'is-volgende' : '',
-      uit ? 'is-uit' : '',
-    ].filter(Boolean).join(' ');
-    return `
-      <div class="${klas}">
-        ${c.imageId
-          ? `<div class="co-disp-pion-portret" style="background-image:url('${api.thumbUrl(c.imageId)}')"></div>`
-          : `<div class="co-disp-pion-portret co-disp-pion-portret--leeg">${icon(isMonster ? 'skull' : 'user')}</div>`}
-        <span class="co-disp-pion-naam" title="${esc(c.name || '')}">${esc(c.name || '—')}</span>
-        ${staat ? `<span class="co-disp-pion-staat">${esc(staat)}</span>` : ''}
-        ${!isMonster && c.maxHp ? `<span class="co-disp-pion-bar"><i style="width:${pct}%"></i></span>` : ''}
-      </div>`;
-  }).join('');
-
-  return `
-    <div class="co-disp">
-      <div class="co-disp-head">
-        <span class="co-disp-ronde">Ronde ${combat.round || 1}</span>
-        <span class="co-disp-beurt${(String(currentLabel || '').match(/ \+ /g) || []).length >= 2 ? ' co-disp-beurt--groep' : ''}">${icon('chevron-right')} <span>${esc(currentLabel || '—')}</span></span>
-      </div>
-      <canvas id="combat-canvas" class="co-canvas co-disp-canvas"></canvas>
-      <div class="co-disp-strip">${strip || '<div class="co-disp-leeg">Nog geen combatants</div>'}</div>
-    </div>`;
-}
+const _coDisplayHtml = (combat) => gvTafel(combat, _coTekst);
 
 function _renderCombatOverlay(combat) {
   const overlay = document.getElementById('combat-overlay');
@@ -11012,9 +10758,9 @@ function _renderCombatOverlay(combat) {
   const cs        = combat.combatants;
   const turn      = combat.currentTurn;
   const current   = cs[turn];
-  const turnGroup = _getTurnGroup(cs, turn);
+  const turnGroup = beurtgroep(cs, turn);
   const groupNames = turnGroup.map(i => cs[i]?.name).filter(Boolean);
-  const currentLabel = groupNames.length > 1 ? groupNames.join(' + ') : (current?.name || '—');
+  const currentLabel = groupNames.length ? _beurtTitel(groupNames) : '—';
   // Ben ík aan zet? Dan licht het geminimaliseerde balkje op. Bewust géén
   // openklappen: dat onderbreekt waar de speler mee bezig is (een spreuk
   // opzoeken, zijn boedel nakijken) en aan tafel staat het toch al op het
@@ -11024,25 +10770,6 @@ function _renderCombatOverlay(combat) {
   const _aanZet = !isDM && !isDisplay && isMijnBeurt;
   if (_aanZet && !overlay.classList.contains('co-mijn-beurt')) { window._overgang?.tril('beurt'); window._hoor?.('beurt'); }   // je telefoon ligt naast je bord
   overlay.classList.toggle('co-mijn-beurt', _aanZet);
-
-  // Compute initiative groups for visual grouping
-  const initGroups = new Map();
-  cs.forEach((c, i) => {
-    const key = c.initiative;
-    if (!initGroups.has(key)) initGroups.set(key, []);
-    initGroups.get(key).push(i);
-  });
-
-  // Hier stond 117 regels markup voor een **rijenlijst** met per deelnemer
-  // zijn initiative, een HP-invoerveld en conditie-chips. Die lijst is bij de
-  // overstap naar het canvas vervangen en wordt sindsdien nergens meer in de
-  // DOM gezet — hij werd alleen nog opgebouwd en weggegooid, bij elke
-  // hertekening van het gevecht. Weg dus.
-  //
-  // De beurtvolgorde staat nu alleen nog als penning op de token (de plaats
-  // in de rij, niet de initiative-waarde). Dat is geen dubbeling: het canvas
-  // zet spelers links en monsters rechts, en sorteert die laatste op dreiging
-  // — de volgorde is dus nergens anders uit af te lezen.
 
   // Sla gevecht op voor tab-switching na re-renders
   _lastCombat = combat;
@@ -11063,46 +10790,32 @@ function _renderCombatOverlay(combat) {
   overlay.style.background = '';
   overlay.classList.remove('co-has-backdrop');
 
-  inner.innerHTML = isDisplay ? _coDisplayHtml(combat, currentLabel) : `
+  const oudPaneel = document.getElementById('co-detail-panel'), typte = document.activeElement?.classList?.contains('vt-schade');
+  inner.innerHTML = isDisplay ? _coDisplayHtml(combat) : `
     <div class="co-header">
       <!-- De DM ziet de naam van zijn encounter; een speler leest daar alleen
            "Gevecht". Die naam is een werktitel van de DM ("Onder het Nieuwe
            Vlashuis") en zegt de spelers soms meer dan de bedoeling is — en op
            een balkje van één regel voegt hij niets toe. -->
       ${isDM
-        ? (encNaam ? `<span class="co-title">${icon('swords')} ${esc(encNaam)}</span>` : '')
+        ? `<span class="co-title">${icon('swords')} ${esc(encNaam || 'Gevecht')}</span><span class="co-round">Ronde ${combat.round || 1}</span>`
         : `<span class="co-title">${icon('swords')} <span class="co-title-woord">Gevecht</span></span>`}
       ${isDM ? '' : `
         <span class="co-round">Ronde ${combat.round}</span>
         <!-- Ben je zelf aan zet, dan is dát het bericht — niet de hele
              beurtgroep, waar je je eigen naam uit moet vissen. -->
-        <span class="co-current-name">▶ ${isMijnBeurt ? 'Jij bent aan zet' : esc(currentLabel)}</span>
+        <span class="co-current-name">${isMijnBeurt ? 'Jij bent aan zet' : esc(currentLabel)}</span>
         ${cs.some(c => c.entityId === _mijnId) ? `<button type="button" class="bt-knop bt-knop--balk" onclick="event.stopPropagation(); window._beurt?.open()">${isMijnBeurt ? 'Jij bent aan zet' : 'Jouw beurt'}</button>` : ''}`}
       <!-- De hulptekst "gevecht" bestond wel, maar er zat nergens een knop aan:
            je kon hem alleen vinden door in de instellingen te gaan zoeken. -->
       <span class="co-help" onclick="event.stopPropagation()">${helpBtn('gevecht')}</span>
-      <button class="co-minimize-btn" onclick="document.getElementById('combat-overlay').classList.contains('minimized')?window.dmPanel.combatExpand():window.dmPanel.combatMinimize()" title="Minimaliseren/maximaliseren">▼</button>
-      ${isDM ? `<button class="co-end-btn" onclick="event.stopPropagation();window.dmPanel.combatEnd()" title="Gevecht beëindigen">${icon('x')}</button>` : ''}
+      <button class="co-minimize-btn" onclick="document.getElementById('combat-overlay').classList.contains('minimized')?window.dmPanel.combatExpand():window.dmPanel.combatMinimize()" title="Groter of kleiner" aria-label="Groter of kleiner">${icon('minimize-2')}</button>
+      ${isDM ? `<button class="co-end-btn" onclick="event.stopPropagation();window.dmPanel.combatEnd()" title="Gevecht sluiten" aria-label="Gevecht sluiten">${icon('x')}</button>` : ''}
     </div>
     ${isDM ? `
-      <canvas id="combat-canvas" class="co-canvas"></canvas>
-      <div class="co-turn-controls">
-        <div class="co-tc-links">
-          <button class="co-ctrl-btn co-ctrl-ghost co-add-btn" onclick="window.dmPanel.combatAddForm()" title="Deelnemer toevoegen">${icon('plus')}</button>
-        </div>
-        <div class="co-tc-midden">
-          ${!combat.winner ? `
-            <button class="co-ctrl-btn co-ctrl-ghost co-beurt-btn" onclick="window.dmPanel.combatPrevTurn()" title="Vorige beurt">${icon('chevron-left')}</button>
-            <span class="co-beurt-ronde">Ronde ${combat.round}</span>
-            <button class="co-ctrl-btn co-ctrl-primary co-beurt-btn" onclick="window.dmPanel.combatNextTurn()" title="Volgende beurt">${icon('chevron-right')}</button>
-          ` : '<span class="co-beurt-ronde">Gevecht beslist</span>'}
-        </div>
-        <div class="co-tc-rechts">
-          <button class="co-ctrl-btn co-win-btn"  onclick="window.dmPanel.combatSetWinner('players')"  title="Spelers winnen" style="${combat.winner === 'players'  ? 'opacity:1' : 'opacity:0.55'}">${icon('star')}</button>
-          <button class="co-ctrl-btn co-lose-btn" onclick="window.dmPanel.combatSetWinner('monsters')" title="Monsters winnen" style="${combat.winner === 'monsters' ? 'opacity:1' : 'opacity:0.55'}">${icon('skull')}</button>
-          ${combat.winner ? `<button class="co-ctrl-btn co-ctrl-ghost" onclick="window.dmPanel.combatSetWinner(null)" title="Reset winnaar">${icon('refresh-cw')}</button>` : ''}
-        </div>
-      </div>
+      <div id="vt-rijvak">${beurtRij(combat, { ..._coTekst, kies: true, gekozen: _coGekozen()?.id })}</div>
+      <div class="vt-midden"><div class="vt-veld"><canvas id="combat-canvas" class="co-canvas"></canvas><div class="vt-balkje">${balkje(combat)}</div></div>
+        <aside id="co-detail-panel" class="vt-paneel" aria-label="Deelnemer"></aside></div>
       <div id="co-add-form" class="co-add-form hidden">
         <div class="co-add-row">
           <select id="co-add-type" class="co-select" onchange="window.dmPanel.combatAddTypeChange(this.value)">
@@ -11134,8 +10847,8 @@ function _renderCombatOverlay(combat) {
           <button class="co-ctrl-btn co-ctrl-primary" onclick="window.dmPanel.combatAddSubmit()" title="Toevoegen">${icon('plus')}</button>
         </div>
       </div>
-      <div id="co-detail-panel" class="co-detail-panel hidden"></div>
       <div id="co-dm-emote-bar" class="co-emote-bar"></div>
+      ${beurtVoet(combat, _beurtTitel)}
     ` : `
       <!-- Speler: alleen het gevecht.
            Hier zaten ook Stats, Spreuken en Items. Die herhaalden het
@@ -11145,7 +10858,6 @@ function _renderCombatOverlay(combat) {
            dit venster staat standaard klein en hoeft dus niets te herhalen. -->
       <div class="co-tab-panel" id="co-tab-gevecht">
         <canvas id="combat-canvas" class="co-canvas"></canvas>
-        <div id="co-detail-panel" class="co-detail-panel hidden"></div>
         <div id="co-emote-bar" class="co-emote-bar"></div>
       </div>
     `}
@@ -11156,12 +10868,8 @@ function _renderCombatOverlay(combat) {
   // zijn wie er aan de beurt is. We verzetten alleen scrollLeft van de strip
   // zelf, zodat de pagina eromheen niet meebeweegt.
   if (isDisplay) {
-    const strip  = inner.querySelector('.co-disp-strip');
-    const actief = strip?.querySelector('.co-disp-pion.is-beurt');
-    if (strip && actief && strip.scrollWidth > strip.clientWidth) {
-      strip.scrollLeft = Math.max(0,
-        actief.offsetLeft - (strip.clientWidth - actief.offsetWidth) / 2);
-    }
+    const strip = inner.querySelector('.vt-rij'), actief = strip?.querySelector('.is-nu');
+    if (actief && strip.scrollWidth > strip.clientWidth) strip.scrollLeft = Math.max(0, actief.offsetLeft - (strip.clientWidth - actief.offsetWidth) / 2);
   }
 
   // Start canvas animation loop (alleen als het canvas zichtbaar is)
@@ -11171,7 +10879,9 @@ function _renderCombatOverlay(combat) {
   }
 
   // Herstel detail-panel als een combatant geselecteerd was
-  if (_selectedCombatantId && !isDisplay) _combatSelectCombatant(_selectedCombatantId);
+  // Het oude paneel gaat eerst terug, zodat een half getikt bedrag bewaard blijft.
+  const paneelPlek = document.getElementById('co-detail-panel');
+  if (paneelPlek && !isDisplay) { if (oudPaneel) paneelPlek.replaceWith(oudPaneel); _tekenPaneel(); if (typte) document.querySelector('.vt-schade')?.focus(); }
 
   // Emote-balken asynchroon vullen (het tafelscherm heeft geen emote-balk)
   if (isDM) {

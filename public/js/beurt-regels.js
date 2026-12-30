@@ -41,8 +41,27 @@ export function tijdVanSpell(castingTime) {
   return '';
 }
 
-/** Spelers (met hun summons) en gelijke monsters handelen samen, net als in het gevechtsscherm. */
+/** Spelers (met hun summons) en gelijke monsters handelen samen. Dit is de enige plek die dat zegt. */
 const groepVan = (c) => (c.type === 'monster' ? `monster ${c.initiative}` : c.type === 'player' || c.type === 'summon' ? `speler ${c.initiative}` : `los ${c.id}`);
+
+/** Een monster op nul doet niet meer mee. Een speler wel: die gooit death saves. */
+export const ligt = (c) => c?.type === 'monster' && (c.hp !== undefined ? c.hp <= 0 : c.hpPct !== undefined && c.hpPct <= 0);
+/** De plaatsen in de volgorde van iedereen die nu samen aan zet is. */
+export function beurtgroep(cs, nu) {
+  const wie = cs?.[nu]; if (!wie) return [];
+  return cs.reduce((uit, c, i) => (groepVan(c) === groepVan(wie) ? [...uit, i] : uit), []);
+}
+/** Wie hierna komt (`stap` 1) of net was (`stap` -1). Een groep die helemaal op nul staat wordt overgeslagen. `om` = de ronde wisselt. */
+export function naarBeurt(cs, nu, stap = 1) {
+  const n = cs?.length || 0, groep = beurtgroep(cs, nu); if (!groep.length) return null;
+  const van = stap > 0 ? Math.max(...groep) : Math.min(...groep);
+  for (let k = 1; k <= n; k++) {
+    const j = ((van + stap * k) % n + n) % n, zijn = beurtgroep(cs, j);
+    if (zijn.includes(nu)) break;
+    if (!zijn.every(i => ligt(cs[i]))) return { i: Math.min(...zijn), om: van + stap * k >= n || van + stap * k < 0 };
+  }
+  return { i: Math.min(...groep), om: true };
+}
 
 /**
  * Waar jij staat in de volgorde. `nog` is hoeveel beurten er vóór de jouwe komen (0 = nu), `nr`
@@ -54,7 +73,7 @@ export function beurtStand(gevecht, id) {
   const nu = Math.min(Math.max(0, gevecht.currentTurn || 0), cs.length - 1), mijn = groepVan(cs[ik]);
   if (groepVan(cs[nu]) === mijn) return { doetMee: true, aanZet: true, nog: 0, nr: gevecht.round || 1 };
   const ertussen = new Set(); let i = nu;
-  while (groepVan(cs[i]) !== mijn) { ertussen.add(groepVan(cs[i])); i = (i + 1) % cs.length; }
+  while (groepVan(cs[i]) !== mijn) { if (!beurtgroep(cs, i).every(j => ligt(cs[j]))) ertussen.add(groepVan(cs[i])); i = (i + 1) % cs.length; }
   const eerste = cs.findIndex(c => groepVan(c) === mijn);
   return { doetMee: true, aanZet: false, nog: ertussen.size, nr: (gevecht.round || 1) - (eerste > nu ? 1 : 0) };
 }

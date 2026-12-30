@@ -348,13 +348,13 @@ De app gebruikt querystring cache-busting (`?v=N`). **Vergeten = browser haalt o
 **Huidige versies (bij te houden):**
 
 ```
-index.html  : app.js?v=1680  sound-manager.js?v=19  theme.css?v=1184
-app.js      : ac-rekenen.js?v=1  adoptie.js?v=1  api.js?v=334  bastion.js?v=19  beurt.js?v=4
-              bijhouden.js?v=2  blad.js?v=5  bladtabs.js?v=5  bord.js?v=3  conditions.js?v=8  dagkeuze.js?v=16  diensten.js?v=2  dm-panel.js?v=477
+index.html  : app.js?v=1681  sound-manager.js?v=20  theme.css?v=1185
+app.js      : ac-rekenen.js?v=1  adoptie.js?v=1  api.js?v=334  bastion.js?v=19  beurt.js?v=5
+              bijhouden.js?v=2  blad.js?v=5  bladtabs.js?v=5  bord.js?v=3  conditions.js?v=8  dagkeuze.js?v=16  diensten.js?v=2  dm-panel.js?v=478
               dobbel-effect.js?v=2  dobbel-subklassen.js?v=2  dobbel3d.js?v=4
-              geeft.js?v=61  geluidpaneel.js?v=3
+              geeft.js?v=61  geluidpaneel.js?v=4
               gevecht-regie.js?v=19  kaartsfeer.js?v=6
-              klanken.js?v=3  klassekracht.js?v=67  leven.js?v=6  lint.js?v=2
+              klanken.js?v=4  klassekracht.js?v=67  leven.js?v=6  lint.js?v=2
               media-picker.js?v=29  omslaan.js?v=7  overgang.js?v=4  rage.js?v=23
               render-archief.js?v=181  render-bestiarium.js?v=60
               render-campagne.js?v=679  render-dungeon.js?v=100
@@ -362,15 +362,16 @@ app.js      : ac-rekenen.js?v=1  adoptie.js?v=1  api.js?v=334  bastion.js?v=19  
               render-melding.js?v=4  render-progressie.js?v=175
               render-relatiemap.js?v=62  render-spreuken.js?v=85
               render-statblock.js?v=10  render-vaardigheden.js?v=414
-              schetsen.js?v=14  schuif.js?v=2  sigil.js?v=4  socket-client.js?v=145  spellcasting.js?v=1
+              schetsen.js?v=14  schuif.js?v=2  sigil.js?v=4  socket-client.js?v=146  spellcasting.js?v=1
               stemronde.js?v=16  summons.js?v=17  tafels.js?v=2
               tekstvak.js?v=1  terugblik.js?v=18  wizard.js?v=25
 render-archief.js : avontuur.js?v=1
 render-relatiemap.js : doek.js?v=1  prikbord.js?v=2   (doek.js ook in render-kaart.js en render-dungeon.js)
 render-kaart.js : plekken.js?v=1
 render-campagne.js : kaartenbak.js?v=1   (ook in render-bestiarium.js)
-dm-panel.js : akte-schrijven.js?v=58  api.js?v=334  bewaren.js?v=1  combat-canvas.js?v=56
+dm-panel.js : akte-schrijven.js?v=58  api.js?v=334  bewaren.js?v=1  combat-canvas.js?v=57
               conditions.js?v=8  render-statblock.js?v=10  vanavond.js?v=1  vinden.js?v=1
+gevecht : gevecht-scherm.js?v=2  buit.js?v=1  kist.js?v=1  beurt-regels.js?v=4
 ```
 
 > **Een importeur moet zelf ook opschuiven.** `index.html` vraagt om `app.js?v=N`.
@@ -644,6 +645,26 @@ dm-panel.js : akte-schrijven.js?v=58  api.js?v=334  bewaren.js?v=1  combat-canva
 > - *Meteen toeslaan* geeft dezelfde worp: een Rogue doet dit elke beurt. Pas bij het
 >   toeslaan gaat er een verzoek de deur uit. Het tafelscherm speelt hetzelfde doolhof na.
 > Bewaakt door `tests/schaduwpad.test.js`.
+
+> **Het gevechtsscherm: `public/js/gevecht-scherm.js`** (30 dec 2026). De rij, de voet, het paneel van een deelnemer en het hele
+> tafelscherm (`.vt-`). Het tekent alleen; de handelingen staan in `dm-panel.js`, het veld in `combat-canvas.js`.
+> - **Wie samen aan zet is en wie daarna komt staat op één plek**: `beurtgroep()` en `naarBeurt()` in `beurt-regels.js`. Een groep
+>   monsters op 0 wordt overgeslagen, een speler op 0 niet. Bij gelijke Initiative gaat de party voor (`_opVolgorde` op de server);
+>   zonder die regel stonden twee kanten door elkaar en sloeg *Volgende beurt* iemand over.
+> - **Een vage deelnemer heeft geen `hp`.** Vraag altijd `isUit()`: geen getal is iets anders dan nul.
+> - Het paneel staat er altijd, dus niets verspringt als je iemand aantikt. Wat de DM typt overleeft een hertekening (`oudPaneel`).
+> **De kist: `public/js/buit.js`** (30 dec 2026). Eén soort kaart op drie plekken: tafel, telefoon en het venster van de DM
+> (`.bu-`, het venster `.bv-`).
+> - `_lootOpenbaar()` op de server geeft namen, portretten, claims en worpen aan alle drie. Een speler krijgt de voorwerpen pas als de
+>   kist er staat, en de Boedel noemt niets zolang hij dicht is.
+> - De kist gaat open met `POST /combat/loot/open` (tafelscherm); de telefoons volgen via `loot:open`. `lp.open` onthoudt het voor wie herlaadt.
+> - **Iedereen gooit één d20**, en bij een gelijke hoogste worp kiest het lot. Opnieuw gooien overschreef de eerste worp, en dan stond de winnaar er met het laagste getal.
+> - **`kist.js` tekent de kist zelf**, op een canvas en in echt 3D: `P()` brengt een punt naar het vlak en `draai()` klapt het deksel om zijn
+>   scharnier. `stand(t, mimic)` is de hele beweging, `teken()` houdt niets bij. Een mimic is dezelfde kist met tanden, ogen en een tong, en
+>   dicht mag je er niets aan zien. Verschuif je een moment in `stand()`, doe dat dan ook in `kistslot` en `kist` in `klanken.js`.
+>   De oude foto en film (`public/assets/loot-kist*`) worden niet meer gebruikt.
+> - Zonder afbeelding tekent `blauwdruk.js` het voorwerp; `WOORD` vertaalt Nederlandse namen. Een nieuw woord is daar een regel.
+> Bewaakt door `tests/gevecht-en-buit.test.js`, `tests/loot-events.test.js` en `tests/combat.test.js`.
 
 > **Jouw beurt: `public/js/beurt.js`** (28 dec 2026). In een gevecht staat alles wat een speler kan op één
 > scherm: per Action, Bonus Action en Reaction zijn wapens, spells, krachten, features en drankjes.
@@ -1542,16 +1563,12 @@ dm-panel.js : akte-schrijven.js?v=58  api.js?v=334  bewaren.js?v=1  combat-canva
 > weg. Het muntje-knopje in de kamer roept `window.dmPanel.lootVerdelingOpenen()`
 > aan: er is één plek waar loot echt wordt uitgedeeld, namelijk het lootvenster.
 > **Op de tablet** (`_isDisplayMode`) is er een eigen onthulling, in dezelfde
-> twee traps als de verzegelde brief: er staat een **gesloten kist**
-> (`public/assets/loot-kist-dicht.jpg`), iemand tikt erop, de animatie speelt
-> (`loot-kist.mp4`, 624×624, stil — het geluid komt uit de geluidenbibliotheek)
-> en daarna verschijnt de buit met portretjes van wie wat claimt: "geclaimd door
-> X", "X, Y en Z maken ruzie om de buit", "gaat naar X". Code: `_lootCinematic()`
-> in `app.js`. Het tafelscherm is **geen speler** en kan claims dus niet uit een
+> twee traps als de verzegelde brief: er staat een **gesloten kist**, iemand tikt erop, hij gaat open
+> en daarna komen de kaarten eruit. Code: `public/js/buit.js`. Het tafelscherm is **geen speler** en kan claims dus niet uit een
 > sessie afleiden; daarom stuurt de server een eigen payload `loot:display`
 > (`_lootDisplay()`) mét namen en portret-ids — zelfde patroon als
 > `brief:display`. Die gaat uit bij het onthullen, bij elke claim en bij de
-> uitslag; alleen het lijstje wordt dan hertekend, niet de hele cinematic, anders
+> uitslag; `zet()` werkt dan alleen de portretten en de knop bij, anders
 > gaat de kist telkens weer dicht.
 > **Akte-stap:** het regie-script kent een 7e staptype **`loot`**
 > (`{type:'loot', lootId, name}`), toe te voegen via het muntje in de picker en

@@ -1,5 +1,6 @@
 import { COND_ICON } from './conditions.js?v=8';
 import * as klap from './klap.js?v=3';
+import { beurtgroep } from './beurt-regels.js?v=4';
 
 // ── Combat Canvas ──
 // Renders the battle scene on a <canvas> element.
@@ -263,8 +264,7 @@ function _updateState(combat) {
     const newTurn  = combat.currentTurn ?? 0;
     if (newRound > _prevRound) {
       const cs    = combat.combatants || [];
-      const cur   = cs[newTurn];
-      const group = (cur?.type === 'monster') ? _getTurnGroup(cs, newTurn) : [newTurn];
+      const group = beurtgroep(cs, newTurn);
       const names = group.map(i => cs[i]?.name).filter(Boolean);
       const turnSub = names.length ? _beurtTitel(names) + ' is aan de beurt' : 'BEGINT';
       _announcement = { t0: performance.now(), type: 'round',
@@ -274,9 +274,7 @@ function _updateState(combat) {
       if (rid.length) _camera = { ids: rid, t0: performance.now() + 900 };
     } else if (newTurn !== _prevTurn) {
       const cs  = combat.combatants || [];
-      const cur = cs[newTurn];
-      // Monsters met dezelfde initiative gaan samen; anderen individueel
-      const group = (cur?.type === 'monster') ? _getTurnGroup(cs, newTurn) : [newTurn];
+      const group = beurtgroep(cs, newTurn);
       const names = group.map(i => cs[i]?.name).filter(Boolean);
       const ctype = cs[newTurn]?.type;
       const color = ctype === 'player' ? '#90b8ff'
@@ -423,17 +421,6 @@ function _loop() {
   });
 }
 
-function _getTurnGroup(cs, currentTurn) {
-  const cur = cs[currentTurn];
-  if (!cur) return [currentTurn];
-  if (cur.type === 'player') return [currentTurn];
-  const init = cur.initiative;
-  return cs.reduce((acc, c, i) => {
-    if (c.type === 'monster' && c.initiative === init) acc.push(i);
-    return acc;
-  }, []);
-}
-
 function _draw() {
   if (!_canvas || !_ctx || !_combat) return;
   const dpr = window.devicePixelRatio || 1;
@@ -481,7 +468,7 @@ function _draw() {
   const players  = cs.filter(c => c.type === 'player' || c.type === 'ally' || c.type === 'summon');
   // Wie net viel staat er nog even: anders verdwijnt hij op het moment dat je kijkt.
   const monsters = cs.filter(c => c.type === 'monster' && (!_isUit(c) || _valt(c, now)));
-  const group    = _getTurnGroup(cs, _combat.currentTurn ?? 0);
+  const group    = beurtgroep(cs, _combat.currentTurn ?? 0);
 
   if (cs.length === 0) {
     _drawEmptyHint(ctx, W, H);
@@ -717,7 +704,7 @@ function _drawTurnPulse(ctx) {
 // Titel voor de beurt-aankondiging. Monsters met gelijke initiative gaan samen
 // aan de beurt — handig tijdens het spelen, maar "A & B & C & D" liep dwars uit
 // beeld. Genummerde varianten worden samengevat: "3 × Wervelingpiraat".
-function _beurtTitel(namen) {
+export function _beurtTitel(namen) {
   if (namen.length <= 2) return namen.join(' & ');
   const tel = new Map();
   for (const n of namen) {
@@ -1024,6 +1011,10 @@ function _drawEmptyHint(ctx, W, H) {
   ctx.fillText('Geen deelnemers', W / 2, H / 2);
 }
 
+// De straal van een figuur in een vak: er moet altijd plek blijven voor balk en naam.
+const ONDERBLOK = 58;
+const _maat = (w, h) => Math.max(12, Math.min(w * 0.38, h * 0.30, (h - ONDERBLOK) / 2));
+
 function _drawSide(ctx, group, allCs, turnGroup, x, y, w, h, t, isWide) {
   // Gekleurde zijachtergrond — kleur via canvas-preset, opacities zijn vast
   // zodat tekst en HP-bars altijd leesbaar blijven.
@@ -1042,8 +1033,15 @@ function _drawSide(ctx, group, allCs, turnGroup, x, y, w, h, t, isWide) {
   // Vanaf vier op een zijde wordt één rij te smal: de figuren krimpen en de
   // badges vallen buiten hun slot. We verdelen ze dan over meerdere rijen en
   // gebruiken zo de hoogte die er toch al was.
+  // Hoeveel rijen er passen hangt van de vorm van het vak af: op een telefoon is een
+  // zijde breed en laag. Dus proberen we ze, en nemen we waar de figuren het grootst worden.
   const MAX_PER_RIJ = 4;
-  const rijen  = Math.max(1, Math.ceil(n / MAX_PER_RIJ));
+  let rijen = Math.max(1, Math.ceil(n / MAX_PER_RIJ)), best = 0;
+  for (let k = Math.max(1, Math.ceil(n / (w < 480 ? 6 : 5))); k <= Math.ceil(n / 2) || k === 1; k++) {
+    const m = _maat(w / Math.ceil(n / k), h / k);
+    if (m > best * 1.15) {   // een rij erbij moet wel iets opleveren
+      best = m; rijen = k; }
+  }
   const perRij = Math.ceil(n / rijen);
   const rijH   = h / rijen;
 
@@ -1141,11 +1139,11 @@ function _drawCombatant(ctx, c, x, y, w, h, t, isActive, isWide, turnIndex, scha
   // waardoor op een hoog canvas — zoals het tafelscherm — de onderste helft leeg
   // bleef. Nu groeit de avatar mee met de beschikbare hoogte én wordt het blok
   // (avatar + HP-balk + conditie-iconen + naam) verticaal gecentreerd.
-  const AVTR_R = los || Math.min(w * 0.38, h * 0.30) * schaal;
+  const AVTR_R = los || _maat(w, h) * schaal;
   const cx     = x + w / 2;
   // Alles onder de cirkel hangt aan cyGround + AVTR_R; ~62px dekt balk, iconen en naam.
   const blockH = AVTR_R * 2 + 62;
-  const topY   = y + Math.max(h * 0.06, (h - blockH) / 2);
+  const topY   = y + Math.max(4, (h - blockH) / 2);
   const cyGround = (los ? y + h / 2 : topY + AVTR_R) + bounce;
   // Flying: alleen de avatar gaat omhoog, mét grondschaduw eronder. HP-balk,
   // iconen en naam blijven staan — die horen bij het slot, niet bij de hoogte.
@@ -1421,8 +1419,9 @@ function _drawCombatant(ctx, c, x, y, w, h, t, isActive, isWide, turnIndex, scha
     }
   }
 
-  const fontSize = Math.max(9, Math.min(13, w * 0.1));
-  let nameY = barY + barH + (isDMView || isDying ? 14 : 7);
+  const cijfers  = c.hp !== undefined && c.hp > 0 && c._hpModus !== 'binair';
+  const fontSize = Math.max(10, Math.min(13, w * 0.1));
+  let nameY = barY + barH + (cijfers || isDying ? 15 : 7);
   if (isWide && allConds.length > 0) nameY = barY + barH + 14 + condSz + 4;
 
   ctx.save();
@@ -2138,7 +2137,7 @@ function _drawHpBar(ctx, c, x, y, w, h) {
   // Exacte getallen onder de balk (DM altijd; speler bij deels/volledig kennis)
   if (showExact && hp > 0) {
     ctx.save();
-    ctx.font         = `bold 8px sans-serif`;
+    ctx.font         = `600 11px 'Crimson Text', serif`;
     ctx.textAlign    = 'center';
     ctx.textBaseline = 'top';
     const txt = tempHp > 0 ? `${hp}+${tempHp}/${maxHp}` : `${hp}/${maxHp}`;

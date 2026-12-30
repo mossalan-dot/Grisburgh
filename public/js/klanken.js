@@ -62,8 +62,11 @@ export const KLANK = {
   // ── De momenten ──
   brief: groot((c, u) => { papier(c, u, 0, .1, .4); trom(c, u, .42, .17, 150); }),
   zegel: groot((c, u) => { [0, .035, .08].forEach((op, i) => vlaag(c, u, { f: 2600 - i * 500, q: 1.6, op, duur: .03, vol: .17 - i * .03 })); toon(c, u, { f: 175, naar: 70, duur: .13, vol: .22 }); papier(c, u, .2, .1, .34); papier(c, u, .5, .07, .28); }),
-  kist: groot((c, u) => { slag(c, u, 'staal', .5, .06); slag(c, u, 'staal', .7, .05, .12); rij(6, i => toon(c, u, { f: 120 + i * 11, naar: 128 + i * 13, vorm: 'sawtooth', op: .32 + i * .14, in: .03, duur: .17, vol: .022 }));
-    vlaag(c, u, { f: 300, naar: 620, q: .6, op: .3, in: .3, duur: 1, vol: .11 }); trom(c, u, 1.3, .24, 100); rij(9, i => munt(c, u, 1.5 + i * .1 + r(0, .05), .028)); akkoord(c, u, [523, 659, 784, 1047], { op: 1.4, na: .08, duur: 1.9, vol: .035 }); }, 1500),
+  // Op de maat van de getekende kist (`stand()` in kist.js): rammelen, slot eraf op .5, deksel op 1.4.
+  kistslot: groot((c, u) => { rij(4, i => slag(c, u, 'hout', .8 + r(0, .3), .05, i * .11)); slag(c, u, 'staal', .6, .07, .5); slag(c, u, 'staal', .45, .06, .95); rij(5, i => toon(c, u, { f: 118 + i * 11, naar: 126 + i * 13, vorm: 'sawtooth', op: 1.05 + i * .1, in: .03, duur: .14, vol: .022 })); }, 1100),
+  kist: groot((c, u) => { KLANK.kistslot.maak(c, u);
+    vlaag(c, u, { f: 300, naar: 620, q: .6, op: 1.2, in: .3, duur: 1, vol: .11 }); trom(c, u, 1.55, .24, 100); rij(9, i => munt(c, u, 1.7 + i * .1 + r(0, .05), .028)); akkoord(c, u, [523, 659, 784, 1047], { op: 1.65, na: .08, duur: 1.9, vol: .035 }); }, 1800),
+  hap: groot((c, u) => { slag(c, u, 'hout', .55, .2); trom(c, u, 0, .2, 85); rij(3, i => slag(c, u, 'steen', 1.4 + i * .3, .05, i * .012)); }, 300),
   level: groot((c, u) => { [[262, 0], [330, .13], [392, .26], [523, .42]].forEach(([f, op], i) => { toon(c, u, { f, vorm: 'triangle', op, in: .02, duur: i === 3 ? 1.9 : .3, vol: .1 }); toon(c, u, { f: f * 2, op, in: .02, duur: i === 3 ? 1.5 : .25, vol: .03 }); });
     akkoord(c, u, [131, 196, 330, 392], { op: .42, na: 0, duur: 2.1, vol: .055, in: .03 }); trom(c, u, .42, .25, 110); rij(6, i => slag(c, u, 'goud', [1, 1.25, 1.5, 2, 2.5, 3][i], .02, .6 + i * .09)); }, 1500),
   // Een hok dat opengaat: de grendel, de tralies omhoog, en dan staat hij buiten.

@@ -425,4 +425,13 @@ describe('Het gevecht: opstellen, beurten en HP', () => {
     assert.strictEqual(xp.body.totaal, 4 * 25 + 700, 'vier ratten en een hond');
     assert.deepStrictEqual(xp.body.zonderXp, [], 'alles kon worden opgezocht');
   });
+
+  it('laat de party voorgaan bij een gelijke Initiative', async () => {
+    const r = await req(server, 'PUT', '/api/combat', { active: true, round: 1, currentTurn: 0, combatants: [
+      { id: 'm', name: 'Goblin', type: 'monster', initiative: 12, hp: 5, maxHp: 5 }, { id: 'b', name: 'Bond', type: 'ally', initiative: 12, hp: 5, maxHp: 5 },
+      { id: 's', name: 'An', type: 'player', initiative: 12, hp: 5, maxHp: 5 }, { id: 'h', name: 'Hoog', type: 'monster', initiative: 13, hp: 5, maxHp: 5 }] }, dm);
+    assert.strictEqual(r.status, 200, JSON.stringify(r.body));
+    const c = await req(server, 'POST', '/api/combat/start', {}, dm);
+    assert.deepStrictEqual(c.body.combatants.map(x => x.id), ['h', 's', 'b', 'm']);
+  });
 });

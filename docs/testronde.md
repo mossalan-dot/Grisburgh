@@ -1309,7 +1309,6 @@ fout-uitvoert.
 - [ ] **Sfeerscherm** (TAB) — campagnetitel en ondertitel, embers, terugval naar idle na een tijd zonder presentatie
 - [ ] **Beeld tonen** (DM→TAB) — de DM stuurt een afbeelding naar de tablet, met effect; sluiten brengt hem terug naar idle
 - [ ] **Brief op de tablet** (TAB) — de brief verschijnt verzegeld, iemand tikt op het zegel en hij vouwt open
-- [ ] **Loot op de tablet** (TAB) — gesloten kist, filmpje, daarna de buit met portretjes van wie wat claimt
 - [ ] **Rust op de tablet** (TAB) — party-brede variant zonder per-speler-knoppen
 - [ ] **Gevecht op de tablet** (TAB) — volledige weergave, nooit geminimaliseerd
 - [ ] **Live-updates** (ALL) — entiteit, archief, missies, HP, boedel en geld komen binnen zonder herladen
@@ -1399,7 +1398,6 @@ fout-uitvoert.
 - [ ] **Gevecht: de afloop** (TAB/DM) — beëindig een gevecht met een beschrijving en een Natural 20 erin: het tafelscherm toont *Overwinning*, rondes en minuten, wie er tegenover stond, de beschrijving als citaat en *stond op met een Natural 20*; tikken sluit hem; het verslag in het Logboek heeft dezelfde citaat en regel
 - [ ] **Gevecht: eigen klanken** (TAB) — hang bij Geluiden → Momenten een bestand aan *Roll Initiative* en aan *How do you want to do this?*; de opening en de klap spelen dat bestand in plaats van de gemaakte klank
 - [ ] **Wat voorafging: muziek** (TAB) — zonder instelling een lage drone met een dreun bij de titel; hang je bij Geluiden → Momenten → *Terugblik* een bestand, dan zwelt dát aan en sterft het weg aan het eind
-- [ ] **De kist gaat open** (TAB) — onthul een vondst en tik op het tafelscherm op de kist: de video speelt, en na ruim vijf seconden staat de buit ernaast
 - [ ] **Uitloggen houdt de cijfers niet vast** (SP) — log als speler uit, laat het tabblad open, en start als DM een gevecht: in de netwerktab staat bij de monsters geen `hp` of `maxHp`
 - [ ] **Gelijke beurt op het tafelscherm** (TAB) — zet vier spelers op dezelfde initiative: de kop met hun namen past, "Ronde 1" staat op één regel
 - [ ] **Tafelscherm als speler** (TAB) — zet *Geluid uit* op het tafelscherm, ververs de tablet en tik er één keer op: het meldt zich als apparaat en de muziek komt daar uit
@@ -5153,3 +5151,20 @@ benefits, waaronder een voorwaardelijke en een zonder vakje op het blad.
 - [ ] **Geen telling van wat verborgen is** (DM en speler): als DM staat er op een archieftabblad een tellertje in de bovenbalk (20/22); als speler staat het er niet, ook niet als er net iets onthuld wordt. Hetzelfde geldt voor *Ontdekt* in het logboek
 - [ ] **Een vaag kaartje** (speler): tikken geeft een korte melding in plaats van niets
 - [ ] **Bestiarium** (DM): ligt op naam, en op creature type, challenge of wat de party weet. Een *Large Beast* ligt bij de Beasts
+
+## Gevecht en de kist, opnieuw (30 dec 2026)
+- [ ] **De rij** (DM): bovenaan staat iedereen op volgorde van Initiative, goud is nu aan de beurt. Tik iemand aan, in de rij of op het veld: het paneel ernaast wisselt en er verspringt niets
+- [ ] **Schade** (DM): typ een getal en druk op Enter of *Schade*. Doet een speler intussen iets, dan blijft staan wat je aan het typen was
+- [ ] **Volgende beurt** (DM): onderaan staat wie nu is en wie daarna. Zet een monster op 0: het wordt grijs en slaat zijn beurt over. Een speler op 0 houdt zijn beurt, met Death Saving Throws in het paneel
+- [ ] **Gelijke Initiative** (DM): start een gevecht waarin een speler en een monster evenveel hebben. De speler gaat voor, en niemand wordt overgeslagen
+- [ ] **Beslist** (DM): *Gewonnen* geeft *Buit verdelen* en *Gevecht sluiten*; *Toch verder vechten* brengt je terug
+- [ ] **Op een telefoon** (DM): het veld staat boven het paneel, *Volgende beurt* blijft onderin staan en geen knop valt van het scherm
+- [ ] **Op tafel** (TAB): bovenaan groot wie aan zet is, onderaan de hele volgorde. Er staan geen getallen bij vijanden
+- [ ] **De kist** (TAB): kies *Laat de kist zien*. Op tafel staat een dichte kist; tik erop: hij rammelt, het hangslot valt eraf, het deksel zwaait open en de kaarten komen er één voor één uit. Het licht heeft de kleur van het zeldzaamste voorwerp, en zonder geld liggen er geen munten in. Zonder eigen afbeelding tekent de app een zwaard, een fles of een mantel bij de naam
+- [ ] **Op je telefoon** (SP): de kist komt vanzelf in beeld, of als melding als je net iets typt. Gaat hij op tafel open, dan ook bij jou. Tik *Dit wil ik*: je portret verschijnt op tafel en bij de DM
+- [ ] **Twee willen hetzelfde** (SP/TAB/DM): bij *Verdelen* rollen de getallen door en wint het hoogste. Gooien ze gelijk, dan staat er *Gelijk! Het lot kiest* met de naam
+- [ ] **Niemand wil het** (DM): het blijft liggen; tik bij *Toch geven aan* op een portret en het ligt in die Boedel
+- [ ] **Weggetikt** (SP): sluit de kist en ga naar *Boedel*: bovenaan staat *Er is buit*, en *Naar de kist* opent hem weer. Zolang hij dicht is staat er niet wat erin zit
+- [ ] **Veel voorwerpen** (TAB): met zeven voorwerpen past alles op tafel zonder scrollen
+- [ ] **Een mimic** (TAB): aan de dichte kist zie je niets. Tik erop: eerst een kier met tanden, dan ogen en een tong, en hij hapt. Ook daarna blijft hij af en toe happen. Laat je daarna een gewone kist zien, dan komt die ervoor in de plaats
+- [ ] **Afbreken en herladen** (DM/TAB): *Afbreken* haalt de kist overal weg. Herlaad het tafelscherm terwijl de kist open is: hij staat er weer, meteen open

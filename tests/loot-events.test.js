@@ -158,4 +158,23 @@ describe('Loot-events', () => {
     const r = await req(server, 'GET', '/api/loot/events', null, spelerCookie);
     assert.equal(r.status, 403, 'een speler hoort niet te zien wat er nog te vinden valt');
   });
+
+  it('laat een speler pas zien wat erin zit als de kist er staat, en geeft iedereen één worp', async () => {
+    const ander = (await req(server, 'POST', '/api/entities/personages', { name: 'Tweede', subtype: 'speler', data: { groep: 'groep1' } }, dm)).body.id;
+    const als = async (id) => (await req(server, 'POST', '/api/auth/player-login', { campagne: 'grisburgh', characterId: id })).cookie;
+    const een = await als(speler), twee = await als(ander), kijk = async (c) => (await req(server, 'GET', '/api/combat/loot', null, c)).body;
+    const ev = (await maak({ naam: 'Kist', goud: { fl: 4 }, items: [{ naam: 'Dolk' }, { naam: 'Touw' }] })).body;
+    await req(server, 'POST', '/api/loot/verdeling', { eventIds: [ev.id] }, dm);
+    assert.ok(!JSON.stringify(await kijk(een)).includes('Dolk'), 'de inhoud lekt voordat de kist er staat');
+    await req(server, 'POST', '/api/combat/loot/reveal', {}, dm);
+    const d = await kijk(een); assert.equal(d.open, false); assert.deepEqual(d.wie.map(w => w.naam).sort(), ['Tweede', 'Vinder']);
+    assert.equal((await req(server, 'POST', '/api/combat/loot/open', {}, een)).status, 403);
+    await req(server, 'POST', '/api/combat/loot/open', {}, dm); assert.equal((await kijk(twee)).open, true, 'na herladen is de kist weer dicht');
+    for (const c of [een, twee]) await req(server, 'POST', '/api/combat/loot/claim', { itemId: d.items[0].id }, c);
+    assert.deepEqual((await kijk(dm)).items[0].claimers.map(w => w.naam).sort(), ['Tweede', 'Vinder'], 'de DM ziet nummers in plaats van namen');
+    await req(server, 'POST', '/api/combat/loot/verdeeld', {}, dm);
+    const na = await kijk(dm), dolk = na.items[0], hoog = Math.max(...Object.values(dolk.worpen));
+    assert.equal(Object.keys(dolk.worpen).length, 2); assert.equal(dolk.worpen[dolk.winnaar.id], hoog, 'de winnaar gooide niet het hoogst'); assert.equal(dolk.winnaar.naam.length > 0, true);
+    assert.equal(na.items[1].status, 'overgeslagen'); assert.equal((await kijk(een)).verdeeld, true);
+  });
 });

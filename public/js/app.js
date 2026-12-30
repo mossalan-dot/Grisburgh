@@ -13,8 +13,8 @@ import './render-handleiding.js?v=2';
 import './render-melding.js?v=4';
 import { renderVaardigheden, zoekVaardigheden, heldenboekTekst } from './render-vaardigheden.js?v=414';
 import { renderStatblock } from './render-statblock.js?v=10';
-import { initSocket } from "./socket-client.js?v=145";
-import { initDmPanel } from "./dm-panel.js?v=477";
+import { initSocket } from "./socket-client.js?v=146";
+import { initDmPanel } from "./dm-panel.js?v=478";
 import { COND_INFO, COND_LABEL, COND_MET_PLAATJE, COND_ICON } from './conditions.js?v=8';
 import './media-picker.js?v=29';
 // Sfeer bij het vergroten van een kaart; hangt zichzelf op aan window.
@@ -24,8 +24,8 @@ import './leven.js?v=6';
 import './schuif.js?v=2';
 import './overgang.js?v=4';
 import './bord.js?v=3';
-import './klanken.js?v=3';
-import './geluidpaneel.js?v=3';
+import './klanken.js?v=4';
+import './geluidpaneel.js?v=4';
 import { slaOm, slaOpen, vellen } from './omslaan.js?v=7';
 import { sigil } from './sigil.js?v=4';
 import { lint, staart } from './lint.js?v=2';
@@ -44,7 +44,8 @@ import './klassekracht.js?v=67';
 import './bastion.js?v=19';
 import './stemronde.js?v=16';
 import './gevecht-regie.js?v=19';
-import './beurt.js?v=4';
+import './beurt.js?v=5';
+import { paneelHtml as buitPaneel } from './buit.js?v=1';
 import { zet as zetTekst } from './tekstvak.js?v=1';
 import * as blad from './blad.js?v=5';
 import * as tabs from './bladtabs.js?v=5';
@@ -7229,40 +7230,13 @@ window._geefItem = async (itemId, targetId) => {
   }
 };
 
-// ── Loot op het tafelscherm ─────────────────────────────────────────────────
-// Twee traps, net als de verzegelde brief: er staat een gesloten kist, iemand
-// tikt erop, de animatie speelt, en pas daarna verschijnt de buit met wie wat
-// claimt. Komt er daarna nog een update binnen (een nieuwe claim, de uitslag),
-// dan hertekenen we alleen het lijstje — niet de hele cinematic, want dan zou
-// de kist telkens opnieuw dichtgaan.
-let _lootCinOpen = false;
-
-// Een bedrag in de muntnamen van de campagne. Heette _lootCinBedrag, maar de
-// rust-overlay heeft precies hetzelfde nodig voor de overnachtingsprijs.
+// Een bedrag in de muntnamen van de campagne. De rust-overlay
+// gebruikt hem voor de overnachtingsprijs.
 function _muntRegel(goud) {
   const c = window._muntNamen();
   const d = [[goud?.fl, c.fl], [goud?.kn, c.kn], [goud?.cl, c.cl]]
     .filter(([n]) => n > 0).map(([n, naam]) => `${n} ${esc(naam)}`);
   return d.join(' · ');
-}
-
-function _lootCinPortret(p) {
-  return `<img class="loot-cin-portret" src="/api/thumb/${esc(p.thumb)}" alt=""
-    title="${esc(p.naam)}" onerror="this.replaceWith(Object.assign(document.createElement('span'),
-    {className:'loot-cin-portret loot-cin-portret--leeg', textContent:'${escArg((p.naam || '?')[0])}'}))">`;
-}
-
-function _lootCinClaimRegel(it) {
-  if (it.winnaar) return `<span class="loot-cin-claim loot-cin-claim--winnaar">
-    ${_lootCinPortret(it.winnaar)} gaat naar <strong>${esc(it.winnaar.naam)}</strong></span>`;
-  const c = it.claimers || [];
-  if (!c.length) return `<span class="loot-cin-claim loot-cin-claim--stil">nog niemand</span>`;
-  if (c.length === 1) return `<span class="loot-cin-claim">
-    ${_lootCinPortret(c[0])} geclaimd door <strong>${esc(c[0].naam)}</strong></span>`;
-  const namen = c.map(x => esc(x.naam));
-  const laatste = namen.pop();
-  return `<span class="loot-cin-claim loot-cin-claim--ruzie">
-    ${c.map(_lootCinPortret).join('')} <strong>${namen.join(', ')} en ${laatste}</strong> maken ruzie om de buit</span>`;
 }
 
 // Relikwiemunten in een buit: electrum en platinum hebben geen eigen plek in de
@@ -7276,85 +7250,6 @@ window._relictRegel = (relicten) => {
     .map(([k, aantal]) => (n[k] ? `${aantal} ${n[k]}` : ''))
     .filter(Boolean);
   return delen.join(' · ');
-};
-
-function _lootCinBuit(data) {
-  const el = document.getElementById('loot-cin-buit');
-  if (!el) return;
-  if (data.mimic) {
-    el.innerHTML = `
-      <div class="loot-cin-mimic">
-        <div class="loot-cin-mimic-kop">Het is geen kist.</div>
-        <p class="loot-cin-mimic-tekst">${esc(data.naam || 'De kist')} heeft tanden${data.encounterNaam ? ` — <strong>${esc(data.encounterNaam)}</strong>` : ''}.</p>
-      </div>`;
-    return;
-  }
-  const bedrag  = _muntRegel(data.goud);
-  const relicts = window._relictRegel(data.relicten);
-  const items   = (data.items || []).filter(it => it.status !== 'overgeslagen');
-  el.innerHTML = `
-    ${bedrag ? `<div class="loot-cin-goud">${icon('coins')} ${bedrag}${
-      relicts ? `<span class="loot-cin-relict">waaronder ${esc(relicts)}</span>` : ''}</div>` : ''}
-    <ul class="loot-cin-items">
-      ${items.map(it => `
-        <li class="loot-cin-item">
-          <div class="loot-cin-item-kop">
-            <span class="loot-cin-item-naam">${esc(it.naam)}</span>
-            ${it.rariteit ? `<span class="loot-cin-rar" data-rarity="${esc(String(it.rariteit).toLowerCase().replace(/\s+/g, '-'))}">${esc(it.rariteit)}</span>` : ''}
-          </div>
-          ${it.bron ? `<div class="loot-cin-bron">${esc(it.bron)}</div>` : ''}
-          ${_lootCinClaimRegel(it)}
-        </li>`).join('') || '<li class="loot-cin-item loot-cin-item--leeg">Alleen munten.</li>'}
-    </ul>`;
-}
-
-window._lootCinematic = (data = {}) => {
-  let ov = document.getElementById('loot-cinematic');
-  if (!ov) {
-    _lootCinOpen = false;
-    ov = document.createElement('div');
-    ov.id = 'loot-cinematic';
-    ov.className = 'loot-cin';
-    ov.innerHTML = `
-      <div class="loot-cin-scene">
-        <div class="loot-cin-kistwrap">
-          <button class="loot-cin-kist" id="loot-cin-open" type="button">
-            <img src="/assets/loot-kist-dicht.jpg" alt="Een gesloten schatkist">
-            <span class="loot-cin-hint">${icon('mouse-pointer-2')} Tik om te openen</span>
-          </button>
-          <video class="loot-cin-video" id="loot-cin-video" playsinline muted preload="auto"
-            src="/assets/loot-kist.mp4"></video>
-        </div>
-        <div class="loot-cin-buit" id="loot-cin-buit"></div>
-      </div>`;
-    document.body.appendChild(ov);
-
-    const kist  = ov.querySelector('#loot-cin-open');
-    const video = ov.querySelector('#loot-cin-video');
-    kist.addEventListener('click', () => {
-      kist.classList.add('loot-cin-kist--weg');
-      window.soundManager?.mits?.('lootReveal', 'kist');
-      video.classList.add('loot-cin-video--aan');
-      // Stil afspelen: het onthullingsgeluid komt uit de geluidenbibliotheek,
-      // niet uit de videotrack — anders lopen ze door elkaar.
-      video.play().catch(() => { /* geen autoplay: dan blijft het laatste beeld staan */ });
-      video.addEventListener('ended', () => {
-        ov.classList.add('loot-cin--open');
-        _lootCinOpen = true;
-        _lootCinBuit(ov._data || {});
-      }, { once: true });
-    });
-  }
-  ov._data = data;
-  if (_lootCinOpen) _lootCinBuit(data);
-  // Na de uitslag mag het scherm weer terug naar de sfeer; de tafel heeft dan
-  // gezien wie wat kreeg.
-  if (data.afgerond) setTimeout(() => window._lootCinematicSluit?.(), 14000);
-};
-
-window._lootCinematicSluit = () => {
-  document.getElementById('loot-cinematic')?.remove();
-  _lootCinOpen = false;
 };
 
 window._briefCinematic = (msg) => {
@@ -9965,7 +9860,7 @@ async function renderMijnKarakter(opts = {}) {
 
       <!-- ═══ TAB: Mijn knapzak ═══ -->
       <div id="pst-knapzak" class="player-subtab-panel${_playerSubTab !== 'knapzak' ? ' hidden' : ''}">
-        <div id="player-loot-slot">${_playerLootPanelHtml(lootData, charId)}</div>
+        <div id="player-loot-slot">${buitPaneel(lootData, charId)}</div>
 
         <!-- Links wat je bij je hebt, rechts je beurs en wat er op je afgestemd is. Op
              een telefoon komt de beurs eerst: die zoek je vaker dan je touw. -->
@@ -14128,58 +14023,17 @@ function _magizooTeken() {
   _tekenDienst('magizoo', diensten.magizoo({ ...m, tab: _magizooActiveTab, adoptieAan: window._deelAan('magizoo-adoptie') }));
 }
 
-// ── Lootverdeler — spelerpaneel in de Boedel-subtab ──
-function _playerLootPanelHtml(loot, charId) {
-  if (!loot || !loot.actief || !charId || !(loot.deelnemers || []).includes(charId)) return '';
-  const items = (loot.items || []).filter(it => it.status === 'open');
-  const goudTotaal = (loot.goud?.fl || 0) + (loot.goud?.kn || 0) + (loot.goud?.cl || 0);
-  return `<div class="player-loot-panel">
-    <div class="player-loot-head">${icon('coins')} Er is buit!</div>
-    ${items.length ? items.map(it => {
-      const rk = _invRarityKey(it.rariteit);
-      const others = it.claimCount - (it.ikClaim ? 1 : 0);
-      const naamHtml = it.entityId
-        ? `<span class="player-loot-link" onclick="window._openDetail('voorwerpen','${escArg(it.entityId)}')" title="Bekijk kaartje">${esc(it.naam)} <span class="player-loot-link-ico">${icon('arrow-up-right')}</span></span>`
-        : esc(it.naam);
-      return `<div class="player-loot-item${rk ? ' loot-rar-' + rk : ''}">
-        ${it.bron ? `<div class="player-loot-bron">${esc(it.bron)}</div>` : ''}
-        <div class="player-loot-item-main">
-          <span class="player-loot-diamond"${rk ? ` data-rarity="${rk}"` : ''}>◆</span>
-          <div class="player-loot-item-body">
-            <div class="player-loot-item-naam">${naamHtml}${it.rariteit ? ` <span class="player-loot-rar">(${esc(it.rariteit)})</span>` : ''}</div>
-            ${it.beschrijving ? `<div class="player-loot-item-desc">${esc(it.beschrijving)}</div>` : ''}
-            ${others > 0 ? `<div class="player-loot-claimcount">${others} ander${others > 1 ? 'e spelers claimen' : ' speler claimt'} dit ook</div>` : ''}
-          </div>
-        </div>
-        <button class="player-loot-claim-btn${it.ikClaim ? ' is-claimed' : ''}" onclick="window._lootClaim('${escArg(it.id)}')">${it.ikClaim ? icon('check') + ' Geclaimd' : 'Claim'}</button>
-      </div>`;
-    }).join('')
-      // "Alle items zijn verdeeld" stond er ook als er nooit een voorwerp in
-      // zat — een kist met alleen geld leek dan al leeggeroofd.
-      : (loot.items || []).length
-        ? `<p class="player-loot-empty">Alle voorwerpen zijn verdeeld.</p>`
-        : (goudTotaal ? '' : `<p class="player-loot-empty">Er zit niets in.</p>`)}
-    ${goudTotaal ? `<div class="player-loot-goud">${icon('coins')} Geld: <strong>${_magizooPrijs(loot.goud)}</strong>${
-      window._relictRegel(loot.relicten) ? ` <span class="player-loot-relict">waaronder ${esc(window._relictRegel(loot.relicten))}</span>` : ''
-    } <span class="player-loot-goud-note">(wordt bij afsluiting verdeeld)</span></div>` : ''}
-  </div>`;
-}
-
-window._lootClaim = async (itemId) => {
-  try { await api.lootClaim(itemId); } catch (e) { _tsToast(e.message || 'Claim mislukt.'); }
-  window._renderPlayerLoot();
-};
-
+// ── De buit in de Boedel (de kist zelf: buit.js) ──
 window._renderPlayerLoot = async () => {
   const slot = document.getElementById('player-loot-slot');
   if (!slot) return;
   let loot = null;
   try { loot = await api.getLoot(); } catch { /* ok */ }
   const charId = window._lastCharId || window.app?.state?.characterId;
-  slot.innerHTML = _playerLootPanelHtml(loot, charId);
+  slot.innerHTML = buitPaneel(loot, charId);
   const btn = document.querySelector('.player-subtab[data-tab="knapzak"]');
   if (btn) {
-    const has = !!(loot?.actief && (loot.deelnemers || []).includes(charId) && (loot.items || []).some(i => i.status === 'open'));
+    const has = !!(loot?.actief && (loot.deelnemers || []).includes(charId));
     let badge = btn.querySelector('.player-loot-badge');
     if (has && !badge) { badge = document.createElement('span'); badge.className = 'player-loot-badge'; btn.appendChild(badge); }
     else if (!has && badge) badge.remove();
@@ -15056,7 +14910,7 @@ const HELP_CONFIG = {
 
   dm_loot_vondsten: () => ({ titel: 'De vondsten', stappen: [
     { titel: 'De bibliotheek van wat er ligt', tekst: 'Elke vondst is één ding dat de party kan vinden. Ze blijven staan nadat je ze onthuld hebt (met de melding *onthuld*), zodat je terug kunt zien wat waar lag.', afbeelding: null },
-    { titel: 'Onthullen', tekst: 'Vink één of meer vondsten aan en klik op de knop eronder. Dat bouwt één verdeling waarin elk voorwerp onthoudt uit wélke vondst het komt — "uit de haard" en "onder de plavuizen" blijven dus gescheiden. In het venster dat opent stel je nog bij; pas als je op onthullen drukt, zien de spelers iets.', afbeelding: null },
+    { titel: 'Onthullen', tekst: 'Vink één of meer vondsten aan en klik op de knop eronder. Dat maakt er één kist van, waarin elk voorwerp onthoudt uit welke vondst het komt. In het venster dat opent stel je nog bij. Pas bij **Laat de kist zien** krijgen de spelers iets te zien.', afbeelding: null },
     { titel: 'Kopiëren in plaats van sjablonen', tekst: 'Wil je zoiets als een vondst die je al hebt, kies hem dan bij *of kopieer een bestaande*. Je krijgt een nieuwe vondst met dezelfde DC, hetzelfde goud en dezelfde voorwerpen — alleen niet op dezelfde plek, want twee kisten liggen zelden in dezelfde kamer.', afbeelding: null },
   ] }),
   dm_loot_sjablonen: () => ({ titel: 'Oude sjablonen', stappen: [
@@ -15078,9 +14932,8 @@ const HELP_CONFIG = {
     { titel: 'Mimic', tekst: 'Vink *Dit is een mimic* aan en de kist blijkt een wezen: er valt niets te verdelen, het tafelscherm krijgt dezelfde kist met een andere ontknoping, en jij krijgt de vraag of het gevecht meteen moet beginnen. Het mimic-gevecht hoef je niet zelf te maken — de app zet het klaar met het Mimic-statblok uit de SRD, en gebruikt daarna steeds dat ene.', afbeelding: null },
   ] }),
   dm_loot_uitslag: () => ({ titel: 'De uitslag', stappen: [
-    { titel: 'Wie krijgt wat', tekst: 'Per voorwerp staat hier wie het geclaimd heeft en wat de worp was. Bij meerdere claims wint de hoogste worp; bij gelijkspel gooien alleen die spelers opnieuw.', afbeelding: null },
-    { titel: 'Bijstellen mag', tekst: 'De uitslag is een voorstel, geen vonnis — je kunt een voorwerp alsnog aan iemand anders geven voordat je afsluit. Aan tafel wordt er nu eenmaal geruild.', afbeelding: null },
-    { titel: 'Afsluiten', tekst: 'Bij het afsluiten gaat alles daadwerkelijk naar de boedel van de spelers en wordt het goud verdeeld. Daarna is de fase voorbij en staat de vondst als onthuld te boek.', afbeelding: null },
+    { titel: 'Wie krijgt wat', tekst: 'Wilde één speler iets hebben, dan is het voor die speler. Wilden er meer hetzelfde, dan gooide ieder één d20 en wint de hoogste; het getal staat bij het portret. Gooien er twee even hoog, dan kiest het lot.', afbeelding: null },
+    { titel: 'Alles ligt al in de Boedel', tekst: 'Bij **Verdelen** gaan de voorwerpen en het geld meteen naar de spelers. Koos niemand iets, dan blijft het liggen: tik op een portret bij *Toch geven aan* om het alsnog uit te delen.', afbeelding: null },
   ] }),
   dm_loot_deelnemers: () => ({ titel: 'Wie deelt mee', stappen: [
     { titel: 'Waar de lijst vandaan komt', tekst: 'Loopt er een gevecht, dan zijn het de spelers daaruit; anders iedereen die bij de party *actief* staat. Zo deelt een speler die er vanavond niet is ook niet mee in de buit.', afbeelding: null },
@@ -15598,16 +15451,11 @@ const HELP_CONFIG = {
   gevecht: () => ({
     titel: 'Gevecht',
     stappen: [
-      {
-        titel: 'Gevechtsweergave',
-        tekst: 'Tijdens een gevecht zie je bovenaan de initiatiefvolgorde met wie er aan de beurt is. De actieve deelnemer is goudgekleurd gemarkeerd. Condities (vergiftigd, verblind, etc.) zijn zichtbaar als iconen naast de naam.',
-        afbeelding: null,
-      },
-      {
-        titel: 'HP-balken van vijanden',
-        tekst: 'Vijanden zonder bestiarium-kennis tonen een ruwe balk in drie segmenten: gezond, gewond, kritiek. Als je het wezen deels of volledig kent (via de Magizoöloog), zie je een nauwkeurige balk met exacte HP.',
-        afbeelding: null,
-      },
+      { titel: 'Wie is er aan de beurt', tekst: 'Bovenaan staat de volgorde van links naar rechts. Goud is nu aan de beurt, en onderaan lees je wie er daarna komt. Spelers met dezelfde Initiative zijn samen aan de beurt. Wie verslagen is wordt grijs en slaat de beurt over.', afbeelding: null },
+      { titel: 'Hoe staat het ervoor', tekst: 'Van jezelf zie je je HP precies. Van een ander en van een vijand zie je een balk in drie stukken en een woord, zoals *gewond*. Kent je party een wezen al beter uit het bestiarium, dan zie je ook daar het getal.', afbeelding: null },
+      { titel: 'Schade en genezing', rol: 'dm', tekst: 'Tik op iemand, in de rij of op het veld. In het paneel vul je in hoeveel het is en kies je **Schade**, **Genezen** of **Temporary**. Enter is schade. Daaronder staan de conditions, de AC en de Initiative. Tik je op niemand, dan staat degene die aan de beurt is er vanzelf. *Weghalen* haalt iemand uit het gevecht.', afbeelding: null },
+      { titel: 'De beurten', rol: 'dm', tekst: '**Volgende beurt** slaat over wie verslagen is, en begint na de laatste een nieuwe ronde. Met het pijltje links ga je terug.', afbeelding: null },
+      { titel: 'Afronden', rol: 'dm', tekst: '*Gewonnen* of *Verloren* sluit het gevecht af en zet een verslag in het Logboek. Hangt er een vondst aan het gevecht, dan kun je hem daarna meteen verdelen.', afbeelding: null },
     ],
   }),
 
@@ -15805,6 +15653,11 @@ const HELP_CONFIG = {
       {
         titel: 'Je beurs',
         tekst: 'Hier staat hoeveel geld je hebt. Is de beurs van de hele party, dan kun je zelf **Betalen** en **Ontvangen**: tik een bedrag in en de app wisselt terug. Met een komma gaat het snel: `1,34` is één gouden munt, drie zilveren en vier koperen. `3 sp` mag ook. Heb je een eigen beurs, dan werkt het hetzelfde, alleen tekent je DM eerst af. Zet er gerust bij waarvoor het is. Zolang het verzoek openstaat zie je het onder je munten, en met het kruisje trek je het in. Wat je in een winkel uitgeeft gaat er vanzelf af.',
+        afbeelding: null,
+      },
+      {
+        titel: 'Buit',
+        tekst: 'Vindt de party een kist, dan komt hij op je scherm. Tik erop, bekijk de kaarten en kies **Dit wil ik** bij wat je wilt hebben. Willen anderen hetzelfde, dan beslist een d20. Klik je hem weg, dan staat hier bovenaan *Er is buit* tot alles verdeeld is.',
         afbeelding: null,
       },
       {
@@ -16304,7 +16157,7 @@ Object.assign(HELP_CONFIG, {
     titel: 'Gevecht & Monsters',
     stappen: [
       { titel: 'Initiative tracker', tekst: 'Voeg spelers en monsters toe aan het gevecht. Klik op "Start gevecht" om de initiative-ronde te beginnen. Het combat-scherm is zichtbaar voor alle spelers.', afbeelding: null },
-      { titel: 'HP beheren', tekst: 'Klik op het HP-getal van een combatant om schade of genezing toe te passen. Gebruik het schildicoon voor tijdelijke HP.', afbeelding: null },
+      { titel: 'Schade en genezing', tekst: 'Tik in het gevecht op iemand en vul in hoeveel het is. Daarna kies je **Schade**, **Genezen** of **Temporary**.', afbeelding: null },
       { titel: 'Een monster vinden', tekst: 'Zoek op naam, soort of CR (*undead cr 4* werkt ook) of kies een akte. Tik op een monster voor het statblock; met **Toevoegen** staat hij bij de deelnemers. Heb je hem nog niet, typ dan zijn Engelse naam: wat in de SRD 5.2 staat verschijnt onder je eigen monsters, en je kunt het bijschaven voor je het opslaat. Verwijderen doe je in het bewerkscherm.', afbeelding: null },
       { titel: 'Een encounter vinden', tekst: 'Bovenaan staan de encounters van de akte die je nu speelt, daaronder wat nog komt en wat al gespeeld is. Zoeken gaat ook op de naam van een monster dat erin zit. Het kluisje zegt dat er een vondst aan hangt, het teken ernaast is het thema.', afbeelding: null },
       { titel: 'Wat het tafelscherm ervan maakt', tekst: 'Bij **Start** speelt het tafelscherm een opening: *Roll Initiative*, de party links en de vijand rechts. Elke nieuwe ronde dimt het beeld even en zegt een verteller hoe het ervoor staat (afgeleid uit de HP-balken, geen getallen), en bij elke beurtwissel zoomt het beeld kort in op wie aan zet is. Bij **Gevecht beëindigen** volgt een aftiteling: rondes, minuten, wie er tegenover stond, wie er opstond of viel, en wat er beschreven werd. Dezelfde dingen komen in het verslag in het Logboek. Schadetotalen staan er niet in: er wordt aan tafel gedobbeld, en wat de app niet weet zet hij er niet bij.', afbeelding: null },
@@ -16317,7 +16170,8 @@ Object.assign(HELP_CONFIG, {
     stappen: [
       { titel: 'Wat is een vondst?', tekst: 'Een vondst is één ding dat de party kan vinden: de geldzak in de haard, het zwaard onder de plavuizen. Eén kamer kan er meerdere hebben. Een vondst kan munten bevatten, voorwerpen, of allebei.', afbeelding: null },
       { titel: 'De DC is een aantekening', tekst: 'Het getal naast een vondst is voor jou, niet voor de app. De spelers gooien aan tafel en jij beslist of ze het vinden — onthullen is altijd een klik. Er hoeft dus nergens een worp ingevoerd te worden, en je kunt de DC net zo goed negeren.', afbeelding: null },
-      { titel: 'Onthullen', tekst: 'Vink één of meer vondsten aan en klik op Onthul. Dat bouwt één verdeling waarin elk voorwerp onthouden heeft waar het vandaan komt ("uit de haard", "onder de plavuizen"). In het venster dat opent kun je nog bijstellen; pas met "Stuur naar spelers" zien zij iets — en gaat op de tablet de kist open.', afbeelding: null },
+      { titel: 'Onthullen', tekst: 'Vink één of meer vondsten aan en klik op Onthul. In het venster dat opent kun je nog bijstellen. Bij **Laat de kist zien** staat er een dichte kist op het tafelscherm en op de telefoons. Iemand tikt erop en hij gaat open. Is er geen tafelscherm, dan opent iedere speler hem zelf.', afbeelding: null },
+      { titel: 'Verdelen', tekst: 'De spelers tikken **Dit wil ik** bij wat ze willen, en jij ziet hun portretten erbij verschijnen. Met **Verdelen** gaat alles naar de Boedel. Willen er meer hetzelfde, dan beslist een d20.', afbeelding: null },
       { titel: 'Munten', tekst: `Vul één bedrag in met een komma: 1,34 is 1 ${window._muntNamen().fl}, 3 ${window._muntNamen().kn} en 4 ${window._muntNamen().cl}. Wil je het aan het toeval overlaten, vul dan een bereik in bij "Of gerold"; dat wordt pas bij het onthullen gerold, zodat je ziet wat het geworden is voordat het scherm opengaat.`, afbeelding: null },
       { titel: 'Willekeurige voorwerpen', tekst: 'Zet een regel op "willekeurig" met een rarity, dan kiest de app bij het onthullen een bestaand voorwerpkaartje van die zeldzaamheid. Handig voor een kist waarvan de inhoud er niet toe doet.', afbeelding: null },
       { titel: 'Sjablonen', tekst: 'Een sjabloon is een mal, geen vondst: hij ligt nergens en wordt niet onthuld. Hij staat apart onderaan met de knop "Gebruiken", die er een kopie van maakt in de lijst erboven. Die kopie pas je aan zonder dat het sjabloon verandert — en andersom.', afbeelding: null },

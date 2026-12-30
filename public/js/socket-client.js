@@ -319,6 +319,7 @@ function _ververOpenKaartje(id) {
   socket.on('display:idle', () => {
     if (!window._isDisplayMode) return;
     window._terugblikSluit?.();
+    window._lootCinematicSluit?.();
     window._displayIdle?.();
   });
 
@@ -864,14 +865,10 @@ function _ververOpenKaartje(id) {
   socket.on('loot:aangeboden', () => {
     if (window.app?.isDM?.()) { window.dmPanel?.refreshLoot?.(); return; }
     window._renderPlayerLoot?.();
-    window.soundManager?.groep?.('lootReveal', 'post');
-    // Een klik op de melding brengt je er meteen heen; "open je Boedel" was een
-    // opdracht die je zelf moest uitvoeren, terwijl de melding wegging.
-    _showToast(`${window.icon?.('coins') || ''} Er is buit te verdelen — tik om je Boedel te openen.`, () => {
-      window.app?.switchSection?.('mijn-karakter');
-      setTimeout(() => window._setPlayerSubTab?.('knapzak'), 300);
-    }, 9000);
+    window._buit?.aangeboden();
   });
+  // Op tafel tikte iemand de kist open: dan gaan de telefoons mee.
+  socket.on('loot:open', () => { if (window.app?.isDM?.()) window.dmPanel?.refreshLoot?.(); else { window._buit?.gaatOpen(); window._renderPlayerLoot?.(); } });
   // Het tafelscherm is geen speler: die krijgt zijn eigen payload met namen en
   // portretten, zodat de tafel ziet wie wat claimt.
   socket.on('loot:display', (data = {}) => {
@@ -889,12 +886,13 @@ function _ververOpenKaartje(id) {
   });
   socket.on('loot:claim-update', ({ itemId, claimCount } = {}) => {
     if (window.app?.isDM?.()) { window.dmPanel?.refreshLoot?.(); return; }
-    window._renderPlayerLoot?.();
+    window._buit?.ververs(); window._renderPlayerLoot?.();
   });
   socket.on('loot:verdeeld', ({ uitslag, geannuleerd } = {}) => {
     if (window.app?.isDM?.()) { window.dmPanel?.onLootVerdeeld?.(uitslag, geannuleerd); return; }
+    const keek = window._buit?.isOpen(); window._buit?.ververs();
     window._renderPlayerLoot?.();
-    if (geannuleerd) return;
+    if (geannuleerd || keek) return;   // wie bij de kist staat, leest het daar
     // Toon wat ík ontving (items naar mij + mijn goudaandeel)
     const myId = window.app?.state?.characterId;
     if ((uitslag?.items || []).some(i => i.winnaar === myId)) window._hoor?.('leer');

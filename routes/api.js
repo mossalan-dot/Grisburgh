@@ -6948,7 +6948,7 @@ function _summonsNaarCombat(combat, dmState) {
       erbij++;
     }
   }
-  if (erbij) combat.combatants.sort((a, b) => b.initiative - a.initiative);
+  if (erbij) combat.combatants.sort(_opVolgorde);
   return erbij;
 }
 
@@ -7072,7 +7072,7 @@ router.post('/characters/:characterId/summons', attachRole, (req, res) => {
   const combat = storage.readJSON('combat.json');
   if (combat?.active && (combat.combatants || []).some(c => c.type === 'player' && c.entityId === characterId)) {
     combat.combatants.push(_summonCombatant(combat, s, characterId));
-    combat.combatants.sort((a, b) => b.initiative - a.initiative);
+    combat.combatants.sort(_opVolgorde);
     _combatLog(combat, `${s.naam} verschijnt`);
     storage.writeJSON('combat.json', combat);
     _zendCombat(req, combat);
@@ -8715,6 +8715,11 @@ function _hpModus() {
 // al het andere zonder cijfers. Ook andere **spelers** worden vaag — dat is de
 // regel die het tafelscherm al hanteerde, en twee schermen horen hetzelfde te
 // zeggen.
+// Hoogste initiative eerst. Bij een gelijke stand de party vóór de vijand: wie samen
+// aan zet is moet naast elkaar staan, anders springt *Volgende beurt* over iemand heen.
+const _VOLGORDE_RANG = { player: 0, summon: 0, ally: 1 };
+const _opVolgorde = (a, b) => (b.initiative - a.initiative) || ((_VOLGORDE_RANG[a.type] ?? 2) - (_VOLGORDE_RANG[b.type] ?? 2));
+
 function _combatVoorSpeler(combat, characterId, kennis = {}) {
   if (!combat) return combat;
   const modus = _hpModus();
@@ -19197,7 +19202,7 @@ const _DOODSSTRIJD_LOG = {
 
 router.post('/combat/start', requireDM, (req, res) => {
   const existing = storage.readJSON('combat.json');
-  const combatants = [...(existing.combatants || [])].sort((a, b) => b.initiative - a.initiative);
+  const combatants = [...(existing.combatants || [])].sort(_opVolgorde);
   const combat = { active: true, round: 1, currentTurn: 0, combatants, encounterId: existing.encounterId || null, backdropId: existing.backdropId || null, canvasPreset: existing.canvasPreset || null, canvasColors: existing.canvasColors || null, lair: _lairUit(existing.lair), overgang: existing.overgang || null, log: [],
     regie: { start: Date.now(), momenten: [], doodsstrijd: [] } };
   // Wat er al bij iemand liep, staat er bij het eerste initiatief ook.
@@ -19436,7 +19441,7 @@ router.post('/combat/combatant', requireDM, (req, res) => {
   };
   if (!Array.isArray(combat.combatants)) combat.combatants = [];
   combat.combatants.push(c);
-  combat.combatants.sort((a, b) => b.initiative - a.initiative);
+  combat.combatants.sort(_opVolgorde);
   storage.writeJSON('combat.json', combat);
   _zendCombat(req, combat);
   res.status(201).json(c);
@@ -19477,7 +19482,7 @@ router.post('/combat/voeg-metgezellen', requireDM, (req, res) => {
     });
     added.push(`${pet.name} (${info.label})`);
   }
-  combat.combatants.sort((a, b) => b.initiative - a.initiative);
+  combat.combatants.sort(_opVolgorde);
   storage.writeJSON('combat.json', combat);
   _zendCombat(req, combat);
   res.json({ ok: true, added });
@@ -19491,7 +19496,7 @@ router.put('/combat/combatant/:id', requireDM, (req, res) => {
   combat.combatants[idx] = { ...prev, ...req.body, id: req.params.id };
   // Hersorteren op initiative als dat gewijzigd is
   if (req.body.initiative !== undefined) {
-    combat.combatants.sort((a, b) => b.initiative - a.initiative);
+    combat.combatants.sort(_opVolgorde);
   }
   // Log HP-wijzigingen
   if (req.body.hp !== undefined && req.body.hp !== prev.hp) {
@@ -20006,21 +20011,30 @@ function _lootDeelnemers(combat, dmState) {
 // speler en heeft dus geen sessie waaruit claims af te leiden zijn; daarom een
 // eigen payload mét namen en portret-ids, net als bij brief:display. Wie wat
 // claimt is op het grote scherm juist het leuke — daar draait de ruzie om.
-function _lootDisplay(lp) {
-  const personages = storage.readJSON('entities.json').personages || [];
+// Wat de tafel ziet, ziet een speler ook op zijn telefoon: `_lootOpenbaar` is daarvoor de ene bron.
+function _lootOpenbaar(lp) {
+  const ent = storage.readJSON('entities.json');
   const wie = (id) => {
-    const p = personages.find(x => x.id === id);
+    const p = (ent.personages || []).find(x => x.id === id);
     return { id, naam: p?.name || 'Onbekend', thumb: p?.data?.imageId || id };
   };
+  const beeld = (id) => {
+    const v = id && (ent.voorwerpen || []).find(x => x.id === id), b = v && (v.data?.imageId || v.id);
+    return b && storage.bestandIsBeeld(b) ? b : '';
+  };
   return {
-    goud: lp.goud,
-    relicten: lp.relicten || null,
+    open: !!lp.open, wie: (lp.deelnemers || []).map(wie),
     items: (lp.items || []).map(it => ({
-      id: it.id, naam: it.naam, rariteit: it.rariteit || '', bron: it.bron || '', status: it.status,
+      id: it.id, naam: it.naam, beschrijving: it.beschrijving || '', rariteit: it.rariteit || '', bron: it.bron || '', status: it.status,
+      beeld: beeld(it.entityId),
       claimers: (it.claims || []).map(wie),
       winnaar:  it.winnaar ? wie(it.winnaar) : null,
+      worpen:   it.dobbelrol && Object.keys(it.dobbelrol).length ? it.dobbelrol : null,
     })),
   };
+}
+function _lootDisplay(lp) {
+  return { goud: lp.goud, relicten: lp.relicten || null, ..._lootOpenbaar(lp), afgerond: !!lp.verdeeld };
 }
 
 // Lootfase voor de client; voor spelers worden claim-namen verborgen (alleen aantal + of jij claimde).
@@ -20032,7 +20046,10 @@ function _lootForClient(lp, role, characterId, dmState) {
   // zelf weten — en zonder dat verschil kan het venster niet zeggen wat er
   // straks gebeurt.
   const g = dmState ? getGroup(dmState, dmState.activeGroup) : null;
+  // Een speler krijgt de inhoud pas als de DM hem laat zien.
+  const openbaar = isDM || lp.actief || lp.verdeeld ? _lootOpenbaar(lp) : { open: false, wie: [], items: [] };
   return {
+    open: openbaar.open, wie: openbaar.wie, verdeeld: !!lp.verdeeld, aandeel: characterId ? (lp.aandeel?.[characterId] || null) : undefined,
     gedeeldeBeurs: !!g?.sharedPurse?.enabled,
     actief: lp.actief, encounterId: lp.encounterId, goud: lp.goud, goudVerdeeld: lp.goudVerdeeld,
     // Welke relikwiemunten er in de buit zaten. Alleen om te tonen — het bedrag
@@ -20040,15 +20057,12 @@ function _lootForClient(lp, role, characterId, dmState) {
     // stilzwijgend in de beurs.
     relicten: lp.relicten || null,
     deelnemers: lp.deelnemers,
-    items: (lp.items || []).map(it => ({
-      id: it.id, naam: it.naam, beschrijving: it.beschrijving, rariteit: it.rariteit, entityId: it.entityId || null,
-      bron: it.bron || '',
-      status: it.status, winnaar: isDM ? it.winnaar : undefined,
-      claimCount: (it.claims || []).length,
-      claims: isDM ? it.claims : undefined,
-      ikClaim: characterId ? (it.claims || []).includes(characterId) : false,
-      dobbelrol: isDM ? it.dobbelrol : undefined,
-    })),
+    items: openbaar.items.map((o, n) => {
+      const it = lp.items[n];
+      return { ...o, entityId: it.entityId || null, claimCount: o.claimers.length,
+        ikClaim: characterId ? (it.claims || []).includes(characterId) : false,
+        ...(isDM ? { claims: it.claims } : {}) };
+    }),
   };
 }
 
@@ -20488,6 +20502,14 @@ router.post('/combat/loot/reveal', requireDM, (req, res) => {
   res.json(_lootForClient(lp, 'dm', null, dmState));
 });
 
+// Iemand tikte op het tafelscherm de kist open: dan gaan de telefoons mee, en geen tel eerder.
+router.post('/combat/loot/open', requireDM, (req, res) => {
+  const dmState = readDmState(), lp = dmState.lootPhase;
+  if (!lp?.actief) return res.status(409).json({ error: 'Er is geen kist om te openen' });
+  if (!lp.open) { lp.open = true; storage.writeJSON('dm-state.json', dmState); req.app.get('io').to(_campagneRoom(req)).emit('loot:open', {}); }
+  res.json({ ok: true });
+});
+
 router.post('/combat/loot/claim', attachRole, (req, res) => {
   const characterId = req.session.characterId;
   if (!characterId) return res.status(403).json({ error: 'Geen speler ingelogd' });
@@ -20523,22 +20545,17 @@ router.post('/combat/loot/verdeeld', requireDM, (req, res) => {
     let winnaar;
     if (claims.length === 1) { winnaar = claims[0]; }
     else {
-      let kandidaten = [...claims], ronde = 0; const rolMap = {};
-      while (kandidaten.length > 1 && ronde < 5) {
-        let best = -1; const rolls = {};
-        for (const c of kandidaten) { const r = 1 + Math.floor(Math.random() * 20); rolls[c] = r; if (r > best) best = r; }
-        Object.assign(rolMap, rolls);
-        kandidaten = kandidaten.filter(c => rolls[c] === best);
-        ronde++;
-      }
-      winnaar = kandidaten[0];
-      it.dobbelrol = rolMap;
+      // Iedereen één d20, de hoogste wint. Bij een gelijke stand beslist het lot: opnieuw
+      // gooien overschreef de eerste worp, en dan won op het scherm soms de laagste.
+      it.dobbelrol = Object.fromEntries(claims.map(c => [c, 1 + Math.floor(Math.random() * 20)]));
+      const best = Math.max(...Object.values(it.dobbelrol)), top = claims.filter(c => it.dobbelrol[c] === best);
+      winnaar = top[Math.floor(Math.random() * top.length)];
     }
     it.winnaar = winnaar; it.status = 'toegewezen';
     if (!dmState.playerItems[winnaar]) dmState.playerItems[winnaar] = [];
     dmState.playerItems[winnaar].push(_lootItemToPlayerItem(it));
     geraakt.add(winnaar);
-    uitslag.items.push({ naam: it.naam, winnaar, dobbelrol: it.dobbelrol });
+    uitslag.items.push({ id: it.id, naam: it.naam, winnaar, dobbelrol: it.dobbelrol });
   }
 
   if (!lp.goudVerdeeld && toCl(lp.goud) > 0 && lp.deelnemers.length) {
@@ -20563,11 +20580,12 @@ router.post('/combat/loot/verdeeld', requireDM, (req, res) => {
     lp.goudVerdeeld = true;
   }
 
-  lp.actief = false;
+  lp.actief = false; lp.verdeeld = true; lp.open = true;
+  lp.aandeel = uitslag.goud.gedeeld ? {} : uitslag.goud;
   storage.writeJSON('dm-state.json', dmState);
   for (const cid of geraakt) io.to(room).emit('player:items-updated', { characterId: cid, items: dmState.playerItems[cid] });
   io.to(room).emit('loot:verdeeld', { uitslag });
-  io.to(_displayRoom(req)).emit('loot:display', { ..._lootDisplay(lp), afgerond: true });
+  io.to(_displayRoom(req)).emit('loot:display', _lootDisplay(lp));
   res.json({ ok: true, uitslag, loot: _lootForClient(lp, 'dm', null, dmState) });
 });
 
@@ -20575,6 +20593,7 @@ router.delete('/combat/loot', requireDM, (req, res) => {
   const dmState = readDmState();
   delete dmState.lootPhase;
   storage.writeJSON('dm-state.json', dmState);
+  req.app.get('io').to(_displayRoom(req)).emit('loot:display', { weg: true });
   req.app.get('io').to(_campagneRoom(req)).emit('loot:verdeeld', { uitslag: null, geannuleerd: true });
   res.json({ ok: true });
 });
@@ -26132,7 +26151,7 @@ router.post('/encounters/:id/start', requireDM, (req, res) => {
   }
 
   // Sorteren op initiative
-  combatants.sort((a, b) => b.initiative - a.initiative);
+  combatants.sort(_opVolgorde);
 
   const prevCombat = storage.readJSON('combat.json');
   _flushPlayerHpToDmState(prevCombat, req.app.get('io'), _campagneRoom(req));
