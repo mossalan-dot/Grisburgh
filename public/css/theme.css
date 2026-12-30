@@ -5153,7 +5153,6 @@ html {
 }
 .dm-inst-group-slot .icon { width: 14px; height: 14px; }
 /* Vinkjes in het gouden thema; standaard zijn ze felblauw. */
-#akte-edit-form input[type="checkbox"],
 .dm-loot-kies input[type="checkbox"],
 .dm-loot-check input[type="checkbox"],
 .dm-inst-aanwezig input[type="checkbox"] { accent-color: #8a6d3f; }
@@ -13524,22 +13523,6 @@ body.herberg-actief #app { position: relative; z-index: 1; }
 .spelers-tab-btn:hover { background: rgba(196,168,122,0.18); color: var(--color-ink-bright); }
 .spelers-tab-btn--active { background: rgba(196,147,10,0.18); border-color: rgba(196,147,10,0.5); color: var(--color-ink-bright); font-weight: 600; }
 .spelers-dashboard-wrap { flex: 1; overflow-y: auto; min-height: 0; }
-
-/* ── Akte-editor: bannerafbeelding thumbnails ── */
-.banner-img-thumb {
-  width: 72px;
-  height: 54px;
-  border-radius: 5px;
-  background-size: cover;
-  background-position: center;
-  border: 2px solid transparent;
-  cursor: pointer;
-  opacity: 0.65;
-  transition: opacity var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart);
-  padding: 0;
-}
-.banner-img-thumb:hover { opacity: 1; }
-.banner-img-thumb--sel { border-color: rgba(196,147,10,0.9); opacity: 1; }
 
 /* ── Shop item tooltip ── */
 
@@ -36748,3 +36731,57 @@ body.regie-aan .dm-section-layout { padding-bottom: var(--rb-hoogte, 0px); }
 /* Wat er onder een toetsenbord uitsteekt is van het schrijfscherm, niet van de app erachter. */
 .akte-schrijf-overlay.is-typen { box-shadow: 0 0 0 100vmax #e9dcbb; }
 @media (hover: none) { .at-slash-rij kbd { display: none; } }
+
+/* ── Het blad met instellingen, naast de tekst (akte-blad.js) ── */
+.at-blad { display: none; flex: 0 0 min(480px, 46%); min-width: 0; overflow-y: auto; overscroll-behavior: contain; outline: none; padding: 20px 22px 60px; background: #f4ead2; border-left: 1px solid rgba(90,64,24,.35); color: #2a1a08; font-family: 'Crimson Text', Georgia, serif; }
+.akte-schrijf-hoofd--blad .at-blad { display: block; }
+.akte-schrijf-hoofd--blad .at-rol { padding-inline: 12px; }
+.akte-schrijf-hoofd--blad .at-vel { padding-right: 28px; }
+.ab { max-width: 620px; margin: 0 auto; }
+.ab-plaat { display: flex; flex-direction: column; justify-content: flex-end; min-height: 128px; margin-bottom: 16px; padding: 12px 16px; border-radius: 6px; background: #4a3218 center / cover no-repeat; box-shadow: inset 0 -80px 60px -20px rgba(20,10,0,.85), 0 3px 10px rgba(60,40,10,.3); color: #fbf0d8; }
+.ab-plaat.is-leeg { min-height: 84px; }
+.ab-plaat-nr { color: #f0d9a0; font: 600 12px 'Cinzel', serif; }
+.ab-plaat-titel { font: 600 21px/1.2 'Cinzel', serif; overflow-wrap: anywhere; }
+.ab-rij { display: flex; gap: 12px; }
+.ab-label { display: block; flex: 1; min-width: 0; margin-bottom: 12px; color: #5a3a14; font: 600 13px 'Cinzel', serif; }
+.ab-label--nr { flex: 0 0 84px; }
+.ab-veld { display: block; width: 100%; min-height: 40px; margin-top: 4px; padding: 7px 10px; border: 1px solid rgba(122,96,64,.5); border-radius: 5px; background: #fdf8ea; color: #2a1a08; font: 400 17px/1.45 'Crimson Text', Georgia, serif; }
+textarea.ab-veld { resize: vertical; }
+.ab-veld::placeholder { color: #7a6444; }
+.ab-veld:focus-visible { outline: 2px solid #8a6414; outline-offset: 0; }
+.ab-deel { margin-top: 18px; padding-top: 14px; border-top: 1px solid rgba(122,96,64,.35); }
+.ab-deel h3 { display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 8px; color: #5a3a14; font: 600 15px 'Cinzel', serif; }
+.ab-deel h3 em { color: #6a5434; font: italic 15px 'Crimson Text', Georgia, serif; }
+.ab-deel h4 { margin: 12px 0 6px; color: #6a5434; font: 600 12.5px 'Cinzel', serif; }
+.ab-beelden { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; max-height: 210px; margin-bottom: 10px; padding: 3px; overflow-y: auto; }
+.ab-beeld { width: 84px; height: 60px; padding: 0; border: 0; border-radius: 5px; background: #cbb88e center / cover; cursor: pointer; box-shadow: 0 1px 4px rgba(60,40,10,.35); transition: box-shadow var(--duur-tik) var(--vaart); }
+.ab-beeld:hover { box-shadow: 0 0 0 2px rgba(138,100,20,.6); }
+.ab-beeld.is-aan { box-shadow: 0 0 0 3px #8a6414; }
+.ab-beeld:focus-visible { outline: 2px solid #2a1a08; outline-offset: 3px; }
+.ab-focus .text-ink-dim { font-size: 14px; color: #6a5434; }
+.ab-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.ab-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 3px 11px; border: 1px solid rgba(122,96,64,.45); border-radius: 17px; background: #fdf8ea; color: #3a2410; font: 16px/1.2 'Crimson Text', Georgia, serif; text-align: left; }
+.ab-chip b { font-weight: 400; overflow-wrap: anywhere; }
+.ab-chip .icon { width: 15px; height: 15px; flex-shrink: 0; color: #7a5a10; }
+.ab-chip > button { display: grid; place-items: center; width: 30px; height: 30px; margin: -3px -9px -3px -2px; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+.ab-chip > button:hover { background: rgba(176,54,26,.15); }
+.ab-chip > button .icon { width: 13px; height: 13px; color: #8a2a10; }
+.ab-chip--via { background: rgba(138,42,16,.09); border-color: rgba(138,42,16,.35); }
+.ab-chip--via .icon { color: #8a2a10; }
+.ab-chip--erbij { border-style: dashed; border-color: #8a6414; background: none; cursor: pointer; }
+.ab-chip--erbij:hover { background: rgba(214,170,70,.25); }
+.ab-stil { color: #6a5434; font: italic 16px 'Crimson Text', Georgia, serif; }
+.ab-knoppen { display: flex; gap: 8px; margin-bottom: 8px; }
+.ab-vinken { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 0 14px; }
+.ab-vink { display: flex; align-items: center; gap: 9px; min-height: 36px; font-size: 17px; cursor: pointer; }
+.ab-vink input { width: 18px; height: 18px; flex-shrink: 0; accent-color: #6a4a14; }
+.ab-vink input:not(:checked) + span { color: #7a6444; text-decoration: line-through; }
+@media (max-width: 900px) {
+  .akte-schrijf-hoofd--blad :is(.at-rol, .at-balk) { display: none; }
+  .at-blad { flex: 1; border: 0; }
+  .ab-chip { min-height: 40px; } .ab-chip > button { width: 38px; height: 38px; } .ab-vink { min-height: 42px; }
+}
+@media (max-width: 640px) {
+  .at-blad { padding: 14px 16px calc(40px + env(safe-area-inset-bottom)); }
+  .ab-vinken { grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); }
+}

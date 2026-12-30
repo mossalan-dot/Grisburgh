@@ -348,24 +348,24 @@ De app gebruikt querystring cache-busting (`?v=N`). **Vergeten = browser haalt o
 **Huidige versies (bij te houden):**
 
 ```
-index.html  : app.js?v=1669  sound-manager.js?v=19  theme.css?v=1176
+index.html  : app.js?v=1670  sound-manager.js?v=19  theme.css?v=1177
 app.js      : ac-rekenen.js?v=1  adoptie.js?v=1  api.js?v=334  bastion.js?v=19  beurt.js?v=4
-              bijhouden.js?v=2  blad.js?v=5  bladtabs.js?v=5  bord.js?v=2  conditions.js?v=8  dagkeuze.js?v=16  diensten.js?v=2  dm-panel.js?v=476
+              bijhouden.js?v=2  blad.js?v=5  bladtabs.js?v=5  bord.js?v=2  conditions.js?v=8  dagkeuze.js?v=16  diensten.js?v=2  dm-panel.js?v=477
               dobbel-effect.js?v=2  dobbel-subklassen.js?v=2  dobbel3d.js?v=4
               geeft.js?v=61  geluidpaneel.js?v=3
               gevecht-regie.js?v=19  kaartsfeer.js?v=6
               klanken.js?v=3  klassekracht.js?v=65  leven.js?v=6  lint.js?v=2
               media-picker.js?v=29  omslaan.js?v=7  overgang.js?v=4  rage.js?v=23
-              render-archief.js?v=176  render-bestiarium.js?v=59
-              render-campagne.js?v=674  render-dungeon.js?v=98
+              render-archief.js?v=177  render-bestiarium.js?v=59
+              render-campagne.js?v=674  render-dungeon.js?v=99
               render-handleiding.js?v=2  render-kaart.js?v=52
               render-melding.js?v=4  render-progressie.js?v=174
               render-relatiemap.js?v=59  render-spreuken.js?v=83
               render-statblock.js?v=10  render-vaardigheden.js?v=413
-              schetsen.js?v=12  schuif.js?v=2  sigil.js?v=4  socket-client.js?v=140
+              schetsen.js?v=12  schuif.js?v=2  sigil.js?v=4  socket-client.js?v=141
               stemronde.js?v=16  summons.js?v=17  tafels.js?v=2
               tekstvak.js?v=1  terugblik.js?v=18  wizard.js?v=25
-dm-panel.js : akte-schrijven.js?v=57  api.js?v=334  bewaren.js?v=1  combat-canvas.js?v=56
+dm-panel.js : akte-schrijven.js?v=58  api.js?v=334  bewaren.js?v=1  combat-canvas.js?v=56
               conditions.js?v=8  render-statblock.js?v=10  vanavond.js?v=1  vinden.js?v=1
 ```
 
@@ -1565,8 +1565,8 @@ dm-panel.js : akte-schrijven.js?v=57  api.js?v=334  bewaren.js?v=1  combat-canva
 > zijn, en dat volgt uit de akte die ze spelen. Per akte staat in
 > `meta.hoofdstukken[key].onbereikbaar` wat er **niet** bereikbaar is
 > (`{diensten:[], entiteiten:[]}`) — uitvinken dus, zodat een nieuwe dienst
-> overal automatisch bereikbaar is. In te stellen in de akte-editor
-> (*Bereikbaar tijdens deze akte*), endpoint `PUT /meta/akte/:key/bereikbaarheid`.
+> overal automatisch bereikbaar is. In te stellen op het blad
+> *Instellingen* van een akte (`akte-blad.js`), endpoint `PUT /meta/akte/:key/bereikbaarheid`.
 > `GET /meta` levert een **afgeleid** `bereikbaarheid`-blok voor de aanvrager
 > (`_bereikbaarheidVoor()`): de client hoeft niet zelf te weten welke akte loopt.
 > Let op: `groups[gid].activeAkte` is een **object** `{key,num,title}`, niet de
@@ -2075,7 +2075,11 @@ dm-panel.js : akte-schrijven.js?v=57  api.js?v=334  bewaren.js?v=1  combat-canva
 >   toch anders af, dan zet `_pastLaag` gewone inkt aan. `_teken()` draait één keer per keer openen; van stand wisselen is een klasse.
 > - Op een Mac maken Alt+E, U, I, N en C letters met een accent, dus daar zijn het geen sneltoetsen (`altLetter`).
 > - Een vak dat zo hoog is als zijn tekst krijgt `_cursorVak`, dan opent de lijst bij `[[` onder de cursor.
-> Bewaakt door `tests/akte-schrijftafel.test.js` en `tests/akte-regie.test.js`.
+> - **`akte-blad.js`** is het tweede blad, *Instellingen*: titel, dag, banner, samenvatting, documenten, monsters en wat er
+>   bereikbaar is. Er is geen ander formulier meer (`_editAkte` opent dit). Het bewaart zichzelf met `bewaren.js` in vier delen;
+>   een lijst gaat altijd door `lijstSamen()`, zodat een tweede scherm niets kwijtraakt. `PUT /meta/hoofdstuk/:key` verandert
+>   alleen de velden die in het verzoek staan. Een nieuw veld: in `S`, in `lees` van *kop*, en in die route.
+> Bewaakt door `tests/akte-schrijftafel.test.js`, `tests/akte-blad.test.js` en `tests/akte-regie.test.js`.
 
 > **De lade: de tekst ís de regie tijdens het spelen.** De knop *Verhaal* in de
 > regie-balk opent geen zijpaneel meer maar een **lade** die omhoog schuift uit
@@ -5695,8 +5699,8 @@ een andere akte. Zie `docs/voorstel-documenten.md`.
 > **Ook een monster is agnostisch.** Het veld *Akte* (`chapter`) op een monster
 > is vervallen — zelfde reden als bij documenten: een kaartje beschrijft wát een
 > wezen is, niet wanneer het opduikt. Waar het thuishoort staat nu aan de
-> aktekant in `meta.hoofdstukken[key].monsters`, te beheren in de akte-editor
-> (*Monsters bij deze akte*), endpoint `PUT /meta/akte/:key/monsters`.
+> aktekant in `meta.hoofdstukken[key].monsters`, te beheren op het blad
+> *Instellingen* van die akte, endpoint `PUT /meta/akte/:key/monsters`.
 > De aktefilter in de Meesterkamer leest twee bronnen: die lijst **plus** de
 > monsters die in de encounters van die akte staan (`_monstersPerAkte()` in
 > `dm-panel.js`). Waarom een eigen lijst en niet puur afleiden: 11 van de 31
@@ -5733,8 +5737,8 @@ negen eigen routes. Dat is allemaal weg; wat overblijft is
   en de **logboekregel + dramatische onthulling** bij het onthullen — die hangt nu
   aan `PUT /entities/documenten/:id/visibility`, en alleen de eerste keer dat het
   document érgens opengaat.
-- **De akte noemt het document, niet andersom.** Te beheren in de akte-editor
-  (*Documenten bij deze akte*), endpoint `PUT /meta/akte/:key/documenten`. Het
+- **De akte noemt het document, niet andersom.** Te beheren op het blad
+  *Instellingen* van die akte, endpoint `PUT /meta/akte/:key/documenten`. Het
   Logboek groepeert daarop.
 - **Migratie:** `node scripts/documenten-naar-kaartjes.js <campagne> --schrijf`
   (gedraaid op grisburgh 31, prewett 1, Test 1; kopie ernaast).

@@ -22,6 +22,7 @@ import { api, campagneUitUrl } from './api.js?v=334';
 import { maakConcept } from './bewaren.js?v=1';
 import { maakAkteBewaarder } from './akte-bewaren.js?v=1';
 import { zet, zetAlles, verschil } from './tekstvak.js?v=1';
+import { openBlad, bladBewaar, bladWeg } from './akte-blad.js?v=1';
 import { SOORTEN, draad, kleurRegels, landing, plat, slashBij, slashRijen, zoekIn } from './akte-tafel.js?v=2';
 
 const esc  = s => window.app?.esc?.(s) ?? String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -108,6 +109,7 @@ let _tekst    = '';
 let _akteVersie = null;   // welke versie van de tekst de lade voor zich heeft
 let _bewaarder = null;    // zie akte-bewaren.js; alleen zolang het schrijfscherm openstaat
 let _split     = false;   // schrijven én zien, naast elkaar (op een telefoon: alleen het perkament)
+let _blad      = false;   // het blad met de eigenschappen van de akte (akte-blad.js) naast de tekst
 let _splitTimer = null;
 let _draadTimer = null;
 let _uit       = null;    // AbortController: haalt bij het sluiten alle luisteraars weg
@@ -156,6 +158,21 @@ function _meld(stand, wat) {
   }
   if (stand === 'samen') window._showToast?.('Samengevoegd met wat er op je andere scherm veranderde.');
 }
+
+// Het blad met instellingen gebruikt dezelfde regel bovenin. Van een veld ligt er geen kladje, dus
+// daar zegt hij eerlijk dat het nog niet weg is.
+function _meldBlad(stand, fout) {
+  const el = document.getElementById('akte-schrijf-status');
+  if (!el) return;
+  if (stand === 'fout') window._showToast?.('Niet bewaard: ' + (fout?.message || 'geen verbinding.'));
+  if (_bewaarder?.botst) return;   // die vraag gaat voor
+  el.textContent = { bezig: 'opslaan…', klaar: 'bewaard', fout: 'niet bewaard' }[stand] || '';
+  el.className = `akte-schrijf-status is-${stand === 'fout' ? 'kladje' : 'bewaard'}`;
+  el.title = '';
+  const a = window.app?.state?.meta?.hoofdstukken?.[_ch];
+  if (stand === 'klaar' && a) { _titel = _kopVan(a) || _titel; document.querySelector('.akte-schrijf-titel').textContent = _titel; }
+}
+const _kopVan = (a) => a.num != null && a.title ? `Akte ${a.num} · ${a.title}` : [...new Set([a.short, a.title].filter(Boolean))].join(' · ');
 
 // Op twee schermen dezelfde regel veranderd. Dat beslist de app niet: je ziet allebei de stukken.
 function _vraagBotsing({ mijn, hun }) {
@@ -1035,6 +1052,7 @@ function _teken() {
         <div class="at-standen" role="group" aria-label="Weergave">
           <button type="button" data-stand="schrijven" onclick="window.akteSchrijven.stand('schrijven')">Schrijven</button>
           <button type="button" data-stand="naast" onclick="window.akteSchrijven.stand('naast')"><span class="at-breed">Naast elkaar</span><span class="at-smal">Lezen</span></button>
+          <button type="button" data-stand="blad" aria-label="Instellingen" title="Titel, dag, banner, samenvatting, documenten, monsters en wat er bereikbaar is" onclick="window.akteSchrijven.stand('blad')"><span class="at-breed">Instellingen</span><span class="at-smal">${icon('settings')}</span></button>
         </div>
         ${window._helpBtn?.('akte_schrijven') ?? ''}
         <div class="akte-bestand-wrap">
@@ -1076,6 +1094,7 @@ function _teken() {
             </div>
           </div>
           <div class="akte-schrijf-voorbeeld" id="akte-schrijf-voorbeeld"></div>
+          <div class="at-blad" id="akte-blad" tabindex="-1" aria-label="Instellingen van deze akte"></div>
         </div>
       </div>
     </div>`;
@@ -1108,9 +1127,9 @@ function _teken() {
     const z = document.getElementById('at-zoek'); z?.focus(); z?.select();
   }, hoor);
   window.addEventListener('resize', () => { _pastLaag(); _syncVoorbeeld(); _slashPlek(); }, hoor);
-  window.addEventListener('online', () => _bewaarder?.nu(), hoor);
-  window.addEventListener('pagehide', () => _bewaarder?.nu(), hoor);
-  document.addEventListener('visibilitychange', () => document.hidden ? _bewaarder?.nu() : _kijkOfErIetsNieuwsIs(), hoor);
+  window.addEventListener('online', () => { _bewaarder?.nu(); bladBewaar(); }, hoor);
+  window.addEventListener('pagehide', () => { _bewaarder?.nu(); bladBewaar(); }, hoor);
+  document.addEventListener('visibilitychange', () => document.hidden ? (_bewaarder?.nu(), bladBewaar()) : _kijkOfErIetsNieuwsIs(), hoor);
   window.addEventListener('focus', _kijkOfErIetsNieuwsIs, hoor);
   _toetsenbord(el, hoor);
   document.fonts?.ready?.then(_pastLaag);
@@ -1126,9 +1145,12 @@ function _teken() {
 
 function _zetStand() {
   const el = document.getElementById('akte-schrijf-overlay');
-  el?.querySelector('.akte-schrijf-hoofd')?.classList.toggle('akte-schrijf-hoofd--split', _split);
+  const hoofd = el?.querySelector('.akte-schrijf-hoofd');
+  hoofd?.classList.toggle('akte-schrijf-hoofd--split', _split);
+  hoofd?.classList.toggle('akte-schrijf-hoofd--blad', _blad);
+  const nu = _blad ? 'blad' : _split ? 'naast' : 'schrijven';
   el?.querySelectorAll('[data-stand]').forEach(b => {
-    const aan = (b.dataset.stand === 'naast') === _split;
+    const aan = b.dataset.stand === nu;
     b.classList.toggle('is-aan', aan); b.setAttribute('aria-pressed', aan);
   });
 }
@@ -1386,11 +1408,17 @@ window.akteSchrijven = {
   },
 
   stand(welke) {
-    const naast = welke === 'naast';
-    if (naast === _split) return;
-    _split = naast; _slashDicht();
+    const naast = welke === 'naast', blad = welke === 'blad';
+    if (naast === _split && blad === _blad) return;
+    if (_blad) bladBewaar();
+    _split = naast; _blad = blad; _slashDicht();
     _zetStand();
-    if (_split) _tekenVoorbeeld(); else _ta()?.focus({ preventScroll: true });
+    if (_split) _tekenVoorbeeld();
+    else if (_blad) {
+      const vak = document.getElementById('akte-blad');
+      vak.focus({ preventScroll: true });
+      openBlad(vak, { ch: _ch, tekst: () => _ta()?.value ?? _tekst, isBeeld: (id) => _mediaType(id) === 'afbeelding', meld: _meldBlad });
+    } else _ta()?.focus({ preventScroll: true });
     _pastLaag();
   },
 
@@ -2109,12 +2137,15 @@ window.akteSchrijven = {
     // Staat er nog een vraag open, dan beslis je die eerst.
     if (_bewaarder?.botst) { document.getElementById('akte-botsing')?.scrollIntoView({ block: 'nearest' }); return; }
     if (klaar === false) window._showToast?.('Nog niet bewaard. Je tekst ligt als kladje in deze browser en staat er weer als je de akte opent.');
+    if (!(await bladBewaar()) && !confirm('Je instellingen zijn nog niet bewaard: er is geen verbinding. Toch sluiten?')) return;
+    bladWeg();
     _bewaarder?.weg(); _bewaarder = null;
     _uit?.abort(); clearTimeout(_splitTimer); clearTimeout(_draadTimer);
     document.body.classList.remove('akte-schrijf-open');
     document.getElementById('akte-schrijf-overlay')?.remove();
     _ch = null;
     window._logboekVerversen?.();
+    window._onAkteBeheerChange?.();
   },
 };
 
@@ -2135,7 +2166,7 @@ export function zetAkte(chapterKey, tekst, versie = null) {
 }
 
 // ── Openen ───────────────────────────────────────────────────────────────────
-export async function openAkteSchrijven(chapterKey, titel) {
+export async function openAkteSchrijven(chapterKey, titel, stand = 'schrijven') {
   if (!window.app?.isDM?.()) return;
   // Zonder de tekst van de server openen we niet: dan zou een leeg vel over je hoofdstuk heen bewaren.
   let regie;
@@ -2143,8 +2174,8 @@ export async function openAkteSchrijven(chapterKey, titel) {
   catch (e) { window._showToast?.('Kon de akte niet openen: ' + e.message); return; }
   _uit?.abort(); _uit = new AbortController();
   _ch = chapterKey;
-  _titel = [...new Set([regie.short, regie.title].filter(Boolean))].join(' · ') || titel || chapterKey;
-  _split = false;
+  _titel = _kopVan(regie) || titel || chapterKey;
+  _split = _blad = false;
   _tekst = regie.tekst || '';
   let el = document.getElementById('akte-schrijf-overlay');
   if (!el) {
@@ -2165,6 +2196,7 @@ export async function openAkteSchrijven(chapterKey, titel) {
   });
   if (_bewaarder.begin(_tekst, regie.versie) === 'terug') window._showToast?.('Je kladje van de vorige keer is teruggezet.');
   const ta = _ta();
-  ta.focus({ preventScroll: true }); ta.setSelectionRange(0, 0); _rol().scrollTop = 0;
+  ta.setSelectionRange(0, 0); _rol().scrollTop = 0;
+  if (stand === 'blad') window.akteSchrijven.stand('blad'); else ta.focus({ preventScroll: true });
   _bronnenLaden();
 }

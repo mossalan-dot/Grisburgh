@@ -17422,7 +17422,7 @@ router.get('/meta/akte/:key/regie', requireDM, (req, res) => {
   const meta = storage.readJSON('meta.json');
   const akte = meta.hoofdstukken?.[req.params.key];
   if (!akte) return res.status(404).json({ error: 'Akte niet gevonden' });
-  res.json({ tekst: akte.tekst || '', versie: _tekstVersie(akte.tekst), title: akte.title || '', short: akte.short || '',
+  res.json({ tekst: akte.tekst || '', versie: _tekstVersie(akte.tekst), num: akte.num ?? null, title: akte.title || '', short: akte.short || '',
              script: akte.script || [], monsters: akte.monsters || [], bladwijzer: akte.bladwijzer || null });
 });
 
@@ -17940,23 +17940,31 @@ router.put('/meta/app', requireDM, (req, res) => {
   res.json({ appTitle: meta.appTitle, appSubtitle: meta.appSubtitle, currency: meta.currency, inOverzicht: meta.inOverzicht !== false, embleem: meta.embleem || '', appIcon: meta.appIcon || '', factiesLabel: meta.factiesLabel || '', bronLink: meta.bronLink || '' });
 });
 
+// Alleen wat er in het verzoek staat verandert. Het blad met instellingen stuurt één veld tegelijk, en
+// een veld dat ontbreekt is er dan een dat niemand aanraakte.
+const _akteKort = (num, titel) => `A${num} \u00b7 ${titel.length > 22 ? titel.slice(0, 22) + '\u2026' : titel}`;
 router.put('/meta/hoofdstuk/:key', requireDM, (req, res) => {
+  const key = req.params.key, b = req.body || {};
   const meta = storage.readJSON('meta.json');
   if (!meta.hoofdstukken) meta.hoofdstukken = {};
-  const existing = meta.hoofdstukken[req.params.key] || {};
-  meta.hoofdstukken[req.params.key] = {
-    ...existing,
-    num:                 req.body.num   ?? 99,
-    title:               req.body.title || '',
-    dag:                 req.body.dag   || '',
-    short:               req.body.short || req.body.title || req.params.key,
-    bannerFocus:         req.body.bannerFocus         || '',
-    bannerImg:           req.body.bannerImg           || '',
-    spelersSamenvatting: req.body.spelersSamenvatting || '',
-  };
+  const oud = meta.hoofdstukken[key] || {};
+  const nu = { dag: '', bannerFocus: '', bannerImg: '', spelersSamenvatting: '', ...oud };
+  if ('num' in b || oud.num == null) nu.num = b.num ?? oud.num ?? 99;
+  for (const v of ['title', 'dag', 'bannerFocus', 'bannerImg', 'spelersSamenvatting']) if (v in b) nu[v] = String(b[v] ?? '');
+  nu.title = nu.title || oud.title || '';
+  // De korte naam loopt mee, tenzij hij meegestuurd is. Verandert er niets aan, dan blijft hij van de DM.
+  if (b.short) nu.short = b.short;
+  else if (!oud.short || nu.num !== oud.num || nu.title !== oud.title) nu.short = nu.title ? _akteKort(nu.num, nu.title) : key;
+  meta.hoofdstukken[key] = nu;
   storage.writeJSON('meta.json', meta);
+  // Wie deze akte nu speelt heeft er een kopie van de titel bij staan.
+  if (nu.num !== oud.num || nu.title !== oud.title) {
+    const dmState = readDmState();
+    const kopieen = [dmState, ...Object.values(dmState.groups || {})].map(x => x?.activeAkte).filter(a => a?.key === key);
+    if (kopieen.length) { for (const a of kopieen) { a.num = nu.num; a.title = nu.title; } storage.writeJSON('dm-state.json', dmState); }
+  }
   req.app.get('io').to(_campagneRoom(req)).emit('meta:updated');
-  res.json(meta.hoofdstukken[req.params.key]);
+  res.json(nu);
 });
 
 // ── Akte script (regie-balk voorbereiding) ──

@@ -1,7 +1,6 @@
 # De aktebouwer: wat kan beter, mooier en handiger
 
-> **Punt 1 tot en met 5 zijn gebouwd op 30 dec 2026.** Punt 6 (de instellingen van een akte op een tweede
-> blad) staat nog open.
+> **Alle zes de punten zijn gebouwd op 30 dec 2026.**
 
 30 dec 2026. Bekeken in een proefkopie met een akte van tien secties en twintig
 regieblokken, op 1280, 1180, 820 en 390 breed. Nog niets gebouwd.

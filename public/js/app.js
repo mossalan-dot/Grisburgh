@@ -1,9 +1,9 @@
 import { api, campagneUitUrl, zetCampagne } from './api.js?v=334';
 import { keuzeWoord, SPREUK_VOORWAARDEN } from './geeft.js?v=61';
 import { initCampagne, renderArchiefDeuren, renderAvontuurDeuren, renderDienstenDeuren, renderPersonages, renderLocaties, renderOrganisaties, renderVoorwerpen, renderDocumenten, openEditor, WEAPON_PROPERTIES, PARAMETERIZABLE_PROPS } from "./render-campagne.js?v=674";
-import { initArchief, renderLogboek, openLogboekEditor } from "./render-archief.js?v=176";
+import { initArchief, renderLogboek, openLogboekEditor } from "./render-archief.js?v=177";
 import { renderKaart, queueFlyTo, verversPins, nieuweKaart } from './render-kaart.js?v=52';
-import { renderDungeon } from './render-dungeon.js?v=98';
+import { renderDungeon } from './render-dungeon.js?v=99';
 import { renderRelatiemap } from './render-relatiemap.js?v=59';
 import { renderProgressie, levelupFeatures } from './render-progressie.js?v=174';
 import { acVan, AC_SOORT } from './ac-rekenen.js?v=1';
@@ -13,8 +13,8 @@ import './render-handleiding.js?v=2';
 import './render-melding.js?v=4';
 import { renderVaardigheden, zoekVaardigheden, heldenboekTekst } from './render-vaardigheden.js?v=413';
 import { renderStatblock } from './render-statblock.js?v=10';
-import { initSocket } from "./socket-client.js?v=140";
-import { initDmPanel } from "./dm-panel.js?v=476";
+import { initSocket } from "./socket-client.js?v=141";
+import { initDmPanel } from "./dm-panel.js?v=477";
 import { COND_INFO, COND_LABEL, COND_MET_PLAATJE, COND_ICON } from './conditions.js?v=8';
 import './media-picker.js?v=29';
 // Sfeer bij het vergroten van een kaart; hangt zichzelf op aan window.
@@ -4067,7 +4067,7 @@ function _kaartCard(type, m, dm, verdiepingen = null) {
 // eerste bestaande kaart: je drukte op + en keek naar Dreghaven.
 window._kaartNieuw = async function (type) {
   if (type === 'wereld') return nieuweKaart();
-  const { nieuweDungeon } = await import('./render-dungeon.js?v=98');
+  const { nieuweDungeon } = await import('./render-dungeon.js?v=99');
   nieuweDungeon();
 };
 
@@ -15640,6 +15640,16 @@ const HELP_CONFIG = {
       {
         titel: 'Zoeken',
         tekst: 'Bovenaan de secties zoek je in deze akte (**Ctrl+F** werkt ook). **Enter** gaat naar de volgende plek, met Shift naar de vorige.',
+        afbeelding: null,
+      },
+      {
+        titel: 'De instellingen van je akte',
+        tekst: 'Onder **Instellingen** staat alles wat geen verhaal is: het nummer en de titel, de dag, de banner, wat je spelers aan samenvatting lezen, en welke documenten en monsters erbij horen. Bovenaan zie je hoe hij in het logboek staat. Alles bewaart zichzelf.\n\nEen kaartje met een **streepjesrand** staat al in je tekst; tik erop en het is gekoppeld. Monsters met gekruiste zwaarden horen er vanzelf bij, want ze zitten in een gevecht van deze akte. Gekoppelde documenten staan onderaan deze akte in het logboek; onthullen doe je op het kaartje zelf.',
+        afbeelding: null,
+      },
+      {
+        titel: 'Bereikbaar',
+        tekst: 'Vink uit waar de party tijdens deze akte niet heen kan. Speelt hij ver van huis, zet dan eerst **alles dicht** en vink daarna aan wat meereist. Het gaat in zodra je deze akte speelt. Jij kunt er als DM altijd bij.',
         afbeelding: null,
       },
       {

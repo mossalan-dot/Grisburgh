@@ -119,6 +119,24 @@ describe('Akteregie: tekst en script blijven bij de DM', () => {
     assert.equal((await zet({ tekst: begin.tekst })).status, 200, 'zonder versie blijft de importer gewoon werken');
   });
 
+  // Het blad met instellingen stuurt één veld tegelijk; de rest hoort te blijven staan.
+  it('verandert alleen wat er in het verzoek staat', async () => {
+    const zet = (body) => req(server, 'PUT', '/api/meta/hoofdstuk/h7', body, dm);
+    await zet({ num: 7, title: 'De brug', short: 'Brug', bannerImg: 'plaat', spelersSamenvatting: 'Jullie waren er.' });
+    const na = (await zet({ dag: 'Dauwdag' })).body;
+    assert.deepEqual([na.num, na.title, na.short, na.bannerImg, na.spelersSamenvatting, na.dag], [7, 'De brug', 'Brug', 'plaat', 'Jullie waren er.', 'Dauwdag']);
+    assert.equal((await zet({ title: '' })).body.title, 'De brug', 'een leeg veld is halverwege typen');
+    assert.equal((await zet({ dag: '' })).body.dag, '', 'een dag mag wel leeg');
+  });
+
+  it('neemt een nieuwe titel mee naar wie de akte nu speelt', async () => {
+    await req(server, 'PUT', '/api/meta/hoofdstuk/h8', { num: 8, title: 'Oud' }, dm);
+    await req(server, 'POST', '/api/akte/actief', { key: 'h8', num: 8, title: 'Oud' }, dm);
+    const na = (await req(server, 'PUT', '/api/meta/hoofdstuk/h8', { title: 'Nieuw' }, dm)).body;
+    assert.equal(na.short, 'A8 \u00b7 Nieuw');
+    assert.equal((await req(server, 'GET', '/api/checklist', null, dm)).body.akte.titel, 'Nieuw');
+  });
+
   it('weigert die route voor een speler', async () => {
     const r = await req(server, 'GET', '/api/meta/akte/h1/regie', null, speler);
     assert.equal(r.status, 403);
