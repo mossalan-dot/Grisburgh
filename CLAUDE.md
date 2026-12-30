@@ -688,6 +688,31 @@ gevecht : gevecht-scherm.js?v=2  buit.js?v=2  kist.js?v=2  beurt-regels.js?v=4
 > - Kiezen: Instellingen → Campagne, en de stap *stijl* in de wizard. Het blad en het campagneboek volgen (`drukwerk()`), altijd licht.
 > Bewaakt door `tests/stijlen.test.js`, dat het contrast van de hele stylesheet narekent.
 
+> **Het klassespel vanaf een klassekaartje: de kijkstand** (30 dec 2026). In het
+> Heldenboek staat op elk class-kaartje een knop naar zijn eigen spel, en die
+> werkt ook als je die class niet speelt — dat boek wordt vooral door de DM
+> opengeslagen.
+> - **Geen tweede stand.** `GET /klassekracht/kijk/:klasse` draait dezelfde
+>   `_kkStand` op een wegwerpkopie van de dm-state met één verzonnen profiel
+>   (deze class, level 20, niets verbruikt). Een kracht die er morgen bij komt
+>   doet vanzelf mee. De Rage-stand gaat apart mee, want de rotswand leest die
+>   uit `/rage` en gaat er zonder niet open.
+> - **Welk spel bij welke class hoort wordt niet opgeschreven**: dezelfde
+>   `DEUR`-regels van je eigen blad, losgelaten op die verzonnen stand, plus
+>   `KAART_DEUR` voor de twee die je elders opent (Het Pact, de medaillekast).
+> - **Een kijkstand schrijft nooit, en dat staat op één plek.** `api.js` houdt
+>   alles tegen wat naar `characters/kijk` gaat: schrijven zegt het hardop,
+>   lezen krijgt stil `{}`. Twaalf spellen hebben samen twintig plekken die
+>   iets versturen; die poort per spel regelen vergeet je bij de dertiende.
+> - **De stand wordt vastgehouden in het `bij`-object**, niet uit een
+>   module-variabele gelezen: een spel houdt dat object zijn hele leven vast,
+>   en anders keek je even later alsnog naar je eigen personage — met knoppen
+>   die wél zouden schrijven.
+> - De knoppen komen ná de tekening binnen (`_spelKnoppenVullen` in
+>   render-vaardigheden.js vult `.vk-spel[data-klasse]`). Een class zonder spel
+>   houdt een lege plek; géén knop die zegt dat er niets is.
+> Bewaakt door `tests/klassespel-kijk.test.js`.
+
 > **Jouw beurt: `public/js/beurt.js`** (28 dec 2026). In een gevecht staat alles wat een speler kan op één
 > scherm: per Action, Bonus Action en Reaction zijn wapens, spells, krachten, features en drankjes.
 > - **`beurt-regels.js` zijn de regels** en weet niets van een scherm (`beurtStand`, `spellsPerVak`,
