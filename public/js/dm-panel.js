@@ -1,5 +1,5 @@
 import { api, huidigeCampagne } from './api.js?v=334';
-import { init as canvasInit, update as canvasUpdate, stop as canvasStop, acGetal, _beurtTitel } from './combat-canvas.js?v=58';
+import { init as canvasInit, update as canvasUpdate, stop as canvasStop, acGetal, _beurtTitel } from './combat-canvas.js?v=59';
 import { rij as beurtRij, voet as beurtVoet, balkje, paneel as gvPaneel, tafel as gvTafel, isUit } from './gevecht-scherm.js?v=2';
 import { beurtgroep, naarBeurt } from './beurt-regels.js?v=4';
 import { dmHtml as lootHtml } from './buit.js?v=2';

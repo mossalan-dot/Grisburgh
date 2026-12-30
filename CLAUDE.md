@@ -348,9 +348,9 @@ De app gebruikt querystring cache-busting (`?v=N`). **Vergeten = browser haalt o
 **Huidige versies (bij te houden):**
 
 ```
-index.html  : app.js?v=1683  sound-manager.js?v=21  theme.css?v=1188
-app.js      : ac-rekenen.js?v=1  adoptie.js?v=1  api.js?v=334  bastion.js?v=19  beurt.js?v=7
-              bijhouden.js?v=2  blad.js?v=5  bladtabs.js?v=5  bord.js?v=3  conditions.js?v=8  dagkeuze.js?v=16  diensten.js?v=2  dm-panel.js?v=479
+index.html  : app.js?v=1684  sound-manager.js?v=21  theme.css?v=1188
+app.js      : ac-rekenen.js?v=1  adoptie.js?v=1  api.js?v=334  bastion.js?v=19  beurt.js?v=8
+              bijhouden.js?v=2  blad.js?v=5  bladtabs.js?v=5  bord.js?v=3  conditions.js?v=8  dagkeuze.js?v=16  diensten.js?v=2  dm-panel.js?v=480
               dobbel-effect.js?v=2  dobbel-subklassen.js?v=2  dobbel3d.js?v=4
               geeft.js?v=62  geluidpaneel.js?v=5
               gevecht-regie.js?v=20  kaartsfeer.js?v=6
@@ -369,7 +369,7 @@ render-archief.js : avontuur.js?v=1
 render-relatiemap.js : doek.js?v=1  prikbord.js?v=2   (doek.js ook in render-kaart.js en render-dungeon.js)
 render-kaart.js : plekken.js?v=1
 render-campagne.js : kaartenbak.js?v=1   (ook in render-bestiarium.js)
-dm-panel.js : akte-schrijven.js?v=58  api.js?v=334  bewaren.js?v=1  combat-canvas.js?v=58
+dm-panel.js : akte-schrijven.js?v=58  api.js?v=334  bewaren.js?v=1  combat-canvas.js?v=59
               conditions.js?v=8  render-statblock.js?v=10  vanavond.js?v=1  vinden.js?v=1
 gevecht : gevecht-scherm.js?v=2  buit.js?v=2  kist.js?v=2  beurt-regels.js?v=4
 ```

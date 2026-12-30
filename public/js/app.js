@@ -14,7 +14,7 @@ import './render-melding.js?v=4';
 import { renderVaardigheden, zoekVaardigheden, heldenboekTekst } from './render-vaardigheden.js?v=415';
 import { renderStatblock } from './render-statblock.js?v=10';
 import { initSocket } from "./socket-client.js?v=146";
-import { initDmPanel } from "./dm-panel.js?v=479";
+import { initDmPanel } from "./dm-panel.js?v=480";
 import { COND_INFO, COND_LABEL, COND_MET_PLAATJE, COND_ICON } from './conditions.js?v=8';
 import './media-picker.js?v=29';
 // Sfeer bij het vergroten van een kaart; hangt zichzelf op aan window.
@@ -44,7 +44,7 @@ import './klassekracht.js?v=67';
 import './bastion.js?v=19';
 import './stemronde.js?v=16';
 import './gevecht-regie.js?v=20';
-import './beurt.js?v=7';
+import './beurt.js?v=8';
 import { paneelHtml as buitPaneel } from './buit.js?v=2';
 import { zet as zetTekst } from './tekstvak.js?v=1';
 import * as blad from './blad.js?v=5';

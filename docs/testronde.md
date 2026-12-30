@@ -5177,5 +5177,6 @@ benefits, waaronder een voorwaardelijke en een zonder vakje op het blad.
 - [ ] **Een volle kist op een telefoon** (TAB/SP): vijf of meer voorwerpen staan in twee brede kolommen, met elke naam binnen zijn kaart.
 - [ ] **De tong van de mimic** (TAB): hij komt achter uit de keel, door een gat in het gebit, en hangt over de rand. Hapt de kist dicht, dan is hij weg. Er drupt groen gif van de punt, en op de grond groeit een plasje.
 - [ ] **Conditions op het veld** (DM/TAB): geef iemand één, twee en zes conditions. Ze staan als donkere penningen op de onderrand van het portret, de naam blijft in beeld, en wat er niet bij past telt de laatste penning (+2). Met de muis erop lees je wat het is.
+- [ ] **Samen aan de beurt** (DM/TAB): bij twee of meer tegelijk staat er *zijn aan de beurt*, bij één *is aan de beurt*.
 - [ ] **Roll Initiative** (TAB): de streep laat het woord *tegen* vrij, en op een iPhone of iPad staat er geen gekleurd streepje achter *Roll*.
 - [ ] **Een lange rij** (TAB): zet acht of meer deelnemers in een gevecht. Onder het veld staan alle namen voluit; past het niet, dan loopt de rij door op een tweede regel. In een geopende kist ligt de tekst onderin vóór de kist.

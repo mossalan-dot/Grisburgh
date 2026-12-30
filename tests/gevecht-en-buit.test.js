@@ -111,6 +111,11 @@ describe('De getekende kist', () => {
 });
 
 describe('Klein maar leesbaar', () => {
+  it('zegt "zijn" als er meer tegelijk aan de beurt komen', () => {
+    const s = lees('public', 'js', 'combat-canvas.js'), f = vm.runInNewContext(s.match(/const _isAanDeBeurt = .*/)[0] + ';_isAanDeBeurt');
+    assert.strictEqual(f(['Orla']), 'is aan de beurt'); assert.strictEqual(f(['Rat 1', 'Rat 2']), 'zijn aan de beurt');
+    assert.strictEqual((s.match(/_isAanDeBeurt\(names\)/g) || []).length, 2); assert.doesNotMatch(s, /'[^'\n]*is aan de beurt'/);
+  });
   it('laat het gif van de tong op de grond vallen, en alleen als de bek openstaat', () => {
     const X = {}; vm.runInNewContext(`${kaal('kist.js')}; Object.assign(uit, { gifdruppels, stand });`, { uit: X, performance: { now: () => 0 }, window: {} });
     const teller = () => { let n = 0; return { c: new Proxy({}, { get: (o, k) => (k in o ? o[k] : k === 'bezierCurveTo' ? () => { n++; } : () => {}), set: (o, k, v) => { o[k] = v; return true; } }), n: () => n }; };

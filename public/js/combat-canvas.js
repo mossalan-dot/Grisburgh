@@ -270,7 +270,7 @@ function _updateState(combat) {
       const cs    = combat.combatants || [];
       const group = beurtgroep(cs, newTurn);
       const names = group.map(i => cs[i]?.name).filter(Boolean);
-      const turnSub = names.length ? _beurtTitel(names) + ' is aan de beurt' : 'BEGINT';
+      const turnSub = names.length ? `${_beurtTitel(names)} ${_isAanDeBeurt(names)}` : 'BEGINT';
       _announcement = { t0: performance.now(), type: 'round',
         title: `RONDE ${newRound}`, subtitle: turnSub, color: null,
         verteller: _verteller(combat, newRound) };
@@ -286,7 +286,7 @@ function _updateState(combat) {
                   : ctype === 'summon' ? '#c090f8'
                   :                     '#f07858';
       _announcement = { t0: performance.now(), type: 'turn',
-        title: _beurtTitel(names), subtitle: 'is aan de beurt', color };
+        title: _beurtTitel(names), subtitle: _isAanDeBeurt(names), color };
       // Puls-ring in themakleur rondom actieve combatant(en)
       const pulseColor = ctype === 'monster' ? _mc : _pc;
       const pulseIds   = group.map(i => cs[i]?.id).filter(Boolean);
@@ -719,6 +719,9 @@ export function _beurtTitel(namen) {
   if (delen.length <= 2) return delen.join(' & ');
   return `${delen.slice(0, 2).join(' & ')} +${delen.length - 2}`;
 }
+
+/** Eén is aan de beurt, meer zijn dat. */
+const _isAanDeBeurt = (namen) => `${namen.length > 1 ? 'zijn' : 'is'} aan de beurt`;
 
 // Krimp de tekst tot hij binnen maxW past; pas als dat niet lukt, afkappen.
 function _pasTekst(ctx, tekst, maxW, startSz, minSz, vet) {
