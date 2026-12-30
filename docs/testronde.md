@@ -5174,3 +5174,4 @@ benefits, waaronder een voorwaardelijke en een zonder vakje op het blad.
 - [ ] **Veel voorwerpen** (TAB): met zeven voorwerpen past alles op tafel zonder scrollen
 - [ ] **Een mimic** (TAB): aan de dichte kist zie je niets. Tik erop: eerst een kier met tanden, dan ogen en een tong, en hij hapt. Ook daarna blijft hij af en toe happen. Laat je daarna een gewone kist zien, dan komt die ervoor in de plaats
 - [ ] **Afbreken en herladen** (DM/TAB): *Afbreken* haalt de kist overal weg. Herlaad het tafelscherm terwijl de kist open is: hij staat er weer, meteen open
+- [ ] **Een lange rij** (TAB): zet acht of meer deelnemers in een gevecht. Onder het veld staan alle namen voluit; past het niet, dan loopt de rij door op een tweede regel. In een geopende kist ligt de tekst onderin vóór de kist.
