@@ -348,7 +348,7 @@ De app gebruikt querystring cache-busting (`?v=N`). **Vergeten = browser haalt o
 **Huidige versies (bij te houden):**
 
 ```
-index.html  : app.js?v=1676  sound-manager.js?v=19  theme.css?v=1182
+index.html  : app.js?v=1678  sound-manager.js?v=19  theme.css?v=1182
 app.js      : ac-rekenen.js?v=1  adoptie.js?v=1  api.js?v=334  bastion.js?v=19  beurt.js?v=4
               bijhouden.js?v=2  blad.js?v=5  bladtabs.js?v=5  bord.js?v=3  conditions.js?v=8  dagkeuze.js?v=16  diensten.js?v=2  dm-panel.js?v=477
               dobbel-effect.js?v=2  dobbel-subklassen.js?v=2  dobbel3d.js?v=4
@@ -357,7 +357,7 @@ app.js      : ac-rekenen.js?v=1  adoptie.js?v=1  api.js?v=334  bastion.js?v=19  
               klanken.js?v=3  klassekracht.js?v=65  leven.js?v=6  lint.js?v=2
               media-picker.js?v=29  omslaan.js?v=7  overgang.js?v=4  rage.js?v=23
               render-archief.js?v=180  render-bestiarium.js?v=60
-              render-campagne.js?v=678  render-dungeon.js?v=100
+              render-campagne.js?v=679  render-dungeon.js?v=100
               render-handleiding.js?v=2  render-kaart.js?v=53
               render-melding.js?v=4  render-progressie.js?v=175
               render-relatiemap.js?v=62  render-spreuken.js?v=84
@@ -1254,6 +1254,8 @@ dm-panel.js : akte-schrijven.js?v=58  api.js?v=334  bewaren.js?v=1  combat-canva
 >   ook een leeg tabblad. Wie een kaartje opent roept `_gezien()?.zag()` aan; dat staat op twee plekken, de tegel en het venster.
 > - **Het venster is `.ds`**: `.ds-plaat`, `.ds-tekst` en `.ds-zij` (knoppen en aantekeningen). Iets nieuws komt in `infoHtml` of `zijHtml`.
 >   Of de plaat links of boven staat volgt uit zijn verhouding, bij het laden. Zet een groep met een kop nooit op `grid-auto-flow: dense`.
+> - **Een ster verhuist een open kaartje niet**: `_tegelPlek` onthoudt aan welke kant het ligt tot het dichtgaat (`_plekVrij`).
+> - Het tellertje in de bovenbalk (20/22) is er alleen voor de DM.
 > Bewaakt door `tests/kaartenbak.test.js`.
 
 > **Hoe een class cast: `lib/spellcasting.js`** (30 dec 2026). Negen namen in de code bepaalden wie slots had. Nu is er

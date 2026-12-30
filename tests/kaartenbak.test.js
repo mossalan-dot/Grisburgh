@@ -104,6 +104,23 @@ describe('De tegels en het venster', () => {
     assert.match(lees('css', 'theme.css'), /\.ds:not\(:has\(> \.ds-zij\)\):is\(\.ds--liggend, :not\(\.ds--beeld\)\) \{/);
   });
   it('zet geen label bij wat je al ziet', () => { assert.match(stuk(C, "tab === 'documenten' && [", 'continue'), /'docType', 'briefstijl'/); assert.match(stuk(C, 'const _heroBadges = ', '\n'), /b\.label !== 'NPC'/); });
+  it('laat het tellertje in de bovenbalk alleen aan de DM zien', () => {
+    const s = stuk(lees('js', 'app.js'), 'window._updateDiscoveryChip = ', '\n};');
+    assert.match(s, /state\.role !== 'dm'\) return hide\(\);[\s\S]*_ensureDiscoveryData/);
+  });
+  it('laat een open kaartje liggen als je het een ster geeft, tot het dichtgaat', () => {
+    const maak = new Function('favs', 'uitgewaaierd', `
+      const _tegelOpen = {}, _tegelPlek = {}, _stapelStandLees = () => uitgewaaierd, _favIds = () => favs;
+      ${stuk(C, 'function _liggenBijFavs(', '\n}\n')}\n}\n${stuk(C, 'function _plekVrij(', '\n}\n')}\n}
+      return { _tegelOpen, _tegelPlek, bij: () => [..._liggenBijFavs('p', favs)], vrij: () => _plekVrij('p') };`);
+    let t = maak(new Set(['a', 'b']), false); t._tegelOpen.p = 'a'; t._tegelPlek.p = { id: 'a', fav: false };
+    assert.deepEqual(t.bij(), ['b'], 'niet in de dichte stapel'); assert.equal(t.vrij(), true); assert.equal(t.vrij(), false);
+    t._tegelOpen.p = null; assert.deepEqual(t.bij(), ['a', 'b'], 'dicht: nu wel');
+    t = maak(new Set(['b']), true); t._tegelOpen.p = 'a'; t._tegelPlek.p = { id: 'a', fav: true };
+    assert.deepEqual(t.bij().sort(), ['a', 'b'], 'ster eraf: blijft bij de favorieten zolang hij open is');
+    const f = stuk(C, 'window._tegelFavoriet = ', '\n};'); assert.match(f, /open && _tegelOpen\[type\] === id \? \{ alleen: \[id\] \}/);
+    for (const k of ['window._tegelDicht = ', 'window._tegelKlik = ']) assert.match(stuk(C, k, '\n};'), /verhuist = _plekVrij\(type\)[\s\S]*verhuist \? \{\} :/);
+  });
   it('zet het maatje van het venster weer terug', () => { assert.match(stuk(lees('js', 'app.js'), 'function openModal(', '\n}\n'), /classList\.remove\('modal--wide', 'modal--kaartje'\)/); });
   it('geeft elk tabblad een boekje, ook het venster van een document', () => { for (const k of ['personages', 'locaties', 'organisaties', 'voorwerpen', 'documenten']) assert.match(lees('js', 'app.js'), new RegExp(`hulp_kijk_${k}_info:`)); });
 });

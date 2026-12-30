@@ -5141,5 +5141,7 @@ benefits, waaronder een voorwaardelijke en een zonder vakje op het blad.
 - [ ] **Het grote venster** (ALL): bij een staand portret staat de tekst ernaast, bij een liggende plaat eronder. Wie erbij hoort staat er met zijn gezicht. Een filmpje speelt op de plaat zelf
 - [ ] **Je knoppen** (DM): zichtbaarheid, houding, toestand, bewerken en je aantekeningen staan samen in de smalle kolom
 - [ ] **Een document** (ALL): op het kaartje lees je de eerste regels in het juiste handschrift; een gecodeerde brief laat alleen tekens zien. De DM kan een document nu ook op *Vaag* zetten
+- [ ] **Een ster op een open kaartje** (speler): klap een kaartje open en geef het een ster. Het blijft open op dezelfde plek; pas als je het dichtdoet gaat het naar de stapel. Haal je de ster eraf, dan blijft het ook staan tot het dichtgaat
+- [ ] **Geen telling van wat verborgen is** (DM en speler): als DM staat er op een archieftabblad een tellertje in de bovenbalk (20/22); als speler staat het er niet, ook niet als er net iets onthuld wordt
 - [ ] **Een vaag kaartje** (speler): tikken geeft een korte melding in plaats van niets
 - [ ] **Bestiarium** (DM): ligt op naam, en op creature type, challenge of wat de party weet. Een *Large Beast* ligt bij de Beasts

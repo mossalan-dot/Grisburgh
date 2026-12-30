@@ -1,6 +1,6 @@
 import { api, campagneUitUrl, zetCampagne } from './api.js?v=334';
 import { keuzeWoord, SPREUK_VOORWAARDEN } from './geeft.js?v=61';
-import { initCampagne, renderArchiefDeuren, renderAvontuurDeuren, renderDienstenDeuren, renderPersonages, renderLocaties, renderOrganisaties, renderVoorwerpen, renderDocumenten, openEditor, WEAPON_PROPERTIES, PARAMETERIZABLE_PROPS } from "./render-campagne.js?v=678";
+import { initCampagne, renderArchiefDeuren, renderAvontuurDeuren, renderDienstenDeuren, renderPersonages, renderLocaties, renderOrganisaties, renderVoorwerpen, renderDocumenten, openEditor, WEAPON_PROPERTIES, PARAMETERIZABLE_PROPS } from "./render-campagne.js?v=679";
 import { initArchief, renderLogboek, openLogboekEditor } from "./render-archief.js?v=180";
 import { renderKaart, queueFlyTo, verversPins, nieuweKaart } from './render-kaart.js?v=53';
 import { renderDungeon, verversDungeon, plattegrondje, groepVanSpeler } from './render-dungeon.js?v=100';
@@ -945,7 +945,7 @@ const _DIENST_AMB_LABELS = {
 
 // ── Ontdekkings-meter in de header (feature #5) ──
 // Toont voor de huidige archiefcategorie hoeveel de (actieve) groep ontdekt heeft.
-// Zichtbaar voor speler én DM; alleen op de archief-categorieën.
+// Alleen voor de DM, op de archief-categorieën.
 const _DISCOVERY_META = {
   personages:   { ic: 'user',        accent: '#2a6a3a' },
   locaties:     { ic: 'castle',      accent: '#2a5a8a' },
@@ -972,7 +972,8 @@ window._updateDiscoveryChip = async function(force) {
   const hide = () => { chip.classList.add('hidden'); _scheduleFitHeader(); };
   const section = state.activeSection;
   const meta = _DISCOVERY_META[section];
-  if (!meta) return hide();
+  // Alleen voor de DM: 20/22 vertelt een speler dat er nog twee kaartjes verborgen zijn.
+  if (!meta || state.role !== 'dm') return hide();
   const data = await _ensureDiscoveryData(force);
   if (state.activeSection !== section) return; // tijdens fetch van sectie gewisseld
   const d = data?.[section];

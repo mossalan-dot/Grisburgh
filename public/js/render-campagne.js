@@ -4546,7 +4546,8 @@ function filterEntities(type, list) {
     filtered = filtered.filter(_isConcept);
   } else if (sf === '__bladwijzer__') {
     const bmIds = new Set((window.app?.state?.bookmarks || []).map(b => b.id));
-    filtered = filtered.filter(e => bmIds.has(e.id));
+    // Wat je net weghaalde maar nog openstaat, blijft tot je het dichtdoet.
+    filtered = filtered.filter(e => bmIds.has(e.id) || (_tegelOpen[type] === e.id && _tegelPlek[type]?.id === e.id));
   } else if (sf === '__winkel__' && type === 'locaties') {
     filtered = filtered.filter(e => e.data?.locType === 'Winkel');
   }
@@ -4982,6 +4983,24 @@ function _stapelStandLees(type) {
 function _stapelStandZet(type, uit) {
   _stapelUit[type] = uit;
   try { localStorage.setItem('stapelUit:' + type, uit ? '1' : '0'); } catch { /* geen opslag, dan maar deze sessie */ }
+}
+
+// Geef je een open kaartje een ster, dan blijft het liggen waar het ligt: het
+// verhuist pas naar (of van) de stapel als je het dichtdoet. Hier staat waar.
+const _tegelPlek = {};          // type → { id, fav }: aan welke kant het open kaartje ligt
+function _liggenBijFavs(type, favs) {
+  const id = _tegelOpen[type], s = _tegelPlek[type], uit = new Set(favs);
+  if (!id) return uit;
+  if (s?.id === id) uit[s.fav ? 'add' : 'delete'](id);
+  // Een open favoriet zit nooit ónzichtbaar in een dichte stapel.
+  else if (!_stapelStandLees(type)) uit.delete(id);
+  return uit;
+}
+// Het kaartje gaat dicht: mag het nu verhuizen? Dan moet het hele raster opnieuw.
+function _plekVrij(type) {
+  const s = _tegelPlek[type];
+  delete _tegelPlek[type];
+  return !!s && s.fav !== _favIds(type).has(s.id);
 }
 
 const _favIds = (type) => new Set((window.app?.state?.bookmarks || []).filter(b => b.type === type).map(b => b.id));
@@ -5461,16 +5480,16 @@ function _stapelHtml(type, favs, uit) {
 // favorieten zijn en er niet gezocht of gefilterd wordt: een filter is een
 // vraag, en dan wil je het antwoord in zijn gewone volgorde.
 function _tegelRasterHtml(type, list) {
-  const favs = _favIds(type);
-  const stapelMag = !isDM() && favs.size && !searchQueries[type] && !subtypeFilters[type] && !waardeFilters[type]?.size;
+  const favs = _favIds(type), liggen = _liggenBijFavs(type, favs);
+  const stapelMag = !isDM() && liggen.size && !searchQueries[type] && !subtypeFilters[type] && !waardeFilters[type]?.size;
   // In groepen, met een kop erboven. Bij *Naam* en tijdens het zoeken niet.
   const inGroepen = (l) => searchQueries[type] || _wijze(type) === 'naam'
     ? l.map(e => _tegelHtml(type, e, { fav: favs.has(e.id) })).join('')
     : _groepen(type, l).map((g, i) => kb.groepKop(g, i) + g.items.map(e => _tegelHtml(type, e, { fav: favs.has(e.id) })).join('')).join('');
   if (!stapelMag) return inGroepen(list);
-  const fav = list.filter(e => favs.has(e.id));
+  const fav = list.filter(e => liggen.has(e.id));
   if (!fav.length) return inGroepen(list);
-  const rest = list.filter(e => !favs.has(e.id));
+  const rest = list.filter(e => !liggen.has(e.id));
   const uit = _stapelStandLees(type);
   // **Een streep tussen de twee.** Uitgewaaierd staan de favorieten gewoon
   // vooraan in hetzelfde raster, en dan zie je niet waar ze ophouden — het
@@ -5478,7 +5497,7 @@ function _tegelRasterHtml(type, list) {
   // De streep neemt een hele rasterrij in en staat er alleen als er aan
   // allebei de kanten iets staat.
   return _stapelHtml(type, fav, uit)
-    + (uit ? fav.map(e => _tegelHtml(type, e, { fav: true })).join('') : '')
+    + (uit ? fav.map(e => _tegelHtml(type, e, { fav: favs.has(e.id) })).join('') : '')
     + (uit && rest.length ? `<div class="tegel-scheiding" aria-hidden="true"><span>Favorieten</span></div>` : '')
     + inGroepen(rest);
 }
@@ -5719,7 +5738,7 @@ function _bladVoorZoekterm(type, bladen) {
 window._tegelKlik = (type, id) => {
   if (_tegelOpen[type] !== id) {
     const e = (entities[type] || []).find(x => x.id === id);
-    const vorige = _tegelOpen[type];
+    const vorige = _tegelOpen[type], verhuist = _plekVrij(type);
     _tegelOpen[type] = id;
     _tegelVoorladen(type, id);
     // Kwam er een geheim of een roddel bij, dan gaat hij dáár open.
@@ -5728,7 +5747,7 @@ window._tegelKlik = (type, id) => {
       : nieuw === 'Nieuwe roddel' ? bladen.findIndex(b => b.soort === 'roddels') : -1;
     _tegelBlad[id] = waar > 0 ? waar : _bladVoorZoekterm(type, bladen);
     if (e && _gezien()?.zag(type, e)) _kopBij(type, $(`#section-${type}`));
-    _tegelHerteken(type, { alleen: [vorige, id] });
+    _tegelHerteken(type, verhuist ? {} : { alleen: [vorige, id] });
     // Breng hem in beeld als hij onderaan uitklapt.
     setTimeout(() => document.querySelector(`#section-${type} .tegel[data-sleutel="${CSS.escape(id)}"]`)
       ?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 360);
@@ -5761,9 +5780,9 @@ window._tegelNaar = async (type, id, i) => {
 
 window._tegelDicht = (type) => {
   if (!_tegelOpen[type]) return;
-  const vorige = _tegelOpen[type];
+  const vorige = _tegelOpen[type], verhuist = _plekVrij(type);
   _tegelOpen[type] = null;
-  _tegelHerteken(type, { alleen: [vorige] });
+  _tegelHerteken(type, verhuist ? {} : { alleen: [vorige] });
 };
 
 // Het venster groeit uit de tegel en krimpt er bij het sluiten weer in. Dat
@@ -5921,6 +5940,7 @@ window._stapelKlik = async (type) => {
   const uit = !_stapelStandLees(type);
   const vanaf = stapel.getBoundingClientRect();
   if (!uit) {
+    delete _tegelPlek[type];
     // Terug op de stapel: eerst vliegen ze erin, dan schuift de rest omhoog.
     const favs = [...grid.querySelectorAll('.tegel--favoriet')];
     const rustig = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -5937,7 +5957,7 @@ window._stapelKlik = async (type) => {
 };
 
 // Favoriet maken of weghalen hertekent het raster: de tegel verhuist naar de
-// stapel of terug in de rij.
+// stapel of terug in de rij. Staat hij open, dan pas bij het dichtdoen.
 window._tegelFavoriet = async (type, id) => {
   const e = (entities[type] || []).find(x => x.id === id);
   const knop = () => document.querySelector(`#section-${type} .tegel[data-sleutel="${CSS.escape(id)}"] .tegel-ster`);
@@ -5946,9 +5966,11 @@ window._tegelFavoriet = async (type, id) => {
   // dan zet het hertekenen hem vanzelf terug.
   if (k) { k.textContent = aan ? '★' : '☆'; k.classList.toggle('is-aan', aan); }
   const na = window._overgang.ster(knop, aan);
+  const open = _tegelOpen[type] === id;
+  if (open && _tegelPlek[type]?.id !== id) _tegelPlek[type] = { id, fav: !aan && _stapelStandLees(type) };
   try { await window._toggleBookmark?.(type, id, e?.name || ''); }
   catch { window._showToast?.('Bewaren lukte niet. Probeer het nog eens.'); }
-  _tegelHerteken(type);
+  _tegelHerteken(type, open && _tegelOpen[type] === id ? { alleen: [id] } : {});
   na();
 };
 
