@@ -15,7 +15,7 @@ groot het is. Bijgewerkt 15 sep 2026.
       de telefoon en vinden zijn gebouwd. Nog open: de aankleding per tabblad.
 - [ ] **De aktebouwer** → `docs/voorstel-aktebouwer.md` (30 dec 2026). Vijf fouten (onder meer: ongedaan maken
       werkt niet na invoegen, en op een telefoon kun je hem niet sluiten) en zes voorstellen. Nog niets gebouwd.
-- [ ] **Filteren op boek in het Heldenboek.** De boekcode (PHB'24, MM, XGE…)
+- [ ] **Filteren op boek in het Heldenboek.** *(30 dec 2026: feats en backgrounds liggen nu op boek met* Op boek*; bij de features van een class kan het nog niet.)* De boekcode (PHB'24, MM, XGE…)
       stond als label linksboven op elke tegel en is er op 12 dec 2026 uit
       gehaald: hij lag op precies dezelfde coördinaat als de actiepil, dus bij
       een feature met een Bonus Action las je "MM" half onder een dubbele pijl.

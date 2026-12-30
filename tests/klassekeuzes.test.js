@@ -168,13 +168,12 @@ describe('De klassekeuzes van een class', () => {
   });
 
   it('houdt de tekenkiezer binnen het scherm', () => {
-    // De kiezer stond in de subclass-kolom op `left: 0` en klapte dus naar
-    // **rechts** open — terwijl die kolom zelf al tegen de rechterrand staat.
-    // Bij een smaller venster liep het paneel het scherm uit en duwde het de
-    // pagina opzij. Zo werd het gemeld.
+    // Hij stond ooit rechts en klapte naar **rechts** open: het scherm uit. Nu
+    // staat hij links boven de lijst, en op een telefoon is het paneel zo breed
+    // als de balk, waar de knop ook staat.
     const css = lees('public/css/theme.css');
-    assert.match(css, /\.vd-subkolom \.vaardig-tekens-lijst \{ left: auto; right: 0; \}/,
-      'het paneel klapt in de rechterkolom weer naar rechts open');
+    assert.match(css, /\.vaardig-tekens \{ position: static; \} \.vaardig-tekens \.vaardig-tekens-lijst \{ left: 0; right: 0;/,
+      'het paneel hangt op een telefoon aan de knop en loopt dan het scherm uit');
     // En een harde grens, want `min-width` alleen is een belofte die een smal
     // venster niet kan waarmaken.
     const blok = css.slice(css.indexOf('.vaardig-tekens-lijst {'), css.indexOf('.vaardig-tekens-regel {'));

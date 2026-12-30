@@ -15,7 +15,7 @@ const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').
 const _nl = (a, b) => String(a).localeCompare(String(b), 'nl', { sensitivity: 'base', numeric: true });
 
 export const TABS = [
-  { id: 'archief',      label: 'Overzicht',    icoon: 'folder-open' },
+  { id: 'archief',      label: 'Overzicht',    icoon: 'folder-open', begin: true },
   { id: 'personages',   label: 'Personages',   icoon: 'user' },
   { id: 'locaties',     label: 'Locaties',     icoon: 'castle' },
   { id: 'organisaties', label: 'Organisaties', icoon: 'landmark' },
@@ -28,15 +28,17 @@ export const TABS = [
  * De tabbladen. `telling` is het aantal per tabblad, `treffers` alleen als er
  * gezocht wordt: dan zegt elk tabblad hoeveel hij vond, en neem je je zoekterm
  * mee als je erheen gaat. `nieuw` is hoeveel er sinds je vorige bezoek bij kwam.
+ * De naslag gebruikt dezelfde balk met een eigen `lijst`; `haak` is dan het
+ * object op `window` dat naar de knoppen luistert.
  */
-export function tabs({ nu, dm = false, weg = [], telling = {}, treffers = null, nieuw = {} }) {
-  return `<nav class="kb-tabs" aria-label="Archief">${TABS
+export function tabs({ nu, dm = false, weg = [], telling = {}, treffers = null, nieuw = {}, lijst = TABS, haak = '_kb', naam = 'Archief' }) {
+  return `<nav class="kb-tabs" aria-label="${naam}">${lijst
     .filter(t => (!t.dm || dm) && !weg.includes(t.id))
     .map(t => {
       const n = treffers ? treffers[t.id] : telling[t.id];
-      const leeg = !!treffers && t.id !== 'archief' && t.id !== nu && !n;
+      const leeg = !!treffers && !t.begin && t.id !== nu && !n;
       return `<button type="button" class="kb-tab${t.id === nu ? ' is-aan' : ''}${leeg ? ' is-leeg' : ''}${treffers && n ? ' heeft-treffer' : ''}"
-        data-kb="${t.id}" ${t.id === nu ? 'aria-current="page"' : ''} onclick="window._kb.naar('${t.id}')">
+        data-kb="${t.id}" ${t.id === nu ? 'aria-current="page"' : ''} onclick="window.${haak}.naar('${t.id}')">
         ${icon(t.icoon, t.icoon === 'castle' ? { cls: 'icon-gi' } : undefined)}<span>${t.label}</span>${
         n === undefined || n === '' || n === null ? '' : `<b>${n}</b>`}${
         nieuw[t.id] ? `<i class="kb-stip" title="${nieuw[t.id]} nieuw"></i>` : ''}</button>`;
@@ -49,7 +51,7 @@ export function kop({ nu, zoek = '', woord = '', invoer = '', knoppen = '', ...r
     <div class="kb-balk">
       <div class="kb-zoek">${icon('search')}<input type="text" class="search-input" value="${esc(zoek)}"
         placeholder="Zoek ${esc(woord)}" aria-label="Zoek ${esc(woord)}" oninput="${invoer}">
-        <button type="button" class="kb-wis${zoek ? '' : ' hidden'}" title="Zoekveld leegmaken" onclick="window._kb.wis('${nu}')">${icon('x')}</button></div>
+        <button type="button" class="kb-wis${zoek ? '' : ' hidden'}" title="Zoekveld leegmaken" onclick="window.${rest.haak || '_kb'}.wis('${nu}')">${icon('x')}</button></div>
       ${knoppen}
     </div></div>`;
 }

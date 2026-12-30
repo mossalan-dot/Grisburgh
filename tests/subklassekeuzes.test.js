@@ -78,7 +78,7 @@ describe('Het Heldenboek en de opties van een subclass', () => {
     assert.strictEqual((knip('function _filtered(', '\n}\n').match(/lijstNr\(a\) - lijstNr\(b\)/g) || []).length, 2);
   });
   it('zet op level geen kop tussen elke feature van class en subclass', () => {
-    assert.match(knip('function _paint()', 'const metKoppen'), /kopVan = \(it\) => \(it\.soort === 'keuzeoptie' \|\| opSectie \? _sectieVan\(it\) : ''\)/);
+    assert.match(knip('function _paint()', 'const metKoppen'), /: \(it\.soort === 'keuzeoptie' \|\| opSectie \? _sectieVan\(it\) : ''\)/);
   });
   it('geeft het subclasskaartje de knop', () => {
     assert.match(knip('function _subklasseKaartHtml(', '\n}\n'), /_klassekeuzeKnoppen\(klasse, sub\)/);

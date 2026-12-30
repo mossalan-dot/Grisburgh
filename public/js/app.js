@@ -1,17 +1,17 @@
 import { api, campagneUitUrl, zetCampagne } from './api.js?v=334';
 import { keuzeWoord, SPREUK_VOORWAARDEN } from './geeft.js?v=62';
-import { initCampagne, renderArchiefDeuren, renderAvontuurDeuren, renderDienstenDeuren, renderPersonages, renderLocaties, renderOrganisaties, renderVoorwerpen, renderDocumenten, openEditor, WEAPON_PROPERTIES, PARAMETERIZABLE_PROPS } from "./render-campagne.js?v=680";
+import { initCampagne, renderArchiefDeuren, renderAvontuurDeuren, renderDienstenDeuren, renderPersonages, renderLocaties, renderOrganisaties, renderVoorwerpen, renderDocumenten, openEditor, WEAPON_PROPERTIES, PARAMETERIZABLE_PROPS } from "./render-campagne.js?v=681";
 import { initArchief, renderLogboek, openLogboekEditor } from "./render-archief.js?v=181";
 import { renderKaart, queueFlyTo, verversPins, nieuweKaart } from './render-kaart.js?v=53';
 import { renderDungeon, verversDungeon, plattegrondje, groepVanSpeler } from './render-dungeon.js?v=101';
 import { renderRelatiemap } from './render-relatiemap.js?v=62';
 import { renderProgressie, levelupFeatures } from './render-progressie.js?v=176';
 import { acVan, AC_SOORT } from './ac-rekenen.js?v=1';
-import { renderBestiarium } from './render-bestiarium.js?v=60';
-import { renderSpreuken } from './render-spreuken.js?v=85';
+import { renderBestiarium } from './render-bestiarium.js?v=61';
+import { renderSpreuken } from './render-spreuken.js?v=86';
 import './render-handleiding.js?v=2';
 import './render-melding.js?v=4';
-import { renderVaardigheden, zoekVaardigheden, heldenboekTekst } from './render-vaardigheden.js?v=415';
+import { renderVaardigheden, zoekVaardigheden, heldenboekTekst } from './render-vaardigheden.js?v=416';
 import { renderStatblock } from './render-statblock.js?v=10';
 import { initSocket } from "./socket-client.js?v=146";
 import { initDmPanel } from "./dm-panel.js?v=481";
@@ -1945,7 +1945,7 @@ async function _landingNieuwTegel() {
   if (!host || !_groepsWachtwoord || document.getElementById('landing-nieuw')) return;
   let stand = null;
   try {
-    await import('./personage-maken.js?v=278');
+    await import('./personage-maken.js?v=279');
     stand = await window.personageMaken.stand();
   } catch { return; }
   if (stand?.instellingen && stand.instellingen.aan === false) return;
@@ -1967,7 +1967,7 @@ async function _landingNieuwTegel() {
 
 async function _landingNieuw() {
   try {
-    await import('./personage-maken.js?v=278');
+    await import('./personage-maken.js?v=279');
     const stand = await window.personageMaken.stand();
     // Ook als hij al bij de DM ligt: dan zie je dat, en kun je hem nog
     // terughalen om iets te veranderen.
@@ -15565,23 +15565,30 @@ const HELP_CONFIG = {
         afbeelding: null,
       },
       {
-        titel: 'Vier deuren, dan één laag',
-        tekst: 'Je begint met vier keuzes: **Classes**, **Species**, **Backgrounds** en **Feats & Epic Boons**. Achter een deur staan alle classes (of de species, of de backgrounds); kies er een en je krijgt het kaartje met hit die, saving throws, proficiencies en skills, daaronder de **subclasses** als kaartjes, en daaronder pas de losse features. Zo hoef je nooit door vijfhonderd regels te kijken om te zien wat een Wizard is.',
+        titel: 'De tabbladen',
+        tekst: 'Bovenin staan **Classes**, **Species**, **Backgrounds**, **Feats & Epic Boons**, **Spells** en **Conditions**, met erachter hoeveel er liggen. Bij *Feats* en *Backgrounds* kies je met **Op** hoe ze liggen: op naam, op boek, en bij feats ook op soort. De letters ernaast brengen je er meteen naartoe.',
         afbeelding: null,
       },
       {
-        titel: 'Zoeken gaat er dwars doorheen',
-        tekst: 'Typ je iets in het zoekveld, dan krijg je treffers uit **alles** — ongeacht welke deur openstond. De indeling hoeft dus nooit in de weg te staan van "waar stond dat ook alweer". Met de knop linksboven ben je weer terug bij de vier deuren.',
+        titel: 'Binnen een class of species',
+        tekst: 'Kies er een en je ziet zijn kaart, met daaronder alles wat je krijgt. Met de **pijlen** of het keuzelijstje ga je door naar een ander. De rij met **subclasses** (of varianten) staat er helemaal: tik er een aan en zijn kaart en zijn features komen erbij, tik nog eens en ze zijn weer weg. Je mag er meer tegelijk aanzetten om ze te vergelijken; met *per sectie* krijgt elke subclass dan een eigen kop. Wat je aanzette staat er de volgende keer nog.',
+        afbeelding: null,
+      },
+      {
+        titel: 'Jouw personage',
+        rol: 'speler',
+        tekst: 'Op het **Overzicht** staan je eigen class, species en background bovenaan. Eén tik en je bent er, met je subclass al aangezet.',
+        afbeelding: null,
+      },
+      {
+        titel: 'Zoeken',
+        tekst: 'Op het **Overzicht** zoek je in alles, op een ander tabblad alleen daar. Elk tabblad laat zien hoeveel het vond, en je zoekwoord gaat mee als je overstapt. Classes, subclasses en species die zelf zo heten staan als knop bovenaan de treffers.',
         afbeelding: null,
       },
       {
         titel: 'Zelf iets toevoegen',
-        tekst: 'Met de **+** maak je twee soorten dingen: *een regel binnen iets* (een feature van een class, een trait van een species, een feat) of *iets nieuws* — een eigen class, subclass, species of background. Dat laatste is een lege houder; de features hang je er daarna in. Elke tegellaag heeft ook een gestippelde tegel vooraan die het formulier meteen goed zet.',
-        afbeelding: null,
-      },
-      {
-        titel: 'Meenemen of overnemen',
-        tekst: 'De **downloadknop** pakt alles wat jij zelf hebt ingetikt in één bestand — om mee te nemen naar een andere campagne of te geven aan een andere DM. Standaard gaat alleen mee wat je bij *Herkomst* op **Zelf verzonnen** zette: overgenomen tekst hoort niet gepubliceerd te worden. Vul bij *Waaruit?* in waar het vandaan komt, dan is dat over een jaar nog na te gaan.',
+        rol: 'dm',
+        tekst: 'Met de **+** maak je twee soorten dingen: *een regel binnen iets* (een feature van een class, een trait van een species, een feat) of *iets nieuws* — een eigen class, subclass, species of background. Dat laatste is een lege houder; de features hang je er daarna in. Subclasses uit andere boeken staan achter *Nog … uit andere boeken*; met de plus zet je er een in je campagne.',
         afbeelding: null,
       },
       {

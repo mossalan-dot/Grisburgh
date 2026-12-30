@@ -275,19 +275,14 @@ describe('De tags van een feature', () => {
     // Gemeten per deur: Feats 231/241 (96%), Species 346/372 (93%), Classes
     // 573/957 (60%), Backgrounds 1/609 (0%). Achter die laatste hoort hij niet
     // te staan, en dat regelt de telling vanzelf.
-    // **Waar**: binnen een class onder *Sorteer* in de subclass-kolom — daar
-    // staan de bedieningen voor "wat zie ik", en daar werd hij gevraagd. Is er
-    // geen kolom (Feats, zoeken), dan staat hij in de filterbalk.
+    // Binnen een class staat hij in diezelfde balk, naast *Sorteer*.
     const kiezer = rv.slice(rv.indexOf('function _tekensKiezerHtml()'), rv.indexOf('function _filterBar()'));
     assert.match(kiezer, /<details class="vaardig-tekens"/, 'het is geen uitklapper — gevraagd was geen knoppenrij');
     assert.match(kiezer, /type="checkbox"/, 'de opties zijn niet aan te vinken');
-    const kolom = rv.slice(rv.indexOf('function _subKolomHtml'), rv.indexOf('function _volgordeKnopHtml'));
-    assert.ok(kolom.indexOf('_tekensKiezerHtml()') > kolom.indexOf('_volgordeKnopHtml()'),
-      'de kiezer staat niet onder Sorteer in de subclass-kolom');
-    // Eén renderer, twee ingangen — de balk draagt hem alleen als er geen kolom is.
+    // Eén renderer, één keer in de balk: ook binnen een class, naast de volgorde.
     const bar = rv.slice(rv.indexOf('function _filterBar()'), rv.indexOf('function _toontRaster'));
-    assert.match(bar, /_heeftSubKolom\(\) \? '' : _tekensKiezerHtml\(\)/,
-      'de knop staat op twee plekken tegelijk, of nergens');
+    assert.strictEqual((bar.match(/_tekensKiezerHtml\(\)/g) || []).length, 1, 'de knop staat op twee plekken tegelijk, of nergens');
+    assert.match(bar, /vaardig-filters--tekens">\$\{_volgordeKnopHtml\(\)\}\$\{tekens\}/, 'de kiezer staat binnen een class niet naast Sorteer');
     // **En hij sluit als je ernaast klikt.** Een `<details>` doet dat niet uit
     // zichzelf; zonder dit hangt er een paneel van vijfendertig regels over het
     // raster. Zo werd het gemeld. Eén luisteraar op het document, niet één per
@@ -311,10 +306,8 @@ describe('De tags van een feature', () => {
     // De tekenkiezer stelt een ándere vraag en is juist dáár het nuttigst — een
     // Barbarian heeft 52 getagde features over 27 tekens. Zo werd het gemeld:
     // de knop stond er niet terwijl er negentien kaartjes lagen.
-    assert.match(rv, /function _heeftSubKolom\(\)/, 'de twee plekken worden niet uit elkaar gehouden');
     const toont = rv.slice(rv.indexOf('function _toontFilters()'), rv.indexOf('function _toontRaster()'));
-    assert.match(toont, /!_heeftSubKolom\(\) && \(_tekenTelling\(\)\.size >= 2/,
-      'zonder kolom verschijnt de balk niet voor de tekenkiezer');
+    assert.match(toont, /return _volgordeKeuzeZinvol\(\) \|\| _tekenTelling\(\)\.size >= 2/, 'binnen een class verschijnt de balk niet voor de tekenkiezer');
     // Een actief filter mag nooit onzichtbaar zijn, net als de levelrij.
     assert.match(kiezer, /tagLijst\.length < 2 && !aanTags\.length/,
       'de kiezer kan verdwijnen terwijl hij aanstaat');

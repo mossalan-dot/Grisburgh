@@ -636,42 +636,20 @@ export async function renderSpreuken(container) {
   }
 
   _container.innerHTML = `
-    <div class="section-banner section-banner--entity section-banner--spreuken">
-      <div class="section-banner-head">
-        <!-- De weg terug. De spreuken horen sinds 19 nov 2026 bij het
-             Heldenboek — daar is alles wat een personage kan zijn of kennen —
-             en dit is hun eigen scherm. Zonder deze knop is het een
-             doodlopende gang: je komt er via een deur en er is geen deur
-             terug. -->
-        <button class="sbs-terug" onclick="window.app.switchSection('vaardigheden')"
-          title="Terug naar het Heldenboek">${icon('chevron-left')}</button>
-        <div class="section-banner-icon-wrap">${icon('sparkles')}</div>
-        <div class="section-banner-info">
-          <div class="section-banner-label">Spreuken</div>
-          <div class="section-banner-desc-line">Alle spreuken van deze wereld.</div>
-        </div>
-        <!-- Zoekvak, boekje en + horen in dezelfde flexrij als op de andere
-             tabbladen; het boekje hing hier in een eigen div met een losse
-             marge, en de +-knop stond er daarna nóg eens naast. -->
-        <div class="section-banner-search">
-          <div class="sbs-input-wrap">
-            <span class="sbs-icon">⌕</span>
-            <input type="text" class="sbs-input search-input" placeholder="Zoek spreuk…"
-              value="${esc(_filters.q)}" oninput="window.spreuken.search(this.value)">
-          </div>
-          ${window._helpBtn?.('spreuken') ?? ''}
-          ${isDM() ? `<button class="sbs-add-btn" onclick="window.spreuken.nieuw()" title="Eigen spreuk toevoegen">${icon('plus')}</button>` : ''}
-        </div>
-      </div>
-      <div class="section-banner-rule"><span class="section-banner-ornament">◆</span></div>
-    </div>
+    ${window._nb.kopHtml('spreuken', _filters.q, 'in spells', 'window.spreuken.search(this.value)', `
+      ${window._helpBtn?.('spreuken') ?? ''}
+      ${isDM() ? `<button class="sbs-add-btn" onclick="window.spreuken.nieuw()" title="Eigen spell toevoegen">${icon('plus')}</button>` : ''}`)}
     <div class="spreuk-wrap">
       <div id="spreuk-verzoeken">${_verzoekenBalkHtml()}</div>
       ${_filterBar()}
       <div class="cards-grid grid grid-cols-[repeat(auto-fill,minmax(230px,1fr))] gap-4" id="spreuk-grid"></div>
     </div>`;
   _paintGrid();
+  window._kb?.tabInBeeld?.(_container);
+  // De aantallen op de andere tabbladen komen er vanzelf bij.
+  window._nb.laad().then(_nbBij).catch(() => {});
 }
+const _nbBij = () => { if (window.app?.state?.activeSection === 'spreuken') window._nb.kopBij(_container, 'spreuken', _filters.q); };
 
 // **De haken horen nergens op het scherm.** Spreukteksten uit de SRD verwijzen
 // naar elkaar met [[Wall of Force]]. Dat is geen kaartje in het archief, dus de
@@ -1366,7 +1344,15 @@ window.spreuken = {
     }
     window._fpOnChange = null;   // anders schrijft de volgende kiezer nog naar een spreuk
   },
-  search(v)    { _filters.q = v; _zacht(); },
+  search(v)    { _filters.q = v; _zacht(); _nbBij(); },
+  // Voor de tabbladen van de naslag: je zoekterm gaat mee, en elk tabblad zegt
+  // hoeveel het vond. Los van de andere filters, net als bij de andere.
+  zoekterm: () => _filters.q || '',
+  zetZoek(v)   { _filters.q = v || ''; },
+  treffers(q) {
+    const tokens = window._searchTokens?.(q || '') || [];
+    return _all && tokens.length ? _all.filter(sp => _score(sp, tokens) >= 0).length : '';
+  },
   setLvlBereik(welk, waarde, invoer) {
     const aanwezig = [...new Set((_all || []).map(s => Number(s.level) || 0))].sort((a, b) => a - b);
     Object.assign(_filters, window._lvlSchuifStap(welk, waarde, aanwezig, _filters));

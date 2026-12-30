@@ -15,6 +15,9 @@
  */
 
 import { api } from './api.js?v=334';
+// De kop is die van het archief; de rij, het kompas en de indeling zijn van de naslag.
+import * as kb from './kaartenbak.js?v=2';
+import * as nb from './naslag.js?v=1';
 import { optieKaarten } from './klassekeuzes.js?v=1';
 import * as SC from './spellcasting.js?v=1';
 import { naslagBron } from './render-progressie.js?v=176';
@@ -756,8 +759,9 @@ function _filtered(opties = {}) {
       if (sc < 0) return false;
       scores.set(it.key, sc);
     }
-    // De open deur knipt het raster af; zoeken zet dat opzij (zie _bandHtml).
-    if (!tokens.length && _deur) {
+    // De open deur knipt het raster af, ook als je zoekt: de andere tabbladen
+    // zeggen zelf hoeveel zij vonden. Op het overzicht zoek je in alles.
+    if (_deur) {
       const d = _DEUR(_deur);
       if (d && !d.soorten.includes(it.soort)) return false;
     }
@@ -798,6 +802,7 @@ function _filtered(opties = {}) {
   });
   // Zolang je zoekt is relevantie de volgorde; daarna soort → bron → level → naam.
   if (tokens.length) return lijst.sort((a, b) => (scores.get(b.key) || 0) - (scores.get(a.key) || 0));
+  if (_nbWijze()) return nb.schik(_nbWijze(), lijst, _NB_H);
   // **Level eerst.** Dit sorteerde op soort, en dus stonden alle features van
   // de class op een rij en die van de aangevinkte subclass er onderaan achter.
   // Dat is de verkeerde vraag: aan tafel wil je weten wat je op level 6 krijgt,
@@ -912,8 +917,8 @@ function _subKleur(it) {
   // kleur als zijn penning op een token).
   if (it.kleur) return it.kleur;
   if (!it.sub) return null;
-  return _houderVan(it.soort === 'variant' ? 'variant' : 'subclass', it.sub, it.bron)?.kleur
-    || window._subSignatureVoor?.(it.sub)?.kleur || null;
+  return nb.zichtbaar(_houderVan(it.soort === 'variant' ? 'variant' : 'subclass', it.sub, it.bron)?.kleur
+    || window._subSignatureVoor?.(it.sub)?.kleur || null);
 }
 
 // De iconen die bij een toestand passen, uit de set die de app al heeft. Geen
@@ -2028,12 +2033,8 @@ const _boekSleutel = (t) => String(t || '').toLowerCase().replace(/[^a-z0-9]+/g,
 // meebrengt dragen geen eigen bron; die van de Fighter komen uit het boek dat
 // op de Fighter staat.
 //
-// **Hij heeft op dit moment geen aanroeper, en dat is met opzet.** De boekcode
-// stond op de tegel en lag daar over de actiepil; hij is eruit gehaald omdat
-// de vraag "uit welk boek komt dit" een **filter** is en geen label op elke
-// kaart. Dat filter staat op `docs/todo.md`, en dit is de functie die het
-// nodig heeft — met de hele keten erin (een feature erft het boek van zijn
-// class). Opnieuw schrijven zou die keten opnieuw moeten uitvinden.
+// Hij stond als code op elke tegel en lag daar over de actiepil. Het is een
+// vraag om op in te delen: *Op boek* bij feats en backgrounds.
 function _boekVan(it) {
   if (it?.bronTekst) return it.bronTekst;
   const ketens = {
@@ -2764,7 +2765,7 @@ function _subklasseKaartHtml(klasse, sub) {
 
   return _bladerKaartHtml({
     soort: laag.soort, naam: sub, bron: klasse,
-    kleur: data.kleur || veld?.kleur || (laag.soort === 'variant' ? '#2a8a60' : '#5a2e8a'),
+    kleur: _subVerf(laag, sub),
     icoon: veld?.icon || SOORTEN[laag.soort].icon, bijschrift: `${label} · ${klasse}`,
     // De eigen ondertitel van de DM, direct onder "Primal Path · Barbarian".
     onder: String(data.ondertitel || '').trim(),
@@ -3151,7 +3152,8 @@ function _spreukTellingLaden() {
   if (_spreukTelling !== null) return;
   window.spreuken?.alle?.().then(l => {
     _spreukTelling = (l || []).length;
-    if (!_deur) _bandHerteken();
+    if (!_deur && !_zoekt()) _bandHerteken();
+    if (window.app?.state?.activeSection === 'vaardigheden') _nbBij();
   }).catch(() => { /* dan blijft het getal weg */ });
 }
 
@@ -3183,22 +3185,6 @@ function _deurenHtml() {
         onclick="event.stopPropagation();window.vaardigheden.deurBeeld('${d.id}')">${icon('image')}</button>` : ''}
     </div>`;
   }).join('')}</div>`;
-}
-
-// ── De geopende deur als banner ─────────────────────────────────────────────
-// Dezelfde kaart, nu over de volle breedte. Dat is het hele gebaar: je klikt en
-// de kaart gaat open in plaats van dat er een ander scherm komt.
-function _bannerHtml(d, { klein = false } = {}) {
-  const beeld = _deurBeeld(d.id);
-  return `<button class="vd-banner${klein ? ' vd-banner--klein' : ''}" style="--vd-kleur:${d.kleur}"
-    onclick="window.vaardigheden.${klein ? `deur('${d.id}')` : 'deur(null)'}"
-    title="${klein ? 'Terug naar ' + esc(d.label) : 'Terug naar het overzicht'}">
-    ${beeld ? `<span class="vd-deur-beeld" style="background-image:url('${beeld}')"></span>` : ''}
-    <span class="vd-banner-terug">${icon('chevron-left')}</span>
-    <span class="vd-banner-icoon">${icon(d.icoon)}</span>
-    <span class="vd-banner-naam">${esc(d.label)}</span>
-    <span class="vd-banner-telling">${_deurTelling(d)}</span>
-  </button>`;
 }
 
 // ── Laag 1: de keuzes achter een deur ───────────────────────────────────────
@@ -3243,7 +3229,7 @@ function _tegelsHtml(d) {
       : d.id === 'species' ? Object.keys(_houderVan('species', naam)?.varianten || {}).map(n => _hbBeeld('variant', n))
       : [];
     const reeks = [beeld, ...onder].filter(Boolean).filter((x, k, a) => a.indexOf(x) === k);
-    return `<button class="vd-tegel" style="--vd-kleur:${d.kleur};--vd-i:${i}"
+    return `<button class="vd-tegel" style="--vd-kleur:${d.kleur};--vd-i:${i}" data-letter="${esc(nb.letter(naam))}"
       ${reeks.length > 1 ? `data-beelden="${esc(JSON.stringify(reeks))}"
       onmouseenter="window.vaardigheden.tegelReeks(this,1)"
       onmouseleave="window.vaardigheden.tegelReeks(this,0)"` : ''}
@@ -3312,103 +3298,38 @@ function _tegelBeeld(filter) {
 // komt, in drie tekens. In de kolom stond het boek alleen bij de rijen die
 // elders bestaan, en dan als hoofdletters middenin de regel — terwijl een
 // subclass die je wél hebt net zo goed uit een boek komt.
-function _subkaartBoek(titel) {
-  const kort = _boekKort(titel);
-  return kort ? `<span class="vd-subkaart-boek" title="${esc(titel)}">${esc(kort)}</span>` : '';
-}
-
-function _subKolomHtml(klasse) {
+// ── De tweede laag: subclasses, of varianten ────────────────────────────────
+// Ze lagen vier aan vier in een kolom naast de kaart, met een bladerknop
+// eronder; bij een Fighter moest je dus drie keer bladeren om te zien wat er te
+// kiezen viel, terwijl er een half scherm leeg naast stond. Nu staan ze er
+// allemaal, in een rij boven de kaarten: daar blijft hij liggen als je iets
+// aantikt. Tekenen doet `naslag.js`.
+let _eldersOpen = false;
+function _subRijHtml(klasse) {
   const laag = _tweedeLaag(klasse);
   const eigen = _bandSubklassen(klasse);
-  // Een voorraadlijst van "wat er elders nog bestaat" is er alleen voor
-  // subclasses; varianten staan in het boek van hun species.
-  // Wat er nog bestaat buiten deze campagne. Bij een class komt dat uit
-  // `subclasses-elders.json`; bij een **species** uit de varianten die we bij
-  // naam kennen — zonder dat stond Genasi er met één trait en zonder zijn
-  // Air/Earth/Fire/Water, terwijl bij dat volk alles in de variant zit.
+  // Wat er buiten deze campagne nog bestaat. Bij een class komt dat uit
+  // `subclasses-elders.json`, bij een species uit de varianten die we bij naam
+  // kennen: bij Genasi zit álles in de variant.
+  const boeken = _elders?.boeken || {};
   const elders = (laag?.soort === 'variant'
       ? _eldersVarianten(klasse).map(naam => ({ naam, boek: '', variant: true }))
-      : (_elders?.klassen?.[klasse] || []))
-    .filter(x => !eigen.some(([n]) => n.toLowerCase() === String(x.naam).toLowerCase()));
-  const boeken = _elders?.boeken || {};
-  // **Eén lijst.** Er stonden twee koppen boven ("Subclasses" en "Nog 6
-  // elders") die allebei zeiden wat je al zag, en samen een halve kolom
-  // innamen. De lijst is zichzelf genoeg: wat in de campagne staat is stevig,
-  // wat elders bestaat is gestippeld.
-  const rijen = [
-    ...eigen.map(([naam, n]) => ({ naam, n, elders: false })),
-    // De korte code erbij (`scag`, `xge`). De volle boektitel is soms langer
-    // dan de naam van de subklasse zelf, en dan loopt de regel om en wordt de
-    // rij anderhalf keer zo hoog als die ernaast. De code staat er dus, de
-    // titel hangt eronder als tooltip.
-    ...elders.map(x => ({ naam: x.naam, boek: boeken[x.boek] || x.boek, code: x.boek,
-                          elders: true, variant: !!x.variant })),
-  ];
-  if (!rijen.length) return '';
-
-  // Vier tegelijk, zodat de lijst even hoog blijft als het kaartje ernaast.
-  const PER = 4;
-  const paginas = Math.ceil(rijen.length / PER);
-  if (_subPagina >= paginas) _subPagina = 0;
-  const zicht = rijen.slice(_subPagina * PER, _subPagina * PER + PER);
-  const veiligK = esc(klasse).replace(/'/g, "\\'");
-
-  // Dezelfde kleur als op zijn kaartje en op zijn features. Hij stond hier
-  // niet, dus was de hele kolom paars en zag je pas aan het kaartje ernaast dat
-  // de Berserker rood is en de Zealot goud — terwijl je juist in deze lijst
-  // kiest welke je ernaast legt.
-  const kleurVan = (naam) => laag?.bak?.[naam]?.kleur
-    || window._subSignatureVoor?.(naam)?.kleur
-    || (laag?.soort === 'variant' ? '#2a8a60' : '#5a2e8a');
-
-  return `<div class="vd-subkolom">
-    ${zicht.map(r => {
-      const veilig = esc(r.naam).replace(/'/g, "\\'");
-      const kleur = esc(kleurVan(r.naam));
-      if (r.elders) {
-        const veiligB = esc(r.boek || '').replace(/'/g, "\\'");
-        return `<div class="vd-subkaart vd-subkaart--elders" style="--vd-subkleur:${kleur}">
-          ${isDM() ? `<label class="vd-subkaart-vink" title="Zet ${esc(r.naam)} in deze campagne">
-            <input type="checkbox" onchange="window.vaardigheden.${r.variant
-              ? `variantAan('${veiligK}','${veilig}')`
-              : `eldersAan('${veilig}','${veiligB}')`}"></label>` : ''}
-          <button class="vd-subkaart-open"
-            onclick="window.open(window.app.bronLink('${veilig}','${r.variant ? 'species' : 'subclass'}'),'_blank')"
-            title="${esc(r.boek || '')} — opzoeken; de tekst staat in het boek, niet in de app">
-            <!-- **Alleen de naam.** Het aantal features stond er ook in de
-                 lijst eronder én op de kaartjes; drie keer hetzelfde getal is
-                 twee keer te veel. Wat deze rij nog zegt is waar hij vandaan
-                 komt, en dat staat in de penning rechtsonder. -->
-            <span class="vd-subkaart-naam">${esc(r.naam)}</span>
-          </button>
-          ${_subkaartBoek(r.variant ? '' : (boeken[r.boek] || r.boek))}
-        </div>`;
-      }
-      const aan = _subAan.has(r.naam);
-      return `<div class="vd-subkaart${aan ? ' is-aan' : ''}${r.n ? '' : ' is-leeg'}" style="--vd-subkleur:${kleur}">
-        <label class="vd-subkaart-vink" title="${aan ? 'Haal zijn features uit de lijst' : 'Zet zijn features erbij'}">
-          <input type="checkbox" ${aan ? 'checked' : ''} onchange="window.vaardigheden.subToggle('${veilig}')">
-        </label>
-        <button class="vd-subkaart-open" onclick="window.vaardigheden.subToggle('${veilig}')"
-          title="Bekijk deze subclass">
-          <span class="vd-subkaart-naam">${esc(r.naam)}</span>
-        </button>
-        ${_subkaartBoek(laag?.bak?.[r.naam]?.boek)}
-      </div>`;
-    }).join('')}
-    ${paginas > 1 ? `<div class="vd-subblader">
-      <button class="vd-subblader-knop" onclick="window.vaardigheden.subBlader(-1)"
-        title="Vorige">${icon('chevron-left')}</button>
-      <span class="vd-subblader-stand">${_subPagina + 1} / ${paginas}</span>
-      <button class="vd-subblader-knop" onclick="window.vaardigheden.subBlader(1)"
-        title="Volgende">${icon('chevron-right')}</button>
-    </div>` : ''}
-    ${_volgordeKnopHtml()}
-    ${_tekensKiezerHtml()}
-  </div>`;
+      : (_elders?.klassen?.[klasse] || []).map(x => ({ naam: x.naam, boek: boeken[x.boek] || x.boek || '' })))
+    .filter(x => !eigen.some(([n]) => n.toLowerCase() === String(x.naam).toLowerCase()))
+    .map(x => ({ ...x, code: _boekKort(x.boek) }));
+  return nb.subrij({
+    woord: laag?.soort === 'variant' ? 'Varianten' : 'Subclasses', dm: isDM(), open: _eldersOpen, elders,
+    eigen: eigen.map(([naam]) => ({
+      naam, aan: _subAan.has(naam), boek: laag?.bak?.[naam]?.boek || '', code: _boekKort(laag?.bak?.[naam]?.boek),
+      beeld: _hbBeeld(laag?.soort || 'subclass', naam) || '', kleur: _subVerf(laag, naam),
+    })),
+  });
 }
+// Dezelfde kleur als op zijn kaart en op zijn features.
+const _subVerf = (laag, naam) => nb.zichtbaar(laag?.bak?.[naam]?.kleur || window._subSignatureVoor?.(naam)?.kleur
+  || (laag?.soort === 'variant' ? '#2a8a60' : '#5a2e8a'));
 
-// De keuze staat ónder de kolom waar je de subclasses aanvinkt — daar ontstaat
+// De keuze staat boven de lijst die hij verandert, naast de tekens — daar ontstaat
 // de vraag ("ik heb er nu drie aan, laat me ze vergelijken") en daar hoort het
 // antwoord. Hij verschijnt pas zodra er iets aangevinkt is, want zonder
 // subclass is er niets te groeperen.
@@ -3422,99 +3343,211 @@ function _volgordeKnopHtml() {
     ${knop('sectie', 'per sectie', 'Eerst de class, dan elke subclass onder zijn eigen kop')}
   </div>`;
 }
-// Welke bladzijde van de subclasslijst in beeld staat, en welke subclass het
-// kaartje naast de class laat zien. Dat is de laatste die je aanvinkte: vink
-// je er twee aan om ze te vergelijken, dan staan hun features allebei in de
-// lijst eronder en toont het kaartje degene waar je het laatst op klikte.
-let _subPagina = 0;
+// Welke subclass de kaart naast die van de class laat zien: de laatste die je
+// aantikte. Vergelijk je er twee, dan staan hun features allebei in de lijst en
+// blader je tussen hun kaarten.
 let _subKaart  = null;
 
+const _zoekt = () => !!(_filters.q || '').trim();
+
 function _bandHtml() {
-  // Zoeken gaat dwars door de indeling heen: wie typt wil resultaten, geen
-  // navigatie. De weg terug blijft staan.
-  if ((_filters.q || '').trim()) {
-    return `<div class="vaardig-band">
-      <div class="vd-kruimel"><button class="vd-kruimel-stap" onclick="window.vaardigheden.wisZoek()">${icon('chevron-left')} Terug</button>
-        <span class="vd-kruimel-nu">Resultaten voor “${esc(_filters.q)}”</span></div></div>`;
-  }
-
   const d = _DEUR(_deur);
-  if (!d) return `<div class="vaardig-band">${_deurenHtml()}</div>`;
-
-  // Feats, Epic Boons, backgrounds en conditions hebben geen tweede laag: daar
-  // is de lijst het antwoord. Een background heeft precies één feature, dus een
-  // tegel per background bracht je met een extra klik naar één kaartje — en een
-  // samenvattingskaartje erboven herhaalde wat daarin stond. Er valt niets
-  // onder een background, dus is de lijst meteen goed. Bij een conditie net zo:
-  // er hangt niets onder Restrained.
-  if (_ZONDER_TWEEDE_LAAG.has(d.id)) return `<div class="vaardig-band vd-open">${_bannerHtml(d)}</div>`;
-
-  if (!_filters.bron) return `<div class="vaardig-band vd-open">${_bannerHtml(d)}${_tegelsHtml(d)}</div>`;
-
-  return `<div class="vaardig-band vd-open" data-stand="${esc(_bandStand())}">
-    ${_bannerHtml(d, { klein: true })}
-    ${_vlakHtml()}
-  </div>`;
+  // Tijdens het zoeken: wie zelf zo heet. "Battle Master" is geen feature en lag
+  // dus nergens, terwijl je er vaak juist naartoe wilt.
+  if (_zoekt()) return nb.houders(_houderTreffers(d));
+  if (!d) return `${nb.vanJou(_vanJou)}<div class="vaardig-band">${_deurenHtml()}</div>`;
+  // Feats, backgrounds en conditions hebben geen tweede laag: daar is de lijst
+  // het antwoord.
+  if (_ZONDER_TWEEDE_LAAG.has(d.id)) return '';
+  if (!_filters.bron) return `<div class="vaardig-band">${_tegelsHtml(d)}</div>`;
+  return `<div class="nb-vlak">${_vlakHtml()}</div>`;
 }
 
-// Waar de band op staat: welke deur open is en welke bron daarin gekozen is.
-// Zolang dat gelijk blijft hoeft de banner niet opnieuw neergezet te worden —
-// zie `_bandHerteken`.
-function _bandStand() { return `${_deur || ''}|${_filters.bron || ''}`; }
+// Classes, subclasses, species en varianten waarvan de náám past op wat je zoekt.
+function _houderTreffers(d) {
+  const tokens = window._searchTokens?.(_filters.q) || [];
+  if (!tokens.length || (_filters.bron && !_ZONDER_TWEEDE_LAAG.has(_deur))) return [];
+  const past = (naam) => { const h = window._normSearch?.(naam) || String(naam).toLowerCase(); return tokens.every(t => h.includes(t)); };
+  const uit = [];
+  const loop = (groep, bak, onderveld, woord, kleur) => {
+    if (d && d.id !== groep) return;
+    for (const [naam, data] of Object.entries(bak || {})) {
+      if (past(naam)) uit.push({ groep, naam, onder: woord, kleur, icoon: groep === 'class' ? _klasseIcoon(naam) : (SPECIES_ICOON[naam] || 'user') });
+      for (const sub of Object.keys(data?.[onderveld] || {})) {
+        if (past(sub)) uit.push({ groep, naam, sub, onder: naam, kleur: _subVerf(_tweedeLaag(naam), sub), icoon: groep === 'class' ? _klasseIcoon(naam) : (SPECIES_ICOON[naam] || 'user') });
+      }
+    }
+  };
+  loop('class', _bron?.prog?.classes, 'subclasses', 'Class', _DEUR('class').kleur);
+  loop('species', _bron?.prog?.species, 'varianten', 'Species', _DEUR('species').kleur);
+  return uit.slice(0, 12);
+}
 
-// Het vlak onder de banner: het kaartje van waar je op staat, het kaartje van
-// de subclass die je aanwees, en de kolom om uit te kiezen.
+// Waar het personage van deze speler uit bestaat, voor boven de deuren. Wat niet
+// in deze naslag staat (een class die de DM verborg) krijgt geen knop.
+let _vanJou = [];
+async function _vanJouLaden() {
+  _vanJou = [];
+  const id = window.app?.state?.characterId;
+  if (isDM() || !id) return;
+  const p = await api.getPlayerProfile(id).catch(() => null);
+  if (!p) return;
+  const zoek = (bak, naam) => {
+    const n = String(naam || '').trim().toLowerCase();
+    return n ? Object.keys(bak || {}).find(k => k.toLowerCase() === n) || '' : '';
+  };
+  const classes = _bron?.prog?.classes || {}, uit = [];
+  const klas = (naam, sub) => {
+    const k = zoek(classes, window.app?.spellClassEN?.(naam)) || zoek(classes, naam);
+    if (!k) return;
+    const s = zoek(classes[k].subclasses, sub);
+    uit.push({ groep: 'class', naam: k, sub: s, onder: s ? k : 'Class', icoon: _klasseIcoon(k), kleur: s ? _subVerf(_tweedeLaag(k), s) : _DEUR('class').kleur });
+  };
+  klas(p.klasse, p.subclass);
+  if (p.multiclass === true || p.multiclass === 'true') klas(p.multiKlasse, p.multiSubclass);
+  const volk = zoek(_bron?.prog?.species, p.origin);
+  if (volk) uit.push({ groep: 'species', naam: volk, onder: 'Species', icoon: SPECIES_ICOON[volk] || 'user', kleur: _DEUR('species').kleur });
+  const bg = zoek(_bron?.backgrounds, p.background);
+  if (bg) uit.push({ groep: 'background', naam: bg, onder: 'Background', icoon: 'scroll-text', kleur: _DEUR('background').kleur });
+  _vanJou = uit;
+}
+
+// De kaart van waar je op staat, met ernaast die van de subclass die je koos.
+// Een Battle Master is een Fighter die iets extra's heeft: de kaart van de class
+// blijft dus staan. Staat hij alleen, dan liggen zijn bladen naast elkaar.
 function _vlakHtml() {
-  // Het kaartje van waar je op staat. Bij een class blijft het staan als je een
-  // subclass aanvinkt: een Battle Master is een Fighter die iets extra's heeft,
-  // dus zijn hit die verdwijnt niet omdat je zijn subclass aanwijst.
-  const isClass = !!_bron?.prog?.classes?.[_filters.bron];
-  const kaart = isClass ? _klasseKaartHtml(_filters.bron)
-    : _bron?.prog?.species?.[_filters.bron] ? _volkKaartHtml(_filters.bron)
-    : _bron?.backgrounds?.[_filters.bron] ? _achtergrondKaartHtml(_filters.bron) : '';
-  // Een species met varianten krijgt dezelfde kolom als een class met
-  // subclasses: de keuze hoort naast het kaartje, niet in de lijst eronder.
+  const kaart = _bron?.prog?.classes?.[_filters.bron] ? _klasseKaartHtml(_filters.bron)
+    : _bron?.prog?.species?.[_filters.bron] ? _volkKaartHtml(_filters.bron) : '';
   const laag = _tweedeLaag(_filters.bron);
-  // De aparte terugrij met de naam erin is weg: de banner brengt je al terug en
-  // het kaartje eronder zegt zelf hoe hij heet. Twee keer "Barbarian" onder
-  // elkaar, met een knop ertussen, was een halve schermhoogte aan herhaling.
-  //
-  // Bij een class staan de subclasses **naast** het kaartje in plaats van naast
-  // het raster: ze horen bij de class, niet bij de lijst eronder.
-  // Het scherm in drieën: de class, de subclass die je koos, en de lijst om
-  // uit te kiezen. Bij een species is er geen tweede en derde deel, dus staat
-  // dat kaartje alleen — in dezelfde maat, want het is dezelfde soort kaart.
-  // De kolom staat er ook als de campagne er zelf nog geen heeft: dan is hij
-  // juist het aanbod. Genasi stond er met nul varianten en dus zonder kolom,
-  // en daarmee zonder de vier die we bij naam kennen — precies het volk waar
-  // alles ín de variant zit. `_subKolomHtml` geeft zelf niets terug als er ook
-  // niets te bieden valt.
-  const subKolom = laag ? _subKolomHtml(_filters.bron) : '';
-  // Meer dan één aangevinkt? Dan hoort er onder het kaartje een pijltje te
-  // staan — anders zie je er één en weet je niet dat de andere er ook zijn.
-  const aangevinkt = [..._subAan].filter(x => laag?.bak?.[x]);
-  if (aangevinkt.length && !aangevinkt.includes(_subKaart)) _subKaart = aangevinkt[0];
-  const subKaart = (laag && _subKaart && laag.bak[_subKaart])
-    ? `${_subklasseKaartHtml(_filters.bron, _subKaart)}
-       ${aangevinkt.length > 1 ? `<div class="vd-subblader vd-subblader--kaart">
-         <button class="vd-subblader-knop" onclick="window.vaardigheden.subKaartBlader(-1)" title="Vorige">${icon('chevron-left')}</button>
-         <span class="vd-subblader-stand">${aangevinkt.indexOf(_subKaart) + 1} / ${aangevinkt.length}</span>
-         <button class="vd-subblader-knop" onclick="window.vaardigheden.subKaartBlader(1)" title="Volgende">${icon('chevron-right')}</button>
-       </div>` : ''}` : '';
-  const delen = 1 + (subKaart ? 1 : 0) + (subKolom ? 1 : 0);
-  return `<div class="vd-klasvlak vd-klasvlak--${delen}">
-    <div class="vd-klaskaart">${kaart}</div>
-    ${subKaart ? `<div class="vd-klaskaart vd-klaskaart--sub">${subKaart}</div>` : ''}
-    ${subKolom}
-  </div>`;
+  const aan = [..._subAan].filter(x => laag?.bak?.[x]);
+  if (aan.length && !aan.includes(_subKaart)) _subKaart = aan[0];
+  const sub = (laag && aan.length) ? _subklasseKaartHtml(_filters.bron, _subKaart) : '';
+  return `${laag ? _subRijHtml(_filters.bron) : ''}
+    <div class="nb-kaarten${sub ? ' nb-kaarten--2' : ''}">
+      <div class="vd-klaskaart">${kaart}</div>
+      ${sub ? `<div class="vd-klaskaart vd-klaskaart--sub">${sub}
+        ${aan.length > 1 ? `<div class="vd-subblader vd-subblader--kaart">
+          <button class="vd-subblader-knop" onclick="window.vaardigheden.subKaartBlader(-1)" title="Vorige subclass">${icon('chevron-left')}</button>
+          <span class="vd-subblader-stand">${aan.indexOf(_subKaart) + 1} / ${aan.length}</span>
+          <button class="vd-subblader-knop" onclick="window.vaardigheden.subKaartBlader(1)" title="Volgende subclass">${icon('chevron-right')}</button>
+        </div>` : ''}</div>` : ''}
+    </div>`;
 }
+
+// ── De kop, de strook en waar je heen kunt ──────────────────────────────────
+const _NB_H = { boek: (it) => _boekVan(it), soort: (it) => _featSoortLabel(it.categorie || (it.soort === 'boon' ? 'Epic Boon' : '')) };
+const _nbDeuren = () => _DEUREN.filter(d => !d.module || window._moduleAan?.(d.module) !== false);
+let _nbWijzen = {};
+try { _nbWijzen = JSON.parse(localStorage.getItem('naslagOp') || '{}') || {}; } catch { /* privémodus */ }
+// Hoe ligt het raster? Leeg zodra er een andere volgorde geldt: binnen een class
+// op level, en tijdens het zoeken op wat het beste past.
+const _nbWijze = () => (_zoekt() || _filters.bron ? '' : nb.wijze(_deur, _nbWijzen[_deur]));
+
+function _nbStand(nu, q) {
+  const tokens = window._searchTokens?.(q || '') || [], telling = {}, treffers = tokens.length ? {} : null;
+  for (const d of _nbDeuren()) {
+    telling[d.id] = _deurTelling(d);
+    if (treffers) treffers[d.id] = d.id === 'spreuken' ? (window.spreuken?.treffers?.(q) ?? '') : 0;
+  }
+  if (treffers) {
+    const van = {}; for (const d of _DEUREN) for (const s of d.soorten) van[s] = d.id;
+    for (const it of (_all || [])) if (van[it.soort] && _score(it, tokens) >= 0) treffers[van[it.soort]]++;
+  }
+  return { nu, telling, treffers, lijst: nb.lijst(_nbDeuren()), haak: '_nb', naam: 'Naslag' };
+}
+
+// Wat er in de strook staat: binnen een class het kompas, anders de indeling met
+// de sprongen. Tijdens het zoeken niets, behalve als je binnen een class zoekt.
+function _nbGroepen() {
+  if (_deur === 'species' && !_filters.bron && !_zoekt()) return [...new Set(_bandBronnen(_DEUR('species')).map(([n]) => nb.letter(n)))];
+  const w = _nbWijze();
+  return w ? [...new Set(_filtered().map(it => nb.groepVan(w, it, _NB_H)))] : [];
+}
+function _strookHtml() {
+  const d = _DEUR(_deur);
+  if (!d) return '';
+  if (_filters.bron && ['class', 'species', 'background'].includes(d.id)) {
+    return nb.kompas({ label: d.label, namen: _bandBronnen(d).map(([n]) => n), nu: _filters.bron });
+  }
+  const groepen = _nbGroepen();
+  return groepen.length ? nb.strook({ deur: d.id, nu: _nbWijze() || 'naam', groepen }) : '';
+}
+// Alles wat om het raster heen staat. Het zoekveld blijft staan, anders ben je
+// tijdens het typen je cursor kwijt.
+function _nbBij() {
+  const el = _container?.querySelector('.kb-strook');
+  if (el) { const html = _strookHtml(); if (el._html !== html) { el.innerHTML = html; el._html = html; } }
+  window._nb.kopBij(_container, _deur || nb.BEGIN, _filters.q);
+}
+const _nbWoord = () => (_filters.bron ? `in ${_filters.bron}` : _deur ? `in ${_DEUR(_deur).label.toLowerCase()}` : 'in de hele naslag');
+
+window._nb = {
+  // Je zoekterm gaat mee: een tabblad zegt immers hoeveel hij vond.
+  async naar(id) {
+    const st = window.app.state, q = st.activeSection === 'spreuken' ? window.spreuken.zoekterm() : _filters.q;
+    if (id === 'spreuken') { window.spreuken.zetZoek(q); return window.app.switchSection('spreuken'); }
+    if (st.activeSection !== 'vaardigheden') await window.app.switchSection('vaardigheden');
+    window.vaardigheden.deur(id === nb.BEGIN ? null : id, q);
+  },
+  wis(nu) {
+    const veld = document.querySelector(`#section-${nu === 'spreuken' ? 'spreuken' : 'vaardigheden'} .kb-zoek input`);
+    if (veld) { veld.value = ''; veld.focus(); }
+    if (nu === 'spreuken') window.spreuken.search(''); else window.vaardigheden.search('');
+  },
+  bron(naam) { window.vaardigheden.kies(naam); },
+  indeling(w) {
+    _nbWijzen[_deur] = w;
+    try { localStorage.setItem('naslagOp', JSON.stringify(_nbWijzen)); } catch { /* privémodus */ }
+    _zacht();
+  },
+  // De strook blijft staan terwijl je schuift, dus het doel komt eronder.
+  spring(i) {
+    const c = _container, g = _nbGroepen()[i], w = _nbWijze();
+    const doel = _deur === 'species' ? c.querySelector(`.vd-tegel[data-letter="${CSS.escape(g)}"]`)
+      : c.querySelector(`[data-sleutel="${CSS.escape(_filtered().find(it => nb.groepVan(w, it, _NB_H) === g)?.key || '')}"]`);
+    if (!doel) return;
+    const kop = doel.previousElementSibling?.matches?.('.vd-sectiekop') ? doel.previousElementSibling : doel;
+    c.scrollTo({ top: c.scrollTop + kop.getBoundingClientRect().top - c.getBoundingClientRect().top - (c.querySelector('.kb-strook')?.offsetHeight || 0) - 12,
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  },
+  elders() { _eldersOpen = !_eldersOpen; _bandHerteken(); },
+  erbij(naam) {
+    const laag = _tweedeLaag(_filters.bron);
+    if (laag?.soort === 'variant') return window.vaardigheden.variantAan(_filters.bron, naam);
+    const x = (_elders?.klassen?.[_filters.bron] || []).find(y => y.naam === naam);
+    return window.vaardigheden.eldersAan(naam, _elders?.boeken?.[x?.boek] || x?.boek || '');
+  },
+  // Vanaf een treffer of van je eigen personage: de deur, de keuze en de subclass.
+  ga(groep, naam, sub) {
+    window.vaardigheden.bandKies(groep, naam);
+    if (sub && !_subAan.has(sub)) window.vaardigheden.subToggle(sub);
+    if (sub) { _subKaart = sub; _bandHerteken(); }
+    if (groep === 'background') { const it = _filtered()[0]; if (it && _openKaart !== it.key) window.vaardigheden.tegel(it.key); }
+    _container?.scrollTo?.({ top: 0 });
+  },
+  kopHtml: (nu, q, woord, invoer, knoppen) => kb.kop({ ..._nbStand(nu, q), zoek: q, woord, invoer, knoppen }),
+  kopBij(c, nu, q) {
+    const nav = c?.querySelector('.kb-tabs');
+    if (!nav) return;
+    const links = nav.scrollLeft;
+    nav.outerHTML = kb.tabs(_nbStand(nu, q));
+    window._kb?.tabInBeeld?.(c, links);
+    const kop = c.querySelector('.kb-kop'), veld = c.querySelector('.kb-zoek input'), wis = c.querySelector('.kb-wis');
+    if (kop) kop.className = `kb-kop section-banner--${nu}`;
+    if (veld) {
+      if (veld !== document.activeElement) veld.value = q || '';
+      if (nu !== 'spreuken') { const w = `Zoek ${_nbWoord()}`; veld.placeholder = w; veld.setAttribute('aria-label', w); }
+    }
+    if (wis) { wis.classList.toggle('hidden', !q); wis.setAttribute('onclick', `window._nb.wis('${nu}')`); }
+  },
+  // Voor Spells: de aantallen van de andere tabbladen, als die nog niet geladen zijn.
+  async laad() { if (!_all) { await _eldersLaden(); await _load(); } },
+};
 
 // ── De tekens als filter ─────────────────────────────────────────────────────
 //
-// **Waar**: binnen een class, species of background onder *Sorteer* in de
-// subclass-kolom — daar staan de bedieningen voor "wat zie ik", en daar werd
-// hij ook gevraagd. Is er geen kolom (achter Feats & Epic Boons, of tijdens
-// zoeken), dan staat hij in de filterbalk naast de leveltrechter.
+// **Waar**: in de filterbalk boven het raster, naast *Sorteer* of de
+// leveltrechter — daar staan de bedieningen voor "wat zie ik".
 //
 // Gemeten per deur wat er te filteren valt: **Feats & Epic Boons 231/241
 // (96%)**, **Species 346/372 (93%)**, **Classes 573/957 (60%)**, en
@@ -3566,8 +3599,12 @@ function _filterBar() {
   // mogen niet verdwijnen door hun eigen keuze. Dat gebeurde: koos je Ranger,
   // dan hield `inBeeld` alleen Rangers over, was er nog één bron, en viel de
   // hele rij weg. Je kon het filter dan niet meer uitzetten.
+  //
+  // Zoek je iets, dan tellen de chips de treffers. Ze bleven op het totaal staan:
+  // "Class 215" naast tien kaartjes.
+  const tokens = window._searchTokens?.(_filters.q) || [];
   const inDeur = (_all || []).filter(it => {
-    if (!_deur) return true;
+    if (tokens.length && _score(it, tokens) < 0) return false;
     const d = _DEUR(_deur);
     return !d || d.soorten.includes(it.soort);
   });
@@ -3578,8 +3615,9 @@ function _filterBar() {
   const groepen  = SOORT_VOLGORDE.filter(k => inDeur.some(x => x[sleutel] === k));
   const zet      = 'setSoort';
   const nu       = _filters[sleutel];
-  // Eén groep over? Dan is de rij een mededeling, geen keuze.
-  const soortRij = groepen.length < 2 ? '' : [`<button class="spreuk-school-btn${nu ? '' : ' active'}"
+  // Eén groep over? Dan is de rij een mededeling, geen keuze. En op het
+  // overzicht zeggen de tabbladen al hoeveel er waar gevonden is.
+  const soortRij = (groepen.length < 2 || !_deur) ? '' : [`<button class="spreuk-school-btn${nu ? '' : ' active'}"
       onclick="window.vaardigheden.${zet}(null)">Alles</button>`]
     .concat(groepen.map(k => {
       const s = CAT[k];
@@ -3665,18 +3703,18 @@ function _filterBar() {
     <button class="sf-toggle-btn${_filters.level !== null ? ' sf-toggle-btn--active' : ''}"
       onclick="window.vaardigheden.toggleLevels()" title="Filter op het level waarop iets komt"><svg width="13" height="11" viewBox="0 0 13 11" fill="currentColor"><polygon points="0,0 13,0 8,5.5 8,11 5,11 5,5.5"/></svg></button>` : '';
 
-  const tekens = _heeftSubKolom() ? '' : _tekensKiezerHtml();
+  const tekens = _tekensKiezerHtml();
 
   // Zelfde volgorde als bij de spreuken: wat altijd in beeld staat op de eerste
   // regel (daar niveau en klasse, hier soort en bron), de trechter erachter, en
   // de brede uitklaprij eronder. De soortenrij droeg `.spreuk-scholen`, en die
   // claimt een hele regel — daardoor zakte de trechter naar de tweede regel en
   // stond hij bij de twee tabbladen op een andere plek.
-  // Is er geen subclass-kolom maar sta je wél in een houder, dan draagt de balk
-  // alleen de kiezer: de soortenrij zou daar dezelfde vraag stellen als het
-  // kruimelpad erboven.
-  if (_filters.bron && !_ZONDER_TWEEDE_LAAG.has(_deur) && !(_filters.q || '').trim()) {
-    return `<div class="spreuk-filters vaardig-filters vaardig-filters--tekens">${tekens}</div>`;
+  // Binnen een class staan hier de twee bedieningen voor "wat zie ik": de
+  // volgorde en de tekens. De soortenrij zou dezelfde vraag stellen als de rij
+  // met subclasses erboven.
+  if (_filters.bron && !_ZONDER_TWEEDE_LAAG.has(_deur) && !_zoekt()) {
+    return `<div class="spreuk-filters vaardig-filters vaardig-filters--tekens">${_volgordeKnopHtml()}${tekens}</div>`;
   }
   return `
     <div class="spreuk-filters vaardig-filters">
@@ -3699,16 +3737,6 @@ function _filterBar() {
 // Welke tekens liggen er in het huidige gezichtsveld, en hoeveel? Eén bron
 // voor de kiezer én voor de vraag of de balk moet verschijnen — anders zegt de
 // ene "er valt niets te filteren" terwijl de andere een rij opties tekent.
-// Staat er een subclass-kolom naast het raster? Dan hoort de tekenkiezer dáár
-// (onder *Sorteer*) en niet in de filterbalk — twee plekken voor dezelfde knop
-// is er één te veel. Bij een background of een species zonder varianten is er
-// geen kolom en blijft hij in de balk.
-function _heeftSubKolom() {
-  if ((_filters.q || '').trim()) return false;
-  if (!_filters.bron || _ZONDER_TWEEDE_LAAG.has(_deur)) return false;
-  return !!_tweedeLaag(_filters.bron);
-}
-
 function _tekenTelling() {
   const tel = new Map();
   for (const it of _filtered({ zonderTags: true })) {
@@ -3725,11 +3753,7 @@ function _toontFilters() {
   // je het filter niet meer kunt uitzetten.
   if (_ZONDER_TWEEDE_LAAG.has(_deur)) return true;
   if (!_filters.bron) return true;
-  // Binnen een houder stelde de soortenrij dezelfde vraag als de kolom
-  // ernaast, dus daar blijft de balk weg. De tekenkiezer staat dan in die
-  // kolom zelf, onder *Sorteer* — is er geen kolom, dan moet de balk er wél
-  // zijn om hem te kunnen dragen.
-  return !_heeftSubKolom() && (_tekenTelling().size >= 2 || _filters.tags.length > 0);
+  return _volgordeKeuzeZinvol() || _tekenTelling().size >= 2 || _filters.tags.length > 0;
 }
 
 function _toontRaster() {
@@ -3782,13 +3806,8 @@ function _zacht(fn = _paint) {
 function _paint() {
   const grid = document.getElementById('vaardig-grid');
   const fb   = _container?.querySelector('.vaardig-filters');
-  const kol  = document.getElementById('vaardig-subkolom');
   if (fb) fb.hidden = !_toontFilters();
-  // De kolom met subclasses staat links van het raster en hoort alleen bij een
-  // class. Buiten Classes bestaat hij niet.
-  // De subclasses stonden hier als kolom naast het raster; ze staan nu naast het
-  // classkaartje erboven, waar ze thuishoren.
-  if (kol) { kol.innerHTML = ''; kol.hidden = true; }
+  _nbBij();
   if (!grid) return;
   grid.hidden = !_toontRaster();
   if (!_toontRaster()) { grid.innerHTML = ''; return; }
@@ -3813,7 +3832,11 @@ function _paint() {
   // haar features door die van de class heen, en dan zou er bij elke wissel een
   // kop tussen komen.
   const opSectie = _volgorde === 'sectie' && _volgordeKeuzeZinvol();
-  const kopVan = (it) => (it.soort === 'keuzeoptie' || opSectie ? _sectieVan(it) : '');
+  // Feats en backgrounds liggen op soort of boek onder een kop; op naam niet,
+  // want vijfentwintig letters boven rijtjes van drie zijn onrust.
+  const wijze = _nbWijze(), opGroep = !!wijze && wijze !== 'naam';
+  // Zoek je, dan ligt het beste bovenaan en loopt alles door elkaar: geen koppen.
+  const kopVan = (it) => _zoekt() ? '' : opGroep ? nb.groepVan(wijze, it, _NB_H) : (it.soort === 'keuzeoptie' || opSectie ? _sectieVan(it) : '');
   const metKoppen = () => {
     let huidig = null;
     const uit = [];
@@ -3836,7 +3859,7 @@ function _paint() {
   };
   // Koppen staan er ook buiten de sectie-stand zodra er keuzeopties in beeld
   // zijn: die horen juist ónder een kop, anders lijken het features.
-  const secties = opSectie || lijst.some(x => x.soort === 'keuzeoptie');
+  const secties = opGroep || opSectie || (!_zoekt() && lijst.some(x => x.soort === 'keuzeoptie'));
   // **`dense` moet uit zodra er koppen staan.** Het raster pakt normaal dicht
   // (`grid-auto-flow: row dense`) om de gaten te vullen die een opengeklapte
   // tegel van 2×2 achterlaat. Een kop over de volle breedte laat óók gaten
@@ -3846,7 +3869,7 @@ function _paint() {
   grid.classList.toggle('vd-secties', secties);
   grid.innerHTML = (lijst.length
       ? (secties ? metKoppen() : lijst.map(_card).join(''))
-      : `<p class="spreuk-empty">Niets gevonden.</p>`);
+      : _leegHtml());
   // De spreuk die een feat geeft is een knop naar het spreukenboek — ook hier
   // in het raster, niet alleen in het venster. De bibliotheek laadt lui, dus
   // dit mag niets blokkeren; hij vult de knoppen in zodra hij binnen is.
@@ -3860,8 +3883,12 @@ function _paint() {
   // opent — wat zoeken juist doet — toonde zijn spreuknamen als kale tekst
   // tot je er een keer langs en terug bladerde.
   grid.querySelectorAll('.tegel-tekst').forEach(el => window.spreuken?.linkInProza?.(el));
-  const tel = document.getElementById('vaardig-telling');
-  if (tel) tel.textContent = `${lijst.length} van ${(_all || []).length}`;
+}
+
+function _leegHtml() {
+  const { treffers } = _nbStand(_deur || nb.BEGIN, _filters.q);
+  return nb.leeg({ zoek: _filters.q.trim(), waar: _filters.bron || _DEUR(_deur)?.label || '',
+    elders: treffers ? _nbDeuren().filter(d => treffers[d.id] && (d.id !== _deur || _filters.bron)).map(d => ({ ...d, n: treffers[d.id] })) : [] });
 }
 
 // Het uitwaaieren. De kaartjes krijgen één voor één een korte opkomst; de
@@ -3883,7 +3910,8 @@ function _cinematisch() {
 // In het venster gebeurde dat al; hier niet, en dan is dezelfde spreuknaam op
 // het ene scherm een knop en op het andere niet.
 function _bandLezers(el) {
-  const vlak = el.querySelector('.vd-klasvlak') || el;
+  const vlak = el.querySelector('.nb-kaarten');
+  if (!vlak) return;
   window.glossary?.applyDom?.(vlak);
   window.spreuken?.linkInDom?.(vlak);
 }
@@ -3891,20 +3919,11 @@ function _bandLezers(el) {
 function _bandHerteken() {
   const el = document.getElementById('vaardig-band');
   if (!el) return;
-  // Alleen het vlak eronder hertekenen zolang je binnen dezelfde deur en
-  // dezelfde class blijft. De banner opnieuw neerzetten gaf hem elke klik zijn
-  // openklap-animatie terug (`vd-open`, .34s) en liet zijn plaat opnieuw
-  // inladen — dat zag je als een flikkering van de balk boven de kaartjes
-  // zodra je door aangevinkte subklassen klikte.
-  const band = el.querySelector('.vaardig-band');
-  const vlak = el.querySelector('.vd-klasvlak');
-  if (band && vlak && !(_filters.q || '').trim() && band.dataset.stand === _bandStand()) {
-    vlak.outerHTML = _vlakHtml();
-    _bandLezers(el);
-    return;
-  }
+  // Wie met het toetsenbord een subclass aantikte, staat daarna nog op dezelfde.
+  const sub = el.contains(document.activeElement) ? document.activeElement.dataset.sub : '';
   el.innerHTML = _bandHtml();
   _bandLezers(el);
+  if (sub) el.querySelector(`[data-sub="${CSS.escape(sub)}"]`)?.focus({ preventScroll: true });
 }
 
 function _refreshFilterBar() {
@@ -8241,21 +8260,9 @@ window.vaardigheden = {
   // terug, en als je het veld leegmaakt staat je deur er weer. Zonder deze
   // hertekening bleef de oude laag staan onder de resultaten.
   search(q) {
-    const had = !!(_filters.q || '').trim();
+    const had = _zoekt();
     _filters.q = q || '';
-    const heeft = !!(_filters.q || '').trim();
-    if (had !== heeft) { _bandHerteken(); _refreshFilterBar(); _paint(); return; }
-    // **De kruimel moet meelopen met wat er staat.** De band wordt alleen
-    // opnieuw getekend als zoeken begint of ophoudt, en dus bleef er
-    // "Resultaten voor “s”" staan terwijl je "save haven" had getypt. Hem
-    // helemaal hertekenen bij elke toetsaanslag kan niet: dan raakt het
-    // zoekveld zijn focus kwijt en typ je in het niets. Dus alleen dit ene
-    // woord bijwerken.
-    else if (heeft) {
-      const nu = document.querySelector('.vd-kruimel-nu');
-      if (nu) nu.textContent = `Resultaten voor \u201C${_filters.q}\u201D`;
-    }
-    _zacht();
+    if (_zoekt() || had) _zacht(() => { _bandHerteken(); _refreshFilterBar(); _paint(); });
   },
   // **De tekens als filter.** Aanvinken is *of*: gemeten dragen 681 van de 1148
   // getagde features er precies één, dus *en* zou bijna altijd niets opleveren.
@@ -8286,7 +8293,8 @@ window.vaardigheden = {
   // naam — dat is hetzelfde kaartje.
   // Een deur openen of sluiten. Alles wat eronder hing gaat mee terug, anders
   // sta je achter een andere deur nog op de class die je daarvoor koos.
-  deur(id) {
+  // `q` komt mee van een ander tabblad; van buiten (het menu) begin je schoon.
+  deur(id, q = '') {
     // Een deur die ergens heen gaat in plaats van te filteren: de spreuken
     // hebben hun eigen scherm.
     const d = _DEUR(id);
@@ -8296,16 +8304,14 @@ window.vaardigheden = {
     // Een deurwissel is een andere wereld: achter Backgrounds dragen 1 van de
     // 609 features een teken, dus een filter dat blijft staan geeft daar een
     // lege lijst zonder te zeggen waarom.
-    _filters.level = null; _filters.q = ''; _filters.tags = []; _tekensOpen = false;
-    _subAan = new Set(); _subKaart = null; _subPagina = 0;
-    const zoek = document.querySelector('#section-vaardigheden .sbs-input');
-    if (zoek) zoek.value = '';
+    _filters.level = null; _filters.q = q || ''; _filters.tags = []; _tekensOpen = false;
+    _subAan = new Set(); _subKaart = null; _eldersOpen = false;
     _bandHerteken(); _refreshFilterBar(); _paint();
     _cinematisch();
     // De knop in de kop toont de deur waar je in staat; dit is geen
     // sectiewissel, dus die moet het hier zelf horen.
     window._naslagNavBij?.();
-    _container?.querySelector('.spreuk-wrap')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    _container?.scrollTo?.({ top: 0 });
   },
   // Eén class, species of background achter de open deur.
   kies(naam) {
@@ -8313,9 +8319,11 @@ window.vaardigheden = {
     _filters.sub = null; _filters.level = null;
     // Terug bij dezelfde class staat je selectie er weer; bij een andere die
     // van díé class, of niets.
-    _subAan = _subLaad(naam); _subKaart = [..._subAan].pop() || null; _subPagina = 0;
+    _subAan = _subLaad(naam); _subKaart = [..._subAan].pop() || null; _eldersOpen = false;
+    _filters.tags = []; _tekensOpen = false; _openKaart = null;
     _bandHerteken(); _refreshFilterBar(); _paint();
     _cinematisch();
+    _container?.scrollTo?.({ top: 0 });
   },
   // Aanvinken: zijn features komen erbij in het raster hiernaast.
   subToggle(naam) {
@@ -8328,6 +8336,9 @@ window.vaardigheden = {
     }
     _subBewaar(_filters.bron);
     _zacht(() => { _bandHerteken(); _refreshFilterBar(); _paint(); });
+    // Op een telefoon liggen de kaarten naast elkaar: schuif naar de nieuwe.
+    const rij = _container?.querySelector('.nb-kaarten--2');
+    if (rij && _subAan.has(naam)) rij.scrollLeft = rij.scrollWidth;
   },
   // Bekijken: de subclass **zelf**. Dit opende zijn eerste feature — je klikte
   // op Path of the Berserker en kreeg Frenzy, wat leest als een fout in de
@@ -8337,9 +8348,6 @@ window.vaardigheden = {
   // Hetzelfde venster voor elk kaartje in de band.
   kaartOpen(soort, naam, bron) { _kaartVenster(soort, naam, bron || _filters.bron || ''); },
   kiesSub(naam) { this.subToggle(naam); },
-  // De lijst bladert per vier; de elders staan er gewoon in, dus er valt
-  // niets meer open of dicht te klappen.
-  subBlader(richting) { _subPagina = Math.max(0, _subPagina + richting); _bandHerteken(); },
   // Tussen de kaartjes van de aangevinkte subklassen.
   // Bladeren door de aangevinkte kaartjes naast de class. **Via `_tweedeLaag`**,
   // want die weet of de tweede laag subclasses zijn (een class) of varianten
@@ -8810,12 +8818,6 @@ window.vaardigheden = {
       },
     });
   },
-  wisZoek() {
-    _filters.q = '';
-    const zoek = document.querySelector('#section-vaardigheden .sbs-input');
-    if (zoek) zoek.value = '';
-    _bandHerteken(); _refreshFilterBar(); _paint();
-  },
   // Blijft bestaan voor wie er van buiten naartoe springt (een feat die naar
   // zijn class wijst, de level-up-omslag).
   bandKies(groep, naam) {
@@ -8826,10 +8828,9 @@ window.vaardigheden = {
     // Ook hier de bewaarde selectie: dit is de tweede weg naar een class (vanaf
     // het spelersblad, de level-up-omslag), en twee ingangen die iets anders
     // doen lopen uit elkaar.
-    _subAan = _subLaad(naam); _subKaart = [..._subAan].pop() || null; _subPagina = 0;
-    const zoek = document.querySelector('#section-vaardigheden .sbs-input');
-    if (zoek) zoek.value = '';
+    _subAan = _subLaad(naam); _subKaart = [..._subAan].pop() || null; _eldersOpen = false;
     _bandHerteken(); _refreshFilterBar(); _paint();
+    window._naslagNavBij?.();
   },
   // Naar de spreukenbibliotheek met de zeef al op deze klasse — zelfde gebaar
   // als de knop in de level-up-omslag.
@@ -8838,7 +8839,7 @@ window.vaardigheden = {
   naarKlasse(klasse) {
     window.app.closeModal?.();
     this.bandKies('class', klasse);
-    document.querySelector('.vaardig-band')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    _container?.scrollTo?.({ top: 0 });
   },
   // ── Je eigen invoer meenemen ──
   // Wat een DM intikt — subklasseteksten, eigen features, afbeeldingen — blijft
@@ -8959,7 +8960,7 @@ window.vaardigheden = {
 export async function renderVaardigheden(container) {
   _container = container || document.getElementById('section-vaardigheden');
   if (!_container) return;
-  { const o = window._overgang; o.wacht(_container, o.skelet.kop() + o.skelet.deuren(), '.vd-deuren:not(.sk-vertraagd), .cards-grid'); }
+  { const o = window._overgang; o.wacht(_container, o.skelet.kop() + o.skelet.deuren(), '#vaardig-grid'); }
   // Eerst de voorraadnamen, dan pas de lijst: `_load` zet de features van wat
   // elders staat als kaartjes in het raster, en daarvoor moet die lijst er zijn.
   await _eldersLaden();
@@ -8967,43 +8968,23 @@ export async function renderVaardigheden(container) {
   await _klasseExtra();
   if (window.app?.state?.activeSection !== 'vaardigheden') return;   // tijdens het laden gewisseld
 
+  await _vanJouLaden();
+  if (window.app?.state?.activeSection !== 'vaardigheden') return;
+
+  // Dezelfde kop als het archief. Hij heet *Naslag* en niet Heldenboek: dat zegt
+  // wat je er doet. De sectiesleutel en de module blijven `vaardigheden`.
   _container.innerHTML = `
-    <div class="section-banner section-banner--entity section-banner--vaardigheden">
-      <div class="section-banner-head">
-        <div class="section-banner-icon-wrap">${icon('award')}</div>
-        <div class="section-banner-info">
-          <!-- **Het heette Heldenboek.** Dat is een grote belofte voor wat het
-               is: een plek om iets op te zoeken. "Naslag" zegt wat je er doet.
-               De sectiesleutel en de module blijven vaardigheden heten —
-               hernoemen kost een migratie van elke campagne die hem in zijn
-               modulelijst heeft staan, en levert niets op wat je ziet.
-               (Geen backticks in commentaar hierbinnen: template literal.) -->
-          <div class="section-banner-label">Naslag</div>
-          <div class="section-banner-desc-line">Alles wat het spel je geeft: classes, species, feats, spells en wat daarbij hoort.</div>
-        </div>
-        <div class="section-banner-search">
-          <div class="sbs-input-wrap">
-            <span class="sbs-icon">⌕</span>
-            <input type="text" class="sbs-input search-input" placeholder="Zoek een class, feat, trait…"
-              value="${esc(_filters.q)}" oninput="window.vaardigheden.search(this.value)">
-          </div>
-          ${window._helpBtn?.('vaardigheden') ?? ''}
-          ${isDM() ? `<button class="sbs-add-btn" onclick="window.vaardigheden.nieuw()" title="Eigen vaardigheid toevoegen">${icon('plus')}</button>` : ''}
-        </div>
-      </div>
-      <div class="section-banner-rule"><span class="section-banner-ornament">◆</span></div>
-    </div>
+    ${window._nb.kopHtml(_deur || nb.BEGIN, _filters.q, _nbWoord(), 'window.vaardigheden.search(this.value)', `
+      ${window._helpBtn?.('vaardigheden') ?? ''}
+      ${isDM() ? `<button class="sbs-add-btn" onclick="window.vaardigheden.nieuw()" title="Iets toevoegen aan de naslag">${icon('plus')}</button>` : ''}`)}
+    <div class="kb-strook"></div>
     <div class="spreuk-wrap">
       <div id="vaardig-band">${_bandHtml()}</div>
       ${_filterBar()}
-      <div class="vaardig-onder">
-        <aside id="vaardig-subkolom" hidden></aside>
-        <!-- tegel-raster: dezelfde kolommen en dezelfde 3:4-tegels als in het
-             archief en het bestiarium. Zonder die klasse had het Heldenboek
-             eigen maten en waren zijn kaartjes anderhalf keer zo groot.
-             (Geen backticks in commentaar hierbinnen: template literal.) -->
-        <div class="cards-grid tegel-raster grid" id="vaardig-grid"></div>
-      </div>
+      <!-- tegel-raster: dezelfde kolommen en dezelfde 3:4-tegels als in het
+           archief en het bestiarium. (Geen backticks: template literal.) -->
+      <div class="cards-grid tegel-raster grid" id="vaardig-grid"></div>
     </div>`;
+  _bandLezers(_container);
   _paint();
 }

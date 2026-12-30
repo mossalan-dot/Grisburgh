@@ -640,7 +640,6 @@ describe('Het icoon van Naslag', () => {
   const wortel = path.join(__dirname, '..');
   const html = fs.readFileSync(path.join(wortel, 'public', 'index.html'), 'utf8');
   const app  = fs.readFileSync(path.join(wortel, 'public', 'js', 'app.js'), 'utf8');
-  const rv   = fs.readFileSync(path.join(wortel, 'public', 'js', 'render-vaardigheden.js'), 'utf8');
 
   it('is een medaille op elk van de vijf plekken', () => {
     // **Zoek op twee kenmerken.** Er zijn vier menu-items "Alles" (archief,
@@ -658,7 +657,8 @@ describe('Het icoon van Naslag', () => {
     }
     assert.match(app, /vaardigheden: `\$\{icon\('award'\)\} Naslag`/, 'het sectielabel');
     assert.match(app, /icon\('award'\)\} Naslag<\/div>/, 'de groepskop in het zoeken');
-    assert.match(rv, /section-banner-icon-wrap">\$\{icon\('award'\)\}/, 'de banner');
+    const nb = fs.readFileSync(path.join(wortel, 'public', 'js', 'naslag.js'), 'utf8');
+    assert.match(nb, /id: BEGIN, label: 'Overzicht', icoon: 'award'/, 'het tabblad Overzicht');
   });
 
   it('valt op de voorpagina terug op de medaille, niet op een boek', () => {

@@ -348,7 +348,7 @@ De app gebruikt querystring cache-busting (`?v=N`). **Vergeten = browser haalt o
 **Huidige versies (bij te houden):**
 
 ```
-index.html  : app.js?v=1685  sound-manager.js?v=21  theme.css?v=1189
+index.html  : app.js?v=1686  sound-manager.js?v=21  theme.css?v=1190
 app.js      : ac-rekenen.js?v=1  adoptie.js?v=1  api.js?v=334  bastion.js?v=19  beurt.js?v=9
               bijhouden.js?v=2  blad.js?v=5  bladtabs.js?v=5  bord.js?v=3  conditions.js?v=8  dagkeuze.js?v=16  diensten.js?v=2  dm-panel.js?v=481
               dobbel-effect.js?v=2  dobbel-subklassen.js?v=2  dobbel3d.js?v=4
@@ -356,19 +356,20 @@ app.js      : ac-rekenen.js?v=1  adoptie.js?v=1  api.js?v=334  bastion.js?v=19  
               gevecht-regie.js?v=20  kaartsfeer.js?v=6
               klanken.js?v=5  klassekracht.js?v=67  leven.js?v=6  lint.js?v=2
               media-picker.js?v=29  omslaan.js?v=7  overgang.js?v=4  rage.js?v=23
-              render-archief.js?v=181  render-bestiarium.js?v=60
-              render-campagne.js?v=680  render-dungeon.js?v=101
+              render-archief.js?v=181  render-bestiarium.js?v=61
+              render-campagne.js?v=681  render-dungeon.js?v=101
               render-handleiding.js?v=2  render-kaart.js?v=53
               render-melding.js?v=4  render-progressie.js?v=176
-              render-relatiemap.js?v=62  render-spreuken.js?v=85
-              render-statblock.js?v=10  render-vaardigheden.js?v=415
+              render-relatiemap.js?v=62  render-spreuken.js?v=86
+              render-statblock.js?v=10  render-vaardigheden.js?v=416
               schetsen.js?v=14  schuif.js?v=2  sigil.js?v=4  socket-client.js?v=146  spellcasting.js?v=1
               stemronde.js?v=16  summons.js?v=18  tafels.js?v=2
               tekstvak.js?v=1  terugblik.js?v=18  wizard.js?v=26
 render-archief.js : avontuur.js?v=1
 render-relatiemap.js : doek.js?v=1  prikbord.js?v=2   (doek.js ook in render-kaart.js en render-dungeon.js)
 render-kaart.js : plekken.js?v=1
-render-campagne.js : kaartenbak.js?v=1   (ook in render-bestiarium.js)
+render-campagne.js : kaartenbak.js?v=2   (ook in render-bestiarium.js en render-vaardigheden.js)
+render-vaardigheden.js : naslag.js?v=1
 dm-panel.js : akte-schrijven.js?v=58  api.js?v=334  bewaren.js?v=1  combat-canvas.js?v=60
               conditions.js?v=8  render-statblock.js?v=10  vanavond.js?v=1  vinden.js?v=1
 gevecht : gevecht-scherm.js?v=2  buit.js?v=2  kist.js?v=2  beurt-regels.js?v=4
@@ -1299,6 +1300,17 @@ gevecht : gevecht-scherm.js?v=2  buit.js?v=2  kist.js?v=2  beurt-regels.js?v=4
 > - **Een ster verhuist een open kaartje niet**: `_tegelPlek` onthoudt aan welke kant het ligt tot het dichtgaat (`_plekVrij`).
 > - Het tellertje in de bovenbalk (20/22) en *Ontdekt* in het logboek zijn er alleen voor de DM, en `GET /ontdekkingen` ook.
 > Bewaakt door `tests/kaartenbak.test.js`.
+
+> **De naslag (het Heldenboek): `public/js/naslag.js`** (30 dec 2026). Dezelfde kop als het archief: `kaartenbak.js`
+> tekent hem met een eigen `lijst` en `haak` (`window._nb`). `naslag.js` tekent en deelt in, `render-vaardigheden.js` levert.
+> - **Een tabblad is een deur uit `_DEUREN`**; `spreuken` is een eigen sectie met dezelfde kop. Je zoekterm gaat mee. Op een
+>   tabblad zoek je daar, op *Overzicht* in alles; bij nul treffers staan de tabbladen genoemd waar het wel ligt.
+> - **Binnen een class** staat in de strook het kompas (`kompas`: alle, vorige, keuzelijst, volgende). De subclasses staan
+>   allemaal in één rij (`subrij`) **boven** de kaarten, zodat de knop blijft liggen als je hem aantikt. Er wordt daar niet gebladerd.
+> - **Een indeling** is een regel in `INDELING` en een tak in `groepVan`. De volgorde wordt in `_filtered` gelegd, want bladeren loopt langs dezelfde lijst.
+> - Toon een subclasskleur altijd via `zichtbaar()`: een White dragonborn is echt wit. Vul er geen knop mee; de rand draagt de kleur.
+> - Het zoekveld vindt ook wie zelf zo heet (`_houderTreffers`): "Battle Master" is geen kaartje in het raster.
+> Bewaakt door `tests/naslag.test.js`.
 
 > **Hoe een class cast: `lib/spellcasting.js`** (30 dec 2026). Negen namen in de code bepaalden wie slots had. Nu is er
 > één plek, en die kent elke class én subclass.
@@ -3189,7 +3201,7 @@ in `_load()` (`render-spreuken.js`), ontdubbeld op `index`:
 
 ---
 
-> **Het Heldenboek: vijf deuren, dan één laag.** (Sinds 19 nov 2026 is
+> **Het Heldenboek: vijf deuren, dan één laag.** (De banner, de bladerende kolom en het kruimelpad hieronder zijn op 30 dec 2026 vervangen; zie `naslag.js`.) (Sinds 19 nov 2026 is
 > **Spells** de vijfde — zie onderaan dit blok.) (Heette *Vaardigheden*; de
 > module-sleutel is nog `vaardigheden`, want hernoemen kost een migratie van elke
 > campagne die hem in `meta.modules` heeft staan.) Het tabblad gaat niet over

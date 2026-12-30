@@ -1,6 +1,6 @@
 import { api } from './api.js?v=334';
 import { renderStatblock } from './render-statblock.js?v=10';
-import * as kb from './kaartenbak.js?v=1';
+import * as kb from './kaartenbak.js?v=2';
 
 const icon = (...a) => window.icon(...a);
 
@@ -4712,7 +4712,7 @@ window._kb = {
     if ((e._visibility || 'visible') === 'vague' && !isDM()) return window._kb.vaag(type, id);
     if (_tegelOpen[type] !== id) window._tegelKlik(type, id);
   },
-  stand: _tabStand, kopBij: _kopBij, wijze: _wijze, laad: _alleLijsten,
+  stand: _tabStand, kopBij: _kopBij, tabInBeeld: _tabInBeeld, wijze: _wijze, laad: _alleLijsten,
 };
 
 // Normaliseer een rariteit (NL/EN) naar een sleutel voor de visuele behandeling.
@@ -6317,7 +6317,7 @@ window._makerVoorDm = async () => {
     gid = keuze;
   }
   try {
-    await import('./personage-maken.js?v=278');
+    await import('./personage-maken.js?v=279');
     // Zodra de maker dichtgaat staat het kaartje er; het raster erachter weet
     // dat nog niet. Hetzelfde als na het opslaan van een nieuw kaartje: open
     // en in beeld.

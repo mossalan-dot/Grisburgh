@@ -13738,15 +13738,6 @@ body.herberg-actief #app { position: relative; z-index: 1; }
 
 
 /* ── Prikbord: mobiele layout ── */
-@media (max-width: 640px) {
-  
-  
-  
-  
-  
-  
-  
-}
 
 /* ══ Speler: brief-kaarten ══ */
 .speler-brief-card {
@@ -18326,8 +18317,6 @@ video.prog-detail-art { width: 100%; height: 180px; object-fit: cover; border-ra
 /* ── Lootverdeler — spelerpaneel (schatkist-stijl) ── */
 .player-loot-badge { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #e0a020; margin-left: 5px; vertical-align: middle; box-shadow: 0 0 6px rgba(224,160,32,0.9); animation: loot-badge-pulse 1.6s ease-in-out infinite; }
 @keyframes loot-badge-pulse { 0%,100% { box-shadow: 0 0 5px rgba(224,160,32,0.7); } 50% { box-shadow: 0 0 11px rgba(224,160,32,1); } }
-
-
 
 /* ── Huisdier-statblock in detailvenster ── */
 .pet-statblock-slot { margin-top: 10px; }
@@ -25453,62 +25442,7 @@ body.wizard-open { overflow: hidden; }
 .vd-deur-wrap:hover .vd-deur-beeldknop, .vd-deur-beeldknop:focus-visible { opacity: 1; }
 .vd-deur-beeldknop svg { width: 15px; height: 15px; }
 
-/* De geopende deur: dezelfde kaart, nu over de volle breedte. */
-.vd-banner {
-  position: relative; overflow: hidden; width: 100%;
-  display: flex; align-items: center; gap: 14px;
-  min-height: 108px; padding: 18px 22px;
-  border: 1px solid var(--vd-kleur); border-radius: 7px;
-  background: linear-gradient(100deg, #f6eeda 0%, #e9dcbe 100%);
-  cursor: pointer; text-align: left;
-  animation: vd-open .34s cubic-bezier(.22,.9,.3,1);
-}
-.vd-banner--klein { min-height: 64px; padding: 10px 18px; opacity: .82; }
-.vd-banner--klein:hover { opacity: 1; }
-.vd-banner > span:not(.vd-deur-beeld) { position: relative; z-index: 1; }
-/* Zelfde behandeling als op de kaart: het beeld vol in beeld, en de sluier
-   alleen wáár de tekst staat. Hier is dat links (pijl, icoon, naam) en helemaal
-   rechts (het aantal); daartussen mag de plaat gewoon te zien zijn. */
-.vd-banner .vd-deur-beeld { opacity: .85; }
-.vd-banner:hover .vd-deur-beeld { opacity: 1; }
-.vd-banner .vd-deur-beeld::after {
-  background:
-    linear-gradient(90deg, rgba(246,238,218,.94) 0%, rgba(246,238,218,.88) 26%,
-      rgba(246,238,218,.42) 48%, rgba(246,238,218,.2) 68%, rgba(246,238,218,.72) 100%);
-}
-/* Een banner mét beeld heeft geen eigen verloop nodig; dat vocht met de plaat. */
-.vd-banner:has(.vd-deur-beeld) { background: #e9dcbe; }
-.vd-banner-terug { display: flex; color: var(--vd-kleur); }
-.vd-banner-terug svg { width: 22px; height: 22px; }
-.vd-banner-icoon { display: flex; color: var(--vd-kleur); }
-.vd-banner-icoon svg { width: 28px; height: 28px; }
-.vd-banner--klein .vd-banner-icoon svg { width: 20px; height: 20px; }
-.vd-banner-naam {
-  font-family: 'Cinzel', serif; font-size: 1.3em; font-weight: 700; color: #3a2410;
-}
-.vd-banner--klein .vd-banner-naam { font-size: 1.02em; }
-.vd-banner-telling {
-  margin-left: auto; font-family: 'Cinzel', serif; font-size: 1.6em;
-  font-weight: 700; color: var(--vd-kleur); opacity: .55;
-}
-@keyframes vd-open {
-  from { opacity: 0; transform: scaleX(.82) translateY(-6px); }
-  to   { opacity: 1; transform: none; }
-}
 
-/* Waar je binnen een deur staat. */
-.vd-gekozen {
-  display: flex; align-items: center; gap: 8px;
-  margin: 12px 0 2px;
-}
-.vd-gekozen-terug {
-  display: flex; align-items: center; justify-content: center;
-  width: 30px; height: 30px; border: 1px solid #c4a87a; border-radius: 5px;
-  background: rgba(255,252,244,.6); color: #8a7050; cursor: pointer;
-}
-.vd-gekozen-terug:hover { border-color: #9a7008; color: #9a7008; }
-.vd-gekozen-terug svg { width: 16px; height: 16px; }
-.vd-gekozen-naam { font-family: 'Cinzel', serif; font-size: 1.18em; font-weight: 700; color: #3a2410; }
 
 /* Laag 1: de classes, species of backgrounds. Waaieren uit, één voor één. */
 /* **De keuze achter een deur is een plaatje met een naam**, geen regel tekst.
@@ -25573,56 +25507,13 @@ body.wizard-open { overflow: hidden; }
 .vd-tegel:has(.vd-tegel-beeld) .vd-tegel-naam { color: #fff8ea; text-shadow: 0 2px 10px rgba(0,0,0,.75); }
 .vd-tegel:has(.vd-tegel-beeld) .vd-tegel-meta { color: #e2d6bc; text-shadow: 0 1px 8px rgba(0,0,0,.8); }
 
-/* Laag 2: de subclasses als kolom links van het raster. */
-.vaardig-onder { display: block; }
-.vaardig-onder.heeft-kolom { display: grid; grid-template-columns: 186px 1fr; gap: 16px; align-items: start; }
-.vd-subkolom { display: flex; flex-direction: column; gap: 7px; }
-/* De streep links draagt de kleur van de subclass zelf (`--vd-subkleur`),
-   dezelfde die zijn kaartje en zijn features in de lijst eronder krijgen. Vink
-   je er twee aan om ze te vergelijken, dan zie je hier al welke welke is. */
-.vd-subkaart {
-  display: flex; align-items: stretch; gap: 0;
-  border: 1px solid #c4a87a; border-left: 3px solid var(--vd-subkleur, #5a2e8a); border-radius: 4px;
-  background: linear-gradient(150deg, #f7f1e0 0%, #efe5cc 100%);
-  overflow: hidden; transition: background var(--duur-tik) var(--vaart), border-color var(--duur-tik) var(--vaart);
-}
-.vd-subkaart.is-aan {
-  background: linear-gradient(150deg,
-    color-mix(in srgb, var(--vd-subkleur, #5a2e8a) 11%, #f7f1e0) 0%,
-    color-mix(in srgb, var(--vd-subkleur, #5a2e8a) 20%, #efe5cc) 100%);
-  border-left-color: color-mix(in srgb, var(--vd-subkleur, #5a2e8a) 72%, #140826);
-}
-.vd-subkaart.is-leeg { border-style: dashed; border-left-style: solid; opacity: .75; }
-.vd-subkaart-vink { display: flex; align-items: center; padding: 0 8px; cursor: pointer; }
-.vd-subkaart-vink input { width: 15px; height: 15px; accent-color: var(--vd-subkleur, #5a2e8a); cursor: pointer; }
-.vd-subkaart-open {
-  flex: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 0;
-  padding: 9px 10px 8px 2px; background: none; border: 0; cursor: pointer; text-align: left;
-}
-.vd-subkaart-naam {
-  font-family: 'Cinzel', serif; font-weight: 700; color: #3a2410; font-size: .9em;
-  /* Loopt een naam om, dan mag hij hooguit twee regels worden. Zonder dit was
-     een rij met een lange naam anderhalf keer zo hoog als zijn buren en liep
-     de kolom niet meer gelijk met het kaartje ernaast. */
-  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
-  overflow: hidden; line-height: 1.25;
-}
-.vd-subkaart-meta { font-family: 'Crimson Text', serif; color: #8a7050; font-size: .78em; }
-
-.vd-kruimel { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; margin: 2px 0 12px; font-family: 'Crimson Text', serif; font-size: .94em; }
-.vd-kruimel-stap { background: none; border: 0; padding: 2px 4px; cursor: pointer; color: #9a7008; text-decoration: underline; font: inherit; }
-.vd-kruimel-nu { color: #3a2410; font-weight: 700; padding: 2px 4px; }
 
 @media (max-width: 760px) {
   .vd-deuren { grid-template-columns: repeat(2, 1fr); gap: 11px; }
   .vd-deur { min-height: 196px; padding: 18px 12px; }
   .vd-deur-telling { font-size: 1.9em; }
   .vd-deur-icoon svg { width: 32px; height: 32px; }
-  .vaardig-onder.heeft-kolom { grid-template-columns: 1fr; }
-  .vd-subkolom { flex-direction: row; flex-wrap: wrap; }
-  .vd-subkolom-kop { width: 100%; }
-  .vd-subkaart { flex: 1 1 150px; }
-}
+        }
 /* Subclasses die niet in de app staan: hun naam, het boek en een vinkje om ze
    in deze campagne te zetten. Gedempt en gestippeld zolang ze er niet in
    staan — het is een voorraad, geen keuze die al gemaakt is. */
@@ -25798,31 +25689,9 @@ body.wizard-open { overflow: hidden; }
    te kiezen. Hoeveel delen er zijn hangt af van waar je staat, dus de indeling
    draagt dat aantal in zijn naam — één regel per geval leest beter dan een
    stapel uitzonderingen. */
-/* De kaartjes hebben een vaste hoogte, dus wordt elke pixel extra breedte een
-   stuk dat van boven en onder van de plaat afvalt: op een breed scherm sneed
-   hij de kop van een portret af. Daarom groeit het vlak niet verder mee dan
-   waar het goed uitkomt; de ruimte die overblijft valt rechts weg. */
-.vd-klasvlak {
-  display: grid; justify-content: start; gap: 18px; align-items: start; margin-top: 14px;
-  max-width: 900px;
-}
-.vd-klasvlak--1 { grid-template-columns: minmax(260px, 46%); }
-.vd-klasvlak--2 { grid-template-columns: minmax(260px, 42%) minmax(200px, 250px); }
-/* Drie delen: de twee kaartjes even breed, want het is dezelfde soort kaart.
-   De kolommen mogen smal worden (`minmax(0, …)`) zodat de indeling blijft
-   staan op een kleiner scherm; hij viel terug op twee kolommen rond 1100 px,
-   en dan zakte de lijst onder de kaartjes terwijl er rechts een halve breedte
-   leeg bleef. */
-.vd-klasvlak--3 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(150px, 210px); }
 /* Pas als er echt geen drie kolommen meer in passen gaat hij om. Onder de
    760 px is dat zo: twee kaartjes van 180 plus een lijst van 150 plus de
    tussenruimtes is al meer dan de helft van wat er dan nog over is. */
-@media (max-width: 760px) {
-  .vd-klasvlak--2, .vd-klasvlak--3 { grid-template-columns: minmax(0, 1fr); }
-}
-@media (max-width: 880px) {
-  .vd-klasvlak--1 { grid-template-columns: minmax(0, 1fr); }
-}
 
 /* Bladeren door de subclasslijst: vier tegelijk, zodat de kolom even hoog
    blijft als de kaartjes ernaast. */
@@ -25841,12 +25710,6 @@ body.wizard-open { overflow: hidden; }
 .vd-subblader-stand {
   font-family: 'Cinzel', serif; font-size: .74em; color: #8a7050; letter-spacing: .06em;
 }
-/* Een subclass die alleen elders bestaat: gestippeld, want hij staat nog niet
-   in deze campagne. Zelfde rij, geen eigen kop meer. */
-.vd-subkaart--elders {
-  border-style: dashed; background: rgba(255,252,244,.4);
-}
-.vd-subkaart--elders .vd-subkaart-naam { font-weight: 400; }
 
 /* ── De bladerkaart ────────────────────────────────────────────────────────
    Was een flipkaart die bij hover omdraaide. Eén achterkant betekende één
@@ -25999,8 +25862,6 @@ body.wizard-open { overflow: hidden; }
   text-transform: uppercase; color: #8a7050; margin: 8px 0 4px;
 }
 
-/* Subclasses naast het kaartje in plaats van naast het raster. */
-.vd-klasvlak .vd-subkolom { margin: 0; }
 
 /* Het kaartje met de uitleg van een aangevinkte subclass, bovenaan de lijst. */
 
@@ -26194,15 +26055,6 @@ body.wizard-open { overflow: hidden; }
 .brief-code-knoppen { display: flex; gap: 6px; flex-wrap: wrap; }
 /* De hulpknop in de kop van een uitklap: niet meeklikken met het openklappen. */
 .dm-uitklap-hulp { margin-left: auto; display: inline-flex; }
-/* Elke rij in de subclasslijst even hoog, ook die met een omgelopen naam: de
-   vier samen moeten naast het kaartje passen zonder dat de kolom uitloopt. */
-.vd-subkaart { min-height: 54px; }
-/* De boekaanduiding bij een subklasse die alleen elders bestaat is de korte
-   code (SCAG, XGE); de volle titel hangt eronder als tooltip. Die titel is
-   soms langer dan de naam van de subklasse zelf. */
-.vd-subkaart--elders .vd-subkaart-meta {
-  font-family: 'Cinzel', serif; font-size: .68em; letter-spacing: .08em; opacity: .75;
-}
 /* De weg terug in het Heldenboek: een background opent zijn feat, en daar
    hoort een stap terug te staan. Eén niveau diep — verder gaat deze lijst niet. */
 .vaardig-terug {
@@ -26636,20 +26488,6 @@ body:has(#sb-overlay.sb-open) .dm-dice-fab { display: none !important; }
 .dm-hb-groep > .dm-form-checkbox:first-child { font-weight: 700; }
 .dm-form-checkbox.dm-hb-sub { margin-left: 16px; font-size: 12px; opacity: 0.88; }
 
-/* ── Waar een subclass vandaan komt, in de kolom ─────────────────────────────
-   Dezelfde penning als rechtsonder op een kaartje, op dezelfde plek. De rij
-   heeft al een vaste hoogte, dus hij hangt rechtsonder zonder iets te duwen;
-   `pointer-events: none` zodat hij de klik op de rij niet opvangt. */
-.vd-subkaart { position: relative; }
-.vd-subkaart-boek {
-  position: absolute; right: 7px; bottom: 5px;
-  font-family: 'Cinzel', serif; font-size: 8.5px; font-weight: 700;
-  letter-spacing: .07em; color: var(--color-ink-faint, rgba(120,96,56,0.7));
-  background: rgba(196,168,122,0.16); border: 1px solid rgba(196,168,122,0.3);
-  border-radius: 4px; padding: 0 4px; pointer-events: none;
-}
-/* De naam mag niet onder de penning door lopen. */
-.vd-subkaart-open { padding-right: 46px; }
 
 /* ── Heldenboek: de naam op de plaat past op de kaart (25 okt 2026) ─────────
    Op 1.5em sneed de rand van een smalle kaart (231px op een telefoon) de
@@ -29402,13 +29240,6 @@ body.gr-slowmo .combat-overlay { filter: grayscale(.85) contrast(1.1) brightness
 
 /* ── Heldenboek: de band en de keuzetegels ──────────────────────────────── */
 
-/* De class- en de subclasskaart zijn dezelfde soort kaart en horen er ook zo
-   uit te zien. De band staat op `align-items: start`, dus de kortste van de
-   twee (die zonder Core Traits-blad) kromp mee met zijn inhoud en stond naast
-   een kaart van anderhalf keer die hoogte. Strekken doet de rij; de kaart
-   erbinnen moet die hoogte dan ook echt overnemen. */
-.vd-klasvlak .vd-klaskaart { align-self: stretch; }
-.vd-klasvlak .vd-klaskaart > .vk-kaart { height: 100%; }
 
 /* Een lege regel onder de naam blijft staan. Zonder hoogte zakt de naam op een
    tegel zónder tweede laag een regel lager dan op een tegel mét — en dan staat
@@ -29818,14 +29649,6 @@ body.wizard-open .modal-overlay { z-index: 2100; }
 
 /* De weg terug uit de spreukenbibliotheek naar het Heldenboek. Dezelfde ronde
    vorm als de andere losse knoppen in een sectiebanier. */
-.sbs-terug {
-  flex: 0 0 auto; width: 30px; height: 30px; margin-right: 4px; cursor: pointer;
-  display: inline-flex; align-items: center; justify-content: center;
-  border: 1px solid rgba(122,96,64,.4); border-radius: 50%;
-  background: transparent; color: #7a6040;
-}
-.sbs-terug:hover { color: #2a1a08; border-color: #7a6040; background: rgba(196,168,122,.18); }
-.sbs-terug .icon { width: 15px; height: 15px; }
 
 /* ── Heldenboek: het icoon op een kaartje zonder plaat ───────────────────────
    `.tegel-icoon` staat standaard in een flauw bruin, berekend op een enkel
@@ -30628,23 +30451,6 @@ button.player-dash-niveau-penning { cursor: pointer; }
 }
 .ac-let-op svg { width: 14px; height: 14px; flex-shrink: 0; margin-top: 2px; }
 
-/* ── Het bladerrijtje onder een subclass-kaart ───────────────────────────────
-   Het viel buiten zijn eigen kolom. De kaart staat op `align-self: stretch`
-   met een binnenkaart op `height: 100%`, dus die vulde de hele kolom en het
-   pijltjesrijtje erna had nergens meer plek: het stak 34 px onder het vlak uit
-   en landde bovenop de eerste rij featurekaartjes.
-   Nu is de kolom zelf een flexkolom — de kaart neemt wat overblijft, de rij
-   staat eronder — en groeit de rij dus mee in plaats van eroverheen te lopen. */
-.vd-klasvlak .vd-klaskaart--sub {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.vd-klasvlak .vd-klaskaart--sub > .vk-kaart {
-  height: auto;
-  flex: 1 1 auto;
-  min-height: 0;
-}
 .vd-subblader--kaart { margin-top: 0; flex: 0 0 auto; }
 
 /* ── De hoeken van een kaartje botsten met de kop van een tekstblad ──────────
@@ -32936,14 +32742,6 @@ body:has(#sb-overlay.sb-open) .spreuk-detail-overlay { z-index: 9200; }
   width: 17px; height: 17px; font-size: 9px;
 }
 
-/* De tekenkiezer staat binnen een class onder *Sorteer* in de subclass-kolom —
-   daar staan de bedieningen voor "wat zie ik". Hij lijnt links uit met de rij
-   erboven en houdt dezelfde ademruimte. */
-.vd-subkolom .vaardig-tekens { align-self: flex-start; margin-top: 2px; }
-/* **Rechts uitlijnen, want deze kolom stáát rechts.** Hij stond op `left: 0`
-   en klapte dus naar rechts open — bij een smaller venster liep het paneel
-   het scherm uit, en dan duwde het de pagina opzij. Zo werd het gemeld. */
-.vd-subkolom .vaardig-tekens-lijst { left: auto; right: 0; }
 
 /* ── Waaruit een class laat kiezen ───────────────────────────────────────────
    Blood Curses (en straks Eldritch Invocations, Metamagic, Maneuvers): twaalf
@@ -36278,3 +36076,102 @@ p.bv-geld > span { display: block; }
 .stijl-staal--default { --g: #f5edd8; --l: #c4a87a; --i: #2a1a08; --a: #b8860b; --f: 'Cinzel', serif; --r: 4px; }
 .stijl-staal--noir { --g: linear-gradient(140deg, #3a3634, #0f0e0e); --l: #5a5654; --i: #efecea; --a: #c8322c; --f: Impact, 'Arial Narrow', sans-serif; --r: 0; }
 .stijl-staal--scifi { --g: linear-gradient(180deg, #0e2b3a, #050d14); --l: #2f6478; --i: #dff6ff; --a: #35d3dc; --f: 'Trebuchet MS', Verdana, sans-serif; --r: 1px; }
+
+/* ── De naslag: dezelfde kop als het archief (30 dec 2026) ───────────────────
+   Tekenen doet `naslag.js`; de balk zelf is `.kb-`. */
+.section-banner--naslag     { --bc: 122,90,16;  --bc-text: #7a5a10; }
+.section-banner--class      { --bc: 160,56,16;  --bc-text: #86300e; }
+.section-banner--species    { --bc: 26,106,80;  --bc-text: #17593f; }
+.section-banner--background { --bc: 150,32,88;  --bc-text: #7e1b4a; }
+.section-banner--feats      { --bc: 30,74,138;  --bc-text: #1e4a8a; }
+.section-banner--conditions { --bc: 138,42,42;  --bc-text: #7a2424; }
+
+/* Het kompas: terug naar allemaal, of meteen door naar een ander. */
+.nb-terug, .nb-stap { display: inline-flex; align-items: center; justify-content: center; gap: 4px; height: 40px; flex: none; border: 1px solid #c4a87a; border-radius: 8px; background: #fbf5e6; font: 600 16px 'Crimson Text', serif; color: #3a2410; white-space: nowrap; cursor: pointer; }
+.nb-terug { padding: 0 13px 0 8px; } .nb-stap { width: 40px; }
+.nb-terug:hover, .nb-stap:hover { background: #f1e2bd; } .nb-terug .icon, .nb-stap .icon { width: 17px; height: 17px; }
+.nb-kompas { display: flex; align-items: center; gap: 5px; min-width: 0; }
+.nb-kompas select { min-width: 0; width: 210px; height: 40px; padding: 0 10px; border: 1px solid #c4a87a; border-radius: 8px; background: #fbf5e6; font: 700 16px 'Cinzel', serif; color: #2a1a08; cursor: pointer; }
+
+/* Alle subclasses naast elkaar. De rij ligt boven de kaarten, dus wat je aantikt
+   blijft liggen waar het lag. */
+.nb-vlak { margin-bottom: 8px; }
+.nb-subs { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 14px; }
+.nb-sub { display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 4px 12px 4px 6px; border: 1px solid #c4a87a; border-radius: 21px; background: #fbf5e6; font: 700 14px/1.15 'Cinzel', serif; color: #2a1a08; text-align: left; transition: background var(--duur-tik) var(--vaart), box-shadow var(--duur-tik) var(--vaart); }
+button.nb-sub { cursor: pointer; } button.nb-sub:not(.is-aan):hover { background: #f1e2bd; }
+.nb-sub small { font: 14px 'Crimson Text', serif; color: #6d5636; white-space: nowrap; }
+.nb-sub-stip { flex: none; width: 14px; height: 14px; margin-left: 5px; border-radius: 50%; background: var(--nb-verf); }
+.nb-sub-beeld { flex: none; width: 32px; height: 32px; border-radius: 50%; background: center/cover; box-shadow: 0 0 0 2px var(--nb-verf); }
+/* Aan is het goud van elke keuze in de app; de rand houdt zijn eigen kleur. Een
+   knop in die kleur zelf las niet bij White, en in Noir bij nog een paar niet. */
+.nb-sub.is-aan { background: linear-gradient(#e8c27a, #c4a87a); border-color: #9a7a3a; box-shadow: 0 0 0 2px var(--nb-verf), 0 2px 8px rgba(42, 26, 8, .28); } .nb-sub.is-aan small { color: #2a1a08; }
+.nb-sub-stip { box-shadow: 0 0 0 1px rgba(60, 40, 10, .35); }
+.nb-sub--elders { padding: 0; border-style: dashed; background: none; }
+.nb-sub--elders button { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 13px; font: 600 14px/1.15 'Cinzel', serif; color: #4a3418; cursor: pointer; }
+.nb-sub--elders button:hover { color: #86300e; }
+.nb-sub--elders .nb-sub-erbij { width: 40px; padding: 0; justify-content: center; border-left: 1px dashed #c4a87a; } .nb-sub-erbij .icon { width: 16px; height: 16px; }
+.nb-sub--meer { padding: 0 14px; border-color: transparent; background: none; font: italic 16px 'Crimson Text', serif; color: #6d5636; text-decoration: underline; text-underline-offset: 3px; }
+
+/* De kaart van de class. Staat hij alleen, dan liggen zijn bladen naast elkaar
+   en valt er niets te bladeren; met een subclass ernaast is elk weer een kaart. */
+.nb-kaarten { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.nb-kaarten--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.nb-kaarten > .vd-klaskaart { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.nb-kaarten > .vd-klaskaart > .vk-kaart { flex: 1 1 auto; height: 250px; min-height: 0; } .nb-kaarten--2 > .vd-klaskaart > .vk-kaart { height: 256px; }
+.nb-kaarten .vk-training { gap: 1px 14px; font-size: 15px; } .nb-kaarten .vk-training dt { font: 15px/1.35 'Crimson Text', serif; letter-spacing: 0; text-transform: none; color: #6d5636; } .nb-kaarten .vk-training dd { color: #2a1a08; line-height: 1.35; }
+.nb-kaarten--2 .vk-uitleg { flex: none; max-height: none; -webkit-line-clamp: 4; }
+.nb-kaarten .vk-kerntrekken { font-size: 14px; color: #4a3418; }
+@media (min-width: 861px) {
+  .nb-kaarten:not(.nb-kaarten--2) .vk-spoor { transform: none; }
+  .nb-kaarten:not(.nb-kaarten--2) .vk-blad { flex: 1 1 0; min-width: 0; }
+  .nb-kaarten:not(.nb-kaarten--2) .vk-blad + .vk-blad { border-left: 1px solid rgba(196, 168, 122, .55); }
+  .nb-kaarten:not(.nb-kaarten--2) .vk-blad--beeld { flex: 0 0 240px; }
+  .nb-kaarten:not(.nb-kaarten--2) .vk-blader { display: none; }
+}
+/* Naast elkaar mag de kaart zo hoog zijn als wat erin staat. Twee kolommen met
+   gegevens passen er alleen als er geen derde blad bij ligt. */
+@media (min-width: 861px) { .nb-kaarten:not(.nb-kaarten--2) > .vd-klaskaart > .vk-kaart { height: auto; min-height: 200px; max-height: 380px; } }
+@media (min-width: 1100px) { .nb-kaarten:not(.nb-kaarten--2) .vk-blad--kern:last-child { flex: 1.5 1 0; } .nb-kaarten:not(.nb-kaarten--2) .vk-blad--kern:last-child:not(.vk-blad--kern + .vk-blad--kern) .vk-training { grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr); } }
+/* De volgorde en de tekens staan boven de lijst die ze veranderen. */
+.vaardig-filters--tekens { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.vaardig-filters--tekens .vd-volgorde { margin: 0; padding: 0; border: 0; }
+.vaardig-filters--tekens .vd-volgorde-lbl { font: 16px 'Crimson Text', serif; letter-spacing: 0; text-transform: none; color: #5f4a2c; }
+.vaardig-filters--tekens .vd-volgorde-knop { min-height: 36px; padding: 0 13px; font-size: 16px; }
+
+#section-vaardigheden .vaardig-filters { padding-left: 0; padding-right: 0; } #section-vaardigheden #vaardig-grid { padding-left: 0 !important; padding-right: 0 !important; }
+.vaardig-filters .spreuk-school-btn { min-height: 36px; padding: 0 13px; font: 600 15px 'Crimson Text', serif; letter-spacing: 0; text-transform: none; } .vaardig-filters .spreuk-school-btn:not(.active) { color: #3a2410; } .vaardig-filters .vaardig-telling { font-size: 14px; opacity: .8; }
+.vd-tegel .vd-tegel-meta { min-height: calc(1.25em + 9px); }
+
+/* Treffers op naam, en waar je eigen personage uit bestaat. */
+.nb-houders { display: flex; flex-wrap: wrap; gap: 9px; margin: 4px 0 14px; }
+.nb-houder { display: inline-flex; align-items: center; gap: 10px; min-height: 50px; padding: 5px 17px 5px 12px; border: 1px solid #c4a87a; border-left: 5px solid var(--nb-verf); border-radius: 9px; background: #fbf5e6; color: #2a1a08; text-align: left; cursor: pointer; transition: background var(--duur-tik) var(--vaart); }
+.nb-houder:hover { background: #f1e2bd; } .nb-houder > .icon { width: 21px; height: 21px; color: var(--nb-verf); }
+.nb-houder span { display: flex; flex-direction: column; } .nb-houder b { font: 700 15px/1.2 'Cinzel', serif; } .nb-houder small { font: 15px/1.15 'Crimson Text', serif; color: #6d5636; }
+.nb-jij { margin: 2px 0 6px; } .nb-jij h2 { margin-bottom: 7px; font: 700 17px 'Cinzel', serif; color: #4a3418; }
+
+.nb-leeg { grid-column: 1 / -1; padding: 34px 12px; text-align: center; font: 18px 'Crimson Text', serif; color: #4a3418; }
+.nb-leeg div { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 9px; margin-top: 14px; }
+.nb-leeg button { display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 15px; border: 1px solid #c4a87a; border-radius: 21px; background: #fbf5e6; font: 600 16px 'Crimson Text', serif; color: #2a1a08; cursor: pointer; } .nb-leeg button:hover { background: #f1e2bd; }
+
+/* De deuren verdelen zich eerlijk: nooit vijf en dan één. */
+#vaardig-band .vaardig-band { margin: 0; padding: 0; background: none; border: 0; }
+#vaardig-band .vd-deuren { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+#vaardig-band .vd-deur { min-height: 290px; padding: 22px 12px; }
+#vaardig-band .vd-tegels { margin-top: 6px; }
+@media (max-width: 1180px) { #vaardig-band .vd-deuren { grid-template-columns: repeat(3, minmax(0, 1fr)); } #vaardig-band .vd-deur { min-height: 220px; } }
+/* Zonder plaat is het teken het enige beeld dat er is, dus dan mag het groot. */
+.vd-tegel:not(:has(.vd-tegel-beeld)) > span.vd-tegel-icoon { inset: 0 0 26% 0; width: auto; height: auto; border: 0; background: none; opacity: .62; }
+.vd-tegel:not(:has(.vd-tegel-beeld)) .vd-tegel-icoon svg { width: 46px; height: 46px; }
+
+@media (max-width: 640px) {
+  #vaardig-band .vd-deuren { grid-template-columns: repeat(2, minmax(0, 1fr)); } #vaardig-band .vd-deur { min-height: 158px; }
+  /* Onder elkaar duwden twee kaarten de features een heel scherm naar beneden. */
+  .nb-kaarten--2 { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; } .nb-kaarten--2::-webkit-scrollbar { display: none; }
+  .nb-kaarten--2 > .vd-klaskaart { flex: 0 0 88%; scroll-snap-align: center; }
+  .nb-kaarten > .vd-klaskaart > .vk-kaart, .nb-kaarten--2 > .vd-klaskaart > .vk-kaart { height: 300px; }
+  .vaardig-filters { position: relative; } .vaardig-tekens { position: static; } .vaardig-tekens .vaardig-tekens-lijst { left: 0; right: 0; max-width: none; }
+  .nb-terug { padding: 0 9px 0 4px; } .nb-kompas { flex: 1; } .nb-kompas select { flex: 1; width: 0; padding: 0 6px; font-size: 15px; }
+  /* Drie rijen die opzij schuiven: elf paden onder elkaar waren een half scherm. */
+  .nb-subs { display: grid; grid-auto-flow: column; grid-template-rows: repeat(3, auto); justify-content: start; gap: 6px; margin: 4px -12px 10px; padding: 2px 12px 4px; overflow-x: auto; scrollbar-width: none; } .nb-subs::-webkit-scrollbar { display: none; } .nb-sub { justify-self: start; white-space: nowrap; }
+  .nb-sub { min-height: 40px; padding-right: 10px; gap: 6px; font-size: 13px; }
+}
