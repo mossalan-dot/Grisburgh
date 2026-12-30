@@ -1,10 +1,10 @@
 import { api, campagneUitUrl, zetCampagne } from './api.js?v=334';
 import { keuzeWoord, SPREUK_VOORWAARDEN } from './geeft.js?v=61';
-import { initCampagne, renderArchiefDeuren, renderAvontuurDeuren, renderDienstenDeuren, renderPersonages, renderLocaties, renderOrganisaties, renderVoorwerpen, renderDocumenten, openEditor, WEAPON_PROPERTIES, PARAMETERIZABLE_PROPS } from "./render-campagne.js?v=674";
-import { initArchief, renderLogboek, openLogboekEditor } from "./render-archief.js?v=177";
+import { initCampagne, renderArchiefDeuren, renderAvontuurDeuren, renderDienstenDeuren, renderPersonages, renderLocaties, renderOrganisaties, renderVoorwerpen, renderDocumenten, openEditor, WEAPON_PROPERTIES, PARAMETERIZABLE_PROPS } from "./render-campagne.js?v=675";
+import { initArchief, renderLogboek, openLogboekEditor } from "./render-archief.js?v=178";
 import { renderKaart, queueFlyTo, verversPins, nieuweKaart } from './render-kaart.js?v=52';
 import { renderDungeon } from './render-dungeon.js?v=99';
-import { renderRelatiemap } from './render-relatiemap.js?v=59';
+import { renderRelatiemap } from './render-relatiemap.js?v=60';
 import { renderProgressie, levelupFeatures } from './render-progressie.js?v=174';
 import { acVan, AC_SOORT } from './ac-rekenen.js?v=1';
 import { renderBestiarium } from './render-bestiarium.js?v=59';
@@ -13,7 +13,7 @@ import './render-handleiding.js?v=2';
 import './render-melding.js?v=4';
 import { renderVaardigheden, zoekVaardigheden, heldenboekTekst } from './render-vaardigheden.js?v=413';
 import { renderStatblock } from './render-statblock.js?v=10';
-import { initSocket } from "./socket-client.js?v=141";
+import { initSocket } from "./socket-client.js?v=142";
 import { initDmPanel } from "./dm-panel.js?v=477";
 import { COND_INFO, COND_LABEL, COND_MET_PLAATJE, COND_ICON } from './conditions.js?v=8';
 import './media-picker.js?v=29';
@@ -3917,7 +3917,6 @@ async function _renderKaartSection() {
         <div class="section-banner-icon-wrap">${icon('map')}</div>
         <div class="section-banner-info">
           <div class="section-banner-label">Kaarten</div>
-          <div class="section-banner-desc-line">Kaarten van de wereld</div>
         </div>
         <div style="margin-left:auto">${window._helpBtn?.('kaart') ?? ''}</div>
       </div>
@@ -4057,7 +4056,7 @@ function _kaartCard(type, m, dm, verdiepingen = null) {
         </div>` : ''}
         ${desc
           ? `<p class="kg-card-desc">${esc(desc)}</p>`
-          : (dm ? `<p class="kg-card-desc kg-card-desc--empty">Geen beschrijving — klik op ${'✎'} om er een toe te voegen.</p>` : '')}
+          : ''}
       </div>
     </div>`;
 }
@@ -16282,23 +16281,24 @@ const HELP_CONFIG = {
   logboek: () => ({
     titel: 'Logboek',
     stappen: [
-      {
-        titel: 'Verslagen',
-        tekst: 'Hier staan de sessieverslagen van de campagne, aangevuld met notities van de DM. Je kunt door aktes bladeren via de navigatie bovenaan.',
-        afbeelding: null,
-      },
-      {
-        titel: 'Genadeslagen',
-        tekst: 'Elke keer dat iemand bij **How do you want to do this?** beschreef hoe hij een tegenstander velde, staat dat bovenin onder **Genadeslagen** — de nieuwste eerst, met wie het deed en tegen wie. Ze staan ook in het verslag van hun eigen gevecht; hier lees je ze bij elkaar. Zolang er nog niemand een beschreef, staat de knop er niet.',
-        afbeelding: null,
-      },
-      {
-        titel: 'Missies (prikbord)',
-        tekst: 'Op het prikbord staan alle missies van de campagne, ingedeeld op status: Beschikbaar, In uitvoering, Voltooid en Mislukt. Klik op een missiekaartje voor de details.',
-        afbeelding: null,
-      },
+      { titel: 'Lezen', tekst: 'Links staan de aktes, de laatste bovenaan. Kies er een en je leest rechts wat er gebeurde, van begin tot eind: de verslagen, de platen, de gevechten en wie jullie tegenkwamen. Tik op een plaat om hem groot te zien, en op een naam om het kaartje te openen. Onderaan blader je door naar de akte ervoor of erna.', afbeelding: null },
+      { titel: 'Zoeken', tekst: 'Zoeken kijkt door alle aktes tegelijk: titels, verslagen, namen en wie er tegenover jullie stond. Tik op wat je vond om op die plek verder te lezen.', afbeelding: null },
+      { titel: 'Je eigen aantekening', rol: 'speler', tekst: 'Onder elk verslag kun je iets voor jezelf opschrijven. Het bewaart zichzelf.', afbeelding: null },
+      { titel: 'Wat je spelers zien', rol: 'dm', tekst: 'Een verslag met *Je spelers zien dit verslag nog niet* is alleen voor jou. Zichtbaar maken doe je bij **Bewerken**. Het oogje op een plaat gaat over die ene plaat. Met **Terugblik** speelt het tafelscherm een verslag af; het oog ernaast laat hem eerst aan jou zien.', afbeelding: null },
+      { titel: 'Genadeslagen en Ontdekt', tekst: 'Onder de aktes staan er nog twee. **Genadeslagen** verzamelt elke keer dat iemand bij *How do you want to do this?* beschreef hoe hij een tegenstander velde; zolang er nog geen is, staat hij er niet. **Ontdekt** laat zien hoeveel jullie al kennen van wat er in het archief ligt.', afbeelding: null },
     ],
   }),
+  missies: () => ({
+    titel: 'Missies',
+    stappen: [
+      { titel: 'Het bord', tekst: 'Elk briefje is een missie. De kolom zegt hoe het ervoor staat: beschikbaar, in uitvoering, voltooid of mislukt. Op het briefje staat van wie hij komt en wat het oplevert. Tik erop om hem helemaal te lezen; op een telefoon veeg je van kolom naar kolom.', afbeelding: null },
+      { titel: 'Een missie aanvragen', rol: 'speler', tekst: 'Komt een missie van een factie, dan vraag je hem aan via het briefje. Je krijgt bericht zodra hij jullie gegund is. Je kunt er per factie een tegelijk hebben lopen.', afbeelding: null },
+      { titel: 'Verplaatsen', rol: 'dm', tekst: 'Sleep een briefje naar een andere kolom, of gebruik de knop erop: **Ophangen**, **Gunnen**, **Starten** of **Afronden**. Mislukt zet je hem door te slepen, of in het venster bij *Status*. De stand geldt voor de party die je nu volgt.', afbeelding: null },
+      { titel: 'Verborgen en aangevraagd', rol: 'dm', tekst: 'Die twee kolommen zie alleen jij. Wat je spelers aanvragen verschijnt in *Aangevraagd*, met erbij wie het vroeg en hoe lang geleden.', afbeelding: null },
+      { titel: 'De beloning', rol: 'dm', tekst: 'Hoort de missie bij een factie, dan kun je er Renown en geld aan hangen. Renown komt er vanzelf bij als je de missie afrondt; het geld geef je zelf.', afbeelding: null },
+    ],
+  }),
+
 };
 
 // ── DM-panel HELP_CONFIG entries ──

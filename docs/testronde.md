@@ -576,7 +576,7 @@ een speler ziet, **TAB** = het tafelscherm (`?display=1`), **ALL** = alle drie.
 - [ ] Vaardigheden: een Barbarian-feature draagt een ander icoon dan een Wizard-feature (klasse-icoon), een species-trait dat van zijn volk
 - [ ] Missiebord (DM): sleep een missiekaartje naar een andere kolom → het staat er meteen in, de kolom licht op terwijl je erboven hangt
 - [x] Missiebord: slepen naar *Aangevraagd* kan ook — vragen gebeurt net zo goed hardop aan tafel, en dan legt de DM het daar vast *(gewijzigd op 25 nov 2026 op verzoek van de DM. Die kolom nam eerst niets aan, met als reden dat er anders "aangevraagd" stond zonder dat iemand iets gevraagd had — maar de route stond het allang toe en de DM moest de omweg via de editor nemen. `GESLOTEN` is weg uit `_prikbordSlepen`, en de tooltip van de kolom zegt nu "bij de factie, of hardop aan tafel".)*
-- [ ] Missiebord op een telefoon: de →-knop op het kaartje werkt nog gewoon (daar valt niets te slepen)
+- [ ] Missiebord op een telefoon: de knop op het briefje (Ophangen, Gunnen, Starten, Afronden) schuift hem een kolom door
 - [ ] Vaardigheden (DM): + rechtsboven → nieuwe vaardigheid met soort, bron, level, naam, herkomst, tekst en een afbeelding uit de mediabibliotheek; na opslaan staat hij meteen in de lijst
 - [ ] Vaardigheden (DM): potlood op een kaartje → bewerken; van soort of level wisselen verplaatst hem (hij staat daarna maar op één plek)
 - [ ] Vaardigheden: een eigen feat toevoegen laat de 51 meegeleverde feats en 12 Epic Boons staan (tellers boven kloppen nog)
@@ -1395,7 +1395,7 @@ fout-uitvoert.
       lichtflits en *Natural 20*, en drie failures maakt het beeld grijs met
       *<naam> is gevallen*. *Nog te doen: dat zijn doorlopende momenten van een
       paar seconden op het canvas — zelfde probleem als de verteller.*
-- [ ] **Genadeslagen in het Logboek** (SP/DM) — na een gevecht met twee beschrijvingen staat bovenin het Logboek *Genadeslagen 2*; openklappen toont ze als kaartjes, de nieuwste eerst, met wie het deed en tegen wie; een speler van een andere party ziet ze niet; zonder een enkele beschrijving staat het blok er niet
+- [ ] **Genadeslagen in het Logboek** (SP/DM): na een gevecht met twee beschrijvingen staat *Genadeslagen 2* onder de aktes; tik erop en je leest ze, de nieuwste eerst, met wie het deed en tegen wie. Een speler van een andere party ziet ze niet; zonder een enkele beschrijving staat de regel er niet
 - [ ] **Gevecht: de afloop** (TAB/DM) — beëindig een gevecht met een beschrijving en een Natural 20 erin: het tafelscherm toont *Overwinning*, rondes en minuten, wie er tegenover stond, de beschrijving als citaat en *stond op met een Natural 20*; tikken sluit hem; het verslag in het Logboek heeft dezelfde citaat en regel
 - [ ] **Gevecht: eigen klanken** (TAB) — hang bij Geluiden → Momenten een bestand aan *Roll Initiative* en aan *How do you want to do this?*; de opening en de klap spelen dat bestand in plaats van de gemaakte klank
 - [ ] **Wat voorafging: muziek** (TAB) — zonder instelling een lage drone met een dreun bij de titel; hang je bij Geluiden → Momenten → *Terugblik* een bestand, dan zwelt dát aan en sterft het weg aan het eind
@@ -1581,7 +1581,7 @@ Per bevinding: waar, wat, en of het opgelost is. Nieuwe regels onderaan.
 - Start een gevecht en geef iemand een conditie: dezelfde sprite en kleur als op zijn token verschijnen onder zijn portret in de partyrij én in de initiatieflijst (niet meer een eigen lijstje met `lock` voor restrained).
 - Markeer iemand als overleden: hij komt in de sectie *Gevallenen*, grijs, met naam en rol. Alleen kaartjes die de party kent; de sectie is inklapbaar en onthoudt dat.
 - Namen met een titel staan voluit: "Zuster Marelle" en "Jonkvrouw Elsje", niet "Zuster" en "Jonkvrouw".
-- Op de Party-tab staat géén blok *Ontdekt in <campagne>* meer; dat staat nu boven de tijdlijn in Avontuur → Logboek, met een extra rij voor het Bestiarium (die ontbrak). Klap het dicht, ga naar een ander tabblad en terug: het staat nog dicht.
+- Op de Party-tab staat géén blok *Ontdekt* meer; dat staat in Avontuur, Logboek, onder de aktes.
 - Een categorie die helemaal ontdekt is (bijv. Documenten 14/14) krijgt een groen getal.
 
 ### Personage-tab: statsrij, abilities en skills (17 sep 2026)
@@ -2061,7 +2061,7 @@ Grisburghs **data** te staan — niet in de code.
 - [ ] **Een klik hertekent alleen zijn eigen regel** (DM) — klik op Inspiration, Level of Exhaustion: alleen die regel verandert. *Dit was stuk:* het hele tabblad werd opnieuw getekend, wat als een pagina-herlaad las.
 - [ ] **Exhaustion zegt wat het is** (DM) — het woord staat erbij, het getal kleurt pas rood zodra er iets op staat, en bij een personage zonder spelersblad zegt de melding dat dat eerst moet.
 - [ ] **De ster verdwijnt na gebruik** (SP) — verzilvert een speler zijn level, dan gaat de badge meteen van zijn portret. *Dit was stuk:* het tegoed werd wel opgemaakt maar er ging geen signaal uit, dus de ster bleef staan tot je verversste. Idem voor een drankje en een trede uitputting na een lange rust.
-- [ ] **Missiebord op een telefoon** (ALL) — de zes kolomknoppen passen naast elkaar als iconen; er schuift niets, dus er loopt geen scrollbalk meer door de woorden. De naam staat in de tooltip en voor een schermlezer.
+- [ ] **Missiebord op een telefoon** (ALL): boven het bord staan de kolommen met hun naam voluit; je veegt van de ene naar de andere en de gekozen naam schuift in beeld
 - [ ] **Geen factieband op het bord** (ALL) — het prikbord gaat over wat er te doen is, niet over wie je bent; je rangen staan op Mijn karakter → Facties.
 - [ ] **Een penning bij Vragen** (DM) — het aantal openstaande verzoeken staat als rood penninkje naast *Verzoeken* in de subtabbalk, én op de knop in de zijbalk.
 - [ ] **De tabbalk loopt van nu naar ooit** (DM) — *Aan tafel* (Rust, Post, Tafels, Vragen), dan *voorbereiden* (Aktes, Gevecht, Loot), dan *standaard* (Diensten, Media, Geluiden). Instellingen staat los bovenaan. Gevecht en Loot zijn voorbereiding: hier bouw je de bibliotheek, de encounters en de loot-events — het draaien gebeurt op het gevechtsscherm en via de regiebalk.
@@ -2569,7 +2569,7 @@ Grisburghs **data** te staan — niet in de code.
 - Het woord *Heldenboek* hoort nergens meer te staan: niet in de kop, niet in de zoekbalk, niet in de boekjes.
 
 ### Voorpagina's voor Avontuur en Diensten
-- Klik op **Avontuur**: een voorpagina met Logboek, Kaarten, Missies, Prikbord en Bastion, met een aantal erbij waar er een te geven is. Een deur zonder getal (nog geen missies) hoort leeg te blijven — liever niets dan een nul.
+- Klik op **Avontuur**: vier deuren die zeggen wat er te doen is (het laatste verslag, welke kaarten, hoeveel missies in elke stand, hoeveel er op het prikbord hangt). Rond een missie af en ga terug: het getal klopt. Een speler leest nooit iets over *aangevraagd*.
 - Klik op **Diensten**: dezelfde pagina met de negen plekken, elk met zijn eigen naam uit de campagne en de gevel als achtergrond waar die ingesteld is. Een dienst die voor deze party dicht is, hoort er niet te staan.
 - Beide menu's hebben bovenaan **Alles**, dat naar die voorpagina gaat — net als bij Archief en Naslag.
 
@@ -5088,3 +5088,16 @@ benefits, waaronder een voorwaardelijke en een zonder vakje op het blad.
 - [ ] **Bereikbaar** (DM en speler): zet *Alles dicht*, vink de markt aan en speel de akte. De speler kan alleen nog naar de markt. De Geldschieter staat nu ook in de lijst
 - [ ] **Titel van de lopende akte** (DM): hernoem de akte die je nu speelt. *Klaar om te spelen?* toont de nieuwe titel
 - [ ] **De lade bij twee schermen** (DM): pas in de lade een blok aan terwijl je op een ander scherm net iets bewaarde: je krijgt een melding en de lade haalt de nieuwe tekst op
+
+## Logboek en missiebord, opnieuw (30 dec 2026)
+- [ ] **Logboek lezen** (ALL): open het Logboek: je staat meteen in de laatste akte en leest de verslagen achter elkaar, zonder venster. Kies links een andere akte; op een telefoon zit die lijst achter de knop met de naam van de akte
+- [ ] **Bladeren** (ALL): onderaan een akte brengt *Hiervoor* je naar de vorige, en je begint daar bovenaan
+- [ ] **Zoeken** (ALL): typ een naam: de treffers komen uit alle aktes, met een stukje tekst eromheen. Tik er een aan en je staat bij dat verslag
+- [ ] **Mijn aantekening** (speler): schrijf iets onder een verslag en wacht tot er *bewaard* staat. Herlaad: het staat er nog (dat ging eerder mis). De DM krijgt één melding, niet bij elke zin
+- [ ] **Melding tijdens het typen** (DM en speler): laat de DM een verslag zichtbaar maken terwijl jij je aantekening typt: je houdt je cursor
+- [ ] **Platen** (DM en speler): het oogje op een plaat verbergt hem voor de spelers; bij de DM blijft hij flets staan. Tik op een plaat en je bladert door de platen van dat verslag
+- [ ] **Missiebord** (DM): op een laptop passen alle zes de kolommen, en geen briefje ligt over een ander heen. Op het briefje staan de gever, de factie en de beloning
+- [ ] **Aanvragen** (speler en DM): vraag een factie-missie aan via het briefje; de DM ziet hem in *Aangevraagd* met jouw naam en hoe lang geleden. *Gunnen* zet hem bij allebei in uitvoering. Loopt er al een van die factie, dan krijg je te horen waarom het niet kan
+- [ ] **Een missie weggooien** (DM): open het briefje, *Verwijderen*: hij vraagt het eerst
+- [ ] **Prikbord op een telefoon** (ALL): je ziet meteen alle kaartjes, en de knoppen staan op één regel
+- [ ] **Dungeon op een telefoon** (DM): de kaart staat boven en de kamers eronder, en de sluitknop is te zien

@@ -1,4 +1,5 @@
 import { api } from './api.js?v=334';
+import * as av from './avontuur.js?v=1';
 
 // icon() helper is defined globally in app.js; grab a local alias for template use.
 const icon = (...a) => window.icon(...a);
@@ -9,8 +10,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Shift') window._shift
 document.addEventListener('keyup',   e => { if (e.key === 'Shift') window._shiftHeld = false; });
 
 let logboekSearch = '';
-let _logboekInitialized = false;
-let _collapsedChapters = new Set();
+let _logboekOpen = null;            // welke akte (of 'genade' / 'ontdekt') er openligt
 let _logboekCache = null;
 let _logboekActiveTab = 'verslagen'; // 'verslagen' | 'quests'
 let archiefData = { logEntries: [], sessieLog: [] };
@@ -27,7 +27,6 @@ let meta = null;
 
 // ── Regie-script state per akte ──
 let _scriptPickerState = {}; // { [ch]: { mode: null|'image'|'entity'|'encounter', entityType, entityQuery, entities, encounters } }
-let _scriptOpenChapters = new Set(); // welke aktes hun script-panel open hebben
 let _scriptSoundOpen   = new Set();  // script-item-ids met geopende geluidskiezer
 let _scriptScenesCache = undefined;  // ambiance-scènes (lazy geladen)
 
@@ -59,11 +58,8 @@ window._archiefLinkClick = async (field, name) => {
 
   // Huidige context opslaan als back-item zodat de terugknop werkt
   const currentDocId    = window._currentArchiefDocId;
-  const currentSessieId = window._currentArchiefSessieId;
   if (currentDocId) {
     window._modalHistory?.push({ type: 'archief', id: currentDocId });
-  } else if (currentSessieId) {
-    window._modalHistory?.push({ type: 'sessie', id: currentSessieId });
   } else if (window._currentDetailId) {
     window._modalHistory?.push({ tab: window._currentDetailTab, id: window._currentDetailId });
   }
@@ -171,28 +167,18 @@ async function _ontdekBlokHtml() {
     </div>`;
   }).join('');
   if (!rows.trim()) return '';
-  const dicht = localStorage.getItem('ontdekOpen') === '0';
-  return `<div class="logboek-ontdek${dicht ? ' is-dicht' : ''}" id="logboek-ontdek">
-    <button class="logboek-ontdek-kop" onclick="window._ontdekToggle()" aria-expanded="${dicht ? 'false' : 'true'}">
-      ${icon('eye')}<span>Ontdekt</span>
-    </button>
-    <div class="ontdek-meters">${rows}</div>
-  </div>`;
+  return `<div class="logboek-ontdek"><div class="ontdek-meters">${rows}</div></div>`;
 }
-
-window._ontdekToggle = function () {
-  const el = document.getElementById('logboek-ontdek');
-  if (!el) return;
-  const dicht = el.classList.toggle('is-dicht');
-  el.querySelector('.logboek-ontdek-kop')?.setAttribute('aria-expanded', dicht ? 'false' : 'true');
-  try { localStorage.setItem('ontdekOpen', dicht ? '0' : '1'); } catch {}
-};
 
 export function initArchief() {}
 
 export async function renderLogboek() {
   const container = $('#section-logboek');
 
+  // Eerst de vorm van wat er komt; een ander tabblad begint bovenaan.
+  if (!container.querySelector('#logboek-tab-content')) {
+    container.innerHTML = `<div id="logboek-tab-content" class="flex-1 overflow-y-auto">${window._overgang?.skelet.regels?.(6) ?? ''}</div>`;
+  }
   // Sync active tab from global (set by dropdown in app.js or socket-handler)
   if (window._logboekActiveTab) _logboekActiveTab = window._logboekActiveTab;
 
@@ -217,29 +203,9 @@ export async function renderLogboek() {
 
   _logboekCache = { allEntries: visibleEntries, hk };
 
-  if (!_logboekInitialized) {
-    const chapterKeys = [...new Set(visibleEntries.map(e => e.hoofdstuk || '_'))];
-    const sorted = chapterKeys.sort((a, b) => (hk[a]?.num || 99) - (hk[b]?.num || 99));
-    sorted.slice(0, -1).forEach(k => _collapsedChapters.add(k));
-    _logboekInitialized = true;
-  }
-
-  // Build static skeleton on first render (geen subtabbalk — navigatie via dropdown in header)
-  if (!container.querySelector('#logboek-tab-content')) {
-    container.innerHTML = `
-      <div id="logboek-help-rij" style="display:flex;justify-content:flex-end;padding:6px 12px 0">
-        ${window._helpBtn?.('logboek') ?? ''}
-      </div>
-      <div id="logboek-tab-content" class="flex-1 overflow-y-auto"></div>`;
-  }
-
   const tabContent = container.querySelector('#logboek-tab-content');
   if (!tabContent) return;
-
-  // Het prikbord draagt zijn eigen hulpknop in de knoppenbalk; dan hoort de
-  // algemene logboek-knop erboven niet óók in beeld te staan.
-  const helpRij = container.querySelector('#logboek-help-rij');
-  if (helpRij) helpRij.style.display = _logboekActiveTab === 'prikbord' ? 'none' : 'flex';
+  if (tabContent.dataset.tab !== _logboekActiveTab) { tabContent.scrollTop = 0; tabContent.dataset.tab = _logboekActiveTab; }
 
   if (_logboekActiveTab === 'quests') {
     tabContent.style.cssText = '';
@@ -250,58 +216,64 @@ export async function renderLogboek() {
   if (_logboekActiveTab === 'prikbord') {
     tabContent.style.cssText = 'flex:1; min-height:0; overflow:hidden; display:flex; flex-direction:column;';
     tabContent.innerHTML = `<div id="pb-relatiemap-container" style="flex:1;display:flex;flex-direction:column;overflow:hidden;min-height:0;"></div>`;
-    const { renderRelatiemap } = await import('./render-relatiemap.js?v=59');
+    const { renderRelatiemap } = await import('./render-relatiemap.js?v=60');
     await renderRelatiemap(document.getElementById('pb-relatiemap-container'));
     return;
   }
 
-  // Verslagen tab
+  // Verslagen. Wie net een aantekening typt houdt zijn cursor: dan tekenen we zodra hij klaar is.
   tabContent.style.cssText = '';
-  tabContent.innerHTML = `
-    <div class="logboek-search-wrap">
-      ${icon('search', { cls: 'logboek-search-icon' })}
-      <input type="text" class="logboek-search-input" id="logboek-search-input"
-        placeholder="Zoek in het logboek…" value="${esc(logboekSearch)}"
-        oninput="window._logboekSearch(this.value)"${isDM() ? ' style="padding-right:46px"' : ''}>
-    </div>
-    <div id="logboek-ontdek-slot"></div>
-    ${_genadeslagenHtml(visibleEntries, hk)}
-    <div class="flex-1 overflow-y-auto px-6 pb-6" id="logboek-body">
-      ${_buildLogboekBody(visibleEntries, hk)}
-    </div>
-  `;
-
-  // Apart opgehaald en ná de rest ingevuld: de tijdlijn hoeft niet te wachten
-  // op een teller.
-  _ontdekBlokHtml().then(html => {
-    const slot = document.getElementById('logboek-ontdek-slot');
-    if (slot) slot.innerHTML = html;
-  });
-
-  window._logboekSearch = (q) => {
-    logboekSearch = q;
-    _logboekHerteken();
-  };
-
-  window._toggleChapter = (chKey) => {
-    if (_collapsedChapters.has(chKey)) _collapsedChapters.delete(chKey);
-    else _collapsedChapters.add(chKey);
-    _logboekHerteken();
-  };
-
-  window._toggleScriptPanel = (chKey) => {
-    if (_scriptOpenChapters.has(chKey)) _scriptOpenChapters.delete(chKey);
-    else _scriptOpenChapters.add(chKey);
-    _logboekHerteken();
-    // Scroll het script-panel in beeld
-    if (_scriptOpenChapters.has(chKey)) {
-      setTimeout(() => {
-        document.getElementById(`logboek-script-section-${chKey}`)
-          ?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-      }, 60);
-    }
-  };
+  const bezig = document.activeElement;
+  if (bezig?.dataset?.notitie && tabContent.contains(bezig)) { bezig.addEventListener('blur', () => renderLogboek(), { once: true }); return; }
+  const cursor = bezig?.id === 'av-zoek' ? bezig.selectionStart : null;
+  tabContent.innerHTML = `<div class="av-log"><nav class="av-inhoud" id="av-inhoud" aria-label="Wat er in het logboek staat"></nav><article class="av-blad" id="av-blad"></article></div>`;
+  _logboekHerteken(true);
+  if (cursor !== null) { const z = document.getElementById('av-zoek'); z?.focus(); z?.setSelectionRange(cursor, cursor); }
 }
+
+const _logEchte = (e) => !_isBeelddrager(e);
+/** De rijen van de inhoud, de laatste akte voorop. */
+function _logboekRijen() {
+  const { allEntries, hk } = _logboekCache;
+  const cv = archiefData.chapterVisibility?.[window._activeGroupId] || {};
+  return av.volgorde(allEntries.filter(_logEchte).map(e => e.hoofdstuk || '_'), hk).map(key => {
+    const a = hk[key] || {};
+    return { key, num: a.num ?? null, titel: a.title || 'Losse verslagen', dag: a.dag || '', dicht: isDM() && cv[key] === false };
+  });
+}
+
+function _logboekInhoudHtml(rijen) {
+  const slagen = _genadeslagen(_logboekCache.allEntries, _logboekCache.hk);
+  return av.inhoudHtml({ rijen, open: _logboekOpen, zoek: logboekSearch, hulp: window._helpBtn?.('logboek') ?? '', extra: rijen.length ? [
+    ...(slagen.length ? [{ key: 'genade', naam: 'Genadeslagen', icoon: 'swords', n: slagen.length }] : []),
+    { key: 'ontdekt', naam: 'Ontdekt', icoon: 'compass' }] : [] });
+}
+
+window._logboekSearch = (q) => { logboekSearch = q; _logboekHerteken(); };
+// Op een telefoon is de inhoud ingeklapt tot één knop met de naam van de akte.
+window._logboekInhoud = (aan) => {
+  const el = document.getElementById('av-inhoud'); if (!el) return;
+  const open = el.classList.toggle('is-open', aan);
+  el.querySelector('.av-wissel')?.setAttribute('aria-expanded', open);
+};
+window._logboekNaar = (key, verslag) => {
+  _logboekOpen = key; logboekSearch = '';
+  window._logboekInhoud(false);
+  _logboekHerteken(true);
+  const doel = verslag && document.getElementById(`av-v-${verslag}`);
+  if (doel) doel.scrollIntoView({ block: 'start' });
+  else document.getElementById('logboek-tab-content')?.scrollTo?.(0, 0);
+  document.getElementById('av-blad')?.animate?.([{ opacity: .2, translate: '0 6px' }, { opacity: 1, translate: '0 0' }], { duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 200, easing: 'ease-out' });
+};
+const _fotosVan = (e) => _normImages(e.images || []).filter(f => isDM() || f.visible !== false);
+window._logboekFoto = (id, i) => {
+  const e = (archiefData.sessieLog || []).find(x => x.id === id); if (!e) return;
+  window.app.openLightboxAt(_fotosVan(e).map(f => ({ src: api.fileUrl(f.id), title: f.caption || e.korteSamenvatting || '' })), i);
+};
+window._logboekFotoOog = async (sessieId, imgId, tonen) => {
+  try { await window._toggleImageVisible(sessieId, imgId, tonen); _logboekHerteken(); }
+  catch (e) { window._showToast?.('Niet gelukt: ' + e.message); }
+};
 
 // ── Genadeslagen ────────────────────────────────────────────────────────────
 // Elke "How do you want to do this?" die iemand beschreef, bij elkaar: de zaal
@@ -310,22 +282,21 @@ export async function renderLogboek() {
 // afloop aan elkaar vertelt. Afgeleid uit de verslagen, dus geen tweede opslag
 // — en wat een party niet mag zien (een verslag van een andere groep) staat er
 // ook hier niet in. Zonder een enkele beschrijving staat er niets.
-function _genadeslagenHtml(entries, hk) {
+function _genadeslagen(entries, hk) {
   const slagen = [];
   for (const e of entries) {
     if (e?.soort !== 'gevecht') continue;
     for (const m of (e.gevecht?.momenten || [])) {
-      if (m?.soort === 'hwywtdt' && m.tekst) slagen.push({ ...m, datum: e.datum || '', akte: hk[e.hoofdstuk]?.title || '', gevecht: e.gevecht?.naam || '' });
+      if (m?.soort === 'hwywtdt' && m.tekst) slagen.push({ ...m, datum: av.datum(e.datum), akte: hk[e.hoofdstuk]?.title || '', gevecht: e.gevecht?.naam || '' });
     }
   }
-  if (!slagen.length) return '';
-  slagen.reverse();                                         // de nieuwste eerst
+  return slagen.reverse();                                  // de nieuwste eerst
+}
+function _genadeslagenHtml(slagen) {
   const portret = (id, ic) => id
     ? `<span class="gs-portret" style="background-image:url('${api.thumbUrl(id)}')"></span>`
     : `<span class="gs-portret gs-portret--leeg">${icon(ic)}</span>`;
   return `
-    <details class="gs-sectie px-6"${_genadeslagenOpen ? ' open' : ''} ontoggle="window._genadeslagenToggle(this.open)">
-      <summary class="gs-kop">${icon('swords')} Genadeslagen <span class="gs-aantal">${slagen.length}</span></summary>
       <div class="gs-lijst">
         ${slagen.map(m => `
           <figure class="gs-kaart">
@@ -336,17 +307,7 @@ function _genadeslagenHtml(entries, hk) {
               <span class="gs-waar">${esc([m.akte, m.datum].filter(Boolean).join(' · '))}</span>
             </figcaption>
           </figure>`).join('')}
-      </div>
-    </details>`;
-}
-let _genadeslagenOpen = false;
-window._genadeslagenToggle = (open) => { _genadeslagenOpen = !!open; };
-
-// Deterministische rotatie op basis van quest-id (consistent over renders)
-function _questRot(id) {
-  let h = 0;
-  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) & 0xffff;
-  return ((h % 9) - 4) * 0.55; // −2.2° … +2.2°
+      </div>`;
 }
 
 // Welke kolom je op een smal scherm ziet. Op een breed scherm staan ze allemaal
@@ -358,8 +319,10 @@ window._prikbordNaar = (key) => {
   _prikbordKolom = key;
   const bord = document.querySelector('.prikbord');
   if (bord) bord.dataset.kolom = key;
-  document.querySelectorAll('.prikbord-strip-knop').forEach((b, i) => {
-    b.classList.toggle('is-actief', b.getAttribute('onclick')?.includes(`'${key}'`));
+  document.querySelectorAll('.prikbord-strip-knop').forEach((b) => {
+    const aan = b.dataset.naar === key;
+    b.classList.toggle('is-actief', aan); b.setAttribute('aria-selected', aan);
+    if (aan) b.scrollIntoView({ block: 'nearest', inline: 'center' });
   });
 };
 
@@ -432,199 +395,51 @@ function _prikbordSlepen(bord) {
 }
 
 async function _renderPrikbord(container) {
-  const isDm = isDM();
-
-  let quests = [];
-  try { quests = await api.listQuests(); } catch { quests = []; }
-
-
-  // Namen van de missiegevers: alleen ophalen als er ook echt missies met een
-  // gever zijn, anders is het twee verzoeken voor niets.
-  const _geverNamen = {};
-  if (quests.some(q => q.geverId)) {
-    try {
-      const [pers, orgs] = await Promise.all([
-        api.listEntities('personages').catch(() => []),
-        api.listEntities('organisaties').catch(() => []),
-      ]);
-      for (const e of [...pers, ...orgs]) _geverNamen[e.id] = e.name;
-    } catch { /* dan zonder naam */ }
-  }
-
-  const hk = meta?.hoofdstukken || {};
-
-  const visibleQuests = isDm ? quests : quests.filter(q => q.status !== 'verborgen');
-
-  // Verborgen staat links — de →-knop werkt dan van links naar rechts
-  // De wachtrij van de spelers staat vooraan, naast Verborgen: het is het enige
-  // vakje waar iets op jóu ligt te wachten. (Een party vraagt een missie aan bij
-  // een factie — POST /quests/:id/aanvragen — en hij blijft hier tot je hem
-  // gunt.) Alleen de DM ziet die kolom.
-  const cols = [
-    ...(isDm ? [{ key: 'verborgen',   naam: 'Verborgen',    ic: 'lock' }] : []),
-    ...(isDm ? [{ key: 'aangevraagd', naam: 'Aangevraagd',  ic: 'hourglass',
-                  tip: 'Een party heeft deze missie aangevraagd — bij de factie, of hardop aan tafel. Schuif hem door naar In uitvoering om hem te gunnen, of zet hem terug naar Beschikbaar.' }] : []),
-    { key: 'actief',        naam: 'Beschikbaar',   ic: 'pin' },
-    { key: 'in-uitvoering', naam: 'In uitvoering', ic: 'swords' },
-    { key: 'voltooid',      naam: 'Voltooid',      ic: 'check' },
-    { key: 'mislukt',       naam: 'Mislukt',       ic: 'x' },
-  ].map(c => ({ ...c, label: `${icon(c.ic)} ${c.naam}` }));
-
-  // De →-knop schuift een missie naar de volgende stap. *Aangevraagd* zit daar
-  // niet in: dat doet een speler, niet de DM — je zou een verborgen missie
-  // anders "aanvragen" namens niemand. Vanuit Aangevraagd gaat de knop naar
-  // In uitvoering: dat is hem gunnen.
-  const VOLGENDE = {
-    verborgen: 'actief',
-    actief: 'in-uitvoering',
-    aangevraagd: 'in-uitvoering',
-    'in-uitvoering': 'voltooid',
-    voltooid: 'mislukt',
-  };
-
-  const questCard = (q, col) => {
-    const chLabel    = q.chapter && hk[q.chapter] ? hk[q.chapter].short : '';
-    const rot        = _questRot(q.id);
-    const showDesc   = q.description && col.key === 'actief';
-    const hasNext    = !!VOLGENDE[q.status];
-    // "Aangevraagd" zei niet door wie, en met meer dan één party aan tafel is dat
-  // precies de vraag. Hoe lang het al ligt staat erbij, want een verzoek dat een
-  // week wacht is iets anders dan een van vijf minuten geleden.
-  const _sindsTekst = (iso) => {
-    if (!iso) return '';
-    const min = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
-    if (min < 2)        return ' · net';
-    if (min < 60)       return ` · ${min} min`;
-    if (min < 60 * 24)  return ` · ${Math.round(min / 60)} uur`;
-    return ` · ${Math.round(min / 1440)} dagen`;
-  };
-
-  const clickHandler = isDm
-      ? `window._questEdit('${q.id}')`
-      : (q.description ? `window._questViewPlayer('${q.id}')` : '');
-    return `
-      <div class="quest-card quest-card--${q.status}${q.status === 'verborgen' ? ' quest-card--hidden' : ''}${!isDm && q.description ? ' quest-card--clickable' : ''}"
-           style="transform:rotate(${rot}deg)"
-           data-qid="${q.id}"${isDm ? ' draggable="true"' : ''}
-           onclick="${clickHandler}">
-        ${isDm ? `
-          <div class="quest-card-actions">
-            ${hasNext ? `<button class="quest-card-btn" onclick="event.stopPropagation();window._questStatusNext('${q.id}')" title="Volgende kolom">→</button>` : ''}
-            <button class="quest-card-btn" onclick="event.stopPropagation();window._questDelete('${q.id}')" title="Verwijderen">${icon('x')}</button>
-          </div>
-        ` : ''}
-        <div class="quest-card-title">${q.title.replace(/</g,'&lt;')}</div>
-        ${showDesc ? `<div class="quest-card-desc">${q.description.replace(/</g,'&lt;')}</div>` : ''}
-        ${chLabel ? `<div class="quest-card-chapter">${chLabel.replace(/</g,'&lt;')}</div>` : ''}
-        ${q.geverId && _geverNamen[q.geverId] ? `<div class="quest-card-gever">${icon('user')} ${esc(_geverNamen[q.geverId])}</div>` : ''}
-        ${isDm && q.door ? `<div class="quest-card-door" title="Aangevraagd${q.opTijd ? ' op ' + new Date(q.opTijd).toLocaleString('nl-NL') : ''}">${icon('hourglass')} Gevraagd door ${esc(q.door)}${_sindsTekst(q.opTijd)}</div>` : ''}
-        ${q.factieId ? `<div class="quest-card-factie">${icon('landmark')} Factie-missie</div>` : ''}
-      </div>`;
-  };
-
+  const dm = isDM(), hk = meta?.hoofdstukken || {};
+  const [quests, pers, orgs, fact] = await Promise.all([
+    api.listQuests().catch(() => []), Promise.resolve(_akteKaartjes.personages || []), Promise.resolve(_akteKaartjes.organisaties || []),
+    api.getFacties().then(r => r.facties || []).catch(() => [])]);
   const bodyEl = container.querySelector('#logboek-tab-content');
   if (!bodyEl) return;
+  const bij = (q) => {
+    const g = q.geverId && [...pers, ...orgs].find(e => e.id === q.geverId);
+    return { akte: hk[q.chapter]?.title ? `Akte ${hk[q.chapter].num} · ${hk[q.chapter].title}` : '', gever: g ? { naam: g.name, src: api.thumbUrl(g.id) } : null,
+      factie: fact.find(f => f.id === q.factieId)?.naam || '' };
+  };
+  const cols = av.kolommen(quests, dm);
+  if (!cols.some(c => c.key === _prikbordKolom)) _prikbordKolom = 'actief';
+  bodyEl.innerHTML = av.missiebordHtml({ quests, dm, kolom: _prikbordKolom, bij, hulp: window._helpBtn?.('missies') ?? '' });
 
-  // Hier stond een band met je factierangen. Die hoort niet op het missiebord:
-  // een prikbord gaat over wat er te doen is, niet over wie je bent. De
-  // spelerskant heeft er al een eigen tabblad voor (Mijn karakter → Facties),
-  // dus dit was een tweede weergave van dezelfde gegevens — en op een telefoon
-  // duwde hij het bord van het scherm.
-  const factieBand = '';
+  // Vegen tussen de kolommen; `_prikbordStap` kijkt zelf of het scherm smal is.
+  const bord = bodyEl.querySelector('.prikbord');
+  window._veegNavigatie?.(bord, { vorige: () => window._prikbordStap(-1), volgende: () => window._prikbordStap(1), toetsen: false });
+  // Bewust HTML5-drag: de browser regelt het sleepbeeld, het scrollen en de cursor. Een vinger start
+  // nooit een drag, en daarom staat er ook een knop op elk briefje.
+  if (dm) _prikbordSlepen(bord);
+  window._bord?.hang(bord);
+  const strip = bodyEl.querySelector('.prikbord-strip'), knop = strip?.querySelector('.is-actief');
+  if (knop) strip.scrollLeft = knop.offsetLeft - strip.offsetLeft - (strip.clientWidth - knop.offsetWidth) / 2;
 
-  // Op een telefoon passen zes kolommen niet naast elkaar: daar toont het bord er
-  // één tegelijk, met de statusnamen als strip erboven en vegen ertussen. Op een
-  // breed scherm verandert er niets (de strip staat in de CSS uit).
-  if (!_prikbordKolom || !cols.some(c => c.key === _prikbordKolom)) {
-    _prikbordKolom = cols.some(c => c.key === 'actief') ? 'actief' : cols[0]?.key;
-  }
-
-  bodyEl.innerHTML = `
-    <div class="prikbord-strip">
-      ${cols.map(col => {
-        const n = visibleQuests.filter(q => q.status === col.key).length;
-        return `
-        <button class="prikbord-strip-knop${col.key === _prikbordKolom ? ' is-actief' : ''}"
-          onclick="window._prikbordNaar('${col.key}')" title="${esc(col.naam)}${n ? ` — ${n}` : ''}"
-          aria-label="${esc(col.naam)}">${icon(col.ic)}<span class="prikbord-strip-naam">${esc(col.naam)}</span>
-          ${n ? `<span class="prikbord-col-count">${n}</span>` : ''}
-        </button>`; }).join('')}
-    </div>
-    <div class="prikbord" data-kolom="${esc(_prikbordKolom)}">
-      ${cols.map(col => `
-        <div class="prikbord-col prikbord-col--${col.key}" data-status="${col.key}">
-          <div class="prikbord-col-header"${col.tip ? ` title="${esc(col.tip)}"` : ''}>
-            <span>${col.label}</span>
-            <span class="prikbord-col-count">${visibleQuests.filter(q => q.status === col.key).length}</span>
-          </div>
-          <div class="prikbord-col-cards">
-            ${visibleQuests.filter(q => q.status === col.key).map(q => questCard(q, col)).join('')}
-          </div>
-          ${isDm ? `
-            <button class="prikbord-add-btn" onclick="window._questNew('${col.key}')">+ Missie toevoegen</button>
-          ` : ''}
-        </div>
-      `).join('')}
-    </div>
-    ${factieBand}
-  `;
-
-  // Vegen tussen de kolommen (alleen op een smal scherm; `_prikbordStap` kijkt
-  // daar zelf naar). Geen pijltjestoetsen: op een breed scherm staat alles er al.
-  window._veegNavigatie?.(bodyEl.querySelector('.prikbord'), {
-    vorige:   () => window._prikbordStap(-1),
-    volgende: () => window._prikbordStap(1),
-    toetsen:  false,
-  });
-
-  // Slepen tussen de kolommen (DM). Een missie verschuiven is een beweging op
-  // een bord; een →-knop is daar een omweg voor. Die knop blijft wel staan: op
-  // een telefoon staat er één kolom in beeld en valt er niets te slepen.
-  //
-  // Bewust HTML5-drag en geen eigen muisafhandeling: de browser regelt het
-  // sleepbeeld, het scrollen van een volle kolom en de cursor. Eén ding kan hij
-  // niet — een `touchstart` wordt hier nooit een drag, en dat is precies waarom
-  // de knop blijft.
-  if (isDm) _prikbordSlepen(bodyEl.querySelector('.prikbord'));
-  window._bord?.hang(bodyEl.querySelector('.prikbord'));
-
-  window._questNew    = (status) => _openQuestModal(null, status);
-  window._questEdit   = (id) => { const q = quests.find(x => x.id === id); if (q) _openQuestModal(q); };
+  const zoek = (id) => quests.find(x => x.id === id);
+  window._questNew  = (status) => _openQuestModal(null, status);
+  window._questOpen = (id) => {
+    const q = zoek(id); if (!q) return;
+    if (dm) _openQuestModal(q); else openModal(q.title, 'Missie', av.missieHtml(q, bij(q)));
+  };
+  window._questStap = async (id) => {
+    const naar = av.STAP[zoek(id)?.status]?.naar; if (!naar) return;
+    try { await api.updateQuest(id, { status: naar }); await renderLogboek(); }
+    catch (e) { window._showToast?.('Niet gelukt: ' + e.message); }
+  };
   window._questDelete = async (id) => {
-    if (!confirm('Missie verwijderen?')) return;
-    try { await api.deleteQuest(id); await renderLogboek(); } catch {}
+    if (!confirm(`Missie "${zoek(id)?.title || ''}" verwijderen? Hij verdwijnt bij alle party's.`)) return;
+    try { await api.deleteQuest(id); closeModal(); await renderLogboek(); }
+    catch (e) { window._showToast?.('Niet gelukt: ' + e.message); }
   };
-  // Vooruit: verborgen → actief → voltooid → mislukt (stopt, geen cirkel terug)
-  window._questStatusNext = async (id) => {
-    const q = quests.find(x => x.id === id);
-    if (!q) return;
-    const next = VOLGENDE[q.status];
-    if (!next) return;                                   // al op mislukt
-    try { await api.updateQuest(id, { status: next }); await renderLogboek(); } catch {}
-  };
-
-  // Speler: read-only missiedetail openen
-  window._questViewPlayer = (id) => {
-    const q = quests.find(x => x.id === id);
-    if (!q) return;
-    document.getElementById('quest-view-overlay')?.remove();
-    const chLabel = q.chapter && hk[q.chapter] ? hk[q.chapter].short : '';
-    const statusLabel = q.status === 'voltooid' ? icon('check')+' Voltooid' : q.status === 'mislukt' ? icon('x')+' Mislukt' : icon('pin')+' Actief';
-    const overlay = document.createElement('div');
-    overlay.id = 'quest-view-overlay';
-    overlay.className = 'quest-modal-overlay';
-    overlay.innerHTML = `
-      <div class="quest-modal quest-view-modal" onclick="event.stopPropagation()">
-        <div class="quest-view-status quest-view-status--${q.status}">${statusLabel}</div>
-        <div class="quest-modal-title">${q.title.replace(/</g,'&lt;')}</div>
-        ${chLabel ? `<div class="quest-view-chapter">${icon('book-open')} ${chLabel.replace(/</g,'&lt;')}</div>` : ''}
-        ${q.description ? `<div class="quest-view-desc">${q.description.replace(/</g,'&lt;').replace(/\n/g,'<br>')}</div>` : ''}
-        <div class="quest-modal-actions">
-          <button class="dm-btn dm-btn-ghost" onclick="document.getElementById('quest-view-overlay').remove()">Sluiten</button>
-        </div>
-      </div>`;
-    overlay.addEventListener('click', () => overlay.remove());
-    document.body.appendChild(overlay);
+  window._questVraag = async (id, knop) => {
+    knop.disabled = true;
+    try { await api.missieAccepteer(id); closeModal(); window._showToast?.('Aangevraagd. Je hoort het zodra de DM hem gunt.'); await renderLogboek(); }
+    catch (e) { knop.disabled = false; window._showToast?.(e.message); }
   };
 }
 
@@ -670,11 +485,11 @@ async function _openQuestModal(existingQuest, defaultStatus = 'verborgen') {
     <div class="dm-feature-section" style="margin:0">
       <div class="dm-form-row">
         <label class="dm-form-label" for="qm-title">Titel</label>
-        <input id="qm-title" class="dm-input" value="${(existingQuest?.title || '').replace(/"/g,'&quot;')}" placeholder="Missietitel…">
+        <input id="qm-title" class="dm-input" value="${(existingQuest?.title || '').replace(/"/g,'&quot;')}" >
       </div>
       <div class="dm-form-row">
         <label class="dm-form-label" for="qm-desc">Omschrijving</label>
-        <textarea id="qm-desc" class="dm-input" rows="3" placeholder="Korte omschrijving…">${existingQuest?.description || ''}</textarea>
+        <textarea id="qm-desc" class="dm-input" rows="4">${esc(existingQuest?.description || '')}</textarea>
       </div>
       <div class="dm-form-row">
         <label class="dm-form-label" for="qm-status">Status</label>
@@ -692,7 +507,7 @@ async function _openQuestModal(existingQuest, defaultStatus = 'verborgen') {
       <div class="dm-form-row">
         <label class="dm-form-label" for="qm-gever">Gegeven door</label>
         <input id="qm-gever" class="dm-input" list="qm-gever-dl" autocomplete="off" style="max-width:300px"
-          placeholder="Personage of organisatie…" value="${esc(_geverNaam)}">
+          value="${esc(_geverNaam)}">
         <datalist id="qm-gever-dl">${_geverOpties}</datalist>
       </div>
       <div class="dm-form-row">
@@ -710,23 +525,23 @@ async function _openQuestModal(existingQuest, defaultStatus = 'verborgen') {
       </div>
       <div id="qm-factie-velden" style="${existingQuest?.factieId ? '' : 'display:none'}">
         <div class="dm-form-row">
-          <label class="dm-form-label" for="qm-vereist-renown">Vereist renown</label>
+          <label class="dm-form-label" for="qm-vereist-renown">Vereiste Renown</label>
           <input id="qm-vereist-renown" class="dm-input dm-input-sm" type="number" min="0" style="width:80px"
             value="${existingQuest?.vereistRenown ?? 0}">
         </div>
         <div class="dm-form-row">
-          <label class="dm-form-label" for="qm-renown-beloning">Renown-beloning</label>
+          <label class="dm-form-label" for="qm-renown-beloning">Renown als beloning</label>
           <input id="qm-renown-beloning" class="dm-input dm-input-sm" type="number" min="0" style="width:80px"
             value="${existingQuest?.renownBeloning ?? 1}">
         </div>
         <div class="dm-form-row">
-          <label class="dm-form-label">Valuta-beloning</label>
+          <label class="dm-form-label">Geld als beloning</label>
           <div class="dm-knoprij">
-            <input id="qm-valuta-fl" class="dm-input dm-input-sm" type="number" min="0" style="width:64px" placeholder="fl"
+            <input id="qm-valuta-fl" class="dm-input dm-input-sm" type="number" min="0" style="width:92px" title="${esc(window._muntNamen().fl)}" placeholder="${esc(window._muntNamen().fl)}"
               value="${existingQuest?.valuta?.fl ?? ''}">
-            <input id="qm-valuta-kn" class="dm-input dm-input-sm" type="number" min="0" style="width:64px" placeholder="kn"
+            <input id="qm-valuta-kn" class="dm-input dm-input-sm" type="number" min="0" style="width:92px" title="${esc(window._muntNamen().kn)}" placeholder="${esc(window._muntNamen().kn)}"
               value="${existingQuest?.valuta?.kn ?? ''}">
-            <input id="qm-valuta-cl" class="dm-input dm-input-sm" type="number" min="0" style="width:64px" placeholder="cl"
+            <input id="qm-valuta-cl" class="dm-input dm-input-sm" type="number" min="0" style="width:92px" title="${esc(window._muntNamen().cl)}" placeholder="${esc(window._muntNamen().cl)}"
               value="${existingQuest?.valuta?.cl ?? ''}">
           </div>
         </div>
@@ -735,6 +550,7 @@ async function _openQuestModal(existingQuest, defaultStatus = 'verborgen') {
       <div class="dm-feature-row" style="margin-top:8px">
         <button class="dm-btn dm-btn-primary" onclick="window._questSave('${existingQuest?.id || ''}')">${icon('save')} Opslaan</button>
         <button class="dm-btn dm-btn-ghost" onclick="window.app.closeModal()">${icon('x')} Annuleren</button>
+        ${existingQuest?.id ? `<button class="dm-btn dm-btn-danger" style="margin-left:auto" onclick="window._questDelete('${escArg(existingQuest.id)}')">${icon('trash')} Verwijderen</button>` : ''}
       </div>
     </div>`);
   document.getElementById('qm-title')?.focus();
@@ -800,14 +616,16 @@ function _logboekMatchesSearch(e, q, hk) {
 // De vier plekken die de body opnieuw bouwden hadden alle vier hun eigen kopie
 // van dezelfde drie regels; de laatste vergat de zoekterm mee te nemen, zodat
 // het zichtbaar maken van een verslag je zoekresultaat stilletjes wegveegde.
-function _logboekHerteken() {
-  const body = document.getElementById('logboek-body');
-  if (!body || !_logboekCache) return;
-  const q = logboekSearch.trim();
-  const entries = q
-    ? _logboekCache.allEntries.filter(e => _logboekMatchesSearch(e, q, _logboekCache.hk))
-    : _logboekCache.allEntries;
-  body.innerHTML = _buildLogboekBody(entries, _logboekCache.hk, !!q);
+function _logboekHerteken(ookInhoud = false) {
+  const blad = document.getElementById('av-blad'), inhoud = document.getElementById('av-inhoud');
+  if (!blad || !inhoud || !_logboekCache) return;
+  const rijen = _logboekRijen(), q = logboekSearch.trim();
+  if (!rijen.some(r => r.key === _logboekOpen) && !['genade', 'ontdekt'].includes(_logboekOpen)) _logboekOpen = rijen[0]?.key ?? null;
+  if (ookInhoud) inhoud.innerHTML = _logboekInhoudHtml(rijen);
+  // Nooit de balk zelf bij het typen: dan ben je je cursor kwijt.
+  inhoud.classList.toggle('is-zoekend', !!q);
+  blad.innerHTML = q ? _logboekTreffers(q) : _logboekBlad(rijen);
+  if (!q) _logboekNotities(blad);
 }
 
 // Een akte heeft een verborgen sessielog-entry waar de beelden in leven — de
@@ -840,9 +658,9 @@ const _KAART_SOORT = {
   documenten:   { label: 'Documenten',   ic: 'scroll-text' },
 };
 
-function _akteKaartjesHtml(info, docs = []) {
+// `al`: wat in de verslagen hierboven al genoemd is; dat noemen we geen tweede keer.
+function _akteKaartjesHtml(info, docs = [], al = new Set()) {
   const gezien = [];
-  const al = new Set();
   for (const st of (info?.script || [])) {
     if (st?.type !== 'entity' || !st.entityId) continue;
     const soort = st.entityType;
@@ -887,7 +705,7 @@ function _akteKaartjesHtml(info, docs = []) {
     </details>`;
   }
   return `<div class="akte-kaartjes">
-    <div class="logboek-docs-label">${icon('folder-open')} Archief</div>
+    <div class="logboek-docs-label">${icon('folder-open')} Ook langsgekomen</div>
     ${html}
   </div>`;
 }
@@ -915,232 +733,78 @@ function _akteDungeonsHtml(ch) {
   </div>`;
 }
 
-function _buildChapterImgStrip(chEntries, ch) {
-  const imgs = [];
-  for (const e of chEntries) {
-    for (const img of (e.images || [])) {
-      const isVisible = typeof img === 'string' || img.visible !== false;
-      if (!isDM() && !isVisible) continue;
-      const id = typeof img === 'string' ? img : img.id;
-      const hidden = typeof img !== 'string' && img.visible === false;
-      imgs.push({ id, sessieId: e.id, title: e.korteSamenvatting || '', hidden });
-    }
-  }
-  if (imgs.length === 0) return '';
-  const stripId = `img-strip-${esc(ch)}`;
-
-  // Sla de afbeeldingsreeks op zodat de lightbox er doorheen kan bladeren
-  const setKey = `_lbStrip_${ch}`;
-  window[setKey] = imgs.map(img => ({ src: api.fileUrl(img.id), title: img.title }));
-
-  return `
-    <div class="logboek-img-strip-wrap">
-      <button class="logboek-img-strip-arrow logboek-img-strip-arrow--left"
-        onclick="event.stopPropagation();document.getElementById('${stripId}').scrollBy({left:-200,behavior:'smooth'})"
-        aria-label="Naar links">&#8249;</button>
-      <div class="logboek-img-strip" id="${stripId}">
-        ${imgs.map((img, i) => `
-          <button class="logboek-img-strip-thumb${img.hidden ? ' logboek-img-strip-thumb--hidden' : ''}"
-            onclick="event.stopPropagation();window.app.openLightboxAt(window['${setKey}'],${i})"
-            title="${esc(img.title)}">
-            <img src="${api.thumbUrl(img.id)}" loading="lazy" class="logboek-img-strip-img"
-              onerror="this.closest('.logboek-img-strip-thumb').style.display='none'">
-            ${img.hidden ? '<span class="logboek-img-strip-hidden-badge">' + icon('lock') + '</span>' : ''}
-          </button>`).join('')}
-      </div>
-      <button class="logboek-img-strip-arrow logboek-img-strip-arrow--right"
-        onclick="event.stopPropagation();document.getElementById('${stripId}').scrollBy({left:200,behavior:'smooth'})"
-        aria-label="Naar rechts">&#8250;</button>
-    </div>`;
+function _logboekTreffers(q) {
+  const { allEntries, hk } = _logboekCache, woorden = _logTokens(q);
+  const raak = allEntries.filter(e => _logEchte(e) && _logboekMatchesSearch(e, q, hk)).sort((a, b) => (hk[b.hoofdstuk]?.num ?? -1) - (hk[a.hoofdstuk]?.num ?? -1) || String(b.datum || '').localeCompare(String(a.datum || '')));
+  if (!raak.length) return `<p class="av-leeg">Niets gevonden over ${esc(q)}.</p>`;
+  return `<p class="av-tel" role="status">${raak.length === 1 ? 'Eén verslag' : `${raak.length} verslagen`}</p>` + raak.map(e => {
+    const a = hk[e.hoofdstuk];
+    return av.trefferHtml({ id: e.id, akte: { key: e.hoofdstuk || '_', naam: a ? `Akte ${a.num} · ${a.title}` : 'Losse verslagen' }, titel: e.gevecht?.naam || e.korteSamenvatting || 'Zonder titel', op: av.datum(e.datum),
+      stuk: av.knipsel([e.samenvatting, e.citaat, ...(e.gevecht?.tegenstanders || []).map(t => t.naam)].filter(Boolean).join(' '), woorden, _logNorm) });
+  }).join('');
 }
 
-function _buildLogboekBody(entries, hk, isSearchMode = false) {
-  if (entries.length === 0) {
-    return `<div class="text-center py-20 text-ink-faint">
-      <div class="logboek-empty-icon mb-4 opacity-40">${icon('book-open')}</div>
-      <div class="font-cinzel text-sm font-semibold text-ink-dim mb-1">
-        ${logboekSearch ? 'Geen resultaten gevonden.' : 'Het archief is nog leeg...'}
-      </div>
-      ${!logboekSearch && isDM() ? `<div class="text-xs font-fell italic mt-1">Sessieverslagen en aktes beheer je in Meesterkamer → Aktes. Hier zie je wat de spelers zien; verborgen items staan gedimd.</div>` : ''}
-    </div>`;
-  }
-
-  if (isSearchMode) {
-    return `<div class="logboek-search-results">
-      ${entries.filter(e => !_isBeelddrager(e)).map(e => {
-        const ch = hk[e.hoofdstuk];
-        const chLabel = ch ? `A${ch.num}: ${ch.title}` : '';
-        return renderSessieEntry(e, null, chLabel);
-      }).join('')}
-    </div>`;
-  }
-
-  const groups = {};
-  for (const e of entries) {
-    const ch = e.hoofdstuk || '_';
-    if (!groups[ch]) groups[ch] = [];
-    groups[ch].push(e);
-  }
-  const sortedChapters = Object.keys(groups).sort((a, b) => (hk[a]?.num || 99) - (hk[b]?.num || 99));
-
-  // Welke documenten bij een akte horen staat bij de ákte
-  // (`meta.hoofdstukken[ch].documenten`), niet op het kaartje: een kaartje
-  // beschrijft wát iets is, niet wanneer het in het verhaal voorkomt.
-  // Wat de server niet meestuurt (verborgen voor deze party) valt vanzelf weg.
-  const _docById = new Map(_documenten.map(d => [d.id, d]));
-  const docsByChapter = {};
-  for (const [ch, info] of Object.entries(hk)) {
-    const lijst = (info.documenten || []).map(id => _docById.get(id)).filter(Boolean);
-    if (!lijst.length) continue;
-    lijst.sort((a, b) => _sortKey(a.name).localeCompare(_sortKey(b.name), 'nl', { sensitivity: 'base' }));
-    docsByChapter[ch] = lijst;
-  }
-
-  // DM: akte-zichtbaarheid per actieve groep
-  const _cv            = archiefData.chapterVisibility || {};
-  const _cvGrp         = window._activeGroupId;
-  const _activeGrpName = isDM() && _cvGrp
-    ? (window._groups?.find(g => g.id === _cvGrp)?.name || _cvGrp)
-    : null;
-
-  // Akte-beheer (zichtbaarheid, regie-script, bewerken) is verhuisd naar de
-  // Meesterkamer → Aktes. Het Logboek is nu de schone journaal-weergave.
-  let html = '';
-
-  for (const ch of sortedChapters) {
-    const info = hk[ch] || { title: ch, dag: '', num: '?' };
-    const chEntries = groups[ch].slice().sort((a, b) => (a.datum || '').localeCompare(b.datum || ''));
-    const isCollapsed = _collapsedChapters.has(ch);
-
-    const firstEntryWithImg = chEntries.find(e => (e.images || []).length > 0);
-    const firstRawImg = firstEntryWithImg?.images?.[0];
-    const _firstImgId = firstRawImg ? (typeof firstRawImg === 'string' ? firstRawImg : firstRawImg.id) : null;
-    const bannerImgId = info.bannerImg || _firstImgId;
-    // Thumbnail, geen origineel: deze tab toonde 52 beelden en haalde er 93 MB
-    // aan originele foto's voor op om er postzegels van te tekenen. Met
-    // /api/thumb is dat 5 MB, en de banner is een verduisterde strook.
-    const bannerImgSrc = bannerImgId ? api.thumbUrlBreed(bannerImgId) : null;
-
-    const bannerFocusVal = info.bannerFocus || '50% 30%';
-    html += `
-      <div class="logboek-chapter${isCollapsed ? ' logboek-chapter--dicht' : ''}" id="logboek-ch-${esc(ch)}">
-        <div class="logboek-chapter-banner${bannerImgSrc ? ' logboek-chapter-banner--img' : ''}"
-          ${bannerImgSrc ? `style="background-image:url('${bannerImgSrc}');background-position:${esc(bannerFocusVal)}"` : ''}
-          onclick="window._toggleChapter('${escArg(ch)}')">
-          <div class="logboek-chapter-banner-overlay"></div>
-          <div class="logboek-chapter-banner-content">
-            <div class="logboek-chapter-num">Akte ${info.num}</div>
-            <div class="logboek-chapter-title">${esc(info.title)}</div>
-            ${info.dag ? `<div class="logboek-chapter-dag">${esc(info.dag)}</div>` : ''}
-          </div>
-          <div class="logboek-chapter-toggle-wrap">
-            <div class="logboek-chapter-toggle" title="${isCollapsed ? 'Toon de verslagen' : 'Klap deze akte dicht'}">
-              ${icon('chevron-right')}
-            </div>
-          </div>
-        </div>
-
-        <div class="logboek-chapter-content${isCollapsed ? ' hidden' : ''}">
-          ${_buildChapterImgStrip(chEntries, ch)}
-          <div class="logboek-timeline">
-            ${chEntries.filter(e => !_isBeelddrager(e)).map((e, idx) => renderSessieEntry(e, idx + 1)).join('')}
-            ${(info.spelersSamenvatting || isDM()) ? _renderAkteSamenvattingCard(ch, info) : ''}
-          </div>
-          ${_akteKaartjesHtml(info, docsByChapter[ch] || [])}
-          ${_akteDungeonsHtml(ch)}
-        </div>
-      </div>
-    `;
-  }
-  return html;
+const _WIE = [['nieuwPersonages', 'personages', true], ['terugkerendPersonages', 'personages'], ['nieuwLocaties', 'locaties', true], ['terugkerendLocaties', 'locaties'],
+  ['organisaties', 'organisaties'], ['voorwerpen', 'voorwerpen'], ['docs', 'documenten'], ['nieuw', 'personages', true], ['terugkerend', 'personages']];
+/** Wie en wat er in dit verslag voorkwam. Kent deze kijker het kaartje, dan is het een knop. */
+function _wieVan(e) {
+  const al = new Set();
+  return _WIE.flatMap(([veld, soort, nieuw]) => (e[veld] || []).map(naam => {
+    if (al.has(naam)) return null; al.add(naam);
+    const k = (_akteKaartjes[soort] || []).find(x => x.name === naam);
+    return { naam, nieuw, soort, icoon: _KAART_SOORT[soort].ic, id: k?.id || '', src: k ? api.thumbUrl(k.id) : '' };
+  })).filter(Boolean);
 }
 
-// ── Chip rows (used in detail modal) ──
-
-function _logChipRow(icon, items, chipCls, clickFn) {
-  if (!items.length) return '';
-  return `<div class="flex flex-wrap items-center gap-1.5">
-    <span class="text-[11px] font-mono text-ink-faint mr-0.5">${icon}</span>
-    ${items.map(n => {
-      const extra = clickFn ? clickFn(n) : {};
-      return `<span class="px-2 py-0.5 text-xs rounded-full border font-crimson ${chipCls}${extra.cls || ''}" ${extra.attr || ''}>${esc(n)}</span>`;
-    }).join('')}
-  </div>`;
+const _notitie = {};   // speler en sessieId → wat je er zelf bij schreef
+const _notSleutel = (id) => `${window.app?.state?.playerName}|${id}`;
+function _logboekBlad(rijen) {
+  if (_logboekOpen === 'genade') return `<h2 class="av-titel">${icon('swords')} Genadeslagen</h2>${_genadeslagenHtml(_genadeslagen(_logboekCache.allEntries, _logboekCache.hk))}`;
+  if (_logboekOpen === 'ontdekt') {
+    _ontdekBlokHtml().then(html => { const v = document.getElementById('av-ontdekt'); if (v) v.innerHTML = html || '<p class="av-leeg">Nog niets ontdekt.</p>'; });
+    return `<h2 class="av-titel">${icon('compass')} Ontdekt</h2><div id="av-ontdekt"></div>`;
+  }
+  const i = rijen.findIndex(r => r.key === _logboekOpen), r = rijen[i], dm = isDM();
+  if (!r) return `<div class="av-leeg">${icon('book-open')}<p>${dm ? 'Er staat nog niets in het logboek. Een verslag schrijf je in de Meesterkamer, bij Aktes.' : 'Er staat nog niets in. Na jullie eerste avond lees je hier hoe het ging.'}</p></div>`;
+  const { allEntries, hk } = _logboekCache, a = hk[r.key] || {};
+  const alles = allEntries.filter(e => (e.hoofdstuk || '_') === r.key).sort((x, y) => String(x.datum || '').localeCompare(String(y.datum || '')));
+  const banner = a.bannerImg || _normImages(alles.flatMap(e => e.images || []))[0]?.id;
+  // De bergplaats van de regie is geen verslag, maar wat daaruit onthuld is hoort wel bij de akte.
+  const los = alles.filter(_isBeelddrager).filter(e => _fotosVan(e).length);
+  const docs = (a.documenten || []).map(id => _documenten.find(d => d.id === id)).filter(Boolean).sort((x, y) => _sortKey(x.name).localeCompare(_sortKey(y.name), 'nl', { sensitivity: 'base' }));
+  const speler = !dm && !!window.app?.state?.playerName;
+  const fotos = (e) => _fotosVan(e).map(f => ({ id: f.id, bij: f.caption || '', dicht: dm && f.visible === false, src: api.thumbUrlBreed(f.id) }));
+  return av.akteKop({ key: r.key, num: r.num, titel: r.titel, dag: r.dag, banner: banner && api.thumbUrlBreed(banner), focus: a.bannerFocus, kort: a.spelersSamenvatting ? mdToHtml(a.spelersSamenvatting) : '', dm: dm && !!hk[r.key] })
+    + (r.dicht ? `<p class="av-slot">${icon('lock')} Deze akte is verborgen voor deze party.</p>` : '')
+    + alles.filter(_logEchte).map(e => e.soort === 'gevecht' ? _renderGevechtEntry(e) : av.verslagHtml({
+      id: e.id, titel: e.korteSamenvatting || 'Zonder titel', op: av.datum(e.datum), citaat: e.citaat ? mdToHtml(e.citaat) : '', tekst: e.samenvatting ? mdToHtml(e.samenvatting) : '',
+      fotos: fotos(e), wie: _wieVan(e), dm, dicht: dm && !e.visible, notitie: speler ? _notitie[_notSleutel(e.id)] ?? '' : null })).join('')
+    + los.map(e => av.verslagHtml({ id: e.id, titel: 'Wat jullie zagen', op: '', citaat: '', tekst: '', fotos: fotos(e), wie: [], dm: false, dicht: false, notitie: null })).join('')
+    + _akteKaartjesHtml(a, docs, new Set(alles.flatMap(e => _wieVan(e)).filter(w => w.id).map(w => `${w.soort}:${w.id}`))) + _akteDungeonsHtml(r.key) + av.bladerHtml(rijen[i + 1], rijen[i - 1]);
 }
 
-function _renderSessieChips(e) {
-  const hasNewStructure = 'nieuwPersonages' in e || 'nieuwLocaties' in e || 'voorwerpen' in e;
-  const nieuwP   = e.nieuwPersonages        || [];
-  const terugP   = e.terugkerendPersonages  || [];
-  const nieuwL   = e.nieuwLocaties          || [];
-  const terugL   = e.terugkerendLocaties    || [];
-  const items    = e.voorwerpen             || [];
-  const docs     = e.docs                   || [];
-  const legNieuw = !hasNewStructure ? (e.nieuw       || []) : [];
-  const legTerug = !hasNewStructure ? (e.terugkerend || []) : [];
-
-  const sections = [];
-
-  const _pClick  = n => `data-lf="npcs"  data-ln="${esc(n)}" onclick="window._archiefLinkClick(this.dataset.lf,this.dataset.ln)"`;
-  const _lClick  = n => `data-lf="locs"  data-ln="${esc(n)}" onclick="window._archiefLinkClick(this.dataset.lf,this.dataset.ln)"`;
-  const _oClick  = n => `data-lf="orgs"  data-ln="${esc(n)}" onclick="window._archiefLinkClick(this.dataset.lf,this.dataset.ln)"`;
-  const _iClick  = n => `data-lf="items" data-ln="${esc(n)}" onclick="window._archiefLinkClick(this.dataset.lf,this.dataset.ln)"`;
-
-  // Geen emoji in gerenderde HTML — hier stonden 👤🏰🏛️⚔️📜 als sectiekopjes en
-  // ✨/↩ in elke chip. De sprite kent ze allemaal, en een tooltip zegt wat het
-  // teken betekent (dat stond nergens).
-  const _nieuwIcoon = icon('sparkles', { cls: 'log-chip-mark', title: 'Nieuw in deze sessie' });
-  const _terugIcoon = icon('refresh-cw', { cls: 'log-chip-mark', title: 'Kwam al eerder voor' });
-
-  const persChips = [
-    ...nieuwP.map(n => `<span class="log-chip log-chip-gold cursor-pointer" ${_pClick(n)}>${_nieuwIcoon} ${esc(n)}</span>`),
-    ...terugP.map(n => `<span class="log-chip log-chip-blue cursor-pointer" ${_pClick(n)}>${_terugIcoon} ${esc(n)}</span>`),
-    ...legNieuw.map(n => `<span class="log-chip log-chip-gold cursor-pointer" ${_pClick(n)}>${_nieuwIcoon} ${esc(n)}</span>`),
-    ...legTerug.map(n => `<span class="log-chip log-chip-blue cursor-pointer" ${_pClick(n)}>${_terugIcoon} ${esc(n)}</span>`),
-  ];
-  if (persChips.length) sections.push({ label: `${icon('users')} Personages`, chips: persChips });
-
-  const locChips = [
-    ...nieuwL.map(n => `<span class="log-chip log-chip-green-new cursor-pointer" ${_lClick(n)}>${_nieuwIcoon} ${esc(n)}</span>`),
-    ...terugL.map(n => `<span class="log-chip log-chip-green cursor-pointer" ${_lClick(n)}>${_terugIcoon} ${esc(n)}</span>`),
-  ];
-  if (locChips.length) sections.push({ label: `${icon('map-pin')} Locaties`, chips: locChips });
-
-  const orgs = e.organisaties || [];
-  if (orgs.length) sections.push({
-    label: `${icon('landmark')} Organisaties`,
-    chips: orgs.map(n => `<span class="log-chip log-chip-seal cursor-pointer" ${_oClick(n)}>${esc(n)}</span>`),
-  });
-
-  if (items.length) sections.push({
-    label: `${icon('package')} Voorwerpen`,
-    chips: items.map(n => `<span class="log-chip log-chip-orange cursor-pointer" ${_iClick(n)}>${esc(n)}</span>`),
-  });
-
-  if (docs.length) sections.push({
-    label: `${icon('scroll-text')} Documenten`,
-    chips: docs.map(n => {
-      const d = _documenten.find(x => x.name === n);
-      const click = d ? `onclick="window._openDetail('documenten','${d.id}')"` : '';
-      return `<span class="log-chip log-chip-purple${d ? ' cursor-pointer' : ''}" ${click}>${esc(n)}</span>`;
-    }),
-  });
-
-  if (!sections.length) return '';
-  return `<div class="log-chips-wrap">
-    ${sections.map(s => `
-      <div class="log-chip-section">
-        <div class="log-chip-section-label">${s.label}</div>
-        <div class="flex flex-wrap gap-1.5">${s.chips.join('')}</div>
-      </div>`).join('')}
-  </div>`;
+// Je eigen aantekening bij een verslag: groeit mee met wat je typt en bewaart zichzelf.
+function _logboekNotities(blad) {
+  const hoog = (t) => { t.style.height = 'auto'; t.style.height = `${t.scrollHeight + 2}px`; };
+  for (const t of blad.querySelectorAll('[data-notitie]')) {
+    const id = t.dataset.notitie, stand = t.closest('.av-notitie').querySelector('[data-stand]');
+    let timer = null, laatst = t.value;
+    const bewaar = async () => {
+      clearTimeout(timer);
+      if (t.value === laatst) return;
+      const nu = laatst = t.value; stand.textContent = 'opslaan…';
+      try { await api.savePlayerNote(id, nu); if (laatst === nu) stand.textContent = 'bewaard'; }
+      catch { laatst = null; stand.textContent = 'niet bewaard, typ door om het opnieuw te proberen'; }
+    };
+    t.addEventListener('input', () => { _notitie[_notSleutel(id)] = t.value; hoog(t); clearTimeout(timer); timer = setTimeout(bewaar, 900); });
+    t.addEventListener('blur', bewaar);
+    hoog(t);
+    if (_notitie[_notSleutel(id)] === undefined) api.getPlayerNotes(id).then(d => {
+      const v = d?.note || ''; if (_notitie[_notSleutel(id)] !== undefined) return;
+      _notitie[_notSleutel(id)] = laatst = v; if (t.isConnected) { t.value = v; hoog(t); }
+    }).catch(() => { stand.textContent = 'je aantekening kon niet worden opgehaald'; t.disabled = true; });
+  }
 }
-
-// ── Carrousel ──
-
-const _carouselPos   = {};
-const _carouselCaptions = {};
-const _carouselItems = {};  // stores full item array per key for DM controls
 
 // Normalize images: supports legacy string[], {id,caption}[], and new {id,caption,visible}[]
 function _normImages(images) {
@@ -1150,129 +814,6 @@ function _normImages(images) {
       : { visible: true, ...img }   // default visible:true for entries without the field
   );
 }
-
-function _visBtn(cls) {
-  return `text-[11px] px-2 py-0.5 rounded font-mono transition ${cls}`;
-}
-
-function _renderCarousel(key, images, opts = {}) {
-  if (!images.length) return '';
-  const items = _normImages(images);
-  const dm = opts.dmControls || false;
-
-  if (items.length === 1) {
-    const url      = api.fileUrl(items[0].id);
-    const thumbUrl = api.thumbUrl(items[0].id);
-    const isVis = items[0].visible !== false;
-    return `
-      <div class="detail-hero mb-${dm ? 2 : 6}" onclick="window.app.openLightbox('${url}','')">
-        <img src="${thumbUrl}" loading="lazy" class="detail-hero-img${!isVis && dm ? ' opacity-50' : ''}">
-        <div class="detail-hero-overlay"></div>
-      </div>
-      ${items[0].caption ? `<p class="text-center text-xs text-ink-dim font-crimson -mt-1 mb-2 italic">${esc(items[0].caption)}</p>` : ''}
-      ${dm ? `<div class="flex justify-center mb-4">
-        <button id="carousel-vis-btn-${key}"
-          onclick="window._toggleImageVisible('${key}','${items[0].id}',${!isVis})"
-          class="${_visBtn(isVis ? 'bg-gold/20 text-gold border border-gold/30' : 'bg-room-border text-ink-dim hover:text-ink-bright')}">
-          ${isVis ? icon('eye')+' Zichtbaar voor spelers' : icon('lock')+' Verborgen voor spelers'}
-        </button>
-      </div>` : ''}`;
-  }
-
-  _carouselPos[key]   = 0;
-  _carouselCaptions[key] = items.map(i => i.caption || '');
-  _carouselItems[key] = items;
-  // De carrousel staat er pas ná deze render; koppel het vegen daarna.
-  if (items.length > 1) setTimeout(() => window._carouselVeeg(key, items.length), 0);
-
-  return `
-    <div class="mb-4">
-      <div class="relative">
-        <div class="overflow-hidden rounded">
-          <div id="carousel-track-${key}" class="flex" style="transition:transform 0.3s ease">
-            ${items.map(({id, visible}) => {
-              const url      = api.fileUrl(id);
-              const thumbUrl = api.thumbUrl(id);
-              const isVis = visible !== false;
-              return `<div class="flex-shrink-0 w-full flex justify-center bg-room-elevated/30 relative">
-                <img src="${thumbUrl}" loading="lazy" class="max-h-[32rem] w-full object-contain cursor-pointer${!isVis && dm ? ' opacity-50' : ''}"
-                  onclick="window.app.openLightbox('${url}','')">
-                ${!isVis && dm ? `<div class="absolute inset-0 flex items-center justify-center pointer-events-none">
-                  <span class="bg-black/60 text-ink-dim text-xs px-2 py-1 rounded font-mono">${icon('lock')} Verborgen</span>
-                </div>` : ''}
-              </div>`;
-            }).join('')}
-          </div>
-        </div>
-        <button class="absolute left-1 top-1/2 -translate-y-1/2 w-8 h-8 bg-black/40 hover:bg-black/65 text-white rounded-full text-lg leading-none flex items-center justify-center transition"
-          onclick="window._carouselStep('${key}',-1,${items.length})">\u2039</button>
-        <button class="absolute right-1 top-1/2 -translate-y-1/2 w-8 h-8 bg-black/40 hover:bg-black/65 text-white rounded-full text-lg leading-none flex items-center justify-center transition"
-          onclick="window._carouselStep('${key}',1,${items.length})">\u203a</button>
-      </div>
-      <div class="flex justify-center gap-1.5 mt-2">
-        ${items.map((_, i) => `<span id="cd-${key}-${i}" onclick="window._carouselGo('${key}',${i},${items.length})"
-          class="block w-2 h-2 rounded-full cursor-pointer transition ${i === 0 ? 'bg-gold' : 'bg-room-border'}"></span>`).join('')}
-      </div>
-      <div id="carousel-caption-${key}" class="text-center text-xs text-ink-dim font-crimson mt-1.5 italic min-h-[1.2em]">${esc(items[0].caption || '')}</div>
-      ${dm ? `<div class="flex justify-center mt-2">
-        <button id="carousel-vis-btn-${key}"
-          onclick="window._toggleCarouselVis('${key}',${items.length})"
-          class="${_visBtn(items[0].visible !== false ? 'bg-gold/20 text-gold border border-gold/30' : 'bg-room-border text-ink-dim hover:text-ink-bright')}">
-          ${items[0].visible !== false ? icon('eye')+' Zichtbaar voor spelers' : icon('lock')+' Verborgen voor spelers'}
-        </button>
-      </div>` : ''}
-    </div>`;
-}
-
-// Vegen door de afbeeldingen in het logboek. De carrousel schuift zelf met een
-// transform (geen scrollbalk), dus hij valt niet onder de "dit schuift al zelf"-
-// uitzondering in `_veegNavigatie` — vandaar deze expliciete koppeling.
-window._carouselVeeg = (key, total) => {
-  const el = document.getElementById(`carousel-track-${key}`)?.parentElement;
-  if (!el || el.dataset.veegKlaar) return;
-  el.dataset.veegKlaar = '1';
-  window._veegNavigatie?.(el, {
-    vorige:   () => window._carouselStep(key, -1, total),
-    volgende: () => window._carouselStep(key, 1, total),
-    toetsen:  false,
-  });
-};
-
-window._carouselStep = (key, dir, total) => {
-  window._carouselGo(key, ((_carouselPos[key] || 0) + dir + total) % total, total);
-};
-window._carouselGo = (key, idx, total) => {
-  _carouselPos[key] = idx;
-  const track = document.getElementById(`carousel-track-${key}`);
-  if (track) track.style.transform = `translateX(-${idx * 100}%)`;
-  for (let i = 0; i < total; i++) {
-    const dot = document.getElementById(`cd-${key}-${i}`);
-    if (dot) dot.className = `block w-2 h-2 rounded-full cursor-pointer transition ${i === idx ? 'bg-gold' : 'bg-room-border'}`;
-  }
-  const capEl = document.getElementById(`carousel-caption-${key}`);
-  if (capEl) capEl.textContent = (_carouselCaptions[key] || [])[idx] || '';
-  // Update DM visibility button for current slide
-  const items = _carouselItems[key];
-  const btn = document.getElementById(`carousel-vis-btn-${key}`);
-  if (btn && items) {
-    const isVis = items[idx]?.visible !== false;
-    btn.innerHTML = isVis ? icon('eye')+' Zichtbaar voor spelers' : icon('lock')+' Verborgen voor spelers';
-    btn.className = _visBtn(isVis ? 'bg-gold/20 text-gold border border-gold/30' : 'bg-room-border text-ink-dim hover:text-ink-bright');
-    btn.onclick = () => window._toggleCarouselVis(key, total);
-  }
-};
-
-// Toggle visibility of currently shown carousel slide
-window._toggleCarouselVis = async (key, total) => {
-  const idx   = _carouselPos[key] || 0;
-  const items = _carouselItems[key];
-  if (!items) return;
-  const item     = items[idx];
-  const newVis   = item.visible === false;
-  item.visible   = newVis;
-  window._carouselGo(key, idx, total); // update button
-  await window._toggleImageVisible(key, item.id, newVis);
-};
 
 // Save image visibility to server and update local archiefData
 window._toggleImageVisible = async (sessieId, imgId, newVisible) => {
@@ -1285,58 +826,7 @@ window._toggleImageVisible = async (sessieId, imgId, newVisible) => {
       : img;
   });
   await api.updateSessieLog(sessieId, { images: entry.images });
-  // Update single-image DM button (carousel case handled by _carouselGo above)
-  const btn = document.getElementById(`carousel-vis-btn-${sessieId}`);
-  if (btn && !_carouselItems[sessieId]) {
-    btn.innerHTML = newVisible ? icon('eye')+' Zichtbaar voor spelers' : icon('lock')+' Verborgen voor spelers';
-    btn.className   = _visBtn(newVisible ? 'bg-gold/20 text-gold border border-gold/30' : 'bg-room-border text-ink-dim hover:text-ink-bright');
-    btn.onclick = () => window._toggleImageVisible(sessieId, imgId, !newVisible);
-  }
 };
-
-// ── Logboek card (compact) ──
-
-function _renderAkteSamenvattingCard(ch, info) {
-  const tekst = info.spelersSamenvatting || '';
-  const preview = tekst ? _truncateWords(tekst.replace(/\*\*/g, '').replace(/\*/g, '').replace(/\n+/g, ' ').trim(), 300) : '';
-  return `
-    <div class="logboek-tl-entry logboek-tl-entry--h logboek-tl-entry--samenvatting"
-      onclick="window._openAkteSamenvatting('${escArg(ch)}')">
-      <div class="logboek-tl-card logboek-tl-card--h logboek-tl-card--samenvatting">
-        <div class="logboek-card-thumb logboek-card-thumb--samenvatting">
-          <span class="logboek-samenvatting-icon">${icon('book-open')}</span>
-        </div>
-        <div class="logboek-card-hbody">
-          <div class="logboek-card-hmeta">
-            <span class="logboek-samenvatting-label">Spelerssamenvatting</span>
-          </div>
-          <h3 class="logboek-card-htitle">${esc(info.title)}</h3>
-          ${tekst
-            ? `<p class="logboek-card-hpreview">${preview}</p>`
-            : `<p class="logboek-card-hpreview logboek-card-hpreview--leeg">Nog geen samenvatting toegevoegd.</p>`}
-        </div>
-      </div>
-    </div>`;
-}
-
-window._openAkteSamenvatting = (ch) => {
-  const hk = meta?.hoofdstukken || {};
-  const info = hk[ch] || {};
-  if (!info.spelersSamenvatting && !isDM()) return;
-  const body = info.spelersSamenvatting
-    ? `<div class="log-entry">${mdToHtml(info.spelersSamenvatting)}</div>`
-    : `<div class="text-ink-faint italic text-sm">Nog geen samenvatting toegevoegd.</div>`;
-  openModal(`Akte ${info.num} · ${esc(info.title)}`, 'Spelerssamenvatting', body);
-};
-
-function _truncateWords(text, maxLen) {
-  // Strip [[wikilink]] markers — toon alleen de naam, geen haakjes
-  const plain = text.replace(/\[\[([^\]]+)\]\]/g, '$1');
-  if (plain.length <= maxLen) return esc(plain);
-  const cut = plain.slice(0, maxLen);
-  const lastSpace = cut.lastIndexOf(' ');
-  return esc(lastSpace > maxLen * 0.6 ? cut.slice(0, lastSpace) : cut) + '…';
-}
 
 // ── Het verslag van een gevecht ─────────────────────────────────────────────
 // Een gevecht is geen sessieverslag: er valt niets te lezen, er valt iets af
@@ -1358,7 +848,7 @@ function _renderGevechtEntry(e) {
     .join('');
   const log = isDM() ? (e.logDm || []) : [];
   return `
-    <div class="logboek-tl-entry gv-kaart ${u.cls}${isDM() && !e.visible ? ' logboek-entry--hidden' : ''}">
+    <div class="gv-kaart ${u.cls}${isDM() && !e.visible ? ' is-dicht' : ''}" id="av-v-${esc(e.id)}">
       <div class="gv-kop">
         <span class="gv-zegel" title="${u.label}">${icon(u.ic)}</span>
         <div class="gv-kop-tekst">
@@ -1367,7 +857,7 @@ function _renderGevechtEntry(e) {
         </div>
         <!-- Datum en slotje staan in de kopregel zelf; het slotje hing er
              absoluut overheen en dekte de datum af. -->
-        ${e.datum ? `<span class="gv-datum">${esc(e.datum)}</span>` : ''}
+        ${e.datum ? `<span class="gv-datum">${esc(av.datum(e.datum))}</span>` : ''}
         ${isDM() && !e.visible
           ? `<span class="logboek-verborgen-badge dm-only" title="Geen eenduidige party — alleen jij ziet dit verslag">${icon('lock')}</span>`
           : ''}
@@ -1395,111 +885,6 @@ function _renderGevechtEntry(e) {
       </details>` : ''}
     </div>`;
 }
-
-function renderSessieEntry(e, sessieNum = null, chLabel = null) {
-  if (e?.soort === 'gevecht') return _renderGevechtEntry(e);
-  const images = e.images || [];
-  const firstRaw = images.find(img => typeof img === 'string' || img.visible !== false);
-  const firstImgId = firstRaw ? (typeof firstRaw === 'string' ? firstRaw : firstRaw.id) : null;
-  const firstImg = firstImgId ? api.thumbUrl(firstImgId) : null;
-
-  const summary = e.samenvatting
-    ? _truncateWords(e.samenvatting.replace(/^#+\s*/gm, '').replace(/\n+/g, ' ').trim(), 380)
-    : '';
-
-  return `
-    <div class="logboek-tl-entry logboek-tl-entry--h${isDM() && !e.visible ? ' logboek-entry--hidden' : ''}"
-      onclick="window._openSessieDetail('${e.id}')">
-      ${isDM() && !e.visible ? `
-        <div class="dm-only absolute top-2 right-2 z-10">
-          <span class="logboek-verborgen-badge" title="Verborgen voor spelers — beheer dit in Meesterkamer → Aktes">${icon('lock')}</span>
-        </div>
-      ` : ''}
-      <div class="logboek-tl-card logboek-tl-card--h">
-        ${firstImg ? `
-          <div class="logboek-card-thumb">
-            <img src="${firstImg}" loading="lazy" class="logboek-card-thumb-img" onerror="this.closest('.logboek-card-thumb').style.display='none'">
-          </div>
-        ` : `<div class="logboek-card-thumb logboek-card-thumb--empty">${icon('book-open')}</div>`}
-        <div class="logboek-card-hbody">
-          <div class="logboek-card-hmeta">
-            ${chLabel ? `<span class="logboek-card-chapter-lbl-plain">${esc(chLabel)}</span>` : ''}
-            ${e.datum ? `<span class="logboek-card-date-plain">${esc(e.datum)}</span>` : ''}
-          </div>
-          <h3 class="logboek-card-htitle">${esc(e.korteSamenvatting || 'Naamloos')}</h3>
-          ${e.citaat ? `<p class="logboek-card-hcitaat">"${mdToHtml(e.citaat)}"</p>` : ''}
-          ${summary ? `<p class="logboek-card-hpreview">${summary}</p>` : ''}
-        </div>
-      </div>
-    </div>`;
-}
-
-// ── Logboek detail modal ──
-
-window._openSessieDetail = async (id) => {
-  const e = (archiefData.sessieLog || []).find(s => s.id === id);
-  if (!e) return;
-  window._currentArchiefSessieId = id;
-  window._currentArchiefDocId    = null;
-  const hk = meta?.hoofdstukken || {};
-  const chapter = hk[e.hoofdstuk] || {};
-  const images = e.images || [];
-
-  let playerNote = '';
-  const playerName = window.app?.state?.playerName;
-  if (!isDM() && playerName) {
-    try {
-      const nd = await api.getPlayerNotes(id);
-      playerNote = nd?.notes?.[playerName] || '';
-    } catch {}
-  }
-
-  const datelineParts = [
-    chapter.short && chapter.short !== e.korteSamenvatting ? chapter.short : null,
-    e.datum,
-  ].filter(Boolean);
-
-  const activeGrpName = window._groups?.find(g => g.id === window._activeGroupId)?.name;
-  const body = `
-    ${isDM() && e._chapterHidden && activeGrpName ? `
-      <div class="dm-only logboek-modal-hidden-notice">
-        ${icon('lock')} Verborgen voor <strong>${esc(activeGrpName)}</strong> — dit verslag en alle afbeeldingen hieronder zijn niet zichtbaar voor spelers van deze groep
-      </div>` : ''}
-    ${_renderCarousel(id, images, { dmControls: isDM() })}
-    ${datelineParts.length ? `<div class="log-dateline">${datelineParts.map(p => esc(p)).join(' &mdash; ')}</div>` : ''}
-    ${e.citaat ? `<blockquote class="log-detail-citaat">"${mdToHtml(e.citaat)}"</blockquote>` : ''}
-    ${e.samenvatting ? `<div class="log-entry">${mdToHtml(e.samenvatting)}</div>` : ''}
-    ${_renderSessieChips(e)}
-    ${!isDM() && playerName ? `
-      <div class="log-detail-player-note">
-        <div class="log-detail-note-label">${icon('pencil')} Mijn aantekening</div>
-        <textarea id="log-note-ta-${id}" class="log-detail-note-ta"
-          placeholder="Jouw persoonlijke notities bij deze sessie…"
-          onblur="window._saveLogNote('${escArg(id)}', this.value)">${esc(playerNote)}</textarea>
-      </div>
-    ` : ''}
-    ${isDM() ? `
-      <div class="dm-only mt-4 pt-4 border-t border-room-border flex gap-2">
-        <button class="px-3 py-1.5 text-sm rounded bg-gold-dim text-room-bg font-cinzel font-semibold hover:bg-gold transition"
-          onclick="window.app.closeModal();window._openSessieEditor('${e.id}')" title="Bewerken">${icon('pencil')}</button>
-        <button class="px-3 py-1.5 text-sm rounded bg-seal/20 text-seal hover:bg-seal/40 transition"
-          onclick="window._deleteSessie('${e.id}')" title="Verwijderen">${icon('trash')}</button>
-        ${e.soort !== 'gevecht' ? `<button class="logboek-terugblik-btn"
-          onclick="window._terugblikSpeel?.('${e.id}', false)" title="Als terugblik op het tafelscherm">${icon('hourglass')} Terugblik</button>
-        <button class="logboek-terugblik-btn logboek-terugblik-btn--zelf"
-          onclick="window.app.closeModal();window._terugblikSpeel?.('${e.id}', true)" title="Zelf bekijken">${icon('eye')}</button>` : ''}
-      </div>` : ''}
-  `;
-  const subtitle = [chapter.short, e.datum].filter(Boolean).join(' \u00b7 ');
-  openModal(e.korteSamenvatting || 'Sessie', subtitle, body);
-
-  const _accentEl = document.getElementById('m-accent');
-  if (_accentEl) _accentEl.className = 'modal-accent bar-logboek';
-};
-
-window._saveLogNote = async (sessieId, text) => {
-  try { await api.savePlayerNote(sessieId, text); } catch {}
-};
 
 export function openLogboekEditor(editId, voorAkte) {
   window._openSessieEditor(editId, voorAkte);

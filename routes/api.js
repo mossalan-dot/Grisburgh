@@ -2723,6 +2723,7 @@ router.put('/player-notes/:entityId', attachRole, (req, res) => {
   const note  = req.body.note || '';
   const notes = storage.readJSON('player-notes.json');
   const key   = `${entityId}::${req.playerName}`;
+  const had   = !!(notes[key] || '').trim();
   notes[key]  = note;
   storage.writeJSON('player-notes.json', notes);
   // Zoek de entiteitsnaam op voor de toast-melding aan de DM
@@ -2734,7 +2735,10 @@ router.put('/player-notes/:entityId', attachRole, (req, res) => {
         const found = (entities[type] || []).find(e => e.id === entityId);
         if (found) { entityName = found.name; break; }
       }
-      req.app.get('io').to(_campagneRoom(req)).emit('notes:created', {
+      // Ook bij een verslag schrijf je iets op, en dan heet het naar dat verslag.
+      if (entityName === entityId) entityName = (storage.readJSON('archief.json').sessieLog || []).find(e => e.id === entityId)?.korteSamenvatting || 'een verslag';
+      // Alleen als er nog niets stond: het vak bewaart zichzelf, en elke aanslag is geen nieuws.
+      if (!had) req.app.get('io').to(_campagneRoom(req)).emit('notes:created', {
         playerName: req.playerName,
         entityId,
         entityName,

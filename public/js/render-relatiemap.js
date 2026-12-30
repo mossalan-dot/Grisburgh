@@ -127,7 +127,7 @@ export async function renderRelatiemap(containerEl) {
     window._pbAddCard   = _openAddCardDialog;
     window._pbOrganogram = _openOrganogramDialog;
     window._pbAddEdge   = () => _openAddEdgeDialog(null);
-    window._pbZoomFit   = _zoomFit;
+    window._pbZoomFit   = () => _zoomFit();
     window._pbNodeClick = _onNodeClick;
     window._pbEdgeClick = _onEdgeClick;
   } // einde if (!alreadyBuilt)
@@ -137,7 +137,11 @@ export async function renderRelatiemap(containerEl) {
     ? prevSelected : null;
 
   _renderGraph();
-  if (!alreadyBuilt) window._bord?.spanDraden(_svg);
+  if (!alreadyBuilt) {
+    // Staat er iets buiten beeld, dan begin je met het hele bord in beeld.
+    if (_board.nodes.some(n => n.x < _viewBox.x || n.y < _viewBox.y || n.x + NODE_W > _viewBox.x + _viewBox.w || n.y + NODE_H > _viewBox.y + _viewBox.h)) _zoomFit(true);
+    window._bord?.spanDraden(_svg);
+  }
 
   // Herstel paneel — maar niet als de gebruiker actief aan het typen is
   const active = document.activeElement;
@@ -802,14 +806,14 @@ function _onSvgWheel(e) {
   _svg.setAttribute('viewBox', `${_viewBox.x} ${_viewBox.y} ${_viewBox.w} ${_viewBox.h}`);
 }
 
-function _zoomFit() {
+function _zoomFit(meteen) {
   if (!_svg || !_board.nodes.length) return;
-  const pad  = 80;
+  const pad  = (_svg.clientWidth || 800) < 640 ? 24 : 80;
   const minX = Math.min(..._board.nodes.map(n => n.x)) - pad;
   const minY = Math.min(..._board.nodes.map(n => n.y)) - pad;
   const maxX = Math.max(..._board.nodes.map(n => n.x)) + NODE_W + pad;
   const maxY = Math.max(..._board.nodes.map(n => n.y)) + NODE_H + pad;
   const zet = (v) => { _viewBox = v; _svg?.setAttribute('viewBox', `${v.x} ${v.y} ${v.w} ${v.h}`); };
   const naar = { x: minX, y: minY, w: maxX - minX, h: maxY - minY };
-  if (window._bord) window._bord.reis(_viewBox, naar, zet); else zet(naar);
+  if (window._bord && meteen !== true) window._bord.reis(_viewBox, naar, zet); else zet(naar);
 }

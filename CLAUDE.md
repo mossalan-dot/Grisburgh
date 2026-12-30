@@ -348,7 +348,7 @@ De app gebruikt querystring cache-busting (`?v=N`). **Vergeten = browser haalt o
 **Huidige versies (bij te houden):**
 
 ```
-index.html  : app.js?v=1670  sound-manager.js?v=19  theme.css?v=1177
+index.html  : app.js?v=1671  sound-manager.js?v=19  theme.css?v=1178
 app.js      : ac-rekenen.js?v=1  adoptie.js?v=1  api.js?v=334  bastion.js?v=19  beurt.js?v=4
               bijhouden.js?v=2  blad.js?v=5  bladtabs.js?v=5  bord.js?v=2  conditions.js?v=8  dagkeuze.js?v=16  diensten.js?v=2  dm-panel.js?v=477
               dobbel-effect.js?v=2  dobbel-subklassen.js?v=2  dobbel3d.js?v=4
@@ -356,15 +356,16 @@ app.js      : ac-rekenen.js?v=1  adoptie.js?v=1  api.js?v=334  bastion.js?v=19  
               gevecht-regie.js?v=19  kaartsfeer.js?v=6
               klanken.js?v=3  klassekracht.js?v=65  leven.js?v=6  lint.js?v=2
               media-picker.js?v=29  omslaan.js?v=7  overgang.js?v=4  rage.js?v=23
-              render-archief.js?v=177  render-bestiarium.js?v=59
-              render-campagne.js?v=674  render-dungeon.js?v=99
+              render-archief.js?v=178  render-bestiarium.js?v=59
+              render-campagne.js?v=675  render-dungeon.js?v=99
               render-handleiding.js?v=2  render-kaart.js?v=52
               render-melding.js?v=4  render-progressie.js?v=174
-              render-relatiemap.js?v=59  render-spreuken.js?v=83
+              render-relatiemap.js?v=60  render-spreuken.js?v=83
               render-statblock.js?v=10  render-vaardigheden.js?v=413
-              schetsen.js?v=12  schuif.js?v=2  sigil.js?v=4  socket-client.js?v=141
+              schetsen.js?v=12  schuif.js?v=2  sigil.js?v=4  socket-client.js?v=142
               stemronde.js?v=16  summons.js?v=17  tafels.js?v=2
               tekstvak.js?v=1  terugblik.js?v=18  wizard.js?v=25
+render-archief.js : avontuur.js?v=1
 dm-panel.js : akte-schrijven.js?v=58  api.js?v=334  bewaren.js?v=1  combat-canvas.js?v=56
               conditions.js?v=8  render-statblock.js?v=10  vanavond.js?v=1  vinden.js?v=1
 ```
@@ -1204,6 +1205,17 @@ dm-panel.js : akte-schrijven.js?v=58  api.js?v=334  bewaren.js?v=1  combat-canva
 > - De tikken van een dobbelsteen zijn de botsingen uit `simuleer()` in `dobbel3d.js`.
 > - Meet een nieuwe klank met een `OfflineAudioContext`: piek onder 1, en op een telefoon hoor je onder de 200 Hz bijna niets.
 > Bewaakt door `tests/klank.test.js`.
+
+> **Het logboek en het missiebord: `public/js/avontuur.js`** (30 dec 2026). Alleen renderers: ze geven een string terug en
+> halen niets op. `render-archief.js` levert de gegevens en houdt bij wat er openstaat.
+> - **Het logboek is een boek**: links de aktes met de laatste voorop, rechts één akte die je achter elkaar leest. Er is geen venster per
+>   verslag meer. `_logboekHerteken()` tekent bij het typen nooit de zoekbalk, anders ben je je cursor kwijt.
+> - `#logboek-tab-content` is wat er scrolt, niet de sectie. `dataset.tab` zet hem bovenaan als je van tabblad wisselt.
+> - **`GET /player-notes/:id` geeft een speler `note` en de DM `notes`.** Het logboek las het verkeerde veld, dus je aantekening kwam nooit terug.
+> - **Het missiebord**: `KOLOMMEN` en `STAP` zeggen wat er is en welke knop er op een briefje staat. Mislukt zit daar bewust niet in.
+>   `.quest-card[data-qid]` in `.prikbord-col[data-status]` moet zo blijven: daar leest `bord.js` de vlucht uit.
+> - **De voorpagina** (`_avontuurStand` in `render-campagne.js`) zegt wat er te doen is. Kijkt er een ander of een andere party, dan begint hij schoon.
+> Bewaakt door `tests/avontuur.test.js`.
 
 > **Missiebord, wereldkaart, relatiemap en trillen: `public/js/bord.js`** (28 dec 2026). Wat er een plek heeft,
 > zie je ernaartoe gaan.

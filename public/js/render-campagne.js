@@ -1356,11 +1356,7 @@ window._modalGoBack = async () => {
   const prev = _modalHistory.pop();
   if (!prev) return;
   _updateBackButton();
-  if (prev.type === 'sessie') {
-    window._openSessieDetail?.(prev.id);
-  } else {
-    await window._openDetail(prev.tab, prev.id, true /* isBack */);
-  }
+  await window._openDetail(prev.tab, prev.id, true /* isBack */);
 };
 
 window._clearHistory = _clearHistory;
@@ -3931,7 +3927,7 @@ function _deurenPaginaHerteken(pagina) {
   return Promise.resolve();
 }
 
-function _deurenPaginaHtml({ pagina, icoon, titel, onder, deuren, groepen = null }) {
+function _deurenPaginaHtml({ pagina, icoon, titel, onder, deuren, groepen = null, breed = false }) {
   return `
     <div class="section-banner">
       <div class="section-banner-head">
@@ -3948,7 +3944,7 @@ function _deurenPaginaHtml({ pagina, icoon, titel, onder, deuren, groepen = null
         <div class="vd-groep">
           <div class="vd-groep-kop">${icon(g.icoon || 'square')} ${esc(g.label)}</div>
           <div class="vd-deuren">${_deurenHtml(pagina, g.deuren)}</div>
-        </div>` : '').join('') : `<div class="vd-deuren">${_deurenHtml(pagina, deuren)}</div>`}
+        </div>` : '').join('') : `<div class="vd-deuren${breed ? ' vd-deuren--breed' : ''}">${_deurenHtml(pagina, deuren)}</div>`}
     </div>`;
 }
 
@@ -3958,7 +3954,7 @@ function _deurenHtml(pagina, deuren) {
           // ligt. Dat laatste is willekeurig, en daarom staat het knopje er.
           const beeld = deurBeeldVan(pagina, d.id) || d.beeld || '';
           return `<div class="vd-deur-wrap">
-          <button class="vd-deur" style="--vd-kleur:${d.kleur}" onclick="${d.klik}">
+          <button class="vd-deur" data-deur="${esc(d.id)}" style="--vd-kleur:${d.kleur}" onclick="${d.klik}">
             ${beeld ? `<span class="vd-deur-beeld" style="background-image:url('${esc(beeld)}')"></span>` : ''}
             <span class="vd-deur-icoon">${icon(d.icoon)}</span>
             <span class="vd-deur-telling">${esc(String(d.telling ?? ''))}</span>
@@ -4014,53 +4010,49 @@ const _AVONTUUR_DEUREN = [
   { id: 'bastion',   label: 'Bastion',  icoon: 'castle', kleur: '#4a4a4a', module: 'bastion' },
 ];
 
-// Wat er achter de avontuur-deuren ligt. Drie verzoeken op een pagina die je
-// bewust opent — en zonder getallen is het een rij lege kaarten, precies wat de
-// archiefpagina wél goed maakt. Een deur zonder telling houdt zijn plek; liever
-// niets dan een nul die liegt.
-let _avontuurTel = null;
-async function _avontuurTellingen() {
-  if (_avontuurTel) return _avontuurTel;
-  const t = {};
-  const probeer = async (fn) => { try { return await fn(); } catch { return null; } };
-  const [arch, kaarten, missies] = await Promise.all([
-    probeer(() => api.get('/archief')),
-    probeer(() => api.get('/map/maps')),
-    probeer(() => api.get('/missies')),
-  ]);
-  const verslagen = (arch?.sessieLog || arch?.sessions || []).filter(v => !v?.korteSamenvatting
-    || !/sc[eè]ne-afbeeldingen/i.test(String(v.korteSamenvatting)));
-  if (verslagen.length) t.verslagen = verslagen.length;
-  const kl = kaarten?.maps || kaarten || [];
-  if (Array.isArray(kl) && kl.length) t.kaart = kl.length;
-  const ml = missies?.missies || missies?.quests || missies || [];
-  if (Array.isArray(ml) && ml.length) {
-    t.quests = ml.length;
-    const open = ml.filter(q => q?.status && !/klaar|voltooid|afgerond/i.test(String(q.status))).length;
-    if (open) t.prikbord = open;
+// Een deur zegt wat er te doen is, niet alleen hoeveel er ligt. Wat we niet weten staat er niet.
+async function _avontuurStand() {
+  const probeer = (pad, over) => over === false ? null : api.get(pad).catch(() => null);
+  const aan = (m) => window._moduleAan?.(m) !== false;
+  const [arch, kaarten, missies, bord] = await Promise.all([
+    probeer('/archief'), probeer('/map/maps', aan('kaart')), probeer('/quests', aan('missies')), probeer('/party-board', aan('prikbord'))]);
+  const st = {}, hk = window.app?.state?.meta?.hoofdstukken || {};
+  const echt = (arch?.sessieLog || []).filter(e => (isDM() || e.visible) && e.soort !== 'gevecht' && !/sc[e\u00e8]ne-afbeeldingen/i.test(e.korteSamenvatting || ''))
+    .sort((a, b) => (hk[b.hoofdstuk]?.num ?? -1) - (hk[a.hoofdstuk]?.num ?? -1) || String(b.datum || '').localeCompare(String(a.datum || '')));
+  if (echt[0]) {
+    const a = hk[echt[0].hoofdstuk], plaat = a?.bannerImg || (echt[0].images || []).map(f => typeof f === 'string' ? { id: f } : f).find(f => f.visible !== false)?.id;
+    st.verslagen = { onder: `Het laatst: ${echt[0].korteSamenvatting || a?.title || 'een verslag'}`, beeld: plaat ? api.thumbUrlBreed(plaat) : '' };
   }
-  _avontuurTel = t;
-  return t;
+  const kl = Array.isArray(kaarten) ? kaarten : kaarten?.maps || [];
+  if (kl.length) st.kaart = { onder: kl.length === 1 ? kl[0].label || 'Eén kaart' : `${kl[0].label || 'Kaart'} en ${kl.length - 1} ${kl.length === 2 ? 'andere' : 'andere kaarten'}`, beeld: kl[0].src || api.thumbUrl(kl[0].imageId || kl[0].id) };
+  if (missies?.length) {
+    const n = (s) => missies.filter(q => q.status === s).length, bezig = n('in-uitvoering'), vrij = n('actief'), vraag = isDM() ? n('aangevraagd') : 0;
+    st.quests = { onder: [vraag && `${vraag} aangevraagd`, bezig && `${bezig} in uitvoering`, vrij && `${vrij} beschikbaar`].filter(Boolean).join(', ') || 'Niets open' };
+  }
+  if (bord?.nodes) st.prikbord = { onder: bord.nodes.length ? `${bord.nodes.length === 1 ? 'Eén kaartje' : `${bord.nodes.length} kaartjes`} op het bord` : 'Nog leeg' };
+  return st;
 }
 
+let _avontuurVorig = {}, _avontuurWie = '';
 export async function renderAvontuurDeuren() {
   const el = $('#section-avontuur');
   if (!el) return;
-  const tel = await _avontuurTellingen();
-  const deuren = _AVONTUUR_DEUREN
-    .filter(d => !d.module || window._moduleAan?.(d.module) !== false)
-    .map(d => ({
-      ...d,
-      telling: tel[d.id] ?? '',
-      klik: d.logtab
-        ? `window.app.openLogboekTab('${d.id}')`
-        : `window.app.switchSection('${d.id}')`,
-    }));
-  el.innerHTML = _deurenPaginaHtml({
-    pagina: 'avontuur', icoon: 'compass', titel: 'Avontuur',
-    onder: 'Wat jullie meemaakten, waar jullie heen kunnen en wat er nog ligt.',
-    deuren,
-  });
+  const teken = () => {
+    el.innerHTML = _deurenPaginaHtml({
+      pagina: 'avontuur', icoon: 'compass', titel: 'Avontuur', breed: true,
+      onder: 'Wat jullie meemaakten, waar jullie heen kunnen en wat er nog ligt.',
+      deuren: _AVONTUUR_DEUREN.filter(d => !d.module || window._moduleAan?.(d.module) !== false).map(d => ({
+        ...d, ..._avontuurVorig[d.id],
+        klik: d.logtab ? `window.app.openLogboekTab('${d.id}')` : `window.app.switchSection('${d.id}')` })),
+    });
+  };
+  // Meteen wat we de vorige keer wisten, en bijwerken zodra het verse er is. Kijkt er een ander,
+  // of een andere party, dan beginnen we schoon: wat een DM zag mag niet blijven staan.
+  const wie = `${isDM()}|${window.app?.state?.characterId || ''}|${window._activeGroupId || ''}`;
+  if (wie !== _avontuurWie) { _avontuurWie = wie; _avontuurVorig = {}; }
+  teken();
+  const vers = await _avontuurStand();
+  if (JSON.stringify(vers) !== JSON.stringify(_avontuurVorig)) { _avontuurVorig = vers; teken(); }
 }
 
 // ── Diensten ────────────────────────────────────────────────────────────────
