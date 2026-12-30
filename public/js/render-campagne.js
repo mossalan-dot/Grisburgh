@@ -1,5 +1,6 @@
 import { api } from './api.js?v=334';
 import { renderStatblock } from './render-statblock.js?v=10';
+import * as kb from './kaartenbak.js?v=1';
 
 const icon = (...a) => window.icon(...a);
 
@@ -1235,7 +1236,7 @@ function getSubtypeBadge(type, e) {
   return null;
 }
 
-const searchQueries = { personages: '', locaties: '', organisaties: '', voorwerpen: '' };
+const searchQueries = { personages: '', locaties: '', organisaties: '', voorwerpen: '', documenten: '' };
 let entities = {};
 let editorTags = {};
 let pendingAudioFile = null;
@@ -3565,6 +3566,7 @@ async function renderEntitySection(type) {
   try {
     const [lijst] = await Promise.all([api.listEntities(type), _bladwijzersZorgen()]);
     entities[type] = lijst;
+    _nieuwBegin(type);
   } catch (e) {
     entities[type] = [];
   }
@@ -3580,17 +3582,10 @@ async function renderEntitySection(type) {
   // DM-only knoppen (+ en potlood) ontbreken op de default-tab. Zie dataset.dmBuilt hieronder.
   const existingGrid = container.querySelector('.cards-grid');
   if (existingGrid && container.dataset.dmBuilt === String(isDM())) {
+    _kopBij(type, container);
     _refreshGrid(type, list, container);
     return;
   }
-
-  const DESC = {
-    personages: 'Helden, vrienden en vijanden',
-    locaties: 'Plaatsen, wijken en gebouwen',
-    organisaties: 'Gilden, facties en genootschappen',
-    voorwerpen: 'Magische voorwerpen en uitrusting',
-    documenten: 'Brieven, kranten, kaarten en manuscripten',
-  };
 
   // Unieke subtype-waarden — case-insensitief dedupliceren
   const _sfSeen = new Map();
@@ -3627,39 +3622,17 @@ async function renderEntitySection(type) {
   const _showSf = _specialChips.length > 0 || sfVals.length >= 2;
 
   container.innerHTML = `
-    <!-- Section banner -->
-    <div class="section-banner section-banner--entity section-banner--${type}">
-      <div class="section-banner-head">
-        <div class="section-banner-icon-wrap">${TYPE_META[type].svgIcon}</div>
-        <div class="section-banner-info">
-          <div class="section-banner-label">${TYPE_META[type].label}</div>
-          <div class="section-banner-desc-line">${DESC[type] || ''}</div>
-        </div>
-        <div class="section-banner-search">
-          <div class="sbs-input-wrap">
-            <span class="sbs-icon">\u2315</span>
-            <input type="text" class="sbs-input search-input"
-              placeholder="Zoek ${TYPE_META[type].label.toLowerCase()}..." value="${esc(searchQueries[type])}"
-              oninput="window._entitySearch('${type}',this.value)">
-          </div>
-          ${_showSf ? `<button class="sf-toggle-btn${sfActive || gekozen.size ? ' sf-toggle-btn--active' : ''}" onclick="window._toggleSubtypeBar('${type}')" title="Filter op subtype"><svg width="13" height="11" viewBox="0 0 13 11" fill="currentColor"><polygon points="0,0 13,0 8,5.5 8,11 5,11 5,5.5"/></svg></button>` : ''}
-          <!-- De resultatenteller stond hier; hij telde iets anders dan de
-               ontdekkingsmeter in de kop (die laat zien hoeveel de party van de
-               wereld kent, zónder de spelers zelf) en dat las als een fout. -->
-          ${window._helpBtn?.(type) ?? ''}
-          <!-- Naast de plus: dezelfde maker als die je spelers gebruiken. Een
-               leeg kaartje plus het blad met de hand invullen is vier schermen
-               werk waar de maker één pad van maakt — en hij rekent de HP, de
-               proficiency en het aantal spreuken uit. Alleen bij personages:
-               een locatie heeft geen blad. -->
-          ${isDM() && type === 'personages'
-            ? `<button class="sbs-add-btn" onclick="window._makerVoorDm()"
-                 title="Met de personagemaker — dezelfde die je spelers gebruiken">${window.icon('sparkles')}</button>` : ''}
-          ${isDM() ? `<button class="sbs-add-btn" onclick="window.app.onFabClick()" title="Nieuw: ${TYPE_META[type].label.toLowerCase()}">${window.icon('plus')}</button>` : ''}
-        </div>
-      </div>
-      <div class="section-banner-rule"><span class="section-banner-ornament">◆</span></div>
-    </div>
+    ${_kopHtml(type, `
+      ${_showSf ? `<button class="sf-toggle-btn${sfActive || gekozen.size ? ' sf-toggle-btn--active' : ''}" onclick="window._toggleSubtypeBar('${type}')" title="Filteren"><svg width="13" height="11" viewBox="0 0 13 11" fill="currentColor"><polygon points="0,0 13,0 8,5.5 8,11 5,11 5,5.5"/></svg></button>` : ''}
+      ${window._helpBtn?.(type) ?? ''}
+      <!-- Naast de plus: dezelfde maker als die je spelers gebruiken. Een
+           leeg kaartje plus het blad met de hand invullen is vier schermen
+           werk waar de maker één pad van maakt. Alleen bij personages: een
+           locatie heeft geen blad. -->
+      ${isDM() && type === 'personages'
+        ? `<button class="sbs-add-btn" onclick="window._makerVoorDm()"
+             title="Met de personagemaker — dezelfde die je spelers gebruiken">${window.icon('sparkles')}</button>` : ''}
+      ${isDM() ? `<button class="sbs-add-btn" onclick="window.app.onFabClick()" title="Nieuw kaartje bij ${TYPE_META[type].label.toLowerCase()}">${window.icon('plus')}</button>` : ''}`)}
 
     <!-- Subtype filter chips (standaard verborgen, toggle via knop) -->
     ${_showSf ? `
@@ -3682,6 +3655,8 @@ async function renderEntitySection(type) {
       </details>` : sfVals.map(v => `<button class="sf-chip${gekozen.has(v) ? ' sf-chip--active' : ''}" data-sf-val="${esc(v)}" onclick="window._entityWaardeToggle('${type}', this.dataset.sfVal)">${esc(v)}</button>`).join('')}
     </div>` : ''}
 
+    <div class="kb-strook"></div>
+
     <!-- Card grid -->
     <div class="cards-grid${_isTegelType(type) ? ' tegel-raster' : ''} grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-4 p-6 overflow-y-auto flex-1">
     </div>
@@ -3691,6 +3666,7 @@ async function renderEntitySection(type) {
   container.dataset.dmBuilt = String(isDM());
 
   _refreshGrid(type, list, container);
+  _alleLijsten().then(() => _kopBij(type, container));   // de aantallen op de andere tabbladen
 
   // DM: openstaande claim-verzoeken tonen boven de grid
   if (type === 'voorwerpen') _renderClaimRequests(container);
@@ -3699,6 +3675,7 @@ async function renderEntitySection(type) {
     searchQueries[t] = q;
     const filtered = filterEntities(t, entities[t] || []);
     const c = $(`#section-${t}`);
+    _kopBij(t, c);
     _zachtVullen(t, filtered, c);
   };
 
@@ -3820,12 +3797,13 @@ function _refreshGrid(type, list, container) {
                                           // springt hij naar boven bij bv. een geheim togglen
   const totalCount = (entities[type] || []).length;
   const isSearch = !!(searchQueries[type]);
+  _strookBij(type, list, container);
   grid.innerHTML = list.length === 0 ? `
     <div class="col-span-full text-center py-20 text-ink-faint">
       <div class="text-5xl mb-4 opacity-40">${TYPE_META[type].svgIcon}</div>
       <div class="font-cinzel text-sm font-semibold text-ink-dim mb-1">
         ${isSearch || totalCount > 0
-          ? `Geen ${TYPE_META[type].label.toLowerCase()} gevonden`
+          ? `Geen ${TYPE_META[type].label.toLowerCase()} gevonden${isSearch ? ` met \u201e${esc(searchQueries[type])}\u201c` : ''}`
           : 'Het archief is nog leeg...'}
       </div>
       ${!isSearch && totalCount === 0 && isDM()
@@ -3872,14 +3850,7 @@ const _ARCHIEF_DEUREN = [
 // Hoeveel er achter een deur ligt. De kaartjes staan al in `entities`, dus dit
 // is tellen en niet ophalen — alleen het bestiarium heeft zijn eigen bak.
 let _monsterAantal = null;
-function _archiefTelling(id) {
-  // Het bestiarium heeft zijn eigen bak en de relatiemap telt niets — daar is
-  // geen getal dat ergens op slaat, en dan staat er liever niets dan een nul.
-  if (id === 'bestiarium') return _monsterAantal ?? '';
-  if (id === 'relatiemap') return '';
-  const lijst = entities[id];
-  return Array.isArray(lijst) ? lijst.length : '';
-}
+const _archiefTelling = (id) => id === 'bestiarium' ? (_monsterAantal ?? '') : _basis(id).length;
 
 // Een deur leent het portret van het eerste kaartje dat er een heeft — net als
 // een tegel in de naslag. Hoe meer de DM er plaatst, hoe rijker deze pagina
@@ -3970,20 +3941,7 @@ function _deurenHtml(pagina, deuren) {
 export async function renderArchiefDeuren() {
   const el = $('#section-archief');
   if (!el) return;
-  // De tellingen komen uit `entities`. Staat die nog leeg — je komt hier als
-  // eerste scherm binnen — dan halen we ze op. Rechtstreeks via de api en niet
-  // via `renderEntitySection`: die tekent een heel tabblad, en dat hoeft hier
-  // niet.
-  const soorten = [...ENTITY_TYPES, 'documenten'];
-  await Promise.all(soorten.map(async (t) => {
-    if ((entities[t] || []).length) return;
-    try { entities[t] = await api.listEntities(t); } catch { entities[t] = entities[t] || []; }
-  }));
-
-  if (_monsterAantal === null && isDM()) {
-    try { const m = await api.get('/monsters'); _monsterAantal = (m?.monsters || m || []).length; }
-    catch { _monsterAantal = ''; }
-  }
+  await _alleLijsten(true);
 
   const deuren = _ARCHIEF_DEUREN.filter(d =>
     (!d.dmOnly || isDM()) && (!d.module || window._moduleAan?.(d.module) !== false));
@@ -3992,10 +3950,31 @@ export async function renderArchiefDeuren() {
     pagina: 'archief', icoon: 'folder-open', titel: 'Archief',
     onder: `Wie, waar en wat er in ${window._campagneNaam?.() || 'deze wereld'} bestaat.`,
     deuren: deuren.map(d => ({
-      ...d, beeld: _archiefDeurBeeld(d.id), telling: _archiefTelling(d.id),
+      ...d, beeld: _archiefDeurBeeld(d.id), telling: _archiefTelling(d.id), onder: _deurOnder(d.id),
       klik: `window.app.switchSection('${d.id}')`,
     })),
   });
+  el.querySelector('.spreuk-wrap')?.insertAdjacentHTML('beforebegin', _archiefStrook());
+}
+
+// Onder de naam op een deur: wat er voor jou te doen is achter die deur.
+function _deurOnder(id) {
+  if (id === 'bestiarium') return '';
+  const n = isDM() ? _basis(id).filter(e => (e._visibility || 'hidden') === 'hidden').length : _basis(id).filter(e => _nieuws(id, e)).length;
+  return n ? `${n} ${isDM() ? 'verborgen' : 'nieuw'}` : '';
+}
+
+// Boven de deuren: voor een speler wat er bij kwam sinds hij keek, voor de DM
+// de kaartjes die nog leeg zijn. Niets te melden, dan staat er niets.
+function _archiefStrook() {
+  const rijen = _SOORTEN.flatMap(t => _basis(t).map(e => ({ t, e, w: isDM() ? (_isConcept(e) ? 'Nog leeg' : '') : _nieuws(t, e) }))).filter(x => x.w);
+  if (!rijen.length) return '';
+  const klik = (x) => isDM() ? `window._openEditor('${x.t}','${escArg(x.e.id)}')` : `window._kb.ga('${x.t}','${escArg(x.e.id)}')`;
+  return `<section class="kb-vers"><header><h2>${isDM() ? 'Nog in te vullen' : 'Nieuw voor jou'}</h2><b>${rijen.length}</b>
+    ${isDM() ? '' : `<button type="button" onclick="window._kb.allesGezien()">${icon('check')} Alles gezien</button>`}</header>
+    <div class="kb-vers-rij">${rijen.slice(0, 24).map(x => `<button type="button" class="kb-vers-kaart" onclick="${klik(x)}">
+      <span class="kb-vers-beeld bar-${x.t}">${_tegelIcoon(x.t, x.e)}<img src="${api.thumbForEntity(x.e)}" alt="" loading="lazy" onerror="this.remove()"></span>
+      <span class="kb-vers-naam">${esc(x.e.name)}</span><small>${x.w}</small></button>`).join('')}</div></section>`;
 }
 
 // ── Avontuur ────────────────────────────────────────────────────────────────
@@ -4577,26 +4556,163 @@ function filterEntities(type, list) {
   if (gekozen?.size) {
     filtered = filtered.filter(e => gekozen.has(_getEntitySubtypeVal(type, e)));
   }
-  return filtered.slice().sort((a, b) => {
+  const opNaam = filtered.slice().sort((a, b) => {
     // Tijdens het zoeken wint de treffer: naam vóór beschrijving. Bij gelijke
     // score valt hij terug op de gewone volgorde hieronder.
     if (scores) {
       const verschil = (scores.get(b.id) || 0) - (scores.get(a.id) || 0);
       if (verschil) return verschil;
     }
-    if (type === 'locaties') {
-      const wa = a.data?.wijk || '';
-      const wb = b.data?.wijk || '';
-      // Locaties zonder wijk komen achteraan
-      if (wa !== wb) {
-        if (!wa) return 1;
-        if (!wb) return -1;
-        return wa.localeCompare(wb, 'nl', { sensitivity: 'base' });
-      }
-    }
     return _sortKey(a.name).localeCompare(_sortKey(b.name), 'nl', { sensitivity: 'base' });
   });
+  // De volgorde van de lijst is die van het scherm: ook bladeren in het venster
+  // loopt erlangs. Tijdens het zoeken wint de treffer en liggen er geen groepen.
+  return scores ? opNaam : _groepen(type, opNaam).flatMap(g => g.items);
 }
+
+// ── De kaartenbak: kop, indeling en wat er nieuw is ─────────────────────────
+// `kaartenbak.js` tekent; hier staat wat hij daarvoor nodig heeft.
+const _SOORTEN = [...ENTITY_TYPES, 'documenten'];
+const _KB_H = { heeftRol: (e, rol) => window._heeftRol?.(e, rol), rarity: (r) => _rarityLabel(r), docSoort: (d) => _docGroep(d) };
+const _wijzen = {};
+function _wijze(type) {
+  if (!_wijzen[type]) {
+    let v = null; try { v = localStorage.getItem(`kaartjesOp:${type}`); } catch { /* privémodus */ }
+    _wijzen[type] = v;
+  }
+  const mag = kb.keuzes(type, isDM());
+  return mag.some(([k]) => k === _wijzen[type]) ? _wijzen[type] : mag[0][0];
+}
+const _groepen = (type, lijst) => kb.indeel(type, _wijze(type), lijst, _KB_H);
+
+// Wat er op een tabblad ligt als je niets zoekt of filtert. Een zegen telt niet
+// mee: die staat in het Heldenboek (zie `filterEntities`).
+const _basis = (type) => type === 'voorwerpen'
+  ? (entities[type] || []).filter(e => !['Blessing', 'Boon'].includes(e?.data?.itemType)) : (entities[type] || []);
+
+// De lijsten van de andere tabbladen, voor de aantallen en de treffers. Kijkt er
+// intussen een ander, of een andere party, dan is wat er lag niet meer van hem.
+let _lijstenVan = null;
+async function _alleLijsten(vers = false) {
+  const st = window.app?.state || {}, wie = `${st.role}|${st.characterId || ''}|${window._activeGroupId || ''}`;
+  const alles = vers || _lijstenVan !== wie;
+  _lijstenVan = wie;
+  await Promise.all(_SOORTEN.map(async (t) => {
+    if (!alles && entities[t]) return;
+    try { entities[t] = await api.listEntities(t); _nieuwBegin(t); } catch { entities[t] ||= []; }
+  }));
+  if (isDM() && (_monsterAantal === null || vers)) {
+    _monsterAantal = (await window.bestiarium?.alle?.().catch(() => []) || []).length;
+  }
+}
+
+function _tabStand(nu, q) {
+  const telling = {}, nieuw = {}, tokens = _searchTokens(q || ''), treffers = tokens.length ? {} : null;
+  for (const t of _SOORTEN) {
+    if (!entities[t]) continue;
+    telling[t] = _basis(t).length;
+    nieuw[t] = _basis(t).filter(e => _nieuws(t, e)).length;
+    if (treffers) treffers[t] = entities[t].filter(e => _searchScore(e, tokens) >= 0).length;
+  }
+  if (isDM()) {
+    telling.bestiarium = _monsterAantal ?? '';
+    if (treffers) treffers.bestiarium = window.bestiarium?.treffers?.(tokens) ?? '';
+  }
+  return { nu, dm: isDM(), weg: window._moduleAan?.('bestiarium') === false ? ['bestiarium'] : [], telling, treffers, nieuw };
+}
+const _kopHtml = (type, knoppen) => kb.kop({ ..._tabStand(type, searchQueries[type]), knoppen,
+  zoek: searchQueries[type] || '', woord: `in ${TYPE_META[type].label.toLowerCase()}`, invoer: `window._entitySearch('${type}',this.value)` });
+
+// Alleen de tabbladen: het zoekveld blijft staan, anders ben je bij het typen
+// je cursor kwijt. Een zoekterm die van een ander tabblad meekwam komt er wél in.
+function _kopBij(type, c) {
+  const nav = c?.querySelector('.kb-tabs');
+  if (!nav) return;
+  const q = type === 'bestiarium' ? window.bestiarium.zoekterm() : searchQueries[type] || '';
+  const links = nav.scrollLeft;
+  nav.outerHTML = kb.tabs(_tabStand(type, q));
+  _tabInBeeld(c, links);
+  const veld = c.querySelector('.kb-zoek input');
+  if (veld && veld !== document.activeElement) veld.value = q;
+  c.querySelector('.kb-wis')?.classList.toggle('hidden', !q);
+}
+function _tabInBeeld(c, links = 0) {
+  const nav = c?.querySelector('.kb-tabs'), nu = nav?.querySelector('.is-aan');
+  if (!nu || nav.scrollWidth <= nav.clientWidth) return;
+  nav.scrollLeft = links;
+  if (nu.offsetLeft < links || nu.offsetLeft + nu.offsetWidth > links + nav.clientWidth)
+    nav.scrollLeft = nu.offsetLeft - (nav.clientWidth - nu.offsetWidth) / 2;
+}
+function _strookBij(type, lijst, c) {
+  const el = c?.querySelector('.kb-strook');
+  if (!el) return;
+  const html = kb.strook({ type, wijze: _wijze(type), dm: isDM(), groepen: _groepen(type, lijst), aantal: lijst.length, zoekt: !!searchQueries[type] });
+  if (el._html !== html) { el.innerHTML = html; el._html = html; }
+}
+
+// Wat een speler nog niet zag. De DM maakt het zelf en heeft er dus niets aan.
+let _gezienBak = null;
+function _gezien() {
+  const id = window.app?.state?.characterId;
+  if (isDM() || !id) return null;
+  if (_gezienBak?.id !== id) _gezienBak = { id, g: kb.geheugen(`kaartenGezien:${id}`) };
+  return _gezienBak.g;
+}
+const _nieuwBegin = (type) => _gezien()?.begin(type, entities[type] || []);
+const _nieuws = (type, e) => { const g = _gezien(); return g && e.id !== window.app.state.characterId ? kb.nieuws(e, g.gezien(type)) : ''; };
+const _nieuwLint = (type, e) => { const w = _nieuws(type, e); return w ? `<span class="kb-nieuw">${w}</span>` : ''; };
+
+window._kb = {
+  // Je zoekterm gaat mee: daarom zegt een tabblad ook hoeveel hij vond.
+  naar(id) {
+    const nu = window.app.state.activeSection;
+    if (id === nu) return;
+    const q = nu === 'bestiarium' ? window.bestiarium.zoekterm() : searchQueries[nu] || '';
+    if (id === 'bestiarium') window.bestiarium.zetZoek(q);
+    else if (_SOORTEN.includes(id)) searchQueries[id] = q;
+    window.app.switchSection(id);
+  },
+  wis(type) {
+    const veld = document.querySelector(`#section-${type} .kb-zoek input`);
+    if (veld) { veld.value = ''; veld.focus(); }
+    if (type === 'bestiarium') window.bestiarium.zoek(''); else window._entitySearch(type, '');
+  },
+  indeling(type, v) {
+    _wijzen[type] = v;
+    try { localStorage.setItem(`kaartjesOp:${type}`, v); } catch { /* privémodus */ }
+    if (type === 'bestiarium') return window.bestiarium.refresh();
+    _zachtVullen(type, filterEntities(type, entities[type] || []), $(`#section-${type}`));
+  },
+  // Bij *Naam* staan er geen koppen; dan ga je naar het eerste kaartje van die letter.
+  spring(type, i) {
+    const c = $(`#section-${type}`);
+    const doel = c?.querySelector(`[data-sprong="${i}"]`)
+      || c?.querySelector(`.cards-grid > [data-sleutel="${CSS.escape((type === 'bestiarium' ? window.bestiarium.groepen() : _groepen(type, filterEntities(type, entities[type] || [])))[i]?.items[0]?.id || '')}"]`);
+    if (!doel) return;
+    const kop = c.querySelector('.kb-strook')?.offsetHeight || 0;
+    c.scrollTo({ top: c.scrollTop + doel.getBoundingClientRect().top - c.getBoundingClientRect().top - kop - 12,
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  },
+  vaag(type, id) {
+    const e = (entities[type] || []).find(x => x.id === id);
+    if (e && _gezien()?.zag(type, e)) _tegelHerteken(type, { alleen: [id] });
+    window._showToast?.('Hier weet je party nog te weinig van.');
+  },
+  allesGezien() {
+    for (const t of _SOORTEN) _gezien()?.zag(t, ...(entities[t] || []));
+    renderArchiefDeuren();
+  },
+  // Vanaf de voorpagina: naar het tabblad, met het kaartje open.
+  async ga(type, id) {
+    searchQueries[type] = ''; subtypeFilters[type] = null; _wf(type).clear(); _filterBewaren(type);
+    const e = (entities[type] || []).find(x => x.id === id);
+    await window.app.switchSection(type);
+    if (!e) return;
+    if ((e._visibility || 'visible') === 'vague' && !isDM()) return window._kb.vaag(type, id);
+    if (_tegelOpen[type] !== id) window._tegelKlik(type, id);
+  },
+  stand: _tabStand, kopBij: _kopBij, wijze: _wijze, laad: _alleLijsten,
+};
 
 // Normaliseer een rariteit (NL/EN) naar een sleutel voor de visuele behandeling.
 function _rarityKey(r) {
@@ -5062,13 +5178,29 @@ function _tegelOndertitel(type, e) {
   return '';
 }
 
+// Eén korte regel onder de naam op een dichte tegel: *Pandjesbaas* zegt sneller
+// wie dat ook alweer was dan een portret. Past hij niet, dan staat hij er niet;
+// afkappen doen we niet. Ligt alles al op soort, dan zegt de kop het.
+function _tegelRegel(type, e) {
+  const d = e.data || {}, kop = !searchQueries[type] && _wijze(type) === 'soort';
+  const t = type === 'personages' ? d.rol : kop ? '' : type === 'locaties' ? d.locType
+    : type === 'organisaties' ? d.orgType : type === 'documenten' ? d.docType : d.itemType;
+  const kort = kb.past(t);
+  return kort && kort.toLowerCase() !== String(e.name).toLowerCase() ? `<span class="tegel-ondertitel">${esc(kort)}</span>` : '';
+}
+
 // Een document zonder plaatje krijgt een mini-perkamentje in zijn eigen
 // briefstijl, met de titel erop: dan zie je al aan de tegel of het een brief,
 // een krantenknipsel of een getypt verslag is.
 function _tegelPerkament(type, e) {
   if (type !== 'documenten' || e._beeld !== false) return '';
   const stijl = _docStijl(e);
-  const titel = stijl === 'knipsel' ? _knipselLetters(`<p>${esc(e.name)}</p>`) : `<p>${esc(e.name)}</p>`;
+  // De eerste regels van de brief zelf; de naam staat er al onder. Een gecodeerde
+  // brief laat zijn tekens zien, en zonder tekst staat de titel erop.
+  const eerste = kb.inkijk(e.data?.tekst, stijl === 'knipsel' ? 40 : 90);
+  let titel = `<p>${esc(eerste || e.name)}</p>`;
+  if (stijl === 'knipsel') titel = _knipselLetters(titel);
+  if (eerste && e.data?.gecodeerd && !isDM() && e._gecodeerd) titel = _codeLetters(titel);
   return `<div class="tegel-perkament parchment-block" data-stijl="${esc(stijl)}" aria-hidden="true">
     <span>${titel}</span></div>`;
 }
@@ -5144,7 +5276,7 @@ function _tegelDmKnoppen(type, e, { voet = false } = {}) {
   if (!isDM()) return '';
   const vis = e._visibility || 'visible';
   const ico = vis === 'visible' ? icon('eye') : vis === 'vague' ? icon('eye-off') : icon('lock');
-  const drie = ['personages', 'locaties', 'organisaties'].includes(type);
+  const drie = type !== 'voorwerpen';
   const standen = _ZICHT.filter(z => drie || z.stand !== 'vague');
   // **Alleen in de voetbalk.** Een kaartje knipt zijn inhoud af
   // (`overflow: hidden`), dus op een dichte tegel van 180 pixels zou het
@@ -5233,8 +5365,9 @@ function _tegelBeeld(e, cls = 'tegel-img') {
 function _tegelHtml(type, e, { fav = false } = {}) {
   const sleutel = `data-sleutel="${esc(e.id)}" data-id="${esc(e.id)}" data-type="${type}"`;
   if (!isDM() && (e._visibility || 'visible') === 'vague') {
-    return `<div class="entity-card tegel card-vague" ${sleutel}>
-      <div class="card-accent bar-${type}"></div>
+    return `<div class="entity-card tegel card-vague" ${sleutel} role="button" tabindex="0"
+      onclick="window._kb.vaag('${type}','${escArg(e.id)}')">
+      <div class="card-accent bar-${type}"></div>${_nieuwLint(type, e)}
       ${_tegelBeeld(e)}<div class="card-vague-overlay">?</div>
       <div class="tegel-naamband"><span class="card-name" data-fittext>${esc(e.name)}</span></div>
     </div>`;
@@ -5256,8 +5389,8 @@ function _tegelHtml(type, e, { fav = false } = {}) {
       ${e._gevangen ? `<span class="tegel-tralies" title="Gevangene van de party" aria-hidden="true"></span>` : ''}
       ${acr ? `<span class="card-armor-ac-pill tegel-ac" title="${esc(acr.tooltip)}">${esc(acr.pill)}</span>` : ''}
       ${_tegelWorpPillen(type, e)}
-      ${_tegelGeheimMerk(e)}
-      <div class="tegel-naamband">${type === 'locaties' ? `<span class="tegel-merk" title="${esc(e.data?.locType || '')}">${_tegelIcoon(type, e)}</span>` : ''}<span class="card-name" data-fittext>${esc(e.name)}${e._deceased && type === 'personages' ? '<span class="card-name-dagger">†</span>' : ''}</span></div>
+      ${_tegelGeheimMerk(e)}${_nieuwLint(type, e)}
+      <div class="tegel-naamband">${type === 'locaties' ? `<span class="tegel-merk" title="${esc(e.data?.locType || '')}">${_tegelIcoon(type, e)}</span>` : ''}<span class="card-name" data-fittext>${esc(e.name)}${e._deceased && type === 'personages' ? '<span class="card-name-dagger">†</span>' : ''}</span>${_tegelRegel(type, e)}</div>
       ${_tegelSter(type, e, fav)}
       ${_tegelDmKnoppen(type, e)}
     </div>`;
@@ -5330,9 +5463,13 @@ function _stapelHtml(type, favs, uit) {
 function _tegelRasterHtml(type, list) {
   const favs = _favIds(type);
   const stapelMag = !isDM() && favs.size && !searchQueries[type] && !subtypeFilters[type] && !waardeFilters[type]?.size;
-  if (!stapelMag) return list.map(e => _tegelHtml(type, e, { fav: favs.has(e.id) })).join('');
+  // In groepen, met een kop erboven. Bij *Naam* en tijdens het zoeken niet.
+  const inGroepen = (l) => searchQueries[type] || _wijze(type) === 'naam'
+    ? l.map(e => _tegelHtml(type, e, { fav: favs.has(e.id) })).join('')
+    : _groepen(type, l).map((g, i) => kb.groepKop(g, i) + g.items.map(e => _tegelHtml(type, e, { fav: favs.has(e.id) })).join('')).join('');
+  if (!stapelMag) return inGroepen(list);
   const fav = list.filter(e => favs.has(e.id));
-  if (!fav.length) return list.map(e => _tegelHtml(type, e)).join('');
+  if (!fav.length) return inGroepen(list);
   const rest = list.filter(e => !favs.has(e.id));
   const uit = _stapelStandLees(type);
   // **Een streep tussen de twee.** Uitgewaaierd staan de favorieten gewoon
@@ -5343,7 +5480,7 @@ function _tegelRasterHtml(type, list) {
   return _stapelHtml(type, fav, uit)
     + (uit ? fav.map(e => _tegelHtml(type, e, { fav: true })).join('') : '')
     + (uit && rest.length ? `<div class="tegel-scheiding" aria-hidden="true"><span>Favorieten</span></div>` : '')
-    + rest.map(e => _tegelHtml(type, e)).join('');
+    + inGroepen(rest);
 }
 
 // ── FLIP: meten, veranderen, terugrekenen ──────────────────────────────────
@@ -5585,7 +5722,12 @@ window._tegelKlik = (type, id) => {
     const vorige = _tegelOpen[type];
     _tegelOpen[type] = id;
     _tegelVoorladen(type, id);
-    _tegelBlad[id] = e ? _bladVoorZoekterm(type, _tegelBladen(type, e)) : 0;
+    // Kwam er een geheim of een roddel bij, dan gaat hij dáár open.
+    const bladen = e ? _tegelBladen(type, e) : [], nieuw = e ? _nieuws(type, e) : '';
+    const waar = nieuw === 'Nieuw geheim' ? bladen.findIndex(b => b.soort === 'geheimen')
+      : nieuw === 'Nieuwe roddel' ? bladen.findIndex(b => b.soort === 'roddels') : -1;
+    _tegelBlad[id] = waar > 0 ? waar : _bladVoorZoekterm(type, bladen);
+    if (e && _gezien()?.zag(type, e)) _kopBij(type, $(`#section-${type}`));
     _tegelHerteken(type, { alleen: [vorige, id] });
     // Breng hem in beeld als hij onderaan uitklapt.
     setTimeout(() => document.querySelector(`#section-${type} .tegel[data-sleutel="${CSS.escape(id)}"]`)
@@ -6933,6 +7075,8 @@ window._openDetail = async (tab, id, isBack = false, openTabKey = null) => {
   // vanzelf niet in.
   let _factie = null;
   const _isShopTab = (tab === 'locaties' || tab === 'personages');
+  const _uitLijst = (entities[tab] || []).find(x => x.id === id);
+  if (_uitLijst) _gezien()?.zag(tab, _uitLijst);
   try {
     [e, playerNotesData, uitverkochtData, beschikbaarData, shopCurrencyData] = await Promise.all([
       api.getEntity(tab, id),
@@ -7025,13 +7169,13 @@ window._openDetail = async (tab, id, isBack = false, openTabKey = null) => {
   // dus terugzetten is deze regel terugdraaien. (Onderschriften bij de extra
   // afbeeldingen in de carousel blijven wél gewoon werken.)
   const _primaryCaption = '';   // was: e.data?.imgCaption || ''
-  const _heroBadges = getCardBadges(tab, e);
+  // Wat al onder de naam staat (gebied, soort) hoeft niet nog eens op de plaat.
+  const _heroBadges = tab === 'personages' ? getCardBadges(tab, e) : [];
   // Afbeelding — simpel gecentreerd met perkamentachtergrond
   const _d = e.data || {};
   // Armor AC pill — berekend voor hero-overlay en chips-sectie
   const _detailDexMod = (typeof window._playerDexMod === 'number') ? window._playerDexMod : null;
   const _detailAcResult = (tab === 'voorwerpen' && e.data?.armorType) ? _calcArmorAC(e.data, _detailDexMod) : null;
-  const _rolVal = e.data?.rol;
   if (_extraImgs.length > 0) {
     // De banner leeft sinds de mediabibliotheek in data.imageId; alleen oude
     // kaartjes hebben hun portret nog onder het entity-id staan. Stond hier
@@ -7040,11 +7184,13 @@ window._openDetail = async (tab, id, isBack = false, openTabKey = null) => {
     infoHtml += _entityCarouselHtml(e.id, _allImgs);
   } else {
     infoHtml += `
-      <div class="detail-hero detail-hero--portret mb-6" id="detail-img-wrap-${e.id}" onclick="window.app.openLightbox('${fileUrl}','${escArg(e.name)}')">
+      <div class="detail-hero detail-hero--portret" id="detail-img-wrap-${e.id}" onclick="window.app.openLightbox('${fileUrl}','${escArg(e.name)}')">
         <div class="detail-hero-bg" style="background-image:url('${beeldUrl}')"></div>
         <img src="${beeldUrl}" class="detail-hero-img"
           style="${_d.imgFocus ? `object-position:${_d.imgFocus}` : ''}"
-          onerror="this.closest('#detail-img-wrap-${e.id}').style.display='none'">
+          onload="this.closest('.ds')?.classList.toggle('ds--liggend', this.naturalWidth > this.naturalHeight * 1.1)"
+          onerror="this.closest('.ds')?.classList.remove('ds--beeld')">
+        ${isPersonage ? `<video id="ds-film" class="ds-film hidden" muted loop playsinline preload="none"></video>` : ''}
         <div class="detail-hero-overlay"></div>
         <!-- **Het gebaar hoort ook hier.** De DM vroeg om een animatie "bij het
              vergroten van het kaartje", en dat is dit venster — niet alleen de
@@ -7053,13 +7199,18 @@ window._openDetail = async (tab, id, isBack = false, openTabKey = null) => {
         ${_tegelFxHtml(tab, e)}
         ${_detailAcResult
           ? `<span class="detail-hero-ac-badge" data-wptip="${escJS(_detailAcResult.tooltip)}">${esc(_detailAcResult.pill)}</span>`
-          : `<div class="detail-hero-icon">${getAutoIconSvg(tab, e)}</div>`}
+          : ''}
         ${_heroBadges.length ? `<div class="detail-hero-badges">${_heroBadges.map(b => `<span class="detail-hero-badge badge ${b.cls}">${esc(b.label)}</span>`).join('')}</div>` : ''}
-        ${_rolVal ? `<div class="detail-hero-rol">${esc(_rolVal)}</div>` : ''}
       </div>
       ${_primaryCaption ? `<p class="text-center text-xs text-ink-dim font-crimson -mt-3 mb-3 italic">${esc(_primaryCaption)}</p>` : ''}
     `;
   }
+
+  // De plaat staat straks in een eigen vak; wat hierna komt is de tekst ernaast.
+  const _heeftPlaat = _extraImgs.length > 0 || e._beeld !== false;
+  const _plaatHtml = _heeftPlaat ? infoHtml : '';
+  infoHtml = '';
+  let zijHtml = '';                         // en dit is de smalle kolom: jouw knoppen en aantekeningen
 
   // Upload en audio-beheer staan in de bewerkmodus (openEditor), niet in de detailview
 
@@ -7345,19 +7496,27 @@ window._openDetail = async (tab, id, isBack = false, openTabKey = null) => {
     for (const r of _rollenUit(e.data)) if (r.tekst) _rolUitleg[r.naam.toLowerCase()] = r.tekst;
   }
 
+  // Wie erbij hoort staat er met zijn gezicht: een naam zoek je op, een
+  // portret herken je. `gezicht` is [soort, id]; zonder kaartje een leeg rondje.
+  const _gezicht = ([soort, id] = []) => {
+    const k = id && (entities[soort || ''] || []).find(x => x.id === id);
+    const teken = icon({ locaties: 'map-pin', organisaties: 'landmark', facties: 'swords' }[soort] || 'user');
+    return `<span class="ds-gezicht">${teken}${id && soort !== 'facties'
+      ? `<img src="${k ? api.thumbForEntity(k) : api.thumbUrl(id)}" alt="" loading="lazy" onerror="this.remove()">` : ''}</span>`;
+  };
   const _rolRegels = (kop, rijen) => `
     <div class="detail-betrekking">
       <div class="detail-label">${icon('link')} ${esc(kop)}</div>
-      <div class="detail-betrekking-rijen">
-        ${rijen.map(r => `<span class="detail-betrekking-rol">${r.geheim
+      <div class="ds-wie">
+        ${rijen.map(r => `<div class="ds-wie-rij">${_gezicht(r.gezicht)}<span class="ds-wie-naam">${r.knop}</span>
+          <span class="ds-wie-rol">${r.geheim
             ? `<span class="betrekking-slot" title="Geheim — deze party ziet deze verbinding nog niet">${icon('lock')}</span>` : ''}${
             // Legt deze organisatie uit wat de rol inhoudt, dan is de naam een
             // knop naar die uitleg in plaats van een kaal woord.
             _rolUitleg[String(r.rol || '').toLowerCase()]
               ? `<button type="button" class="rol-knop" title="${esc(_rolUitleg[String(r.rol).toLowerCase()])}"
                   onclick="window._rolToon('${escArg(r.rol)}','${escArg(_rolUitleg[String(r.rol).toLowerCase()])}')">${esc(r.rol)}</button>`
-              : esc(r.rol || '\u2014')}</span>
-          <span class="detail-betrekking-waarde">${r.knop}</span>`).join('')}
+              : esc(r.rol || '')}</span></div>`).join('')}
       </div>
     </div>`;
 
@@ -7381,7 +7540,7 @@ window._openDetail = async (tab, id, isBack = false, openTabKey = null) => {
       const _naam = e._alias?.naam || _aliasNaam;
       const _id   = e._alias?.id   || _aliasId;
       infoHtml += _rolRegels('Is in werkelijkheid', [{
-        rol: 'Pseudoniem van',
+        rol: 'Pseudoniem van', gezicht: (isDM() || e._alias?.kent) ? [tab, _id] : [],
         // Voor de DM: weet déze party het al? `_alias` komt alleen mee als het
         // antwoord ja is, en de DM heeft het veld zelf — dus bij hem is het
         // ontbreken van `_alias` precies het signaal.
@@ -7411,6 +7570,7 @@ window._openDetail = async (tab, id, isBack = false, openTabKey = null) => {
     infoHtml += _rolRegels('Wie hoort hier bij?', _betrokkenen.map(r => ({
       rol: r.rol,
       geheim: isDM() ? r.geheim : null,
+      gezicht: ['personages', r.id],
       knop: r.id
         ? `<button type="button" class="link-chip link-chip--sm" onclick="window._openKaartjeOpId('${escArg(r.id)}')">${esc(r.naam)}</button>`
         // De server heeft de naam weggehaald van iemand die deze party nog niet
@@ -7457,11 +7617,12 @@ window._openDetail = async (tab, id, isBack = false, openTabKey = null) => {
     infoHtml += _rolRegels(_hoortBijKop(tab), _hoortBij.map(r => ({
       rol: r.rol,
       geheim: isDM() ? r.geheim : null,
+      gezicht: r.factieId ? ['facties'] : [r.type, r.id],
       knop: r.factieId
         ? `<button type="button" class="link-chip link-chip--sm"
-             onclick="window.app.closeModal();window.app.switchSection('facties');window._factieOpen('${escArg(r.factieId)}')">${icon('swords')}${esc(r.name)}</button>`
+             onclick="window.app.closeModal();window.app.switchSection('facties');window._factieOpen('${escArg(r.factieId)}')">${esc(r.name)}</button>`
         : `<button type="button" class="link-chip link-chip--sm"
-             onclick="window._openDetail('${escArg(r.type)}','${escArg(r.id)}'${r.tab ? `,false,'${esc(r.tab)}'` : ''})">${getAutoIconSvg(r.type, {}) || ''}${esc(r.name)}</button>`,
+             onclick="window._openDetail('${escArg(r.type)}','${escArg(r.id)}'${r.tab ? `,false,'${esc(r.tab)}'` : ''})">${esc(r.name)}</button>`,
     })));
   }
 
@@ -7544,27 +7705,11 @@ window._openDetail = async (tab, id, isBack = false, openTabKey = null) => {
 
   // DM controls
   if (isDM()) {
-    const _ts = ['personages', 'locaties', 'organisaties', 'documenten'].includes(tab);
-    const _mVisIcon  = vis === 'visible' ? icon('eye')
-                     : vis === 'vague'   ? icon('eye-off')
-                     :                    icon('lock');
-    const _mVisTitle = vis === 'visible' ? 'Verbergen  ·  Shift: vaag tonen'
-                     : vis === 'vague'   ? 'Volledig tonen  ·  Shift: vaag houden'
-                     : _ts              ? 'Zichtbaar maken  ·  Shift: vaag tonen'
-                     :                    'Zichtbaar maken';
-    infoHtml += `
-      <div class="dm-only mt-4 pt-4 border-t border-room-border">
-        <!-- Eén notitieveld: hetzelfde dat in de bewerkmodus "Aantekeningen voor
-             de DM" heet. Er stonden er twee op één kaartje (dit veld en een
-             losse dmNote), met verwarrend gelijke namen. Typen slaat direct op,
-             dus je hoeft de editor niet te openen. -->
-        <!-- Eerst je eigen aantekeningen, dan die van de spelers: dit is jouw
-             venster, en wat je zelf typt hoort bovenaan. -->
-        <div class="detail-label mb-1">Aantekeningen voor de DM</div>
-        <textarea id="dm-note-${e.id}" class="notitie-vak" data-bewaart-zelf
-          placeholder="Alleen jij ziet dit\u2026">${esc(e.data?.persoonlijkheid || '')}</textarea>
-        <div id="note-save-${e.id}" class="text-xs text-green-wax opacity-0 transition-opacity mt-1 mb-3"></div>
-        ${_spelersNotitiesHtml(e.id, playerNotesData)}
+    // Per tabblad het woord dat er hoort te staan; bij een voorwerp of document
+    // alleen als de markering er al op zit, anders viel hij niet terug te draaien.
+    const _toestand = !['voorwerpen', 'documenten'].includes(tab) || e._deceased;
+    zijHtml += `
+      <div class="dm-only ds-dm">
         <!-- Vijf gelijke vierkantjes met een pictogram zeiden niet wát ze doen.
              Nu icoon plus woord; de stand staat in het woord ("Zichtbaar" /
              "Verborgen"), niet alleen in de kleur. -->
@@ -7577,7 +7722,7 @@ window._openDetail = async (tab, id, isBack = false, openTabKey = null) => {
         <div class="detail-dm-rij">
           <span class="detail-dm-kop">Zichtbaarheid</span>
           <div class="detail-dm-tools">
-            ${_ZICHT.filter(z => ['personages', 'locaties', 'organisaties'].includes(tab) || z.stand !== 'vague')
+            ${_ZICHT.filter(z => tab !== 'voorwerpen' || z.stand !== 'vague')
               .map(z => `<button class="dm-actie${z.stand === vis ? ' dm-actie--aan' : ''}"
                 title="${esc(z.naam)}" onclick="window._zichtZet('${tab}','${e.id}','${z.stand}')">
                 ${icon(z.ico)}<span>${esc(z.naam)}</span></button>`).join('')}
@@ -7594,7 +7739,7 @@ window._openDetail = async (tab, id, isBack = false, openTabKey = null) => {
               <span class="dm-actie-vlek"></span><span>${esc(h.naam)}</span></button>`).join('')}
           </div>
         </div>` : ''}
-        <div class="detail-dm-rij">
+        ${!_toestand ? '' : `<div class="detail-dm-rij">
           <span class="detail-dm-kop">Toestand</span>
           <div class="detail-dm-tools">
           <!-- Dezelfde markering (dagger + gedempte kaart), maar een gebouw gaat
@@ -7604,12 +7749,11 @@ window._openDetail = async (tab, id, isBack = false, openTabKey = null) => {
                misverstand. Weg is weg — je haalt het voorwerp weg. Alleen een
                kaartje dat de markering al draagt houdt de knop, anders viel hij
                niet meer terug te draaien. -->
-          ${(['voorwerpen', 'documenten'].includes(tab)) && !e._deceased ? '' : `
           <button class="dm-actie${e._deceased ? ' dm-actie--aan' : ''}"
             title="${e._deceased ? 'Markering verwijderen' : `Markeer als ${_wegLabel.toLowerCase()}`}"
             onclick="window._toggleDeceased('${tab}','${e.id}')">
             ${icon('skull', {cls:'icon-gi'})}<span>${_wegLabel}</span>
-          </button>`}
+          </button>
           ${isPersonage && !['speler', 'god', 'godheid'].includes(String(e.subtype || '').toLowerCase()) ? `
             <button class="dm-actie${e._gevangen ? ' dm-actie--aan' : ''}" id="detail-gevangen-${e.id}"
               title="${e._gevangen ? 'Gevangene van de actieve party — klik om vrij te laten' : 'Gevangen nemen door de actieve party'}"
@@ -7632,7 +7776,7 @@ window._openDetail = async (tab, id, isBack = false, openTabKey = null) => {
             </button>
           ` : ''}
           </div>
-        </div>
+        </div>`}
         <div class="detail-dm-rij">
           <span class="detail-dm-kop">Kaartje</span>
           <div class="detail-dm-tools">
@@ -7648,6 +7792,17 @@ window._openDetail = async (tab, id, isBack = false, openTabKey = null) => {
             </button>
           </div>
         </div>
+        <!-- Eén notitieveld: hetzelfde dat in de bewerkmodus "Aantekeningen voor
+             de DM" heet. Er stonden er twee op één kaartje (dit veld en een
+             losse dmNote), met verwarrend gelijke namen. Typen slaat direct op,
+             dus je hoeft de editor niet te openen. -->
+        <!-- Eerst je eigen aantekeningen, dan die van de spelers: dit is jouw
+             venster, en wat je zelf typt hoort bovenaan. -->
+        <div class="detail-label mb-1">Jouw aantekeningen</div>
+        <textarea id="dm-note-${e.id}" class="notitie-vak" data-bewaart-zelf
+          title="Alleen jij ziet dit" aria-label="Jouw aantekeningen">${esc(e.data?.persoonlijkheid || '')}</textarea>
+        <div id="note-save-${e.id}" class="text-xs text-green-wax opacity-0 transition-opacity mt-1 mb-3"></div>
+        ${_spelersNotitiesHtml(e.id, playerNotesData)}
       </div>
     `;
 
@@ -7690,12 +7845,11 @@ window._openDetail = async (tab, id, isBack = false, openTabKey = null) => {
   const playerName = window.app?.state?.playerName;
   if (playerName && !isDM()) {
     const myNote = playerNotesData?.note || '';
-    infoHtml += `
-      <div class="mt-4 pt-4 border-t border-room-border">
+    zijHtml += `
+      <div class="ds-noot">
         <div class="detail-label detail-label--gold mb-1">${icon('pencil')} Mijn aantekeningen</div>
         <textarea id="player-note-${e.id}" data-bewaart-zelf
-          class="w-full min-h-[70px] px-3 py-2 bg-room-bg border border-room-border rounded text-sm text-ink-bright font-crimson focus:border-gold-dim focus:outline-none"
-          placeholder="Notities voor jezelf...">${esc(myNote)}</textarea>
+          class="notitie-vak" aria-label="Mijn aantekeningen">${esc(myNote)}</textarea>
         <div id="player-note-save-${e.id}" class="text-xs text-green-wax opacity-0 transition-opacity mt-1"></div>
       </div>
     `;
@@ -7862,8 +8016,12 @@ window._openDetail = async (tab, id, isBack = false, openTabKey = null) => {
   `).join('');
 
   const body = `
-    <div class="detail-tab-nav">${tabNav}${_tabHulpHtml(tab, 'kijk')}</div>
-    <div id="dtab-info">${infoHtml}</div>
+    ${detailTabs.length > 1 ? `<div class="detail-tab-nav">${tabNav}</div>` : ''}
+    <div id="dtab-info"><div class="ds ds--${tab}${_heeftPlaat ? ' ds--beeld' : ''}${['locaties', 'organisaties'].includes(tab) ? ' ds--liggend' : ''}">
+      ${_plaatHtml ? `<div class="ds-plaat">${_plaatHtml}</div>` : ''}
+      <div class="ds-tekst">${infoHtml || '<p class="ds-leeg">Hier staat nog niets over opgeschreven.</p>'}</div>
+      ${zijHtml ? `<div class="ds-zij">${zijHtml}</div>` : ''}
+    </div></div>
     ${showSheet ? `<div id="dtab-sheet" class="hidden">${sheetHtml}</div>` : ''}
     ${toonBezit ? `<div id="dtab-bezit" class="hidden">${bezitHtml}</div>` : ''}
     ${heeftVoorraad ? `<div id="dtab-voorraad" class="hidden">${voorraadHtml}</div>` : ''}
@@ -7898,6 +8056,11 @@ window._openDetail = async (tab, id, isBack = false, openTabKey = null) => {
         : esc(p)).join(' · ')}`
     : `${getAutoIconSvg(tab, e)}  ${esc(meta.label)}`;
   openModal(e.name, '', body);
+  // Een eigen maat, en het boekje naast het kruisje: met één tabblad staat er
+  // geen tabbalk, en de knop hoort bij elk venster op dezelfde plek.
+  document.querySelector('#modal-overlay .modal')?.classList.add('modal--kaartje');
+  const _mHulp = document.getElementById('m-hulp');
+  if (_mHulp) _mHulp.innerHTML = _tabHulpHtml(tab, 'kijk');
   const _mSubEl = document.getElementById('m-sub');
   // openModal krijgt hier een lege ondertitel en verbergt het vakje daarom;
   // wij vullen het meteen daarna, dus moet het ook weer zichtbaar worden. Zonder
@@ -7940,21 +8103,10 @@ window._openDetail = async (tab, id, isBack = false, openTabKey = null) => {
   const _accentEl = document.getElementById('m-accent');
   if (_accentEl) _accentEl.className = `modal-accent bar-${tab}`;
 
-  // Portrait in modal header
-  const _mPortraitWrap = document.getElementById('m-portrait-wrap');
-  const _mPortraitImg  = document.getElementById('m-portrait');
-  if (_mPortraitWrap && _mPortraitImg) {
-    _mPortraitWrap.classList.add('hidden');
-    _mPortraitImg.src = '';
-    _mPortraitImg.onerror = () => _mPortraitWrap.classList.add('hidden');
-    _mPortraitImg.onload  = () => _mPortraitWrap.classList.remove('hidden');
-    _mPortraitImg.src = beeldUrl;
-    // Beweegt dit portret? Het filmpje heet `<id>_video`, net als bij een
-    // speler op de landingspagina — hetzelfde bestand, dezelfde grens, alleen
-    // een andere plek waar het speelt. Het stilstaande beeld blijft eronder
-    // liggen: valt de video weg, dan is er niets aan de hand.
-    _portretFilm(tab, e.id);
-  }
+  // Beweegt dit portret? Het filmpje heet `<id>_video`, net als bij een speler op
+  // de landingspagina. Het speelt op de plaat zelf; valt het weg, dan ligt het
+  // stilstaande beeld eronder.
+  _portretFilm(tab, e.id);
 
   // Modal header type-color tint
   const _mHead = document.getElementById('modal-head');
@@ -9040,7 +9192,7 @@ window._editorPickImage = () => {
 // dat scheelt een verzoek bij elk kaartje dat er geen heeft.
 const _PORTRET_FILM_SEC = 6;
 function _portretFilm(tab, id) {
-  const vid = document.getElementById('m-portrait-video');
+  const vid = document.getElementById('ds-film');
   if (!vid) return;
   vid.classList.add('hidden');
   vid.removeAttribute('src');

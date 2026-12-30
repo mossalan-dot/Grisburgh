@@ -348,7 +348,7 @@ De app gebruikt querystring cache-busting (`?v=N`). **Vergeten = browser haalt o
 **Huidige versies (bij te houden):**
 
 ```
-index.html  : app.js?v=1674  sound-manager.js?v=19  theme.css?v=1180
+index.html  : app.js?v=1675  sound-manager.js?v=19  theme.css?v=1181
 app.js      : ac-rekenen.js?v=1  adoptie.js?v=1  api.js?v=334  bastion.js?v=19  beurt.js?v=4
               bijhouden.js?v=2  blad.js?v=5  bladtabs.js?v=5  bord.js?v=3  conditions.js?v=8  dagkeuze.js?v=16  diensten.js?v=2  dm-panel.js?v=477
               dobbel-effect.js?v=2  dobbel-subklassen.js?v=2  dobbel3d.js?v=4
@@ -356,8 +356,8 @@ app.js      : ac-rekenen.js?v=1  adoptie.js?v=1  api.js?v=334  bastion.js?v=19  
               gevecht-regie.js?v=19  kaartsfeer.js?v=6
               klanken.js?v=3  klassekracht.js?v=65  leven.js?v=6  lint.js?v=2
               media-picker.js?v=29  omslaan.js?v=7  overgang.js?v=4  rage.js?v=23
-              render-archief.js?v=180  render-bestiarium.js?v=59
-              render-campagne.js?v=676  render-dungeon.js?v=100
+              render-archief.js?v=180  render-bestiarium.js?v=60
+              render-campagne.js?v=677  render-dungeon.js?v=100
               render-handleiding.js?v=2  render-kaart.js?v=53
               render-melding.js?v=4  render-progressie.js?v=175
               render-relatiemap.js?v=62  render-spreuken.js?v=84
@@ -368,6 +368,7 @@ app.js      : ac-rekenen.js?v=1  adoptie.js?v=1  api.js?v=334  bastion.js?v=19  
 render-archief.js : avontuur.js?v=1
 render-relatiemap.js : doek.js?v=1  prikbord.js?v=2   (doek.js ook in render-kaart.js en render-dungeon.js)
 render-kaart.js : plekken.js?v=1
+render-campagne.js : kaartenbak.js?v=1   (ook in render-bestiarium.js)
 dm-panel.js : akte-schrijven.js?v=58  api.js?v=334  bewaren.js?v=1  combat-canvas.js?v=56
               conditions.js?v=8  render-statblock.js?v=10  vanavond.js?v=1  vinden.js?v=1
 ```
@@ -1243,6 +1244,17 @@ dm-panel.js : akte-schrijven.js?v=58  api.js?v=334  bewaren.js?v=1  combat-canva
 > - **Meet eerst voordat je animaties stilzet.** De honderd eindeloze animaties bleken in rust niets te kosten. Alleen de glans
 >   wel, want die verschoof `left`; met `translate` ging hij van 54 naar 2 ms per seconde.
 > Bewaakt door `tests/bord.test.js`.
+
+> **Het archief: `public/js/kaartenbak.js`** (30 dec 2026). De kop met tabbladen, de indeling en wat er nieuw is. Hij tekent en
+> rekent alleen; `render-campagne.js` (`window._kb`) en `render-bestiarium.js` hangen hem op.
+> - **Een nieuwe indeling** is een regel in `INDELING` en een tak in `groepVan`. `filterEntities` legt de lijst in die volgorde, want
+>   bladeren in het venster loopt langs dezelfde lijst. Tijdens het zoeken wint de treffer en zijn er geen koppen.
+> - **`_basis(type)` is hoeveel er op een tabblad ligt.** Gebruik die ook voor een deur: vroeger telde de deur zegeningen mee en het tabblad niet.
+> - **Nieuw** staat per speler in `localStorage` (`kaartenGezien:<charId>`): `merk(e)` is wat je ervan zag. De eerste keer is alles bekend,
+>   ook een leeg tabblad. Wie een kaartje opent roept `_gezien()?.zag()` aan; dat staat op twee plekken, de tegel en het venster.
+> - **Het venster is `.ds`**: `.ds-plaat`, `.ds-tekst` en `.ds-zij` (knoppen en aantekeningen). Iets nieuws komt in `infoHtml` of `zijHtml`.
+>   Of de plaat links of boven staat volgt uit zijn verhouding, bij het laden. Zet een groep met een kop nooit op `grid-auto-flow: dense`.
+> Bewaakt door `tests/kaartenbak.test.js`.
 
 > **Hoe een class cast: `lib/spellcasting.js`** (30 dec 2026). Negen namen in de code bepaalden wie slots had. Nu is er
 > één plek, en die kent elke class én subclass.

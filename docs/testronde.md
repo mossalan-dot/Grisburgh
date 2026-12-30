@@ -5130,3 +5130,16 @@ benefits, waaronder een voorwaardelijke en een zonder vakje op het blad.
 - [ ] **Een draad** (ALL): *Draad*, tik twee kaartjes aan en typ wat ze verbindt. Tik op de draad om de kleur te veranderen
 - [ ] **Bewijs ophangen** (speler): via *Kaartje* prik je ook een voorwerp of document. Wat de party niet kent staat niet in de lijst
 - [ ] **Een kaartje weer verborgen** (DM en speler): zet een kaartje dat op het bord hangt op verborgen. De speler leest *Nog onbekend*, de DM de naam
+
+## Archief (30 dec 2026)
+- [ ] **De tabbladen** (ALL): boven elk tabblad staan alle tabbladen met hun aantal. Typ een naam: de aantallen worden treffers, en tik je een ander tabblad aan dan gaat je zoekwoord mee
+- [ ] **Op gebied, soort of rarity** (ALL): kies naast *Op* een andere volgorde. Er komen koppen boven de groepen, een knop ernaast brengt je er meteen heen, en je keuze staat er de volgende keer nog. De strook blijft staan als je scrolt
+- [ ] **Bladeren in een venster** (ALL): open een kaartje groot en blader met de pijltjes: je krijgt het volgende van het scherm, ook als alles op soort ligt
+- [ ] **Nieuw** (DM en speler): maak een kaartje zichtbaar en onthul een geheim op een ander. Bij de speler staan ze op *Overzicht* onder *Nieuw voor jou*, met een rood lint op het kaartje. Open je het, dan is het lint weg; een nieuw geheim opent meteen op dat blad. De eerste keer dat een speler kijkt is niets nieuw
+- [ ] **Alles gezien** (speler): de knop haalt de strook en alle linten in één keer weg
+- [ ] **Nog in te vullen** (DM): lege kaartjes die je vanuit een akte maakte staan op *Overzicht*; tik erop en je vult ze in
+- [ ] **Het grote venster** (ALL): bij een staand portret staat de tekst ernaast, bij een liggende plaat eronder. Wie erbij hoort staat er met zijn gezicht. Een filmpje speelt op de plaat zelf
+- [ ] **Je knoppen** (DM): zichtbaarheid, houding, toestand, bewerken en je aantekeningen staan samen in de smalle kolom
+- [ ] **Een document** (ALL): op het kaartje lees je de eerste regels in het juiste handschrift; een gecodeerde brief laat alleen tekens zien. De DM kan een document nu ook op *Vaag* zetten
+- [ ] **Een vaag kaartje** (speler): tikken geeft een korte melding in plaats van niets
+- [ ] **Bestiarium** (DM): ligt op naam, en op creature type, challenge of wat de party weet. Een *Large Beast* ligt bij de Beasts

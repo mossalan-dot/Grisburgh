@@ -1,13 +1,13 @@
 import { api, campagneUitUrl, zetCampagne } from './api.js?v=334';
 import { keuzeWoord, SPREUK_VOORWAARDEN } from './geeft.js?v=61';
-import { initCampagne, renderArchiefDeuren, renderAvontuurDeuren, renderDienstenDeuren, renderPersonages, renderLocaties, renderOrganisaties, renderVoorwerpen, renderDocumenten, openEditor, WEAPON_PROPERTIES, PARAMETERIZABLE_PROPS } from "./render-campagne.js?v=676";
+import { initCampagne, renderArchiefDeuren, renderAvontuurDeuren, renderDienstenDeuren, renderPersonages, renderLocaties, renderOrganisaties, renderVoorwerpen, renderDocumenten, openEditor, WEAPON_PROPERTIES, PARAMETERIZABLE_PROPS } from "./render-campagne.js?v=677";
 import { initArchief, renderLogboek, openLogboekEditor } from "./render-archief.js?v=180";
 import { renderKaart, queueFlyTo, verversPins, nieuweKaart } from './render-kaart.js?v=53';
 import { renderDungeon, verversDungeon, plattegrondje, groepVanSpeler } from './render-dungeon.js?v=100';
 import { renderRelatiemap } from './render-relatiemap.js?v=62';
 import { renderProgressie, levelupFeatures } from './render-progressie.js?v=175';
 import { acVan, AC_SOORT } from './ac-rekenen.js?v=1';
-import { renderBestiarium } from './render-bestiarium.js?v=59';
+import { renderBestiarium } from './render-bestiarium.js?v=60';
 import { renderSpreuken } from './render-spreuken.js?v=84';
 import './render-handleiding.js?v=2';
 import './render-melding.js?v=4';
@@ -2411,16 +2411,7 @@ function openModal(title, subtitle, bodyHtml, hulp = '') {
   // houdt het venster zijn hoogte: een rand die bij elk kaartje verspringt
   // trekt meer aandacht dan het blad.
   const _schuifIn = window._schuif?.wissel() || null;
-  if (modal) { if (!_schuifIn) modal.style.minHeight = ''; modal.classList.remove('modal--wide'); }   // reset bij heropenen
-  // Annuleer eventueel lopende portret-load van vorige modal
-  const _mPortraitWrap = document.getElementById('m-portrait-wrap');
-  const _mPortraitImg  = document.getElementById('m-portrait');
-  if (_mPortraitWrap && _mPortraitImg) {
-    _mPortraitWrap.classList.add('hidden');
-    _mPortraitImg.onload  = null;
-    _mPortraitImg.onerror = null;
-    _mPortraitImg.src = '';
-  }
+  if (modal) { if (!_schuifIn) modal.style.minHeight = ''; modal.classList.remove('modal--wide', 'modal--kaartje'); }   // reset bij heropenen
   $('#m-title').innerHTML = title;
   // Lege ondertitel = geen regel. Anders houdt het lege blokje ruimte vast
   // onder de kop (de editor zet zijn type nu in de titel zelf).
@@ -14678,30 +14669,44 @@ window._dmMissieGoedkeuren = async (id, titel, toastEl) => {
 const HELP_CONFIG = {
   personages: () => ({ titel: 'Personages', stappen: [
     { titel: 'Personages', tekst: 'Hier vind je de **personages** die je hebt ontmoet — NPC’s én de avonturiers van het gezelschap. Klik een kaart voor details, geheimen en relaties. De DM bepaalt wie zichtbaar is.' },
-    { titel: 'Zoeken en bladeren', tekst: 'Typ in het zoekveld een naam of een woord uit de beschrijving. In een geopend kaartje blader je met de pijltjes (of door te vegen) naar het volgende — in de volgorde zoals je de lijst nu gefilterd ziet.' },
     { titel: 'Tik om te openen', tekst: 'Elk kaartje toont alleen een gezicht en een naam. **Tik erop** en het wordt groot; **tik nog eens** en het draait om naar het volgende blad: gegevens, beschrijving, roddels en geheimen. Met de icoontjes onderaan spring je meteen naar een blad. Een blad dat er niet is, staat er ook niet: wie nog geen roddels heeft, heeft geen roddelblad.', afbeelding: null },
     { titel: 'Het hele kaartje', tekst: 'Het pijltjesknopje rechtsonder vergroot het kaartje tot het volledige venster, met o.a. het statblok en de kaart. Het andere knopje (of Escape) maakt het weer klein.', afbeelding: null },
     { titel: 'Favorieten', rol: 'speler', tekst: 'Met de **ster** bewaar je een personage bij je favorieten. Die liggen als een stapeltje linksboven; tik erop en ze waaieren uit tot een eigen rij, met een rood lint. Zodra je zoekt of filtert, ligt de stapel even weg.', afbeelding: null },
+    { titel: 'Bladeren en zoeken', tekst: 'Bovenaan staan alle tabbladen van het archief, met hoeveel kaartjes erop liggen. Typ je iets, dan zeggen die aantallen **hoeveel er op dat tabblad gevonden is**; tik er een aan en je zoekwoord gaat mee.' },
+    { titel: 'Hoe het ligt', tekst: 'Naast **Op** kies je de volgorde: op naam, op soort of op organisatie. Bij een groep staat er een kop boven, en met de knoppen ernaast spring je er meteen heen. Je keuze blijft staan op dit apparaat.' },
+    { titel: 'Nieuw', rol: 'speler', tekst: 'Een rood lint hangt aan wat er bij kwam sinds je hier voor het laatst keek: een **nieuw** kaartje, iemand die je **nu kent**, een **geheim** of een **roddel**. Open het kaartje en het lint is weg. Alles bij elkaar staat op *Overzicht*, met een knop om het in één keer op gezien te zetten.' },
   ] }),
   locaties:   () => ({ titel: 'Locaties', stappen: [
     { titel: 'Locaties', tekst: `De **plekken** van ${window._campagneNaam()} en daarbuiten die je kent. Klik een kaart voor de beschrijving, wie er hoort en waar hij ligt.` },
     { titel: 'Winkels', tekst: 'Een plek waar iets te koop is, heeft op zijn kaartje een tabblad met de voorraad. Alle winkels bij elkaar — met de prijzen naast elkaar — vind je op de **Markt**, onder Diensten.' },
     { titel: 'Tik om te openen', tekst: 'Elk kaartje toont alleen een beeld en een naam. **Tik erop** en het wordt groot; **tik nog eens** en het draait om naar het volgende blad: gegevens, beschrijving, roddels en geheimen. Met de icoontjes onderaan spring je meteen naar een blad, het pijltjesknopje rechtsonder opent het hele kaartje, en Escape maakt het weer klein.' },
+    { titel: 'Bladeren en zoeken', tekst: 'Bovenaan staan alle tabbladen van het archief, met hoeveel kaartjes erop liggen. Typ je iets, dan zeggen die aantallen **hoeveel er op dat tabblad gevonden is**; tik er een aan en je zoekwoord gaat mee.' },
+    { titel: 'Hoe het ligt', tekst: 'Naast **Op** kies je de volgorde: op gebied, op soort of op naam. Bij een groep staat er een kop boven, en met de knoppen ernaast spring je er meteen heen. Je keuze blijft staan op dit apparaat.' },
+    { titel: 'Nieuw', rol: 'speler', tekst: 'Een rood lint hangt aan wat er bij kwam sinds je hier voor het laatst keek: een **nieuw** kaartje, iemand die je **nu kent**, een **geheim** of een **roddel**. Open het kaartje en het lint is weg. Alles bij elkaar staat op *Overzicht*, met een knop om het in één keer op gezien te zetten.' },
   ] }),
   organisaties: () => ({ titel: 'Organisaties', stappen: [
     { titel: 'Organisaties', tekst: 'Gilden, ordes en groeperingen in de wereld. Klik een kaart voor hun doel, leden en banden met andere partijen.', afbeelding: null },
     { titel: 'Wie erin zit', tekst: 'Je ziet de leden die je party kent. Staat er alleen een rol zonder naam, dan weet je dát er iemand is, maar niet wie — dat is precies wat er nog te ontdekken valt.', afbeelding: null },
     { titel: 'Tik om te openen', tekst: 'Elk kaartje toont alleen een beeld en een naam. **Tik erop** en het wordt groot; **tik nog eens** en het draait om naar het volgende blad: gegevens, beschrijving, roddels en geheimen. Met de icoontjes onderaan spring je meteen naar een blad, het pijltjesknopje rechtsonder opent het hele kaartje, en Escape maakt het weer klein.' },
+    { titel: 'Bladeren en zoeken', tekst: 'Bovenaan staan alle tabbladen van het archief, met hoeveel kaartjes erop liggen. Typ je iets, dan zeggen die aantallen **hoeveel er op dat tabblad gevonden is**; tik er een aan en je zoekwoord gaat mee.' },
+    { titel: 'Hoe het ligt', tekst: 'Naast **Op** kies je de volgorde: op naam, op soort of op gebied. Bij een groep staat er een kop boven, en met de knoppen ernaast spring je er meteen heen. Je keuze blijft staan op dit apparaat.' },
+    { titel: 'Nieuw', rol: 'speler', tekst: 'Een rood lint hangt aan wat er bij kwam sinds je hier voor het laatst keek: een **nieuw** kaartje, iemand die je **nu kent**, een **geheim** of een **roddel**. Open het kaartje en het lint is weg. Alles bij elkaar staat op *Overzicht*, met een knop om het in één keer op gezien te zetten.' },
   ] }),
   voorwerpen: () => ({ titel: 'Voorwerpen', stappen: [
     { titel: 'Voorwerpen', tekst: 'Wapens, uitrusting, magische items, zegeningen en gunsten: alles wat je party kent. Met de chips bovenaan filter je op soort. Wat van jou is, staat in je **Boedel**.' },
     { titel: 'Geven en kopen', tekst: 'Een voorwerp uit je Boedel geef je aan een medespeler met *Geven aan…* — meteen, zoals je het over de tafel schuift. Kopen en verkopen doe je in een winkel; de Markt zegt waar iets ligt.' },
     { titel: 'Tik om te openen', tekst: 'Elk kaartje toont alleen een beeld en een naam. **Tik erop** en het wordt groot; **tik nog eens** en het draait om naar het volgende blad: gegevens, beschrijving, roddels en geheimen. Met de icoontjes onderaan spring je meteen naar een blad, het pijltjesknopje rechtsonder opent het hele kaartje, en Escape maakt het weer klein.' },
+    { titel: 'Bladeren en zoeken', tekst: 'Bovenaan staan alle tabbladen van het archief, met hoeveel kaartjes erop liggen. Typ je iets, dan zeggen die aantallen **hoeveel er op dat tabblad gevonden is**; tik er een aan en je zoekwoord gaat mee.' },
+    { titel: 'Hoe het ligt', tekst: 'Naast **Op** kies je de volgorde: op naam, op soort of op rarity. Bij een groep staat er een kop boven, en met de knoppen ernaast spring je er meteen heen. Je keuze blijft staan op dit apparaat.' },
+    { titel: 'Nieuw', rol: 'speler', tekst: 'Een rood lint hangt aan wat er bij kwam sinds je hier voor het laatst keek: een **nieuw** kaartje, iemand die je **nu kent**, een **geheim** of een **roddel**. Open het kaartje en het lint is weg. Alles bij elkaar staat op *Overzicht*, met een knop om het in één keer op gezien te zetten.' },
   ] }),
   documenten: () => ({ titel: 'Documenten', stappen: [
     { titel: 'Documenten', tekst: 'Brieven, kasboeken, aanplakbiljetten, liederen: wat je onderweg op papier (of op een geluidsfragment) tegenkomt. De DM onthult ze wanneer ze ertoe doen — soms eerst vaag, dan lees je alleen wat er op afstand te zien is.' },
     { titel: 'Lezen', tekst: 'Open een document en klik op het perkament voor de **ware grootte**: een lange brief blader je dan om als bladzijden. Brieven die aan jóú gericht zijn staan niet hier maar bij *Berichten* op je eigen tabblad.' },
     { titel: 'Tik om te openen', tekst: 'Elk kaartje toont alleen een beeld en een naam. **Tik erop** en het wordt groot; **tik nog eens** en het draait om naar het volgende blad: gegevens, beschrijving, de tekst zelf, roddels en geheimen. Met de icoontjes onderaan spring je meteen naar een blad, het pijltjesknopje rechtsonder opent het hele kaartje, en Escape maakt het weer klein.' },
+    { titel: 'Bladeren en zoeken', tekst: 'Bovenaan staan alle tabbladen van het archief, met hoeveel kaartjes erop liggen. Typ je iets, dan zeggen die aantallen **hoeveel er op dat tabblad gevonden is**; tik er een aan en je zoekwoord gaat mee.' },
+    { titel: 'Hoe het ligt', tekst: 'Naast **Op** kies je de volgorde: op naam of op soort. Bij een groep staat er een kop boven, en met de knoppen ernaast spring je er meteen heen. Je keuze blijft staan op dit apparaat.' },
+    { titel: 'Nieuw', rol: 'speler', tekst: 'Een rood lint hangt aan wat er bij kwam sinds je hier voor het laatst keek: een **nieuw** kaartje, iemand die je **nu kent**, een **geheim** of een **roddel**. Open het kaartje en het lint is weg. Alles bij elkaar staat op *Overzicht*, met een knop om het in één keer op gezien te zetten.' },
   ] }),
   kaart:      () => ({ titel: 'De kaart', stappen: [
     { titel: 'De kaarten', tekst: 'Alle kaarten die je party kent, van de wereld tot een enkele kelder. Klik een kaart om hem groot te openen. Onder de naam staat hoeveel plekken erop staan, of hoeveel kamers jullie al zagen.' },
@@ -14744,6 +14749,10 @@ const HELP_CONFIG = {
   hulp_kijk_organisaties_info: () => ({ titel: 'Deze organisatie', stappen: [
     { titel: 'Wat je ziet', tekst: 'Het type en het motto staan onder de naam; de beschrijving vertelt waar ze voor staan. Onder **Wie hoort hier bij?** staan de leden die je kent, met hun rol of rang; onder **Waar hoort deze organisatie bij?** staat waar de organisatie zelf onder valt — en of ze een **factie** zijn waar je aanzien bij kunt opbouwen.', afbeelding: null },
     { titel: 'Roddels en geheimen', tekst: 'Wat er over ze verteld wordt staat bij de **roddel**; bij meerdere blader je met de pijltjes. Een **geheim** verschijnt pas als je het ontdekt hebt — bij een gilde of een bende is dat vaak het interessantste dat er over te weten valt.', afbeelding: null },
+  ] }),
+  hulp_kijk_documenten_info: () => ({ titel: 'Dit document', stappen: [
+    { titel: 'Lezen', tekst: 'Klik op het perkament voor de **ware grootte**; een lange brief blader je dan om als bladzijden. Staat er een scan of een geluidsfragment bij, dan vind je dat onder de tekst.' },
+    { titel: 'Op tafel leggen', rol: 'dm', tekst: 'Met **Op het tafelscherm** komt de brief groot op het gedeelde scherm te staan, zonder dat er iets aan de zichtbaarheid verandert.' },
   ] }),
   hulp_kijk_voorwerpen_info: () => ({ titel: 'Dit voorwerp', stappen: [
     { titel: 'Wat je ziet', tekst: 'De kleur van de rand is de **rarity**: grijs (Common) tot goud (Legendary). Staat er *Requires Attunement*, dan moet je je er tijdens een rust aan binden voordat het werkt. Een schadewaarde is een knop: klik erop om de dobbelsteen te gooien.', afbeelding: null },
@@ -15572,6 +15581,11 @@ const HELP_CONFIG = {
       {
         titel: 'Tik om te openen',
         tekst: 'Elk wezen staat er als beeld en naam. **Tik erop** en het kaartje wordt groot; **tik nog eens** en het draait om naar het volgende blad: gegevens, beschrijving en de roddel. Het pijltjesknopje rechtsonder opent het statblok, en Escape maakt het kaartje weer klein.',
+        afbeelding: null,
+      },
+      {
+        titel: 'Hoe het ligt',
+        tekst: 'Naast **Op** kies je de volgorde: op naam, op creature type, op Challenge Rating of op wat je party al weet. Met de knoppen ernaast spring je naar een groep.',
         afbeelding: null,
       },
       {

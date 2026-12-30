@@ -11,6 +11,7 @@
 
 import { api } from './api.js?v=334';
 import { renderStatblock } from './render-statblock.js?v=10';
+import * as kb from './kaartenbak.js?v=1';
 
 const esc  = s => window.app?.esc?.(s) ?? String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 // In een inline handler (`onclick="f('…')"`) decodeert de browser eerst het
@@ -86,8 +87,19 @@ function _gefilterd(monsters) {
     scores.set(m.id, sc);
     return true;
   });
-  return tokens.length ? uit.sort((a, b) => scores.get(b.id) - scores.get(a.id)) : uit;
+  return tokens.length ? uit.sort((a, b) => scores.get(b.id) - scores.get(a.id)) : _groepen(uit).flatMap(g => g.items);
 }
+
+// Zelfde indeling als op de andere tabbladen (zie kaartenbak.js).
+const _groepen = (lijst) => kb.indeel('bestiarium', window._kb.wijze('bestiarium'),
+  lijst.slice().sort((a, b) => String(a.name).localeCompare(String(b.name), 'nl', { sensitivity: 'base' })));
+function _raster(lijst, dm) {
+  const teken = (m) => _card(m, _data.monsters.indexOf(m), dm);
+  if (!lijst.length) return `<p class="best-empty">Geen wezens gevonden.</p>`;
+  if (_zoek || window._kb.wijze('bestiarium') === 'naam') return lijst.map(teken).join('');
+  return _groepen(lijst).map((g, i) => kb.groepKop(g, i) + g.items.map(teken).join('')).join('');
+}
+const _strook = (lijst, dm) => kb.strook({ type: 'bestiarium', wijze: window._kb.wijze('bestiarium'), dm, groepen: _groepen(lijst), aantal: lijst.length, zoekt: !!_zoek });
 
 // ── Wat roept dit wezen op? ────────────────────────────────────────────────
 // Dit stond in het Heldenboek, achter een eigen deur (*Summons & Animal
@@ -118,34 +130,15 @@ function _renderGrid() {
   const _typen = [...new Set(monsters.map(_hoofdType).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'nl'));
   // Sectiekop in dezelfde stijl als de archief-tabbladen (section-banner).
   const head = `
-    <div class="section-banner section-banner--entity section-banner--bestiarium">
-      <div class="section-banner-head">
-        <div class="section-banner-icon-wrap">${icon('skull')}</div>
-        <div class="section-banner-info">
-          <div class="section-banner-label">Bestiarium</div>
-          <div class="section-banner-desc-line">Wezens en hun geheimen</div>
-        </div>
-        <div class="section-banner-search">
-          <div class="sbs-input-wrap">
-            <span class="sbs-icon">\u2315</span>
-            <input type="text" class="sbs-input search-input" placeholder="Zoek wezen\u2026"
-              value="${esc(_zoek)}" oninput="window.bestiarium.zoek(this.value)">
-          </div>
-          <!-- Dezelfde knoppenrij als de andere archieftabbladen: zoeken,
-               trechter, uitleg, plus. De monsterbibliotheek staat ertussen als
-               icoonknop — met een **lijstje**, niet met een boek: dat is het
-               icoon van de hulpknop en die twee stonden naast elkaar. -->
-          ${_typen.length >= 2 ? `<button class="sf-toggle-btn${_type ? ' sf-toggle-btn--active' : ''}"
-            onclick="window.bestiarium.toonFilter()" title="Filter op creature type"><svg width="13" height="11" viewBox="0 0 13 11" fill="currentColor"><polygon points="0,0 13,0 8,5.5 8,11 5,11 5,5.5"/></svg></button>` : ''}
-          ${dm ? `<button class="sbs-add-btn" onclick="window.bestiarium.openLibrary()"
-            title="Naar de monsterbibliotheek in de Meesterkamer">${icon('clipboard-list')}</button>` : ''}
-          ${window._helpBtn?.('bestiarium') ?? ''}
-          ${dm ? `<button class="sbs-add-btn" onclick="window.bestiarium.nieuw()"
-            title="Nieuw wezen">${icon('plus')}</button>` : ''}
-        </div>
-      </div>
-      <div class="section-banner-rule"><span class="section-banner-ornament">◆</span></div>
-    </div>`;
+    ${kb.kop({ ...window._kb.stand('bestiarium', _zoek), zoek: _zoek, woord: 'in bestiarium', invoer: 'window.bestiarium.zoek(this.value)', knoppen: `
+      ${_typen.length >= 2 ? `<button class="sf-toggle-btn${_type ? ' sf-toggle-btn--active' : ''}"
+        onclick="window.bestiarium.toonFilter()" title="Filter op creature type"><svg width="13" height="11" viewBox="0 0 13 11" fill="currentColor"><polygon points="0,0 13,0 8,5.5 8,11 5,11 5,5.5"/></svg></button>` : ''}
+      ${window._helpBtn?.('bestiarium') ?? ''}
+      <!-- De bibliotheek met een lijstje en niet met een boek: dat is het
+           icoon van de hulpknop ernaast. -->
+      ${dm ? `<button class="sbs-add-btn" onclick="window.bestiarium.openLibrary()"
+        title="Naar de monsterbibliotheek in de Meesterkamer">${icon('clipboard-list')}</button>
+      <button class="sbs-add-btn" onclick="window.bestiarium.nieuw()" title="Nieuw wezen">${icon('plus')}</button>` : ''}` })}`;
 
   if (!monsters.length) {
     _container.innerHTML = `${head}<div class="best-wrap">
@@ -184,14 +177,10 @@ function _renderGrid() {
     </div>`;
 
   const zichtbaar = _gefilterd(monsters);
-  const cards = zichtbaar.length
-    ? zichtbaar.map((m) => _card(m, monsters.indexOf(m), dm)).join('')
-    : `<p class="best-empty">Geen wezens gevonden.</p>`;
-  _container.innerHTML = `${head}<div class="best-wrap">
-    ${chips}
-    ${oproepChips}
-    <div class="cards-grid tegel-raster grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-4">${cards}</div>
+  _container.innerHTML = `${head}${chips}${oproepChips}<div class="kb-strook">${_strook(zichtbaar, dm)}</div><div class="best-wrap">
+    <div class="cards-grid tegel-raster grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-4">${_raster(zichtbaar, dm)}</div>
   </div>`;
+  window._kb.laad().then(() => window._kb.kopBij('bestiarium', _container)).catch(() => {});
 }
 
 // Alleen de kaartjes opnieuw tekenen; het zoekveld houdt zo zijn cursor.
@@ -203,9 +192,9 @@ function _tekenKaarten() {
   const dm = _data.role === 'dm';
   const monsters = _data.monsters || [];
   const zichtbaar = _gefilterd(monsters);
-  grid.innerHTML = zichtbaar.length
-    ? zichtbaar.map((m) => _card(m, monsters.indexOf(m), dm)).join('')
-    : `<p class="best-empty">Geen wezens gevonden.</p>`;
+  grid.innerHTML = _raster(zichtbaar, dm);
+  const strook = _container.querySelector('.kb-strook');
+  if (strook) strook.innerHTML = _strook(zichtbaar, dm);
 }
 
 // ── Tegels ────────────────────────────────────────────────────────────────
@@ -489,7 +478,11 @@ window.bestiarium = {
     try { await api.deleteMonster(monsterId); } catch {}
     renderBestiarium();
   },
-  zoek(v) { _zoek = v; _herteken({ zacht: true }); },
+  zoek(v) { _zoek = v; _herteken({ zacht: true }); window._kb.kopBij('bestiarium', _container); },
+  zoekterm: () => _zoek,
+  zetZoek(v) { _zoek = v || ''; },
+  treffers: (tokens) => (_data?.monsters || []).filter(m => _score(m, tokens) >= 0).length,
+  groepen: () => _groepen(_gefilterd(_data.monsters || [])),
   filterType(t) {
     _type = t || null;
     _container?.querySelectorAll('.subtype-filter-bar .sf-chip').forEach(b => {
