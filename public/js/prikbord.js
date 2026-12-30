@@ -34,6 +34,16 @@ export function draad(a, b) {
   return { d: `M ${ax} ${ay} Q ${mx} ${my} ${bx} ${by}`, x: Math.round(x), y: Math.round(y) };
 }
 
+/** Waar het briefje van een draad past: op de draad als het kan, anders er zo dicht mogelijk naast. Nooit over een kaartje of een ander briefje. */
+export function briefjePlek(p, tekst, nodes, bezet = []) {
+  const lang = String(tekst).length * 8.4 + 26, b = Math.min(150, lang) / 2, h = Math.ceil(lang / 150) * 10 + 5;
+  const vrij = (x, y) => !nodes.some(k => x + b > k.x && x - b < k.x + BREED && y + h > k.y && y - h < k.y + 158) && !bezet.some(o => Math.abs(o.x - x) < o.b + b && Math.abs(o.y - y) < o.h + h);
+  for (let r = 0; r <= 260; r += 10) for (const [dx, dy] of [[0, 1], [0, -1], [1, 0], [-1, 0], [.7, .7], [-.7, .7], [.7, -.7], [-.7, -.7]]) {
+    const x = Math.round(p.x + dx * r), y = Math.round(p.y + dy * r); if (vrij(x, y)) return { x, y, b, h };
+  }
+  return { x: p.x, y: p.y, b, h };
+}
+
 /** Het vak waar alles in past. */
 export function vak(nodes, hoogte = () => 150) {
   if (!nodes.length) return null;
@@ -72,10 +82,11 @@ export function kaartHtml(n, { sel, dof, van, src } = {}) {
 }
 
 export function dradenHtml(edges, nodes, sel) {
-  const van = new Map(nodes.map(n => [n.id, n])), goed = edges.filter(e => van.has(e.from) && van.has(e.to)).map(e => ({ e, p: draad(van.get(e.from), van.get(e.to)) }));
+  const van = new Map(nodes.map(n => [n.id, n])), goed = edges.filter(e => van.has(e.from) && van.has(e.to)).map(e => ({ e, p: draad(van.get(e.from), van.get(e.to)) })), bezet = [];
+  for (const g of goed) if (g.e.label) bezet.push(g.l = briefjePlek(g.p, g.e.label, nodes, bezet));
   return {
     svg: goed.map(({ e, p }) => `<g class="pk-draad${sel === e.id ? ' is-sel' : ''}" data-draad="${esc(e.id)}"><path class="pk-schaduw" d="${p.d}"/><path class="pk-touw" d="${p.d}" stroke="${esc(e.color || TOUW[0])}"/><path class="pk-raak" d="${p.d}"/></g>`).join(''),
-    briefjes: goed.filter(({ e }) => e.label).map(({ e, p }) => `<div class="pk-label${sel === e.id ? ' is-sel' : ''}" data-draad="${esc(e.id)}" style="left:${p.x}px;top:${p.y}px;--touw:${esc(e.color || TOUW[0])}">${esc(e.label)}</div>`).join(''),
+    briefjes: goed.filter(({ e }) => e.label).map(({ e, l: p }) => `<div class="pk-label${sel === e.id ? ' is-sel' : ''}" data-draad="${esc(e.id)}" style="left:${p.x}px;top:${p.y}px;--touw:${esc(e.color || TOUW[0])}">${esc(e.label)}</div>`).join(''),
   };
 }
 

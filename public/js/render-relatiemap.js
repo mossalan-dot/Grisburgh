@@ -2,7 +2,7 @@
 // eruitziet staat in prikbord.js, het schuiven en zoomen in doek.js.
 import { api } from './api.js?v=334';
 import { maakDoek, midden, past } from './doek.js?v=1';
-import * as pk from './prikbord.js?v=1';
+import * as pk from './prikbord.js?v=2';
 
 const icon = (...a) => window.icon(...a);
 const src = (id) => api.thumbUrl(id);

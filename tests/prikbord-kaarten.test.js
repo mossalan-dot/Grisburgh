@@ -63,6 +63,13 @@ describe('Hoe het prikbord eruitziet', () => {
   it('zet het briefje van een draad op het stuk dat je kunt zien', () => {
     for (const b of [[400, 0], [30, 210], [-300, 260]]) { const p = P.draad(A, { x: b[0], y: b[1] }), in_ = (k) => p.x > k.x && p.x < k.x + P.BREED && p.y > k.y && p.y < k.y + 150; assert.ok(!in_(A) && !in_({ x: b[0], y: b[1] }), String(b)); }
   });
+  it('legt een briefje nooit over een kaartje of over een ander briefje', () => {
+    const dicht = [{ id: 'a', x: 0, y: 0 }, { id: 'b', x: 160, y: 30 }, { id: 'c', x: 80, y: 200 }], e = [['a', 'b'], ['b', 'c'], ['a', 'c']].map(([from, to], i) => ({ id: 'e' + i, from, to, label: 'gevonden op zijn boot' }));
+    const l = [...P.dradenHtml(e, dicht).briefjes.matchAll(/left:(-?\d+)px;top:(-?\d+)px/g)].map(m => [+m[1], +m[2]]); assert.equal(l.length, 3);
+    for (const [x, y] of l) assert.ok(!dicht.some(k => x + 70 > k.x && x - 70 < k.x + P.BREED && y + 20 > k.y && y - 20 < k.y + 150), `${x},${y}`);
+    for (const [i, a] of l.entries()) for (const b of l.slice(i + 1)) assert.ok(Math.abs(a[0] - b[0]) >= 140 || Math.abs(a[1] - b[1]) >= 40);
+    const los = P.draad(dicht[0], { x: 500, y: 0 }); assert.deepEqual((({ x, y }) => [x, y])(P.briefjePlek(los, 'waard', [])), [los.x, los.y], 'met ruimte ligt het op de draad');
+  });
   it('zoekt ook in aantekeningen en op draden, zonder op accenten te letten', () => {
     const e = [{ from: 'a', to: 'b', label: 'geliefde' }]; assert.ok(P.raak('', A)); assert.ok(P.raak('jan oud', A)); assert.ok(P.raak('Café', { ...A, notes: 'in het cafe' })); assert.ok(P.raak('geliefde', B, e)); assert.ok(!P.raak('jan weg', A));
   });
