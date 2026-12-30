@@ -13,6 +13,8 @@ groot het is. Bijgewerkt 15 sep 2026.
       net kocht; een klein berichtje is genoeg. Te beslissen.
 - [ ] **De meesterkamer** → `docs/voorstel-meesterkamer.md` (29 dec 2026). Vanavond, vanzelf bewaren,
       de telefoon en vinden zijn gebouwd. Nog open: de aankleding per tabblad.
+- [ ] **De aktebouwer** → `docs/voorstel-aktebouwer.md` (30 dec 2026). Vijf fouten (onder meer: ongedaan maken
+      werkt niet na invoegen, en op een telefoon kun je hem niet sluiten) en zes voorstellen. Nog niets gebouwd.
 - [ ] **Filteren op boek in het Heldenboek.** De boekcode (PHB'24, MM, XGE…)
       stond als label linksboven op elke tegel en is er op 12 dec 2026 uit
       gehaald: hij lag op precies dezelfde coördinaat als de actiepil, dus bij
