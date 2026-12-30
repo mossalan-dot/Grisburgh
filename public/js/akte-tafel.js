@@ -10,7 +10,7 @@ export const plat = (s) => Array.from({ length: String(s ?? '').length }, (_, i)
 
 export const CALLOUT = /^>\s*\[!([a-z-]+)\]\s*(.*)$/i;
 const KOP = /^(#{1,6})\s+(.*)$/;
-const NAAM = /(^|[^!])\[\[([^\]]+)\]\]/g;
+const NAAM = /(^|[^!])\[\[([^[\]]+)\]\]/g;
 const EMBED = /!\[\[([^\]]+)\]\]/g;
 
 // ── Wat je kunt invoegen ──
@@ -55,7 +55,7 @@ const VAAK = ['kop', 'kaartje', 'voorlezen', 'gevecht'];
 // ── Kleuren ──
 // Eén regel tekst als html. Alleen kleur en streepjes, nooit een ander lettertype of een andere
 // dikte: deze laag ligt precies achter het tekstvak, en een letter die breder wordt schuift de rest op.
-const STUK = /(!\[\[[^\]\n]+\]\]|\[\[[^\]\n]+\]\]|\bDC ?\d{1,2}\b|\{(?:rood|groen|blauw|goud|paars|oranje|grijs):|\*\*\*|\*\*|\*|__|~~|==)/;
+const STUK = /(!\[\[[^[\]\n]+\]\]|\[\[[^[\]\n]+\]\]|\bDC ?\d{1,2}\b|\{(?:rood|groen|blauw|goud|paars|oranje|grijs):|\*\*\*|\*\*|\*|__|~~|==)/;
 function _inline(regel, ctx) {
   return regel.split(STUK).map((deel, i) => {
     if (i % 2 === 0) return esc(deel);

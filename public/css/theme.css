@@ -36638,7 +36638,7 @@ body.regie-aan .dm-section-layout { padding-bottom: var(--rb-hoogte, 0px); }
 .at-treffer small { display: block; color: #7a5a10; font: 600 11px 'Cinzel', serif; }
 .at-treffer mark { background: #f0cf6a; color: inherit; border-radius: 2px; }
 
-.at-balk { background: #e9dcbb; padding: 6px 12px; flex-wrap: wrap; border-bottom-color: rgba(90,64,24,.3); }
+.at-balk { flex-shrink: 0; position: relative; z-index: 2; background: #e9dcbb; padding: 6px 12px; flex-wrap: wrap; border-bottom-color: rgba(90,64,24,.3); }
 .at-balk .akte-invoeg-btn { min-height: 32px; padding: 4px 11px; font-size: 12px; white-space: nowrap; }
 .at-balk .akte-invoeg-hoofd { background: #5a3a14; border-color: #5a3a14; color: #f7ecd2; }
 .at-balk .akte-invoeg-hoofd:hover { background: #6e4a1c; }
@@ -36742,7 +36742,8 @@ body.regie-aan .dm-section-layout { padding-bottom: var(--rb-hoogte, 0px); }
   .at-vel { max-width: none; min-height: 100%; padding: 18px 16px 40px 22px; border-radius: 0; box-shadow: none; }
   .at-laag > div .at-kant { display: none; }
   .akte-schrijf-voorbeeld { padding: 18px 18px 20vh; }
-  .at-botsing-paar { grid-template-columns: 1fr; }
+  .at-botsing { max-height: 70%; padding: 10px 14px; } .at-botsing-paar { grid-template-columns: 1fr; gap: 8px; }
+  .at-botsing pre { max-height: 15vh; margin-bottom: 6px; } .at-botsing .dm-btn { min-height: 42px; }
 }
 /* Wat er onder een toetsenbord uitsteekt is van het schrijfscherm, niet van de app erachter. */
 .akte-schrijf-overlay.is-typen { box-shadow: 0 0 0 100vmax #e9dcbb; }

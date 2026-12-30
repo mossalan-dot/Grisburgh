@@ -162,6 +162,11 @@ describe('De tekst in kleur', () => {
     const c = T.kleurRegels('> [!buit] Kist\n> erin\n\n> los').map(r => r.cls);
     assert.match(c[0], /at-blok--buit at-blok-kop/); assert.match(c[1], /at-blok--buit/); assert.equal(c[2], ''); assert.equal(c[3], 'at-citaat');
   });
+  it('ziet een naam die je nog typt niet als één lange naam met de volgende', () => {
+    const t = '[[Bram hij heeft [[Teun]] gezien', kent = (n) => n === 'Teun';
+    assert.ok(!T.kleurRegels(t, { kent })[0].html.includes('at-mis'));
+    assert.deepEqual(T.draad(t, { kent }), []);
+  });
   it('zegt alleen dat iets ontbreekt als hij het zeker weet', () => {
     const met = (kent) => T.kleurRegels('[[Teun]]', { kent: () => kent })[0].html.includes('at-mis');
     assert.equal(met(false), true); assert.equal(met(true), false); assert.equal(met(null), false);

@@ -22,7 +22,7 @@ import { api, campagneUitUrl } from './api.js?v=334';
 import { maakConcept } from './bewaren.js?v=1';
 import { maakAkteBewaarder } from './akte-bewaren.js?v=1';
 import { zet, zetAlles, verschil } from './tekstvak.js?v=1';
-import { SOORTEN, draad, kleurRegels, landing, plat, slashBij, slashRijen, zoekIn } from './akte-tafel.js?v=1';
+import { SOORTEN, draad, kleurRegels, landing, plat, slashBij, slashRijen, zoekIn } from './akte-tafel.js?v=2';
 
 const esc  = s => window.app?.esc?.(s) ?? String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 // In een inline handler (`onclick="f('…')"`) decodeert de browser eerst het
