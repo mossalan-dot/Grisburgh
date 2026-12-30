@@ -1,6 +1,6 @@
 import { api, campagneUitUrl, zetCampagne } from './api.js?v=334';
 import { keuzeWoord, SPREUK_VOORWAARDEN } from './geeft.js?v=61';
-import { initCampagne, renderArchiefDeuren, renderAvontuurDeuren, renderDienstenDeuren, renderPersonages, renderLocaties, renderOrganisaties, renderVoorwerpen, renderDocumenten, openEditor, WEAPON_PROPERTIES, PARAMETERIZABLE_PROPS } from "./render-campagne.js?v=677";
+import { initCampagne, renderArchiefDeuren, renderAvontuurDeuren, renderDienstenDeuren, renderPersonages, renderLocaties, renderOrganisaties, renderVoorwerpen, renderDocumenten, openEditor, WEAPON_PROPERTIES, PARAMETERIZABLE_PROPS } from "./render-campagne.js?v=678";
 import { initArchief, renderLogboek, openLogboekEditor } from "./render-archief.js?v=180";
 import { renderKaart, queueFlyTo, verversPins, nieuweKaart } from './render-kaart.js?v=53';
 import { renderDungeon, verversDungeon, plattegrondje, groepVanSpeler } from './render-dungeon.js?v=100';

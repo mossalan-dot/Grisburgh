@@ -100,6 +100,10 @@ describe('De tegels en het venster', () => {
     const css = lees('css', 'theme.css'); for (const k of ['.ds-plaat', '.ds-tekst', '.ds-zij', '.ds-wie-rij', '.kb-strook', '.kb-nieuw', '.kb-vers']) assert.ok(css.includes(k), k);
     assert.match(css, /\.cards-grid\.tegel-raster:has\(> \.kb-groep\) \{ grid-auto-flow: row; \}/, 'dense trekt kaartjes boven hun kop');
   });
+  it('houdt een staand portret naast de tekst, ook als er geen smalle kolom is', () => {
+    assert.match(lees('css', 'theme.css'), /\.ds:not\(:has\(> \.ds-zij\)\):is\(\.ds--liggend, :not\(\.ds--beeld\)\) \{/);
+  });
+  it('zet geen label bij wat je al ziet', () => { assert.match(stuk(C, "tab === 'documenten' && [", 'continue'), /'docType', 'briefstijl'/); assert.match(stuk(C, 'const _heroBadges = ', '\n'), /b\.label !== 'NPC'/); });
   it('zet het maatje van het venster weer terug', () => { assert.match(stuk(lees('js', 'app.js'), 'function openModal(', '\n}\n'), /classList\.remove\('modal--wide', 'modal--kaartje'\)/); });
   it('geeft elk tabblad een boekje, ook het venster van een document', () => { for (const k of ['personages', 'locaties', 'organisaties', 'voorwerpen', 'documenten']) assert.match(lees('js', 'app.js'), new RegExp(`hulp_kijk_${k}_info:`)); });
 });

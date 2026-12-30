@@ -36845,7 +36845,7 @@ button.av-mens:hover { background: rgba(196,168,122,.28); }
 @media (min-width: 821px) {
   .ds { grid-template-columns: minmax(0, 1fr) 274px; grid-template-areas: 'tekst zij'; gap: 18px 26px; } .ds-plaat { grid-area: plaat; } .ds-tekst { grid-area: tekst; } .ds-zij { grid-area: zij; }
   .ds--beeld { grid-template-columns: 290px minmax(0, 1fr); grid-template-areas: 'plaat tekst' 'zij tekst'; grid-template-rows: auto 1fr; }
-  .ds--beeld.ds--liggend { grid-template-columns: minmax(0, 1fr) 274px; grid-template-areas: 'plaat zij' 'tekst zij'; } .ds:not(:has(.ds-zij)) { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'plaat' 'tekst'; }
+  .ds--beeld.ds--liggend { grid-template-columns: minmax(0, 1fr) 274px; grid-template-areas: 'plaat zij' 'tekst zij'; } .ds:not(:has(> .ds-zij)):is(.ds--liggend, :not(.ds--beeld)) { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'plaat' 'tekst'; }
 }
 @media (max-width: 760px) {
   .kb-kop { padding: 6px 10px 8px; } .kb-tab { flex-direction: column; justify-content: center; gap: 3px; min-height: 58px; padding: 0 9px; font: 15px/1 'Crimson Text', serif; } .kb-tab .icon { width: 19px; height: 19px; } .kb-tab b { position: absolute; top: 6px; left: calc(50% + 12px); font-size: 13px; } .kb-tab.heeft-treffer b { padding: 2px 6px; } .kb-stip { right: auto; left: calc(50% - 18px); top: 7px; }

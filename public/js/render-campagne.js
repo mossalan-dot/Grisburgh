@@ -7170,7 +7170,7 @@ window._openDetail = async (tab, id, isBack = false, openTabKey = null) => {
   // afbeeldingen in de carousel blijven wél gewoon werken.)
   const _primaryCaption = '';   // was: e.data?.imgCaption || ''
   // Wat al onder de naam staat (gebied, soort) hoeft niet nog eens op de plaat.
-  const _heroBadges = tab === 'personages' ? getCardBadges(tab, e) : [];
+  const _heroBadges = tab === 'personages' ? getCardBadges(tab, e).filter(b => b.label !== 'NPC') : [];
   // Afbeelding — simpel gecentreerd met perkamentachtergrond
   const _d = e.data || {};
   // Armor AC pill — berekend voor hero-overlay en chips-sectie
@@ -7404,7 +7404,8 @@ window._openDetail = async (tab, id, isBack = false, openTabKey = null) => {
     // als pil werd een hele brief tot één regel platgeslagen.
     if (field.type === 'perkament') continue;
     // Het documenttype staat al in de ondertitel onder de naam.
-    if (tab === 'documenten' && field.key === 'docType') continue;
+    // en hoe hij eruitziet, dat zie je.
+    if (tab === 'documenten' && ['docType', 'briefstijl'].includes(field.key)) continue;
     // Betrokkenen heeft zijn eigen rij chips hieronder; als pil kwam zijn ruwe
     // JSON in beeld.
     if (field.type === 'betrokkenen') continue;
