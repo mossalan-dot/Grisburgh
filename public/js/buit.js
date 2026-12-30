@@ -5,7 +5,7 @@
 // `kaart`, `wie`, `paneelHtml` en `dmHtml` geven een string terug en halen niets op. Een
 // voorwerp zonder afbeelding krijgt de tekening van de werkbank (blauwdruk.js).
 
-import { api } from './api.js?v=334';
+import { api } from './api.js?v=336';
 import { maakKist, besteVan, KLEUR } from './kist.js?v=2';
 
 const ic = (naam, o) => window.icon(naam, o);

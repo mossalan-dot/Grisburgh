@@ -10,7 +10,7 @@
 // De server zegt hoeveel wapens je kent (`klassekracht/mastery`), de tekeningen
 // komen uit medaille.js en schets.js, de klanken uit kast-klank.js.
 import { stijl, vaandel } from './subklasse.js?v=1';
-import { api } from './api.js?v=334';
+import { api } from './api.js?v=336';
 import { zetVerf } from './blauwdruk.js?v=5';
 import { afdruk, lintje, MASTERY, medaille } from './medaille.js?v=5';
 import { schetsSvg, speelSchets } from './schets.js?v=10';

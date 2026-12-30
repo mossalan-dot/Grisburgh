@@ -9,7 +9,7 @@
 // uitvoeren gaat langs de gewone `klassekracht`-actie. Het schilderen zelf zit in
 // penseel.js. Het tafelscherm gebruikt hetzelfde vel (`maakVel`), dus daar zie je
 // dezelfde beweging.
-import { api } from './api.js?v=334';
+import { api } from './api.js?v=336';
 import { pad as padVan } from './paden.js?v=2';
 import { figuur, haal, houding, landschap, INKT, ROOD, spat, STAND, vloei, zacht } from './penseel.js?v=2';
 import { isStil, slag, speel, toon, vlaag, wek, zetStil } from './werkbank-klank.js?v=8';

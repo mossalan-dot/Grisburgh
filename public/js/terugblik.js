@@ -18,7 +18,7 @@
 // Side-effect module, net als `tafels.js`: zet `window._terugblikCinematic`
 // en `window._terugblikSluit`.
 
-import { api } from './api.js?v=334';
+import { api } from './api.js?v=336';
 import { bestand, sterkte } from './klankbord.js?v=1';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c =>

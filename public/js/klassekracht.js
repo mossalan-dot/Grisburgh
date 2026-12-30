@@ -11,7 +11,7 @@
 // die een tweede actie pakt, inkt voor een Monk, stralen eldritch-licht voor
 // een Warlock. Zelfde opbouw als de brul van de Barbarian, andere kleur.
 
-import { api } from './api.js?v=334';
+import { api, KIJK_ID } from './api.js?v=336';
 import { bestand } from './klankbord.js?v=1';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c =>
@@ -67,19 +67,19 @@ let afdruk, patronVan, zegel, medaille, blauwdrukSvg, rang, zetVerf;
 const _patron = () => import('./patron.js?v=3').then(m => { ({ patronVan, zegel } = m); });
 const _druk = () => import('./blauwdruk.js?v=5').then(m => { ({ blauwdrukSvg, rang, zetVerf } = m); });
 const SPEL = {
-  veldboek:     () => Promise.all([import('./veldboek.js?v=11'), import('./sporen.js?v=5')]).then(([m, s]) => { veldboek = m; afdruk = s.afdruk; veldboek.zetOmgeving(OMGEVING); }),
-  contract:     () => Promise.all([import('./contract.js?v=5').then(m => { contract = m; }), _patron()]),
-  lettertjes:   () => Promise.all([import('./lettertjes.js?v=3').then(m => { lettertjes = m; }), _patron()]),
-  werkbank:     () => Promise.all([import('./werkbank.js?v=8').then(m => { werkbank = m; }), _druk()]),
-  medaillekast: () => Promise.all([import('./medaillekast.js?v=17').then(m => { medaillekast = m; }), import('./medaille.js?v=5').then(m => { medaille = m.medaille; }), _druk()]),
-  liedboek:     () => import('./liedboek.js?v=6').then(m => { liedboek = m; }),
-  inktrol:      () => import('./inktrol.js?v=4').then(m => { inktrol = m; }),
-  schaduwpad:   () => import('./schaduwpad.js?v=4').then(m => { schaduwpad = m; }),
-  jacht:        () => import('./jacht.js?v=6').then(m => { jacht = m; }),
-  klok:         () => import('./klok.js?v=7').then(m => { klok = m; }),
-  rots:         () => import('./rots.js?v=2').then(m => { rots = m; }),
-  oerbron:      () => import('./oerbron.js?v=4').then(m => { oerbron = m; }),
-  eed:          () => import('./eed.js?v=5').then(m => { eed = m; }),
+  veldboek:     () => Promise.all([import('./veldboek.js?v=13'), import('./sporen.js?v=5')]).then(([m, s]) => { veldboek = m; afdruk = s.afdruk; veldboek.zetOmgeving(OMGEVING); }),
+  contract:     () => Promise.all([import('./contract.js?v=7').then(m => { contract = m; }), _patron()]),
+  lettertjes:   () => Promise.all([import('./lettertjes.js?v=5').then(m => { lettertjes = m; }), _patron()]),
+  werkbank:     () => Promise.all([import('./werkbank.js?v=10').then(m => { werkbank = m; }), _druk()]),
+  medaillekast: () => Promise.all([import('./medaillekast.js?v=19').then(m => { medaillekast = m; }), import('./medaille.js?v=5').then(m => { medaille = m.medaille; }), _druk()]),
+  liedboek:     () => import('./liedboek.js?v=8').then(m => { liedboek = m; }),
+  inktrol:      () => import('./inktrol.js?v=6').then(m => { inktrol = m; }),
+  schaduwpad:   () => import('./schaduwpad.js?v=6').then(m => { schaduwpad = m; }),
+  jacht:        () => import('./jacht.js?v=8').then(m => { jacht = m; }),
+  klok:         () => import('./klok.js?v=9').then(m => { klok = m; }),
+  rots:         () => import('./rots.js?v=5').then(m => { rots = m; }),
+  oerbron:      () => import('./oerbron.js?v=7').then(m => { oerbron = m; }),
+  eed:          () => import('./eed.js?v=7').then(m => { eed = m; }),
 };
 const _geladen = {};
 /** Haal deze spellen op. Eén keer: een tweede aanroep krijgt dezelfde belofte. Mislukt het, dan mag het opnieuw. */
@@ -255,8 +255,9 @@ function _gunstHtml(k) {
       <div class="kk-pact-lijst">${lijst.map(a => `<button type="button" class="kk-chip" data-kk-gunst="${esc(a.id)}"${a.beschikbaar ? '' : ` title="${esc(a.waarom)}"`}>${esc(a.label)}${a.beschikbaar ? '' : ' <i>op</i>'}</button>`).join('')}</div>
       <button type="button" class="kk-boek kk-boek--lettertjes" data-kk-gunst="">${ic('feather')} De kleine lettertjes<span>Vraag iets</span></button></div>`;
 }
-function _pactOpen(naar) {
-  contract.openen({ id: window._lastCharId, naar, kracht: () => _stand, naam: () => _stand?.persoon?.naam || '', ververs: krachtBlok });
+function _pactOpen(naar, kijk) {
+  contract.openen({ id: kijk ? KIJK_ID : window._lastCharId, naar, kijk: !!kijk, kracht: () => kijk || _stand,
+    naam: () => (kijk || _stand)?.persoon?.naam || '', ververs: () => { if (!kijk) krachtBlok(); } });
 }
 
 // Voor wie een Bard speelt: een tik op een gezicht legt meteen zijn lied klaar.
@@ -341,15 +342,16 @@ function _medaillesHtml(q) {
       <button type="button" class="kk-boek kk-boek--medailles" data-kk-medaille="">${ic('award')} De medaillekast<span>${open > 0 ? (open === 1 ? 'Nog 1 wapen te kiezen' : `Nog ${open} wapens te kiezen`) : `${q.wapens.length} wapens`}</span></button>
     </div>`;
 }
-function _werkbankOpen(naar) {
-  werkbank.openen({ id: window._lastCharId, naar, kracht: () => _stand, ververs: krachtBlok, eigenKlik: () => { _eigenKlik = Date.now(); } });
+function _werkbankOpen(naar, kijk) {
+  werkbank.openen({ id: kijk ? KIJK_ID : window._lastCharId, naar, kijk: !!kijk, kracht: () => kijk || _stand,
+    ververs: () => { if (!kijk) krachtBlok(); }, eigenKlik: () => { _eigenKlik = Date.now(); } });
 }
 
 const _wildshape = () => _stand?.klassen.find(k => k.wildshape);
-function _boekOpen(naam) {
-  const id = window._lastCharId;
-  veldboek.openen({ id, naam, omgeving: OMGEVING, kracht: () => _stand, eigen: _eigenWaarden, mens: _ik,
-    ververs: krachtBlok, mensWorden: () => _mensWorden(id), eigenKlik: () => { _eigenKlik = Date.now(); } });
+function _boekOpen(naam, kijk) {
+  const id = kijk ? KIJK_ID : window._lastCharId;
+  veldboek.openen({ id, naam, kijk: !!kijk, omgeving: OMGEVING, kracht: () => kijk || _stand, eigen: _eigenWaarden, mens: _ik,
+    ververs: () => { if (!kijk) krachtBlok(); }, mensWorden: () => _mensWorden(id), eigenKlik: () => { _eigenKlik = Date.now(); } });
 }
 // Wie er verandert: het portret van het blad dat openstaat, ook bij de DM.
 const _ik = () => ({ thumb: _stand?.persoon?.thumb || window._lastCharId, focus: _stand?.persoon?.focus || '', naam: _stand?.persoon?.naam || '' });
@@ -522,12 +524,21 @@ function _slotkeusBinden(plek) {
 
 // Hoe elk spel opengaat, met `naar` als de kracht waar het bij begint. Eén lijst voor het
 // blad en voor het beurtscherm (beurt.js).
-const _bij = (naar) => ({ id: window._lastCharId, naar, kracht: () => _stand, naam: () => _stand?.persoon?.naam || '', ververs: krachtBlok, eigenKlik: () => { _eigenKlik = Date.now(); } });
+// `kijk` is een verzonnen stand: dan draait het spel op een personage dat niet
+// bestaat. Hij wordt hier **vastgehouden** en niet uit een module-variabele
+// gelezen — een spel houdt dit object zijn hele leven vast, en als `kracht()`
+// later terugviel op `_stand` keek je ineens naar je eigen personage.
+const _bij = (naar, kijk) => ({ id: kijk ? KIJK_ID : window._lastCharId, naar, kijk: !!kijk,
+  kracht: () => kijk || _stand, naam: () => (kijk || _stand)?.persoon?.naam || '',
+  ververs: () => { if (!kijk) krachtBlok(); }, eigenKlik: () => { _eigenKlik = Date.now(); } });
 const OPENT = {
   boek: _boekOpen, pact: _pactOpen, werkbank: _werkbankOpen,
-  lied: (n) => liedboek.openen(_bij(n)), inkt: (n) => inktrol.openen(_bij(n)), sluip: () => schaduwpad.openen(_bij()), jacht: () => jacht.openen(_bij()),
-  gunst: (n) => lettertjes.openen(_bij(n)), klok: (n) => klok.openen(_bij(n)), rots: (n) => window._rotsOpen?.(n),
-  oer: (n) => oerbron.openen(_bij(n)), eed: (n) => eed.openen(_bij(n)), medaille: (n) => medaillekast.openen(_bij(n)),
+  lied: (n, kijk) => liedboek.openen(_bij(n, kijk)), inkt: (n, kijk) => inktrol.openen(_bij(n, kijk)),
+  sluip: (n, kijk) => schaduwpad.openen(_bij(undefined, kijk)), jacht: (n, kijk) => jacht.openen(_bij(undefined, kijk)),
+  gunst: (n, kijk) => lettertjes.openen(_bij(n, kijk)), klok: (n, kijk) => klok.openen(_bij(n, kijk)),
+  rots: (n, kijk) => window._rotsOpen?.(n, kijk),
+  oer: (n, kijk) => oerbron.openen(_bij(n, kijk)), eed: (n, kijk) => eed.openen(_bij(n, kijk)),
+  medaille: (n, kijk) => medaillekast.openen(_bij(n, kijk)),
 };
 // Het spel van een class, voor wie er van buiten heen wil.
 const DEUR = [
@@ -536,6 +547,56 @@ const DEUR = [
   ['rots', 'De rotswand', 'mountain', k => k.id === 'barbarian'], ['oer', 'De Bron', 'droplets', k => k.oerbron], ['eed', 'De Eed', 'shield', k => k.eed],
   ['gunst', 'De kleine lettertjes', 'scroll-text', k => k.lettertjes?.gunsten.length], ['werkbank', 'De werkbank', 'hammer', k => k.werkbank],
 ];
+// ── Het spel van een class bekijken zonder hem te spelen ─────────────────────
+// Op het kaartje van een class in het Heldenboek staat een knop naar zijn spel.
+// Dat boek wordt vooral door de DM opengeslagen, en die speelt geen Barbarian;
+// een knop die alleen voor de speler van díé class werkt, werkt dus op dertien
+// van de veertien kaartjes niet. Daarom draait hij hier op een **verzonnen
+// personage van level 20** (`GET /klassekracht/kijk/:klasse`), en houdt
+// `api.js` alles tegen wat zo'n stand zou willen bewaren.
+//
+// Welk spel bij welke class hoort wordt **niet** apart opgeschreven: dezelfde
+// `DEUR`-regels die je eigen blad gebruikt, losgelaten op die verzonnen stand.
+// Een kracht die er morgen bij komt verschijnt daarmee vanzelf ook hier.
+const MODULE = { boek: 'veldboek', lied: 'liedboek', inkt: 'inktrol', sluip: 'schaduwpad',
+  jacht: 'jacht', klok: 'klok', rots: 'rots', oer: 'oerbron', eed: 'eed', gunst: 'lettertjes',
+  werkbank: 'werkbank', pact: 'contract', medaille: 'medaillekast' };
+// Twee spellen staan niet in `DEUR`, want op je eigen blad open je ze ergens
+// anders: Het Pact van de Warlock (bij zijn invocations) en de medaillekast
+// van de martials (die hangt aan het personage, niet aan een class).
+const KAART_DEUR = [
+  ['pact', 'Het Pact', 'scroll-text', (k) => k.pact],
+  ['medaille', 'De medaillekast', 'award', (k, stand) => !!stand.medailles],
+];
+const _kijkCache = new Map();
+
+/** De verzonnen stand van een class, en welke spellen erbij horen. */
+async function kijkDeuren(klasse) {
+  if (!klasse) return { stand: null, deuren: [] };
+  if (!_kijkCache.has(klasse)) {
+    _kijkCache.set(klasse, api.get(`/klassekracht/kijk/${encodeURIComponent(klasse)}`)
+      .then((r) => (r?.kracht ? { ...r.kracht, _rage: r.rage || null } : null)).catch(() => null));
+  }
+  const stand = await _kijkCache.get(klasse);
+  if (!stand) return { stand: null, deuren: [] };
+  const deuren = [];
+  for (const k of stand.klassen || []) {
+    for (const [spel, naam, icoon, test] of [...DEUR, ...KAART_DEUR]) {
+      if (test(k, stand) && !deuren.some((d) => d.spel === spel)) deuren.push({ spel, naam, icoon, thema: k.thema });
+    }
+  }
+  return { stand, deuren };
+}
+
+/** Open dat spel in kijkstand: alles staat er, niets wordt bewaard. */
+async function kijkOpen(klasse, spel) {
+  const { stand } = await kijkDeuren(klasse);
+  if (!stand || !MODULE[spel]) return false;
+  await laad(MODULE[spel]);
+  await OPENT[spel]?.(undefined, stand);
+  return true;
+}
+
 const krachtDeuren = () => (_stand?.klassen || []).flatMap(k => DEUR.filter(d => d[3](k)).map(([spel, naam, icoon]) => ({ spel, naam, icoon, thema: k.thema })));
 /** Dezelfde knoppen naar het spel van je class, bovenaan Vaardigheden. Een kopie van wat op je blad staat, dus altijd gelijk. */
 function deurenOver() {
@@ -861,3 +922,5 @@ window._werkbankPlaatje = (item) => {
 };
 // Het tafelscherm weet niet wie er straks iets doet, en mag niet haperen: dat haalt ze rustig allemaal.
 setTimeout(() => { if (window._isDisplayMode) laad(...Object.keys(SPEL)).catch(() => {}); }, 5000);
+// Het Heldenboek vraagt hier welke spellen bij een class horen en opent ze in kijkstand.
+window._klasseSpel = { deuren: kijkDeuren, open: kijkOpen };

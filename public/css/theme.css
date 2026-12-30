@@ -36226,3 +36226,20 @@ button.nb-sub { cursor: pointer; } button.nb-sub:not(.is-aan):hover { background
 /* Behalve de schets: dat is een tekening die precies past, en een schuifbalk
    naast een canvas dat niets te schuiven heeft leest als een fout. */
 .tegel-blad[data-soort="schets"] .tegel-vel-tekst { overflow: hidden; }
+
+/* ── De knop naar het klassespel ───────────────────────────────────────────
+   Hij leent `.vk-naar-spreuken` — dezelfde rij, dezelfde maat als *Class
+   table* en *Spell list* — en zet er alleen een eigen kleurtje op, want hij
+   opent iets anders dan een lijst: een scherm waarin je iets dóét. */
+.vk-naar-spreuken.vk-naar-spel {
+  border-color: color-mix(in srgb, var(--vk-kleur, #8a6d3f) 55%, transparent);
+  background: color-mix(in srgb, var(--vk-kleur, #8a6d3f) 12%, transparent);
+}
+.vk-naar-spreuken.vk-naar-spel:hover {
+  background: color-mix(in srgb, var(--vk-kleur, #8a6d3f) 22%, transparent);
+}
+/* De plek zelf is geen doos: de knoppen erin horen in de rij te staan alsof
+   ze er direct in stonden, en zolang hij leeg is neemt hij niets in beslag.
+   (Niet `:empty { display: none }` erbij — dat zou als latere regel juist
+   weer van `contents` winnen, en leeg is met `contents` al onzichtbaar.) */
+.vk-spel { display: contents; }

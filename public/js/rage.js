@@ -12,11 +12,11 @@
 // De server houdt de stand bij (`/characters/:id/rage`); hier wordt alleen
 // getekend en geklikt. Side-effect module, net als `terugblik.js`.
 
-import { api } from './api.js?v=334';
+import { api } from './api.js?v=336';
 import { bestand, eigen } from './klankbord.js?v=1';
 // De rotswand komt pas als er iemand raast; zie `laad()` in klassekracht.js.
 let rots, _halen;
-const rotsLaden = () => (_halen ||= import('./rots.js?v=2').then(m => { rots = m; }, e => { _halen = null; throw e; }));
+const rotsLaden = () => (_halen ||= import('./rots.js?v=5').then(m => { rots = m; }, e => { _halen = null; throw e; }));
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -138,9 +138,17 @@ async function rageBlok() {
 }
 
 /** Open de rotswand, eventueel bij een klap die al gekozen is. */
-function _wand(naar = '') {
-  rots.openen({ id: window._lastCharId, naar, kracht: () => window._krachtStand?.(),
-    ververs: () => Promise.all([rageBlok(), window._krachtBlok?.()]),
+// `kijk` is een verzonnen stand uit het Heldenboek: de wand staat er, maar er
+// gaat niets de deur uit. Hij wordt vastgehouden en niet opgezocht, zodat het
+// spel later niet alsnog naar jóuw Barbarian kijkt.
+// **Hij laadt zijn eigen module.** Op het blad gebeurt dat een regel eerder
+// (bij het aanzetten van Rage), maar vanaf een klassekaartje in het Heldenboek
+// komt hij koud binnen: dan was `rots` nog undefined en ging er niets open.
+async function _wand(naar = '', kijk) {
+  try { await rotsLaden(); } catch { window._showToast?.('De rotswand laadt niet. Ververs de pagina.'); return; }
+  rots.openen({ id: kijk ? 'kijk' : window._lastCharId, naar, kijk: !!kijk, rage: kijk?._rage || null,
+    kracht: () => kijk || window._krachtStand?.(),
+    ververs: () => { if (!kijk) return Promise.all([rageBlok(), window._krachtBlok?.()]); },
     eigenKlik: () => { _eigenKlik = Date.now(); window._krachtEigenKlik?.(); } });
 }
 

@@ -1,4 +1,4 @@
-import { api } from './api.js?v=334';
+import { api } from './api.js?v=336';
 import { renderStatblock } from './render-statblock.js?v=10';
 import * as kb from './kaartenbak.js?v=3';
 
@@ -6333,7 +6333,7 @@ window._makerVoorDm = async () => {
     gid = keuze;
   }
   try {
-    await import('./personage-maken.js?v=281');
+    await import('./personage-maken.js?v=283');
     // Zodra de maker dichtgaat staat het kaartje er; het raster erachter weet
     // dat nog niet. Hetzelfde als na het opslaan van een nieuw kaartje: open
     // en in beeld.

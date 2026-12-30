@@ -11,7 +11,7 @@ import { VAKKEN, ALTIJD, beurtStand, spellsPerVak, vakVanVoorwerp, klap, dezeBeu
 import { portret } from './combat-canvas.js?v=60';
 import { actiesUitTekst, ACTIE_SOORTEN } from './geeft.js?v=62';
 import { COND_INFO, COND_LABEL, COND_ICON } from './conditions.js?v=8';
-import { api } from './api.js?v=334';
+import { api } from './api.js?v=336';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ic = (n, o) => window.icon?.(n, o) || '';

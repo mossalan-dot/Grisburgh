@@ -1,6 +1,6 @@
 // De kaarten van de wereld: één kaart op het hele scherm, met de plekken die je
 // kent. Schuiven en zoomen staat in doek.js, de lijst en de namen in plekken.js.
-import { api } from './api.js?v=334';
+import { api } from './api.js?v=336';
 import { maakDoek, midden } from './doek.js?v=1';
 import * as pl from './plekken.js?v=1';
 

@@ -14,7 +14,7 @@
 // Wat er gebeurt beslist de server (routes/api.js, zoek op "Gevechtsregie");
 // dit bestand tekent alleen. Side-effect import in app.js, net als rage.js.
 
-import { api } from './api.js?v=334';
+import { api } from './api.js?v=336';
 import { eigen } from './klankbord.js?v=1';
 
 const ic = (n, o) => window.icon?.(n, o) || '';

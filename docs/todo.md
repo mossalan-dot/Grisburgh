@@ -1210,3 +1210,20 @@ Les voor de volgende browsermeting: vraag een container die hertekend wordt
 elke keer opnieuw op (`const P = () => document.getElementById(...)`), en
 gebruik `checkVisibility()` in plaats van `offsetParent` — dat laatste meldt
 zelfs bij een vers aangemaakte lege `<details>` "zichtbaar".
+
+## Twee dingen rond het lexicon en de koppelingen (30 dec 2026)
+
+- **Een tool in een class feature wijst nergens heen.** Features noemen
+  voortdurend een stuk gereedschap bij naam — *Smith's Tools*, *Thieves'
+  Tools*, *Tinker's Tools* — en dat is sinds 30 dec een voorwerpkaartje in het
+  archief, maar de tekst linkt er niet heen. Dezelfde behandeling als
+  spreuknamen zou kunnen (`spreuken.linkInProza`): een naam van twee woorden
+  of meer die een kaartje heeft wordt een knop. Let op dezelfde valkuil als
+  daar: alleen namen van twee woorden, anders wordt elke "rope" en "net" in een
+  zin een link.
+- **"magic weapon" is geen spreuk.** De koppeling naar het spreukenboek pakt
+  die woorden ook als ze gewoon als omschrijving in een zin staan ("your
+  attacks count as magic weapons"). Hoofdlettergevoelig maken lost dat op: de
+  spreuk heet *Magic Weapon*, de omschrijving niet. Geldt voor `linkInProza` in
+  `render-spreuken.js`; in een spreukenlijst (`linkInDom`) mag het ongevoelig
+  blijven, want daar staan alleen spreuknamen.

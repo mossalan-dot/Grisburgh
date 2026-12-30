@@ -1,7 +1,7 @@
 // De rotswand van de Barbarian: je pad staat erop geschilderd, en je slaat hem stuk om
 // in Rage te gaan. Raas je al, dan breek je er losse stenen mee: Brutal Strike, Frenzy en
 // wat je pad verder kan. De scherven staan in rotsspel.js, de grot en de verf in grot.js.
-import { api } from './api.js?v=334';
+import { api } from './api.js?v=336';
 import { binnen, maakRots, reeks } from './rotsspel.js?v=1';
 import { beschilder, hand, OKER, pad, sein, steen, wand } from './grot.js?v=1';
 import { meng } from './subklasse.js?v=1';
@@ -191,7 +191,13 @@ function _slaSteen(x, y) { if (!binnen('blok', x, y, 1.5)) [x, y] = [Math.max(-.
 function _zelf() { if (_bezig || _mis()) return; if (_na) _klaarzetten(); _zeg(''); (_S || _K).auto = true; $('rw-brief').scrollTop = 0; }
 const _fout = (e) => window._showToast?.(e?.message || 'Dat lukte niet');
 const _post = (pad, body = {}) => api.post(`/characters/${_h.id}/${pad}`, body);
-async function _haal() { try { _R = (await api.get(`/characters/${_h.id}/rage`))?.rage || null; } catch { _R = null; } }
+// In een kijkstand is er geen personage om de Rage-stand van op te halen; die
+// komt dan mee uit het Heldenboek. Zonder stand gaat de wand niet open, en dan
+// zou de knop op het Barbarian-kaartje niets doen.
+async function _haal() {
+  if (_h?.rage) { _R = _h.rage; return; }
+  try { _R = (await api.get(`/characters/${_h.id}/rage`))?.rage || null; } catch { _R = null; }
+}
 
 // De wand is om: pas nu gaat er een Rage af, met alles wat er bij je pad vanzelf bij hoort.
 async function _inRage() {

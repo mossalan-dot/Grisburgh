@@ -46,7 +46,30 @@ const _FOUT_BIJ_STATUS = {
 };
 const _GEEN_VERBINDING = 'Geen verbinding met de server. Kijk of je wifi het doet en probeer het zo nog eens.';
 
+// **Een kijkstand schrijft nooit.** Het klassespel van een class is vanaf zijn
+// kaartje in het Heldenboek te openen, ook als je die class niet speelt — dan
+// draait hij op een verzonnen personage met het id `kijk`. Dat id wordt hier
+// tegengehouden en niet in elk spel apart: er zijn er twaalf, met samen twintig
+// plekken die iets versturen, en de dertiende die er morgen bij komt erft deze
+// regel vanzelf. Zonder deze poort ging er een `POST /characters/kijk/…` de deur
+// uit die met een 403 terugkwam — een foutmelding voor iets wat gewoon niet de
+// bedoeling was.
+export const KIJK_ID = 'kijk';
+const _isKijk = (path) => /\/characters\/kijk(\/|$)/.test(path);
+
 async function request(path, opts = {}) {
+  if (_isKijk(path)) {
+    // Schrijven zegt het hardop; lezen gebeurt stil. Een spel vraagt bij het
+    // opengaan soms nog iets op over jóuw personage (zijn Rage-stand, zijn
+    // spreuken), en dat personage bestaat hier niet. Een leeg antwoord is dan
+    // het eerlijke antwoord — een 403 zou een foutmelding opleveren voor iets
+    // wat gewoon niet van toepassing is, en in het foutenlogboek belanden.
+    if ((opts.method || 'GET').toUpperCase() !== 'GET') {
+      window._showToast?.('Dit is een kijkstand — hier wordt niets bewaard.');
+      return null;
+    }
+    return {};
+  }
   let res;
   try {
     res = await fetch(BASE + metAlsSpeler(metCampagne(path)), {

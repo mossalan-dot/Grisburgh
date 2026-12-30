@@ -1,7 +1,7 @@
 // De klokkentoren van de Cleric: trek aan het touw tot de klok slaat, en elke
 // Channel Divinity rolt over het kerkhof. De slinger staat in klokspel.js, de klok,
 // de toren en de ondoden in toren.js. Hier staan het beeld, de klank en het scherm.
-import { api } from './api.js?v=334';
+import { api } from './api.js?v=336';
 import { reeks } from './sigil.js?v=4';
 import { maakKlok } from './klokspel.js?v=3';
 import { DORPEL, HORIZON, klok, ondode, ONDOOD, toren, uitzicht, wijd } from './toren.js?v=3';

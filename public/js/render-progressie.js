@@ -2,7 +2,7 @@
  * render-progressie.js — Skill trees / klasse-progressie op het personagetabblad
  */
 
-import { api } from './api.js?v=334';
+import { api } from './api.js?v=336';
 import * as tabs from './bladtabs.js?v=5';
 import * as bij from './bijhouden.js?v=2';
 import { beheert } from './blad.js?v=5';

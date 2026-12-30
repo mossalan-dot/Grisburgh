@@ -9,7 +9,7 @@
  * en een beschrijving-preview in de body.
  */
 
-import { api } from './api.js?v=334';
+import { api } from './api.js?v=336';
 import { renderStatblock } from './render-statblock.js?v=10';
 import * as kb from './kaartenbak.js?v=3';
 

@@ -7109,6 +7109,34 @@ router.delete('/characters/:characterId/summons/:summonId', attachRole, (req, re
   res.json({ ok: true });
 });
 
+// **Het klassespel bekijken zonder het te spelen.** Op het kaartje van een
+// class in het Heldenboek staat een knop naar zijn spel — de rotswand van de
+// Barbarian, de klokkentoren van de Cleric. Dat Heldenboek wordt vooral door
+// de DM opengeslagen, en die speelt geen Barbarian; een knop die alleen voor
+// één speler werkt, werkt dus op dertien van de veertien kaartjes niet.
+//
+// Hij bouwt **geen tweede stand** maar draait dezelfde `_kkStand` op een
+// verzonnen personage: een wegwerpkopie van de dm-state met één profiel erin
+// (deze class, level 20, niets verbruikt). Alles wat een spel leest — bronnen,
+// acties, wat waarom niet kan — klopt daardoor vanzelf, ook als er morgen een
+// kracht bij komt. Er wordt niets weggeschreven: de kopie is een object dat na
+// dit verzoek verdwijnt, en de client stuurt zijn knoppen naar `characters/kijk`,
+// een id dat `api.js` tegenhoudt voordat het verzoek de deur uit gaat.
+const _KIJK = '__kijk';
+router.get('/klassekracht/kijk/:klasse', attachRole, (req, res) => {
+  const klasse = String(req.params.klasse || '').trim();
+  if (!klasse) return res.status(400).json({ error: 'Geen class' });
+  const echt = readDmState();
+  // Alleen `playerProfiles` wordt vervangen; de rest wordt gelezen, niet geschreven.
+  const kopie = { ...echt, playerProfiles: { [_KIJK]: { klasse, level: 20, klasseLevel: 20 } },
+    playerKracht: {}, playerRage: {}, playerSpells: {} };
+  // De rotswand van de Barbarian leest zijn stand niet uit `_kkStand` maar uit
+  // `/rage`, en gaat zonder die stand niet open. Hij gaat dus mee; bij elke
+  // andere class is hij gewoon null.
+  res.json({ kracht: _kkStand(kopie, _KIJK, storage.readJSON('entities.json')),
+    rage: _rageStand(kopie, _KIJK), kijk: true });
+});
+
 router.get('/characters/:characterId/klassekracht', attachRole, (req, res) => {
   const { characterId } = req.params;
   if (req.role !== 'dm' && req.session?.characterId !== characterId) return res.status(403).json({ error: 'Geen toegang' });

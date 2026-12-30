@@ -5,7 +5,7 @@
  * Het stond in een los venster met een opslaanknop; nu ligt het naast de tekst en bewaart het
  * zichzelf (bewaren.js). Boven de streep staat wat rekent en geen scherm kent, eronder het scherm.
  */
-import { api } from './api.js?v=334';
+import { api } from './api.js?v=336';
 import { maakBewaarder } from './bewaren.js?v=1';
 import { plat } from './akte-tafel.js?v=2';
 

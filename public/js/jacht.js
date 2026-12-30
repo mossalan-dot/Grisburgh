@@ -2,7 +2,7 @@
 // blik stil op je doelwit tot je Hunter's Mark erin gebrand staat. De regels staan
 // in jachtveld.js, de plekken en silhouetten in landschap.js, en wat elke subclass
 // meebrengt in jagers.js. Hier staan de camera, de boog en het scherm eromheen.
-import { api } from './api.js?v=334';
+import { api } from './api.js?v=336';
 import { reeks } from './sigil.js?v=4';
 import { aardVan, maakJacht } from './jachtveld.js?v=5';
 import { PLEK, VLOER, afdruk, lijf, lijfVan, schilder } from './landschap.js?v=4';

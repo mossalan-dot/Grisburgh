@@ -11,7 +11,7 @@
 // niets over wat mag. Het boek zelf (kaft, bladzijden, omslaan) is dat van het
 // spreukenboek: zelfde `sb-`-opmaak, met `vb-` voor wat hier anders is.
 import { loopMee } from './aanloop.js?v=3';
-import { api } from './api.js?v=334';
+import { api } from './api.js?v=336';
 import { slaOm, slaOpen, vellen } from './omslaan.js?v=7';
 import { spoor, afdruk } from './sporen.js?v=5';
 import { lint, staart, GRAS } from './lint.js?v=2';

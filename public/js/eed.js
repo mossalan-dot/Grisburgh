@@ -7,7 +7,7 @@
 // Vier lagen: `raam.js` is het glas, `licht.js` weet wat een gebaar is, `kapel.js`
 // tekent en klinkt, en dit bestand is het scherm eromheen. Het tafelscherm gebruikt
 // dezelfde kapel (`moment`) en doet het gebaar vanzelf.
-import { api } from './api.js?v=334';
+import { api } from './api.js?v=336';
 import { DING, EDEN, eedVan, schilder } from './raam.js?v=1';
 import { klank, maakKapel } from './kapel.js?v=4';
 import { isStil, wek, zetStil } from './werkbank-klank.js?v=8';

@@ -14,13 +14,13 @@
  * zelf schreef, dan de SRD, en anders een verwijzing naar buiten.
  */
 
-import { api } from './api.js?v=334';
+import { api } from './api.js?v=336';
 // De kop is die van het archief; de rij, het kompas en de indeling zijn van de naslag.
 import * as kb from './kaartenbak.js?v=3';
 import * as nb from './naslag.js?v=1';
 import { optieKaarten } from './klassekeuzes.js?v=1';
 import * as SC from './spellcasting.js?v=1';
-import { naslagBron } from './render-progressie.js?v=176';
+import { naslagBron } from './render-progressie.js?v=178';
 // De condities staan op één plek, en dat is dit bestand — zie de kop daar.
 import { CONDITIONS, COND_ICON, condGroep, isEigenConditie, isAangepasteConditie } from './conditions.js?v=8';
 // Eén renderer voor elk statblok in de app — zie render-statblock.js.
@@ -2712,6 +2712,35 @@ function _klasseRijen(klasse) {
 // De spell lists waar deze class of subclass uit leert, voor zover er iets op staat.
 const _lijstenVan = (klasse, sub = '') => (_castVan(klasse, sub)?.lijst || []).filter(l => _spreukAantal?.get(l));
 
+// ── De knop naar het klassespel ──────────────────────────────────────────────
+// Elke class met een eigen spel krijgt er een knop voor op zijn kaartje: de
+// rotswand bij de Barbarian, de klokkentoren bij de Cleric, de werkbank bij de
+// Artificer. Hij werkt ook als je die class niet speelt — dan draait het spel
+// op een verzonnen personage van level 20 en wordt er niets bewaard (zie
+// `kijkDeuren` in klassekracht.js en de poort in api.js).
+//
+// Welke spellen dat zijn weet alleen de server, dus de knoppen komen ná de
+// tekening binnen: hier staat een lege plek met de naam van de class erop, en
+// `_spelKnoppenVullen()` hangt er de knoppen in zodra het antwoord er is. Een
+// class zonder spel (Wizard, Fighter zonder masteries) houdt een lege plek —
+// géén knop die zegt dat er niets is.
+const _spelKlaar = new Set();
+function _spelKnoppenVullen() {
+  for (const plek of document.querySelectorAll('.vk-spel[data-klasse]')) {
+    const klasse = plek.dataset.klasse;
+    if (plek.dataset.klaar === klasse) continue;
+    plek.dataset.klaar = klasse;
+    window._klasseSpel?.deuren(klasse).then(({ deuren }) => {
+      // Tussendoor weggeklikt of een andere class: dan hoort hier niets meer.
+      if (plek.dataset.klasse !== klasse || !plek.isConnected) return;
+      plek.innerHTML = (deuren || []).map(d => `
+        <button class="vk-naar-spreuken vk-naar-spel" title="${esc(d.naam)} openen — je hoeft geen ${esc(klasse)} te zijn, er wordt niets bewaard"
+          onclick="event.stopPropagation();window.vaardigheden.klasseSpel('${escArg(klasse)}','${escArg(d.spel)}')">
+          ${icon(d.icoon)} ${esc(d.naam)}</button>`).join('');
+    }).catch(() => {});
+  }
+}
+
 function _klasseKaartHtml(klasse) {
   const basis = _basisVan(klasse);
   const data  = _bron?.prog?.classes?.[klasse];
@@ -2746,6 +2775,7 @@ function _klasseKaartHtml(klasse) {
         <button class="vk-naar-spreuken" title="De spreuken die deze class kan leren"
           onclick="event.stopPropagation();window.vaardigheden.naarSpreuken('${escArg(_lijstenVan(klasse)[0])}')">
           ${icon('book-open')} Spell list</button>` : ''}
+      <span class="vk-spel" data-klasse="${esc(klasse)}"></span>
 ${_klassekeuzeKnoppen(klasse)}`,
   });
 }
@@ -3423,6 +3453,10 @@ async function _vanJouLaden() {
 // Een Battle Master is een Fighter die iets extra's heeft: de kaart van de class
 // blijft dus staan. Staat hij alleen, dan liggen zijn bladen naast elkaar.
 function _vlakHtml() {
+  // Ná deze beurt staat de tekening in de pagina; dan pas valt er iets in te
+  // hangen. `_spelKnoppenVullen` doet niets dubbel, dus een extra aanroep uit
+  // een volgende hertekening kan geen kwaad.
+  setTimeout(_spelKnoppenVullen, 0);
   const kaart = _bron?.prog?.classes?.[_filters.bron] ? _klasseKaartHtml(_filters.bron)
     : _bron?.prog?.species?.[_filters.bron] ? _volkKaartHtml(_filters.bron) : '';
   const laag = _tweedeLaag(_filters.bron);
@@ -8919,6 +8953,13 @@ window.vaardigheden = {
   // twee schermen lang, ook mét een schuifbak: de kaart hoort zijn gewone
   // formaat te houden en de tabel sla je erbij op het moment dat je hem nodig
   // hebt. In het venster is er wél ruimte, dus daar mag hij hoger worden.
+  // Het spel van een class, ook voor wie hem niet speelt. Alles staat er;
+  // wat je erin doet gaat nergens heen (api.js houdt `characters/kijk` tegen).
+  async klasseSpel(klasse, spel) {
+    if (!window._klasseSpel) return;
+    const ok = await window._klasseSpel.open(klasse, spel).catch(() => false);
+    if (!ok) window._showToast?.('Dat spel ging niet open.');
+  },
   klasseTabel(klasse) {
     const html = _klasseTabelHtml(klasse, true);
     if (!html) return;

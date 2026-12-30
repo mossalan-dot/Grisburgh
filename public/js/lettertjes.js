@@ -5,7 +5,7 @@
 // Pas als het zegel erop zit gaat het verzoek naar de server; tot dan kost het niets.
 // Wat er op papier staat komt uit clausules.js, de pen uit ganzenveer.js en het oog
 // uit patron.js. Hier staan het scherm, de klank en het moment op tafel.
-import { api } from './api.js?v=334';
+import { api } from './api.js?v=336';
 import { reeks } from './sigil.js?v=4';
 import { kijk, patronSvg, patronVan, zegel } from './patron.js?v=3';
 import { handSvg, inkt, krabbel, lengte, maakPen } from './ganzenveer.js?v=2';

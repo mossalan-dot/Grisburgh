@@ -1,8 +1,8 @@
-import { api, huidigeCampagne } from './api.js?v=334';
+import { api, huidigeCampagne } from './api.js?v=336';
 import { init as canvasInit, update as canvasUpdate, stop as canvasStop, acGetal, _beurtTitel } from './combat-canvas.js?v=60';
 import { rij as beurtRij, voet as beurtVoet, balkje, paneel as gvPaneel, tafel as gvTafel, isUit } from './gevecht-scherm.js?v=2';
 import { beurtgroep, naarBeurt } from './beurt-regels.js?v=4';
-import { dmHtml as lootHtml } from './buit.js?v=2';
+import { dmHtml as lootHtml } from './buit.js?v=4';
 import { renderStatblock } from './render-statblock.js?v=10';
 import { vanavondHtml } from './vanavond.js?v=1';
 import { balk, monstersHtml, gevechtenHtml, aktesHtml, akteVolgorde, zoekMeesterkamer } from './vinden.js?v=1';
@@ -3110,7 +3110,7 @@ async function _ladeToggle() {
   _ladeIdx = _bwIdx >= 0 ? _bwIdx : Math.min(_ladePlekLees(), Math.max(0, _ladeSecties.length - 1));
   // De akte-module levert de renderer én de knoppen; die moet weten welke akte
   // er speelt, anders belandt een getoond beeld in de sessielog van niemand.
-  const mod = await import('./akte-schrijven.js?v=58');
+  const mod = await import('./akte-schrijven.js?v=60');
   mod.zetAkte(_rbChapter, _ladeTekst, versie);
   window._akteRegieRender = mod.regieNaarHtml;
   let lade = document.getElementById('regie-lade');
@@ -3136,7 +3136,7 @@ window._ladeHerlaad = async () => {
     _ladeTekst = regie?.tekst || '';
     _ladeSecties = _splitsSecties(_ladeTekst);
     _ladeIdx = Math.min(_ladeIdx, Math.max(0, _ladeSecties.length - 1));
-    const mod = await import('./akte-schrijven.js?v=58');
+    const mod = await import('./akte-schrijven.js?v=60');
     mod.zetAkte(_rbChapter, _ladeTekst, regie?.versie);
     _ladeRender();
   } catch { /* de lade blijft staan zoals hij stond */ }

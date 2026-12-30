@@ -8,7 +8,7 @@
 // Drie lagen: `gebaren.js` weet wat een gebaar is, `druppels.js` tekent de bol, en
 // dit bestand legt er de aanwijzingen overheen en praat met de server. Het
 // tafelscherm gebruikt hetzelfde veld (`maakVeld`) en doet het gebaar vanzelf.
-import { api } from './api.js?v=334';
+import { api } from './api.js?v=336';
 import { DOEL, GEBAREN, maakGebaar, plekVan, SOORTEN, TAU } from './gebaren.js?v=1';
 import { afkomst, KLEUR, maakDruppels, maakSchilder } from './druppels.js?v=1';
 import { isStil, speel, toon, vlaag, wek, zetStil } from './werkbank-klank.js?v=8';
@@ -317,7 +317,7 @@ export function openen(h) {
   const ov = $('ob-overlay'); ov.style.display = ''; _klaarzetten(); _veld.opnieuw(); _teken(); void ov.offsetWidth; ov.classList.add('sb-open'); document.body.classList.add('sb-boek-open'); _veld.start(); klank('los');
   // Ken je nog niets, dan is dat het eerste wat je hier komt doen.
   if (!bron().kent.length) _beheer(true);
-  const wie = h.id; api.get(`/characters/${wie}/klassekracht/oerbron`).then(r => { if (_h?.id !== wie || _bezig) { _spreuken = r.spreuken; return; } _spreuken = r.spreuken; if (!spreuk()) _spreuk = ''; if (!_veld.bezig) _klaarzetten(); _teken(); }).catch(() => window._showToast?.('Je spreuken konden niet geladen worden'));
+  const wie = h.id; api.get(`/characters/${wie}/klassekracht/oerbron`).then(r => { if (_h?.id !== wie || _bezig) { _spreuken = r?.spreuken || []; return; } _spreuken = r?.spreuken || []; if (!spreuk()) _spreuk = ''; if (!_veld.bezig) _klaarzetten(); _teken(); }).catch(() => window._showToast?.('Je spreuken konden niet geladen worden'));
 }
 export function sluit() {
   const ov = $('ob-overlay'); if (!ov) return;

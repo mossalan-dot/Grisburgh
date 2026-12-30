@@ -9,7 +9,7 @@
 // De noten komen van de server (lib/liedboek.js), zodat het tafelscherm hetzelfde
 // lied speelt. Tekening, klank en notenbalk staan in instrument.js.
 import { college, decor, patroonPad, stijl, vormSvg } from './subklasse.js?v=1';
-import { api } from './api.js?v=334';
+import { api } from './api.js?v=336';
 import { akkoord, balk, graad, INSTRUMENT, instrumentSvg, noot, raakpunt, tril } from './instrument.js?v=5';
 import { isStil, speel, wek, zetStil } from './werkbank-klank.js?v=8';
 

@@ -2,7 +2,7 @@
 // licht van zijn lantaarn en sla toe van achteren. De regels staan in
 // sluipspel.js; hier staan de plekken, het licht en het scherm eromheen.
 import { GEWOON, hoofd, sluier, spoor, wapen } from './sluiers.js?v=1';
-import { api } from './api.js?v=334';
+import { api } from './api.js?v=336';
 import { reeks } from './sigil.js?v=4';
 import { DIK, HALF, P, VER, maakDoolhof, maakSpel, midden, straal, vak, verschil, ziet } from './sluipspel.js?v=1';
 import { isStil, slag, speel, toon, vlaag, wek, zetStil } from './werkbank-klank.js?v=8';
