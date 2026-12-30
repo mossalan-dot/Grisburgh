@@ -9,6 +9,7 @@ const fouten = require('../lib/fouten');
 const uitnodigingen = require('../lib/uitnodigingen');
 const { buildCampagneboek } = require('../lib/campagneboek');
 const { sheetHtml } = require('../lib/character-sheet');
+const { STIJL, drukwerk } = require('../lib/stijlen');
 const { MODULES, modulesVoor, modulesVrijgegeven, schoneModules, verborgenUI } = require('../lib/modules');
 const bronnen = require('../lib/bronnen');
 const houdingen = require('../lib/houding');
@@ -17293,7 +17294,7 @@ router.get('/characters/:id/sheet', requireDM, (req, res) => {
   const dmState = readDmState();
   const meta    = storage.readJSON('meta.json') || {};
   const p = _sheetPersonage(entity, dmState, _sheetProgressie(), meta, personages);
-  res.type('html').send(sheetHtml([p], { titel: entity.name }));
+  res.type('html').send(drukwerk(sheetHtml([p], { titel: entity.name }), meta.theme));
 });
 
 // GET /mijn/sheet — je eigen blad, om af te drukken. De DM kon de hele party
@@ -17307,10 +17308,10 @@ router.get('/mijn/sheet', attachRole, (req, res) => {
   const personages = storage.readJSON('entities.json').personages || [];
   const ik = personages.find(e => e.id === characterId);
   if (!ik) return res.status(404).send('Personage niet gevonden');
-  res.type('html').send(sheetHtml(
+  res.type('html').send(drukwerk(sheetHtml(
     [_sheetPersonage(ik, dmState, _sheetProgressie(), meta, personages)],
     { titel: ik.name }
-  ));
+  ), meta.theme));
 });
 
 // GET /party/sheets?groep=<id> — de hele groep in één print-opdracht
@@ -17325,10 +17326,10 @@ router.get('/party/sheets', requireDM, (req, res) => {
   if (!spelers.length) return res.status(404).send('Geen personages in deze groep');
   const prog = _sheetProgressie();
   const naam = dmState.groups?.[groepId]?.name || meta.appTitle || 'Character sheets';
-  res.type('html').send(sheetHtml(
+  res.type('html').send(drukwerk(sheetHtml(
     spelers.map(e => _sheetPersonage(e, dmState, prog, meta, personages)),
     { titel: naam }
-  ));
+  ), meta.theme));
 });
 
 // ── Help-teksten (DM-aanpasbare inhoud van helpknoppen) ──
@@ -17437,6 +17438,9 @@ router.get('/meta', attachRole, (req, res) => {
   // keek heeft geen `meta.levelup`, en de client hoort de standaardwaarden niet
   // een tweede keer te kennen.
   uit.levelup = _levelupCfg(meta);
+  // Een stijl die niet (meer) bestaat is perkament.
+  uit.theme = STIJL[meta.theme] ? meta.theme : 'default';
+  if (req.role === 'dm') uit.stijlen = [{ id: 'default', naam: 'Perkament', woord: 'Oud papier, inkt en goud' }, ...Object.entries(STIJL).map(([id, x]) => ({ id, naam: x.naam, woord: x.woord }))];
   // De begroetingen van een dienst staan in een tafel (tables.json). Die hele
   // database is DM-only — terecht: daar staan ook de vondsten en de
   // gebeurtenissen in. Maar de regels van díé ene tafel mag de speler zien,
@@ -17998,6 +18002,12 @@ router.put('/meta/app', requireDM, (req, res) => {
     else if (meta.tafelscherm) { delete meta.tafelscherm.autoFx;
       if (!Object.keys(meta.tafelscherm).length) delete meta.tafelscherm; }
   }
+  // De stijl van de campagne. Perkament is de standaard en staat er dus niet in.
+  if (req.body.theme !== undefined) {
+    const t = String(req.body.theme || 'default');
+    if (t !== 'default' && !Object.hasOwn(STIJL, t)) return res.status(400).json({ error: 'Onbekende stijl' });
+    meta.theme = t;
+  }
   if (req.body.combatHp !== undefined) {
     const m = String(req.body.combatHp);
     if (!_HP_MODI.includes(m)) return res.status(400).json({ error: 'Onbekende HP-weergave' });
@@ -18060,7 +18070,7 @@ router.put('/meta/app', requireDM, (req, res) => {
   }
   storage.writeJSON('meta.json', meta);
   req.app.get('io').to(_campagneRoom(req)).emit('meta:updated');
-  res.json({ appTitle: meta.appTitle, appSubtitle: meta.appSubtitle, currency: meta.currency, inOverzicht: meta.inOverzicht !== false, embleem: meta.embleem || '', appIcon: meta.appIcon || '', factiesLabel: meta.factiesLabel || '', bronLink: meta.bronLink || '' });
+  res.json({ appTitle: meta.appTitle, appSubtitle: meta.appSubtitle, currency: meta.currency, inOverzicht: meta.inOverzicht !== false, embleem: meta.embleem || '', appIcon: meta.appIcon || '', factiesLabel: meta.factiesLabel || '', bronLink: meta.bronLink || '', theme: STIJL[meta.theme] ? meta.theme : 'default' });
 });
 
 // Alleen wat er in het verzoek staat verandert. Het blad met instellingen stuurt één veld tegelijk, en
@@ -20627,7 +20637,7 @@ router.get('/export/campagneboek', requireDM, async (req, res) => {
   try {
     const dmState  = readDmState();
     const groupId  = req.query.groupId || dmState.activeGroup;
-    const html     = await buildCampagneboek(dmState, groupId);
+    const html     = drukwerk(await buildCampagneboek(dmState, groupId), storage.readJSON('meta.json').theme);
     const appTitle = storage.readJSON('meta.json').appTitle || 'campagne';
     const slug     = appTitle.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
     const date     = new Date().toISOString().slice(0,10);

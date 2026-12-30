@@ -348,28 +348,28 @@ De app gebruikt querystring cache-busting (`?v=N`). **Vergeten = browser haalt o
 **Huidige versies (bij te houden):**
 
 ```
-index.html  : app.js?v=1684  sound-manager.js?v=21  theme.css?v=1188
-app.js      : ac-rekenen.js?v=1  adoptie.js?v=1  api.js?v=334  bastion.js?v=19  beurt.js?v=8
-              bijhouden.js?v=2  blad.js?v=5  bladtabs.js?v=5  bord.js?v=3  conditions.js?v=8  dagkeuze.js?v=16  diensten.js?v=2  dm-panel.js?v=480
+index.html  : app.js?v=1685  sound-manager.js?v=21  theme.css?v=1189
+app.js      : ac-rekenen.js?v=1  adoptie.js?v=1  api.js?v=334  bastion.js?v=19  beurt.js?v=9
+              bijhouden.js?v=2  blad.js?v=5  bladtabs.js?v=5  bord.js?v=3  conditions.js?v=8  dagkeuze.js?v=16  diensten.js?v=2  dm-panel.js?v=481
               dobbel-effect.js?v=2  dobbel-subklassen.js?v=2  dobbel3d.js?v=4
               geeft.js?v=62  geluidpaneel.js?v=5
               gevecht-regie.js?v=20  kaartsfeer.js?v=6
               klanken.js?v=5  klassekracht.js?v=67  leven.js?v=6  lint.js?v=2
               media-picker.js?v=29  omslaan.js?v=7  overgang.js?v=4  rage.js?v=23
               render-archief.js?v=181  render-bestiarium.js?v=60
-              render-campagne.js?v=680  render-dungeon.js?v=100
+              render-campagne.js?v=680  render-dungeon.js?v=101
               render-handleiding.js?v=2  render-kaart.js?v=53
               render-melding.js?v=4  render-progressie.js?v=176
               render-relatiemap.js?v=62  render-spreuken.js?v=85
               render-statblock.js?v=10  render-vaardigheden.js?v=415
               schetsen.js?v=14  schuif.js?v=2  sigil.js?v=4  socket-client.js?v=146  spellcasting.js?v=1
               stemronde.js?v=16  summons.js?v=18  tafels.js?v=2
-              tekstvak.js?v=1  terugblik.js?v=18  wizard.js?v=25
+              tekstvak.js?v=1  terugblik.js?v=18  wizard.js?v=26
 render-archief.js : avontuur.js?v=1
 render-relatiemap.js : doek.js?v=1  prikbord.js?v=2   (doek.js ook in render-kaart.js en render-dungeon.js)
 render-kaart.js : plekken.js?v=1
 render-campagne.js : kaartenbak.js?v=1   (ook in render-bestiarium.js)
-dm-panel.js : akte-schrijven.js?v=58  api.js?v=334  bewaren.js?v=1  combat-canvas.js?v=59
+dm-panel.js : akte-schrijven.js?v=58  api.js?v=334  bewaren.js?v=1  combat-canvas.js?v=60
               conditions.js?v=8  render-statblock.js?v=10  vanavond.js?v=1  vinden.js?v=1
 gevecht : gevecht-scherm.js?v=2  buit.js?v=2  kist.js?v=2  beurt-regels.js?v=4
 ```
@@ -673,6 +673,19 @@ gevecht : gevecht-scherm.js?v=2  buit.js?v=2  kist.js?v=2  beurt-regels.js?v=4
 > kennen. Een meegeleverde feature (`soort: 'feature'` in `metgezellen.json`) krijgt zijn knop via `summons.vanFeature(naam)`.
 > Elke gedaante draagt zijn eigen `statblok`; alleen een *variant* (Air, Land, Water) houdt dat van zijn wezen.
 > Bewaakt door `tests/wezen-kiezen.test.js`.
+
+> **Stijlen per campagne: `lib/stijlen.js`** (30 dec 2026). `meta.theme` is `default` (perkament), `noir` of `scifi`.
+> Een stijl is geen tweede stylesheet maar een **vertaling** van `theme.css`: elke kleur gaat om op wat hij dóét.
+> - **Schrijf gewoon perkament.** Nieuwe opmaak doet in elke stijl vanzelf mee, want `color` is tekst, `background` een vlak en
+>   `border` een rand. Bruin wordt de grondkleur, goud het accent, rood, groen en blauw houden hun betekenis. Schrijf geen `[data-theme]`-regels.
+> - **De server vertaalt** (`/stijl/<naam>/<vingerafdruk>/theme.css`) en bewaart het. `stijl-scherm.js` doet in de browser alleen wat
+>   JavaScript zelf inkleurt: canvas, `style=""` en svg. Een campagne op perkament krijgt van dit alles geen regel.
+> - **Wat echt papier is blijft licht**: zet zo'n klasse in `isPapier` (en in `PAPIER` als er een `style` in staat).
+> - Een kleur in een eigen `--variabele`: de naam zegt de rol (`--…-vlak`, `--…-rand`, `--…-inkt`). Zonder zo'n naam telt hij als letter.
+> - Een stijl ruilt ook iconen (`iconen`). Dat gaat via `icon()`; een kaal `#icon-…` in `public/js` doet niet mee.
+> - **Een nieuwe stijl** is een regel in `STIJL`, een `.stijl-staal--<naam>` in `theme.css` en een ronde langs alle schermen.
+> - Kiezen: Instellingen → Campagne, en de stap *stijl* in de wizard. Het blad en het campagneboek volgen (`drukwerk()`), altijd licht.
+> Bewaakt door `tests/stijlen.test.js`, dat het contrast van de hele stylesheet narekent.
 
 > **Jouw beurt: `public/js/beurt.js`** (28 dec 2026). In een gevecht staat alles wat een speler kan op één
 > scherm: per Action, Bonus Action en Reaction zijn wapens, spells, krachten, features en drankjes.
@@ -4377,6 +4390,9 @@ sprite v=22): `orbit` `cog` `squirrel` `bug` `puzzle` `droplets`
 **Toegevoegd voor de spreuktegels** (Lucide, ISC, 5 nov 2026, sprite v=29): `chevrons-up` (At Higher Levels)
 **Toegevoegd voor de gevangenen** (Lucide, ISC, 6 nov 2026, sprite v=30): `columns-4` (tralies)
 **Toegevoegd voor de stemronde** (Lucide, ISC, 6 nov 2026, sprite v=31): `vote` `trophy`
+**Toegevoegd voor de stijlen** (Lucide, ISC, 30 dec 2026, sprite v=38): Noir `keyboard` `file-text` `building-2`
+`briefcase` `martini` `banknote` `fingerprint`, Sci-fi `square-terminal` `file-code` `satellite` `hard-drive`
+`cup-soda` `credit-card` `radar` `podcast`
 **Toegevoegd voor Damage** (Lucide, ISC, 21 dec 2026, sprite v=36): `bomb` — de dobbelsteen was
 logisch toen dat teken nog *Roll* heette, maar zegt sinds de splitsing in vier alleen nog "er wordt
 gegooid" en niet wát. Bewust géén tweede zwaard (`crossed-swords` is Opportunity Attack) en géén

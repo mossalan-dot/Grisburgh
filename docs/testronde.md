@@ -5180,3 +5180,14 @@ benefits, waaronder een voorwaardelijke en een zonder vakje op het blad.
 - [ ] **Samen aan de beurt** (DM/TAB): bij twee of meer tegelijk staat er *zijn aan de beurt*, bij één *is aan de beurt*.
 - [ ] **Roll Initiative** (TAB): de streep laat het woord *tegen* vrij, en op een iPhone of iPad staat er geen gekleurd streepje achter *Roll*.
 - [ ] **Een lange rij** (TAB): zet acht of meer deelnemers in een gevecht. Onder het veld staan alle namen voluit; past het niet, dan loopt de rij door op een tweede regel. In een geopende kist ligt de tekst onderin vóór de kist.
+
+## Stijlen per campagne (30 dec 2026)
+- [ ] **Kiezen** (DM): in de campagne *Test*, *Instellingen → Campagne → Stijl*, tik *Noir*. De app ververst en is donker met rood; een regel die je net typte bij *Ondertitel* is bewaard. Hetzelfde met *Sci-fi*, en terug naar *Perkament*
+- [ ] **Iedereen mee** (SP/TAB): het tafelscherm ververst vanzelf mee, een speler krijgt een melding en ziet de stijl na verversen
+- [ ] **Leesbaar** (DM/SP): loop in Noir en Sci-fi langs archief, je eigen blad, spreukenboek, een dienst, missiebord, kaart en gevecht. Nergens donkere letters op donker, en geen gouden of bruine vlakken
+- [ ] **Papier blijft papier** (SP): een brief, een document met tekst en een briefje op het missiebord zijn licht
+- [ ] **Platen** (SP): in Noir zijn portretten en platen zwart-wit. Tik een plaat groot: dan zie je hem in kleur
+- [ ] **Afdrukken** (DM): *Sheets* en het campagneboek zijn wit met donkere letters, in de letter van de stijl
+- [ ] **Nieuwe campagne** (DM): de opstartwizard vraagt na de naam *Hoe ziet je wereld eruit?*; de keuze gaat in als je de wizard sluit
+- [ ] **Grisburgh** (DM/SP): ziet er precies zo uit als gisteren
+- [ ] **Kolomkoppen op het missiebord** (DM): maak het venster smaller. *Aangevraagd* en *In uitvoering* schuiven nergens onder het aantal of de plus

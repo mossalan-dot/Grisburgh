@@ -27,7 +27,7 @@ const _spriteCache = {};   // "icoon|kleur" → Image, of null zolang hij laadt
 function _ensureSprite() {
   if (_spriteDoc || _spriteBezig) return;
   _spriteBezig = true;
-  fetch('/img/icons.svg?v=37')
+  fetch('/img/icons.svg?v=38')
     .then(r => r.text())
     .then(txt => { _spriteDoc = new DOMParser().parseFromString(txt, 'image/svg+xml'); })
     .catch(() => { _spriteBezig = false; });
@@ -38,7 +38,7 @@ function _spriteIcon(id, col) {
   if (key in _spriteCache) return _spriteCache[key];
   _ensureSprite();
   if (!_spriteDoc) return null;
-  const sym = _spriteDoc.getElementById(`icon-${id}`);
+  const sym = _spriteDoc.getElementById(`icon-${window._stijl?.iconen[id] || id}`);
   if (!sym) { _spriteCache[key] = null; return null; }
   const attrs = [...sym.attributes]
     .filter(a => a.name !== 'id')
@@ -454,7 +454,7 @@ function _draw() {
     ctx.drawImage(backdropImg, (W - sw) / 2, (H - sh) / 2, sw, sh);
   } else {
     // Perkamentkleur als standaard achtergrond
-    ctx.fillStyle = '#f0e8d4';
+    ctx.fillStyle = window._stijl?.veld || '#f0e8d4';
     ctx.fillRect(0, 0, W, H);
   }
 
@@ -1233,6 +1233,14 @@ function _drawCombatant(ctx, c, x, y, w, h, t, isActive, isWide, turnIndex, scha
     const sw = img.width  * scale;
     const sh = img.height * scale;
     ctx.drawImage(img, cx - sw / 2, cy - sh / 2, sw, sh);
+    // Een stijl zonder kleur: grijs erover met `saturation` haalt alleen de kleur eruit. Geen
+    // `ctx.filter`, want dat kent Safari niet.
+    if (window._stijl?.grijs) {
+      ctx.globalCompositeOperation = 'saturation';
+      ctx.fillStyle = '#808080';
+      ctx.fillRect(cx - AVTR_R, cy - AVTR_R, diam, diam);
+      ctx.globalCompositeOperation = 'source-over';
+    }
   } else {
     // Coloured placeholder
     const g = ctx.createRadialGradient(cx, cy - AVTR_R * 0.2, 0, cx, cy, AVTR_R * 1.1);

@@ -3,7 +3,7 @@ import { keuzeWoord, SPREUK_VOORWAARDEN } from './geeft.js?v=62';
 import { initCampagne, renderArchiefDeuren, renderAvontuurDeuren, renderDienstenDeuren, renderPersonages, renderLocaties, renderOrganisaties, renderVoorwerpen, renderDocumenten, openEditor, WEAPON_PROPERTIES, PARAMETERIZABLE_PROPS } from "./render-campagne.js?v=680";
 import { initArchief, renderLogboek, openLogboekEditor } from "./render-archief.js?v=181";
 import { renderKaart, queueFlyTo, verversPins, nieuweKaart } from './render-kaart.js?v=53';
-import { renderDungeon, verversDungeon, plattegrondje, groepVanSpeler } from './render-dungeon.js?v=100';
+import { renderDungeon, verversDungeon, plattegrondje, groepVanSpeler } from './render-dungeon.js?v=101';
 import { renderRelatiemap } from './render-relatiemap.js?v=62';
 import { renderProgressie, levelupFeatures } from './render-progressie.js?v=176';
 import { acVan, AC_SOORT } from './ac-rekenen.js?v=1';
@@ -14,7 +14,7 @@ import './render-melding.js?v=4';
 import { renderVaardigheden, zoekVaardigheden, heldenboekTekst } from './render-vaardigheden.js?v=415';
 import { renderStatblock } from './render-statblock.js?v=10';
 import { initSocket } from "./socket-client.js?v=146";
-import { initDmPanel } from "./dm-panel.js?v=480";
+import { initDmPanel } from "./dm-panel.js?v=481";
 import { COND_INFO, COND_LABEL, COND_MET_PLAATJE, COND_ICON } from './conditions.js?v=8';
 import './media-picker.js?v=29';
 // Sfeer bij het vergroten van een kaart; hangt zichzelf op aan window.
@@ -35,7 +35,7 @@ import './dobbel3d.js?v=4';
 import './dobbel-effect.js?v=2';
 // Wat je elke dag opnieuw kiest; hangt zichzelf op aan window.
 import './dagkeuze.js?v=16';
-import './wizard.js?v=25';
+import './wizard.js?v=26';
 import './tafels.js?v=2';
 import './terugblik.js?v=18';
 import './rage.js?v=23';
@@ -44,7 +44,7 @@ import './klassekracht.js?v=67';
 import './bastion.js?v=19';
 import './stemronde.js?v=16';
 import './gevecht-regie.js?v=20';
-import './beurt.js?v=8';
+import './beurt.js?v=9';
 import { paneelHtml as buitPaneel } from './buit.js?v=2';
 import { zet as zetTekst } from './tekstvak.js?v=1';
 import * as blad from './blad.js?v=5';
@@ -65,7 +65,7 @@ const _SB_VW_LABEL = Object.fromEntries(SPREUK_VOORWAARDEN.map(o => [o.v, o.labe
 window.icon = function icon(name, { cls = '', title = '' } = {}) {
   const t   = title ? `<title>${title.replace(/[<>&"]/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]))}</title>` : '';
   const aria = title ? ' role="img"' : ' aria-hidden="true"';
-  return `<svg class="icon${cls ? ' '+cls : ''}"${aria} focusable="false"><use href="/img/icons.svg?v=37#icon-${name}"/>${t}</svg>`;
+  return `<svg class="icon${cls ? ' '+cls : ''}"${aria} focusable="false"><use href="/img/icons.svg?v=38#icon-${window._stijl?.iconen[name] || name}"/>${t}</svg>`;
 };
 const icon = (...a) => window.icon(...a);
 
@@ -4072,7 +4072,7 @@ function _kaartFeit(type, m, dm, lagen) {
 // eerste bestaande kaart: je drukte op + en keek naar Dreghaven.
 window._kaartNieuw = async function (type) {
   if (type === 'wereld') return nieuweKaart();
-  const { nieuweDungeon } = await import('./render-dungeon.js?v=100');
+  const { nieuweDungeon } = await import('./render-dungeon.js?v=101');
   nieuweDungeon();
 };
 
@@ -12852,9 +12852,7 @@ function applyAppMeta(meta) {
   if (subtitleEl)                             subtitleEl.textContent = m.appSubtitle || '';
   // Paginatitel ook aanpassen
   if (m.appTitle) document.title = m.appTitle;
-  // Thema toepassen
-  const theme = m.theme || 'default';
-  document.documentElement.setAttribute('data-theme', theme);
+  _stijlControle(m.theme || 'default');
   // Valutanamen opslaan zodat andere onderdelen ze kunnen ophalen
   if (m.currency) window._currency = m.currency;
   // Embleem: het beeld hoort bij de campagne, niet bij de code. Geen embleem =
@@ -12872,6 +12870,40 @@ function applyAppMeta(meta) {
   // dezelfde lijst (zie `zetEigenCondities` in conditions.js).
   window._zetEigenCondities?.(m.condities || []);
 }
+
+// ── De stijl van de campagne ──
+// De server zet hem in de pagina (lib/stijlen.js), dus wie de pagina al open had ziet hem pas
+// na verversen. Het tafelscherm doet dat zelf; een speler krijgt alleen een seintje, want die
+// kan net iets aan het typen zijn.
+let _stijlGemeld = null;
+function _stijlControle(stijl) {
+  if (stijl === (window._stijl?.naam || 'default') || _stijlGemeld === stijl) return;
+  _stijlGemeld = stijl;
+  if (window._isDisplayMode) location.reload();
+  else window._showToast?.('Deze campagne heeft een andere stijl gekregen. Ververs de pagina om hem te zien.');
+}
+
+/** De keuze zelf, voor Instellingen en de wizard: per stijl een staaltje. */
+window._stijlKiezerHtml = (klik) => {
+  const m = state.meta || {}, nu = m.theme || 'default';
+  return `<div class="stijl-keuzes" role="radiogroup" aria-label="Stijl">${(m.stijlen || []).map(s => `
+    <button type="button" class="stijl-keuze${s.id === nu ? ' is-aan' : ''}" role="radio" aria-checked="${s.id === nu}" onclick="${klik}('${escArg(s.id)}')">
+      <span class="stijl-staal stijl-staal--${esc(s.id)}" aria-hidden="true"><i>Aa</i><b></b><b></b><u></u></span>
+      <span class="stijl-naam">${s.id === nu ? icon('check') : ''}${esc(s.naam)}</span>
+      <span class="stijl-woord">${esc(s.woord)}</span>
+    </button>`).join('')}</div>`;
+};
+/** Kiezen en meteen laten zien. Eerst weg wat er nog te bewaren stond. */
+window._stijlKies = async (id, { later = false } = {}) => {
+  if (id === (state.meta?.theme || 'default')) return;
+  try {
+    await window.dmPanel?.bewaarAlles?.();
+    _stijlGemeld = id;
+    await api.saveAppMeta({ theme: id });
+    if (state.meta) state.meta.theme = id;
+    if (!later) location.reload();
+  } catch (e) { _stijlGemeld = null; window._showToast?.('De stijl is niet bewaard: ' + e.message); }
+};
 
 function _zetEmbleem(el, bron) {
   if (!el) return;
@@ -14647,6 +14679,7 @@ const HELP_CONFIG = {
     { titel: 'Titel en ondertitel', tekst: `De **titel** is de naam van je wereld: hij staat op de landingspagina, in de kop en als naam van de app op een beginscherm. De **ondertitel** staat eronder — een regel sfeer, of de naam van de groep.`, afbeelding: null },
     { titel: 'Embleem: het wapen ín de app', tekst: 'Het **embleem** is het wapen dat je in de app zelf ziet: groot op de landingspagina, klein in de kop. Het is een gewone afbeelding uit de mediabibliotheek, dus een schild, een zegel of een wapenschild werkt allemaal.', afbeelding: null },
     { titel: 'App-icoon: het wapen búiten de app', tekst: 'Het **app-icoon** is een ander ding: dat is het plaatje dat je telefoon of tablet gebruikt zodra je de app aan je beginscherm toevoegt, plus het icoon in het tabblad van de browser. Daarom staat het los van het embleem — een embleem mag een brede tekening zijn, een icoon moet als vierkantje van een halve centimeter nog leesbaar zijn. Laat je het leeg, dan wordt het meegeleverde wapen gebruikt. Een app die al op een beginscherm staat houdt zijn oude icoon tot hij er opnieuw op wordt gezet; dat bewaart het besturingssysteem, daar kunnen wij niets aan doen.', afbeelding: null },
+    { titel: 'Stijl', tekst: 'De **stijl** bepaalt hoe de hele app eruitziet: kleuren, letters, hoeken en een paar iconen. Hij geldt voor iedereen in deze campagne, ook voor het tafelscherm en voor wat je afdrukt (op papier altijd licht). Kies je er een, dan ververst jouw pagina meteen en het tafelscherm ook. Je spelers krijgen een seintje dat ze hun pagina kunnen verversen. Aan je gegevens verandert niets, dus terug naar **Perkament** kan altijd.', afbeelding: null },
   ] }),
   // ── Meesterkamer: per sectie ──
   // Elke sectie in de Meesterkamer draagt zijn eigen boekje. Dat is niet netjes

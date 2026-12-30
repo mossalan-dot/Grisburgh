@@ -203,7 +203,7 @@ app.get('/manifest.webmanifest', (req, res) => {
   const meta = _campagneMeta(req);
   let basis = {};
   try { basis = JSON.parse(fs.readFileSync(path.join(__dirname, 'public', 'manifest.webmanifest'), 'utf8')); } catch {}
-  const naam = meta.appTitle || 'Campagne';
+  const naam = meta.appTitle || 'Campagne', stijl = stijlen.STIJL[meta.theme];
   res.type('application/manifest+json').json({
     ...basis,
     name:        naam,
@@ -211,6 +211,7 @@ app.get('/manifest.webmanifest', (req, res) => {
     description: meta.appSubtitle ? `${naam} — ${meta.appSubtitle}` : `${naam} — campagnebeheer`,
     start_url:   `/${cid}`,
     scope:       `/${cid}`,
+    ...(stijl ? { theme_color: stijl.balk, background_color: stijl.balk } : {}),
     // Per campagne. De parameter moet `campagne` heten: `_campagneVan` kent
     // alleen die naam, en met iets anders viel hij terug op de **actieve**
     // campagne — dan kreeg elke campagne hetzelfde icoon, en niet eens dat van
@@ -225,6 +226,50 @@ app.get('/manifest.webmanifest', (req, res) => {
 
 // Tijdens het ontwikkelen verandert een bestand zonder nieuw nummer; dan bewaren we niets.
 const voorkant = require('./lib/voorkant')(path.join(__dirname, 'public'), { bewaren: !config.devAutoDM });
+
+// ── Stijlen (lib/stijlen.js) ────────────────────────────────────────────────
+// Een campagne die een andere stijl koos krijgt haar eigen, vertaalde stylesheet. Het
+// adres draagt een vingerafdruk van alles waar hij uit gemaakt is; klopt die met wat er nu
+// ligt, dan mag de browser hem bewaren. Midden in een uitrol klopt hij niet, en dan niet.
+const stijlen = require('./lib/stijlen');
+const _lees = (p) => fs.readFileSync(path.join(__dirname, p), 'utf8');
+let _stijlBron = { css: '', mtime: 0, druk: '' };
+const _stijlVellen = new Map();   // naam → vertaalde css
+function _stijlNu() {
+  const mtime = fs.statSync(path.join(__dirname, 'public/css/theme.css')).mtimeMs;
+  if (mtime !== _stijlBron.mtime) {
+    const css = _lees('public/css/theme.css');
+    const druk = require('crypto').createHash('sha1').update(css + _lees('lib/stijlen.js') + _lees('lib/stijl-scherm.js')).digest('hex').slice(0, 12);
+    _stijlBron = { css, mtime, druk };
+    _stijlVellen.clear();
+  }
+  return _stijlBron;
+}
+app.get('/stijl/:naam/:druk/:bestand', (req, res) => {
+  const S = Object.hasOwn(stijlen.STIJL, req.params.naam) && stijlen.STIJL[req.params.naam], nu = _stijlNu();
+  const css = req.params.bestand === 'theme.css';
+  if (!S || (!css && req.params.bestand !== 'scherm.js')) return res.status(404).type('text/plain').send('Niet gevonden');
+  res.setHeader('Cache-Control', !config.devAutoDM && req.params.druk === nu.druk ? 'public, max-age=2592000, immutable' : 'no-store');
+  if (!css) return res.type('application/javascript').send(_lees('lib/stijlen.js') + _lees('lib/stijl-scherm.js').replace(/NAAM'/g, `${req.params.naam}'`));
+  if (!_stijlVellen.has(req.params.naam)) _stijlVellen.set(req.params.naam, `${stijlen.vertaal(nu.css, S)}\nimg,.tegel-beeld{filter:${S.plaat}}#lightbox img,.op-kleur img,img.op-kleur{filter:none}\n${S.extra}`);
+  res.type('text/css').send(_stijlVellen.get(req.params.naam));
+});
+
+/** De schil in een stijl: ander vel, andere letters, andere iconen, en de kleuren van Tailwind. */
+function _schilInStijl(html, naam) {
+  const S = Object.hasOwn(stijlen.STIJL, naam || '') && stijlen.STIJL[naam];
+  if (!S) return html;
+  const map = `/stijl/${naam}/${_stijlNu().druk}`;
+  const rol = { room: 'vlak', parchment: 'vlak' };
+  return stijlen.metLetters(html, S)
+    .replace('<html lang="nl">', `<html lang="nl" data-theme="${naam}">`)
+    .replace(/(<meta name="theme-color" content=")[^"]*/, `$1${S.balk}`)
+    .replace(/colors: \{[\s\S]*?\n {10}\},/, (blok) => blok.replace(/^(\s*'?([\w-]+)'?:\s*\{)(.*)$/gm, (_, kop, soort, rest) => kop + rest
+      .replace(/('?[\w-]+'?: )'([^']+)'/g, (__, k, v) => `${k}'${stijlen.zet(v, S, /border/.test(k) ? 'rand' : /glow/.test(k) ? 'schaduw' : rol[soort] || 'tekst')}'`)))
+    .replace(/fontFamily: \{[\s\S]*?\n {10}\},/, (blok) => stijlen.letters(blok, S))
+    .replace(/#icon-([\w-]+)/g, (heel, n) => `#icon-${S.iconen[n] || n}`)
+    .replace(/<link rel="stylesheet" href="\/css\/theme\.css[^"]*">/, `<link rel="stylesheet" href="${map}/theme.css"><script src="${map}/scherm.js"></script>`);
+}
 
 // Static files
 // — HTML nooit bewaren: daar staan de versienummers in.
@@ -307,9 +352,10 @@ app.get('*', (req, res) => {
   res.setHeader('Pragma', 'no-cache');
   res.setHeader('Expires', '0');
   const cid   = _campagneVan(req);
-  const titel = String(_campagneMeta(req).appTitle || 'Campagne')
+  const meta  = _campagneMeta(req);
+  const titel = String(meta.appTitle || 'Campagne')
     .replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
-  const html = _shellHtml()
+  const html = _schilInStijl(_shellHtml(), meta.theme)
     .replace(/<title>[^<]*<\/title>/, `<title>${titel}</title>`)
     .replace(/(<meta name="apple-mobile-web-app-title" content=")[^"]*(">)/, `$1${titel}$2`)
     // De manifest krijgt de campagne mee, anders installeert elke campagne zich

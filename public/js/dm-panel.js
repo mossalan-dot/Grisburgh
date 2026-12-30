@@ -1,5 +1,5 @@
 import { api, huidigeCampagne } from './api.js?v=334';
-import { init as canvasInit, update as canvasUpdate, stop as canvasStop, acGetal, _beurtTitel } from './combat-canvas.js?v=59';
+import { init as canvasInit, update as canvasUpdate, stop as canvasStop, acGetal, _beurtTitel } from './combat-canvas.js?v=60';
 import { rij as beurtRij, voet as beurtVoet, balkje, paneel as gvPaneel, tafel as gvTafel, isUit } from './gevecht-scherm.js?v=2';
 import { beurtgroep, naarBeurt } from './beurt-regels.js?v=4';
 import { dmHtml as lootHtml } from './buit.js?v=2';
@@ -228,6 +228,7 @@ export function initDmPanel() {
     // Waar sta je nu? Het meldtabje vult daarmee zijn eerste regel in, zodat een
     // DM niet hoeft uit te leggen waar hij was toen het misging.
     huidigeTab() { return _activeTab; },
+    bewaarAlles() { return _bewaar.alles(); },
     renderMeesterkamer() {
       _buildTabs();
       _switchTab(_activeTab);
@@ -13426,6 +13427,10 @@ async function _renderInstellingen() {
           <button class="dm-btn dm-btn-sm dm-btn-ghost" onclick="window._instAppIconWis()" title="Het meegeleverde wapen gebruiken">${icon('x')} Wissen</button>
           <input type="hidden" id="inst-appicon" value="${esc(meta.appIcon || '')}">
         </span>
+      </div>
+      <div class="dm-form-row">
+        <label class="dm-form-label">Stijl</label>
+        ${window._stijlKiezerHtml?.('window._stijlKies') ?? ''}
       </div>
       <div class="dm-form-row">
         <label class="dm-module-item" title="grisburgh.nl toont een keuzepagina met alle campagnes die zich laten zien">

@@ -717,7 +717,8 @@ Gevraagd op 14 sep 2026, gebouwd op 14 sep 2026.
 
 ## Stijlen per campagne
 
-- [ ] **Een echte reeks stijlen bedenken** → `docs/stijlen-per-campagne.md`
+- [ ] **Meer stijlen** → `docs/stijlen-per-campagne.md`. Noir en Sci-fi staan er
+      (30 dec 2026) en `hp` is weg. Wat hieronder staat is de aanloop.
       **Keuzes gemaakt op 6 nov 2026** (DM kiest per campagne, breed incl.
       iconen en blad, `hp` vervalt, geen eigen kleuren). Bouwen als één eigen
       ronde zodra al het andere live staat; de meting van 6 nov staat erin.

@@ -1,10 +1,11 @@
 # Stijlen per campagne
 
-Werkdocument, 1 oktober 2026, **bijgewerkt 6 november 2026** met een nieuwe
-meting en de keuzes van de DM (zie *Besloten* hieronder). **Nog niets
-gebouwd.** Afgesproken: dit wordt gebouwd en uitgerold als **één eigen ronde,
-pas als al het andere werk live staat** — de opruimronde raakt bijna elk
-bestand en mag niet tegelijk lopen met ander werk.
+**Gebouwd op 30 december 2026: Noir en Sci-fi, naast Perkament.** Hoe het werkt staat in
+CLAUDE.md onder *Stijlen per campagne*. Het is een vertaler geworden, geen opruimronde: alles
+onder *Het ontwerp* en *Volgorde* is het oude plan en blijft staan als achtergrond.
+
+**Nog open:** meer stijlen (Gothic horror, Steampunk, Mythisch Grieks), elk een regel in
+`STIJL` met zijn eigen kijkronde. En de klank: een Sci-fi-campagne hoort nog papier en hout.
 
 ## Proef 30 dec 2026: een vertaler in plaats van een opruimronde
 
@@ -32,9 +33,6 @@ versie, daarna uit de cache), de Tailwind-config, inline stijlen en kleuren in J
 iconen per stijl, de effecten op tafel, het printbare blad (op papier altijd de lichte
 kant), `hp` schrappen, de keuze in Instellingen en de wizard, en een toets die het contrast
 meet op een vaste set schermen.
-
-De proefcode staat in `docs/prototypes/stijl-vertaler.js`, nog nergens aan gekoppeld. De voorbeeldpagina toont vijf schermen in Perkament, Noir, Sci-fi,
-Gothic horror, Steampunk en Mythisch Grieks. De keuze welke er komen is aan de DM.
 
 ## Besloten (6 nov 2026)
 

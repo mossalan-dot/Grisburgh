@@ -81,6 +81,13 @@ const STAPPEN = [
     },
   },
   {
+    id: 'stijl',
+    titel: 'Hoe ziet je wereld eruit?',
+    lead: 'Hij geldt voor iedereen in deze campagne.',
+    beschikbaar: () => (window.app?.state?.meta?.stijlen || []).length > 1,
+    html: () => `<div id="wz-stijl">${window._stijlKiezerHtml?.('window.wizard.stijl') ?? ''}</div>`,
+  },
+  {
     id: 'munten',
     titel: 'Valuta',
     lead: 'De verhouding blijft die van het boek — 1 gold = 10 silver = 100 copper. Alleen hoe ze heten is aan jou.',
@@ -424,6 +431,8 @@ async function _verder(bewaren = true) {
 }
 
 function _sluit() {
+  // Koos je onderweg een andere stijl, dan laadt de pagina die nu pas.
+  if ((window.app?.state?.meta?.theme || 'default') !== (window._stijl?.naam || 'default')) setTimeout(() => location.reload(), 60);
   document.getElementById('wz-overlay')?.remove();
   document.body.classList.remove('wizard-open');
   // De naam bovenaan, de munten, de dienstnamen en de zijbalk komen allemaal
@@ -482,4 +491,10 @@ window.wizard = {
   terug: () => { if (W.stap > 0) { W.stap--; _teken(); } },
   misschienOpenen: _misschienOpenen,
   sluit: _wegleggen,
+  // Nu bewaren, straks pas verversen: anders ben je halverwege de wizard je plek kwijt.
+  async stijl(id) {
+    await window._stijlKies?.(id, { later: true });
+    const el = document.getElementById('wz-stijl');
+    if (el) el.innerHTML = window._stijlKiezerHtml('window.wizard.stijl');
+  },
 };
