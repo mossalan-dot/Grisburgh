@@ -36243,3 +36243,130 @@ button.nb-sub { cursor: pointer; } button.nb-sub:not(.is-aan):hover { background
    (Niet `:empty { display: none }` erbij — dat zou als latere regel juist
    weer van `contents` winnen, en leeg is met `contents` al onzichtbaar.) */
 .vk-spel { display: contents; }
+
+/* ── De subclass-rij: één regel, met pijlen ────────────────────────────────
+   Zo gemeld (31 dec 2026): bij de Ranger stonden tien subclasses over vier
+   regels en was het halve scherm op voordat je één kaart zag. Hij staat nu op
+   één regel die opzij schuift. Kleiner ook: een chip hoeft alleen herkenbaar
+   te zijn, want wat je aantikt verschijnt er meteen onder.
+
+   De pijlen staan ernaast en niet eroverheen: een pijl die over de eerste chip
+   valt verbergt precies wat je wilt lezen. Ze verdwijnen als er niets meer te
+   schuiven is (`_nb.subPijlen`). */
+.nb-subrij { display: flex; align-items: center; gap: 4px; margin: 8px 0 14px; }
+.nb-subrij .nb-subs {
+  /* `display` staat er expliciet bij: op een smal scherm maakte een oudere
+     regel hier een raster van drie rijen, en dat is precies wat we kwijt
+     wilden. Eén regel, overal. */
+  display: flex; flex: 1; min-width: 0; margin: 0;
+  flex-wrap: nowrap; overflow-x: auto; scroll-behavior: smooth;
+  scrollbar-width: none; padding-block: 2px;
+}
+.nb-subrij .nb-subs::-webkit-scrollbar { display: none; }
+.nb-subrij .nb-sub { flex: none; white-space: nowrap; min-height: 34px; padding: 3px 10px 3px 4px; gap: 6px; font-size: 12.5px; border-radius: 17px; }
+.nb-subrij .nb-sub small { font-size: 12px; }
+.nb-subrij .nb-sub-beeld { width: 26px; height: 26px; }
+.nb-subrij .nb-sub-stip { width: 11px; height: 11px; margin-left: 4px; }
+.nb-subrij .nb-sub--elders button { min-height: 32px; padding: 0 10px; font-size: 12.5px; }
+.nb-subrij .nb-sub--elders .nb-sub-erbij { width: 32px; }
+.nb-subrij .nb-sub--meer { padding: 0 10px; font-size: 14px; }
+.nb-subrij-pijl {
+  flex: none; display: flex; align-items: center; justify-content: center;
+  width: 26px; height: 34px; padding: 0;
+  border: 1px solid #c4a87a; border-radius: 9px; background: #fbf5e6;
+  color: #6d5636; cursor: pointer;
+  transition: opacity var(--duur-tik) var(--vaart), background var(--duur-tik) var(--vaart);
+}
+.nb-subrij-pijl:hover { background: #f1e2bd; }
+.nb-subrij-pijl .icon { width: 15px; height: 15px; }
+/* Niets te schuiven: weg, maar wel zijn plek houden — anders springt de rij
+   breder en smaller terwijl je erdoorheen bladert. */
+.nb-subrij-pijl.is-weg { opacity: 0; pointer-events: none; }
+
+/* ── De knoppen onder een klassekaart staan naast elkaar ───────────────────
+   Zo gemeld (31 dec 2026): bij de Ranger stonden Class table, Spell list, De
+   jacht en De medaillekast als vier volle balken onder elkaar, en samen aten
+   ze het grootste deel van de beschrijving op. Bij de Warlock zijn het er
+   acht.
+
+   Ze liggen nu in een raster dat zelf uitrekent hoeveel er naast elkaar
+   passen, en ze zijn een slag kleiner. De strook blijft wat hij was: hij
+   loopt door tot de rand van de kaart en zit met `margin-top: auto` aan de
+   onderkant vast. Dat deed elke knop eerst zelf — nu doet de bak het, en dan
+   is de uitzonderingsregel voor "de tweede knop" ook niet meer nodig. */
+.vk-knoppen {
+  position: relative; z-index: 2;
+  margin: auto -17px 0; width: calc(100% + 34px);
+  /* Flex en geen grid: bij een raster houdt de laatste regel lege cellen over
+     en zie je de naad-kleur als een blok doorschijnen. Zo rekken de knoppen
+     van de laatste regel zich uit tot de rand. */
+  display: flex; flex-wrap: wrap; gap: 1px;
+  /* De naad tussen de tegels: dezelfde lijn als de bovenrand van de strook. */
+  background: color-mix(in srgb, var(--vk-kleur, #8a6d3f) 40%, transparent);
+  border-top: 1px solid color-mix(in srgb, var(--vk-kleur, #8a6d3f) 40%, transparent);
+}
+.vk-knoppen .vk-naar-spreuken {
+  flex: 1 1 118px; margin: 0; width: auto; border-top: 0;
+  padding: 8px 9px; gap: 5px; font-size: 10px;
+  /* Een lange naam (De medaillekast, Eldritch Invocations) mag afbreken in
+     plaats van zijn tegel breder te maken dan de buurman. */
+  text-align: center; line-height: 1.25; white-space: normal;
+}
+
+/* ── De lijst met Magic Item Plans ─────────────────────────────────────────
+   Twee dingen gemeld op 31 dec 2026.
+
+   **De rijen lagen rafelig.** `.pc-rijen` stond op `align-items: start`, dus
+   een naam die over twee regels liep maakte alleen zijn eigen vakje hoger en
+   liet de buurman erboven zweven. Met `stretch` worden de twee vakjes van een
+   rij even hoog en loopt de lijst weer recht — en dat is precies wat je wilt
+   bij een lijst waarin je op naam zoekt. */
+.pc-rijen { align-items: stretch; }
+.pc-rij-naam { display: flex; flex-direction: column; justify-content: center; }
+
+/* **De kop liep over in de keuzes.** De lijst schuift onder de tellers door en
+   er was niets wat zei waar het ene ophield en het andere begon; je zag een
+   halve rij onder "0 gekozen" staan. Nu een lijn met een lichte slagschaduw,
+   zodat de kop als blad bovenop ligt en de lijst er zichtbaar onder doorgaat.
+   Dezelfde lijn als onder de titel erboven, dus het blijft één venster. */
+.pc-beheer .vb-max {
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(74, 40, 16, .5);
+  margin: 0 28px;
+  padding-inline: 0;
+  box-shadow: 0 6px 10px -8px rgba(42, 26, 8, .5);
+  position: relative; z-index: 1;
+}
+/* De titelbalk erboven heeft dan geen eigen lijn meer nodig: twee strepen
+   vlak onder elkaar leest als een vergissing. */
+.pc-beheer .pc-beheer-kop { border-bottom: 0; padding-bottom: 6px; }
+@media (max-width: 700px) {
+  .pc-beheer .vb-max { margin: 0 14px; }
+}
+
+/* ── Het kompas staat naast het zoekveld ───────────────────────────────────
+   Boven een class stonden drie balken onder elkaar: de tabbladen, het
+   zoekveld, en daaronder nog eens *Alle classes · ‹ Artificer ›*. Samen met
+   de subclass-rij was er geen kaart meer te zien. Ze zeggen bovendien
+   hetzelfde soort ding — wáár je kijkt — dus ze horen op één regel.
+
+   Hij komt ná `.kb-zoek` in de balk; dat veld heeft `margin-right: auto`, dus
+   alles erachter wordt naar rechts geduwd en de hulpknop en de plus blijven
+   aan de rand staan. Een maat kleiner dan los, want hij staat nu naast een
+   invoerveld van 40 px en niet meer alleen op een regel. */
+.kb-balk .nb-kompas-bak { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.kb-balk .nb-terug, .kb-balk .nb-stap { height: 34px; font-size: 15px; }
+.kb-balk .nb-stap { width: 32px; }
+.kb-balk .nb-terug { padding: 0 10px 0 6px; }
+.kb-balk .nb-terug .icon, .kb-balk .nb-stap .icon { width: 15px; height: 15px; }
+.kb-balk .nb-kompas select { height: 34px; width: 170px; font-size: 14px; }
+/* Smal scherm: de naam van de class mag krimpen, de pijlen niet. Het woord
+   "Alle classes" valt dan weg — het pijltje erin zegt al dat je terug gaat. */
+@media (max-width: 900px) {
+  .kb-balk .nb-kompas select { width: 0; flex: 1; min-width: 70px; }
+  .kb-balk .nb-kompas-bak { flex: 1; }
+}
+@media (max-width: 620px) {
+  .kb-balk .nb-terug { font-size: 0; padding: 0 8px; gap: 0; }
+  .kb-balk .nb-terug .icon { width: 17px; height: 17px; }
+}

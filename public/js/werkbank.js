@@ -72,7 +72,7 @@ function _bouw() {
       <div class="wb-meters" id="wb-meters"></div>
       <div class="pc-beheer wb-beheer" id="wb-beheer">
         <div class="pc-beheer-kop"><h2>Magic Item Plans</h2>
-          <input type="text" class="sb-toc-search" id="wb-zoek" aria-label="Zoek een plan" placeholder="Zoek plan…">
+          <input type="text" class="sb-toc-search" id="wb-zoek" aria-label="Zoek een plan" placeholder="Zoek plans…">
           <button class="sb-inhoud-dicht" id="wb-beheer-dicht" title="Sluiten" aria-label="Sluit het beheer">${ic('x')}</button></div>
         <div class="vb-max pc-max" id="wb-max"></div>
         <div class="pc-lijst" id="wb-lijst"></div>
@@ -203,7 +203,8 @@ function _tekenDoen() {
     const kies = p.kies && !_keuze[_plan], twee = q.vandaag >= 2;
     el.innerHTML = `${p.attunement && q.attunementVrij ? `<label class="wb-vink"><input type="checkbox" id="wb-attune"${_attune ? ' checked' : ''}> Meteen attunen</label>` : ''}
       ${twee ? `<p class="wb-let">${ic('flag')} al ${q.vandaag} gebouwd sinds je Long Rest</p>` : ''}
-      <button class="wb-knop" data-wb="bouw"${kies || !q.party ? ' disabled' : ''}>${ic('hammer')} Bouwen</button>`;
+      ${_h.kijk ? `<p class="wb-let">${ic('eye')} Kijkstand — wat je hier bouwt wordt niet bewaard</p>` : ''}
+      <button class="wb-knop" data-wb="bouw"${kies || (!q.party && !_h.kijk) ? ' disabled' : ''}>${ic('hammer')} Bouwen</button>`;
     return;
   }
   if (!q.tinker) { el.innerHTML = ''; el.hidden = true; return; }
@@ -253,7 +254,7 @@ function _beheer(aan) {
 function _tekenLijst() {
   const q = bank(), l = artificer()?.level; if (!q) return;
   const teller = (k, t, n, regel, extra) => `<div class="vb-teller"><span>${t}</span><button data-wb="minder" data-w="${k}" aria-label="${t} omlaag">${ic('minus')}</button><b>${n}</b><button data-wb="meer" data-w="${k}" aria-label="${t} omhoog">${ic('plus')}</button>${extra ? `<i>regel: ${regel}</i>` : ''}</div>`;
-  $('wb-max').innerHTML = teller('plannen', 'Plannen', q.bekend, q.regel.plannen, q.meer.plannen) + teller('items', 'Voorwerpen', q.max, q.regel.items, q.meer.items) + `<div class="vb-teller"><em>${q.plannen.length} gekozen</em></div>`;
+  $('wb-max').innerHTML = teller('plannen', 'Plans', q.bekend, q.regel.plannen, q.meer.plannen) + teller('items', 'Voorwerpen', q.max, q.regel.items, q.meer.items) + `<div class="vb-teller"><em>${q.plannen.length} gekozen</em></div>`;
   const z = plat(_zoek.trim()), past = (p) => !z || plat(`${p.naam} ${p.rariteit || ''} ${p.groep || ''}`).includes(z);
   const rij = (p) => {
     const ken = q.plannen.includes(p.naam), ver = p.level > l, uit = _uitleg === p.naam;
@@ -266,8 +267,8 @@ function _tekenLijst() {
   const vrij = (_cat?.plannen || []).filter(p => past(p) && !q.plannen.includes(p.naam)), mijn = q.plannen.map(vind).filter(past);
   const niveaus = [...new Set(vrij.map(p => p.level || 2))].sort((a, b) => a - b).flatMap(n => { const hier = vrij.filter(p => (p.level || 2) === n), groepen = [...new Set(hier.map(p => p.groep || ''))].sort((a, b) => !!a - !!b || a.localeCompare(b));
     return groepen.map(g => [g ? `Level ${n}: ${g}` : `Level ${n}`, hier.filter(p => (p.groep || '') === g)]); });
-  $('wb-lijst').innerHTML = !vrij.length && !mijn.length ? '<p class="sb-toc-empty">Geen plan gevonden.</p>'
-    : [['Jouw plannen', mijn], ...niveaus].filter(([, r]) => r.length).map(([kop, r]) => `<section><h3>${esc(kop)}</h3><div class="pc-rijen">${r.map(rij).join('')}</div></section>`).join('') + SRD;
+  $('wb-lijst').innerHTML = !vrij.length && !mijn.length ? '<p class="sb-toc-empty">Geen plans gevonden.</p>'
+    : [['Jouw plans', mijn], ...niveaus].filter(([, r]) => r.length).map(([kop, r]) => `<section><h3>${esc(kop)}</h3><div class="pc-rijen">${r.map(rij).join('')}</div></section>`).join('') + SRD;
 }
 
 // ── Doen ─────────────────────────────────────────────────────────────────────
@@ -275,8 +276,30 @@ async function _doe(f) {
   if (_bezig) return; _bezig = true;
   try { await f(); } catch (e) { window._showToast?.(e?.message || 'Dat lukte niet'); } finally { _bezig = false; }
 }
+// **In een kijkstand verandert de bank zelf, en verder niets.** Vanaf een
+// klassekaartje draait de werkbank op een verzonnen Artificer; alles wat de
+// server zou bewaren wordt hier tegengehouden (zie de poort in api.js). Zonder
+// deze tak deed een klik op een plan dus níéts: je kon geen plan leren en
+// daarmee ook nooit iets bouwen — precies hoe het gemeld werd.
+//
+// Het is geen tweede administratie: het is hetzelfde standobject dat het
+// Heldenboek ophaalde, en dat object verdwijnt zodra je het venster sluit.
+function _kijkDoe(weg, wat) {
+  const q = bank(); if (!q) return true;
+  if (weg === '' && wat.plannen) q.plannen = wat.plannen;
+  else if (weg === '' && wat.meer) q.meer = wat.meer;
+  else if (weg === '/bouw') {
+    const p = vind(wat.plan);
+    q.gebouwd = [...q.gebouwd, { plan: wat.plan, id: `kijk_${wat.plan}`, naam: p?.naam || wat.plan,
+      keuze: wat.keuze || '', attuned: !!wat.attune }];
+  } else if (weg === '/tinker' && wat.wat === 'weg') {
+    q.gebouwd = q.gebouwd.filter((b) => b.id !== wat.id);
+  }
+  return true;
+}
 /** Stuur iets op; verdwijnt er iets door, dan vraagt de server eerst om een ja. Null = toch maar niet. */
 async function _stuur(weg, doe, wat) {
+  if (_h?.kijk) return _kijkDoe(weg, wat);
   const pad = `/characters/${_h.id}/klassekracht/werkbank${weg}`;
   _h.eigenKlik?.();
   try { await api[doe](pad, wat); } catch (e) {
@@ -288,6 +311,7 @@ async function _stuur(weg, doe, wat) {
 }
 /** Mag dit? De server loopt alles na zonder iets te bewaren. Geeft terug wat je straks echt opstuurt. */
 async function _vraag(weg, wat) {
+  if (_h?.kijk) return wat;   // niets te keuren: er wordt toch niets bewaard
   const pad = `/characters/${_h.id}/klassekracht/werkbank${weg}`;
   try { await api.post(pad, { ...wat, proef: true }); return wat; } catch (e) {
     const v = e?.data?.verdwijnt; if (!v) throw e;

@@ -70,7 +70,7 @@ const SPEL = {
   veldboek:     () => Promise.all([import('./veldboek.js?v=13'), import('./sporen.js?v=5')]).then(([m, s]) => { veldboek = m; afdruk = s.afdruk; veldboek.zetOmgeving(OMGEVING); }),
   contract:     () => Promise.all([import('./contract.js?v=7').then(m => { contract = m; }), _patron()]),
   lettertjes:   () => Promise.all([import('./lettertjes.js?v=5').then(m => { lettertjes = m; }), _patron()]),
-  werkbank:     () => Promise.all([import('./werkbank.js?v=10').then(m => { werkbank = m; }), _druk()]),
+  werkbank:     () => Promise.all([import('./werkbank.js?v=12').then(m => { werkbank = m; }), _druk()]),
   medaillekast: () => Promise.all([import('./medaillekast.js?v=19').then(m => { medaillekast = m; }), import('./medaille.js?v=5').then(m => { medaille = m.medaille; }), _druk()]),
   liedboek:     () => import('./liedboek.js?v=8').then(m => { liedboek = m; }),
   inktrol:      () => import('./inktrol.js?v=6').then(m => { inktrol = m; }),

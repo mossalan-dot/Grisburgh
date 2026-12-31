@@ -17,7 +17,7 @@
 import { api } from './api.js?v=336';
 // De kop is die van het archief; de rij, het kompas en de indeling zijn van de naslag.
 import * as kb from './kaartenbak.js?v=3';
-import * as nb from './naslag.js?v=1';
+import * as nb from './naslag.js?v=2';
 import { optieKaarten } from './klassekeuzes.js?v=1';
 import * as SC from './spellcasting.js?v=1';
 import { naslagBron } from './render-progressie.js?v=178';
@@ -2477,7 +2477,7 @@ function _bladerKaartHtml({ soort, naam, kleur, icoon, bijschrift = '', onder = 
       </div>
       ${uitleg ? `<div class="vk-uitleg">${window._vaardigTekstHtml?.(uitleg) ?? _bron?.md?.(uitleg) ?? esc(uitleg)}</div>` : ''}
       ${dlHtml(rijen)}
-      ${extra}
+      ${extra.trim() ? `<div class="vk-knoppen">${extra}</div>` : ''}
     </div>`);
   if (kern?.rijen?.length) { soorten.push({ soort: 'kern', label: kern.kop || 'Core Traits' }); bladen.push(`
     <div class="vk-blad vk-blad--kern">
@@ -2593,10 +2593,24 @@ function _klassekeuzesVan(klasse, sub = '') {
   return [...uit.values()];
 }
 
-const _klassekeuzeKnoppen = (klasse, sub = '') => _klassekeuzesVan(klasse, sub).map(l => `
-        <button class="vk-naar-spreuken" title="${l.bij ? `Waaruit ${esc(l.bij)} je laat kiezen` : 'Waaruit je kiest'}"
+// **De aanhef hoeft maar één keer.** De Warlock heeft vier keuzelijsten die
+// allemaal met "Eldritch Invocations: " beginnen; vier knoppen met diezelfde
+// zes woorden aten de halve kaart op. Deelt een groep knoppen een aanhef, dan
+// draagt alleen de kale lijst hem en houden de andere hun boek. De volledige
+// naam blijft in de tooltip staan, en in het venster erachter.
+function _keuzeKort(labels) {
+  const kop = labels.map(l => (l.includes(': ') ? l.slice(0, l.indexOf(': ')) : l));
+  const telling = {}; for (const k of kop) telling[k] = (telling[k] || 0) + 1;
+  return labels.map((l, i) => (telling[kop[i]] > 1 && l.includes(': ') ? l.slice(kop[i].length + 2) : l));
+}
+const _klassekeuzeKnoppen = (klasse, sub = '') => {
+  const lijsten = _klassekeuzesVan(klasse, sub);
+  const kort = _keuzeKort(lijsten.map(l => l.label));
+  return lijsten.map((l, i) => `
+        <button class="vk-naar-spreuken" title="${esc(l.label)}${l.bij ? ` — waaruit ${esc(l.bij)} je laat kiezen` : ''}"
           onclick="event.stopPropagation();window.vaardigheden.klassekeuze('${escArg(klasse)}','${escArg(l.label)}','${escArg(sub)}')">
-          ${icon('clipboard-list')} ${esc(l.label)}</button>`).join('');
+          ${icon('clipboard-list')} ${esc(kort[i])}</button>`).join('');
+};
 
 // **Een optie met tekst opent haar kaartje, een optie zonder wijst naar buiten.**
 // Van een Blood Curse mag de tekst hier niet staan; dit zegt dan alleen dát hij
@@ -3457,6 +3471,7 @@ function _vlakHtml() {
   // hangen. `_spelKnoppenVullen` doet niets dubbel, dus een extra aanroep uit
   // een volgende hertekening kan geen kwaad.
   setTimeout(_spelKnoppenVullen, 0);
+  setTimeout(() => document.querySelectorAll('.nb-subs').forEach(r => window._nb?.subPijlen(r)), 0);
   const kaart = _bron?.prog?.classes?.[_filters.bron] ? _klasseKaartHtml(_filters.bron)
     : _bron?.prog?.species?.[_filters.bron] ? _volkKaartHtml(_filters.bron) : '';
   const laag = _tweedeLaag(_filters.bron);
@@ -3504,12 +3519,22 @@ function _nbGroepen() {
   const w = _nbWijze();
   return w ? [...new Set(_filtered().map(it => nb.groepVan(w, it, _NB_H)))] : [];
 }
+// **Het kompas staat naast het zoekveld, niet op een eigen regel.** Boven een
+// class stonden drie balken onder elkaar — tabbladen, zoeken, en dan pas
+// *Alle classes · ‹ Artificer ›* — en daar ging het scherm aan op. Zo gemeld
+// (31 dec 2026). Het hoort ook bij elkaar: allebei zeggen ze wáár je kijkt.
+function _kompasHtml() {
+  const d = _DEUR(_deur);
+  if (!d || !_filters.bron || !['class', 'species', 'background'].includes(d.id)) return '';
+  return `<span class="nb-kompas-bak">${
+    nb.kompas({ label: d.label, namen: _bandBronnen(d).map(([n]) => n), nu: _filters.bron })}</span>`;
+}
 function _strookHtml() {
   const d = _DEUR(_deur);
   if (!d) return '';
-  if (_filters.bron && ['class', 'species', 'background'].includes(d.id)) {
-    return nb.kompas({ label: d.label, namen: _bandBronnen(d).map(([n]) => n), nu: _filters.bron });
-  }
+  // Binnen een class staat er niets meer in de strook: het kompas is naar de
+  // zoekbalk verhuisd en de indeling slaat op een raster dat er dan niet is.
+  if (_filters.bron && ['class', 'species', 'background'].includes(d.id)) return '';
   const groepen = _nbGroepen();
   return groepen.length ? nb.strook({ deur: d.id, nu: _nbWijze() || 'naam', groepen }) : '';
 }
@@ -3536,6 +3561,20 @@ window._nb = {
     if (nu === 'spreuken') window.spreuken.search(''); else window.vaardigheden.search('');
   },
   bron(naam) { window.vaardigheden.kies(naam); },
+  // De subclass-rij schuift opzij in plaats van over vier regels te vallen.
+  // Bijna een hele breedte per tik, zodat er altijd een chip blijft staan die
+  // je herkent — anders weet je niet waar je was.
+  subBlader(knop, kant) {
+    const rij = knop.parentElement?.querySelector('.nb-subs');
+    if (rij) rij.scrollBy({ left: kant * Math.max(160, rij.clientWidth * .8), behavior: 'smooth' });
+  },
+  // Een pijl die nergens heen gaat hoort er niet te staan.
+  subPijlen(rij) {
+    const bak = rij?.parentElement; if (!bak) return;
+    const meer = rij.scrollWidth - rij.clientWidth;
+    bak.querySelector('[data-kant="-1"]')?.classList.toggle('is-weg', rij.scrollLeft < 4);
+    bak.querySelector('[data-kant="1"]')?.classList.toggle('is-weg', rij.scrollLeft >= meer - 4);
+  },
   indeling(w) {
     _nbWijzen[_deur] = w;
     try { localStorage.setItem('naslagOp', JSON.stringify(_nbWijzen)); } catch { /* privémodus */ }
@@ -3580,6 +3619,15 @@ window._nb = {
       if (nu !== 'spreuken') { const w = `Zoek ${_nbWoord()}`; veld.placeholder = w; veld.setAttribute('aria-label', w); }
     }
     if (wis) { wis.classList.toggle('hidden', !q); wis.setAttribute('onclick', `window._nb.wis('${nu}')`); }
+    // Het kompas hangt in diezelfde balk en verandert mee: een andere class,
+    // of helemaal geen class meer.
+    const balk = c.querySelector('.kb-balk');
+    if (balk) {
+      const bak = balk.querySelector('.nb-kompas-bak'), html = _kompasHtml();
+      if (bak && !html) bak.remove();
+      else if (bak && bak.outerHTML !== html) bak.outerHTML = html;
+      else if (!bak && html) balk.querySelector('.kb-zoek')?.insertAdjacentHTML('afterend', html);
+    }
   },
   // Voor Spells: de aantallen van de andere tabbladen, als die nog niet geladen zijn.
   async laad() { if (!_all) { await _eldersLaden(); await _load(); } },
@@ -9023,6 +9071,7 @@ export async function renderVaardigheden(container) {
   // wat je er doet. De sectiesleutel en de module blijven `vaardigheden`.
   _container.innerHTML = `
     ${window._nb.kopHtml(_deur || nb.BEGIN, _filters.q, _nbWoord(), 'window.vaardigheden.search(this.value)', `
+      ${_kompasHtml()}
       ${window._helpBtn?.('vaardigheden') ?? ''}
       ${isDM() ? `<button class="sbs-add-btn" onclick="window.vaardigheden.nieuw()" title="Iets toevoegen aan de naslag">${icon('plus')}</button>` : ''}`)}
     <div class="kb-strook"></div>

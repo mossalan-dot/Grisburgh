@@ -90,7 +90,14 @@ export function zichtbaar(kleur) {
 export function subrij({ eigen, elders = [], woord, dm = false, open = false }) {
   if (!eigen.length && !elders.length) return '';
   const uit = open || !eigen.length;
-  return `<div class="nb-subs" role="group" aria-label="${esc(woord)}">
+  // **Eén rij, en je bladert.** Met tien subclasses liep de rij over vier
+  // regels en at hij het halve scherm op voordat je ook maar één kaart zag.
+  // Hij staat nu op één regel die opzij schuift, met een pijl aan weerskanten;
+  // die verbergen zichzelf als er niets te schuiven valt (`_subPijlen`).
+  return `<div class="nb-subrij">
+    <button type="button" class="nb-subrij-pijl" data-kant="-1" tabindex="-1" aria-hidden="true"
+      title="Terug" onclick="window._nb.subBlader(this, -1)">${icon('chevron-left')}</button>
+    <div class="nb-subs" role="group" aria-label="${esc(woord)}" onscroll="window._nb.subPijlen(this)">
     ${eigen.map(r => `<button type="button" class="nb-sub${r.aan ? ' is-aan' : ''}" style="--nb-verf:${esc(r.kleur)}" data-sub="${esc(r.naam)}"
       aria-pressed="${!!r.aan}" onclick="window.vaardigheden.subToggle('${escArg(r.naam)}')">
       ${r.beeld ? `<i class="nb-sub-beeld" style="background-image:url('${esc(r.beeld)}')"></i>` : '<i class="nb-sub-stip"></i>'}
@@ -102,6 +109,9 @@ export function subrij({ eigen, elders = [], woord, dm = false, open = false }) 
         onclick="window._nb.erbij('${escArg(r.naam)}')">${icon('plus')}</button>` : ''}</span>`).join('') : ''}
     ${elders.length && eigen.length ? `<button type="button" class="nb-sub nb-sub--meer" aria-expanded="${uit}" onclick="window._nb.elders()">${
       uit ? 'Minder tonen' : `Nog ${elders.length} uit andere boeken`}</button>` : ''}
+    </div>
+    <button type="button" class="nb-subrij-pijl" data-kant="1" tabindex="-1" aria-hidden="true"
+      title="Verder" onclick="window._nb.subBlader(this, 1)">${icon('chevron-right')}</button>
   </div>`;
 }
 
