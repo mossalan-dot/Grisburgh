@@ -15339,6 +15339,56 @@ router.post('/bron/heldenboekteksten', requireDM, (req, res) => {
 //
 // Let op de volgorde: dit moet vóór `GET /bron/:naam` staan, anders vangt die
 // parameterroute het pad af.
+// **Het statblok van wat een feature oproept.** Op het kaartje van zo'n
+// feature staat het als eigen blad, en een `[[naam]]` in zijn tekst wijst
+// erheen in plaats van naar het kaartje zelf.
+//
+// Hij geeft **alleen wezens die ergens opgeroepen worden** terug, en niet elk
+// monster op naam: `monsters.json` is de bibliotheek van de DM en daar staat
+// in wat de party nog moet tegenkomen. Wat een feature of een spreuk zelf
+// neerzet is iets anders — dat hoort bij de speler die hem oproept, en zijn
+// AC en HP staan allang in het oproepvenster.
+//
+// Wat oproepbaar is leidt hij af uit drie plekken die het al weten: de
+// meegeleverde `metgezellen.json`, de `oproep-wezens.json` met de statblokken
+// die nergens anders staan, en de `oproep`-benefits in de progressie van déze
+// campagne (dus ook een zelfbedachte feature die een eigen wezen neerzet).
+// Per campagne gecachet op de mtime van de progressie — hetzelfde patroon als
+// `_waasStand`: die lijst verandert alleen als de DM een feature bewerkt.
+const _oproepbaarCache = new Map();   // dataDir → { mt, set }
+function _oproepbareNamen() {
+  const dir = storage.DATA_DIR;
+  let mt = 0;
+  try { mt = fs.statSync(path.join(dir, 'progression.json')).mtimeMs; } catch { /* nog geen eigen progressie */ }
+  const c = _oproepbaarCache.get(dir);
+  if (c && c.mt === mt) return c.set;
+  const set = new Set();
+  const bij = (x) => { const n = String(x || '').trim().toLowerCase(); if (n) set.add(n); };
+  try { for (const m of (bronnen.lees('metgezellen')?.metgezellen || [])) { bij(m.naam); for (const v of (m.vormen || [])) bij(v.naam || v); } } catch { /* geen bron */ }
+  try { for (const m of (bronnen.lees('oproep-wezens')?.wezens || [])) bij(m.name); } catch { /* geen bron */ }
+  try {
+    const prog = storage.readJSON('progression.json') || {};
+    const uitFeature = (f) => { for (const g of (Array.isArray(f?.geeft) ? f.geeft : [])) {
+      if (g?.soort !== 'oproep') continue; bij(g.naam); for (const v of (Array.isArray(g.vormen) ? g.vormen : [])) bij(v); } };
+    const uitHouder = (h) => { for (const rij of Object.values(h?.levels || {})) for (const f of (rij || [])) uitFeature(f); };
+    for (const c of Object.values(prog.classes || {})) { uitHouder(c); for (const sc of Object.values(c.subclasses || {})) uitHouder(sc); }
+    for (const sp of Object.values(prog.species || {})) uitHouder(sp);
+    for (const f of [...(prog.feats?.general || []), ...(prog.feats?.epic || [])]) uitFeature(f);
+  } catch { /* geen progressie */ }
+  _oproepbaarCache.set(dir, { mt, set });
+  return set;
+}
+router.get('/bron/wezen/:naam', attachRole, (req, res) => {
+  const naam = String(req.params.naam || '').trim();
+  if (!naam) return res.status(400).json({ error: 'Geen naam' });
+  if (req.role !== 'dm' && !_oproepbareNamen().has(naam.toLowerCase())) {
+    return res.status(404).json({ error: 'Niet gevonden' });
+  }
+  const w = _wezenOpNaam(naam);
+  if (!w) return res.status(404).json({ error: 'Niet gevonden' });
+  res.json({ wezen: { name: w.naam, statblock: w.statblock } });
+});
+
 router.get('/bron/beesten', attachRole, (req, res) => {
   if (req.session?.role !== 'dm' && !req.session?.characterId) return res.status(403).json({ error: 'Geen toegang' });
   const kort = new Map(_beesten().map(b => [b.naam.toLowerCase(), b]));

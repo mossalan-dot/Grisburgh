@@ -1227,3 +1227,23 @@ zelfs bij een vers aangemaakte lege `<details>` "zichtbaar".
   spreuk heet *Magic Weapon*, de omschrijving niet. Geldt voor `linkInProza` in
   `render-spreuken.js`; in een spreukenlijst (`linkInDom`) mag het ongevoelig
   blijven, want daar staan alleen spreuknamen.
+
+## Twee dingen rond het Heldenboek (31 dec 2026)
+
+- **De andere klassespellen in kijkstand.** Bij de werkbank bleek dat je hem
+  wel kon openen maar er niets in kon: een plan leren is een schrijfactie, en
+  die houdt de kijkstand tegen. Dat is daar opgelost door de keuze in het
+  standobject zelf te houden. De elf andere spellen zijn alleen nagemeten op
+  *gaat hij open, zonder fout in de console* — niet op *kun je hem spelen*.
+  Waarschijnlijk zitten er meer van dit soort blokkades in (een lied kiezen,
+  een invocation aanvinken, een maneuver leren). Per spel nalopen: wat is de
+  eerste klik, en wat doet die zonder server?
+- **Laten zien welke woorden het lexicon krijgen.** Gevraagd zodat je ze met
+  de hand kunt weghalen. Twee stukken werk, en het tweede is het lastige:
+  (1) in de voorbeeldweergave van de editor dezelfde stippellijn tonen als op
+  het kaartje — dat is `window.glossary.applyDom()` aanroepen op
+  `.fmt-voorbeeld`, een paar regels; (2) een manier om er één uit te zetten.
+  Daar is nu geen schrijfwijze voor. Denk aan een markering in de tekst die
+  `_sbGlossWalk` overslaat, of een lijst per campagne (`meta.lexiconUit`) met
+  woorden die nergens meer uitgelegd worden. Eerst (1), dan kijken of (2) nog
+  nodig is — misschien valt het mee als je ziet wat er staat.

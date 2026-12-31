@@ -984,7 +984,8 @@ let _openKaart = null;        // key van het kaartje dat openstaat
 const _kaartBlad = {};        // key → welke bladzijde
 
 const _KAART_BLAD_ICOON = { portret: 'image', schets: 'play', beschrijving: 'book-open',
-                            eigenschappen: 'scroll-text', naslag: 'external-link', kern: 'dice', spellcasting: 'sparkles' };
+                            eigenschappen: 'scroll-text', naslag: 'external-link', kern: 'dice', spellcasting: 'sparkles',
+                            statblok: 'paw-print' };
 
 
 // **Welk potlood hoort bij dit kaartje?** Drie editors naast elkaar — de
@@ -1208,7 +1209,7 @@ function _kaartBladen(it) {
     const uit = [...bladen];
     if (_beeldKeten(it).length) uit.unshift({ soort: 'portret', label: 'Portret' });
     if (it.eigenTekst) uit.push({ soort: 'beschrijving', label: 'Aantekening', tekst: it.desc,
-      html: `<div class="tegel-tekst">${_verwijzingen(window._vaardigTekstHtml?.(it.desc) ?? esc(it.desc))}</div>` });
+      html: `<div class="tegel-tekst">${_verwijzingen(window._vaardigTekstHtml?.(it.desc) ?? esc(it.desc), it)}</div>` });
     return uit;
   };
   // Een beest ís zijn statblok: dat is wat je wilt lezen voordat je besluit
@@ -1222,11 +1223,18 @@ function _kaartBladen(it) {
   if (schets) bladen.push({ soort: 'schets', label: 'Schets', html: schets });
   const tekst = _tekst(it);
   bladen.push({ soort: 'beschrijving', label: 'Beschrijving', tekst,
-    html: tekst ? `<div class="tegel-tekst">${_verwijzingen(window._vaardigTekstHtml?.(tekst) ?? esc(tekst))}</div>`
+    html: tekst ? `<div class="tegel-tekst">${_verwijzingen(window._vaardigTekstHtml?.(tekst) ?? esc(tekst), it)}</div>`
                 : `<p class="dm-hint">De beschrijving staat hier niet — hij valt buiten de vrij te gebruiken SRD.</p>` });
   // Een background heeft daarnaast wát hij geeft: skills, uitrusting, zijn
   // feat. Dat is dezelfde lijst als in zijn venster, en dezelfde bladzijde als
   // "Eigenschappen" daar — één naam voor één ding.
+  // **Eén wezen krijgt een eigen blad.** Bij meer dan één niet: vijf bladen
+  // met statblokken leest niemand, en dan doen de links in de tekst het werk.
+  const roept = _oproepNamen(it);
+  if (roept.length === 1) {
+    bladen.push({ soort: 'statblok', label: roept[0], tekst: roept[0],
+      html: `<div class="vd-wezen" data-wezen="${esc(roept[0])}"></div>` });
+  }
   if (it.soort === 'background') {
     const rijen = _achtergrondRijen(it.naam);
     if (rijen.length) bladen.push({ soort: 'eigenschappen', label: 'Eigenschappen',
@@ -1493,6 +1501,101 @@ function _eisStand(it) {
 // ijskast in, maar `oproep` levert een echte knop op het kaartje op. Hij
 // staat nog gewoon als benefit in de data — dus geen migratie, alleen een
 // eigen veld eromheen.
+// ── Gereedschap in een featuretekst ─────────────────────────────────────────
+// Class features noemen voortdurend een stuk gereedschap bij naam — "using
+// Smith's Tools", "while holding Tinker's Tools" — en in het archief ligt
+// daar een kaartje van. Die twee wisten niets van elkaar. Zo gemeld op
+// 30 dec 2026.
+//
+// **Alleen namen die op een gereedschapswoord eindigen.** Dat is de hele
+// zeef, en hij is streng met reden: de archiefkaartjes heten ook *Rope*,
+// *Net* en *Oil*, en die woorden staan in tientallen zinnen waar niets
+// gekoppeld hoort te worden. Een naam die op *Tools*, *Supplies*, *Kit*,
+// *Set* of *Instruments* eindigt is nooit een gewoon woord.
+// Hoofdlettergevoelig, om dezelfde reden als bij de spreuken: "a set of
+// tools" is geen kaartje.
+const _TOOL_RE = /(?:Tools|Supplies|Kit|Instruments|Set)$/;
+let _toolRe = null, _toolIdx = null;
+function _toolLijst() {
+  const idx = window._entityNameIndex || {};
+  if (_toolRe && _toolIdx?.size) return { re: _toolRe, idx: _toolIdx };
+  const namen = Object.keys(idx)
+    .filter((n) => idx[n]?.type === 'voorwerpen' && _TOOL_RE.test(n.trim()))
+    .sort((a, b) => b.length - a.length);           // de langste eerst
+  if (!namen.length) return { re: null, idx: null };
+  _toolIdx = new Map(namen.map((n) => [n, idx[n]]));
+  const los = namen.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/['\u2019]/g, "['\u2019]"));
+  _toolRe = new RegExp(`\\b(${los.join('|')})\\b`, 'g');
+  return { re: _toolRe, idx: _toolIdx };
+}
+/** Maakt van elk stuk gereedschap in deze tekst een knop naar zijn kaartje. */
+function _gereedschapLinken(wortel) {
+  if (!wortel || wortel.dataset?.toolGelinkt) return;
+  const { re, idx } = _toolLijst();
+  if (!re) return;                                  // index nog niet geladen
+  // Dezelfde uitzonderingen als bij de spreuken: in een knop of een link zetten
+  // we geen tweede knop, en een tabel doet zijn eigen koppelingen.
+  const OVERSLAAN = 'a, button, code, pre, table, .sb-spell, .spreuk-verwijzing, .wikilink';
+  const loper = document.createTreeWalker(wortel, NodeFilter.SHOW_TEXT, {
+    acceptNode: (n) => (n.nodeValue && n.nodeValue.trim() && !n.parentElement?.closest(OVERSLAAN))
+      ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT,
+  });
+  const knopen = []; while (loper.nextNode()) knopen.push(loper.currentNode);
+  for (const knoop of knopen) {
+    re.lastIndex = 0;
+    if (!re.test(knoop.nodeValue)) continue;
+    re.lastIndex = 0;
+    const stuk = document.createElement('span');
+    stuk.innerHTML = knoop.nodeValue.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]))
+      .replace(re, (heel) => {
+        const e = idx.get(heel);
+        if (!e) return heel;
+        // Een kaartje dat deze party niet kent wordt geen knop — dezelfde
+        // regel als bij een `[[naam]]`.
+        const dicht = e.vis === 'hidden' || e.vis === 'vague';
+        if (dicht && !isDM()) return heel;
+        return `<a class="wikilink wikilink--voorwerpen${dicht ? ' wikilink--dicht' : ''}" data-wl-type="voorwerpen"
+          onclick="event.stopPropagation();window._openDetail('voorwerpen','${escA(e.id)}')"
+          title="${esc(heel)}${dicht ? ' — nog niet zichtbaar voor de party' : ''}">${esc(heel)}</a>`;
+      });
+    knoop.parentNode.replaceChild(stuk, knoop);
+  }
+  if (wortel.dataset) wortel.dataset.toolGelinkt = '1';
+}
+
+// ── Het wezen dat een feature oproept ───────────────────────────────────────
+// Roept een feature er precies één op, dan staat zijn statblok als eigen blad
+// op het kaartje: dát is wat je wilt lezen voordat je hem neerzet, en het
+// stond nergens. Zijn er meer, dan blijft het bij links in de tekst — vijf
+// bladen met statblokken leest niemand.
+//
+// Eén renderer voor elk statblok in de app (`render-statblock.js`), dus hier
+// staat er geen tweede. De gegevens komen van `GET /bron/wezen/:naam`, die
+// alleen wezens teruggeeft die ergens opgeroepen worden.
+const _wezenCache = new Map();
+const _wezenHalen = (naam) => {
+  if (!_wezenCache.has(naam)) {
+    _wezenCache.set(naam, api.get(`/bron/wezen/${encodeURIComponent(naam)}`)
+      .then((r) => r?.wezen || null).catch(() => null));
+  }
+  return _wezenCache.get(naam);
+};
+// Net als de spelknoppen: de plek staat er meteen, de inhoud komt erna.
+function _wezenBladenVullen() {
+  for (const plek of document.querySelectorAll('.vd-wezen[data-wezen]')) {
+    const naam = plek.dataset.wezen;
+    if (plek.dataset.klaar === naam) continue;
+    plek.dataset.klaar = naam;
+    _wezenHalen(naam).then((w) => {
+      if (plek.dataset.wezen !== naam || !plek.isConnected) return;
+      plek.innerHTML = w
+        ? renderStatblock({ name: w.name, statblock: w.statblock }, { niveau: 'volledig', kop: false })
+        : `<p class="dm-hint">Het statblok van ${esc(naam)} staat hier niet.</p>`;
+      window.glossary?.applyDom?.(plek);
+      window.spreuken?.linkInDom?.(plek);
+    });
+  }
+}
 const _oproepNaam = (e) => {
   const d = (Array.isArray(e?.geeft) ? e.geeft : []).find(x => x?.soort === 'oproep');
   return String(d?.naam || '');
@@ -3471,6 +3574,7 @@ function _vlakHtml() {
   // hangen. `_spelKnoppenVullen` doet niets dubbel, dus een extra aanroep uit
   // een volgende hertekening kan geen kwaad.
   setTimeout(_spelKnoppenVullen, 0);
+  setTimeout(_wezenBladenVullen, 0);
   setTimeout(() => document.querySelectorAll('.nb-subs').forEach(r => window._nb?.subPijlen(r)), 0);
   const kaart = _bron?.prog?.classes?.[_filters.bron] ? _klasseKaartHtml(_filters.bron)
     : _bron?.prog?.species?.[_filters.bron] ? _volkKaartHtml(_filters.bron) : '';
@@ -3875,8 +3979,9 @@ function _hertekenRaster(alleen) {
       for (const el of nieuw) {
         window.glossary?.applyDom?.(el);
         window.schetsen?.start(el); // zonder plaat is de schets het eerste blad
+        _wezenBladenVullen();
         window.spreuken?.linkInDom?.(el);
-        el.querySelectorAll('.tegel-tekst').forEach(t => window.spreuken?.linkInProza?.(t));
+        el.querySelectorAll('.tegel-tekst').forEach(t => { window.spreuken?.linkInProza?.(t); _gereedschapLinken(t); });
       }
     });
     return;
@@ -3964,6 +4069,7 @@ function _paint() {
   // dit mag niets blokkeren; hij vult de knoppen in zodra hij binnen is.
   window.glossary?.applyDom?.(grid);
   window.schetsen?.start(grid.querySelector('.tegel--open'));
+  _wezenBladenVullen();
   window.spreuken?.linkInDom?.(grid);
   // **Ook de lopende tekst.** `linkInDom` doet alleen de spreukenkolommen van
   // een tabel; namen in proza gaan via `linkInProza` (twee woorden of meer —
@@ -3971,7 +4077,7 @@ function _paint() {
   // naar een ander blad, dus een kaartje dat meteen op zijn beschrijving
   // opent — wat zoeken juist doet — toonde zijn spreuknamen als kale tekst
   // tot je er een keer langs en terug bladerde.
-  grid.querySelectorAll('.tegel-tekst').forEach(el => window.spreuken?.linkInProza?.(el));
+  grid.querySelectorAll('.tegel-tekst').forEach(el => { window.spreuken?.linkInProza?.(el); _gereedschapLinken(el); });
 }
 
 function _leegHtml() {
@@ -4030,10 +4136,20 @@ function _refreshFilterBar() {
 // in elke verwijzing in zijn tekst.
 let _vanWaarNu = '';
 
-function _verwijzingen(html) {
+function _verwijzingen(html, it = null) {
+  // **Wat een feature oproept is het wezen, niet de feature.** In de tekst van
+  // *Reanimated Companion* staat `[[Reanimated Companion]]`, en dat wees naar
+  // het kaartje waar je al op stond — een link naar jezelf. Zo gemeld op
+  // 31 dec 2026. De naam die hij oproept wijst dus naar het statblok, en dat
+  // geldt net zo goed als de namen verschillen (Find Familiar → Owl).
+  const roept = new Set(_oproepNamen(it || {}).map((n) => n.toLowerCase()));
   return String(html).replace(/\[\[([^\]|]+?)(?:\|([^\]]+?))?\]\]/g, (heel, naam, alias) => {
-    const doel = (_all || []).find(x => x.naam.toLowerCase() === naam.trim().toLowerCase());
+    const kaal = naam.trim();
     const tekst = esc((alias || naam).trim());
+    if (roept.has(kaal.toLowerCase())) {
+      return `<a class="spreuk-verwijzing" onclick="window.vaardigheden.wezen('${escArg(kaal)}')" title="Het statblok van ${tekst}">${tekst}</a>`;
+    }
+    const doel = (_all || []).find(x => x.naam.toLowerCase() === kaal.toLowerCase());
     if (doel) {
       return `<a class="spreuk-verwijzing" onclick="window.vaardigheden.open('${escA(doel.key)}','${escA(_vanWaarNu || '')}')" title="Open ${tekst}">${tekst}</a>`;
     }
@@ -5193,7 +5309,7 @@ function _kaartVenster(soort, naam, bron = '') {
     window.spreuken?.linkInDom?.(vak);
     // Élke prozablok, niet alleen de eerste: sinds de tabbladen staat het
     // verhaal in het ene paneel en de tekst van de feature in het andere.
-    vak.querySelectorAll('.prog-detail-desc').forEach(el => window.spreuken?.linkInProza?.(el));
+    vak.querySelectorAll('.prog-detail-desc').forEach(el => { window.spreuken?.linkInProza?.(el); _gereedschapLinken(el); });
     // Wisselen van tabblad — zelfde patroon als het kaartvenster in het
     // archief, zodat er één manier is waarop een tabblad in een venster werkt.
     _tabsBinden(vak, ['verhaal', 'eigenschappen', 'spellcasting']);
@@ -5831,7 +5947,7 @@ function _open(key, vanWaar = null) {
   const stuk = _tabellenUit(tekst);
   _tabelBak = stuk.tabellen;
   const body = (window.schetsen?.bladHtml(it.naam, it.sub, it.bron) || '') + (tekst
-    ? `<div class="prog-detail-desc">${_verwijzingen(_bron?.md?.(stuk.tekst) ?? esc(stuk.tekst))
+    ? `<div class="prog-detail-desc">${_verwijzingen(_bron?.md?.(stuk.tekst) ?? esc(stuk.tekst), it)
         .replace(/@@tafel(\d+)@@/g, (m, n) => _tabelHtml(stuk.tabellen[n], Number(n)))}</div>`
     : (_bron?.geenTekstBlok?.(it.naam) ?? ''))
     // Wat er op een hógere trede anders staat. Het Mystic Arcanum van de
@@ -5841,7 +5957,7 @@ function _open(key, vanWaar = null) {
     + (it.extra || []).map(x => `
       <div class="vd-trede">
         <span class="vd-trede-lvl">${x.level}</span>
-        <div class="prog-detail-desc">${_verwijzingen(_bron?.md?.(x.desc) ?? esc(x.desc))}</div>
+        <div class="prog-detail-desc">${_verwijzingen(_bron?.md?.(x.desc) ?? esc(x.desc), it)}</div>
       </div>`).join('');
   // Kwam je ergens vandaan, dan hoort er een weg terug te zijn. Zonder dit
   // opende een background zijn feat en stond je vast: het featkaartje weet
@@ -5990,7 +6106,7 @@ function _open(key, vanWaar = null) {
   window.spreuken?.linkInDom?.(el);
   // En de spreuknamen die in de lópende tekst staan — alleen die van twee
   // woorden of meer, zie `linkInProza`.
-  el?.querySelectorAll('.prog-detail-desc').forEach(d => window.spreuken?.linkInProza?.(d));
+  el?.querySelectorAll('.prog-detail-desc').forEach(d => { window.spreuken?.linkInProza?.(d); _gereedschapLinken(d); });
 }
 
 // ── Afbeelding vanuit het detailvenster ───────────────────────────
@@ -7399,8 +7515,10 @@ window.vaardigheden = {
       el.setAttribute('aria-label', `${it.naam}, blad ${_kaartBlad[key] + 1} van ${bladen.length}`);
       window.glossary?.applyDom?.(blad);
       window.schetsen?.start(blad);
+      _wezenBladenVullen();
       window.spreuken?.linkInDom?.(blad);
       window.spreuken?.linkInProza?.(blad.querySelector('.tegel-tekst'));
+      _gereedschapLinken(blad.querySelector('.tegel-tekst'));
     };
     if (window._tegelBlader) await window._tegelBlader(el, _kaartBlad[key] > vorige ? 1 : -1, wissel);
     else wissel();
@@ -9007,6 +9125,13 @@ window.vaardigheden = {
     if (!window._klasseSpel) return;
     const ok = await window._klasseSpel.open(klasse, spel).catch(() => false);
     if (!ok) window._showToast?.('Dat spel ging niet open.');
+  },
+  // Het statblok van een opgeroepen wezen, vanuit een link in de tekst.
+  async wezen(naam) {
+    const w = await _wezenHalen(naam);
+    if (!w) { window._showToast?.(`Het statblok van ${naam} staat hier niet.`); return; }
+    window.app.openModal(w.name, '', `<div class="sb-modal-body">${
+      renderStatblock({ name: w.name, statblock: w.statblock }, { kop: false })}</div>`);
   },
   klasseTabel(klasse) {
     const html = _klasseTabelHtml(klasse, true);

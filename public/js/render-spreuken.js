@@ -1150,7 +1150,16 @@ window.spreuken = {
       _prozaIdx = new Map(namen.map(n => [_spNorm(n), (_all || []).find(s => s.name === n)?.index]));
       // De apostrof komt in beide vormen voor (Melf's / Melf’s).
       const los = namen.map(n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/['’]/g, "['’]"));
-      _prozaRe = new RegExp(`\\b(${los.join('|')})\\b`, 'gi');
+      // **Hoofdlettergevoelig, en dat is de hele zeef.** Gemeld op 30 dec
+      // 2026: "your attacks count as magic weapons" werd een knop naar de
+      // spreuk *Magic Weapon*, terwijl daar gewoon een omschrijving stond.
+      // Een spreuk heet in deze teksten altijd *Magic Weapon*, met hoofd-
+      // letters; een omschrijving nooit. Wat we ermee laten liggen is een
+      // tekst die een spreuknaam klein schrijft — en daar hoort hij volgens
+      // de PHB ook niet klein te staan.
+      // In een spreukenlijst (`linkInDom`) blijft het ongevoelig: daar staan
+      // per definitie alleen spreuknamen.
+      _prozaRe = new RegExp(`\\b(${los.join('|')})\\b`, 'g');
     }
     // Een tabel doet dit zelf (daar weet de kolomkop wát er staat), en in een
     // knop of een link zetten we geen tweede knop.

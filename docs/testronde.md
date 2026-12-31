@@ -5173,6 +5173,12 @@ benefits, waaronder een voorwaardelijke en een zonder vakje op het blad.
 - [ ] **De knoppen onder een klassekaart** (ALL): bij de Warlock staan er acht (Class table, Spell list, Het Pact, de vier invocation-lijsten). Ze liggen naast elkaar in een strook die zich vult, en de vier lijsten noemen hun gedeelde aanhef *Eldritch Invocations:* maar één keer — de volle naam staat in de tooltip
 - [ ] **De werkbank in kijkstand** (DM): open bij Artificer *De werkbank*. Druk op Beheer, leer een plan (de **+**): het telt mee bij *gekozen*, ook al ben je geen Artificer. Sluit het beheer en druk op *Bouwen* — de minigame begint, met erboven de regel dat er niets bewaard wordt
 - [ ] **De lijst met plans** (ALL): in dat beheer heet het *Plans* en *Zoek plans…*. De rijen staan recht naast elkaar, ook als een naam over twee regels loopt, en er loopt een lijn met schaduw tussen de tellers en de lijst
+- [ ] **Wat een feature oproept** (ALL): open *Reanimated Companion* (Artificer › Reanimator). De `[[Reanimated Companion]]` in de tekst opent het **statblok van het wezen** en niet het kaartje waar je al op staat. Er is ook een eigen blad met dat statblok, naast Portret, Schets en Beschrijving
+- [ ] **Meer dan één wezen** (ALL): een feature die uit meerdere wezens laat kiezen krijgt géén statblok-blad — daar doen de links in de tekst het werk
+- [ ] **Gereedschap** (ALL): in de tekst van *Tinker's Magic* is *Tinker's Tools* een knop naar zijn voorwerpkaartje. Kent de party dat kaartje niet, dan blijft het gewone tekst (als DM is het wel een knop, met een stippellijn)
+- [ ] **magic weapon is geen spell** (ALL): open *Battle Ready* (Artificer › Battle Smith). "a magic weapon" in de zin is gewone tekst; *Hunter's Mark* bij de Ranger is nog wél een knop naar het spreukenboek
+- [ ] **Een opsomming met streepjes** (ALL): open *Rage* bij de Barbarian en lees de Duration. De drie manieren om je Rage te verlengen staan als opsomming met een bolletje en inspringing, niet als losse regels
+- [ ] **De voorbeeldweergave klopt met de tegel** (DM): bewerk een feature en klik op het oogje. Tussen de alinea's staat een witregel en de opsomming heeft bolletjes — precies zoals op het kaartje zelf
 
 ## Een wezen kiezen bij een feature (30 dec 2026)
 - [ ] **Meer wezens op een feature** (DM): bewerk een feature, tik *Summon* aan en zet bij *Roept op* drie wezens uit het bestiarium. Ze staan er als labels met een kruisje, en na opslaan en heropenen nog steeds

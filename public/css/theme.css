@@ -36370,3 +36370,61 @@ button.nb-sub { cursor: pointer; } button.nb-sub:not(.is-aan):hover { background
   .kb-balk .nb-terug { font-size: 0; padding: 0 8px; gap: 0; }
   .kb-balk .nb-terug .icon { width: 17px; height: 17px; }
 }
+
+/* ── Alinea's en opsommingen in lopende tekst ──────────────────────────────
+   Twee dingen gemeld op 31 dec 2026, en ze hebben dezelfde oorzaak: Tailwind
+   zet `p`, `ul` en `ol` helemaal plat (geen marge, geen inspringing, geen
+   bolletje), en wat de app daarna niet zelf terugzet, staat er niet.
+
+   **De witregel ontbrak in de voorbeeldweergave.** De `<br>`-regel hierboven
+   dekte alleen een enkele regelafbreking; `_md()` maakt van een lege regel
+   een nieuwe `<p>`, en die had in `.fmt-voorbeeld` geen marge. Op de tegel
+   viel dat niet op, want `.tegel-vel-tekst p` had er al een. Nu overal.
+
+   **Een opsomming met streepjes was onzichtbaar.** `- Make an attack roll`
+   wordt netjes een `<ul><li>` (zie `_md`), maar zonder bolletje en zonder
+   inspringing is dat niet van een gewone regel te onderscheiden — zo stond
+   het in de Duration van Rage.
+
+   Dezelfde reeks blokken als bij de harde return, zodat tekst zich overal
+   hetzelfde gedraagt: op de tegel, in het venster, en in het voorbeeld dat
+   je in de editor met het oogje opent. */
+.tegel-tekst p,
+.prog-detail-desc p,
+.vk-uitleg p,
+.vd-rij-tekst p,
+.fmt-voorbeeld p,
+.mk-tekst p { margin: 0 0 .6em; }
+.tegel-tekst p:last-child,
+.prog-detail-desc p:last-child,
+.vk-uitleg p:last-child,
+.vd-rij-tekst p:last-child,
+.fmt-voorbeeld p:last-child,
+.mk-tekst p:last-child { margin-bottom: 0; }
+
+.tegel-tekst ul, .tegel-tekst ol,
+.prog-detail-desc ul, .prog-detail-desc ol,
+.vk-uitleg ul, .vk-uitleg ol,
+.vd-rij-tekst ul, .vd-rij-tekst ol,
+.fmt-voorbeeld ul, .fmt-voorbeeld ol,
+.mk-tekst ul, .mk-tekst ol {
+  margin: .5em 0; padding-left: 1.4em; list-style-position: outside;
+}
+.tegel-tekst ul, .prog-detail-desc ul, .vk-uitleg ul,
+.vd-rij-tekst ul, .fmt-voorbeeld ul, .mk-tekst ul { list-style-type: disc; }
+.tegel-tekst ol, .prog-detail-desc ol, .vk-uitleg ol,
+.vd-rij-tekst ol, .fmt-voorbeeld ol, .mk-tekst ol { list-style-type: decimal; }
+/* Het bolletje in de inkt van de tekst eromheen, niet in het zwart van de
+   browser — en iets kleiner, zodat het een aanwijzing blijft en geen punt. */
+.tegel-tekst li::marker, .prog-detail-desc li::marker, .vk-uitleg li::marker,
+.vd-rij-tekst li::marker, .fmt-voorbeeld li::marker, .mk-tekst li::marker {
+  color: #8a6d3f; font-size: .85em;
+}
+.tegel-tekst li, .prog-detail-desc li, .vk-uitleg li,
+.vd-rij-tekst li, .fmt-voorbeeld li, .mk-tekst li { margin: .15em 0; }
+/* Een `<br>` binnen een lijstpunt is een afbreking, geen nieuwe alinea: daar
+   zou de witregel van hierboven het punt in tweeën trekken. */
+.tegel-tekst li br, .prog-detail-desc li br, .vk-uitleg li br,
+.vd-rij-tekst li br, .fmt-voorbeeld li br, .mk-tekst li br {
+  display: inline; margin-bottom: 0;
+}

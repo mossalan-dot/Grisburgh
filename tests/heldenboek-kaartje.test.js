@@ -90,3 +90,45 @@ describe('Het beschrijvingsblad', () => {
       'de nieuwe regel staat boven zijn basisregel en verliest');
   });
 });
+
+describe('Lopende tekst', () => {
+  // Tailwind zet `p`, `ul` en `ol` plat: geen marge, geen inspringing, geen
+  // bolletje. Wat de app daarna niet zelf terugzet, staat er niet.
+  const css = lees('public/css/theme.css');
+  const blok = () => css.slice(css.indexOf("Alinea's en opsommingen in lopende tekst"));
+  // Dezelfde reeks als bij de harde return: tekst hoort zich overal hetzelfde
+  // te gedragen, ook in het voorbeeld dat je met het oogje opent.
+  const BLOKKEN = ['.tegel-tekst', '.prog-detail-desc', '.vk-uitleg', '.vd-rij-tekst', '.fmt-voorbeeld', '.mk-tekst'];
+
+  it('zet een witregel tussen alineas, ook in de voorbeeldweergave', () => {
+    // `_md()` maakt van een lege regel een nieuwe <p>, en die had in
+    // `.fmt-voorbeeld` geen marge — dus zag je daar geen witregel terwijl het
+    // op de tegel wel klopte.
+    const b = blok();
+    for (const k of BLOKKEN) assert.ok(b.includes(`${k} p,`) || b.includes(`${k} p {`), `${k} p krijgt geen marge`);
+    assert.match(b, /\.mk-tekst p \{ margin: 0 0 \.6em; \}/, 'de marge onder een alinea ontbreekt');
+    assert.match(b, /\.mk-tekst p:last-child \{ margin-bottom: 0; \}/,
+      'de laatste alinea houdt een marge, en dan valt de tekst niet mooi af');
+  });
+
+  it('geeft een opsomming zijn bolletje terug', () => {
+    // `- Make an attack roll` wordt netjes een <ul><li>, maar zonder bolletje
+    // en zonder inspringing is dat niet van een gewone regel te onderscheiden.
+    const b = blok();
+    // **Per regel nakijken, niet ergens in het blok.** Een blok dat uit de
+    // inspringregel valt maar nog in de bolletjesregel staat is nog steeds
+    // plat — en een kanarie die alleen `${k} ul` zocht, zweeg daarop.
+    const selectors = (regel) => b.slice(0, b.indexOf(regel)).split('}').at(-1);
+    const inspring = selectors('margin: .5em 0; padding-left: 1.4em;');
+    for (const k of BLOKKEN) assert.ok(inspring.includes(`${k} ul`), `${k} ul springt niet in`);
+    const disc = selectors('list-style-type: disc;');
+    for (const k of BLOKKEN) assert.ok(disc.includes(`${k} ul`), `${k} ul krijgt geen bolletje`);
+    assert.match(b, /list-style-type: disc;/, 'er komt geen bolletje');
+    assert.match(b, /list-style-type: decimal;/, 'een genummerde lijst krijgt geen cijfers');
+    assert.match(b, /padding-left: 1\.4em;/, 'de lijst springt niet in');
+    // Een <br> binnen een punt is een afbreking, geen nieuwe alinea — anders
+    // trekt de witregel van de harde return het punt in tweeën.
+    assert.match(b, /li br[\s\S]{0,160}display: inline; margin-bottom: 0;/,
+      'een afbreking in een lijstpunt wordt een witregel');
+  });
+});

@@ -170,7 +170,9 @@ describe('Het venster achter een feat', () => {
   // Met tabbladen staat de beschrijving in het ene paneel en een trede van een
   // Epic Boon in het andere: één querySelector pakt dan maar de eerste.
   it('laat de spreuknamen in élk prozablok oplichten', () => {
-    assert.match(src(), /querySelectorAll\('\.prog-detail-desc'\)\.forEach\(d => window\.spreuken/,
+    // (Het gaat om `querySelectorAll` + forEach, niet om wat er in de body
+    // staat: daar is sinds 31 dec ook het koppelen van gereedschap bij gekomen.)
+    assert.match(src(), /querySelectorAll\('\.prog-detail-desc'\)\.forEach\(d => \{? ?window\.spreuken/,
       'alleen het eerste prozablok krijgt zijn spreukknoppen');
   });
 });
